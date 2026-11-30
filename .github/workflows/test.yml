@@ -261,7 +261,7 @@ jobs:
           test "${{ needs.widget-tests.result }}" = "success"
 
   # ── Per-commit fast path: smaller suites ────────────────────────────────
-  # widget (~97 files), views (~14), golden (~2) are small enough to run whole
+  # views (~14), golden (~2) are small enough to run whole
   # on ubuntu without coverage. test/golden holds deterministic structure/JSON
   # checks (service-level LLM mock — no Firebase / network).
   # evaluation (~1): the CRF ingredient-parser golden eval — deterministic
@@ -286,8 +286,6 @@ jobs:
           - suite: small-dirs
             paths: test/corpus test/infrastructure test/l10n test/scripts test/services test/smoke test/tools
     runs-on: ubuntu-latest
-    # BUT-2001: widget took 16m30s on main run 37685482331, so 20 left the
-    # same thin margin the unit shards ran out of.
     timeout-minutes: 30
 
     steps:
