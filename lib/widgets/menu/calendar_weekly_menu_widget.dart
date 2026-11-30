@@ -31,8 +31,8 @@ import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
-import 'package:butlery/views/family/who_is_eating_sheet.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rule_sheet.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/cards/empty_notice_card.dart';
@@ -46,6 +46,7 @@ import 'package:butlery/widgets/menu/calendar/lunchbox_flow.dart';
 import 'package:butlery/widgets/menu/calendar/move_target_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
+import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
 
 /// Embeddable calendar widget. Reads `WeeklyMenuPlanViewModel` from the
@@ -88,6 +89,11 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
 
   void _onRulesChanged() {
     if (mounted) setState(() {});
+  }
+
+  bool get _perMealAllergens {
+    final users = _userService;
+    return users != null && MealAllergenScope.isOn(users);
   }
 
   Set<DayOfWeek> get _ruleDays => {
@@ -447,76 +453,21 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     }
   }
 
-  /// BUT-1611: tap a meal → the seeded "vem är hemma?" sheet, then persist (one
-  /// slot, or both on "Hela dagen"). Selecting the whole roster stores null
-  /// (the "everyone" default) to keep the map sparse. When the week already has
-  /// a generated menu, a discreet notice explains that placed dishes stay put —
-  /// presence never reshuffles an existing menu. A meal with a dish also offers
-  /// the dish itself, since the tap no longer opens it directly (B-40).
   Future<void> _onTapPresence(
     BuildContext context,
     WeeklyMenuPlanViewModel vm,
     DayOfWeek day,
     MealSlot slot,
-  ) async {
-    final allIds = _roster.map((m) => m.memberId).toList();
-    final seed = vm.presentMemberIdsFor(day, slot) ?? allIds;
-    final entry = vm.plan?.entryAt(day, slot);
-    final locale = Localizations.localeOf(context).toString();
-    final date = vm.currentWeekStart.add(Duration(days: day.index));
-    final slotLabel = [
-      context.l10n.menuPresenceSlotSubtitle(
-        toBeginningOfSentenceCase(slot.displayLabel, locale),
-        DateFormat.EEEE(locale).format(date),
-      ),
-      if (entry != null) vm.entryTitle(entry),
-    ].join(' · ');
-    final result = await showWhoIsHomeSheet(
-      context,
-      slotLabel: slotLabel,
-      seedMemberIds: seed,
-      offerRecipe: entry != null,
-    );
-    if (result == null || result.skipped || !context.mounted) return;
-    if (result.openRecipe) {
-      if (entry == null) return;
-      final present = vm.presentMemberIdsFor(day, slot);
-      final count = present == null
-          ? 0
-          : _roster.where((m) => present.contains(m.memberId)).length;
-      return _navigateToRecipe(
-        context,
-        entry.recipeId,
-        presentServings: count > 0 ? count : null,
-      );
-    }
-
-    final hadMenu = vm.hasEntries;
-    final picked = result.attendeeMemberIds;
-    // Full roster selected = the "everyone" default → store null (unset).
-    final everyone =
-        picked.length == allIds.length && picked.toSet().containsAll(allIds);
-    final toStore = everyone ? null : picked;
-    // BUT-2362: kept beside the selection so someone added to the family
-    // later counts as home rather than away.
-    final away = everyone
-        ? const <String>[]
-        : allIds.where((id) => !picked.contains(id)).toList();
-
-    // BUT-1982: gated on the outcome, the same way `_onClearWeek` is. A refused
-    // save already paints the error state, so announcing success over it told
-    // the user their attendance was stored when it was not.
-    // No undo affordance here on purpose — that belongs to `clearWeek`, which
-    // is a different recoverability class.
-    final saved = result.applyToWholeDay
-        ? await vm.setDayPresence(day, toStore, away: away)
-        : await vm.setSlotPresence(day, slot, toStore, away: away);
-    if (!context.mounted || !saved || !hadMenu) return;
-    SnackBarUtils.showSuccess(
-      context,
-      context.l10n.menuPresenceAfterGenerateNotice,
-    );
-  }
+  ) => openEatersForMeal(
+    context,
+    vm: vm,
+    roster: _roster,
+    day: day,
+    slot: slot,
+    perMealAllergens: _perMealAllergens,
+    openRecipe: (id, servings) =>
+        _navigateToRecipe(context, id, presentServings: servings),
+  );
 
   Future<void> _navigateToRecipe(
     BuildContext context,

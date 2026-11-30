@@ -10523,22 +10523,6 @@
   "@a11yToggleDiner": {
     "description": "Semantics label for a person row in the who-is-eating sheet; the on/off state is announced separately via Semantics(toggled:)."
   },
-  "menuPresenceSheetTitle": "Vem är hemma?",
-  "menuPresenceThisMeal": "Den här måltiden",
-  "menuPresenceWholeDay": "Hela dagen",
-  "menuPresenceHome": "hemma",
-  "menuPresenceAway": "borta",
-  "menuPresenceHomeSummary": "{home} hemma · {portions} port.",
-  "@menuPresenceHomeSummary": {
-    "placeholders": {
-      "home": {
-        "type": "int"
-      },
-      "portions": {
-        "type": "int"
-      }
-    }
-  },
   "menuPresenceOpenRecipe": "Öppna receptet",
   "menuPresencePortions": "{count} port",
   "@menuPresencePortions": {
@@ -10560,7 +10544,26 @@
     }
   },
   "menuPresenceAfterGenerateNotice": "närvaron uppdaterad – planerade rätter ligger kvar",
-  "menuPresenceSummaryTitle": "Vem är hemma?",
+  "menuEatersTitle": "Vilka äter?",
+  "menuEatersCount": "Antal som äter",
+  "menuEatersGuests": "{count, plural, =1{varav 1 gäst} other{varav {count} gäster}}",
+  "@menuEatersGuests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuEatersFewerPortions": "färre portioner än personer",
+  "menuEatersHousehold": "Hushållet",
+  "menuEatersAllergyNote": "Allergier kollas mot dem som äter.",
+  "menuEatersShoppingNote": "Inköpslistan räknar efter antalet.",
+  "menuEatersGuestAllergyNote": "Gästers allergier kan appen inte kolla.",
+  "menuEatersWholeDay": "Använd för hela dagen",
+  "menuEatersDone": "Klar",
+  "a11yEatersFewer": "Färre",
+  "a11yEatersMore": "Fler",
+  "menuPresenceSummaryTitle": "Vilka äter?",
   "menuPresenceSummaryAllHome": "Alla hemma hela veckan",
   "commonListJoinAnd": "{head} och {last}",
   "@commonListJoinAnd": {

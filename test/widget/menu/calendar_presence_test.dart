@@ -170,6 +170,32 @@ void main() {
     expect(find.byType(FamilyAvatar), findsNothing);
   });
 
+  testWidgets('a stored eater count shows as the cell\'s person-count mark', (
+    tester,
+  ) async {
+    final plan = _plannedPlan().copyWith(
+      eaterCounts: {
+        DayOfWeek.mon: {MealSlot.lunch: 5},
+      },
+    );
+    await tester.pumpWidget(
+      _dayCell(vm, [
+        _member('u1', 'Maria A'),
+        _member('g1', 'Mikael A'),
+      ], plan: plan),
+    );
+
+    // Five eat lunch (guests included); middag has no count, so no mark.
+    expect(find.byKey(CalendarPresenceMark.markKey), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(CalendarPresenceMark.markKey),
+        matching: find.text('5'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the expanded week overview gives same-initial members '
       'distinct faces', (tester) async {
     await tester.pumpWidget(
