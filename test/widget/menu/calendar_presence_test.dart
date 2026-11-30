@@ -141,7 +141,7 @@ void main() {
     },
   );
 
-  testWidgets('a meal with only some of the household home carries the count', (
+  testWidgets('a meal with only some of the household home says how many eat', (
     tester,
   ) async {
     final plan = _plannedPlan().copyWith(
@@ -158,19 +158,15 @@ void main() {
       ], plan: plan),
     );
 
-    // Lunch has one at home; middag has no explicit selection, so no mark.
-    expect(find.byKey(CalendarPresenceMark.markKey), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(CalendarPresenceMark.markKey),
-        matching: find.text('1'),
-      ),
-      findsOneWidget,
-    );
+    // Lunch has one at home and says so in bold terms; middag has no explicit
+    // selection, so it names the whole household.
+    expect(find.text('1 äter'), findsOneWidget);
+    expect(find.text('2 äter'), findsOneWidget);
+    expect(find.byKey(CalendarPresenceMark.markKey), findsNothing);
     expect(find.byType(FamilyAvatar), findsNothing);
   });
 
-  testWidgets('a stored eater count shows as the cell\'s person-count mark', (
+  testWidgets('a stored eater count shows in the cell\'s eater line', (
     tester,
   ) async {
     final plan = _plannedPlan().copyWith(
@@ -185,15 +181,9 @@ void main() {
       ], plan: plan),
     );
 
-    // Five eat lunch (guests included); middag has no count, so no mark.
-    expect(find.byKey(CalendarPresenceMark.markKey), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(CalendarPresenceMark.markKey),
-        matching: find.text('5'),
-      ),
-      findsOneWidget,
-    );
+    // Five eat lunch (guests included); middag has no count, so the household.
+    expect(find.text('5 äter'), findsOneWidget);
+    expect(find.text('2 äter'), findsOneWidget);
   });
 
   testWidgets('the expanded week overview gives same-initial members '

@@ -131,8 +131,8 @@ void main() {
     expect(find.text(_sv.weeklyMenuLegendPresence), findsNothing);
   });
 
-  testWidgets('a meal with only some home adds the presence entry and '
-      'nothing else', (tester) async {
+  testWidgets('a meal with only some home says so in its cell, not in the '
+      'legend', (tester) async {
     await pump(
       tester,
       plan(
@@ -144,13 +144,14 @@ void main() {
       ),
     );
 
-    expect(find.text(_sv.weeklyMenuLegendPresence), findsOneWidget);
+    expect(find.text(_sv.weeklyMenuCellEaters(1)), findsOneWidget);
+    expect(find.text(_sv.weeklyMenuLegendPresence), findsNothing);
     expect(find.text(_sv.weeklyMenuLegendNew), findsNothing);
     expect(find.text(_sv.weeklyMenuLegendAllergen), findsNothing);
   });
 
-  testWidgets('a meal with a set number of eaters adds the presence entry '
-      'although nobody is marked away', (tester) async {
+  testWidgets('a meal with a set number of eaters shows the number in its '
+      'cell although nobody is marked away', (tester) async {
     await pump(
       tester,
       plan(
@@ -160,7 +161,8 @@ void main() {
       ),
     );
 
-    expect(find.text(_sv.weeklyMenuLegendPresence), findsOneWidget);
+    expect(find.text(_sv.weeklyMenuCellEaters(5)), findsOneWidget);
+    expect(find.text(_sv.weeklyMenuLegendPresence), findsNothing);
   });
 
   // BUT-2486 part 6: a box the suggested week placed is new like a dish is.

@@ -190,6 +190,9 @@ class CalendarCellMarks {
       (placementOrder != null ? 14.0 : 0);
 }
 
+const double _kEdgeWidth = 4;
+const double _kEdgeRoom = _kEdgeWidth + AppDimensions.space8;
+
 /// A dish in a lunch or middag place, or the one dish of an Övrigt place.
 class CalendarDishCell extends StatelessWidget {
   const CalendarDishCell({
@@ -204,6 +207,9 @@ class CalendarDishCell extends StatelessWidget {
     this.selected = false,
     this.dragPayload,
     this.maxTitleLines,
+    this.meta,
+    this.metaBold = false,
+    this.edgeColor,
   });
 
   final String title;
@@ -213,6 +219,15 @@ class CalendarDishCell extends StatelessWidget {
 
   /// Dishes beyond the first in an Övrigt place, written "+N" after the name.
   final int extraCount;
+
+  /// A quiet second line: how many eat, or what a lunchbox holds. Bold when it
+  /// differs from the household.
+  final String? meta;
+  final bool metaBold;
+
+  /// A lunchbox is marked by a left edge: grey from the fridge or freezer, a
+  /// colour from the middag it was made from.
+  final Color? edgeColor;
 
   /// Caps the name with an ellipsis; null lets a long name grow the cell.
   final int? maxTitleLines;
@@ -238,7 +253,10 @@ class CalendarDishCell extends StatelessWidget {
       maxLines: maxTitleLines,
       width: cellWidth == null
           ? null
-          : cellWidth - kCalendarCellChrome - marks.reservedWidth,
+          : cellWidth -
+                kCalendarCellChrome -
+                marks.reservedWidth -
+                (edgeColor == null ? 0 : _kEdgeRoom),
     );
     final corner = <Widget>[
       if (marks.placementOrder != null)
@@ -266,11 +284,35 @@ class CalendarDishCell extends StatelessWidget {
               selected: selected,
               child: Stack(
                 children: [
+                  if (edgeColor case final color?)
+                    PositionedDirectional(
+                      start: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: _kEdgeWidth,
+                      child: ColoredBox(color: color),
+                    ),
                   Padding(
                     padding: EdgeInsetsDirectional.only(
+                      start: edgeColor == null ? 0 : _kEdgeRoom,
                       end: selectionMode ? 0 : marks.reservedWidth,
                     ),
-                    child: name,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        name,
+                        if (meta case final text?)
+                          Text(
+                            text,
+                            style:
+                                (metaBold
+                                        ? AppTextStyles.labelSmallBold
+                                        : AppTextStyles.labelSmall)
+                                    .copyWith(color: cs.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
                   ),
                   PositionedDirectional(
                     top: 0,

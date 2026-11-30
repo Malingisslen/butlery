@@ -9284,6 +9284,72 @@
   "weeklyMenuLegendNew": "new",
   "weeklyMenuLegendAllergen": "can't eat",
   "weeklyMenuLegendPresence": "home, if not everyone",
+  "weeklyMenuCellEaters": "{count} eating",
+  "@weeklyMenuCellEaters": {
+    "description": "Calendar cell: how many eat this meal.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyMenuCellEatersAndBoxes": "{eaters} + {boxes, plural, =1{1 box} other{{boxes} boxes}}",
+  "@weeklyMenuCellEatersAndBoxes": {
+    "description": "Calendar cell of a middag that also makes lunchboxes.",
+    "placeholders": {
+      "eaters": {
+        "type": "int"
+      },
+      "boxes": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyMenuCellBoxesOnly": "{boxes, plural, =1{1 box} other{{boxes} boxes}}",
+  "@weeklyMenuCellBoxesOnly": {
+    "description": "Calendar cell of a middag that makes lunchboxes, solo account.",
+    "placeholders": {
+      "boxes": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyMenuCellBoxStock": "{count} pcs, {place}",
+  "@weeklyMenuCellBoxStock": {
+    "description": "Calendar cell of a lunchbox from the fridge or freezer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyMenuCellBoxFrom": "{count} pcs, from {day}",
+  "@weeklyMenuCellBoxFrom": {
+    "description": "Calendar cell of a lunchbox made from a middag.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyMenuBoxPlaceFridge": "the fridge",
+  "@weeklyMenuBoxPlaceFridge": {
+    "description": "Where a lunchbox is kept."
+  },
+  "weeklyMenuBoxPlaceFreezer": "the freezer",
+  "@weeklyMenuBoxPlaceFreezer": {
+    "description": "Where a lunchbox is kept."
+  },
+  "weeklyMenuLegendBoxEdge": "A left edge means lunchbox. Grey is from the fridge or freezer; a colour matches the dinner it comes from.",
+  "@weeklyMenuLegendBoxEdge": {
+    "description": "Calendar legend for the lunchbox edge."
+  },
   "a11yWeeklyMenuAddDish": "Add a dish for {slot} on {day}",
   "@a11yWeeklyMenuAddDish": {
     "placeholders": {

@@ -13946,6 +13946,53 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMenuLegendPresence => 'hemma, om inte alla';
 
   @override
+  String weeklyMenuCellEaters(int count) {
+    return '$count äter';
+  }
+
+  @override
+  String weeklyMenuCellEatersAndBoxes(int eaters, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes lådor',
+      one: '1 låda',
+    );
+    return '$eaters + $_temp0';
+  }
+
+  @override
+  String weeklyMenuCellBoxesOnly(int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes lådor',
+      one: '1 låda',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weeklyMenuCellBoxStock(int count, String place) {
+    return '$count st, $place';
+  }
+
+  @override
+  String weeklyMenuCellBoxFrom(int count, String day) {
+    return '$count st, från $day';
+  }
+
+  @override
+  String get weeklyMenuBoxPlaceFridge => 'kylen';
+
+  @override
+  String get weeklyMenuBoxPlaceFreezer => 'frysen';
+
+  @override
+  String get weeklyMenuLegendBoxEdge =>
+      'Kant till vänster betyder matlåda. Grå kant är ur kyl eller frys, färgad kant har samma färg som middagen den kommer från.';
+
+  @override
   String a11yWeeklyMenuAddDish(String slot, String day) {
     return 'Lägg till rätt på $slot $day';
   }
