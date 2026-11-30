@@ -79,6 +79,7 @@ void main() {
     await BaseUnitTest.setupUnit();
     registerFallbackValue(_FakePlan());
     registerFallbackValue(_dish('fallback', DayOfWeek.mon, MealSlot.lunch));
+    registerFallbackValue(<BoxSlot, Lunchbox>{});
   });
 
   setUp(() {
@@ -127,11 +128,13 @@ void main() {
       () => service.restoreEntry(
         plan: any(named: 'plan'),
         entry: any(named: 'entry'),
+        lunchboxes: any(named: 'lunchboxes'),
       ),
     ).thenAnswer(
       (inv) => real.restoreEntry(
         plan: inv.namedArguments[#plan] as WeeklyMenuPlan,
         entry: inv.namedArguments[#entry] as WeeklyMenuPlanEntry,
+        lunchboxes: inv.namedArguments[#lunchboxes] as Map<BoxSlot, Lunchbox>,
       ),
     );
     vm = WeeklyMenuPlanViewModel(

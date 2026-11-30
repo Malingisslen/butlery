@@ -1322,16 +1322,48 @@ class WeeklyMenuPlanService extends BaseService {
   /// Ångra for [removeEntry]: puts [entry] back exactly as it was. Never
   /// overwrites: returns [plan] itself when an entry with that id is still
   /// there, or when its lunch or middag now holds another dish or a box.
+  ///
+  /// [lunchboxes] are the leftovers made from [entry]'s middag as they stood
+  /// before the removal, which took them out or gave them another middag.
+  /// Each comes back where its meal is free, or where that same box still
+  /// stands with only its middag changed; any other box or dish there stays.
   WeeklyMenuPlan restoreEntry({
     required WeeklyMenuPlan plan,
     required WeeklyMenuPlanEntry entry,
+    Map<BoxSlot, Lunchbox> lunchboxes = const {},
   }) {
     if (plan.entries.any((e) => e.id == entry.id)) return plan;
     if (!entry.slot.isMulti && plan.isOccupied(entry.day, entry.slot)) {
       return plan;
     }
-    return plan.copyWith(entries: [...plan.entries, entry]);
+    final restored = plan.copyWith(entries: [...plan.entries, entry]);
+    if (entry.slot != MealSlot.middag) return restored;
+    final boxes = {...restored.lunchboxes};
+    for (final MapEntry(key: at, value: box) in lunchboxes.entries) {
+      // Anything else was never made from this middag, and a box on or
+      // before its day would stand where the middag is not cooked yet.
+      if (!box.followsMiddag ||
+          box.fromDay != entry.day ||
+          !box.fitsOn(at.day)) {
+        continue;
+      }
+      final now = boxes[at];
+      final free = now == null
+          ? at.slot.isMulti || restored.entryAt(at.day, at.slot) == null
+          : _sameBoxResourced(now, box);
+      if (free) boxes[at] = box;
+    }
+    return restored.copyWith(lunchboxes: boxes);
   }
+
+  /// Whether [now] is [before] as `LunchboxFollow` re-sourced it: only the
+  /// middag differs, so nobody has changed the box since.
+  static bool _sameBoxResourced(Lunchbox now, Lunchbox before) =>
+      now.followsMiddag &&
+      now.fromDay != before.fromDay &&
+      now.source == before.source &&
+      now.portions == before.portions &&
+      listEquals(now.takerIds, before.takerIds);
 
   /// Clear every entry from the plan. No-op if already empty.
   WeeklyMenuPlan clearWeek(WeeklyMenuPlan plan) {

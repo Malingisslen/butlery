@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -25,6 +26,7 @@ void main() {
     registerFallbackValue(_FakeEntry());
     registerFallbackValue(DayOfWeek.mon);
     registerFallbackValue(MealSlot.middag);
+    registerFallbackValue(<BoxSlot, Lunchbox>{});
   });
 
   setUp(() {
@@ -41,6 +43,7 @@ void main() {
     ).thenReturn([soppa]);
     when(() => vm.entriesAt(DayOfWeek.mon, MealSlot.lunch)).thenReturn([]);
     when(() => vm.entryTitle(any())).thenReturn('Soppa');
+    when(() => vm.boxesMadeFrom(any())).thenReturn(const {});
     when(
       () => vm.moveEntry(
         entryId: any(named: 'entryId'),
@@ -203,9 +206,24 @@ void main() {
     expect(find.text('Ångra'), findsNothing);
   });
   testWidgets('Ta bort takes the dish off at once and Ångra puts the same '
-      'dish back', (tester) async {
-    when(() => vm.removeEntry(any())).thenAnswer((_) async => true);
-    when(() => vm.restoreEntry(any())).thenAnswer((_) async => true);
+      'dish back with the leftovers made from it', (tester) async {
+    final boxes = {
+      BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
+        source: LunchboxSource.leftovers,
+        fromDay: DayOfWeek.mon,
+      ),
+    };
+    var removed = false;
+    when(() => vm.boxesMadeFrom(soppa)).thenAnswer(
+      (_) => removed ? const {} : boxes,
+    );
+    when(() => vm.removeEntry(any())).thenAnswer((_) async {
+      removed = true;
+      return true;
+    });
+    when(
+      () => vm.restoreEntry(any(), lunchboxes: any(named: 'lunchboxes')),
+    ).thenAnswer((_) async => true);
     await tester.pumpWidget(host());
     await open(tester);
     await tester.tap(find.text('Ta bort'));
@@ -217,7 +235,7 @@ void main() {
     await tester.tap(find.text('Ångra'));
     await tester.pumpAndSettle();
 
-    verify(() => vm.restoreEntry(soppa)).called(1);
+    verify(() => vm.restoreEntry(soppa, lunchboxes: boxes)).called(1);
   });
 
   testWidgets('a removal that did not happen shows no receipt and no Ångra', (

@@ -124,11 +124,13 @@ Future<void> _removeDish(
   WeeklyMenuPlanEntry entry,
   String title,
 ) async {
+  // Read before the removal, which takes the boxes out or re-sources them.
+  final boxes = vm.boxesMadeFrom(entry);
   if (!await vm.removeEntry(entry.id) || !context.mounted) return;
   SnackBarUtils.showUndo(
     context,
     context.l10n.weeklyMealRemovedUndo(title),
-    onUndo: () => unawaited(vm.restoreEntry(entry)),
+    onUndo: () => unawaited(vm.restoreEntry(entry, lunchboxes: boxes)),
   );
 }
 
