@@ -685,8 +685,24 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Future<void> loadWeek(DateTime date) async {
     final targetWeekStart = IsoWeekUtils.weekStartOf(date);
     if (_plan != null && _plan!.weekStartDate == targetWeekStart) return;
-    await _fetchWeek(targetWeekStart);
+    // The calendar and the screen's own start both ask for the opening week;
+    // they share one read instead of paying for two.
+    final inFlight = _weekLoad;
+    if (inFlight != null && _weekLoadStart == targetWeekStart) {
+      return inFlight;
+    }
+    final load = _fetchWeek(targetWeekStart);
+    _weekLoad = load;
+    _weekLoadStart = targetWeekStart;
+    try {
+      await load;
+    } finally {
+      if (identical(_weekLoad, load)) _weekLoad = null;
+    }
   }
+
+  Future<void>? _weekLoad;
+  DateTime? _weekLoadStart;
 
   /// BUT-1241: adopt a plan the manual placement flow already persisted —
   /// the saved document would otherwise be re-read from Firestore just to
@@ -738,9 +754,6 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           rethrow;
         }
         // BUT-2275: a read of a week the user has already left must not land.
-        // Two reads of the opening week can be in flight (the list view and
-        // the calendar both ask for it), and the slower one used to put that
-        // week back after "Nästa vecka" had moved on.
         if (isDisposed || weekStart != _requestedWeekStart) return;
         if (read.readFailed) {
           // BUT-1939. `getWeek` spells a failed read as an EMPTY plan, which is

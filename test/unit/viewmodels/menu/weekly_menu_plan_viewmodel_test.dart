@@ -1602,6 +1602,98 @@ void main() {
         verifyNever(() => mockService.readWeek(any()));
       });
 
+      test('two loads of the same week started together share ONE read and '
+          'both complete with the plan loaded', () async {
+        final week = _plan();
+        final gate = Completer<WeeklyMenuPlanRead>();
+        when(
+          () => mockService.readWeek(any()),
+        ).thenAnswer((_) => gate.future);
+
+        // Different dates, same ISO week: the calendar and the screen's own
+        // start do not ask with the same DateTime.
+        final first = viewModel.loadWeek(DateTime(2026, 4, 13));
+        final second = viewModel.loadWeek(DateTime(2026, 4, 15));
+        gate.complete(_read(week));
+        await Future.wait([first, second]);
+
+        verify(() => mockService.readWeek(any())).called(1);
+        expect(viewModel.plan, _shows(week));
+      });
+
+      test('another week reads again after a shared load', () async {
+        final weekA = _plan(weekStart: DateTime(2026, 4, 13));
+        final weekB = _plan(weekStart: DateTime(2026, 4, 20));
+        final gate = Completer<WeeklyMenuPlanRead>();
+        when(
+          () => mockService.readWeek(weekA.weekStartDate),
+        ).thenAnswer((_) => gate.future);
+        when(
+          () => mockService.readWeek(weekB.weekStartDate),
+        ).thenAnswer((_) async => _read(weekB));
+
+        final first = viewModel.loadWeek(DateTime(2026, 4, 13));
+        final second = viewModel.loadWeek(DateTime(2026, 4, 14));
+        gate.complete(_read(weekA));
+        await Future.wait([first, second]);
+        verify(() => mockService.readWeek(any())).called(1);
+
+        await viewModel.loadWeek(DateTime(2026, 4, 20));
+        verify(() => mockService.readWeek(weekB.weekStartDate)).called(1);
+        expect(viewModel.plan, _shows(weekB));
+
+        await viewModel.loadWeek(DateTime(2026, 4, 22));
+        verifyNever(() => mockService.readWeek(any()));
+      });
+
+      test('a failed read of a week is read again by the next load of that '
+          'week', () async {
+        final week = _plan();
+        var failNext = true;
+        when(() => mockService.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(plan: week, readFailed: failNext),
+        );
+
+        await viewModel.loadWeek(DateTime(2026, 4, 13));
+        expect(
+          viewModel.plan,
+          isNull,
+          reason: 'premise: the first read failed',
+        );
+
+        failNext = false;
+        await viewModel.loadWeek(DateTime(2026, 4, 13));
+
+        verify(() => mockService.readWeek(any())).called(2);
+        expect(viewModel.plan, _shows(week));
+      });
+
+      test('a load for a different week is never shared with the one in '
+          'flight, and the screen ends on the later week', () async {
+        final weekA = _plan(weekStart: DateTime(2026, 4, 13));
+        final weekB = _plan(weekStart: DateTime(2026, 4, 20));
+        final gateA = Completer<WeeklyMenuPlanRead>();
+        final gateB = Completer<WeeklyMenuPlanRead>();
+        when(
+          () => mockService.readWeek(weekA.weekStartDate),
+        ).thenAnswer((_) => gateA.future);
+        when(
+          () => mockService.readWeek(weekB.weekStartDate),
+        ).thenAnswer((_) => gateB.future);
+
+        final loadA = viewModel.loadWeek(DateTime(2026, 4, 13));
+        final loadB = viewModel.loadWeek(DateTime(2026, 4, 20));
+        verify(() => mockService.readWeek(weekA.weekStartDate)).called(1);
+        verify(() => mockService.readWeek(weekB.weekStartDate)).called(1);
+
+        gateB.complete(_read(weekB));
+        gateA.complete(_read(weekA));
+        await Future.wait([loadA, loadB]);
+
+        expect(viewModel.currentWeekStart, weekB.weekStartDate);
+        expect(viewModel.plan, _shows(weekB));
+      });
+
       test('sets the localized error string when the service throws', () async {
         when(
           () => mockService.readWeek(any()),
@@ -1643,29 +1735,25 @@ void main() {
           'back after nextWeek', () async {
         final week1 = _plan(weekStart: DateTime(2026, 4, 13));
         final week2 = _plan(weekStart: DateTime(2026, 4, 20));
-        final reads = [
-          Completer<WeeklyMenuPlanRead>(),
-          Completer<WeeklyMenuPlanRead>(),
-        ];
-        var call = 0;
+        final slow = Completer<WeeklyMenuPlanRead>();
         when(
           () => mockService.readWeek(week1.weekStartDate),
-        ).thenAnswer((_) => reads[call++].future);
+        ).thenAnswer((_) => slow.future);
         when(
           () => mockService.readWeek(week2.weekStartDate),
         ).thenAnswer((_) async => _read(week2));
 
-        // The list view and the calendar both ask for the opening week.
+        // The list view and the calendar both ask for the opening week; they
+        // share one read, which is still out when the user moves on.
         final first = viewModel.loadWeek(DateTime(2026, 4, 13));
         final second = viewModel.loadWeek(DateTime(2026, 4, 13));
-        expect(call, 2, reason: 'premise: two reads of the same week');
-        reads[0].complete(_read(week1));
-        await first;
+        verify(() => mockService.readWeek(week1.weekStartDate)).called(1);
 
         await viewModel.nextWeek();
         expect(viewModel.currentWeekStart, week2.weekStartDate);
 
-        reads[1].complete(_read(week1));
+        slow.complete(_read(week1));
+        await first;
         await second;
 
         expect(viewModel.currentWeekStart, week2.weekStartDate);

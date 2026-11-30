@@ -22,8 +22,9 @@ import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/cooking/cooking_session_card.dart';
 import 'package:butlery/widgets/cooking/cooking_session_stream.dart';
 
-/// View-mode toggle for the Veckomeny screen output.
-enum VeckomenyViewMode { lista, kalender }
+/// View-mode toggle for the Veckomeny screen output. The order is the tab
+/// order: Kalender first (Malin 2026-11-30).
+enum VeckomenyViewMode { kalender, lista }
 
 /// The list/calendar tabs under the week menu's root bar: underlined text
 /// tabs, as Hem's "Alla recept | Kokböcker" are (Malin 2026-10-12).
