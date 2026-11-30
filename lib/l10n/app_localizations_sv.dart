@@ -22713,9 +22713,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recurringRulesTitle => 'Fasta dagar';
 
   @override
-  String get recurringRulesSection => 'Min meny';
-
-  @override
   String get recurringRulesNew => 'Ny fast dag';
 
   @override

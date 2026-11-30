@@ -18580,7 +18580,6 @@
     "placeholders": {"noun": {"type": "String"}}
   },
   "recurringRulesTitle": "Fasta dagar",
-  "recurringRulesSection": "Min meny",
   "recurringRulesNew": "Ny fast dag",
   "recurringRulesHint": "Pausa en regel med brytaren. Ta bort genom att svepa raden.",
   "recurringRulesEmptyTitle": "Inga fasta dagar än",

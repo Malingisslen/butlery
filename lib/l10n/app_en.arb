@@ -18566,7 +18566,6 @@
     "placeholders": {"noun": {"type": "String"}}
   },
   "recurringRulesTitle": "Fixed days",
-  "recurringRulesSection": "My menu",
   "recurringRulesNew": "New fixed day",
   "recurringRulesHint": "Pause a rule with the switch. Delete it by swiping the row.",
   "recurringRulesEmptyTitle": "No fixed days yet",

@@ -34800,12 +34800,6 @@ abstract class AppLocalizations {
   /// **'Fasta dagar'**
   String get recurringRulesTitle;
 
-  /// No description provided for @recurringRulesSection.
-  ///
-  /// In sv, this message translates to:
-  /// **'Min meny'**
-  String get recurringRulesSection;
-
   /// No description provided for @recurringRulesNew.
   ///
   /// In sv, this message translates to:

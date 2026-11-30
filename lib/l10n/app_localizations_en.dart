@@ -22903,9 +22903,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringRulesTitle => 'Fixed days';
 
   @override
-  String get recurringRulesSection => 'My menu';
-
-  @override
   String get recurringRulesNew => 'New fixed day';
 
   @override
