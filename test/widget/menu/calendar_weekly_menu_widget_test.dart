@@ -1874,6 +1874,8 @@ void main() {
 
         await tester.tap(find.text('Linsgryta').last);
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Ändra lådan'));
+        await tester.pumpAndSettle();
         expect(find.byType(LunchboxSheet), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('lunchbox-remove')));
         await tester.pumpAndSettle();
@@ -1891,6 +1893,67 @@ void main() {
           2,
         );
         expect(find.text('Linsgryta'), findsNWidgets(2));
+      });
+
+      testWidgets('"Flytta lådan" moves a box to another day, greys the days '
+          'on or before its middag, and "Ångra" moves it back', (tester) async {
+        final saved = await pumpLunchWeek(
+          tester,
+          boxes: {
+            BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
+              source: LunchboxSource.leftovers,
+              fromDay: DayOfWeek.mon,
+              portions: 2,
+            ),
+          },
+        );
+
+        registerFallbackValue(BoxSlots.lunch(DayOfWeek.mon));
+        registerFallbackValue(_plan(weekStart: DateTime(2026, 4, 13)));
+        when(
+          () => service.moveBox(
+            plan: any(named: 'plan'),
+            from: any(named: 'from'),
+            to: any(named: 'to'),
+          ),
+        ).thenAnswer(
+          (inv) => (inv.namedArguments[#plan] as WeeklyMenuPlan).withBoxMoved(
+            inv.namedArguments[#from] as BoxSlot,
+            inv.namedArguments[#to] as BoxSlot,
+          ),
+        );
+
+        await tester.tap(find.text('Linsgryta').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Flytta lådan'));
+        await tester.pumpAndSettle();
+
+        final confirm = find.ancestor(
+          of: find.text('Flytta'),
+          matching: find.bySubtype<ButtonStyleButton>(),
+        );
+        expect(
+          tester
+              .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'mån'))
+              .onSelected,
+          isNull,
+          reason: 'the box is cooked on mån, so mån is not offered',
+        );
+        expect(tester.widget<ButtonStyleButton>(confirm).onPressed, isNull);
+
+        await tester.tap(find.widgetWithText(ChoiceChip, 'ons'));
+        await tester.pump();
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+
+        expect(saved, hasLength(1));
+        expect(saved.last.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.wed)]);
+
+        await tester.tap(find.text('Ångra'));
+        await tester.pumpAndSettle();
+
+        expect(saved, hasLength(2));
+        expect(saved.last.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.tue)]);
       });
 
       testWidgets('a week holding only a box still draws the calendar, not '
