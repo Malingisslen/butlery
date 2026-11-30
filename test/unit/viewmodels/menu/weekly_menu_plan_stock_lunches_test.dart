@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -124,6 +125,7 @@ void main() {
         existing: any(named: 'existing'),
         now: any(named: 'now'),
         dayPins: any(named: 'dayPins'),
+        dinnerDays: any(named: 'dinnerDays'),
       ),
     ).thenAnswer(
       (i) => WeeklyMenuDistributionResult(
@@ -294,6 +296,36 @@ void main() {
     expect(vm.plan?.lunchboxes, isEmpty);
     expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.wed), isFalse);
     expect(vm.lastStockLunchCount, 0);
+  });
+
+  test('the usual week\'s middag days reach the placement (step 3d)', () async {
+    await build(lunchboxes: const {});
+
+    await vm.applyGeneratedMenu(
+      const {},
+      now: _now,
+      parsedRequest: const ParsedMenuRequest(
+        slotRequests: [],
+        globalAllergenAvoid: {},
+        globalDietaryRequire: {},
+        dayPins: [],
+        dinnerDays: {3},
+        trace: ExtractionTrace(),
+        rawPrompt: '',
+      ),
+    );
+
+    final captured = verify(
+      () => service.distributeFromGeneratedMenu(
+        generated: any(named: 'generated'),
+        weekStart: any(named: 'weekStart'),
+        existing: any(named: 'existing'),
+        now: any(named: 'now'),
+        dayPins: any(named: 'dayPins'),
+        dinnerDays: captureAny(named: 'dinnerDays'),
+      ),
+    ).captured;
+    expect(captured.single, {3});
   });
 
   group('leftovers from the suggested week (step 3c)', () {

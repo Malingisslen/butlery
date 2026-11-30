@@ -35634,6 +35634,30 @@ abstract class AppLocalizations {
   /// **'Förslaget tar lådor ur kylen först, sedan frysen, äldst först. Kyllådor äldre än 5 dagar hoppas över.'**
   String get menuLunchboxDaysHint;
 
+  /// meny-inkop 3d: first line of "Fasta dagar", over the usual week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Så här ser en vanlig vecka ut. Förslaget utgår från det, och önskemålet kan ändra en enskild vecka.'**
+  String get usualWeekIntro;
+
+  /// meny-inkop 3d: heading over the weekday chips for the usual week's middag days in "Fasta dagar".
+  ///
+  /// In sv, this message translates to:
+  /// **'Middag'**
+  String get usualWeekDinnerTitle;
+
+  /// meny-inkop 3d: line under the lunchbox weekday chips in "Fasta dagar".
+  ///
+  /// In sv, this message translates to:
+  /// **'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel \"ingen matlåda på torsdag\" eller \"ingen middag på fredag\".'**
+  String get usualWeekLunchboxHint;
+
+  /// meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own "Fasta dagar".
+  ///
+  /// In sv, this message translates to:
+  /// **'Sorts mat'**
+  String get usualWeekFoodSection;
+
   /// BUT-2486 part 6: snackbar after a suggestion that also placed fridge or freezer boxes.
   ///
   /// In sv, this message translates to:

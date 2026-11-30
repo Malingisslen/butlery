@@ -12,6 +12,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
@@ -140,8 +141,8 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   bool get fillPantryFocus => _activeFill?.pantryFocus ?? false;
 
   @override
-  Set<DayOfWeek> get lunchboxDays =>
-      wishesVm.offersLunchboxDays ? wishesVm.lunchboxDays : const {};
+  Set<DayOfWeek> lunchboxDaysFor(ParsedMenuRequest? parsed) =>
+      wishesVm.lunchboxDaysFor(parsed);
 
   @override
   void initState() {

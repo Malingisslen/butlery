@@ -19191,6 +19191,22 @@
   "@menuLunchboxDaysHint": {
     "description": "BUT-2486 part 6: line under the weekday chips."
   },
+  "usualWeekIntro": "Så här ser en vanlig vecka ut. Förslaget utgår från det, och önskemålet kan ändra en enskild vecka.",
+  "@usualWeekIntro": {
+    "description": "meny-inkop 3d: first line of \"Fasta dagar\", over the usual week."
+  },
+  "usualWeekDinnerTitle": "Middag",
+  "@usualWeekDinnerTitle": {
+    "description": "meny-inkop 3d: heading over the weekday chips for the usual week's middag days in \"Fasta dagar\"."
+  },
+  "usualWeekLunchboxHint": "Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel \"ingen matlåda på torsdag\" eller \"ingen middag på fredag\".",
+  "@usualWeekLunchboxHint": {
+    "description": "meny-inkop 3d: line under the lunchbox weekday chips in \"Fasta dagar\"."
+  },
+  "usualWeekFoodSection": "Sorts mat",
+  "@usualWeekFoodSection": {
+    "description": "meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own \"Fasta dagar\"."
+  },
   "menuAutoPlacedWithBoxesToast": "{count, plural, =1{1 recept} other{{count} recept}} och {boxes, plural, =1{1 matlåda} other{{boxes} matlådor}} placerade i kalendern",
   "@menuAutoPlacedWithBoxesToast": {
     "description": "BUT-2486 part 6: snackbar after a suggestion that also placed fridge or freezer boxes.",

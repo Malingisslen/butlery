@@ -62,4 +62,41 @@ void main() {
     expect(await store.read('u-2'), isEmpty);
     expect(prefs.getString('unrelated'), 'kept');
   });
+
+  group('middag days (meny-inkop 3d)', () {
+    test('nothing saved means every day', () async {
+      expect(await store.readDinnerDays('u-1'), DayOfWeek.values.toSet());
+    });
+
+    test(
+      'a saved empty choice stays empty, apart from nothing saved',
+      () async {
+        await store.writeDinnerDays('u-1', {});
+
+        expect(await store.readDinnerDays('u-1'), isEmpty);
+        expect(await store.readDinnerDays('u-2'), DayOfWeek.values.toSet());
+      },
+    );
+
+    test('kept apart from the lunchbox days of the same account', () async {
+      await store.writeDinnerDays('u-1', {DayOfWeek.mon, DayOfWeek.tue});
+      await store.write('u-1', {DayOfWeek.fri});
+
+      expect(await store.readDinnerDays('u-1'), {
+        DayOfWeek.mon,
+        DayOfWeek.tue,
+      });
+      expect(await store.read('u-1'), {DayOfWeek.fri});
+    });
+
+    test('clearAll removes them too', () async {
+      await store.writeDinnerDays('u-1', {DayOfWeek.mon});
+
+      await LunchboxDaysStore.clearAll();
+
+      expect(await store.readDinnerDays('u-1'), DayOfWeek.values.toSet());
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), isEmpty);
+    });
+  });
 }

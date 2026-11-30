@@ -62,6 +62,20 @@ Map<DayOfWeek, Lunchbox> _plan(
 
 void main() {
   group('plan', () {
+    // meny-inkop 3d: with a usual week, some days have no middag at all.
+    test('a week with days without middag takes its source only from a day '
+        'that has one', () {
+      final week = _week([_middag(_mon, 'tacos'), _middag(_thu, 'pizza')]);
+
+      final boxes = _plan(week, {_tue, _wed, _fri});
+
+      expect(boxes[_tue]!.fromDay, _mon);
+      expect(boxes[_fri]!.fromDay, _thu);
+      for (final box in boxes.values) {
+        expect(box.recipeIdIn(week), isNotNull);
+      }
+    });
+
     test('a chosen day gets the marked middag within three days', () {
       final week = _week([
         _middag(_mon, 'gryta'),

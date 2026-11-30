@@ -167,6 +167,7 @@ class VeckomenyBody extends StatelessWidget {
                                   lastWish: wishes.lastWish,
                                   savedWishes: wishes.wishes,
                                   onOpenAll: onOpenAllWishes,
+                                  dinnerDays: wishes.dinnerDays,
                                 ),
                               )
                             else

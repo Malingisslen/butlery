@@ -23511,6 +23511,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'The suggestion takes boxes from the fridge first, then the freezer, oldest first. Fridge boxes older than 5 days are skipped.';
 
   @override
+  String get usualWeekIntro =>
+      'This is what a usual week looks like. The suggestion starts from it, and the wish can change a single week.';
+
+  @override
+  String get usualWeekDinnerTitle => 'Dinner';
+
+  @override
+  String get usualWeekLunchboxHint =>
+      'Filled from the fridge and freezer first, then with extra portions of a dinner. In the wish you can write, for example, \"no lunchbox on Thursday\" or \"no dinner on Friday\".';
+
+  @override
+  String get usualWeekFoodSection => 'Kind of food';
+
+  @override
   String menuAutoPlacedWithBoxesToast(int count, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -170,6 +170,8 @@ void main() {
           ..._everyDraft(),
           '${LunchboxDaysStore.keyPrefix}alice': ['mon', 'tue'],
           '${LunchboxDaysStore.keyPrefix}bob': ['fri'],
+          '${LunchboxDaysStore.dinnerKeyPrefix}alice': ['mon'],
+          '${LunchboxDaysStore.dinnerKeyPrefix}bob': <String>[],
         });
 
         await LocalUserDataRegistry.clearDrafts(
@@ -180,9 +182,11 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         expect(
           prefs.getKeys().where(
-            (k) => k.startsWith(LunchboxDaysStore.keyPrefix),
+            (k) =>
+                k.startsWith(LunchboxDaysStore.keyPrefix) ||
+                k.startsWith(LunchboxDaysStore.dinnerKeyPrefix),
           ),
-          clears ? isEmpty : hasLength(2),
+          clears ? isEmpty : hasLength(4),
         );
         expect(prefs.containsKey('unrelated_setting'), isTrue);
       },

@@ -31,7 +31,11 @@ These services intentionally don't extend `BaseService` because they're pure-com
   (pure functions — which middag a week's leftover lunchboxes come from after an edit, and
   which open lunch days a suggested week fills with leftovers; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
-  the weekdays that need a lunchbox; no Firebase, never throws)
+  the weekdays that need a lunchbox or a middag; no Firebase, never throws)
+- `lib/services/menu/usual_week_days.dart` (ChangeNotifier-only: the usual week's days in
+  memory for the signed-in account, over `lunchbox_days_store.dart`; no Firebase)
+- `lib/services/menu/usual_week.dart` (pure function — lays the usual week over a parsed
+  wish; no async, no Firebase)
 - `lib/services/import/multi_recipe_splitter.dart` (pure-compute rule engine — splits a
   cookbook spread into per-recipe blocks; no async, no Firebase, no LLM)
 - `lib/services/import/layout/heading_detector.dart` (pure-compute — finds recipe

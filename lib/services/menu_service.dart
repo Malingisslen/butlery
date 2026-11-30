@@ -21,6 +21,7 @@ import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu/protein_category.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
+import 'package:butlery/services/menu/usual_week.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/tagging/config/cuisine_config.dart';
@@ -33,9 +34,11 @@ class MenuService extends BaseService {
     LexiconProvider? lexiconProvider,
     Random? random,
     List<RecurringDayRule> Function()? recurringRules,
+    Set<int> Function()? usualDinnerDays,
   }) : _lexiconProvider = lexiconProvider,
        _random = random ?? Random(),
-       _recurringRules = recurringRules;
+       _recurringRules = recurringRules,
+       _usualDinnerDays = usualDinnerDays;
 
   final LexiconProvider? _lexiconProvider;
 
@@ -52,8 +55,32 @@ class MenuService extends BaseService {
     }
   }
 
+  /// The ISO weekdays of the usual week that get a middag (meny-inkop 3d).
+  /// Null means every day.
+  final Set<int> Function()? _usualDinnerDays;
+
+  Set<int> _dinnerDaysNow() {
+    try {
+      return _usualDinnerDays?.call() ?? _everyDay;
+    } catch (e) {
+      AppLogger.warning('Usual week skipped (${e.runtimeType})');
+      return _everyDay;
+    }
+  }
+
+  static const Set<int> _everyDay = {1, 2, 3, 4, 5, 6, 7};
+
+  // The usual week goes first: a fixed middag day on a day without middag
+  // this week gets no pin.
   ParsedMenuRequest _withRules(ParsedMenuRequest parsed) =>
-      RecurringRulePins.merge(parsed, _rulesNow());
+      RecurringRulePins.merge(
+        UsualWeek.apply(
+          parsed,
+          _dinnerDaysNow(),
+          todayWeekday: clock.now().weekday,
+        ),
+        _rulesNow(),
+      );
   Lexicon? _cachedLexicon;
 
   /// RNG for weighted recipe selection. Injectable + seedable so tests can make

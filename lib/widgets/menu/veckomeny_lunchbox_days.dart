@@ -9,16 +9,30 @@ import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 
 /// BUT-2486 part 6: the weekdays the suggested week fills with fridge and
-/// freezer boxes, in the week menu's empty state beside the wishes.
+/// freezer boxes, in the week menu's empty state beside the wishes. "Fasta
+/// dagar" shows the same row for the usual week's middag and lunchbox days
+/// (meny-inkop 3d), with its own [title] and [hint].
 class VeckomenyLunchboxDays extends StatelessWidget {
   const VeckomenyLunchboxDays({
     required this.selected,
     required this.onToggle,
+    this.title,
+    this.hint,
+    this.keyPrefix = 'lunchbox-day',
     super.key,
   });
 
   final Set<DayOfWeek> selected;
   final ValueChanged<DayOfWeek> onToggle;
+
+  /// Defaults to "Matlåda till lunch".
+  final String? title;
+
+  /// Defaults to the fridge-and-freezer hint; an empty string shows none.
+  final String? hint;
+
+  /// Each chip's key is `<keyPrefix>-<day>`.
+  final String keyPrefix;
 
   /// A Monday, so day.index days later is that weekday.
   static final DateTime _aMonday = DateTime(2024, 1, 1);
@@ -32,7 +46,7 @@ class VeckomenyLunchboxDays extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeading(l10n.menuLunchboxDaysTitle),
+        SectionHeading(title ?? l10n.menuLunchboxDaysTitle),
         Wrap(
           spacing: AppDimensions.space8,
           runSpacing: AppDimensions.space8,
@@ -47,7 +61,7 @@ class VeckomenyLunchboxDays extends StatelessWidget {
                 onTap: () => onToggle(day),
                 excludeSemantics: true,
                 child: ButleryFilterChip(
-                  key: ValueKey('lunchbox-day-${day.name}'),
+                  key: ValueKey('$keyPrefix-${day.name}'),
                   label: short.format(_aMonday.add(Duration(days: day.index))),
                   selected: selected.contains(day),
                   onSelected: (_) => onToggle(day),
@@ -55,13 +69,16 @@ class VeckomenyLunchboxDays extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppDimensions.space8),
-        Text(
-          l10n.menuLunchboxDaysHint,
-          style: AppTextStyles.bodySmall.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        if (hint ?? l10n.menuLunchboxDaysHint case final text
+            when text.isNotEmpty) ...[
+          const SizedBox(height: AppDimensions.space8),
+          Text(
+            text,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

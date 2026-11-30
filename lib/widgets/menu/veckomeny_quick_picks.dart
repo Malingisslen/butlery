@@ -1,6 +1,8 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -46,6 +48,7 @@ class VeckomenyQuickPicks extends StatelessWidget {
     this.lastWish,
     this.savedWishes = const [],
     this.onOpenAll,
+    this.dinnerDays,
   });
 
   static const String fastSourceId = 'builtin-fast';
@@ -65,15 +68,25 @@ class VeckomenyQuickPicks extends StatelessWidget {
   /// Null leaves the "Alla …" chip out.
   final VoidCallback? onOpenAll;
 
-  /// One dinner for each day left of the ISO week, today included.
+  /// The usual week's middag days (meny-inkop 3d); null means every day.
+  final Set<DayOfWeek>? dinnerDays;
+
+  /// One dinner for each middag day left of the ISO week, today included;
+  /// with none left, one for each day left, which the suggestion then cuts
+  /// to the usual week.
   @visibleForTesting
-  static int dinnersLeftThisWeek([DateTime? now]) =>
-      DateTime.sunday + 1 - (now ?? clock.now()).weekday;
+  static int dinnersLeftThisWeek([DateTime? now, Set<DayOfWeek>? dinnerDays]) {
+    final today = (now ?? clock.now()).weekday;
+    final daysLeft = DateTime.sunday + 1 - today;
+    if (dinnerDays == null) return daysLeft;
+    final left = dinnerDays.where((d) => d.isoWeekday >= today).length;
+    return left == 0 ? daysLeft : left;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final dinners = dinnersLeftThisWeek();
+    final dinners = dinnersLeftThisWeek(null, dinnerDays);
     final prompt = dinners == 1 ? '1 middag' : '$dinners middagar';
     final fills = [
       (

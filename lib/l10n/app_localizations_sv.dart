@@ -23319,6 +23319,20 @@ class AppLocalizationsSv extends AppLocalizations {
       'Förslaget tar lådor ur kylen först, sedan frysen, äldst först. Kyllådor äldre än 5 dagar hoppas över.';
 
   @override
+  String get usualWeekIntro =>
+      'Så här ser en vanlig vecka ut. Förslaget utgår från det, och önskemålet kan ändra en enskild vecka.';
+
+  @override
+  String get usualWeekDinnerTitle => 'Middag';
+
+  @override
+  String get usualWeekLunchboxHint =>
+      'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel \"ingen matlåda på torsdag\" eller \"ingen middag på fredag\".';
+
+  @override
+  String get usualWeekFoodSection => 'Sorts mat';
+
+  @override
   String menuAutoPlacedWithBoxesToast(int count, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -7166,3 +7166,18 @@ and freezer left open with such boxes (`LeftoverLunchFill`).
 - "Rensa veckan" and its undo still touch only dishes, so after a clear a leftovers box
   points at an empty day and shows "Ej bedömd" as before; a suggestion that replaces the
   week treats a box whose day gets a new middag like "Byt rätt".
+
+## The usual week's middag days (meny-inkop step 3d, 2026-11-30)
+
+"Fasta dagar" holds the usual week: the days that get a middag and the days that get a
+lunchbox when a week is suggested. This entry covers the middag days only; it does not
+supersede the part 6 line on the lunchbox days.
+- **The middag days live on the device only**, like the lunchbox days: `LunchboxDaysStore`
+  under `menu_dinner_days_v1_<uid>`, nothing saved meaning every day and a saved empty list
+  meaning none. `LunchboxDaysStore.clearAll` removes both prefixes, which
+  `LocalUserDataRegistry.clearDrafts` calls on an explicit sign-out; an automatic sign-out
+  keeps them, as it keeps the lunchbox days. No cloud field, no Art. 15 export section, no
+  erasure step and no policy line. A new phone starts with every day; the fixed days for a
+  kind of food (`recurringDayRules`, on the profile) do follow the account. Moving either
+  set of days off the device needs a SUPERSEDES entry, the export, the erasure and a policy
+  line.

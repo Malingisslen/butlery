@@ -294,6 +294,7 @@ class MenuPlacementViewModel extends BaseViewModel {
       existing: current,
       now: clock.now(),
       dayPins: _parsedRequest?.dayPins ?? const [],
+      dinnerDays: _parsedRequest?.dinnerDays,
       dislikes: _dislikesByMember.isEmpty
           ? null
           : MealDislikes(dislikesByMember: _dislikesByMember, plan: current),

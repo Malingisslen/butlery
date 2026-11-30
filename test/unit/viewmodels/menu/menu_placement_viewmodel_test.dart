@@ -27,6 +27,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -170,6 +171,7 @@ void main() {
         existing: any(named: 'existing'),
         now: any(named: 'now'),
         dayPins: any(named: 'dayPins'),
+        dinnerDays: any(named: 'dinnerDays'),
       ),
     ).thenAnswer(
       (inv) => realService.distributeFromGeneratedMenu(
@@ -179,6 +181,7 @@ void main() {
         // Force the Monday anchor regardless of when the suite runs.
         now: _weekStart,
         dayPins: const [],
+        dinnerDays: inv.namedArguments[#dinnerDays] as Set<int>?,
       ),
     );
   }
@@ -204,9 +207,11 @@ void main() {
   MenuPlacementViewModel buildVm({
     Map<String, List<Recipe>>? generated,
     bool startFromEmptyWeek = false,
+    ParsedMenuRequest? parsedRequest,
   }) {
     return MenuPlacementViewModel(
       service: service,
+      parsedRequest: parsedRequest,
       generated:
           generated ??
           {
@@ -545,6 +550,37 @@ void main() {
         expect(vm.allPlaced, isFalse);
       },
     );
+
+    test('a middag goes only on the usual week\'s middag days', () async {
+      final vm = buildVm(
+        generated: {
+          'middag': [
+            _recipe('m1', mealType: 'middag'),
+            _recipe('m2', mealType: 'middag'),
+          ],
+        },
+        parsedRequest: const ParsedMenuRequest(
+          slotRequests: [],
+          globalAllergenAvoid: {},
+          globalDietaryRequire: {},
+          dayPins: [],
+          dinnerDays: {3},
+          trace: ExtractionTrace(),
+          rawPrompt: '',
+        ),
+      );
+      await vm.init();
+
+      final overflow = vm.placeRemainingAutomatically();
+
+      expect(overflow, 1);
+      expect(
+        vm.plan!.entries
+            .where((e) => e.slot == MealSlot.middag)
+            .map((e) => e.day),
+        [DayOfWeek.wed],
+      );
+    });
   });
 
   group('confirm', () {

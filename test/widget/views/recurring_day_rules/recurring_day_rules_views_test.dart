@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
@@ -25,6 +26,9 @@ import 'package:butlery/viewmodels/recurring_day_rules_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rule_editor_view.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rule_sheet.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
+import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/menu/usual_week_days.dart';
+import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 
 import '../../../helpers/user_profile_factory.dart';
@@ -93,6 +97,10 @@ void main() {
     GetIt.instance.registerSingleton<UserService>(users);
     GetIt.instance.registerSingleton<OwnProfileReader>(users);
     GetIt.instance.registerSingleton<OwnProfileEditor>(users);
+    SharedPreferences.setMockInitialValues({});
+    GetIt.instance.registerSingleton<UsualWeekDays>(
+      UsualWeekDays(currentUserId: () => 'me'),
+    );
     prod.ServiceLocator.initialize(DIContainer());
   }
 
@@ -194,9 +202,71 @@ void main() {
       await setUpUsers(const []);
       await pump(tester, const RecurringDayRulesView());
 
-      expect(find.text(sv.recurringRulesEmptyTitle), findsOneWidget);
+      expect(find.text(sv.usualWeekFoodSection.toUpperCase()), findsOneWidget);
+      expect(find.text(sv.recurringRulesEmptyBody), findsOneWidget);
       expect(find.text(sv.recurringRulesNew), findsOneWidget);
       expect(find.byType(ButleryListRow), findsNothing);
+    });
+  });
+
+  group('the usual week (meny-inkop 3d)', () {
+    for (final dark in [false, true]) {
+      testWidgets('sits above the rules, every middag day ticked at first '
+          '(${dark ? 'dark' : 'light'})', (tester) async {
+        await setUpUsers([_rule(DayOfWeek.mon, food: RecurringFood.fisk)]);
+        await pump(tester, const RecurringDayRulesView(), dark: dark);
+
+        expect(find.text(sv.usualWeekIntro), findsOneWidget);
+        expect(
+          find.text(sv.usualWeekDinnerTitle.toUpperCase()),
+          findsOneWidget,
+        );
+        for (final day in DayOfWeek.values) {
+          final chip = tester.widget<ButleryFilterChip>(
+            find.byKey(ValueKey('dinner-day-${day.name}')),
+          );
+          expect(chip.selected, isTrue, reason: day.name);
+        }
+        expect(
+          tester
+              .getTopLeft(find.text(sv.usualWeekDinnerTitle.toUpperCase()))
+              .dy,
+          lessThan(tester.getTopLeft(find.text('Måndag · middag')).dy),
+        );
+        // The meal-box switch is off here, so there is no lunchbox row.
+        expect(find.text(sv.menuLunchboxDaysTitle.toUpperCase()), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a tapped day is kept for the account', (tester) async {
+      await setUpUsers(const []);
+      await pump(tester, const RecurringDayRulesView());
+
+      await tester.tap(find.byKey(const ValueKey('dinner-day-fri')));
+      await tester.pumpAndSettle();
+
+      final chip = tester.widget<ButleryFilterChip>(
+        find.byKey(const ValueKey('dinner-day-fri')),
+      );
+      expect(chip.selected, isFalse);
+      expect(
+        await const LunchboxDaysStore().readDinnerDays('me'),
+        DayOfWeek.values.toSet()..remove(DayOfWeek.fri),
+      );
+    });
+
+    testWidgets('a screen reader hears the whole weekday and whether it is '
+        'chosen', (tester) async {
+      final handle = tester.ensureSemantics();
+      await setUpUsers(const []);
+      await pump(tester, const RecurringDayRulesView());
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('måndag')),
+        isSemantics(label: 'måndag', isButton: true, isSelected: true),
+      );
+      handle.dispose();
     });
   });
 

@@ -27,6 +27,7 @@ import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/repositories/interfaces/messaging_repository.dart';
 import 'package:butlery/repositories/interfaces/friends_repository.dart';
 import 'package:butlery/repositories/interfaces/analytics_repository.dart';
+import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
 
 // Service interfaces
@@ -472,6 +473,13 @@ class TestServiceLocator {
     // needed by any tree containing a mic, e.g. the comment form)
     getIt.registerSingleton<VoiceCaptureService>(
       MockFactory.createVoiceCaptureService(),
+    );
+
+    // The usual week (meny-inkop 3d): a real one, signed out, so the week
+    // menu's views get every middag day and no lunchbox day, as production
+    // does before any choice. A mock's null futures would break their build.
+    getIt.registerSingleton<UsualWeekDays>(
+      UsualWeekDays(currentUserId: () => null),
     );
 
     // Dialog Service

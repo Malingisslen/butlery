@@ -13,6 +13,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_placement_flow.dart';
@@ -43,7 +44,7 @@ class _HostState extends State<_Host> with VeckomenyPlacementFlow<_Host> {
   @override
   bool get fillPantryFocus => false;
   @override
-  Set<DayOfWeek> get lunchboxDays => const {};
+  Set<DayOfWeek> lunchboxDaysFor(ParsedMenuRequest? parsed) => const {};
   @override
   Future<void> afterMenuGenerated({
     required String text,

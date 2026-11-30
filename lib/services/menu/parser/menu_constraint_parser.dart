@@ -12,6 +12,7 @@ import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
+import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
 
 final _hardSepRe = RegExp(r'[,;]');
 final _softSepRe = RegExp(r' och | samt | plus ');
@@ -52,9 +53,17 @@ class MenuConstraintParser {
     final globalExcludedTags = <String>{};
     final dayPins = <DayPin>[];
     final eaterCounts = <EaterCountPin>[];
+    final dinnerDaysOff = <int>{};
     bool skipFrukost = false;
 
     working = extractEaterCounts(working, lexicon, eaterCounts, understood);
+    final usualWeek = extractUsualWeek(
+      working,
+      lexicon,
+      dinnerDaysOff,
+      understood,
+    );
+    working = usualWeek.text;
 
     // Skip-frukost markers (16:8, "ingen frukost")
     final skipMarkers = lexicon.of(LexiconCategory.skipFrukostMarkers);
@@ -141,6 +150,8 @@ class MenuConstraintParser {
       globalExcludedTags: globalExcludedTags,
       dayPins: dayPins,
       eaterCounts: eaterCounts,
+      dinnerDaysOff: dinnerDaysOff,
+      lunchboxDayChange: usualWeek.lunchbox,
       trace: ExtractionTrace(
         understood: understood,
         notUnderstood: notUnderstood,
