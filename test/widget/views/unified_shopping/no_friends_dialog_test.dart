@@ -1,4 +1,4 @@
-// BUT-2261: "Gör samarbetslista" with no friends explains why and offers the
+// BUT-2261: "Gör om till delad lista" with no friends explains why and offers the
 // friends page, like the share flow, instead of only saying "Inga vänner".
 
 import 'package:flutter/material.dart';

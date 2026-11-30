@@ -9,26 +9,24 @@ import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
-/// Header section with the list selector and its management buttons.
+/// Header section with the list selector.
 ///
-/// The list's secondary actions (sort categories, uncheck all) live in the
-/// root bar's overflow menu (
-/// see [ShoppingAppBar.buildHeaderActions]).
+/// The list's own actions (rename, convert, delete, clear bought, sort,
+/// uncheck all) live in the root bar's overflow menu (see
+/// [ShoppingAppBar.buildHeaderActions]).
 class ShoppingListHeader {
   static Widget build(
     BuildContext context,
-    UnifiedShoppingViewModel viewModel,
-    VoidCallback onRenameList,
-    VoidCallback onDeleteList, {
-    VoidCallback? onConvertList,
+    UnifiedShoppingViewModel viewModel, {
     bool showListPicker = true,
   }) {
+    // BUT-723: beside the tablet's list of lists the picker would say the
+    // same thing twice, and the list's actions now live in the root bar's
+    // menu, so nothing is left to draw.
+    if (!showListPicker) return const SizedBox.shrink();
     final cs = Theme.of(context).colorScheme;
 
     return Container(
@@ -38,116 +36,23 @@ class ShoppingListHeader {
         color: cs.surfaceContainerHighest,
         boxShadow: AppShadows.subtle,
       ),
-      child: _buildListSelector(
-        context,
-        viewModel,
-        onRenameList,
-        onDeleteList,
-        onConvertList,
-        showListPicker,
-      ),
+      child: _buildListSelector(context, viewModel),
     );
   }
 
   static Widget _buildListSelector(
     BuildContext context,
     UnifiedShoppingViewModel viewModel,
-    VoidCallback onRenameList,
-    VoidCallback onDeleteList,
-    VoidCallback? onConvertList,
-    bool showListPicker,
   ) {
-    final cs = Theme.of(context).colorScheme;
-
-    // BUT-723: beside the tablet's list of lists the picker would say the
-    // same thing twice, so only the list's own buttons stay.
-    final picker = showListPicker
-        ? ButleryDropdown<String>(
-            semanticLabel: context.l10n.shoppingSelectList,
-            hint: context.l10n.shoppingSelectList,
-            value: viewModel.activeList?.id,
-            closedShowsSubtitle: true,
-            options: [
-              for (final list in viewModel.lists) _listOption(context, list),
-            ],
-            onChanged: viewModel.setActiveList,
-          )
-        : null;
-
-    // Management buttons (only show if there's an active list)
-    final buttons = <Widget>[
-      if (viewModel.activeList != null) ...[
-        ButleryOutlinedBox(
-          paintOnly: true,
-          color: cs.surface,
-          borderColor: cs.outlineVariant,
-          child: AppIconButton(
-            icon: ButleryIcons.pencil,
-            onPressed: onRenameList,
-            semanticLabel: context.l10n.shoppingRenameList,
-            // text.primary itself, never faded.
-            color: cs.onSurface,
-            iconSize: AppDimensions.iconSizeM,
-          ),
-        ),
-
-        // Convert button - show when user owns the list
-        if (onConvertList != null)
-          ButleryOutlinedBox(
-            paintOnly: true,
-            color: cs.surface,
-            borderColor: cs.outlineVariant,
-            radius: AppDimensions.radiusCard,
-            child: AppIconButton(
-              icon: ButleryIcons.swapHorizontal,
-              onPressed: onConvertList,
-              semanticLabel: viewModel.activeList?.isPersonal == true
-                  ? context.l10n.shoppingConvertToCollaborative
-                  : context.l10n.shoppingConvertToPersonal,
-              color: cs.onSurface,
-              iconSize: AppDimensions.iconSizeM,
-            ),
-          ),
-
-        ButleryOutlinedBox(
-          paintOnly: true,
-          color: cs.surface,
-          borderColor: cs.outlineVariant,
-          child: AppIconButton(
-            icon: ButleryIcons.trash2,
-            onPressed: onDeleteList,
-            semanticLabel: context.l10n.shoppingDeleteList,
-            // text.primary itself, never faded.
-            color: cs.onSurface,
-            iconSize: AppDimensions.iconSizeM,
-          ),
-        ),
+    return ButleryDropdown<String>(
+      semanticLabel: context.l10n.shoppingSelectList,
+      hint: context.l10n.shoppingSelectList,
+      value: viewModel.activeList?.id,
+      closedShowsSubtitle: true,
+      options: [
+        for (final list in viewModel.lists) _listOption(context, list),
       ],
-    ];
-
-    // Large text: the picker keeps the whole width and the buttons sit under
-    // it, so the list's name is not broken in a column beside three buttons.
-    if (isLargeText(context) && picker != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppDimensions.space4,
-        children: [
-          picker,
-          if (buttons.isNotEmpty)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              spacing: AppDimensions.space4,
-              children: buttons,
-            ),
-        ],
-      );
-    }
-    return Row(
-      spacing: AppDimensions.space4,
-      children: [
-        if (picker == null) const Spacer() else Expanded(child: picker),
-        ...buttons,
-      ],
+      onChanged: viewModel.setActiveList,
     );
   }
 

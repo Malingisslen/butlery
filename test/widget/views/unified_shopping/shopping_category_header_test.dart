@@ -75,7 +75,6 @@ Future<void> _pump(
           onDeleteItem: (_) {},
           onCreateList: () {},
           onAddItem: () {},
-          onClearCompleted: () {},
         ),
       ),
     ),
@@ -188,7 +187,7 @@ void main() {
     await _pump(tester, _vm(items));
 
     expect(find.text('Köpt (1)'), findsOneWidget);
-    expect(find.text('Rensa köpta'), findsOneWidget);
+    expect(find.text('Ta bort köpta varor'), findsNothing);
     // The bought row is shown, but not as a folding category of its own.
     expect(find.textContaining('Vara c'), findsOneWidget);
     expect(

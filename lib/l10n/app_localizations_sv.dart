@@ -6888,7 +6888,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingClear => 'Rensa';
 
   @override
-  String get shoppingClearPurchasedTitle => 'Rensa köpta varor';
+  String get shoppingClearPurchasedTitle => 'Ta bort köpta varor?';
 
   @override
   String get shoppingCouldNotDeleteList => 'Kunde inte radera listan';
@@ -7001,7 +7001,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingPersonalList => 'Personlig lista';
 
   @override
-  String get shoppingPurchasedCleared => 'Köpta varor rensade';
+  String get shoppingPurchasedCleared => 'Köpta varor borttagna';
 
   @override
   String get shoppingRecentActivity => 'Senaste aktivitet';
@@ -7028,7 +7028,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingTemplateList => 'Mall';
 
   @override
-  String get shoppingUncheckAll => 'Avmarkera alla';
+  String get shoppingUncheckAll => 'Bocka ur alla';
 
   @override
   String get shoppingMoveToCategory => 'Flytta till kategori';
@@ -7127,7 +7127,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get shoppingClearBought => 'Rensa köpta';
+  String get shoppingClearBought => 'Ta bort köpta varor';
 
   @override
   String shoppingClearPurchasedMessage(int count) {
@@ -7137,7 +7137,7 @@ class AppLocalizationsSv extends AppLocalizations {
       other: '$count köpta varor',
       one: '1 köpt vara',
     );
-    return 'Vill du rensa $_temp0?';
+    return 'Vill du ta bort $_temp0?';
   }
 
   @override
@@ -8063,7 +8063,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get favoritesRemove => 'Ta bort favorit';
 
   @override
-  String get shoppingConvertToCollaborative => 'Gör samarbetslista';
+  String get shoppingConvertToCollaborative => 'Gör om till delad lista';
 
   @override
   String get shoppingConvertToPersonal => 'Gör personlig lista';
@@ -14150,10 +14150,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Lägg till ingredienser för att hitta recept du kan laga med det du har';
 
   @override
-  String get pantryAddIngredient => 'Lägg till ingrediens';
+  String get pantryAddIngredient => 'Lägg till vara';
 
   @override
-  String get pantryAddSheetTitle => 'Lägg till ingrediens';
+  String get pantryAddSheetTitle => 'Lägg till vara';
 
   @override
   String get pantryEditSheetTitle => 'Redigera ingrediens';

@@ -199,6 +199,13 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
                 onUncheckAll: () => _uncheckAllItems(viewModel),
                 onRestoreItems: () =>
                     RestoreItemsSheet.show(context, viewModel),
+                onClearBought: () =>
+                    _clearBoughtItemsWithConfirmation(viewModel),
+                onRenameList: () => _showRenameListDialog(viewModel),
+                onConvertList: _canConvertActiveList(viewModel)
+                    ? () => _convertActiveList(viewModel)
+                    : null,
+                onDeleteList: () => _showDeleteListConfirmation(viewModel),
               ),
           ];
     final twoPanes = useDetailPane(MediaQuery.sizeOf(context));
@@ -387,11 +394,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
           ShoppingListHeader.build(
             context,
             viewModel,
-            () => _showRenameListDialog(viewModel),
-            () => _showDeleteListConfirmation(viewModel),
-            onConvertList: _canConvertActiveList(viewModel)
-                ? () => _convertActiveList(viewModel)
-                : null,
             showListPicker: !useDetailPane(MediaQuery.sizeOf(context)),
           ),
           ShoppingStoreBar(viewModel: viewModel),
@@ -405,7 +407,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
               _onDeleteItem,
               _showCreateListDialog,
               _showAddItemDialog,
-              () => _clearBoughtItemsWithConfirmation(viewModel),
             ),
           ),
         ],

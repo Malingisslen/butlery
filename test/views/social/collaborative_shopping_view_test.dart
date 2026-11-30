@@ -1363,7 +1363,7 @@ void main() {
     });
   });
 
-  // "Rensa köpta" belongs to those who can edit the list.
+  // "Ta bort köpta varor" belongs to those who can edit the list.
   group('CollaborativeShoppingView — clearing bought items', () {
     Future<void> pumpFullView(WidgetTester tester) async {
       tester.view.physicalSize = const Size(420, 3000);
@@ -1395,7 +1395,7 @@ void main() {
         tester.element(find.byType(CollaborativeShoppingView)),
       );
 
-      await tester.tap(find.text('Rensa köpta'));
+      await tester.tap(find.text('Ta bort köpta varor'));
       await tester.pumpAndSettle();
 
       expect(
@@ -1436,7 +1436,7 @@ void main() {
       // Positive control: the bought section is drawn.
       expect(find.text('Smör'), findsOneWidget);
       expect(find.text('Köpt (1)'), findsOneWidget);
-      expect(find.text('Rensa köpta'), findsNothing);
+      expect(find.text('Ta bort köpta varor'), findsNothing);
     });
   });
 

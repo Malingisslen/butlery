@@ -175,7 +175,6 @@ void main() {
             onDeleteItem: (_) {},
             onCreateList: () {},
             onAddItem: () {},
-            onClearCompleted: () {},
           ),
         ),
       );
@@ -240,7 +239,6 @@ void main() {
             onDeleteItem: (_) {},
             onCreateList: () {},
             onAddItem: () => added++,
-            onClearCompleted: () {},
           ),
         ),
       );
@@ -314,7 +312,6 @@ void main() {
               onDeleteItem: (_) {},
               onCreateList: () {},
               onAddItem: () {},
-              onClearCompleted: () {},
             ),
           ),
         ),

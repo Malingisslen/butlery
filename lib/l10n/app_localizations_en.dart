@@ -6984,7 +6984,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingClear => 'Clear';
 
   @override
-  String get shoppingClearPurchasedTitle => 'Clear purchased items';
+  String get shoppingClearPurchasedTitle => 'Remove bought items?';
 
   @override
   String get shoppingCouldNotDeleteList => 'Could not delete list';
@@ -7096,7 +7096,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingPersonalList => 'Personal list';
 
   @override
-  String get shoppingPurchasedCleared => 'Purchased items cleared';
+  String get shoppingPurchasedCleared => 'Bought items removed';
 
   @override
   String get shoppingRecentActivity => 'Recent activity';
@@ -7222,7 +7222,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shoppingClearBought => 'Clear bought';
+  String get shoppingClearBought => 'Remove bought items';
 
   @override
   String shoppingClearPurchasedMessage(int count) {
@@ -7232,7 +7232,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count purchased items',
       one: '1 purchased item',
     );
-    return 'Do you want to clear $_temp0?';
+    return 'Do you want to remove $_temp0?';
   }
 
   @override
@@ -8141,7 +8141,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favoritesRemove => 'Remove from favourites';
 
   @override
-  String get shoppingConvertToCollaborative => 'Make collaborative';
+  String get shoppingConvertToCollaborative => 'Convert to shared list';
 
   @override
   String get shoppingConvertToPersonal => 'Make personal';
@@ -14256,10 +14256,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add ingredients to find recipes you can cook with what you have';
 
   @override
-  String get pantryAddIngredient => 'Add ingredient';
+  String get pantryAddIngredient => 'Add item';
 
   @override
-  String get pantryAddSheetTitle => 'Add ingredient';
+  String get pantryAddSheetTitle => 'Add item';
 
   @override
   String get pantryEditSheetTitle => 'Edit ingredient';
