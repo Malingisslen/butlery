@@ -436,6 +436,102 @@ test("an update to stored lunchboxes adding a non-weekday key is denied", async 
   );
 });
 
+// L8–L12 (meny-inkop, 2026-11-30): a box may also be a day's middag or övrigt,
+// keyed `<day>_middag` / `<day>_ovrigt` (`MealSlot.name`); lunch stays bare.
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const ALL_BOX_KEYS = [
+  ...DAYS,
+  ...DAYS.map((d) => `${d}_middag`),
+  ...DAYS.map((d) => `${d}_ovrigt`),
+];
+
+test("a week with a box at every day and meal is allowed", async () => {
+  const ctx = env.authenticatedContext(OWNER_UID);
+  await assertSucceeds(
+    ctx
+      .firestore()
+      .doc(`weekly_menu_plans/${OWNER_UID}_2026-W33`)
+      .set(
+        planBody(OWNER_UID, {
+          lunchboxes: Object.fromEntries(ALL_BOX_KEYS.map((k) => [k, LUNCHBOX])),
+        })
+      )
+  );
+});
+
+for (const bad of ["mon_lunch", "mon_frukost", "mon_", "x_middag", "mon_Middag"]) {
+  test(`a box under the key ${bad} is denied`, async () => {
+    const ctx = env.authenticatedContext(OWNER_UID);
+    await assertFails(
+      ctx
+        .firestore()
+        .doc(`weekly_menu_plans/${OWNER_UID}_2026-W34`)
+        .set(planBody(OWNER_UID, { lunchboxes: { tue_middag: LUNCHBOX, [bad]: LUNCHBOX } }))
+    );
+  });
+}
+
+// The allow and deny twins on update: same seed and lineage.
+test("an update moving a box to middag is allowed", async () => {
+  await seed(
+    OWNED_ID,
+    planBody(OWNER_UID, { revId: "rev-m", lunchboxes: { tue: LUNCHBOX } })
+  );
+  const ctx = env.authenticatedContext(OWNER_UID);
+  await assertSucceeds(
+    ctx
+      .firestore()
+      .doc(`weekly_menu_plans/${OWNED_ID}`)
+      .update({
+        lunchboxes: { wed_middag: LUNCHBOX, thu_ovrigt: LUNCHBOX },
+        revId: "rev-m2",
+        baseRevId: "rev-m",
+      })
+  );
+});
+
+test("an update moving a box to a lunch-suffixed key is denied", async () => {
+  await seed(
+    OWNED_ID,
+    planBody(OWNER_UID, { revId: "rev-m", lunchboxes: { tue: LUNCHBOX } })
+  );
+  const ctx = env.authenticatedContext(OWNER_UID);
+  await assertFails(
+    ctx
+      .firestore()
+      .doc(`weekly_menu_plans/${OWNED_ID}`)
+      .update({
+        lunchboxes: { wed_lunch: LUNCHBOX },
+        revId: "rev-m2",
+        baseRevId: "rev-m",
+      })
+  );
+});
+
+// The recipe scrub's partial update over a week that holds a middag box.
+test("a recipe scrub that keeps a middag box is allowed", async () => {
+  await seed(
+    OWNED_ID,
+    planBody(OWNER_UID, {
+      revId: "rev-s",
+      entries: [{ recipeId: "r1", day: "mon" }],
+      lunchboxes: { tue: LUNCHBOX, wed_middag: { ...LUNCHBOX, source: "prepDay" } },
+    })
+  );
+  const ctx = env.authenticatedContext(OWNER_UID);
+  await assertSucceeds(
+    ctx
+      .firestore()
+      .doc(`weekly_menu_plans/${OWNED_ID}`)
+      .update({
+        entries: [],
+        lunchboxes: { wed_middag: { ...LUNCHBOX, source: "prepDay" } },
+        revId: "rev-s2",
+        baseRevId: "rev-s",
+      })
+  );
+});
+
 // W4: a userId change is denied. Over-determined on purpose (BUT-1967): the two
 // `request.auth.uid == …userId` conjuncts deny it on their own, so `'userId'`
 // in `cannotModify` is a backstop that cannot be told apart from them here.
