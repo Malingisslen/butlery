@@ -31,7 +31,8 @@ const _roster = [
 
 const _plus = ValueKey('meal-box-plus');
 const _minus = ValueKey('meal-box-minus');
-const _guestNote = 'Gästers allergier kan appen inte kolla.';
+const _guestNote =
+    'Gäst med allergi? Skriv det i veckans önskemål, till exempel ”utan nötter”.';
 const _allergyNote = 'Allergier kollas mot dem som äter.';
 
 class _Result {

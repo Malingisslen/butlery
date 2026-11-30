@@ -10558,7 +10558,7 @@
   "menuEatersHousehold": "Hushållet",
   "menuEatersAllergyNote": "Allergier kollas mot dem som äter.",
   "menuEatersShoppingNote": "Inköpslistan räknar efter antalet.",
-  "menuEatersGuestAllergyNote": "Gästers allergier kan appen inte kolla.",
+  "menuEatersGuestAllergyNote": "Gäst med allergi? Skriv det i veckans önskemål, till exempel ”utan nötter”.",
   "menuEatersWholeDay": "Använd för hela dagen",
   "menuEatersDone": "Klar",
   "a11yEatersFewer": "Färre",

@@ -10442,7 +10442,7 @@
   "menuEatersHousehold": "Household",
   "menuEatersAllergyNote": "Allergies are checked against those eating.",
   "menuEatersShoppingNote": "The shopping list counts by this number.",
-  "menuEatersGuestAllergyNote": "The app can’t check guests’ allergies.",
+  "menuEatersGuestAllergyNote": "A guest with an allergy? Put it in the week’s wish, for example “utan nötter”.",
   "menuEatersWholeDay": "Use for the whole day",
   "menuEatersDone": "Done",
   "a11yEatersFewer": "Fewer",

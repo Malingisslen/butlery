@@ -23329,7 +23329,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuEatersGuestAllergyNote.
   ///
   /// In sv, this message translates to:
-  /// **'Gästers allergier kan appen inte kolla.'**
+  /// **'Gäst med allergi? Skriv det i veckans önskemål, till exempel ”utan nötter”.'**
   String get menuEatersGuestAllergyNote;
 
   /// No description provided for @menuEatersWholeDay.
