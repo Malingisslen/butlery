@@ -40,16 +40,18 @@ class _FakePlan extends Fake implements WeeklyMenuPlan {}
 final _weekStart = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
 final _now = DateTime(2026, 4, 13, 9);
 
-WeeklyMenuPlan _plan({Map<DayOfWeek, Lunchbox> lunchboxes = const {}}) =>
-    WeeklyMenuPlan(
-      id: IsoWeekUtils.weekIdFor('u-1', _weekStart),
-      userId: 'u-1',
-      weekStartDate: _weekStart,
-      entries: const [],
-      lunchboxes: lunchboxes,
-      createdAt: DateTime(2026, 4, 12),
-      updatedAt: DateTime(2026, 4, 12),
-    );
+WeeklyMenuPlan _plan({
+  Map<DayOfWeek, Lunchbox> lunchboxes = const {},
+  List<WeeklyMenuPlanEntry> entries = const [],
+}) => WeeklyMenuPlan(
+  id: IsoWeekUtils.weekIdFor('u-1', _weekStart),
+  userId: 'u-1',
+  weekStartDate: _weekStart,
+  entries: entries,
+  lunchboxes: lunchboxes,
+  createdAt: DateTime(2026, 4, 12),
+  updatedAt: DateTime(2026, 4, 12),
+);
 
 const _gluten = UserAllergenPreferences(
   trackedAllergens: {'gluten'},
@@ -105,8 +107,9 @@ void main() {
     Map<String, Recipe> middagRecipes = const {},
     UserAllergenPreferences prefs = UserAllergenPreferences.none,
     bool prefsFail = false,
+    List<WeeklyMenuPlanEntry> entries = const [],
   }) async {
-    final week = _plan(lunchboxes: lunchboxes);
+    final week = _plan(lunchboxes: lunchboxes, entries: entries);
     when(
       () => service.readWeek(any()),
     ).thenAnswer(
@@ -303,8 +306,7 @@ void main() {
         );
 
     test('the box covers the first chosen day and the next gets leftovers '
-        'from the middag the day before, saved with the lunch\'s eaters '
-        'as portions', () async {
+        'from the middag the day before', () async {
       await build(
         lunchboxes: const {},
         middagar: [middag(DayOfWeek.wed, 'stew')],
@@ -328,6 +330,29 @@ void main() {
       expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.thu), isTrue);
       expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.wed), isTrue);
       expect(vm.lastStockLunchCount, 1, reason: 'stock boxes only');
+    });
+
+    test('a suggestion that replaces the week\'s middagar moves a leftovers '
+        'box to the nearest meal-prep middag left before its lunch', () async {
+      await build(
+        lunchboxes: const {
+          DayOfWeek.thu: Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.wed,
+          ),
+        },
+        entries: [middag(DayOfWeek.wed, 'tacos')],
+        middagar: [middag(DayOfWeek.mon, 'stew')],
+        middagRecipes: {
+          'stew': _recipe('stew', tags: {'meal-prep'}),
+        },
+      );
+
+      await vm.applyGeneratedMenu(const {}, now: _now, lunchboxDays: const {});
+
+      final box = savedWeek().saved.lunchboxes[DayOfWeek.thu]!;
+      expect(box.fromDay, DayOfWeek.mon);
+      expect(vm.lastLunchboxChange?.newSource, {DayOfWeek.thu: DayOfWeek.mon});
     });
 
     test('a middag already past is never a source', () async {
