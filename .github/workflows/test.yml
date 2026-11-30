@@ -206,8 +206,62 @@ jobs:
           echo "unit-tests result: ${{ needs.unit-tests.result }}"
           test "${{ needs.unit-tests.result }}" = "success"
 
+  # widget took 22m on PR run 46368281421, now the longest job, so it is
+  # sharded the same round-robin way as the unit suite (4 ways).
+  widget-tests:
+    needs: scope
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    name: widget-shard (ubuntu ${{ matrix.shard }}/4)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        if: needs.scope.outputs.docs_only != 'true'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
+        if: needs.scope.outputs.docs_only != 'true'
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - run: flutter pub get
+        if: needs.scope.outputs.docs_only != 'true'
+
+      - name: Run widget tests (shard ${{ matrix.shard }}/4)
+        if: needs.scope.outputs.docs_only != 'true'
+        run: |
+          mapfile -t files < <(bash scripts/unit_shard_files.sh 4 ${{ matrix.shard }} test/widget)
+          echo "${#files[@]} files"
+          flutter test "${files[@]}" --concurrency=4 --reporter=expanded
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-test-results-shard-${{ matrix.shard }}
+          path: test_results/
+
+  # Keeps the ruleset's required check name `widget (ubuntu)`; drop it when
+  # the ruleset requires `widget-shard (ubuntu N/4)` instead.
+  widget-gate:
+    needs: widget-tests
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    name: widget (ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All widget shards passed
+        run: |
+          echo "widget-tests result: ${{ needs.widget-tests.result }}"
+          test "${{ needs.widget-tests.result }}" = "success"
+
   # ── Per-commit fast path: smaller suites ────────────────────────────────
-  # widget (~97 files), views (~14), golden (~2) are small enough to run whole
+  # views (~14), golden (~2) are small enough to run whole
   # on ubuntu without coverage. test/golden holds deterministic structure/JSON
   # checks (service-level LLM mock — no Firebase / network).
   # evaluation (~1): the CRF ingredient-parser golden eval — deterministic
@@ -224,7 +278,7 @@ jobs:
         # import_gate (BUT-2236): the import corpora in test/import_gate/,
         # scored against gold and held to its floors.json; prints its table
         # into the job summary.
-        suite: [widget, views, golden, evaluation, import_gate]
+        suite: [views, golden, evaluation, import_gate]
         # BUT-1676: small directories no lane ran, sharing one runner.
         # tools/check_test_suite_coverage.sh fails on any test/ directory
         # that is neither run here nor in tools/test_suite_allowlist.txt.
@@ -232,8 +286,6 @@ jobs:
           - suite: small-dirs
             paths: test/corpus test/infrastructure test/l10n test/scripts test/services test/smoke test/tools
     runs-on: ubuntu-latest
-    # BUT-2001: widget took 16m30s on main run 37685482331, so 20 left the
-    # same thin margin the unit shards ran out of.
     timeout-minutes: 30
 
     steps:
