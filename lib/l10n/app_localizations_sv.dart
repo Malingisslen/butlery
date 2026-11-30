@@ -23445,4 +23445,37 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMenuListDragHandle(String dish) {
     return 'Dra $dish till en annan dag';
   }
+
+  @override
+  String get weeklyMealActionsOpenRecipe => 'Visa receptet';
+
+  @override
+  String get weeklyMealActionsWhoEats => 'Vilka äter?';
+
+  @override
+  String get weeklyMealActionsMove => 'Flytta';
+
+  @override
+  String weeklyMealMoveTitle(String dish) {
+    return 'Flytta $dish';
+  }
+
+  @override
+  String get weeklyMealMoveDayLabel => 'Dag';
+
+  @override
+  String get weeklyMealMoveMealLabel => 'Måltid';
+
+  @override
+  String get weeklyMealMoveConfirm => 'Flytta';
+
+  @override
+  String weeklyMealMovedUndo(String dish, String day, String meal) {
+    return '$dish flyttad till $day, $meal';
+  }
+
+  @override
+  String a11yMealActions(String meal, String day) {
+    return 'Visa val för $meal $day';
+  }
 }

@@ -36,6 +36,7 @@ class CalendarWeekTable extends StatelessWidget {
     required this.onTapRecipe,
     required this.onTapOvrigt,
     required this.onTapPresence,
+    this.onTapMeal,
     required this.onTapLunchbox,
     this.onTapDay,
     this.ruleDays = const {},
@@ -59,6 +60,9 @@ class CalendarWeekTable extends StatelessWidget {
   final RecipeNavCallback onTapRecipe;
   final void Function(DayOfWeek day) onTapOvrigt;
   final PresenceTapCallback onTapPresence;
+
+  /// A tap on a planned dish. Null keeps the older direct behaviour.
+  final SlotTapCallback? onTapMeal;
 
   /// A tap on a meal that is a lunchbox (BUT-2486).
   final void Function(DayOfWeek day, MealSlot slot) onTapLunchbox;
@@ -86,6 +90,7 @@ class CalendarWeekTable extends StatelessWidget {
         onTapRecipe: onTapRecipe,
         onTapOvrigt: onTapOvrigt,
         onTapPresence: onTapPresence,
+        onTapMeal: onTapMeal,
         onTapLunchbox: onTapLunchbox,
       ).cell(context, slot),
       footer: CalendarLegend(
@@ -121,6 +126,7 @@ class _DayCells {
     required this.onTapRecipe,
     required this.onTapOvrigt,
     required this.onTapPresence,
+    this.onTapMeal,
     required this.onTapLunchbox,
   });
 
@@ -133,6 +139,9 @@ class _DayCells {
   final RecipeNavCallback onTapRecipe;
   final void Function(DayOfWeek day) onTapOvrigt;
   final PresenceTapCallback onTapPresence;
+
+  /// A tap on a planned dish. Null keeps the older direct behaviour.
+  final SlotTapCallback? onTapMeal;
 
   /// A tap on a meal that is a lunchbox (BUT-2486).
   final void Function(DayOfWeek day, MealSlot slot) onTapLunchbox;
@@ -243,6 +252,8 @@ class _DayCells {
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry
+            : onTapMeal != null
+            ? l10n.a11yMealActions(slot.displayLabel, day.displayLabel)
             : family
             ? l10n.a11yMenuSlotPresence(slot.displayLabel, day.displayLabel)
             : l10n.a11yMenuPlanRecipeOpen,
@@ -254,6 +265,8 @@ class _DayCells {
         onTap: () {
           if (selecting) {
             vm.toggleSelection(entry.id);
+          } else if (onTapMeal != null) {
+            onTapMeal!(day, slot);
           } else if (family) {
             onTapPresence(day, slot);
           } else {

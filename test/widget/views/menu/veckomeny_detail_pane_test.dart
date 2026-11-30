@@ -396,6 +396,8 @@ void main() {
 
       await tester.tap(find.text('Pasta'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Visa receptet'));
+      await tester.pumpAndSettle();
 
       expect(pane.selected?.name, Routes.recipeDetail);
       expect(_shown(pane), same(pasta));
@@ -409,6 +411,8 @@ void main() {
       await pumpCalendar(tester, null);
 
       await tester.tap(find.text('Pasta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Visa receptet'));
       await tester.pumpAndSettle();
 
       expect(pushed?.name, Routes.recipeDetail);

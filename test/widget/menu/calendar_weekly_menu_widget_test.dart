@@ -1082,7 +1082,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final presenceRow = find.bySemanticsLabel(
-          RegExp('^Välj vilka som är hemma'),
+          RegExp('^Visa val för'),
         );
         expect(
           presenceRow,
@@ -1092,6 +1092,8 @@ void main() {
               'without it this group would pass vacuously',
         );
         await tester.tap(presenceRow.first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Vilka äter?'));
         await tester.pumpAndSettle();
 
         // The sheet is open, seeded with the whole roster.
@@ -1142,8 +1144,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         await tester.tap(
-          find.bySemanticsLabel(RegExp('^Välj vilka som är hemma')).first,
+          find.bySemanticsLabel(RegExp('^Visa val för')).first,
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Vilka äter?'));
         await tester.pumpAndSettle();
         expect(find.text('Vilka äter?'), findsOneWidget);
         await tester.tap(find.text('Öppna receptet'));
@@ -1226,8 +1230,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         await tester.tap(
-          find.bySemanticsLabel(RegExp('^Välj vilka som är hemma')).first,
+          find.bySemanticsLabel(RegExp('^Visa val för')).first,
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Vilka äter?'));
         await tester.pumpAndSettle();
         expect(find.text('Vilka äter?'), findsOneWidget);
       }
@@ -1507,7 +1513,7 @@ void main() {
         final handle = tester.ensureSemantics();
         await pumpOneEntryWeek(tester);
 
-        final dish = find.bySemanticsLabel(RegExp(r'^Öppna receptet'));
+        final dish = find.bySemanticsLabel(RegExp(r'^Visa val för'));
         expect(dish, findsOneWidget);
         expectActivatable(tester, dish);
         expectNothingAnnouncedTwice(tester, dish);

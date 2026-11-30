@@ -11,7 +11,6 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:intl/intl.dart';
@@ -44,6 +43,8 @@ import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
+import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
+import 'package:butlery/widgets/menu/calendar/week_copy.dart';
 import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
@@ -194,10 +195,12 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onPrev: vm.previousWeek,
             onNext: vm.nextWeek,
             onClearWeek: vm.hasEntries || vm.hasOverflow
-                ? () => _onClearWeek(context, vm)
+                ? () => clearWeekWithUndo(context, vm)
                 : null,
             // Copy + select are only meaningful when the week has entries.
-            onCopyWeek: vm.hasEntries ? () => _onCopyWeek(context, vm) : null,
+            onCopyWeek: vm.hasEntries
+                ? () => copyWeekToNextWithResult(context, vm)
+                : null,
             onSelectMode: vm.hasEntries ? () => _onEnterSelection(vm) : null,
           ),
         chipsWidget,
@@ -228,11 +231,8 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             vm: vm,
             plan: plan,
             onTapEmptySlot: (d, s) => _onTapEmptySlot(context, vm, d, s),
-            onTapRecipe: (id, {presentServings}) => _navigateToRecipe(
-              context,
-              id,
-              presentServings: presentServings,
-            ),
+            onTapMeal: (d, s) => _onTapMeal(context, vm, d, s),
+            onTapBox: (d, s) => _openLunchbox(context, vm, d, s),
             onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
           )
         else
@@ -249,55 +249,12 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             ),
             onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
             onTapPresence: (d, s) => _onTapPresence(context, vm, d, s),
+            onTapMeal: (d, s) => _onTapMeal(context, vm, d, s),
             onTapLunchbox: (d, slot) => _openLunchbox(context, vm, d, slot),
             onTapDay: (d) => unawaited(showRecurringDayRuleSheet(context, d)),
             ruleDays: _ruleDays,
           ),
       ],
-    );
-  }
-
-  Future<void> _onClearWeek(
-    BuildContext context,
-    WeeklyMenuPlanViewModel vm,
-  ) async {
-    final cleared = await vm.clearWeek();
-    if (!context.mounted || !cleared) return;
-    SnackBarUtils.showUndo(
-      context,
-      context.l10n.weeklyMenuClearedUndo,
-      onUndo: () => vm.undoClearWeek(),
-    );
-  }
-
-  /// BUT-1043: confirm, then copy the visible week's entries into next week
-  /// via the additive `copyWeek` primitive. The result snackbar distinguishes
-  /// "N copied", "nothing to copy" (count 0), and failure (null).
-  Future<void> _onCopyWeek(
-    BuildContext context,
-    WeeklyMenuPlanViewModel vm,
-  ) async {
-    final confirmed = await showButleryDialog<bool>(
-      context: context,
-      builder: (dialogContext) => ButleryDialog.confirm(
-        title: dialogContext.l10n.weeklyMenuCopyToNextConfirmTitle,
-        message: dialogContext.l10n.weeklyMenuCopyToNextConfirmBody,
-        primaryLabel: dialogContext.l10n.commonContinue,
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    final copied = await vm.copyWeekToNext();
-    if (!context.mounted) return;
-    if (copied == null) {
-      SnackBarUtils.showFailure(
-        context,
-        what: context.l10n.weeklyMenuCopyToNextFailed,
-      );
-      return;
-    }
-    SnackBarUtils.showSuccess(
-      context,
-      context.l10n.weeklyMenuCopyToNextResult(copied),
     );
   }
 
@@ -367,6 +324,23 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
       context.l10n.weeklyMenuMovedResult(moved),
     );
   }
+
+  Future<void> _onTapMeal(
+    BuildContext context,
+    WeeklyMenuPlanViewModel vm,
+    DayOfWeek day,
+    MealSlot slot,
+  ) => showMealActions(
+    context,
+    vm: vm,
+    day: day,
+    slot: slot,
+    openPresence: _roster.length > 1
+        ? (d, s) => _onTapPresence(context, vm, d, s)
+        : null,
+    openRecipe: (id, {presentServings}) =>
+        _navigateToRecipe(context, id, presentServings: presentServings),
+  );
 
   Future<void> _onTapEmptySlot(
     BuildContext context,

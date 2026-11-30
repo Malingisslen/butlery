@@ -9,6 +9,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 
 /// "En måltid i taget": one meal type at a time, always seven day rows. A row
 /// is moved by its handle only, so scrolling the list never starts a move.
@@ -18,15 +19,17 @@ class WeekMealList extends StatefulWidget {
     required this.vm,
     required this.plan,
     required this.onTapEmptySlot,
-    required this.onTapRecipe,
+    required this.onTapMeal,
     required this.onTapOvrigt,
+    this.onTapBox,
   });
 
   final WeeklyMenuPlanViewModel vm;
   final WeeklyMenuPlan plan;
   final SlotTapCallback onTapEmptySlot;
-  final RecipeNavCallback onTapRecipe;
+  final SlotTapCallback onTapMeal;
   final void Function(DayOfWeek day) onTapOvrigt;
+  final SlotTapCallback? onTapBox;
 
   @override
   State<WeekMealList> createState() => _WeekMealListState();
@@ -36,12 +39,6 @@ class _WeekMealListState extends State<WeekMealList> {
   MealSlot _slot = MealSlot.middag;
 
   static const _order = [MealSlot.middag, MealSlot.lunch, MealSlot.ovrigt];
-
-  String _mealName(BuildContext context, MealSlot slot) => switch (slot) {
-    MealSlot.lunch => context.l10n.weeklyMenuListMealLunch,
-    MealSlot.middag => context.l10n.weeklyMenuListMealMiddag,
-    MealSlot.ovrigt => context.l10n.weeklyMenuListMealOvrigt,
-  };
 
   String _addLabel(BuildContext context, MealSlot slot) => switch (slot) {
     MealSlot.lunch => context.l10n.weeklyMenuListAddLunch,
@@ -79,7 +76,7 @@ class _WeekMealListState extends State<WeekMealList> {
             for (final slot in _order)
               ButleryChoiceChip(
                 label: context.l10n.weeklyMenuListMealCount(
-                  _mealName(context, slot),
+                  mealName(context, slot),
                   _count(slot),
                 ),
                 selected: slot == _slot,
@@ -97,7 +94,14 @@ class _WeekMealListState extends State<WeekMealList> {
           itemBuilder: (context, i) {
             final day = DayOfWeek.values[i];
             final entry = _entryAt(day);
-            final title = entry == null ? null : widget.vm.entryTitle(entry);
+            final box = entry == null && _slot != MealSlot.ovrigt
+                ? widget.vm.boxAt(day, _slot)
+                : null;
+            final title = entry != null
+                ? widget.vm.entryTitle(entry)
+                : box != null
+                ? widget.vm.boxTitle(day, _slot)
+                : null;
             return KeyedSubtree(
               key: ValueKey('week-list-${day.name}'),
               child: ButleryItemRow(
@@ -109,7 +113,7 @@ class _WeekMealListState extends State<WeekMealList> {
                   ),
                 ),
                 title: title ?? _addLabel(context, _slot),
-                emphasised: title != null,
+                emphasised: entry != null,
                 trailing: entry == null
                     ? null
                     : ReorderableDragStartListener(
@@ -132,7 +136,9 @@ class _WeekMealListState extends State<WeekMealList> {
                   if (_slot == MealSlot.ovrigt) {
                     widget.onTapOvrigt(day);
                   } else if (entry != null) {
-                    widget.onTapRecipe(entry.recipeId);
+                    widget.onTapMeal(day, _slot);
+                  } else if (box != null) {
+                    widget.onTapBox?.call(day, _slot);
                   } else {
                     widget.onTapEmptySlot(day, _slot);
                   }
