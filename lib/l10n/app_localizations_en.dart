@@ -23609,4 +23609,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get menuStockLunchesUnreadable =>
       'The fridge and freezer could not be read, so no lunchboxes were added.';
+
+  @override
+  String get weeklyMenuListMealLunch => 'Lunch';
+
+  @override
+  String get weeklyMenuListMealMiddag => 'Dinner';
+
+  @override
+  String get weeklyMenuListMealOvrigt => 'Other';
+
+  @override
+  String get weeklyMenuListAddLunch => 'Add lunch';
+
+  @override
+  String get weeklyMenuListAddMiddag => 'Add dinner';
+
+  @override
+  String get weeklyMenuListAddOvrigt => 'Add other';
+
+  @override
+  String weeklyMenuListMealCount(String meal, int count) {
+    return '$meal $count';
+  }
+
+  @override
+  String weeklyMenuListDragHandle(String dish) {
+    return 'Drag $dish to another day';
+  }
 }

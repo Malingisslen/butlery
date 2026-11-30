@@ -25,10 +25,6 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/repositories/interfaces/household_repository.dart';
-import 'package:butlery/services/family/active_household.dart';
-import 'package:butlery/services/family/household_roster_service.dart';
-import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
@@ -48,13 +44,20 @@ import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
+import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
+import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
 /// Embeddable calendar widget. Reads `WeeklyMenuPlanViewModel` from the
 /// surrounding `MultiProvider` (set up by `VeckomenyView`).
 class CalendarWeeklyMenuWidget extends StatefulWidget {
   final VoidCallback? onRefinePrompt;
+  final bool asList;
 
-  const CalendarWeeklyMenuWidget({super.key, this.onRefinePrompt});
+  const CalendarWeeklyMenuWidget({
+    super.key,
+    this.onRefinePrompt,
+    this.asList = false,
+  });
 
   @override
   State<CalendarWeeklyMenuWidget> createState() =>
@@ -114,26 +117,10 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     });
   }
 
-  /// Read-only roster resolution (mirrors the generator's path — opening the
-  /// menu must never CREATE a household). Any failure keeps the presence UI
-  /// hidden; presence is an optional layer, never a blocker.
   Future<void> _loadRoster() async {
-    try {
-      final permission = ServiceLocator.tryGet<PermissionService>();
-      final householdRepo = ServiceLocator.tryGet<HouseholdRepository>();
-      final rosterService = ServiceLocator.tryGet<HouseholdRosterService>();
-      final uid = permission?.currentUserId;
-      if (uid == null || householdRepo == null || rosterService == null) return;
-      final households = await householdRepo.eatingHouseholdsFor(uid);
-      if (households.isEmpty || !mounted) return;
-      final roster = await rosterService.getRosters(
-        households.map((h) => h.id),
-      );
-      if (!mounted) return;
-      setState(() => _roster = roster);
-    } catch (_) {
-      // Solo / failed loads render nothing — presence stays invisible.
-    }
+    final roster = await readHouseholdRoster();
+    if (roster == null || !mounted) return;
+    setState(() => _roster = roster);
   }
 
   @override
@@ -236,23 +223,36 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onToggleExpanded: () =>
                 setState(() => _overviewExpanded = !_overviewExpanded),
           ),
-        CalendarWeekTable(
-          vm: vm,
-          plan: plan,
-          todayIndex: todayIndex,
-          roster: _roster,
-          onTapEmptySlot: (d, s) => _onTapEmptySlot(context, vm, d, s),
-          onTapRecipe: (id, {presentServings}) => _navigateToRecipe(
-            context,
-            id,
-            presentServings: presentServings,
+        if (widget.asList)
+          WeekMealList(
+            vm: vm,
+            plan: plan,
+            onTapEmptySlot: (d, s) => _onTapEmptySlot(context, vm, d, s),
+            onTapRecipe: (id, {presentServings}) => _navigateToRecipe(
+              context,
+              id,
+              presentServings: presentServings,
+            ),
+            onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
+          )
+        else
+          CalendarWeekTable(
+            vm: vm,
+            plan: plan,
+            todayIndex: todayIndex,
+            roster: _roster,
+            onTapEmptySlot: (d, s) => _onTapEmptySlot(context, vm, d, s),
+            onTapRecipe: (id, {presentServings}) => _navigateToRecipe(
+              context,
+              id,
+              presentServings: presentServings,
+            ),
+            onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
+            onTapPresence: (d, s) => _onTapPresence(context, vm, d, s),
+            onTapLunchbox: (d, slot) => _openLunchbox(context, vm, d, slot),
+            onTapDay: (d) => unawaited(showRecurringDayRuleSheet(context, d)),
+            ruleDays: _ruleDays,
           ),
-          onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
-          onTapPresence: (d, s) => _onTapPresence(context, vm, d, s),
-          onTapLunchbox: (d, slot) => _openLunchbox(context, vm, d, slot),
-          onTapDay: (d) => unawaited(showRecurringDayRuleSheet(context, d)),
-          ruleDays: _ruleDays,
-        ),
       ],
     );
   }

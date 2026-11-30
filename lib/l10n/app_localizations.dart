@@ -35729,6 +35729,54 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kyl och frys kunde inte läsas, så inga matlådor lades in.'**
   String get menuStockLunchesUnreadable;
+
+  /// Week list (Lista): weeklyMenuListMealLunch
+  ///
+  /// In sv, this message translates to:
+  /// **'Lunch'**
+  String get weeklyMenuListMealLunch;
+
+  /// Week list (Lista): weeklyMenuListMealMiddag
+  ///
+  /// In sv, this message translates to:
+  /// **'Middag'**
+  String get weeklyMenuListMealMiddag;
+
+  /// Week list (Lista): weeklyMenuListMealOvrigt
+  ///
+  /// In sv, this message translates to:
+  /// **'Övrigt'**
+  String get weeklyMenuListMealOvrigt;
+
+  /// Week list (Lista): weeklyMenuListAddLunch
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till lunch'**
+  String get weeklyMenuListAddLunch;
+
+  /// Week list (Lista): weeklyMenuListAddMiddag
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till middag'**
+  String get weeklyMenuListAddMiddag;
+
+  /// Week list (Lista): weeklyMenuListAddOvrigt
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till övrigt'**
+  String get weeklyMenuListAddOvrigt;
+
+  /// Week list button: meal name and how many are planned
+  ///
+  /// In sv, this message translates to:
+  /// **'{meal} {count}'**
+  String weeklyMenuListMealCount(String meal, int count);
+
+  /// Week list drag handle label
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra {dish} till en annan dag'**
+  String weeklyMenuListDragHandle(String dish);
 }
 
 class _AppLocalizationsDelegate

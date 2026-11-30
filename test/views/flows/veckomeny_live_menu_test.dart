@@ -14,6 +14,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/core/router/app_router.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/realtime/menu_ballot.dart';
@@ -323,8 +324,8 @@ void main() {
         await tester.pumpAndSettle();
       });
 
-      expect(find.text('Sparad 0'), findsNothing);
-      expect(find.textContaining('2 rätter'), findsOneWidget);
+      expect(find.byType(CalendarWeekTable), findsNothing);
+      expect(find.textContaining('Middag 2'), findsOneWidget);
     });
 
     testWidgets('an automatic switch to Lista (nothing matched) is not '

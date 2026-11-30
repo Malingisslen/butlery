@@ -23417,4 +23417,32 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get menuStockLunchesUnreadable =>
       'Kyl och frys kunde inte läsas, så inga matlådor lades in.';
+
+  @override
+  String get weeklyMenuListMealLunch => 'Lunch';
+
+  @override
+  String get weeklyMenuListMealMiddag => 'Middag';
+
+  @override
+  String get weeklyMenuListMealOvrigt => 'Övrigt';
+
+  @override
+  String get weeklyMenuListAddLunch => 'Lägg till lunch';
+
+  @override
+  String get weeklyMenuListAddMiddag => 'Lägg till middag';
+
+  @override
+  String get weeklyMenuListAddOvrigt => 'Lägg till övrigt';
+
+  @override
+  String weeklyMenuListMealCount(String meal, int count) {
+    return '$meal $count';
+  }
+
+  @override
+  String weeklyMenuListDragHandle(String dish) {
+    return 'Dra $dish till en annan dag';
+  }
 }
