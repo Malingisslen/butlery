@@ -373,4 +373,106 @@ void main() {
         verify(() => repo.save(captureAny())).captured.single as WeeklyMenuPlan;
     expect(saved.presentMemberIdsFor(DayOfWeek.tue, MealSlot.lunch), ['m1']);
   });
+  group('"Vilka äter?" counts travel like presence', () {
+    final nextMon = mon.add(const Duration(days: 7));
+
+    WeeklyMenuPlanEntry dinner() => WeeklyMenuPlanEntry.create(
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: 'r1',
+      recipeTitle: 'R1',
+    );
+
+    void stubFetch(WeeklyMenuPlan source, WeeklyMenuPlan? dest) {
+      var fetchCall = 0;
+      when(
+        () => repo.fetchForWeek(
+          userId: any(named: 'userId'),
+          weekStart: any(named: 'weekStart'),
+        ),
+      ).thenAnswer((_) async => fetchCall++ == 0 ? source : dest);
+    }
+
+    WeeklyMenuPlan savedPlan() =>
+        verify(() => repo.save(captureAny())).captured.single as WeeklyMenuPlan;
+
+    test('the source week\'s count reaches the new week', () async {
+      stubFetch(
+        WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
+          entries: [dinner()],
+          eaterCounts: {
+            DayOfWeek.sat: {MealSlot.middag: 8},
+          },
+        ),
+        null,
+      );
+
+      await service.copyWeek(fromWeekStart: mon, toWeekStart: nextMon);
+
+      expect(savedPlan().eaterCountFor(DayOfWeek.sat, MealSlot.middag), 8);
+    });
+
+    test('on a (day, slot) both weeks count, the destination\'s own wins and '
+        'the source fills the gap', () async {
+      stubFetch(
+        WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
+          entries: [dinner()],
+          eaterCounts: {
+            DayOfWeek.sat: {MealSlot.middag: 8, MealSlot.lunch: 5},
+          },
+        ),
+        WeeklyMenuPlan.empty(userId: 'u', date: nextMon).copyWith(
+          eaterCounts: {
+            DayOfWeek.sat: {MealSlot.middag: 3},
+          },
+        ),
+      );
+
+      await service.copyWeek(fromWeekStart: mon, toWeekStart: nextMon);
+
+      final saved = savedPlan();
+      expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 3);
+      expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.lunch), 5);
+    });
+
+    test('a source week holding only counts still copies (saves, returns 0 '
+        'new dishes)', () async {
+      stubFetch(
+        WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
+          eaterCounts: {
+            DayOfWeek.fri: {MealSlot.middag: 6},
+          },
+        ),
+        null,
+      );
+
+      final copied = await service.copyWeek(
+        fromWeekStart: mon,
+        toWeekStart: nextMon,
+      );
+
+      expect(copied, 0);
+      expect(savedPlan().eaterCountFor(DayOfWeek.fri, MealSlot.middag), 6);
+    });
+
+    test('a count the destination already holds, with no new dishes, saves '
+        'nothing', () async {
+      stubFetch(
+        WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
+          eaterCounts: {
+            DayOfWeek.fri: {MealSlot.middag: 6},
+          },
+        ),
+        WeeklyMenuPlan.empty(userId: 'u', date: nextMon).copyWith(
+          eaterCounts: {
+            DayOfWeek.fri: {MealSlot.middag: 2},
+          },
+        ),
+      );
+
+      await service.copyWeek(fromWeekStart: mon, toWeekStart: nextMon);
+
+      verifyNever(() => repo.save(any()));
+    });
+  });
 }

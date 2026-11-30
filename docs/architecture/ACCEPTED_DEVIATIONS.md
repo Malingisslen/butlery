@@ -7127,3 +7127,21 @@ skipping fridge boxes more than 5 days old on the lunch day (Malin 2026-11-25).
   account, cleared on sign-out). A new phone starts with none chosen; no cloud field and no
   policy line.
 
+
+## "Vilka äter?" eater counts (meny-inkop step 3b, 2026-11-30)
+
+`WeeklyMenuPlan.eaterCounts` holds how many eat at a day and meal, 1 to 20, stored only
+when it differs from the ticked members. It is written with the whole week by
+`FirebaseWeeklyMenuPlanRepository.save` (`set(toFirestore)`).
+- An app from before this change parses the week without the field and its next save drops
+  every count. The shopping list then scales as before, and a meal with guests is checked
+  as before (household minus who is away, with the per-meal choice on). Accepted: closed
+  test group, no guard.
+- `firestore.rules` does not check the field, as it does not check `presenceBySlot`. The
+  app drops a stored value outside 1 to 20 on read.
+- SUPERSEDES, for a meal with guests, "lunch and middag follow the household minus who is
+  marked away" in the BUT-2362 entry: when the count is larger than the ticked members,
+  `allergenAwayIdsFor` returns nobody, so the meal is checked against the whole household.
+  A count never narrows the check; a count without ticked names leaves it on the whole
+  household. Guests' own allergies are not checked, and the sheet says so (default taken,
+  awaiting Malin's card of 2026-11-30).

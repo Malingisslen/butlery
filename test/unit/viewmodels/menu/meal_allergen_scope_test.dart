@@ -623,6 +623,39 @@ void main() {
       );
     });
 
+    test('a meal with someone away AND more eating than are ticked follows '
+        'the whole household, since the extra guests are unknown', () async {
+      final guests = withPresence(planWithAway()).copyWith(
+        eaterCounts: {
+          // Three ticked at Tue middag; five eating.
+          DayOfWeek.tue: {MealSlot.middag: 5},
+        },
+      );
+
+      final scope = await resolve(plan: guests);
+
+      expect(
+        scope.prefsAt(DayOfWeek.tue, MealSlot.middag).trackedAllergens,
+        {'selleri', 'mjölk', 'sesam', 'fisk'},
+      );
+    });
+
+    test('a count equal to the ticked members keeps the meal scoped to who '
+        'is home', () async {
+      final sameAsTicked = withPresence(planWithAway()).copyWith(
+        eaterCounts: {
+          DayOfWeek.tue: {MealSlot.middag: 3},
+        },
+      );
+
+      final scope = await resolve(plan: sameAsTicked);
+
+      expect(
+        scope.prefsAt(DayOfWeek.tue, MealSlot.middag).trackedAllergens,
+        {'selleri', 'mjölk', 'sesam'},
+      );
+    });
+
     test(
       'a meal whose people cannot be read follows the whole household',
       () async {

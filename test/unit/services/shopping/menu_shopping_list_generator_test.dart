@@ -144,6 +144,7 @@ WeeklyMenuPlanEntry _entry(String recipeId, DayOfWeek day, MealSlot slot) =>
 WeeklyMenuPlan _planWith(
   List<WeeklyMenuPlanEntry> entries, {
   Map<DayOfWeek, Map<MealSlot, List<String>>> presenceBySlot = const {},
+  Map<DayOfWeek, Map<MealSlot, int>> eaterCounts = const {},
 }) => WeeklyMenuPlan(
   id: 'plan-1',
   userId: _testUserId,
@@ -152,6 +153,7 @@ WeeklyMenuPlan _planWith(
   createdAt: DateTime(2026, 6, 8),
   updatedAt: DateTime(2026, 6, 8),
   presenceBySlot: presenceBySlot,
+  eaterCounts: eaterCounts,
 );
 
 // BUT-1613: recipe carrying an authored serving count, the denominator of the
@@ -1342,6 +1344,77 @@ void main() {
         0,
         reason: 'övrigt never scales, so no meal counts as scaled',
       );
+    });
+
+    Future<double> shoppedMilk({
+      required MealSlot slot,
+      required Map<DayOfWeek, Map<MealSlot, int>> eaterCounts,
+    }) async {
+      when(() => menuService.readWeek(any())).thenAnswer(
+        (_) async => _read(
+          _planWith([
+            _entry('r1', DayOfWeek.mon, slot),
+          ], eaterCounts: eaterCounts),
+        ),
+      );
+      recipeService.setRecipeState(
+        recipes: [
+          _recipeWithPortions('r1', 4, const [
+            RecipeIngredient(
+              amount: 4,
+              unit: 'dl',
+              name: 'mjölk',
+              raw: '4 dl mjölk',
+            ),
+          ]),
+        ],
+        isInitialized: true,
+      );
+      seedFreshListCreation();
+      await generator.generateForWeek(_date);
+      return writtenByName()['mjölk']!.amount.toDouble();
+    }
+
+    test('a stored "Vilka äter?" count of 8 doubles a middag authored for 4 '
+        '(count / portions)', () async {
+      final amount = await shoppedMilk(
+        slot: MealSlot.middag,
+        eaterCounts: {
+          DayOfWeek.mon: {MealSlot.middag: 8},
+        },
+      );
+      expect(amount, 8);
+    });
+
+    test('a stored count of 2 halves a lunch authored for 4', () async {
+      final amount = await shoppedMilk(
+        slot: MealSlot.lunch,
+        eaterCounts: {
+          DayOfWeek.mon: {MealSlot.lunch: 2},
+        },
+      );
+      expect(amount, 2);
+    });
+
+    test('övrigt WITH a stored count scales by count / portions', () async {
+      final amount = await shoppedMilk(
+        slot: MealSlot.ovrigt,
+        eaterCounts: {
+          DayOfWeek.mon: {MealSlot.ovrigt: 8},
+        },
+      );
+      expect(amount, 8);
+    });
+
+    test('övrigt WITHOUT a count stays unscaled even when another slot that '
+        'day has one', () async {
+      final amount = await shoppedMilk(
+        slot: MealSlot.ovrigt,
+        eaterCounts: {
+          DayOfWeek.mon: {MealSlot.middag: 8},
+        },
+      );
+      expect(amount, 4);
     });
 
     test('null presence (no selection) and empty presence (nobody home) both '

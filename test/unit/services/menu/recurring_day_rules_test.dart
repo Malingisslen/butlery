@@ -201,6 +201,17 @@ void main() {
       expect(merged.dayPins.single.constraint.requiredTags, {'taco'});
     });
 
+    test('a rule pin keeps the eater counts the wish named', () {
+      final merged = RecurringRulePins.merge(
+        parse('3 middagar, vi blir 8 på lördag'),
+        [_fishMonday()],
+      );
+      expect(merged.dayPins.single.fromRule, isTrue);
+      final count = merged.eaterCounts.single;
+      expect(count.weekdayIndex, 6);
+      expect(count.count, 8);
+    });
+
     test('a dinner rule adds nothing to a prompt asking only for lunch', () {
       final merged = RecurringRulePins.merge(parse('3 luncher'), [
         _fishMonday(),

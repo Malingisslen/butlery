@@ -17,6 +17,7 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
@@ -548,7 +549,11 @@ class WeeklyMenuPlanService extends BaseService {
     // caller — reading the destination first would turn a cleared source week
     // into an ERROR when the destination read fails, where "Inget kopierades"
     // is the true answer. That is the inverse of the defect BUT-1972 fixes.
-    if (source.entries.isEmpty && source.presenceBySlot.isEmpty) return 0;
+    if (source.entries.isEmpty &&
+        source.presenceBySlot.isEmpty &&
+        source.eaterCounts.isEmpty) {
+      return 0;
+    }
 
     final destFetched = await _repository.fetchForWeek(
       userId: userId,
@@ -585,12 +590,18 @@ class WeeklyMenuPlanService extends BaseService {
       source.presenceBySlot,
     );
 
-    if (newEntries.isEmpty && !presenceAdded) return 0;
+    final (mergedCounts, countsAdded) = _mergeCountsForward(
+      dest.eaterCounts,
+      source.eaterCounts,
+    );
+
+    if (newEntries.isEmpty && !presenceAdded && !countsAdded) return 0;
 
     dest = dest.copyWith(
       entries: [...dest.entries, ...newEntries],
       presenceBySlot: mergedPresence,
       awayBySlot: _awayForward(dest, source),
+      eaterCounts: mergedCounts,
     );
     // Every step above is now outside `executeServiceOperation`. Nothing
     // between the two reads and this save can fail in a way the caller should
@@ -622,6 +633,24 @@ class WeeklyMenuPlanService extends BaseService {
       bySlot.forEach((slot, memberIds) {
         if (target.containsKey(slot)) return; // dest wins
         target[slot] = List<String>.unmodifiable(memberIds);
+        added = true;
+      });
+    });
+    return (merged, added);
+  }
+
+  /// Eater counts travel like presence: the destination keeps its own, the
+  /// source only fills (day, slot) pairs the destination has no count for.
+  static (Map<DayOfWeek, Map<MealSlot, int>>, bool) _mergeCountsForward(
+    Map<DayOfWeek, Map<MealSlot, int>> dest,
+    Map<DayOfWeek, Map<MealSlot, int>> source,
+  ) {
+    var merged = dest;
+    var added = false;
+    source.forEach((day, bySlot) {
+      bySlot.forEach((slot, count) {
+        if (dest[day]?.containsKey(slot) ?? false) return;
+        merged = withSlotCount(merged, day, slot, count);
         added = true;
       });
     });
@@ -1036,6 +1065,51 @@ class WeeklyMenuPlanService extends BaseService {
       away = _withSlotPresence(away, day, slot, storedAway);
     }
     return plan.copyWith(presenceBySlot: presence, awayBySlot: away);
+  }
+
+  /// The wish's "vi blir 8 på lördag" counts written into [plan]. Count only:
+  /// who is ticked stays as it is. A later pin for the same meal wins.
+  static WeeklyMenuPlan withWishCounts(
+    WeeklyMenuPlan plan,
+    List<EaterCountPin> pins,
+  ) {
+    if (pins.isEmpty) return plan;
+    var counts = plan.eaterCounts;
+    for (final pin in pins) {
+      if (pin.weekdayIndex < 1 || pin.weekdayIndex > 7) continue;
+      if (!isValidEaterCount(pin.count)) continue;
+      final day = DayOfWeek.values[pin.weekdayIndex - 1];
+      final slot = pin.mealType == 'lunch' ? MealSlot.lunch : MealSlot.middag;
+      counts = withSlotCount(counts, day, slot, pin.count);
+    }
+    return plan.copyWith(eaterCounts: counts);
+  }
+
+  /// "Vilka äter?": [withPresence] plus the eater [count] for the same
+  /// [slots]. A null [count] removes the stored one, so the count follows the
+  /// ticked members again. The count never narrows the allergen check
+  /// (`WeeklyMenuPlan.allergenAwayIdsFor`).
+  static WeeklyMenuPlan withEaters({
+    required WeeklyMenuPlan plan,
+    required DayOfWeek day,
+    required List<MealSlot> slots,
+    required List<String>? memberIds,
+    List<String> awayMemberIds = const [],
+    required int? count,
+  }) {
+    final withWho = withPresence(
+      plan: plan,
+      day: day,
+      slots: slots,
+      memberIds: memberIds,
+      awayMemberIds: awayMemberIds,
+    );
+    var counts = withWho.eaterCounts;
+    final stored = count != null && isValidEaterCount(count) ? count : null;
+    for (final slot in slots) {
+      counts = withSlotCount(counts, day, slot, stored);
+    }
+    return withWho.copyWith(eaterCounts: counts);
   }
 
   /// Returns a copy of [presence] with [day]/[slot] set to [memberIds] (null

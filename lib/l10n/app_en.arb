@@ -10407,22 +10407,6 @@
   "@a11yToggleDiner": {
     "description": "Semantics label for a person row in the who-is-eating sheet; the on/off state is announced separately via Semantics(toggled:)."
   },
-  "menuPresenceSheetTitle": "Who's home?",
-  "menuPresenceThisMeal": "This meal",
-  "menuPresenceWholeDay": "Whole day",
-  "menuPresenceHome": "home",
-  "menuPresenceAway": "away",
-  "menuPresenceHomeSummary": "{home} home · {portions, plural, =1{1 serving} other{{portions} servings}}",
-  "@menuPresenceHomeSummary": {
-    "placeholders": {
-      "home": {
-        "type": "int"
-      },
-      "portions": {
-        "type": "int"
-      }
-    }
-  },
   "menuPresenceOpenRecipe": "Open the recipe",
   "menuPresencePortions": "{count} serv",
   "@menuPresencePortions": {
@@ -10444,7 +10428,26 @@
     }
   },
   "menuPresenceAfterGenerateNotice": "presence updated – planned meals stay put",
-  "menuPresenceSummaryTitle": "Who’s home?",
+  "menuEatersTitle": "Who’s eating?",
+  "menuEatersCount": "Number eating",
+  "menuEatersGuests": "{count, plural, =1{including 1 guest} other{including {count} guests}}",
+  "@menuEatersGuests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuEatersFewerPortions": "fewer portions than people",
+  "menuEatersHousehold": "Household",
+  "menuEatersAllergyNote": "Allergies are checked against those eating.",
+  "menuEatersShoppingNote": "The shopping list counts by this number.",
+  "menuEatersGuestAllergyNote": "The app can’t check guests’ allergies.",
+  "menuEatersWholeDay": "Use for the whole day",
+  "menuEatersDone": "Done",
+  "a11yEatersFewer": "Fewer",
+  "a11yEatersMore": "More",
+  "menuPresenceSummaryTitle": "Who’s eating?",
   "menuPresenceSummaryAllHome": "Everyone home all week",
   "commonListJoinAnd": "{head} and {last}",
   "@commonListJoinAnd": {

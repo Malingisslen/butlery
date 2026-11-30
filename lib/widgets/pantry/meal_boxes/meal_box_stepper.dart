@@ -19,6 +19,7 @@ class MealBoxStepper extends StatelessWidget {
     required this.onChanged,
     required this.fewerLabel,
     required this.moreLabel,
+    this.min = 0,
     this.max = 99,
     super.key,
   });
@@ -29,6 +30,7 @@ class MealBoxStepper extends StatelessWidget {
   final ValueChanged<int>? onChanged;
   final String fewerLabel;
   final String moreLabel;
+  final int min;
   final int max;
 
   @override
@@ -42,7 +44,7 @@ class MealBoxStepper extends StatelessWidget {
           key: const ValueKey('meal-box-minus'),
           icon: ButleryIcons.minus,
           label: fewerLabel,
-          onPressed: change == null || value <= 0
+          onPressed: change == null || value <= min
               ? null
               : () => change(value - 1),
         ),
