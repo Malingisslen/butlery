@@ -324,7 +324,7 @@ void main() {
           firestore,
           _plan(userId: _alice, date: week1).copyWith(
             lunchboxes: {
-              DayOfWeek.wed: const Lunchbox(
+              BoxSlots.lunch(DayOfWeek.wed): const Lunchbox(
                 source: LunchboxSource.prepDay,
                 recipeId: 'r-prep',
                 recipeTitle: 'Matlåda',
@@ -669,7 +669,7 @@ void main() {
         'changed, and loses the box', () async {
       final firestore = FakeFirebaseFirestore();
       final plan = _plan(userId: _alice, date: week1).copyWith(
-        lunchboxes: {DayOfWeek.wed: prepOfShared},
+        lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): prepOfShared},
       );
       await _seed(firestore, plan);
 
@@ -695,8 +695,8 @@ void main() {
         final firestore = FakeFirebaseFirestore();
         final plan = _plan(userId: _alice, date: week1).copyWith(
           lunchboxes: {
-            DayOfWeek.wed: prepOfShared,
-            DayOfWeek.thu: suggestionOfOther,
+            BoxSlots.lunch(DayOfWeek.wed): prepOfShared,
+            BoxSlots.lunch(DayOfWeek.thu): suggestionOfOther,
           },
         );
         await _seed(firestore, plan);
@@ -710,7 +710,10 @@ void main() {
           plan.id,
           await dataOf(firestore, plan.id),
         );
-        expect(stored.lunchboxes[DayOfWeek.thu]!.recipeId, 'recipe-other');
+        expect(
+          stored.lunchboxes[BoxSlots.lunch(DayOfWeek.thu)]!.recipeId,
+          'recipe-other',
+        );
       },
     );
 
@@ -724,7 +727,7 @@ void main() {
             withSharedRecipe: true,
           ).copyWith(
             lunchboxes: {
-              DayOfWeek.tue: const Lunchbox(
+              BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
                 source: LunchboxSource.leftovers,
                 fromDay: DayOfWeek.mon,
               ),
@@ -741,7 +744,7 @@ void main() {
         await dataOf(firestore, plan.id),
       );
       expect(stored.entries, isEmpty);
-      expect(stored.lunchboxes.keys, [DayOfWeek.tue]);
+      expect(stored.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.tue)]);
     });
 
     test('a week with neither an entry nor a box of the recipe is not '
@@ -749,7 +752,7 @@ void main() {
       final firestore = FakeFirebaseFirestore();
       final plan = _plan(userId: _alice, date: week1)
           .copyWith(
-            lunchboxes: {DayOfWeek.thu: suggestionOfOther},
+            lunchboxes: {BoxSlots.lunch(DayOfWeek.thu): suggestionOfOther},
           )
           .nextRevision();
       await _seed(firestore, plan);
@@ -981,10 +984,16 @@ void main() {
         );
         final plan = _plan(userId: _alice, date: week).copyWith(
           lunchboxes: {
-            DayOfWeek.wed: Lunchbox.fromStock(stockBox, portions: 2),
+            BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(
+              stockBox,
+              portions: 2,
+            ),
           },
         );
-        expect(plan.lunchboxes[DayOfWeek.wed]!.isFromStock, isTrue);
+        expect(
+          plan.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!.isFromStock,
+          isTrue,
+        );
 
         await _repo(firestore).save(plan);
 

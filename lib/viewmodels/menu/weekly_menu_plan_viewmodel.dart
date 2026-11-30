@@ -502,22 +502,34 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       _recipeService.getRecipeById(recipeId);
 
   /// BUT-2486: [day]'s lunchbox on the week on screen, or null.
-  Lunchbox? lunchboxAt(DayOfWeek day) => _plan?.lunchboxes[day];
+  Lunchbox? lunchboxAt(DayOfWeek day) => boxAt(day, MealSlot.lunch);
+
+  /// The box at [day]'s [slot] on the week on screen, or null.
+  Lunchbox? boxAt(DayOfWeek day, MealSlot slot) => _plan?.boxAt(day, slot);
 
   /// BUT-2486: the name of [day]'s lunchbox dish, or null when it has none.
-  String? lunchboxTitle(DayOfWeek day) {
+  String? lunchboxTitle(DayOfWeek day) => boxTitle(day, MealSlot.lunch);
+
+  /// The name of the dish in the box at [day]'s [slot], or null.
+  String? boxTitle(DayOfWeek day, MealSlot slot) {
     final plan = _plan;
-    final box = plan?.lunchboxes[day];
+    final box = plan?.boxAt(day, slot);
     if (plan == null || box == null) return null;
     return WeeklyLunchboxes.titleOf(box, plan, _recipeService.getRecipeById);
   }
 
   /// BUT-2486: the allergen verdict on [day]'s lunchbox, null without a box.
+  LunchboxVerdict? lunchboxVerdict(DayOfWeek day) =>
+      boxVerdict(day, MealSlot.lunch);
+
+  /// The allergen verdict on the box at [day]'s [slot], null without a box.
   /// Without allergen marks wired, a box is never drawn as judged.
-  LunchboxVerdict? lunchboxVerdict(DayOfWeek day) {
+  LunchboxVerdict? boxVerdict(DayOfWeek day, MealSlot slot) {
     final marks = _allergenMarks;
-    if (marks != null) return marks.lunchboxVerdict(_plan, day);
-    return lunchboxAt(day) == null ? null : LunchboxVerdict.unjudged;
+    if (marks != null) {
+      return marks.boxVerdict(_plan, (day: day, slot: slot));
+    }
+    return boxAt(day, slot) == null ? null : LunchboxVerdict.unjudged;
   }
 
   /// BUT-2486: the loaded recipes that suit a lunchbox. No read is made.
@@ -526,15 +538,30 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   /// BUT-2486: [box] becomes [day]'s lunch (replacing a lunch dish there).
   Future<bool> setLunchbox(DayOfWeek day, Lunchbox box) =>
-      _writeLunchboxes((plan) => plan.withLunchbox(day, box));
+      setBox(BoxSlots.lunch(day), box);
 
-  /// Step 3c: [fromDay]'s lunchbox becomes [toDay]'s lunch. False when the
-  /// box cannot go there (see `WeeklyMenuPlanLunchboxes.withLunchboxMoved`).
+  /// [box] stands at [at]; see `WeeklyMenuPlanLunchboxes.withBox`.
+  Future<bool> setBox(BoxSlot at, Lunchbox box) =>
+      _writeLunchboxes((plan) => plan.withBox(at, box));
+
+  /// Step 3c: [fromDay]'s lunchbox becomes [toDay]'s lunch; see [moveBox].
   Future<bool> moveLunchbox(DayOfWeek fromDay, DayOfWeek toDay) =>
+      moveBox(from: BoxSlots.lunch(fromDay), to: BoxSlots.lunch(toDay));
+
+  /// The box at [from] moves to [to], trading places with what stands there
+  /// (`WeeklyMenuPlanLunchboxes.withBoxMoved`). A middag that trades places
+  /// takes its leftovers along, as any middag move does. False when the box
+  /// cannot go there. Ångra is the move back, `moveBox(from: to, to: from)`.
+  Future<bool> moveBox({required BoxSlot from, required BoxSlot to}) =>
       _writeLunchboxes(
         (plan) =>
-            _service.moveLunchbox(plan: plan, fromDay: fromDay, toDay: toDay),
+            _followed(plan, _service.moveBox(plan: plan, from: from, to: to)),
       );
+
+  /// Whether the box at [from] may move to [to]: false for a day on or
+  /// before the middag a box of leftovers is cooked from.
+  bool canMoveBoxTo(BoxSlot from, BoxSlot to) =>
+      _plan?.canMoveBox(from, to) ?? false;
 
   /// Step 3c: what the latest edit of a middag did to the lunchboxes made
   /// from it, for the message the week's screens show. Null after an edit
@@ -561,9 +588,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   /// BUT-2486: "Ingen matlåda". False when the day had no box to remove.
-  Future<bool> clearLunchbox(DayOfWeek day) => _writeLunchboxes(
-    (plan) =>
-        plan.lunchboxes.containsKey(day) ? plan.withoutLunchbox(day) : plan,
+  Future<bool> clearLunchbox(DayOfWeek day) => clearBox(BoxSlots.lunch(day));
+
+  /// "Ingen matlåda" for the box at [at]. False when there was none.
+  Future<bool> clearBox(BoxSlot at) => _writeLunchboxes(
+    (plan) => plan.lunchboxes.containsKey(at) ? plan.withoutBox(at) : plan,
   );
 
   Future<bool> _writeLunchboxes(
@@ -941,7 +970,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             ? emptied
             : emptied.copyWith(
                 // A lunch chosen meanwhile wins over a planned box.
-                lunchboxes: {...stock.boxes, ...emptied.lunchboxes},
+                lunchboxes: {
+                  for (final e in stock.boxes.entries)
+                    BoxSlots.lunch(e.key): e.value,
+                  ...emptied.lunchboxes,
+                },
               );
         final baseIds = base?.entries.map((e) => e.id).toSet() ?? const {};
         final result = _service.distributeFromGeneratedMenu(
@@ -1126,7 +1159,6 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       slot: slot,
       recipe: recipe,
     );
-    // A lunch that is a lunchbox takes no dish (BUT-2486): nothing was placed.
     if (identical(added, current)) return false;
     return _executeWrite(
       () async {

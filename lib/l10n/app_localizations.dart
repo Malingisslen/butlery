@@ -35250,6 +35250,18 @@ abstract class AppLocalizations {
   /// **'Ändra matlådan på {day}'**
   String a11yLunchboxOpen(String day);
 
+  /// meny-inkop 2026-11-30: screen-reader label of a box cell at middag or övrigt; meal is the meal name, day the weekday name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra matlådan till {meal} på {day}'**
+  String a11yBoxOpenAt(String meal, String day);
+
+  /// meny-inkop 2026-11-30: title of the box sheet for a box at middag or övrigt; meal is the meal name, day the weekday name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Matlåda till {meal} {day}'**
+  String boxSheetTitle(String meal, String day);
+
   /// BUT-2486: stepper minus.
   ///
   /// In sv, this message translates to:

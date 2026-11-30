@@ -1134,7 +1134,7 @@ void main() {
       ]);
 
       expect(restored.entries, [middagOnBoxDay, lunchElsewhere]);
-      expect(restored.lunchboxes.keys, [DayOfWeek.mon]);
+      expect(restored.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.mon)]);
     });
   });
 

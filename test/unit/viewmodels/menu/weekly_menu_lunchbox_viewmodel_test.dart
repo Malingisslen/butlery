@@ -38,7 +38,7 @@ final _monday = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
 
 WeeklyMenuPlan _week({
   List<WeeklyMenuPlanEntry> entries = const [],
-  Map<DayOfWeek, Lunchbox> lunchboxes = const {},
+  Map<BoxSlot, Lunchbox> lunchboxes = const {},
 }) => WeeklyMenuPlan(
   id: IsoWeekUtils.weekIdFor('u1', _monday),
   userId: 'u1',
@@ -143,8 +143,11 @@ void main() {
       expect(await vm.setLunchbox(DayOfWeek.tue, _prepBox), isTrue);
 
       final write = saved.single;
-      expect(write.lunchboxes.keys, [DayOfWeek.tue]);
-      expect(write.lunchboxes[DayOfWeek.tue]!.recipeId, 'chili');
+      expect(write.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.tue)]);
+      expect(
+        write.lunchboxes[BoxSlots.lunch(DayOfWeek.tue)]!.recipeId,
+        'chili',
+      );
       expect(write.entries.map((e) => e.id), [middag.id]);
       expect(vm.lunchboxAt(DayOfWeek.tue), isNotNull);
     });
@@ -175,7 +178,7 @@ void main() {
     'assignRecipe answers false and writes nothing when the service '
     'places no dish (a box day\'s lunch), so the tray keeps its chip',
     () async {
-      final week = _week(lunchboxes: {DayOfWeek.tue: _prepBox});
+      final week = _week(lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): _prepBox});
       await load(week);
       when(
         () => service.addEntry(
@@ -202,17 +205,22 @@ void main() {
   group('clearLunchbox', () {
     test('removes only that day\'s box', () async {
       await load(
-        _week(lunchboxes: {DayOfWeek.tue: _prepBox, DayOfWeek.wed: _prepBox}),
+        _week(
+          lunchboxes: {
+            BoxSlots.lunch(DayOfWeek.tue): _prepBox,
+            BoxSlots.lunch(DayOfWeek.wed): _prepBox,
+          },
+        ),
       );
 
       expect(await vm.clearLunchbox(DayOfWeek.tue), isTrue);
 
-      expect(saved.single.lunchboxes.keys, [DayOfWeek.wed]);
+      expect(saved.single.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.wed)]);
     });
 
     test('a day without a box writes nothing and answers false, so no undo '
         'is offered', () async {
-      await load(_week(lunchboxes: {DayOfWeek.wed: _prepBox}));
+      await load(_week(lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _prepBox}));
 
       expect(await vm.clearLunchbox(DayOfWeek.tue), isFalse);
       verifyNever(
@@ -225,7 +233,9 @@ void main() {
     test(
       'it has no entries, and "Rensa veckan" has nothing to clear',
       () async {
-        await load(_week(lunchboxes: {DayOfWeek.tue: _prepBox}));
+        await load(
+          _week(lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): _prepBox}),
+        );
 
         expect(vm.plan!.isEmpty, isTrue);
         expect(vm.hasEntries, isFalse);
@@ -252,7 +262,7 @@ void main() {
           _week(
             entries: [middag],
             lunchboxes: {
-              DayOfWeek.tue: const Lunchbox(
+              BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
                 source: LunchboxSource.leftovers,
                 fromDay: DayOfWeek.mon,
               ),
@@ -268,7 +278,7 @@ void main() {
       await load(
         _week(
           lunchboxes: {
-            DayOfWeek.tue: const Lunchbox(
+            BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
               source: LunchboxSource.leftovers,
               fromDay: DayOfWeek.mon,
             ),
@@ -282,7 +292,9 @@ void main() {
     test(
       'a stored dish keeps its stored name while the recipe is not loaded',
       () async {
-        await load(_week(lunchboxes: {DayOfWeek.tue: _prepBox}));
+        await load(
+          _week(lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): _prepBox}),
+        );
 
         expect(vm.lunchboxTitle(DayOfWeek.tue), 'Chili');
       },
@@ -291,7 +303,7 @@ void main() {
 
   test('without allergen marks wired, a box is reported unjudged, never '
       'safe', () async {
-    await load(_week(lunchboxes: {DayOfWeek.tue: _prepBox}));
+    await load(_week(lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): _prepBox}));
 
     expect(vm.lunchboxVerdict(DayOfWeek.tue), LunchboxVerdict.unjudged);
     expect(vm.lunchboxVerdict(DayOfWeek.wed), isNull);

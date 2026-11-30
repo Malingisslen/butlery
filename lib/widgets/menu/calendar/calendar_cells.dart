@@ -60,8 +60,8 @@ class CalendarWeekTable extends StatelessWidget {
   final void Function(DayOfWeek day) onTapOvrigt;
   final PresenceTapCallback onTapPresence;
 
-  /// A tap on a lunch that is a lunchbox (BUT-2486).
-  final void Function(DayOfWeek day) onTapLunchbox;
+  /// A tap on a meal that is a lunchbox (BUT-2486).
+  final void Function(DayOfWeek day, MealSlot slot) onTapLunchbox;
 
   bool get _family => roster.length > 1;
 
@@ -69,7 +69,7 @@ class CalendarWeekTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final entries = plan.entries;
     final boxVerdicts = {
-      for (final day in plan.lunchboxes.keys) vm.lunchboxVerdict(day),
+      for (final at in plan.lunchboxes.keys) vm.boxVerdict(at.day, at.slot),
     }.whereType<LunchboxVerdict>().toSet();
     return CalendarWeekGrid(
       weekStart: plan.weekStartDate,
@@ -91,7 +91,11 @@ class CalendarWeekTable extends StatelessWidget {
       footer: CalendarLegend(
         showNew:
             entries.any((e) => vm.isRecentlyPlaced(e.id)) ||
-            plan.lunchboxes.keys.any(vm.isLunchboxRecentlyPlaced),
+            plan.lunchboxes.keys.any(
+              (at) =>
+                  at.slot == MealSlot.lunch &&
+                  vm.isLunchboxRecentlyPlaced(at.day),
+            ),
         showAllergen:
             entries.any((e) => vm.isAllergenUnsafe(e.id)) ||
             boxVerdicts.contains(LunchboxVerdict.unsafe),
@@ -130,8 +134,8 @@ class _DayCells {
   final void Function(DayOfWeek day) onTapOvrigt;
   final PresenceTapCallback onTapPresence;
 
-  /// A tap on a lunch that is a lunchbox (BUT-2486).
-  final void Function(DayOfWeek day) onTapLunchbox;
+  /// A tap on a meal that is a lunchbox (BUT-2486).
+  final void Function(DayOfWeek day, MealSlot slot) onTapLunchbox;
 
   Widget cell(BuildContext context, MealSlot slot) =>
       slot == MealSlot.ovrigt ? _ovrigtCell(context) : _mealCell(context, slot);
@@ -197,9 +201,7 @@ class _DayCells {
   }
 
   Widget _mealCell(BuildContext context, MealSlot slot) {
-    if (slot == MealSlot.lunch && plan.lunchboxes.containsKey(day)) {
-      return _lunchboxCell(context);
-    }
+    if (plan.boxAt(day, slot) != null) return _boxCell(context, slot);
     final entry = plan.entryAt(day, slot);
     if (entry == null) {
       return wrapAsDropTarget(
@@ -263,31 +265,49 @@ class _DayCells {
     );
   }
 
-  /// A lunch that is a lunchbox. Not a drop target and not draggable: a dish
+  /// A meal that is a lunchbox. Not a drop target and not draggable: a dish
   /// dropped here would sit unseen under the box. In selection mode it is
   /// inert, as a box is not an entry that can be moved.
-  Widget _lunchboxCell(BuildContext context) {
-    final verdict = vm.lunchboxVerdict(day);
+  Widget _boxCell(BuildContext context, MealSlot slot) {
+    final verdict = vm.boxVerdict(day, slot);
     final l10n = context.l10n;
-    final box = plan.lunchboxes[day];
+    final lunch = slot == MealSlot.lunch;
+    final box = plan.boxAt(day, slot);
     return CalendarDishCell(
-      title: vm.lunchboxTitle(day) ?? l10n.lunchboxNoDish,
+      title: vm.boxTitle(day, slot) ?? l10n.lunchboxNoDish,
       meta: box == null ? null : _boxMeta(l10n, box),
       edgeColor: box == null ? null : _boxEdge(context, box),
       marks: CalendarCellMarks(
-        isNew: vm.isLunchboxRecentlyPlaced(day),
+        isNew: lunch && vm.isLunchboxRecentlyPlaced(day),
         lunchbox: true,
         allergenUnsafe: verdict == LunchboxVerdict.unsafe,
         unjudged: verdict == LunchboxVerdict.unjudged,
       ),
-      semanticsLabel: l10n.a11yLunchboxOpen(day.displayLabel),
+      semanticsLabel: lunch
+          ? l10n.a11yLunchboxOpen(day.displayLabel)
+          : l10n.a11yBoxOpenAt(slot.displayLabel, day.displayLabel),
       onTap: () {
-        if (!vm.selectionMode) onTapLunchbox(day);
+        if (!vm.selectionMode) onTapLunchbox(day, slot);
       },
     );
   }
 
+  /// Övrigt: a box there sits beside the dishes, drawn above them.
   Widget _ovrigtCell(BuildContext context) {
+    final dishes = _ovrigtDishesCell(context);
+    if (plan.boxAt(day, MealSlot.ovrigt) == null) return dishes;
+    final box = _boxCell(context, MealSlot.ovrigt);
+    if (plan.entriesAt(day, MealSlot.ovrigt).isEmpty) return box;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        box,
+        Expanded(child: dishes),
+      ],
+    );
+  }
+
+  Widget _ovrigtDishesCell(BuildContext context) {
     final entries = plan.entriesAt(day, MealSlot.ovrigt);
     if (entries.isEmpty) {
       return wrapAsDropTarget(

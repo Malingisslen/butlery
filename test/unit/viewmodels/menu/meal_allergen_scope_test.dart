@@ -313,7 +313,7 @@ void main() {
     );
 
     WeeklyMenuPlan week({
-      Map<DayOfWeek, Lunchbox> boxes = const {},
+      Map<BoxSlot, Lunchbox> boxes = const {},
       List<WeeklyMenuPlanEntry> entries = const [],
     }) => WeeklyMenuPlan.empty(
       userId: 'u1',
@@ -331,7 +331,10 @@ void main() {
       final scope = MealAllergenScope(
         household: _nuts,
         byLunchbox: {
-          DayOfWeek.mon: const LunchboxTakerPrefs(milk, alone: true),
+          BoxSlots.lunch(DayOfWeek.mon): const LunchboxTakerPrefs(
+            milk,
+            alone: true,
+          ),
         },
       );
 
@@ -346,7 +349,10 @@ void main() {
       final scope = MealAllergenScope(
         household: _nuts,
         byLunchbox: {
-          DayOfWeek.mon: const LunchboxTakerPrefs(milk, alone: false),
+          BoxSlots.lunch(DayOfWeek.mon): const LunchboxTakerPrefs(
+            milk,
+            alone: false,
+          ),
         },
       );
 
@@ -360,7 +366,10 @@ void main() {
       final scope = MealAllergenScope(
         household: _nothing,
         byLunchbox: {
-          DayOfWeek.mon: const LunchboxTakerPrefs(milk, alone: false),
+          BoxSlots.lunch(DayOfWeek.mon): const LunchboxTakerPrefs(
+            milk,
+            alone: false,
+          ),
         },
       );
 
@@ -371,7 +380,7 @@ void main() {
     test('same-week leftovers are judged by the middag they follow', () {
       final plan = week(
         boxes: {
-          DayOfWeek.tue: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
             source: LunchboxSource.leftovers,
             fromDay: DayOfWeek.mon,
           ),
@@ -388,7 +397,10 @@ void main() {
       final scope = MealAllergenScope(
         household: _nothing,
         byLunchbox: {
-          DayOfWeek.tue: const LunchboxTakerPrefs(milk, alone: true),
+          BoxSlots.lunch(DayOfWeek.tue): const LunchboxTakerPrefs(
+            milk,
+            alone: true,
+          ),
         },
       );
 
@@ -397,7 +409,7 @@ void main() {
         (id) => id == 'milk' ? milkDish : null,
       );
 
-      expect(verdicts.unsafe, {DayOfWeek.tue});
+      expect(verdicts.unsafe, {BoxSlots.lunch(DayOfWeek.tue)});
       expect(verdicts.unjudged, isEmpty);
     });
 
@@ -405,20 +417,22 @@ void main() {
         'with no middag is unjudged and never unsafe', () {
       final plan = week(
         boxes: {
-          DayOfWeek.mon: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.mon): const Lunchbox(
             source: LunchboxSource.prepDay,
             recipeId: 'plain',
           ),
-          DayOfWeek.tue: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
             source: LunchboxSource.suggestion,
             recipeId: 'deleted',
           ),
-          DayOfWeek.wed: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.wed): const Lunchbox(
             source: LunchboxSource.leftovers,
             fromDay: DayOfWeek.tue,
           ),
-          DayOfWeek.thu: const Lunchbox(source: LunchboxSource.prepDay),
-          DayOfWeek.fri: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.thu): const Lunchbox(
+            source: LunchboxSource.prepDay,
+          ),
+          BoxSlots.lunch(DayOfWeek.fri): const Lunchbox(
             source: LunchboxSource.prepDay,
             recipeId: 'nuts',
           ),
@@ -435,12 +449,138 @@ void main() {
         },
       );
 
-      expect(verdicts.unsafe, {DayOfWeek.fri});
+      expect(verdicts.unsafe, {BoxSlots.lunch(DayOfWeek.fri)});
       expect(verdicts.unjudged, {
-        DayOfWeek.tue,
-        DayOfWeek.wed,
-        DayOfWeek.thu,
+        BoxSlots.lunch(DayOfWeek.tue),
+        BoxSlots.lunch(DayOfWeek.wed),
+        BoxSlots.lunch(DayOfWeek.thu),
       });
+    });
+  });
+
+  group('MealAllergenScope boxes at middag and övrigt (meny-inkop)', () {
+    const monMiddag = (day: DayOfWeek.mon, slot: MealSlot.middag);
+    const monLunch = (day: DayOfWeek.mon, slot: MealSlot.lunch);
+    const monOvrigt = (day: DayOfWeek.mon, slot: MealSlot.ovrigt);
+    const tueMiddag = (day: DayOfWeek.tue, slot: MealSlot.middag);
+    final plainDish = _dish('plain', allergen: {'nötter': TriState.free});
+    Recipe? recipes(String id) => switch (id) {
+      'nuts' => _nutDish,
+      'plain' => plainDish,
+      _ => null,
+    };
+    const nutBox = Lunchbox(source: LunchboxSource.prepDay, recipeId: 'nuts');
+
+    WeeklyMenuPlan week(Map<BoxSlot, Lunchbox> boxes) => WeeklyMenuPlan.empty(
+      userId: 'u1',
+      date: DateTime(2026, 3, 2),
+    ).copyWith(lunchboxes: boxes);
+
+    test('an unsafe middag box does not mark the lunch box of the same day, '
+        'and the other way round', () {
+      final plan = week({monLunch: nutBox, monMiddag: nutBox});
+
+      final middagOnly = MealAllergenScope(
+        household: _nothing,
+        byLunchbox: {monMiddag: const LunchboxTakerPrefs(_nuts, alone: true)},
+      ).lunchboxVerdicts(plan, recipes);
+      final lunchOnly = MealAllergenScope(
+        household: _nothing,
+        byLunchbox: {monLunch: const LunchboxTakerPrefs(_nuts, alone: true)},
+      ).lunchboxVerdicts(plan, recipes);
+
+      expect(middagOnly.unsafe, {monMiddag});
+      expect(middagOnly.unjudged, isEmpty);
+      expect(lunchOnly.unsafe, {monLunch});
+      expect(lunchOnly.unjudged, isEmpty);
+    });
+
+    test('a middag box fails the middag\'s own filter even when everyone '
+        'named on the box can eat it', () {
+      // Mon's middag is eaten by someone who avoids nuts; the box's takers
+      // are not. The same box on another day's middag, and at lunch, is
+      // judged by what those meals follow and stays safe.
+      final scope = MealAllergenScope(
+        household: _nothing,
+        byMeal: {(DayOfWeek.mon, MealSlot.middag): _nuts},
+        byLunchbox: {
+          monMiddag: const LunchboxTakerPrefs(_nothing, alone: true),
+          monLunch: const LunchboxTakerPrefs(_nothing, alone: true),
+          tueMiddag: const LunchboxTakerPrefs(_nothing, alone: true),
+        },
+      );
+
+      expect(scope.safeForBox(_nutDish, monMiddag), isFalse);
+      expect(scope.safeForBox(_nutDish, tueMiddag), isTrue);
+      expect(scope.safeForBox(_nutDish, monLunch), isTrue);
+      expect(scope.safeForBox(plainDish, monMiddag), isTrue);
+    });
+
+    test('a middag box also fails when its takers cannot eat it although '
+        'the middag\'s filter lets it through', () {
+      final scope = MealAllergenScope(
+        household: _nothing,
+        byLunchbox: {monMiddag: const LunchboxTakerPrefs(_nuts, alone: true)},
+      );
+
+      expect(scope.safeAt(_nutDish, DayOfWeek.mon, MealSlot.middag), isTrue);
+      expect(scope.safeForBox(_nutDish, monMiddag), isFalse);
+    });
+
+    test('a box at övrigt follows the whole household and its takers', () {
+      final byHousehold = MealAllergenScope(
+        household: _nuts,
+        byMeal: {(DayOfWeek.mon, MealSlot.middag): _nothing},
+      );
+      final byTakers = MealAllergenScope(
+        household: _nothing,
+        byLunchbox: {monOvrigt: const LunchboxTakerPrefs(_nuts, alone: true)},
+      );
+
+      expect(byHousehold.safeForBox(_nutDish, monOvrigt), isFalse);
+      expect(byHousehold.safeForBox(plainDish, monOvrigt), isTrue);
+      expect(byTakers.safeForBox(_nutDish, monOvrigt), isFalse);
+      expect(byTakers.safeForBox(plainDish, monOvrigt), isTrue);
+    });
+
+    test('a lunch is still judged by the household and its takers, never by '
+        'the middag filter of its day', () {
+      final scope = MealAllergenScope(
+        household: _nothing,
+        byMeal: {(DayOfWeek.mon, MealSlot.lunch): _nuts},
+        byLunchbox: {monLunch: const LunchboxTakerPrefs(_nuts, alone: true)},
+      );
+
+      expect(scope.safeForBox(_nutDish, monLunch), isFalse);
+      expect(scope.safeForLunchbox(_nutDish, DayOfWeek.mon), isFalse);
+      expect(scope.safeForBox(plainDish, monLunch), isTrue);
+    });
+
+    test('a dish that cannot be found, or leftovers from a day with no '
+        'middag, leave a middag or övrigt box unjudged and never safe or '
+        'unsafe', () {
+      final plan = week({
+        monMiddag: const Lunchbox(
+          source: LunchboxSource.suggestion,
+          recipeId: 'deleted',
+        ),
+        monOvrigt: const Lunchbox(source: LunchboxSource.prepDay),
+        tueMiddag: const Lunchbox(
+          source: LunchboxSource.leftovers,
+          fromDay: DayOfWeek.mon,
+        ),
+        (day: DayOfWeek.wed, slot: MealSlot.ovrigt): nutBox,
+      });
+      final scope = MealAllergenScope(household: _nuts);
+
+      final verdicts = scope.lunchboxVerdicts(plan, recipes);
+
+      expect(verdicts.unjudged, {monMiddag, monOvrigt, tueMiddag});
+      expect(
+        verdicts.unsafe,
+        {(day: DayOfWeek.wed, slot: MealSlot.ovrigt)},
+        reason: 'a found, unsafe dish is the one judged box',
+      );
     });
   });
 
@@ -757,7 +897,7 @@ void main() {
             date: DateTime(2026, 3, 2),
           ).copyWith(
             lunchboxes: {
-              DayOfWeek.mon: const Lunchbox(
+              BoxSlots.lunch(DayOfWeek.mon): const Lunchbox(
                 source: LunchboxSource.prepDay,
                 recipeId: 'x',
                 takerIds: ['u2'],

@@ -39,7 +39,9 @@ void main() {
     final plan = WeeklyMenuPlan.empty(userId: 'u', date: DateTime(2026, 4, 6))
         .copyWith(
           lunchboxes: {
-            DayOfWeek.tue: const Lunchbox(source: LunchboxSource.prepDay),
+            BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
+              source: LunchboxSource.prepDay,
+            ),
           },
         );
 

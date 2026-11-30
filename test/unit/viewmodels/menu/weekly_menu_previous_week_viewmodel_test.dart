@@ -30,7 +30,7 @@ class _FakePlan extends Fake implements WeeklyMenuPlan {}
 
 final _monday = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
 
-WeeklyMenuPlan _week({Map<DayOfWeek, Lunchbox> lunchboxes = const {}}) =>
+WeeklyMenuPlan _week({Map<BoxSlot, Lunchbox> lunchboxes = const {}}) =>
     WeeklyMenuPlan(
       id: IsoWeekUtils.weekIdFor('u1', _monday),
       userId: 'u1',
@@ -111,7 +111,7 @@ void main() {
     ).captured;
     final saved = captured[0] as WeeklyMenuPlan;
     final previous = captured[1] as WeeklyMenuPlan?;
-    expect(saved.lunchboxes.keys, [DayOfWeek.tue]);
+    expect(saved.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.tue)]);
     expect(previous, same(before));
     expect(previous!.lunchboxes, isEmpty);
   });
@@ -122,7 +122,7 @@ void main() {
       final shown = _week();
       await load(shown);
       final remote = _week(); // same id: this is the week on screen
-      final local = _week(lunchboxes: {DayOfWeek.wed: _box});
+      final local = _week(lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _box});
 
       expect(
         await vm.keepMine(WeekConflict(local: local, remote: remote)),
@@ -135,7 +135,9 @@ void main() {
           previous: captureAny(named: 'previous'),
         ),
       ).captured;
-      expect((captured[0] as WeeklyMenuPlan).lunchboxes.keys, [DayOfWeek.wed]);
+      expect((captured[0] as WeeklyMenuPlan).lunchboxes.keys, [
+        BoxSlots.lunch(DayOfWeek.wed),
+      ]);
       expect(captured[1], same(shown));
     },
   );
@@ -157,7 +159,7 @@ void main() {
       userId: 'u1',
       weekStartDate: nextMonday,
       entries: const [],
-      lunchboxes: {DayOfWeek.wed: _box},
+      lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _box},
       createdAt: DateTime(2026, 4, 1),
       updatedAt: DateTime(2026, 4, 1),
     );
@@ -173,7 +175,9 @@ void main() {
         previous: captureAny(named: 'previous'),
       ),
     ).captured;
-    expect((captured[0] as WeeklyMenuPlan).lunchboxes.keys, [DayOfWeek.wed]);
+    expect((captured[0] as WeeklyMenuPlan).lunchboxes.keys, [
+      BoxSlots.lunch(DayOfWeek.wed),
+    ]);
     expect(captured[1], same(remote));
   });
 }

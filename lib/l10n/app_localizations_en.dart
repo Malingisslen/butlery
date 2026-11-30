@@ -23243,6 +23243,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String a11yBoxOpenAt(String meal, String day) {
+    return 'Change the lunchbox for $meal on $day';
+  }
+
+  @override
+  String boxSheetTitle(String meal, String day) {
+    return 'Lunchbox for $meal $day';
+  }
+
+  @override
   String get a11yLunchboxFewer => 'Fewer boxes';
 
   @override

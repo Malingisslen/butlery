@@ -13,9 +13,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
-/// Day + slot target picker for bulk-move. Returns null on dismiss. A lunch
-/// that is a lunchbox in [plan] is left out (BUT-2486): a dish moved there
-/// would sit unseen under the box.
+/// Day + slot target picker for bulk-move. Returns null on dismiss.
 Future<(DayOfWeek, MealSlot)?> showMoveTargetSheet(
   BuildContext context, {
   WeeklyMenuPlan? plan,
@@ -45,7 +43,7 @@ Future<(DayOfWeek, MealSlot)?> showMoveTargetSheet(
                   children: [
                     for (final day in DayOfWeek.values)
                       for (final slot in MealSlot.values)
-                        if (!(plan?.hasLunchboxAt(day, slot) ?? false))
+                        if (!(plan?.hasBoxAt(day, slot) ?? false))
                           ButleryItemRow(
                             leading: ButleryIcon(
                               ButleryIcons.utensils,

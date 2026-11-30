@@ -29,6 +29,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_FakeEntry());
     registerFallbackValue(DayOfWeek.mon);
+    registerFallbackValue(MealSlot.lunch);
   });
 
   late _MockVm vm;
@@ -41,8 +42,8 @@ void main() {
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
     when(() => vm.placementOrderOf(any())).thenReturn(null);
     when(() => vm.isLunchboxRecentlyPlaced(any())).thenReturn(false);
-    when(() => vm.lunchboxVerdict(any())).thenReturn(LunchboxVerdict.safe);
-    when(() => vm.lunchboxTitle(any())).thenReturn('Lasagne');
+    when(() => vm.boxVerdict(any(), any())).thenReturn(LunchboxVerdict.safe);
+    when(() => vm.boxTitle(any(), any())).thenReturn('Lasagne');
     when(() => vm.entryTitle(any())).thenAnswer(
       (i) => (i.positionalArguments.first as WeeklyMenuPlanEntry).recipeTitle,
     );
@@ -55,7 +56,7 @@ void main() {
 
   WeeklyMenuPlan plan({
     Map<DayOfWeek, Map<MealSlot, List<String>>>? presence,
-    Map<DayOfWeek, Lunchbox> lunchboxes = const {},
+    Map<BoxSlot, Lunchbox> lunchboxes = const {},
     Map<DayOfWeek, Map<MealSlot, int>> eaterCounts = const {},
   }) => WeeklyMenuPlan(
     id: 'u1_2026-W16',
@@ -92,7 +93,7 @@ void main() {
               onTapEmptySlot: (_, _) {},
               onTapRecipe: (_, {presentServings}) {},
               onTapOvrigt: (_) {},
-              onTapLunchbox: (_) {},
+              onTapLunchbox: (_, _) {},
               roster: roster,
               onTapPresence: (_, _) {},
             ),
@@ -173,7 +174,10 @@ void main() {
       recipeTitle: 'Lasagne',
       mealBoxId: 'box-1',
     );
-    final boxes = {DayOfWeek.wed: box, DayOfWeek.thu: box};
+    final boxes = {
+      BoxSlots.lunch(DayOfWeek.wed): box,
+      BoxSlots.lunch(DayOfWeek.thu): box,
+    };
 
     testWidgets('is marked new on its own day, and the legend names "ny"', (
       tester,

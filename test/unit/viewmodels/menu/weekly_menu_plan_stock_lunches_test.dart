@@ -42,7 +42,7 @@ final _weekStart = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
 final _now = DateTime(2026, 4, 13, 9);
 
 WeeklyMenuPlan _plan({
-  Map<DayOfWeek, Lunchbox> lunchboxes = const {},
+  Map<BoxSlot, Lunchbox> lunchboxes = const {},
   List<WeeklyMenuPlanEntry> entries = const [],
 }) => WeeklyMenuPlan(
   id: IsoWeekUtils.weekIdFor('u-1', _weekStart),
@@ -101,7 +101,7 @@ void main() {
   });
 
   Future<void> build({
-    required Map<DayOfWeek, Lunchbox> lunchboxes,
+    required Map<BoxSlot, Lunchbox> lunchboxes,
     List<MealBox>? boxes,
     bool cleanRecipe = true,
     List<WeeklyMenuPlanEntry> middagar = const [],
@@ -211,12 +211,15 @@ void main() {
     expect(placed, isNotNull);
     expect(boxReads, 1);
     final save = savedWeek();
-    final lunch = save.saved.lunchboxes[DayOfWeek.wed];
+    final lunch = save.saved.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)];
     expect(lunch?.mealBoxId, 'box-1');
     expect(lunch?.recipeId, 'r-box');
     expect(lunch?.isFromStock, isTrue);
-    expect(save.saved.lunchboxes.keys, [DayOfWeek.wed]);
-    expect(vm.plan?.lunchboxes[DayOfWeek.wed]?.mealBoxId, 'box-1');
+    expect(save.saved.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.wed)]);
+    expect(
+      vm.plan?.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]?.mealBoxId,
+      'box-1',
+    );
     expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.wed), isTrue);
     expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.thu), isFalse);
     expect(vm.lastStockLunchCount, 1);
@@ -238,7 +241,7 @@ void main() {
       recipeTitle: 'Min låda',
       portions: 2,
     );
-    await build(lunchboxes: {DayOfWeek.wed: mine});
+    await build(lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): mine});
 
     await vm.applyGeneratedMenu(
       const {},
@@ -247,8 +250,8 @@ void main() {
     );
 
     final lunchboxes = savedWeek().saved.lunchboxes;
-    expect(lunchboxes[DayOfWeek.wed]?.toMap(), mine.toMap());
-    expect(lunchboxes[DayOfWeek.thu]?.mealBoxId, 'box-1');
+    expect(lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]?.toMap(), mine.toMap());
+    expect(lunchboxes[BoxSlots.lunch(DayOfWeek.thu)]?.mealBoxId, 'box-1');
     expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.wed), isFalse);
     expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.thu), isTrue);
     expect(vm.lastStockLunchCount, 1);
@@ -354,8 +357,8 @@ void main() {
       );
 
       final lunchboxes = savedWeek().saved.lunchboxes;
-      expect(lunchboxes[DayOfWeek.wed]?.mealBoxId, 'box-1');
-      final leftovers = lunchboxes[DayOfWeek.thu]!;
+      expect(lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]?.mealBoxId, 'box-1');
+      final leftovers = lunchboxes[BoxSlots.lunch(DayOfWeek.thu)]!;
       expect(leftovers.followsMiddag, isTrue);
       expect(leftovers.fromDay, DayOfWeek.wed);
       expect(leftovers.portions, 1, reason: 'no eater count set: one portion');
@@ -367,8 +370,8 @@ void main() {
     test('a suggestion that replaces the week\'s middagar moves a leftovers '
         'box to the nearest meal-prep middag left before its lunch', () async {
       await build(
-        lunchboxes: const {
-          DayOfWeek.thu: Lunchbox(
+        lunchboxes: {
+          BoxSlots.lunch(DayOfWeek.thu): Lunchbox(
             source: LunchboxSource.leftovers,
             fromDay: DayOfWeek.wed,
           ),
@@ -382,9 +385,11 @@ void main() {
 
       await vm.applyGeneratedMenu(const {}, now: _now, lunchboxDays: const {});
 
-      final box = savedWeek().saved.lunchboxes[DayOfWeek.thu]!;
+      final box = savedWeek().saved.lunchboxes[BoxSlots.lunch(DayOfWeek.thu)]!;
       expect(box.fromDay, DayOfWeek.mon);
-      expect(vm.lastLunchboxChange?.newSource, {DayOfWeek.thu: DayOfWeek.mon});
+      expect(vm.lastLunchboxChange?.newSource, {
+        BoxSlots.lunch(DayOfWeek.thu): DayOfWeek.mon,
+      });
     });
 
     test('a middag already past is never a source', () async {
@@ -458,8 +463,8 @@ void main() {
       );
 
       final lunchboxes = savedWeek().saved.lunchboxes;
-      expect(lunchboxes[DayOfWeek.wed]?.mealBoxId, 'box-1');
-      expect(lunchboxes.containsKey(DayOfWeek.thu), isFalse);
+      expect(lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]?.mealBoxId, 'box-1');
+      expect(lunchboxes.containsKey(BoxSlots.lunch(DayOfWeek.thu)), isFalse);
       expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.thu), isFalse);
     });
 
@@ -483,7 +488,7 @@ void main() {
       );
 
       expect(
-        savedWeek().saved.lunchboxes[DayOfWeek.thu]?.fromDay,
+        savedWeek().saved.lunchboxes[BoxSlots.lunch(DayOfWeek.thu)]?.fromDay,
         DayOfWeek.wed,
       );
     });
