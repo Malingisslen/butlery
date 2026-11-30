@@ -1291,6 +1291,48 @@ class WeeklyMenuPlanService extends BaseService {
     return plan.copyWith(entries: updated);
   }
 
+  /// "Byt rätt": the entry [entryId] gets another recipe and keeps its id,
+  /// day, slot and place in the list, so whatever follows the entry by id (a
+  /// leftovers lunchbox) follows the new dish. The poll provenance names who
+  /// voted the OLD dish in, so it is not carried over. Returns [plan] itself
+  /// for an unknown id or the recipe the entry already has.
+  WeeklyMenuPlan replaceEntryRecipe({
+    required WeeklyMenuPlan plan,
+    required String entryId,
+    required String recipeId,
+    required String recipeTitle,
+    String? recipeImageUrl,
+  }) {
+    final index = plan.entries.indexWhere((e) => e.id == entryId);
+    if (index == -1) return plan;
+    final old = plan.entries[index];
+    if (old.recipeId == recipeId) return plan;
+    final updated = List<WeeklyMenuPlanEntry>.from(plan.entries);
+    updated[index] = WeeklyMenuPlanEntry(
+      id: old.id,
+      day: old.day,
+      slot: old.slot,
+      recipeId: recipeId,
+      recipeTitle: recipeTitle,
+      recipeImageUrl: recipeImageUrl,
+    );
+    return plan.copyWith(entries: updated);
+  }
+
+  /// Ångra for [removeEntry]: puts [entry] back exactly as it was. Never
+  /// overwrites: returns [plan] itself when an entry with that id is still
+  /// there, or when its lunch or middag now holds another dish or a box.
+  WeeklyMenuPlan restoreEntry({
+    required WeeklyMenuPlan plan,
+    required WeeklyMenuPlanEntry entry,
+  }) {
+    if (plan.entries.any((e) => e.id == entry.id)) return plan;
+    if (!entry.slot.isMulti && plan.isOccupied(entry.day, entry.slot)) {
+      return plan;
+    }
+    return plan.copyWith(entries: [...plan.entries, entry]);
+  }
+
   /// Clear every entry from the plan. No-op if already empty.
   WeeklyMenuPlan clearWeek(WeeklyMenuPlan plan) {
     if (plan.entries.isEmpty) return plan;

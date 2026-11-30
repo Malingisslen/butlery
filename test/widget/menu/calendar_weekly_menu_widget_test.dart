@@ -1791,17 +1791,19 @@ void main() {
         WidgetTester tester, {
         Map<BoxSlot, Lunchbox> boxes = const {},
         bool withMiddag = true,
+        String? middagImageUrl,
       }) async {
         final plan = _plan(
           weekStart: DateTime(2026, 4, 13),
           entries: [
             if (withMiddag)
-              _entry(
+              WeeklyMenuPlanEntry(
+                id: 'm1',
                 day: DayOfWeek.mon,
                 slot: MealSlot.middag,
-                id: 'm1',
                 recipeId: 'r-stew',
-                title: 'Linsgryta',
+                recipeTitle: 'Linsgryta',
+                recipeImageUrl: middagImageUrl,
               ),
           ],
         ).copyWith(lunchboxes: boxes);
@@ -1971,6 +1973,144 @@ void main() {
         );
 
         expect(find.byType(CalendarWeekTable), findsOneWidget);
+      });
+
+      Future<List<({String id, String? image})>> stubReplace(
+        WidgetTester tester, {
+        required bool changes,
+      }) async {
+        final calls = <({String id, String? image})>[];
+        when(
+          () => service.replaceEntryRecipe(
+            plan: any(named: 'plan'),
+            entryId: any(named: 'entryId'),
+            recipeId: any(named: 'recipeId'),
+            recipeTitle: any(named: 'recipeTitle'),
+            recipeImageUrl: any(named: 'recipeImageUrl'),
+          ),
+        ).thenAnswer((inv) {
+          final plan = inv.namedArguments[#plan] as WeeklyMenuPlan;
+          calls.add((
+            id: inv.namedArguments[#recipeId] as String,
+            image: inv.namedArguments[#recipeImageUrl] as String?,
+          ));
+          if (!changes) return plan;
+          return plan.copyWith(
+            entries: [
+              for (final e in plan.entries)
+                e.id == inv.namedArguments[#entryId]
+                    ? WeeklyMenuPlanEntry(
+                        id: e.id,
+                        day: e.day,
+                        slot: e.slot,
+                        recipeId: inv.namedArguments[#recipeId] as String,
+                        recipeTitle: inv.namedArguments[#recipeTitle] as String,
+                        recipeImageUrl:
+                            inv.namedArguments[#recipeImageUrl] as String?,
+                      )
+                    : e,
+            ],
+          );
+        });
+        return calls;
+      }
+
+      void pickerWith(Recipe recipe) {
+        prod_di.ServiceLocator.initialize(DIContainer());
+        addTearDown(prod_di.ServiceLocator.reset);
+        TestServiceLocator.registerMock<RecipeListViewModel>(
+          MockRecipeListViewModel()
+            ..setRecipeListState(recipes: [recipe], isLoading: false),
+        );
+      }
+
+      Future<void> pickPastaForTheMiddag(WidgetTester tester) async {
+        await tester.tap(find.text('Linsgryta'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Byt rätt'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Pasta'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lägg till (1)'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('"Byt rätt" swaps the dish of a cell for the picked one in '
+          'one save, and "Ångra" swaps the very same dish back', (
+        tester,
+      ) async {
+        pickerWith(RecipeFactory.build(id: 'pasta', title: 'Pasta'));
+        final saved = await pumpLunchWeek(tester, middagImageUrl: 'stew.jpg');
+        final calls = await stubReplace(tester, changes: true);
+
+        await pickPastaForTheMiddag(tester);
+
+        expect(saved, hasLength(1));
+        expect(saved.last.entries.single.recipeId, 'pasta');
+        expect(find.text('Linsgryta'), findsNothing);
+        expect(find.textContaining('Linsgryta bytt mot Pasta'), findsOneWidget);
+
+        await tester.tap(find.text('Ångra'));
+        await tester.pumpAndSettle();
+
+        expect(saved, hasLength(2));
+        expect(saved.last.entries.single.recipeId, 'r-stew');
+        expect(saved.last.entries.single.recipeTitle, 'Linsgryta');
+        expect(calls.last, (id: 'r-stew', image: 'stew.jpg'));
+      });
+
+      testWidgets('a swap that did not happen shows no receipt and no Ångra', (
+        tester,
+      ) async {
+        pickerWith(RecipeFactory.build(id: 'pasta', title: 'Pasta'));
+        final saved = await pumpLunchWeek(tester);
+        final calls = await stubReplace(tester, changes: false);
+
+        await pickPastaForTheMiddag(tester);
+
+        expect(calls, hasLength(1), reason: 'the swap was attempted');
+        expect(saved, isEmpty);
+        expect(find.textContaining('bytt mot'), findsNothing);
+        expect(find.text('Ångra'), findsNothing);
+      });
+
+      testWidgets('a swapped-in dish with a tracked allergen is confirmed '
+          'first, and "Avbryt" leaves the dish as it was', (tester) async {
+        final base = RecipeFactory.build(id: 'bread', title: 'Surdegsbröd');
+        pickerWith(
+          Recipe(
+            core: base.core.copyWith(
+              tagResult: TagResult(
+                tags: const {},
+                allergenStatus: const {'gluten': TriState.contains},
+                dietaryStatus: const {},
+                coverage: 1.0,
+                generatedAt: DateTime(2026),
+              ),
+            ),
+            type: base.type,
+          ),
+        );
+        final saved = await pumpLunchWeek(tester);
+        final calls = await stubReplace(tester, changes: true);
+
+        await tester.tap(find.text('Linsgryta'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Byt rätt'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Surdegsbröd'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lägg till (1)'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Lägg till ändå?'), findsOneWidget);
+
+        await tester.tap(find.text('Avbryt'));
+        await tester.pumpAndSettle();
+
+        expect(calls, isEmpty);
+        expect(saved, isEmpty);
+        expect(find.text('Linsgryta'), findsOneWidget);
       });
 
       testWidgets('a dish picked for an empty cell is confirmed first when it '

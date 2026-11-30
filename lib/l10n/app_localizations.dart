@@ -35855,6 +35855,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lådan kan bara ligga efter {day}, då rätten lagas.'**
   String boxMoveBlocked(String day);
+
+  /// Meal actions sheet: pick another dish for the same day and meal
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt rätt'**
+  String get weeklyMealActionsReplace;
+
+  /// Meal actions sheet: take the dish off the week, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort'**
+  String get weeklyMealActionsRemove;
+
+  /// Snackbar after a dish was swapped for another, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} bytt mot {newDish}'**
+  String weeklyMealReplacedUndo(String dish, String newDish);
+
+  /// Snackbar after a dish was removed from the week, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} borttagen'**
+  String weeklyMealRemovedUndo(String dish);
 }
 
 class _AppLocalizationsDelegate
