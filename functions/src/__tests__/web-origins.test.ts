@@ -26,6 +26,7 @@ const cases: UnitCase[] = [
       assertEqual(
         JSON.stringify([...WEB_CALLABLE_ORIGINS].sort()),
         JSON.stringify([
+          "https://app.butlery.se",
           "https://butlery-app-staging.firebaseapp.com",
           "https://butlery-app-staging.web.app",
           "https://butlery-prod-admin.web.app",

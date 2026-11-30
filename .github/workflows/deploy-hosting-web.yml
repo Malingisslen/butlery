@@ -6,7 +6,7 @@
 #
 # Deliberately NOT the app's site (target `app`) and not the legal site: the
 # pages are static files in hosting/web/ with no build step, no Flutter and no
-# .env. The site carries no scripts and collects nothing.
+# .env. The site collects nothing.
 #
 # First run: the web site must exist in the project. The job tries to create it
 # and carries on if it already exists; if the id is taken by another Firebase

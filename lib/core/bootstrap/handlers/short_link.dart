@@ -1,4 +1,4 @@
-/// Short links (`https://butlery.se/s/<code>`, BUT-2462) and the long link a
+/// Short links (`https://app.butlery.se/s/<code>`, BUT-2462) and the long link a
 /// code stands for.
 ///
 /// Any signed-in account can write a `deep_links` document with any
@@ -6,7 +6,9 @@
 /// own host is followed.
 library;
 
-const _hosts = {'butlery.se', 'www.butlery.se'};
+import 'package:butlery/core/constants/link_hosts.dart';
+
+const _hosts = ownLinkHosts;
 
 // `FirebaseDeepLinkRepository` mints eight alphanumerics.
 final _code = RegExp(r'^[A-Za-z0-9]{8}$');

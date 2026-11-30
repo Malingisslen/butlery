@@ -17,6 +17,22 @@ void main() {
       );
     });
 
+    test('accepts app.butlery.se, where links are minted now', () {
+      expect(
+        shortCodeOf(Uri.parse('https://app.butlery.se/s/Ab3dE5gH')),
+        'Ab3dE5gH',
+      );
+    });
+
+    test('rejects a host that only starts with app.butlery.se', () {
+      expect(
+        shortCodeOf(
+          Uri.parse('https://app.butlery.se.evil.example/s/Ab3dE5gH'),
+        ),
+        isNull,
+      );
+    });
+
     test('accepts www.butlery.se', () {
       expect(
         shortCodeOf(Uri.parse('https://www.butlery.se/s/Ab3dE5gH')),
@@ -66,6 +82,7 @@ void main() {
         isTrue,
       );
       expect(isRoutableTarget('https://www.butlery.se/menu?id=abc'), isTrue);
+      expect(isRoutableTarget('https://app.butlery.se/menu?id=abc'), isTrue);
     });
 
     test('rejects an external host', () {

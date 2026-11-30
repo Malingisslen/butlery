@@ -1443,7 +1443,7 @@ void main() {
   // A shared link only opens the app when it sits on the host the phone
   // verifies, so what "Kopiera länk" puts on the clipboard has to name it.
   group('CollaborativeShoppingView — copying the list link', () {
-    testWidgets('puts the list link on butlery.se on the clipboard', (
+    testWidgets('puts the list link on app.butlery.se on the clipboard', (
       tester,
     ) async {
       final copied = <String>[];
@@ -1494,7 +1494,7 @@ void main() {
       await tester.tap(find.text(l10n.collaborativeCopyLink));
       await tester.pumpAndSettle();
 
-      expect(copied, ['https://butlery.se/shopping?id=$_testListId']);
+      expect(copied, ['https://app.butlery.se/shopping?id=$_testListId']);
     });
   });
 
