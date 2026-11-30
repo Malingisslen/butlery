@@ -1214,11 +1214,35 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     errorPrefix: AppLocale.current.weeklyMenuRemoveRecipeFailed,
   );
 
+  /// The leftovers boxes made from [entry] while it is the week's middag on
+  /// its day. Read before [removeEntry], whose follow takes them out or
+  /// gives them another middag, so Ångra can bring them back.
+  Map<BoxSlot, Lunchbox> boxesMadeFrom(WeeklyMenuPlanEntry entry) {
+    final plan = _plan;
+    if (plan == null ||
+        entry.slot != MealSlot.middag ||
+        plan.entryAt(entry.day, MealSlot.middag)?.id != entry.id) {
+      return const {};
+    }
+    return {
+      for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries)
+        if (box.followsMiddag && box.fromDay == entry.day) at: box,
+    };
+  }
+
   /// Ångra for [removeEntry]: [entry] back with its own id, day, meal and
-  /// recipe, in one save. False when its meal now holds another dish or a
-  /// box, or the entry is still in the week.
-  Future<bool> restoreEntry(WeeklyMenuPlanEntry entry) => _writeEntries(
-    (current) => _service.restoreEntry(plan: current, entry: entry),
+  /// recipe, and [lunchboxes] ([boxesMadeFrom] before the removal) back
+  /// where they still fit, in one save. False when its meal now holds
+  /// another dish or a box, or the entry is still in the week.
+  Future<bool> restoreEntry(
+    WeeklyMenuPlanEntry entry, {
+    Map<BoxSlot, Lunchbox> lunchboxes = const {},
+  }) => _writeEntries(
+    (current) => _service.restoreEntry(
+      plan: current,
+      entry: entry,
+      lunchboxes: lunchboxes,
+    ),
     errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
   );
 
