@@ -164,8 +164,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Spara meny'), findsOneWidget);
-    expect(find.text('Rensa meny'), findsNothing);
+    expect(find.text('Dela veckan'), findsOneWidget);
+    expect(find.text('Rensa veckan'), findsNothing);
   });
 
   testWidgets('a live menu offers no "Fasta dagar" and no saved-week '
@@ -428,13 +428,13 @@ void main() {
     expect(find.byType(RecurringDayRulesView), findsOneWidget);
   });
 
-  testWidgets('"Spara meny" opens the save dialog and keeps the menu', (
+  testWidgets('"Dela veckan" opens the save dialog and keeps the menu', (
     tester,
   ) async {
     await openGeneratedPersonalWeek(tester);
     await openRootMenu(tester);
 
-    await tester.tap(find.text('Spara meny'));
+    await tester.tap(find.text('Dela veckan'));
     await tester.pumpAndSettle();
 
     expect(find.byType(SaveMenuDialog), findsOneWidget);
@@ -445,7 +445,7 @@ void main() {
     expect(vm.hasMenu, isTrue);
   });
 
-  testWidgets('"Rensa meny" empties the menu and opens no save dialog', (
+  testWidgets('"Rensa veckan" empties the menu and opens no save dialog', (
     tester,
   ) async {
     await openGeneratedPersonalWeek(tester);
@@ -456,7 +456,7 @@ void main() {
     expect(vm.hasMenu, isTrue);
     await openRootMenu(tester);
 
-    await tester.tap(find.text('Rensa meny'));
+    await tester.tap(find.text('Rensa veckan'));
     await tester.pumpAndSettle();
 
     expect(vm.hasMenu, isFalse);

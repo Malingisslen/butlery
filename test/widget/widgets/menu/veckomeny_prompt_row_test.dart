@@ -38,10 +38,11 @@ void main() {
     bool hasMenu = false,
     bool compact = false,
     bool isGenerating = false,
+    double width = 420,
     VoidCallback? onGenerate,
     VoidCallback? onClear,
   }) async {
-    tester.view.physicalSize = const Size(420, 800);
+    tester.view.physicalSize = Size(width, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -73,32 +74,44 @@ void main() {
       expect(editable.minLines, 1);
     });
 
-    testWidgets('with room, the button sits beside the field and starts '
-        'generation', (tester) async {
+    testWidgets('the button stays inside the row and starts generation', (
+      tester,
+    ) async {
       var generated = 0;
       await pump(tester, onGenerate: () => generated++);
 
       expect(tester.takeException(), isNull);
       final field = tester.getRect(find.byType(StyledInput));
       final button = tester.getRect(find.byKey(_generateKey));
-      expect(button.left, greaterThanOrEqualTo(field.right));
-      expect(button.top, lessThan(field.bottom));
+      // "Föreslå veckomeny" is too long to sit beside the field at the test
+      // width, so the button takes its own line under it.
+      expect(button.top, greaterThanOrEqualTo(field.bottom));
       expect(button.right, lessThanOrEqualTo(420));
 
       await tester.tap(find.byType(FormButton));
       expect(generated, 1);
     });
 
+    testWidgets('with room, the button sits beside the field', (tester) async {
+      await pump(tester, width: 900);
+
+      expect(tester.takeException(), isNull);
+      final field = tester.getRect(find.byType(StyledInput));
+      final button = tester.getRect(find.byKey(_generateKey));
+      expect(button.left, greaterThanOrEqualTo(field.right));
+      expect(button.top, lessThan(field.bottom));
+    });
+
     testWidgets('the button names a new menu only when one is on screen', (
       tester,
     ) async {
       await pump(tester);
-      expect(find.text('Generera meny'), findsOneWidget);
+      expect(find.text('Föreslå veckomeny'), findsOneWidget);
       expect(find.text('Generera ny meny'), findsNothing);
 
       await pump(tester, hasMenu: true);
       expect(find.text('Generera ny meny'), findsOneWidget);
-      expect(find.text('Generera meny'), findsNothing);
+      expect(find.text('Föreslå veckomeny'), findsNothing);
     });
 
     testWidgets('with nothing typed Generera is switched off', (tester) async {

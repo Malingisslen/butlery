@@ -1325,7 +1325,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuSave.
   ///
   /// In sv, this message translates to:
-  /// **'Spara meny'**
+  /// **'Dela veckan'**
   String get menuSave;
 
   /// No description provided for @menuLoad.
@@ -2345,7 +2345,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuGenerate.
   ///
   /// In sv, this message translates to:
-  /// **'Generera meny'**
+  /// **'Föreslå veckomeny'**
   String get menuGenerate;
 
   /// No description provided for @menuYourWeeklyMenu.
@@ -2441,7 +2441,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuClear.
   ///
   /// In sv, this message translates to:
-  /// **'Rensa meny'**
+  /// **'Rensa veckan'**
   String get menuClear;
 
   /// No description provided for @menuShared.

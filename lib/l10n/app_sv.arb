@@ -733,7 +733,7 @@
   "socialAddFriend": "Lägg till vän",
   "socialSendFriendRequest": "Skicka vänförfrågan",
   "menuName": "Menynamn",
-  "menuSave": "Spara meny",
+  "menuSave": "Dela veckan",
   "menuLoad": "Ladda meny",
   "menuWeek": "Veckomeny",
   "messagingTitle": "Meddelanden",
@@ -1075,7 +1075,7 @@
   "voiceAssistUnmuteTooltip": "Slå på uppläsningen",
   "voiceAssistMicRationaleTitle": "Mikrofon för köksbutlern",
   "menuGenerateNew": "Generera ny meny",
-  "menuGenerate": "Generera meny",
+  "menuGenerate": "Föreslå veckomeny",
   "menuYourWeeklyMenu": "Din veckomeny",
   "menuRecipeCount": "{count, plural, =0{Inga recept} =1{1 recept} other{{count} recept}}",
   "@menuRecipeCount": {
@@ -1152,7 +1152,7 @@
       }
     }
   },
-  "menuClear": "Rensa meny",
+  "menuClear": "Rensa veckan",
   "menuShared": "Veckomenyn är delad.",
   "menuGeneratingOverlay": "Genererar din veckomeny …",
   "menuGeneratingSubtitle": "Hittar recept som passar dina preferenser",
