@@ -2169,11 +2169,13 @@ void main() {
           // that pins the `identical(updated, current)` short-circuit.
           final planBefore = viewModel.plan;
 
-          await viewModel.moveEntry(
+          final result = await viewModel.moveEntry(
             entryId: 'e-self',
             toDay: DayOfWeek.mon,
             toSlot: MealSlot.middag,
           );
+
+          expect(result, isFalse, reason: 'nothing moved, so no Ångra');
 
           verifyNever(
             () => mockService.saveRevision(
@@ -2216,12 +2218,13 @@ void main() {
           ),
         ).thenReturn(moved);
 
-        await viewModel.moveEntry(
+        final result = await viewModel.moveEntry(
           entryId: 'e-move',
           toDay: DayOfWeek.tue,
           toSlot: MealSlot.middag,
         );
 
+        expect(result, isTrue, reason: 'a published move offers Ångra');
         expect(viewModel.plan, _shows(moved));
         verify(
           () => mockService.saveRevision(
@@ -2232,12 +2235,13 @@ void main() {
       });
 
       test('is a no-op when no plan is loaded', () async {
-        await viewModel.moveEntry(
+        final result = await viewModel.moveEntry(
           entryId: 'any',
           toDay: DayOfWeek.wed,
           toSlot: MealSlot.lunch,
         );
 
+        expect(result, isFalse);
         verifyNever(
           () => mockService.moveEntry(
             plan: any(named: 'plan'),
@@ -2246,6 +2250,47 @@ void main() {
             toSlot: any(named: 'toSlot'),
           ),
         );
+      });
+
+      test('a refused save returns false even though the plan changed on '
+          'screen first', () async {
+        final initial = _plan(
+          entries: [
+            _entry(day: DayOfWeek.mon, slot: MealSlot.middag, id: 'e-fail'),
+          ],
+        );
+        when(
+          () => mockService.readWeek(any()),
+        ).thenAnswer((_) async => _read(initial));
+        await viewModel.loadWeek(DateTime(2026, 4, 13));
+        final moved = initial.copyWith(
+          entries: [
+            _entry(day: DayOfWeek.tue, slot: MealSlot.middag, id: 'e-fail'),
+          ],
+        );
+        when(
+          () => mockService.moveEntry(
+            plan: initial,
+            entryId: 'e-fail',
+            toDay: DayOfWeek.tue,
+            toSlot: MealSlot.middag,
+          ),
+        ).thenReturn(moved);
+        when(
+          () => mockService.saveRevision(
+            any(),
+            previous: any(named: 'previous'),
+          ),
+        ).thenThrow(Exception('offline refused'));
+
+        final result = await viewModel.moveEntry(
+          entryId: 'e-fail',
+          toDay: DayOfWeek.tue,
+          toSlot: MealSlot.middag,
+        );
+
+        expect(result, isFalse);
+        expect(viewModel.plan, _shows(initial), reason: 'rolled back');
       });
     });
 

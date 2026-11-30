@@ -35777,6 +35777,60 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dra {dish} till en annan dag'**
   String weeklyMenuListDragHandle(String dish);
+
+  /// Meal actions sheet: weeklyMealActionsOpenRecipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa receptet'**
+  String get weeklyMealActionsOpenRecipe;
+
+  /// Meal actions sheet: weeklyMealActionsWhoEats
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilka äter?'**
+  String get weeklyMealActionsWhoEats;
+
+  /// Meal actions sheet: weeklyMealActionsMove
+  ///
+  /// In sv, this message translates to:
+  /// **'Flytta'**
+  String get weeklyMealActionsMove;
+
+  /// Meal actions sheet: weeklyMealMoveTitle
+  ///
+  /// In sv, this message translates to:
+  /// **'Flytta {dish}'**
+  String weeklyMealMoveTitle(String dish);
+
+  /// Meal actions sheet: weeklyMealMoveDayLabel
+  ///
+  /// In sv, this message translates to:
+  /// **'Dag'**
+  String get weeklyMealMoveDayLabel;
+
+  /// Meal actions sheet: weeklyMealMoveMealLabel
+  ///
+  /// In sv, this message translates to:
+  /// **'Måltid'**
+  String get weeklyMealMoveMealLabel;
+
+  /// Meal actions sheet: weeklyMealMoveConfirm
+  ///
+  /// In sv, this message translates to:
+  /// **'Flytta'**
+  String get weeklyMealMoveConfirm;
+
+  /// Meal actions sheet: weeklyMealMovedUndo
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} flyttad till {day}, {meal}'**
+  String weeklyMealMovedUndo(String dish, String day, String meal);
+
+  /// Screen reader label of a planned dish that opens its actions
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa val för {meal} {day}'**
+  String a11yMealActions(String meal, String day);
 }
 
 class _AppLocalizationsDelegate

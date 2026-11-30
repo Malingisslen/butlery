@@ -1169,14 +1169,17 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     );
   }
 
-  Future<void> moveEntry({
+  /// True only when the dish really moved and was published; a refused,
+  /// conflicting or no-op move gives false so a caller offers no Ångra.
+  Future<bool> moveEntry({
     required String entryId,
     required DayOfWeek toDay,
     required MealSlot toSlot,
   }) async {
     final current = _plan;
-    if (current == null) return;
-    await _executeWrite(
+    if (current == null) return false;
+    var moved = false;
+    final ok = await _executeWrite(
       () async {
         final updated = _followed(
           current,
@@ -1188,10 +1191,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           ),
         );
         if (isDisposed || identical(updated, current)) return;
+        moved = true;
         await _publishThenSave(updated, current);
       },
       errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
     );
+    return ok && moved;
   }
 
   Future<void> removeEntry(String entryId) async {

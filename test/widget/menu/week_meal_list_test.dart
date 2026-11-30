@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -40,6 +41,8 @@ void main() {
       final s = i.positionalArguments[1] as MealSlot;
       return entries.where((e) => e.day == d && e.slot == s).toList();
     });
+    when(() => vm.boxAt(any(), any())).thenReturn(null);
+    when(() => vm.boxTitle(any(), any())).thenReturn(null);
     when(() => vm.entryTitle(any())).thenAnswer(
       (i) => (i.positionalArguments.first as WeeklyMenuPlanEntry).recipeTitle,
     );
@@ -49,7 +52,7 @@ void main() {
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
       ),
-    ).thenAnswer((_) async {});
+    ).thenAnswer((_) async => true);
   });
 
   Widget host() => MaterialApp(
@@ -70,8 +73,9 @@ void main() {
             updatedAt: DateTime.utc(2026, 4, 13),
           ),
           onTapEmptySlot: (d, s) => taps.add('${d.name}-${s.name}'),
-          onTapRecipe: (id, {presentServings}) => taps.add(id),
+          onTapMeal: (d, s) => taps.add('meal-${d.name}-${s.name}'),
           onTapOvrigt: (d) => taps.add('ovrigt-${d.name}'),
+          onTapBox: (d, s) => taps.add('box-${d.name}-${s.name}'),
         ),
       ),
     ),
@@ -118,11 +122,11 @@ void main() {
     expect(taps, ['tue-middag']);
   });
 
-  testWidgets('tapping a dish opens its recipe', (tester) async {
+  testWidgets('tapping a dish opens its actions', (tester) async {
     await tester.pumpWidget(host());
     await tester.tap(find.text('Soppa'));
 
-    expect(taps, ['r-Soppa']);
+    expect(taps, ['meal-mon-middag']);
   });
 
   testWidgets('tapping a row under Övrigt opens that day', (tester) async {
@@ -169,6 +173,31 @@ void main() {
       ),
     ).captured;
   }
+
+  testWidgets('a day that holds a box shows it and opens it on tap', (
+    tester,
+  ) async {
+    when(() => vm.boxAt(DayOfWeek.fri, MealSlot.middag)).thenReturn(
+      const Lunchbox(source: LunchboxSource.leftovers, fromDay: DayOfWeek.mon),
+    );
+    when(
+      () => vm.boxTitle(DayOfWeek.fri, MealSlot.middag),
+    ).thenReturn('Gryta');
+    await tester.pumpWidget(host());
+
+    expect(find.text('Gryta'), findsOneWidget);
+    expect(find.text('Lägg till middag'), findsNWidgets(4));
+    expect(
+      find.text('Middag 2'),
+      findsOneWidget,
+      reason: 'a box is not a dish',
+    );
+
+    await tester.tap(find.text('Gryta'));
+
+    expect(taps, ['box-fri-middag']);
+    expect(find.byType(ReorderableDragStartListener), findsNWidgets(2));
+  });
 
   testWidgets('dragging a middag one row down moves it one day, as a middag', (
     tester,

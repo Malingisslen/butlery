@@ -23637,4 +23637,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMenuListDragHandle(String dish) {
     return 'Drag $dish to another day';
   }
+
+  @override
+  String get weeklyMealActionsOpenRecipe => 'Show recipe';
+
+  @override
+  String get weeklyMealActionsWhoEats => 'Who is eating?';
+
+  @override
+  String get weeklyMealActionsMove => 'Move';
+
+  @override
+  String weeklyMealMoveTitle(String dish) {
+    return 'Move $dish';
+  }
+
+  @override
+  String get weeklyMealMoveDayLabel => 'Day';
+
+  @override
+  String get weeklyMealMoveMealLabel => 'Meal';
+
+  @override
+  String get weeklyMealMoveConfirm => 'Move';
+
+  @override
+  String weeklyMealMovedUndo(String dish, String day, String meal) {
+    return '$dish moved to $day, $meal';
+  }
+
+  @override
+  String a11yMealActions(String meal, String day) {
+    return 'Show choices for $meal $day';
+  }
 }
