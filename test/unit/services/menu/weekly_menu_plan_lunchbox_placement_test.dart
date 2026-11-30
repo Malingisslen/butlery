@@ -152,8 +152,25 @@ void main() {
   });
 
   group('moving', () {
-    test('moveEntry onto a box day\'s lunch is a no-op', () {
+    test('a lunch dish moved onto a box day\'s lunch swaps with the box '
+        '(meny-inkop 3c), so the two never share a day', () {
       final dish = _entry(DayOfWeek.tue, MealSlot.lunch, 'soup');
+      final week = boxedWeek(entries: [dish]);
+
+      final result = service.moveEntry(
+        plan: week,
+        entryId: dish.id,
+        toDay: DayOfWeek.mon,
+        toSlot: MealSlot.lunch,
+      );
+
+      expect(result.entryAt(DayOfWeek.mon, MealSlot.lunch)?.id, dish.id);
+      expect(result.lunchboxes.keys, [DayOfWeek.tue]);
+      expect(_hidden(result), isEmpty);
+    });
+
+    test('a middag moved onto a box day\'s lunch is a no-op', () {
+      final dish = _entry(DayOfWeek.tue, MealSlot.middag, 'soup');
       final week = boxedWeek(entries: [dish]);
 
       final result = service.moveEntry(
@@ -166,15 +183,54 @@ void main() {
       expect(result, same(week));
     });
 
-    test('bulkMoveEntries onto a box day\'s lunch moves nothing and saves '
-        'nothing', () async {
+    test('bulkMoveEntries saves what adjust makes of the loaded week and '
+        'the fully moved one (meny-inkop 3c)', () async {
       final a = _entry(DayOfWeek.tue, MealSlot.middag, 'a');
-      final b = _entry(DayOfWeek.wed, MealSlot.ovrigt, 'b');
-      stubWeek(mon, boxedWeek(entries: [a, b]));
+      final b = _entry(DayOfWeek.wed, MealSlot.middag, 'b');
+      final loaded = boxedWeek(entries: [a, b]);
+      stubWeek(mon, loaded);
+      WeeklyMenuPlan? seenBefore;
+      WeeklyMenuPlan? seenAfter;
+      final adjusted = loaded.copyWith(entries: const []);
 
       final moved = await service.bulkMoveEntries(
         weekStart: mon,
         entryIds: [a.id, b.id],
+        toDay: DayOfWeek.fri,
+        toSlot: MealSlot.ovrigt,
+        adjust: (before, after) {
+          seenBefore = before;
+          seenAfter = after;
+          return adjusted;
+        },
+      );
+
+      expect(moved, 2);
+      // Called once, with the week as loaded and with both moves applied.
+      expect(seenBefore!.entries.map((e) => e.day), [
+        DayOfWeek.tue,
+        DayOfWeek.wed,
+      ]);
+      expect(
+        seenAfter!.entries.map((e) => (e.day, e.slot)),
+        everyElement((DayOfWeek.fri, MealSlot.ovrigt)),
+      );
+      final saved =
+          verify(() => repo.save(captureAny())).captured.single
+              as WeeklyMenuPlan;
+      expect(saved.entries, isEmpty, reason: 'adjust\'s week is the one saved');
+    });
+
+    test('bulkMoveEntries onto a box day\'s lunch moves nothing and saves '
+        'nothing, a lunch dish included', () async {
+      final a = _entry(DayOfWeek.tue, MealSlot.middag, 'a');
+      final b = _entry(DayOfWeek.wed, MealSlot.ovrigt, 'b');
+      final c = _entry(DayOfWeek.thu, MealSlot.lunch, 'c');
+      stubWeek(mon, boxedWeek(entries: [a, b, c]));
+
+      final moved = await service.bulkMoveEntries(
+        weekStart: mon,
+        entryIds: [a.id, b.id, c.id],
         toDay: DayOfWeek.mon,
         toSlot: MealSlot.lunch,
       );
