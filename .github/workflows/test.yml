@@ -13,7 +13,7 @@ name: Run Tests
 #  - Coverage instrumentation roughly doubles unit-suite runtime and can't be
 #    sharded (a naive split gives each shard a PARTIAL lcov → false 55%-floor
 #    failures — the trap BUT-1182 hit). So the per-commit unit run drops
-#    `--coverage` and is sharded 3 ways for fast feedback; the full
+#    `--coverage` for fast feedback; the full
 #    coverage+floor gate runs in its own workflow, coverage.yml.
 #
 # What still gates a PR: ubuntu unit (6 shards) + widget + views + golden +
