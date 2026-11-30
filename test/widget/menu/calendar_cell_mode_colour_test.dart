@@ -97,7 +97,7 @@ void main() {
               onTapEmptySlot: (_, _) {},
               onTapRecipe: (_, {presentServings}) {},
               onTapOvrigt: (_) {},
-              onTapLunchbox: (_) {},
+              onTapLunchbox: (_, _) {},
               roster: const [],
               onTapPresence: (_, _) {},
             ),

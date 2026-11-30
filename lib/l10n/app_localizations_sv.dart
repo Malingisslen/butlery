@@ -23051,6 +23051,16 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String a11yBoxOpenAt(String meal, String day) {
+    return 'Ändra matlådan till $meal på $day';
+  }
+
+  @override
+  String boxSheetTitle(String meal, String day) {
+    return 'Matlåda till $meal $day';
+  }
+
+  @override
   String get a11yLunchboxFewer => 'Färre lådor';
 
   @override

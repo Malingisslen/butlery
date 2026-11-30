@@ -42,7 +42,9 @@ WeeklyMenuPlan _plan({
   userId: 'u1',
   weekStartDate: DateTime.utc(2026, 4, 13),
   entries: entries,
-  lunchboxes: boxes,
+  lunchboxes: {
+    for (final e in boxes.entries) BoxSlots.lunch(e.key): e.value,
+  },
   createdAt: DateTime.utc(2026, 4, 13),
   updatedAt: DateTime.utc(2026, 4, 13),
 );
@@ -66,7 +68,7 @@ Widget _table(
         onTapEmptySlot: (_, _) {},
         onTapRecipe: (_, {presentServings}) {},
         onTapOvrigt: (_) {},
-        onTapLunchbox: (_) {},
+        onTapLunchbox: (_, _) {},
         onTapPresence: (_, _) {},
       ),
     ),
@@ -86,6 +88,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_FakeEntry());
     registerFallbackValue(DayOfWeek.mon);
+    registerFallbackValue(MealSlot.lunch);
   });
 
   late _MockVm vm;
@@ -99,8 +102,8 @@ void main() {
     when(() => vm.isSelected(any())).thenReturn(false);
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
     when(() => vm.placementOrderOf(any())).thenReturn(null);
-    when(() => vm.lunchboxVerdict(any())).thenReturn(null);
-    when(() => vm.lunchboxTitle(any())).thenAnswer((_) => 'Lasagne');
+    when(() => vm.boxVerdict(any(), any())).thenReturn(null);
+    when(() => vm.boxTitle(any(), any())).thenAnswer((_) => 'Lasagne');
     when(() => vm.entryTitle(any())).thenAnswer(
       (i) => (i.positionalArguments.first as WeeklyMenuPlanEntry).recipeTitle,
     );
@@ -190,7 +193,7 @@ void main() {
       fromPreviousWeek: true,
       recipeTitle: 'Lasagne',
     );
-    when(() => vm.lunchboxVerdict(any())).thenReturn(LunchboxVerdict.safe);
+    when(() => vm.boxVerdict(any(), any())).thenReturn(LunchboxVerdict.safe);
     await tester.pumpWidget(
       _table(vm, _plan(boxes: {DayOfWeek.tue: box}), household),
     );

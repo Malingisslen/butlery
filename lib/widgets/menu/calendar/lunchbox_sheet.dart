@@ -1,4 +1,4 @@
-/// The sheet behind a lunch place that is, or becomes, a lunchbox (BUT-2486):
+/// The sheet behind a place that is, or becomes, a lunchbox (BUT-2486):
 /// where the box comes from (leftovers, the prep day or a suggestion), who
 /// takes one and how many boxes. Drawn after the approved mockup
 /// `but-2486/matlador.html` ("Lunch tisdag").
@@ -47,7 +47,7 @@ const int kLunchboxSuggestionRows = 3;
 Future<LunchboxSheetResult?> showLunchboxSheet(
   BuildContext context, {
   required DayOfWeek day,
-  required String dayName,
+  required String title,
   required Lunchbox? current,
   required String? currentTitle,
   required String? leftoversTitle,
@@ -60,7 +60,7 @@ Future<LunchboxSheetResult?> showLunchboxSheet(
     context: context,
     builder: (_) => LunchboxSheet(
       day: day,
-      dayName: dayName,
+      title: title,
       current: current,
       currentTitle: currentTitle,
       leftoversTitle: leftoversTitle,
@@ -76,7 +76,7 @@ class LunchboxSheet extends StatefulWidget {
   const LunchboxSheet({
     super.key,
     required this.day,
-    required this.dayName,
+    required this.title,
     required this.current,
     required this.currentTitle,
     required this.leftoversTitle,
@@ -87,9 +87,9 @@ class LunchboxSheet extends StatefulWidget {
   });
 
   final DayOfWeek day;
-  final String dayName;
+  final String title;
 
-  /// The day's box, or null for a new one.
+  /// The box, or null for a new one.
   final Lunchbox? current;
   final String? currentTitle;
 
@@ -279,7 +279,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
                 AppDimensions.space8,
               ),
               child: Text(
-                l10n.lunchboxSheetTitle(widget.dayName),
+                widget.title,
                 style: AppTextStyles.titleSmall.copyWith(color: cs.onSurface),
               ),
             ),

@@ -249,7 +249,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             ),
             onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
             onTapPresence: (d, s) => _onTapPresence(context, vm, d, s),
-            onTapLunchbox: (d) => _openLunchbox(context, vm, d),
+            onTapLunchbox: (d, slot) => _openLunchbox(context, vm, d, slot),
             onTapDay: (d) => unawaited(showRecurringDayRuleSheet(context, d)),
             ruleDays: _ruleDays,
           ),
@@ -378,7 +378,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
       context,
       categoryName: slot.displayLabel,
       onLunchbox: slot == MealSlot.lunch
-          ? () => _openLunchbox(context, vm, day)
+          ? () => _openLunchbox(context, vm, day, slot)
           : null,
       onSuggest: slot.isMulti || vm.plan == null
           ? null
@@ -401,7 +401,14 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     BuildContext context,
     WeeklyMenuPlanViewModel vm,
     DayOfWeek day,
-  ) => openLunchboxFlow(context, vm: vm, day: day, roster: _roster);
+    MealSlot slot,
+  ) => openLunchboxFlow(
+    context,
+    vm: vm,
+    day: day,
+    slot: slot,
+    roster: _roster,
+  );
 
   Future<void> _placePicked(
     BuildContext context,

@@ -6,6 +6,34 @@ import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
+/// One meal of the week: the place a box can stand (meny-inkop, 2026-11-30).
+typedef BoxSlot = ({DayOfWeek day, MealSlot slot});
+
+/// The codec between a [BoxSlot] and its key in the week's `lunchboxes`
+/// map: the bare weekday for lunch and `<day>_<slot>` for middag and övrigt.
+/// `firestore.rules` lists exactly these keys.
+abstract final class BoxSlots {
+  static BoxSlot lunch(DayOfWeek day) => (day: day, slot: MealSlot.lunch);
+
+  /// Every meal of the week, day by day, in the order boxes are written.
+  static final List<BoxSlot> all = List.unmodifiable([
+    for (final day in DayOfWeek.values)
+      for (final slot in MealSlot.values) (day: day, slot: slot),
+  ]);
+
+  static String keyOf(BoxSlot at) => at.slot == MealSlot.lunch
+      ? at.day.name
+      : '${at.day.name}_${at.slot.name}';
+
+  /// The meal [key] names, or null for any other string.
+  static BoxSlot? parse(String key) {
+    for (final at in all) {
+      if (keyOf(at) == key) return at;
+    }
+    return null;
+  }
+}
+
 /// Where a day's lunchbox comes from.
 enum LunchboxSource {
   /// Leftovers from a middag ("Rester").
@@ -27,7 +55,7 @@ enum LunchboxSource {
       );
 }
 
-/// One day's lunch as a lunchbox: the dish, how many boxes and who takes one.
+/// The dish, how many boxes and who takes one.
 class Lunchbox {
   final LunchboxSource source;
 
@@ -53,7 +81,7 @@ class Lunchbox {
   /// which the allergen check reads as the whole household.
   final List<String> takerIds;
 
-  /// The fridge or freezer box this lunch is taken from (part 5), with the
+  /// The fridge or freezer box this is taken from (part 5), with the
   /// box's place and date copied so the take can recreate a deleted box.
   /// Stored as previous-week leftovers with a dish, the one shape an app from
   /// parts 1-4 neither buys nor drops; such an app saving the week loses
@@ -103,8 +131,8 @@ class Lunchbox {
       !fromPreviousWeek &&
       fromDay != null;
 
-  /// Whether the box can be the lunch on [day]: a box made from a middag
-  /// only after that middag's day.
+  /// Whether the box can stand on [day], at any meal: a box made from a
+  /// middag only on a later day than that middag's.
   bool fitsOn(DayOfWeek day) => !followsMiddag || fromDay!.index < day.index;
 
   /// The recipe this box holds in [plan], or null when it cannot be told:
@@ -165,66 +193,80 @@ class Lunchbox {
     );
   }
 
-  /// Tolerant parse of the week's `lunchboxes` map. An unknown day or a
-  /// malformed box is skipped rather than moved onto another day.
-  static Map<DayOfWeek, Lunchbox> parseAll(dynamic raw) {
+  /// Tolerant parse of the week's `lunchboxes` map. An unknown key or a
+  /// malformed box is skipped rather than moved onto another meal.
+  static Map<BoxSlot, Lunchbox> parseAll(dynamic raw) {
     if (raw is! Map) return const {};
-    final result = <DayOfWeek, Lunchbox>{};
-    raw.forEach((dayKey, value) {
-      if (dayKey is! String || value is! Map) return;
-      final day = DayOfWeek.values.where((d) => d.name == dayKey).firstOrNull;
-      if (day == null) return;
-      result[day] = Lunchbox.fromMap(Map<String, dynamic>.from(value));
+    final result = <BoxSlot, Lunchbox>{};
+    raw.forEach((key, value) {
+      if (key is! String || value is! Map) return;
+      final at = BoxSlots.parse(key);
+      if (at == null) return;
+      result[at] = Lunchbox.fromMap(Map<String, dynamic>.from(value));
     });
     return result;
   }
 
-  static Map<String, dynamic> serializeAll(Map<DayOfWeek, Lunchbox> boxes) => {
-    for (final e in boxes.entries) e.key.name: e.value.toMap(),
+  static Map<String, dynamic> serializeAll(Map<BoxSlot, Lunchbox> boxes) => {
+    for (final at in BoxSlots.all)
+      if (boxes[at] case final box?) BoxSlots.keyOf(at): box.toMap(),
   };
 }
 
-/// Editing a week's lunchboxes.
+/// Editing a week's boxes.
 extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
-  /// This week with [box] as [day]'s lunch. A box IS that day's lunch, so a
-  /// lunch dish already in `entries` on [day] is removed: the same lunch must
-  /// not be planned, shopped for or checked twice.
-  WeeklyMenuPlan withLunchbox(DayOfWeek day, Lunchbox box) => copyWith(
+  /// This week with [box] at [at]. A box at a lunch or middag IS that meal,
+  /// so a dish already in `entries` there is removed: the same meal must not
+  /// be planned, shopped for or checked twice. At övrigt the box sits beside
+  /// the dishes.
+  WeeklyMenuPlan withBox(BoxSlot at, Lunchbox box) => copyWith(
     entries: [
       for (final e in entries)
-        if (!(e.day == day && e.slot == MealSlot.lunch)) e,
+        if (at.slot.isMulti || !(e.day == at.day && e.slot == at.slot)) e,
     ],
-    lunchboxes: {...lunchboxes, day: box},
+    lunchboxes: {...lunchboxes, at: box},
   );
 
-  WeeklyMenuPlan withoutLunchbox(DayOfWeek day) =>
-      copyWith(lunchboxes: {...lunchboxes}..remove(day));
+  WeeklyMenuPlan withLunchbox(DayOfWeek day, Lunchbox box) =>
+      withBox(BoxSlots.lunch(day), box);
 
-  /// This week with [fromDay]'s lunchbox on [toDay]'s lunch (meny-inkop step
-  /// 3c). A lunch dish there takes [fromDay]'s lunch; a box there swaps with
-  /// it. The week itself when there is no box, or when a box made from a
-  /// middag would land on or before that middag's day, where it is not
-  /// cooked yet.
-  WeeklyMenuPlan withLunchboxMoved(DayOfWeek fromDay, DayOfWeek toDay) {
-    final box = lunchboxes[fromDay];
-    if (box == null || fromDay == toDay) return this;
-    final other = lunchboxes[toDay];
-    if (!box.fitsOn(toDay)) return this;
-    if (other != null && !other.fitsOn(fromDay)) return this;
-    final boxes = {...lunchboxes}..remove(fromDay);
-    boxes[toDay] = box;
-    if (other != null) boxes[fromDay] = other;
+  WeeklyMenuPlan withoutBox(BoxSlot at) =>
+      copyWith(lunchboxes: {...lunchboxes}..remove(at));
+
+  WeeklyMenuPlan withoutLunchbox(DayOfWeek day) =>
+      withoutBox(BoxSlots.lunch(day));
+
+  /// This week with the box at [from] moved to [to] (meny-inkop): whatever
+  /// stands at [to] trades places with it. Another box there swaps with it;
+  /// at a lunch or middag a dish there takes [from]'s place; at övrigt the
+  /// dishes stay and the box joins them. The week itself when there is no
+  /// box, or when a box made from a middag would land on or before that
+  /// middag's day, where it is not cooked yet.
+  WeeklyMenuPlan withBoxMoved(BoxSlot from, BoxSlot to) {
+    final box = lunchboxes[from];
+    if (box == null || from == to) return this;
+    final other = lunchboxes[to];
+    if (!box.fitsOn(to.day)) return this;
+    if (other != null && !other.fitsOn(from.day)) return this;
+    final boxes = {...lunchboxes}..remove(from);
+    boxes[to] = box;
+    if (other != null) boxes[from] = other;
+    final dishMoves = other == null && !to.slot.isMulti;
     return copyWith(
       entries: [
         for (final e in entries)
-          if (e.day == toDay && e.slot == MealSlot.lunch)
-            e.copyWith(day: fromDay)
+          if (dishMoves && e.day == to.day && e.slot == to.slot)
+            e.copyWith(day: from.day, slot: from.slot)
           else
             e,
       ],
       lunchboxes: boxes,
     );
   }
+
+  /// Whether [withBoxMoved] would change the week.
+  bool canMoveBox(BoxSlot from, BoxSlot to) =>
+      !identical(withBoxMoved(from, to), this);
 
   /// This week without the boxes whose STORED dish is [recipeId]. Same-week
   /// leftovers follow their middag, which the entry scrub already removes.

@@ -124,7 +124,7 @@ Future<void> _pumpWeek(
             onTapEmptySlot: (_, _) {},
             onTapRecipe: (_, {presentServings}) {},
             onTapOvrigt: (_) {},
-            onTapLunchbox: (_) {},
+            onTapLunchbox: (_, _) {},
             onTapPresence: (_, _) {},
           ),
         ),

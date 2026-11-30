@@ -572,7 +572,7 @@ class WeeklyMenuPlanService extends BaseService {
             e.slot == src.slot &&
             e.recipeId == src.recipeId,
       );
-      if (duplicate || dest.hasLunchboxAt(src.day, src.slot)) continue;
+      if (duplicate || dest.hasBoxAt(src.day, src.slot)) continue;
       newEntries.add(
         WeeklyMenuPlanEntry.create(
           day: src.day,
@@ -720,7 +720,7 @@ class WeeklyMenuPlanService extends BaseService {
       if (!plan.entries.any((e) => e.id == entryId)) continue;
       // A box swap stays a single move: this save passes no `previous`, so a
       // fridge or freezer box moved here would keep its take on the old day.
-      if (plan.hasLunchboxAt(toDay, toSlot)) continue;
+      if (plan.hasBoxAt(toDay, toSlot)) continue;
       final updated = moveEntry(
         plan: plan,
         entryId: entryId,
@@ -834,7 +834,7 @@ class WeeklyMenuPlanService extends BaseService {
       entries: mutableEntries,
       anchorIndex: anchorIndex,
       allowed: allowed,
-      slotBlocked: base.hasLunchboxAt,
+      slotBlocked: base.hasBoxAt,
       entryFor: (day, slot, recipe) =>
           _entryFor(day: day, slot: slot, recipe: recipe),
     );
@@ -876,7 +876,7 @@ class WeeklyMenuPlanService extends BaseService {
             final candidate = DayOfWeek.values[i];
             final occupied =
                 offDay(candidate, slot) ||
-                base.hasLunchboxAt(candidate, slot) ||
+                base.hasBoxAt(candidate, slot) ||
                 mutableEntries.any((e) => e.day == candidate && e.slot == slot);
             if (occupied) continue;
             if (!allowed(recipe, candidate, slot)) continue;
@@ -943,7 +943,7 @@ class WeeklyMenuPlanService extends BaseService {
   }
 
   /// Whether [slot] still has a free day from [anchorIndex] on. A day whose
-  /// lunch is a lunchbox in [base] is not free, nor is a day [offDay] says
+  /// [slot] is a box in [base] is not free, nor is a day [offDay] says
   /// gets no middag.
   static bool _hasFreeDay(
     WeeklyMenuPlan base,
@@ -954,7 +954,7 @@ class WeeklyMenuPlanService extends BaseService {
   }) {
     for (var i = anchorIndex; i <= DayOfWeek.sun.index; i++) {
       final day = DayOfWeek.values[i];
-      if (offDay(day, slot) || base.hasLunchboxAt(day, slot)) continue;
+      if (offDay(day, slot) || base.hasBoxAt(day, slot)) continue;
       if (!entries.any((e) => e.day == day && e.slot == slot)) return true;
     }
     return false;
@@ -1034,7 +1034,7 @@ class WeeklyMenuPlanService extends BaseService {
   /// (lunch/middag) replace any existing occupant — the user explicitly
   /// tapped that cell in the picker, so replacement is deliberate — while
   /// övrigt targets append. Duplicate targets are applied once, and a lunch
-  /// that is a lunchbox is not placed (see [addEntry]).
+  /// or middag that is a box is not placed (see [addEntry]).
   ///
   /// Returns the number of targets actually placed (0 short-circuits
   /// without touching the repository).
@@ -1180,15 +1180,15 @@ class WeeklyMenuPlanService extends BaseService {
   }
 
   /// Add a single recipe to a (day, slot). For lunch/middag, replaces any
-  /// existing entry; for övrigt, appends a new entry. A lunch that is a
-  /// lunchbox returns [plan] itself: the box is not replaced by a dish.
+  /// existing entry; for övrigt, appends a new entry. A lunch or middag that
+  /// is a box returns [plan] itself: the box is not replaced by a dish.
   WeeklyMenuPlan addEntry({
     required WeeklyMenuPlan plan,
     required DayOfWeek day,
     required MealSlot slot,
     required Recipe recipe,
   }) {
-    if (plan.hasLunchboxAt(day, slot)) return plan;
+    if (plan.hasBoxAt(day, slot)) return plan;
     final updated = List<WeeklyMenuPlanEntry>.from(plan.entries);
     if (!slot.isMulti) {
       updated.removeWhere((e) => e.day == day && e.slot == slot);
@@ -1198,9 +1198,9 @@ class WeeklyMenuPlanService extends BaseService {
   }
 
   /// Move a single entry by id to a new (day, slot). For single-recipe
-  /// targets, swaps with the occupant if any. Self-drop is a no-op. A lunch
-  /// dish dropped on a lunchbox swaps with the box ([moveLunchbox]); any
-  /// other move onto a lunchbox is a no-op, as a box holds only a lunch.
+  /// targets, swaps with the occupant if any. Self-drop is a no-op. A dish
+  /// dropped on a box at a lunch or middag swaps with the box ([moveBox]),
+  /// unless the box may not stand where the dish was; then nothing moves.
   WeeklyMenuPlan moveEntry({
     required WeeklyMenuPlan plan,
     required String entryId,
@@ -1212,10 +1212,31 @@ class WeeklyMenuPlanService extends BaseService {
       orElse: () => throw StateError('Entry $entryId not found'),
     );
     if (source.day == toDay && source.slot == toSlot) return plan;
-    if (plan.hasLunchboxAt(toDay, toSlot)) {
-      return source.slot == MealSlot.lunch
-          ? moveLunchbox(plan: plan, fromDay: toDay, toDay: source.day)
-          : plan;
+    if (plan.hasBoxAt(toDay, toSlot)) {
+      final sourceAt = (day: source.day, slot: source.slot);
+      if (!source.slot.isMulti) {
+        return moveBox(
+          plan: plan,
+          from: (day: toDay, slot: toSlot),
+          to: sourceAt,
+        );
+      }
+      // From övrigt the dish must move itself, as a box joins övrigt's
+      // dishes instead of trading with one; a box already at that övrigt
+      // would be swapped in its place, so nothing moves then.
+      if (plan.lunchboxes.containsKey(sourceAt)) return plan;
+      final moved = moveBox(
+        plan: plan,
+        from: (day: toDay, slot: toSlot),
+        to: sourceAt,
+      );
+      if (identical(moved, plan)) return plan;
+      return moved.copyWith(
+        entries: [
+          for (final e in moved.entries)
+            e.id == entryId ? e.copyWith(day: toDay, slot: toSlot) : e,
+        ],
+      );
     }
 
     final updated = List<WeeklyMenuPlanEntry>.from(plan.entries);
@@ -1239,13 +1260,24 @@ class WeeklyMenuPlanService extends BaseService {
     return plan.copyWith(entries: updated);
   }
 
-  /// Move [fromDay]'s lunchbox to [toDay]'s lunch; see
-  /// [WeeklyMenuPlanLunchboxes.withLunchboxMoved].
+  /// Move the box at [from] to [to]; see
+  /// [WeeklyMenuPlanLunchboxes.withBoxMoved].
+  WeeklyMenuPlan moveBox({
+    required WeeklyMenuPlan plan,
+    required BoxSlot from,
+    required BoxSlot to,
+  }) => plan.withBoxMoved(from, to);
+
+  /// [moveBox] from [fromDay]'s lunch to [toDay]'s lunch.
   WeeklyMenuPlan moveLunchbox({
     required WeeklyMenuPlan plan,
     required DayOfWeek fromDay,
     required DayOfWeek toDay,
-  }) => plan.withLunchboxMoved(fromDay, toDay);
+  }) => moveBox(
+    plan: plan,
+    from: BoxSlots.lunch(fromDay),
+    to: BoxSlots.lunch(toDay),
+  );
 
   /// Remove an entry by id. Returns the same plan unchanged if the id is
   /// missing, so the ViewModel can short-circuit via `identical` without
@@ -1268,8 +1300,8 @@ class WeeklyMenuPlanService extends BaseService {
   /// Restore [entries] onto [plan], replacing whatever is there now.
   /// Used by the undo path after clearWeek: the VM snapshots the pre-clear
   /// entries list and passes it here if the user taps "Ångra" within 7 s.
-  /// A lunch dish on a day that became a lunchbox meanwhile stays out, so a
-  /// box and a lunch dish never share a day (BUT-2486).
+  /// A dish at a lunch or middag that became a box meanwhile stays out, so a
+  /// box and a dish never share that meal (BUT-2486).
   WeeklyMenuPlan restoreWeek(
     WeeklyMenuPlan plan,
     List<WeeklyMenuPlanEntry> entries,
@@ -1277,7 +1309,7 @@ class WeeklyMenuPlanService extends BaseService {
     return plan.copyWith(
       entries: [
         for (final e in entries)
-          if (!plan.hasLunchboxAt(e.day, e.slot)) e,
+          if (!plan.hasBoxAt(e.day, e.slot)) e,
       ],
     );
   }

@@ -59,7 +59,7 @@ void main() {
               result = await showLunchboxSheet(
                 context,
                 day: DayOfWeek.wed,
-                dayName: 'onsdag',
+                title: 'Lunch onsdag',
                 current: current,
                 currentTitle: null,
                 leftoversTitle: 'Linsgryta',

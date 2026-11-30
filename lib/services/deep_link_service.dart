@@ -21,6 +21,7 @@
 
 import 'package:clock/clock.dart';
 import 'dart:async';
+import 'package:butlery/core/constants/link_hosts.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/repositories/interfaces/deeplink_repository.dart';
 import 'package:butlery/core/base/base_service.dart';
@@ -52,7 +53,7 @@ class DeepLinkService extends BaseService {
   String get serviceName => 'DeepLinkService';
 
   final DeepLinkRepository _deepLinkRepository;
-  static const String baseUrl = 'https://butlery.se';
+  static const String baseUrl = 'https://$appLinkHost';
   static const String _invitePath = '/invite';
   static const String _recipePath = '/recipe';
   static const String _menuPath = '/menu';
@@ -80,7 +81,7 @@ class DeepLinkService extends BaseService {
   /// - Timestamp inclusion for expiration validation
   /// - User attribution for security validation and social context
   /// **Generated URL Structure:**
-  /// - Base URL: https://butlery.se/invite
+  /// - Base URL: https://app.butlery.se/invite
   /// - Required parameters: id (invitation), from (user), timestamp
   /// - Optional parameters: message (URL-encoded custom message)
   static String generateFriendInvitationLink({
@@ -176,7 +177,7 @@ class DeepLinkService extends BaseService {
       final uri = Uri.parse(url);
 
       // Check if it's a Butlery deep link
-      if (uri.host != 'butlery.se' && uri.host != 'www.butlery.se') {
+      if (!ownLinkHosts.contains(uri.host)) {
         return null;
       }
 
@@ -385,7 +386,7 @@ class DeepLinkService extends BaseService {
   static void _registerUrlSchemeHandlers() {
     // This would register handlers for different URL schemes:
     // - butlery://
-    // - https://butlery.se/
+    // - https://app.butlery.se/
     // - Custom short URLs
 
     AppLogger.debug('URL scheme handlers registered');

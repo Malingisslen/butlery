@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
@@ -55,17 +56,22 @@ class WeeklyAllergenMarks {
   String? _pendingKey;
   int _loads = 0;
   Set<String> _unsafe = const {};
-  Set<DayOfWeek> _unsafeBoxes = const {};
-  Set<DayOfWeek> _unjudgedBoxes = const {};
+  Set<BoxSlot> _unsafeBoxes = const {};
+  Set<BoxSlot> _unjudgedBoxes = const {};
   bool _disposed = false;
 
   bool isUnsafe(String entryId) => _unsafe.contains(entryId);
 
   /// The verdict on [day]'s lunchbox, or null when the day has none.
-  LunchboxVerdict? lunchboxVerdict(WeeklyMenuPlan? plan, DayOfWeek day) {
-    if (plan?.lunchboxes[day] == null) return null;
-    if (_unsafeBoxes.contains(day)) return LunchboxVerdict.unsafe;
-    if (_unjudgedBoxes.contains(day)) return LunchboxVerdict.unjudged;
+  LunchboxVerdict? lunchboxVerdict(WeeklyMenuPlan? plan, DayOfWeek day) =>
+      boxVerdict(plan, BoxSlots.lunch(day));
+
+  /// The verdict on the box at [at], or null when there is none. Until the
+  /// week's scope is read it is [LunchboxVerdict.unjudged], never safe.
+  LunchboxVerdict? boxVerdict(WeeklyMenuPlan? plan, BoxSlot at) {
+    if (plan?.lunchboxes[at] == null) return null;
+    if (_unsafeBoxes.contains(at)) return LunchboxVerdict.unsafe;
+    if (_unjudgedBoxes.contains(at)) return LunchboxVerdict.unjudged;
     return LunchboxVerdict.safe;
   }
 
@@ -150,12 +156,12 @@ class WeeklyAllergenMarks {
         buffer.write('|${day.name}.${slot.name}:${away.join(',')}');
       }
     }
-    for (final day in DayOfWeek.values) {
-      final box = plan.lunchboxes[day];
+    for (final at in BoxSlots.all) {
+      final box = plan.lunchboxes[at];
       if (box == null) continue;
       final takers = box.takerIds.toSet().toList()..sort();
       buffer.write(
-        '|box.${day.name}:${box.source.name}:'
+        '|box.${BoxSlots.keyOf(at)}:${box.source.name}:'
         '${box.recipeIdIn(plan).orEmpty()}:${takers.join(',')}',
       );
     }

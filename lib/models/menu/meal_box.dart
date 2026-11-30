@@ -22,14 +22,13 @@ enum MealBoxLocation {
 /// One dish in the fridge or freezer, stored at `users/{uid}/meal_boxes/{id}`.
 ///
 /// One box is one portion. [count] is what the user put in or corrected to;
-/// [takes] holds one entry per planned lunch that takes from it, keyed by the
-/// lunch's date, so choosing, changing or removing a lunch sets or deletes a
-/// single key and a repeated save cannot take twice.
+/// [takes] holds one entry per date the week takes from it, keyed by the
+/// date, so choosing, changing or removing a box sets or deletes a single
+/// key and a repeated save cannot take twice.
 class MealBox {
   /// Largest [count] the rules accept, and the stepper's ceiling.
   static const int maxCount = 99;
 
-  /// Most planned lunches one box may carry at once; the rules hold the same.
   static const int maxTakes = 60;
 
   static const int maxTitleLength = 200;
@@ -108,7 +107,7 @@ class MealBox {
       : title;
 }
 
-/// One change to a box's [MealBox.takes]: [portions] taken for the lunch on
+/// One change to a box's [MealBox.takes]: [portions] taken on
 /// [key], or the take removed when null. Carries the box's identity so the
 /// write succeeds, recreating the box, even when its document is gone.
 class MealBoxTake {
@@ -139,22 +138,44 @@ class MealBoxTake {
   ) {
     final result = <MealBoxTake>[];
     for (final day in DayOfWeek.values) {
-      final old = before?.lunchboxes[day];
-      final now = after.lunchboxes[day];
-      final oldStock = old != null && old.isFromStock ? old : null;
-      final newStock = now != null && now.isFromStock ? now : null;
-      if (oldStock == null && newStock == null) continue;
+      final old = _takenOn(before, day);
+      final now = _takenOn(after, day);
+      if (old.isEmpty && now.isEmpty) continue;
       final key = MealBox.dateKey(
         after.weekStartDate.add(Duration(days: day.index)),
       );
-      final sameBox = oldStock?.mealBoxId == newStock?.mealBoxId;
-      if (oldStock != null && !sameBox) {
-        result.add(_of(oldStock, key, null));
+      for (final id in {...old.keys, ...now.keys}) {
+        final wasTaken = old[id];
+        final nowTaken = now[id];
+        if (wasTaken?.portions == nowTaken?.portions) continue;
+        result.add(
+          nowTaken == null
+              ? _of(wasTaken!.box, key, null)
+              : _of(nowTaken.box, key, nowTaken.portions),
+        );
       }
-      if (newStock != null &&
-          (!sameBox || oldStock!.portions != newStock.portions)) {
-        result.add(_of(newStock, key, newStock.portions));
-      }
+    }
+    return result;
+  }
+
+  /// The stock boxes [plan] takes from on [day], each with the portions of
+  /// every meal that day added up: a date has one take per box, so a lunch
+  /// and a middag from the same box share it (meny-inkop, 2026-11-30).
+  static Map<String, ({Lunchbox box, int portions})> _takenOn(
+    WeeklyMenuPlan? plan,
+    DayOfWeek day,
+  ) {
+    final result = <String, ({Lunchbox box, int portions})>{};
+    if (plan == null) return result;
+    for (final slot in MealSlot.values) {
+      final box = plan.boxAt(day, slot);
+      if (box == null || !box.isFromStock) continue;
+      final id = box.mealBoxId!;
+      final seen = result[id];
+      result[id] = (
+        box: seen?.box ?? box,
+        portions: (seen?.portions ?? 0) + box.portions,
+      );
     }
     return result;
   }

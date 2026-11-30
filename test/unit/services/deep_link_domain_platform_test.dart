@@ -12,8 +12,8 @@ import 'package:butlery/services/deep_link_service.dart';
 void main() {
   final host = Uri.parse(DeepLinkService.generateProfileLink('x')).host;
 
-  test('shared links are built on butlery.se', () {
-    expect(host, 'butlery.se');
+  test('shared links are built on app.butlery.se', () {
+    expect(host, 'app.butlery.se');
   });
 
   test('Android verifies the shared-link host and not butlery.app', () {

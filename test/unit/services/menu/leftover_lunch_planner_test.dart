@@ -31,7 +31,7 @@ WeeklyMenuPlanEntry _middag(DayOfWeek day, String recipeId) =>
 
 WeeklyMenuPlan _week(
   List<WeeklyMenuPlanEntry> entries, {
-  Map<DayOfWeek, Lunchbox> boxes = const {},
+  Map<BoxSlot, Lunchbox> boxes = const {},
 }) => WeeklyMenuPlan(
   id: 'p',
   userId: 'u',
@@ -115,7 +115,7 @@ void main() {
             recipeTitle: 'sallad',
           ),
         ],
-        boxes: {_tue: stock},
+        boxes: {BoxSlots.lunch(_tue): stock},
       );
 
       final boxes = _plan(week, {_tue, _wed});

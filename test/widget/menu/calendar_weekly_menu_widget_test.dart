@@ -1783,7 +1783,7 @@ void main() {
       /// with every save captured into the returned list.
       Future<List<WeeklyMenuPlan>> pumpLunchWeek(
         WidgetTester tester, {
-        Map<DayOfWeek, Lunchbox> boxes = const {},
+        Map<BoxSlot, Lunchbox> boxes = const {},
         bool withMiddag = true,
       }) async {
         final plan = _plan(
@@ -1845,7 +1845,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('lunchbox-save')));
         await tester.pumpAndSettle();
 
-        final box = saved.single.lunchboxes[DayOfWeek.tue]!;
+        final box = saved.single.lunchboxes[BoxSlots.lunch(DayOfWeek.tue)]!;
         expect(box.source, LunchboxSource.leftovers);
         expect(box.fromDay, DayOfWeek.mon);
         expect(find.byType(LunchboxSheet), findsNothing);
@@ -1858,7 +1858,7 @@ void main() {
         final saved = await pumpLunchWeek(
           tester,
           boxes: {
-            DayOfWeek.tue: const Lunchbox(
+            BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
               source: LunchboxSource.leftovers,
               fromDay: DayOfWeek.mon,
               portions: 2,
@@ -1880,7 +1880,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(saved, hasLength(2));
-        expect(saved.last.lunchboxes[DayOfWeek.tue]!.portions, 2);
+        expect(
+          saved.last.lunchboxes[BoxSlots.lunch(DayOfWeek.tue)]!.portions,
+          2,
+        );
         expect(find.text('Linsgryta'), findsNWidgets(2));
       });
 
@@ -1890,7 +1893,7 @@ void main() {
           tester,
           withMiddag: false,
           boxes: {
-            DayOfWeek.tue: const Lunchbox(
+            BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
               source: LunchboxSource.suggestion,
               recipeId: 'r-soup',
               recipeTitle: 'Soppa',

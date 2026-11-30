@@ -24,7 +24,7 @@ MealBox _box(
   takes: takes,
 );
 
-WeeklyMenuPlan _week(Map<DayOfWeek, Lunchbox> lunchboxes) => WeeklyMenuPlan(
+WeeklyMenuPlan _week(Map<BoxSlot, Lunchbox> lunchboxes) => WeeklyMenuPlan(
   id: 'u1_2026-W02',
   userId: 'u1',
   weekStartDate: DateTime(2026, 1, 5),
@@ -172,7 +172,9 @@ void main() {
     test('a stock box in a week with no earlier version is one take', () {
       final takes = MealBoxTake.between(
         null,
-        _week({DayOfWeek.wed: Lunchbox.fromStock(a, portions: 2)}),
+        _week({
+          BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(a, portions: 2),
+        }),
       );
 
       expect(takes, hasLength(1));
@@ -185,7 +187,9 @@ void main() {
     });
 
     test('an unchanged stock box writes nothing', () {
-      final week = _week({DayOfWeek.wed: Lunchbox.fromStock(a)});
+      final week = _week({
+        BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(a),
+      });
 
       expect(MealBoxTake.between(week, week), isEmpty);
     });
@@ -195,7 +199,9 @@ void main() {
       () {
         final takes = MealBoxTake.between(
           _week({}),
-          _week({DayOfWeek.fri: Lunchbox.fromStock(a, portions: 3)}),
+          _week({
+            BoxSlots.lunch(DayOfWeek.fri): Lunchbox.fromStock(a, portions: 3),
+          }),
         );
 
         expect(takes.single.key, '2026-01-09');
@@ -205,8 +211,12 @@ void main() {
 
     test('changing the portions of the same box rewrites its take', () {
       final takes = MealBoxTake.between(
-        _week({DayOfWeek.wed: Lunchbox.fromStock(a, portions: 1)}),
-        _week({DayOfWeek.wed: Lunchbox.fromStock(a, portions: 2)}),
+        _week({
+          BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(a, portions: 1),
+        }),
+        _week({
+          BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(a, portions: 2),
+        }),
       );
 
       expect(takes, hasLength(1));
@@ -218,8 +228,12 @@ void main() {
       'switching boxes gives back to the old one and takes from the new',
       () {
         final takes = MealBoxTake.between(
-          _week({DayOfWeek.wed: Lunchbox.fromStock(a, portions: 1)}),
-          _week({DayOfWeek.wed: Lunchbox.fromStock(b, portions: 2)}),
+          _week({
+            BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(a, portions: 1),
+          }),
+          _week({
+            BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(b, portions: 2),
+          }),
         );
 
         expect(takes, hasLength(2));
@@ -235,7 +249,7 @@ void main() {
 
     test('removing the lunch gives its portions back to the box', () {
       final takes = MealBoxTake.between(
-        _week({DayOfWeek.wed: Lunchbox.fromStock(a)}),
+        _week({BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(a)}),
         _week({}),
       );
 
@@ -259,17 +273,23 @@ void main() {
 
       expect(
         MealBoxTake.between(
-          _week({DayOfWeek.wed: suggestion}),
-          _week({DayOfWeek.wed: prep}),
+          _week({BoxSlots.lunch(DayOfWeek.wed): suggestion}),
+          _week({BoxSlots.lunch(DayOfWeek.wed): prep}),
         ),
         isEmpty,
       );
       expect(
-        MealBoxTake.between(_week({}), _week({DayOfWeek.wed: suggestion})),
+        MealBoxTake.between(
+          _week({}),
+          _week({BoxSlots.lunch(DayOfWeek.wed): suggestion}),
+        ),
         isEmpty,
       );
       expect(
-        MealBoxTake.between(_week({DayOfWeek.wed: suggestion}), _week({})),
+        MealBoxTake.between(
+          _week({BoxSlots.lunch(DayOfWeek.wed): suggestion}),
+          _week({}),
+        ),
         isEmpty,
       );
     });
@@ -282,8 +302,8 @@ void main() {
       );
 
       final takes = MealBoxTake.between(
-        _week({DayOfWeek.wed: Lunchbox.fromStock(a)}),
-        _week({DayOfWeek.wed: suggestion}),
+        _week({BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(a)}),
+        _week({BoxSlots.lunch(DayOfWeek.wed): suggestion}),
       );
 
       expect(takes.single.boxId, 'boxA');
@@ -308,8 +328,12 @@ void main() {
         }
       }
 
-      final onA = _week({DayOfWeek.wed: Lunchbox.fromStock(a, portions: 1)});
-      final onB = _week({DayOfWeek.wed: Lunchbox.fromStock(b, portions: 2)});
+      final onA = _week({
+        BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(a, portions: 1),
+      });
+      final onB = _week({
+        BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(b, portions: 2),
+      });
 
       apply(MealBoxTake.between(onA, onB));
       expect(stored['boxA'], isEmpty);
@@ -318,6 +342,152 @@ void main() {
       apply(MealBoxTake.between(onB, onA));
       expect(stored['boxA'], {wedKey: 1});
       expect(stored['boxB'], isEmpty);
+    });
+  });
+  group('MealBoxTake.between with boxes at several meals', () {
+    final a = _box('boxA');
+    final b = _box('boxB', location: MealBoxLocation.freezer);
+    // The week starts Monday 2026-01-05.
+    const wedKey = '2026-01-07';
+    const friKey = '2026-01-09';
+
+    BoxSlot at(DayOfWeek day, MealSlot slot) => (day: day, slot: slot);
+
+    /// What the repository would write: (box, date) -> portions, null = remove.
+    Map<(String, String), int?> written(
+      WeeklyMenuPlan? before,
+      WeeklyMenuPlan after,
+    ) => {
+      for (final t in MealBoxTake.between(before, after))
+        (t.boxId, t.key): t.portions,
+    };
+
+    test('a lunch and a middag from the same box on one date are ONE take '
+        'whose portions add up', () {
+      final takes = MealBoxTake.between(
+        null,
+        _week({
+          at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 2),
+          at(DayOfWeek.wed, MealSlot.middag): Lunchbox.fromStock(
+            a,
+            portions: 1,
+          ),
+        }),
+      );
+
+      expect(takes, hasLength(1));
+      expect(takes.single.boxId, 'boxA');
+      expect(takes.single.key, wedKey);
+      expect(takes.single.portions, 3);
+    });
+
+    test('a box at övrigt counts towards the date\'s take like any meal', () {
+      final takes = MealBoxTake.between(
+        null,
+        _week({
+          at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 2),
+          at(DayOfWeek.wed, MealSlot.ovrigt): Lunchbox.fromStock(
+            a,
+            portions: 2,
+          ),
+        }),
+      );
+
+      expect(takes.single.portions, 4);
+    });
+
+    test('taking the middag away leaves the lunch\'s portions taken, not '
+        'the whole take removed', () {
+      final both = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 2),
+        at(DayOfWeek.wed, MealSlot.middag): Lunchbox.fromStock(a, portions: 1),
+      });
+      final lunchOnly = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 2),
+      });
+
+      expect(written(both, lunchOnly), {('boxA', wedKey): 2});
+      expect(written(lunchOnly, both), {('boxA', wedKey): 3});
+    });
+
+    test('moving a stock box from lunch to middag on the same day changes '
+        'no take', () {
+      final before = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 2),
+      });
+      final after = _week({
+        at(DayOfWeek.wed, MealSlot.middag): Lunchbox.fromStock(a, portions: 2),
+      });
+
+      expect(MealBoxTake.between(before, after), isEmpty);
+    });
+
+    test('moving a stock box to another day gives the old date back and '
+        'takes under the new one', () {
+      final before = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 2),
+      });
+      final after = _week({
+        at(DayOfWeek.fri, MealSlot.middag): Lunchbox.fromStock(a, portions: 2),
+      });
+
+      expect(written(before, after), {
+        ('boxA', wedKey): null,
+        ('boxA', friKey): 2,
+      });
+    });
+
+    test('removing a box at middag emits a removal for its date', () {
+      final before = _week({
+        at(DayOfWeek.wed, MealSlot.middag): Lunchbox.fromStock(a, portions: 2),
+      });
+
+      expect(written(before, _week({})), {('boxA', wedKey): null});
+    });
+
+    test('two stock boxes swapping meals on one day change no take, and '
+        'swapping across days moves each take to the other date', () {
+      final sameDayBefore = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 1),
+        at(DayOfWeek.wed, MealSlot.middag): Lunchbox.fromStock(b, portions: 2),
+      });
+      final sameDayAfter = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(b, portions: 2),
+        at(DayOfWeek.wed, MealSlot.middag): Lunchbox.fromStock(a, portions: 1),
+      });
+      expect(MealBoxTake.between(sameDayBefore, sameDayAfter), isEmpty);
+
+      final acrossBefore = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 1),
+        at(DayOfWeek.fri, MealSlot.middag): Lunchbox.fromStock(b, portions: 2),
+      });
+      final acrossAfter = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(b, portions: 2),
+        at(DayOfWeek.fri, MealSlot.middag): Lunchbox.fromStock(a, portions: 1),
+      });
+      expect(written(acrossBefore, acrossAfter), {
+        ('boxA', wedKey): null,
+        ('boxB', wedKey): 2,
+        ('boxB', friKey): null,
+        ('boxA', friKey): 1,
+      });
+    });
+
+    test('a box that is not from stock at middag writes no take', () {
+      const prep = Lunchbox(
+        source: LunchboxSource.prepDay,
+        recipeId: 'r2',
+        recipeTitle: 'Matlåda',
+      );
+      final withStock = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 2),
+      });
+      final withPrepToo = _week({
+        at(DayOfWeek.wed, MealSlot.lunch): Lunchbox.fromStock(a, portions: 2),
+        at(DayOfWeek.wed, MealSlot.middag): prep,
+      });
+
+      expect(MealBoxTake.between(withStock, withPrepToo), isEmpty);
     });
   });
 }

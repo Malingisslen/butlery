@@ -14,7 +14,7 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 
 WeeklyMenuPlan _week({
   List<WeeklyMenuPlanEntry> entries = const [],
-  Map<DayOfWeek, Lunchbox> lunchboxes = const {},
+  Map<BoxSlot, Lunchbox> lunchboxes = const {},
 }) => WeeklyMenuPlan(
   id: 'u1_2026-W02',
   userId: 'u1',
@@ -75,33 +75,42 @@ void main() {
       final back = _roundTrip(
         _week(
           lunchboxes: {
-            DayOfWeek.tue: sameWeek,
-            DayOfWeek.wed: prep,
-            DayOfWeek.thu: suggested,
-            DayOfWeek.mon: prevWeek,
+            BoxSlots.lunch(DayOfWeek.tue): sameWeek,
+            BoxSlots.lunch(DayOfWeek.wed): prep,
+            BoxSlots.lunch(DayOfWeek.thu): suggested,
+            BoxSlots.lunch(DayOfWeek.mon): prevWeek,
           },
         ),
       ).lunchboxes;
 
       expect(back.keys.toSet(), {
-        DayOfWeek.mon,
-        DayOfWeek.tue,
-        DayOfWeek.wed,
-        DayOfWeek.thu,
+        BoxSlots.lunch(DayOfWeek.mon),
+        BoxSlots.lunch(DayOfWeek.tue),
+        BoxSlots.lunch(DayOfWeek.wed),
+        BoxSlots.lunch(DayOfWeek.thu),
       });
-      expect(back[DayOfWeek.tue]!.source, LunchboxSource.leftovers);
-      expect(back[DayOfWeek.tue]!.fromDay, DayOfWeek.mon);
-      expect(back[DayOfWeek.tue]!.portions, 2);
-      expect(back[DayOfWeek.tue]!.takerIds, ['a', 'b']);
-      expect(back[DayOfWeek.wed]!.source, LunchboxSource.prepDay);
-      expect(back[DayOfWeek.wed]!.recipeId, 'r-prep');
-      expect(back[DayOfWeek.wed]!.recipeTitle, 'Matlåda');
-      expect(back[DayOfWeek.wed]!.portions, 3);
-      expect(back[DayOfWeek.thu]!.source, LunchboxSource.suggestion);
-      expect(back[DayOfWeek.thu]!.recipeId, 'r-sugg');
-      expect(back[DayOfWeek.mon]!.fromPreviousWeek, isTrue);
-      expect(back[DayOfWeek.mon]!.recipeId, 'r-prev');
-      expect(back[DayOfWeek.mon]!.fromDay, DayOfWeek.sun);
+      expect(
+        back[BoxSlots.lunch(DayOfWeek.tue)]!.source,
+        LunchboxSource.leftovers,
+      );
+      expect(back[BoxSlots.lunch(DayOfWeek.tue)]!.fromDay, DayOfWeek.mon);
+      expect(back[BoxSlots.lunch(DayOfWeek.tue)]!.portions, 2);
+      expect(back[BoxSlots.lunch(DayOfWeek.tue)]!.takerIds, ['a', 'b']);
+      expect(
+        back[BoxSlots.lunch(DayOfWeek.wed)]!.source,
+        LunchboxSource.prepDay,
+      );
+      expect(back[BoxSlots.lunch(DayOfWeek.wed)]!.recipeId, 'r-prep');
+      expect(back[BoxSlots.lunch(DayOfWeek.wed)]!.recipeTitle, 'Matlåda');
+      expect(back[BoxSlots.lunch(DayOfWeek.wed)]!.portions, 3);
+      expect(
+        back[BoxSlots.lunch(DayOfWeek.thu)]!.source,
+        LunchboxSource.suggestion,
+      );
+      expect(back[BoxSlots.lunch(DayOfWeek.thu)]!.recipeId, 'r-sugg');
+      expect(back[BoxSlots.lunch(DayOfWeek.mon)]!.fromPreviousWeek, isTrue);
+      expect(back[BoxSlots.lunch(DayOfWeek.mon)]!.recipeId, 'r-prev');
+      expect(back[BoxSlots.lunch(DayOfWeek.mon)]!.fromDay, DayOfWeek.sun);
     });
 
     test('the field is omitted from the document when there are none', () {
@@ -114,31 +123,37 @@ void main() {
     });
 
     test('an unknown source name parses as a suggestion keeping its dish', () {
-      final data = _week(lunchboxes: {DayOfWeek.wed: prep}).toFirestore();
+      final data = _week(
+        lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): prep},
+      ).toFirestore();
       final boxes = data['lunchboxes'] as Map<String, dynamic>;
       (boxes['wed'] as Map<String, dynamic>)['source'] = 'fromTheFuture';
 
       final box = WeeklyMenuPlan.fromMap(
         'u1_2026-W02',
         data,
-      ).lunchboxes[DayOfWeek.wed]!;
+      ).lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!;
 
       expect(box.source, LunchboxSource.suggestion);
       expect(box.recipeId, 'r-prep');
     });
 
     test('an unknown day key is skipped, not moved onto another day', () {
-      final data = _week(lunchboxes: {DayOfWeek.wed: prep}).toFirestore();
+      final data = _week(
+        lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): prep},
+      ).toFirestore();
       final boxes = data['lunchboxes'] as Map<String, dynamic>;
       boxes['someday'] = Map<String, dynamic>.from(boxes['wed'] as Map);
 
       final parsed = WeeklyMenuPlan.fromMap('u1_2026-W02', data).lunchboxes;
 
-      expect(parsed.keys, [DayOfWeek.wed]);
+      expect(parsed.keys, [BoxSlots.lunch(DayOfWeek.wed)]);
     });
 
     test('portions below 1 parse as 1', () {
-      final data = _week(lunchboxes: {DayOfWeek.wed: prep}).toFirestore();
+      final data = _week(
+        lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): prep},
+      ).toFirestore();
       final boxes = data['lunchboxes'] as Map<String, dynamic>;
       (boxes['wed'] as Map<String, dynamic>)['portions'] = 0;
 
@@ -146,22 +161,24 @@ void main() {
         WeeklyMenuPlan.fromMap(
           'u1_2026-W02',
           data,
-        ).lunchboxes[DayOfWeek.wed]!.portions,
+        ).lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!.portions,
         1,
       );
     });
 
     test('copyWith and nextRevision keep the lunchboxes', () {
-      final week = _week(lunchboxes: {DayOfWeek.wed: prep});
+      final week = _week(lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): prep});
 
       expect(week.copyWith(entries: const []).lunchboxes, {
-        DayOfWeek.wed: prep,
+        BoxSlots.lunch(DayOfWeek.wed): prep,
       });
-      expect(week.nextRevision().lunchboxes, {DayOfWeek.wed: prep});
+      expect(week.nextRevision().lunchboxes, {
+        BoxSlots.lunch(DayOfWeek.wed): prep,
+      });
     });
 
     test('copyWith can replace the lunchboxes', () {
-      final week = _week(lunchboxes: {DayOfWeek.wed: prep});
+      final week = _week(lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): prep});
       expect(week.copyWith(lunchboxes: const {}).lunchboxes, isEmpty);
     });
   });
@@ -236,7 +253,7 @@ void main() {
 
       final next = week.withLunchbox(DayOfWeek.wed, prep);
 
-      expect(next.lunchboxes[DayOfWeek.wed], prep);
+      expect(next.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)], prep);
       expect(next.entries.map((e) => e.recipeId), [
         'thu-lunch',
         'wed-middag',
@@ -244,17 +261,23 @@ void main() {
     });
 
     test('withLunchbox keeps the other days\' boxes', () {
-      final week = _week(lunchboxes: {DayOfWeek.mon: prevWeek});
+      final week = _week(lunchboxes: {BoxSlots.lunch(DayOfWeek.mon): prevWeek});
       final next = week.withLunchbox(DayOfWeek.wed, prep);
-      expect(next.lunchboxes.keys.toSet(), {DayOfWeek.mon, DayOfWeek.wed});
+      expect(next.lunchboxes.keys.toSet(), {
+        BoxSlots.lunch(DayOfWeek.mon),
+        BoxSlots.lunch(DayOfWeek.wed),
+      });
     });
 
     test('withoutLunchbox removes only that day\'s box', () {
       final week = _week(
-        lunchboxes: {DayOfWeek.mon: prevWeek, DayOfWeek.wed: prep},
+        lunchboxes: {
+          BoxSlots.lunch(DayOfWeek.mon): prevWeek,
+          BoxSlots.lunch(DayOfWeek.wed): prep,
+        },
       );
       expect(week.withoutLunchbox(DayOfWeek.wed).lunchboxes, {
-        DayOfWeek.mon: prevWeek,
+        BoxSlots.lunch(DayOfWeek.mon): prevWeek,
       });
     });
 
@@ -273,20 +296,22 @@ void main() {
       );
       final week = _week(
         lunchboxes: {
-          DayOfWeek.tue: prep,
-          DayOfWeek.wed: suggested.copyForTest(recipeId: 'r-prep'),
-          DayOfWeek.thu: otherPrep,
-          DayOfWeek.fri: leftoversNamingDish,
-          DayOfWeek.mon: prevWeek,
+          BoxSlots.lunch(DayOfWeek.tue): prep,
+          BoxSlots.lunch(DayOfWeek.wed): suggested.copyForTest(
+            recipeId: 'r-prep',
+          ),
+          BoxSlots.lunch(DayOfWeek.thu): otherPrep,
+          BoxSlots.lunch(DayOfWeek.fri): leftoversNamingDish,
+          BoxSlots.lunch(DayOfWeek.mon): prevWeek,
         },
       );
 
       final next = week.withoutLunchboxesOf('r-prep');
 
       expect(next.lunchboxes.keys.toSet(), {
-        DayOfWeek.thu,
-        DayOfWeek.fri,
-        DayOfWeek.mon,
+        BoxSlots.lunch(DayOfWeek.thu),
+        BoxSlots.lunch(DayOfWeek.fri),
+        BoxSlots.lunch(DayOfWeek.mon),
       });
     });
   });
@@ -316,9 +341,11 @@ void main() {
     test('mealBoxId, location and stored date survive the week document', () {
       final back = _roundTrip(
         _week(
-          lunchboxes: {DayOfWeek.wed: Lunchbox.fromStock(stockBox)},
+          lunchboxes: {
+            BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(stockBox),
+          },
         ),
-      ).lunchboxes[DayOfWeek.wed]!;
+      ).lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!;
 
       expect(back.mealBoxId, 'box1');
       expect(back.mealBoxLocation, MealBoxLocation.freezer);
@@ -362,8 +389,8 @@ void main() {
         'removes a plain suggestion box of it', () {
       final week = _week(
         lunchboxes: {
-          DayOfWeek.tue: Lunchbox.fromStock(stockBox),
-          DayOfWeek.wed: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.tue): Lunchbox.fromStock(stockBox),
+          BoxSlots.lunch(DayOfWeek.wed): const Lunchbox(
             source: LunchboxSource.suggestion,
             recipeId: 'r-stock',
             recipeTitle: 'Förslag',
@@ -373,7 +400,7 @@ void main() {
 
       final next = week.withoutLunchboxesOf('r-stock');
 
-      expect(next.lunchboxes.keys, [DayOfWeek.tue]);
+      expect(next.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.tue)]);
     });
   });
 

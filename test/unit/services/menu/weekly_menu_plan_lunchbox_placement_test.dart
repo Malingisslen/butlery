@@ -57,7 +57,9 @@ WeeklyMenuPlanEntry _entry(DayOfWeek day, MealSlot slot, String id) =>
 /// The lunch dishes [plan] holds on a day that also has a lunchbox.
 List<WeeklyMenuPlanEntry> _hidden(WeeklyMenuPlan plan) => [
   for (final e in plan.entries)
-    if (e.slot == MealSlot.lunch && plan.lunchboxes.containsKey(e.day)) e,
+    if (e.slot == MealSlot.lunch &&
+        plan.lunchboxes.containsKey(BoxSlots.lunch(e.day)))
+      e,
 ];
 
 void main() {
@@ -108,7 +110,7 @@ void main() {
     Set<DayOfWeek> boxDays = const {DayOfWeek.mon},
   }) => WeeklyMenuPlan.empty(userId: 'u', date: date ?? mon).copyWith(
     entries: entries,
-    lunchboxes: {for (final d in boxDays) d: _box},
+    lunchboxes: {for (final d in boxDays) BoxSlots.lunch(d): _box},
   );
 
   WeeklyMenuPlan savedPlan() =>
@@ -147,7 +149,7 @@ void main() {
       );
 
       expect(result.entryAt(DayOfWeek.mon, MealSlot.middag)?.recipeId, 'stew');
-      expect(result.lunchboxes.keys, [DayOfWeek.mon]);
+      expect(result.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.mon)]);
     });
   });
 
@@ -165,11 +167,12 @@ void main() {
       );
 
       expect(result.entryAt(DayOfWeek.mon, MealSlot.lunch)?.id, dish.id);
-      expect(result.lunchboxes.keys, [DayOfWeek.tue]);
+      expect(result.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.tue)]);
       expect(_hidden(result), isEmpty);
     });
 
-    test('a middag moved onto a box day\'s lunch is a no-op', () {
+    test('a middag moved onto a box day\'s lunch swaps with the box, which '
+        'takes the middag\'s meal', () {
       final dish = _entry(DayOfWeek.tue, MealSlot.middag, 'soup');
       final week = boxedWeek(entries: [dish]);
 
@@ -180,7 +183,11 @@ void main() {
         toSlot: MealSlot.lunch,
       );
 
-      expect(result, same(week));
+      expect(result.entryAt(DayOfWeek.mon, MealSlot.lunch)?.id, dish.id);
+      expect(result.entryAt(DayOfWeek.tue, MealSlot.middag), isNull);
+      expect(result.lunchboxes.keys, [
+        (day: DayOfWeek.tue, slot: MealSlot.middag),
+      ]);
     });
 
     test('bulkMoveEntries saves what adjust makes of the loaded week and '
@@ -272,7 +279,7 @@ void main() {
     expect(placed, 1);
     final saved = savedPlan();
     expect(_hidden(saved), isEmpty);
-    expect(saved.lunchboxes.keys, [DayOfWeek.mon]);
+    expect(saved.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.mon)]);
   });
 
   test('assignRecipeToTargets with only a box day saves nothing', () async {
@@ -410,7 +417,7 @@ void main() {
       final undone = WeekTemplateApply.undo(boxedSince, applied);
 
       expect(_hidden(undone), isEmpty);
-      expect(undone.lunchboxes.keys, [DayOfWeek.mon]);
+      expect(undone.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.mon)]);
     });
   });
 }

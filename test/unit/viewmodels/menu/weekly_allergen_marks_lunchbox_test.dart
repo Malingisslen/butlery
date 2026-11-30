@@ -43,7 +43,7 @@ Recipe _dish(String id, TriState nuts) {
   );
 }
 
-WeeklyMenuPlan _week(Map<DayOfWeek, Lunchbox> boxes) => WeeklyMenuPlan.empty(
+WeeklyMenuPlan _week(Map<BoxSlot, Lunchbox> boxes) => WeeklyMenuPlan.empty(
   userId: 'u1',
   date: DateTime(2026, 3, 2),
 ).copyWith(lunchboxes: boxes);
@@ -87,14 +87,18 @@ void main() {
       MealAllergenScope(
         household: UserAllergenPreferences.none,
         byLunchbox: {
-          for (final d in days) d: const LunchboxTakerPrefs(_nuts, alone: true),
+          for (final d in days)
+            BoxSlots.lunch(d): const LunchboxTakerPrefs(_nuts, alone: true),
         },
       );
 
   test(
     'every box is unjudged until the first answer arrives, then judged',
     () async {
-      final week = _week({DayOfWeek.tue: _nutBox, DayOfWeek.wed: _freeBox});
+      final week = _week({
+        BoxSlots.lunch(DayOfWeek.tue): _nutBox,
+        BoxSlots.lunch(DayOfWeek.wed): _freeBox,
+      });
       marks.refresh(week);
       expect(
         marks.lunchboxVerdict(week, DayOfWeek.tue),
@@ -120,7 +124,7 @@ void main() {
 
   test('a dish missing from the library is unjudged, not safe', () async {
     final week = _week({
-      DayOfWeek.tue: const Lunchbox(
+      BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
         source: LunchboxSource.prepDay,
         recipeId: 'gone',
         takerIds: ['kid'],
@@ -139,7 +143,7 @@ void main() {
 
   test('a failed re-read leaves every box unjudged rather than keeping the '
       'last answer', () async {
-    final week = _week({DayOfWeek.wed: _freeBox});
+    final week = _week({BoxSlots.lunch(DayOfWeek.wed): _freeBox});
     marks.refresh(week);
     reads.single.complete(kidAvoidsNuts([DayOfWeek.wed]));
     await pumpEventQueue();
@@ -161,7 +165,7 @@ void main() {
 
   test('a changed box is unjudged until its own answer arrives, so the old '
       "takers' verdict never stands in for the new ones", () async {
-    final before = _week({DayOfWeek.wed: _freeBox});
+    final before = _week({BoxSlots.lunch(DayOfWeek.wed): _freeBox});
     marks.refresh(before);
     reads.single.complete(kidAvoidsNuts([DayOfWeek.wed]));
     await pumpEventQueue();
@@ -169,7 +173,7 @@ void main() {
     expect(marks.lunchboxVerdict(before, DayOfWeek.wed), LunchboxVerdict.safe);
 
     final after = _week({
-      DayOfWeek.wed: const Lunchbox(
+      BoxSlots.lunch(DayOfWeek.wed): const Lunchbox(
         source: LunchboxSource.suggestion,
         recipeId: 'free',
         takerIds: ['grandma'],
@@ -186,7 +190,7 @@ void main() {
 
   test('a week that changes and comes back before the new answer lands is '
       'unjudged, not judged by the takerless stand-in', () async {
-    final week = _week({DayOfWeek.tue: _nutBox});
+    final week = _week({BoxSlots.lunch(DayOfWeek.tue): _nutBox});
     marks.refresh(week);
     // Scoped by meal too, so the stand-in drops the takers' answer.
     reads.single.complete(
@@ -196,7 +200,10 @@ void main() {
           (DayOfWeek.mon, MealSlot.middag): UserAllergenPreferences.none,
         },
         byLunchbox: {
-          DayOfWeek.tue: const LunchboxTakerPrefs(_nuts, alone: true),
+          BoxSlots.lunch(DayOfWeek.tue): const LunchboxTakerPrefs(
+            _nuts,
+            alone: true,
+          ),
         },
       ),
     );
@@ -215,7 +222,7 @@ void main() {
   });
 
   group('the scope key', () {
-    final base = _week({DayOfWeek.tue: _nutBox});
+    final base = _week({BoxSlots.lunch(DayOfWeek.tue): _nutBox});
     String key(WeeklyMenuPlan p) =>
         WeeklyAllergenMarks.keyFor(p, scopeOn: true);
 
@@ -224,23 +231,23 @@ void main() {
       final variants = [
         _week(const {}),
         base,
-        _week({DayOfWeek.wed: _nutBox}),
+        _week({BoxSlots.lunch(DayOfWeek.wed): _nutBox}),
         _week({
-          DayOfWeek.tue: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
             source: LunchboxSource.suggestion,
             recipeId: 'nuts',
             takerIds: ['kid'],
           ),
         }),
         _week({
-          DayOfWeek.tue: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
             source: LunchboxSource.prepDay,
             recipeId: 'free',
             takerIds: ['kid'],
           ),
         }),
         _week({
-          DayOfWeek.tue: const Lunchbox(
+          BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
             source: LunchboxSource.prepDay,
             recipeId: 'nuts',
             takerIds: ['kid', 'mom'],
@@ -253,7 +260,7 @@ void main() {
     test('does not change with the order takers were ticked in, or with the '
         'number of boxes', () {
       final reordered = _week({
-        DayOfWeek.tue: const Lunchbox(
+        BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
           source: LunchboxSource.prepDay,
           recipeId: 'nuts',
           portions: 4,
@@ -261,7 +268,7 @@ void main() {
         ),
       });
       final sorted = _week({
-        DayOfWeek.tue: const Lunchbox(
+        BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
           source: LunchboxSource.prepDay,
           recipeId: 'nuts',
           takerIds: ['kid', 'mom'],
@@ -276,7 +283,7 @@ void main() {
         fromDay: DayOfWeek.mon,
       );
       WeeklyMenuPlan withMiddag(String recipeId) =>
-          _week({DayOfWeek.tue: box}).copyWith(
+          _week({BoxSlots.lunch(DayOfWeek.tue): box}).copyWith(
             entries: [
               WeeklyMenuPlanEntry.create(
                 day: DayOfWeek.mon,
@@ -288,5 +295,77 @@ void main() {
           );
       expect(key(withMiddag('nuts')), isNot(key(withMiddag('free'))));
     });
+  });
+
+  group('boxes at middag and övrigt', () {
+    const monMiddag = (day: DayOfWeek.mon, slot: MealSlot.middag);
+    const monLunch = (day: DayOfWeek.mon, slot: MealSlot.lunch);
+    const monOvrigt = (day: DayOfWeek.mon, slot: MealSlot.ovrigt);
+
+    test('a box that moves from lunch to middag is read again, and each '
+        'meal keeps its own verdict', () async {
+      final atLunch = _week({monLunch: _nutBox, monOvrigt: _freeBox});
+      marks.refresh(atLunch);
+      reads.single.complete(
+        MealAllergenScope(
+          household: UserAllergenPreferences.none,
+          byLunchbox: {
+            monLunch: const LunchboxTakerPrefs(_nuts, alone: true),
+            monMiddag: const LunchboxTakerPrefs(_nuts, alone: true),
+          },
+        ),
+      );
+      await pumpEventQueue();
+      marks.refresh(atLunch);
+      expect(marks.boxVerdict(atLunch, monLunch), LunchboxVerdict.unsafe);
+      expect(marks.boxVerdict(atLunch, monOvrigt), LunchboxVerdict.safe);
+      expect(marks.boxVerdict(atLunch, monMiddag), isNull);
+
+      final atMiddag = _week({monMiddag: _nutBox, monOvrigt: _freeBox});
+      marks.refresh(atMiddag);
+
+      expect(reads, hasLength(2), reason: 'the move changed the scope key');
+      expect(
+        marks.boxVerdict(atMiddag, monMiddag),
+        LunchboxVerdict.unjudged,
+        reason: 'the old answer does not stand in for the moved box',
+      );
+      expect(marks.boxVerdict(atMiddag, monLunch), isNull);
+    });
+
+    test('the scope key tells a box at lunch, middag and övrigt apart', () {
+      String key(BoxSlot at) => WeeklyAllergenMarks.keyFor(
+        _week({at: _nutBox}),
+        scopeOn: true,
+      );
+
+      expect({key(monLunch), key(monMiddag), key(monOvrigt)}, hasLength(3));
+    });
+
+    test(
+      'an unresolved dish at middag is unjudged once the answer is in',
+      () async {
+        const unknown = Lunchbox(
+          source: LunchboxSource.suggestion,
+          recipeId: 'gone',
+          takerIds: ['kid'],
+        );
+        final week = _week({monMiddag: unknown, monOvrigt: _nutBox});
+        marks.refresh(week);
+        reads.single.complete(
+          MealAllergenScope(
+            household: UserAllergenPreferences.none,
+            byLunchbox: {
+              monOvrigt: const LunchboxTakerPrefs(_nuts, alone: true),
+            },
+          ),
+        );
+        await pumpEventQueue();
+        marks.refresh(week);
+
+        expect(marks.boxVerdict(week, monMiddag), LunchboxVerdict.unjudged);
+        expect(marks.boxVerdict(week, monOvrigt), LunchboxVerdict.unsafe);
+      },
+    );
   });
 }

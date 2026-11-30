@@ -1,4 +1,4 @@
-/// Opening a lunch place's lunchbox sheet and acting on its answer
+/// Opening a lunchbox sheet and acting on its answer
 /// (BUT-2486). Lives beside the calendar orchestrator so the orchestrator
 /// only wires it.
 library;
@@ -19,16 +19,18 @@ import 'package:butlery/widgets/menu/calendar/lunchbox_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_stock_section.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 
-/// Shows [day]'s lunchbox sheet and saves or removes the box it answers
-/// with. A dish picked by hand gets the same allergy and dislike question as
-/// a dish placed by hand; leftovers from the week's own middag already had
+/// Shows the sheet of the box at [day]'s [slot] and saves or removes the
+/// box it answers with. A dish picked by hand gets the same allergy and
+/// dislike question as a dish placed by hand; leftovers from the week's own middag already had
 /// it when the middag was placed.
 Future<void> openLunchboxFlow(
   BuildContext context, {
   required WeeklyMenuPlanViewModel vm,
   required DayOfWeek day,
+  required MealSlot slot,
   required List<HouseholdRosterMember> roster,
 }) async {
+  final at = (day: day, slot: slot);
   final plan = vm.plan;
   if (plan == null) return;
   final locale = Localizations.localeOf(context).toString();
@@ -37,17 +39,21 @@ Future<void> openLunchboxFlow(
   final middag = leftoversDay == null
       ? null
       : plan.entryAt(leftoversDay, MealSlot.middag);
-  final previous = vm.lunchboxAt(day);
+  final previous = vm.boxAt(day, slot);
+  final dayName = DateFormat.EEEE(locale).format(date);
+  final l10n = context.l10n;
   final result = await showLunchboxSheet(
     context,
     day: day,
-    dayName: DateFormat.EEEE(locale).format(date),
+    title: slot == MealSlot.lunch
+        ? l10n.lunchboxSheetTitle(dayName)
+        : l10n.boxSheetTitle(slot.displayLabel, dayName),
     current: previous,
-    currentTitle: vm.lunchboxTitle(day),
+    currentTitle: vm.boxTitle(day, slot),
     leftoversTitle: middag == null ? null : vm.entryTitle(middag),
     suggestions: vm.lunchboxSuggestions,
     roster: roster,
-    pickRecipe: _pickRecipe,
+    pickRecipe: (context) => _pickRecipe(context, slot),
     stockBoxes: startLunchboxStockLoad(),
   );
   if (!context.mounted) return;
@@ -59,24 +65,24 @@ Future<void> openLunchboxFlow(
           return;
         }
       }
-      await vm.setLunchbox(day, box);
+      await vm.setBox(at, box);
     case LunchboxSheetRemove():
-      if (previous == null || !await vm.clearLunchbox(day)) return;
+      if (previous == null || !await vm.clearBox(at)) return;
       if (!context.mounted) return;
       SnackBarUtils.showUndo(
         context,
         context.l10n.lunchboxRemovedUndo,
-        onUndo: () => vm.setLunchbox(day, previous),
+        onUndo: () => vm.setBox(at, previous),
       );
     case null:
       break;
   }
 }
 
-Future<Recipe?> _pickRecipe(BuildContext context) async {
+Future<Recipe?> _pickRecipe(BuildContext context, MealSlot slot) async {
   final picked = await RecipeSelectionDialogs.showMenuRecipeSelector(
     context,
-    categoryName: MealSlot.lunch.displayLabel,
+    categoryName: slot.displayLabel,
   );
   return picked == null || picked.isEmpty ? null : picked.first;
 }

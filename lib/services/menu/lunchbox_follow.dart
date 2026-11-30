@@ -4,7 +4,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 
 /// What an edit of the week's middagar did to the lunchboxes made from them
-/// (meny-inkop step 3c). Each map is keyed by the lunch day.
+/// (meny-inkop step 3c). Each map is keyed by the box's meal.
 class LunchboxFollowResult {
   const LunchboxFollowResult({
     required this.plan,
@@ -16,14 +16,14 @@ class LunchboxFollowResult {
   final WeeklyMenuPlan plan;
 
   /// Boxes whose middag moved to another day before the lunch: the new day.
-  final Map<DayOfWeek, DayOfWeek> followed;
+  final Map<BoxSlot, DayOfWeek> followed;
 
   /// Boxes whose middag no longer comes before the lunch and that were given
   /// another middag of the week: the day of that middag.
-  final Map<DayOfWeek, DayOfWeek> newSource;
+  final Map<BoxSlot, DayOfWeek> newSource;
 
   /// Boxes with no middag before them, taken out of the week.
-  final Set<DayOfWeek> removed;
+  final Set<BoxSlot> removed;
 
   bool get isEmpty => followed.isEmpty && newSource.isEmpty && removed.isEmpty;
 }
@@ -72,32 +72,32 @@ class LunchboxFollow {
     required bool Function(String recipeId) suitsLunchbox,
   }) {
     if (after.lunchboxes.isEmpty) return LunchboxFollowResult(plan: after);
-    final boxes = <DayOfWeek, Lunchbox>{};
-    final followed = <DayOfWeek, DayOfWeek>{};
-    final newSource = <DayOfWeek, DayOfWeek>{};
-    final removed = <DayOfWeek>{};
-    for (final MapEntry(key: day, value: box) in after.lunchboxes.entries) {
+    final boxes = <BoxSlot, Lunchbox>{};
+    final followed = <BoxSlot, DayOfWeek>{};
+    final newSource = <BoxSlot, DayOfWeek>{};
+    final removed = <BoxSlot>{};
+    for (final MapEntry(key: at, value: box) in after.lunchboxes.entries) {
       if (!box.followsMiddag) {
-        boxes[day] = box;
+        boxes[at] = box;
         continue;
       }
       final from = box.fromDay!;
-      final kept = _keptSource(before, after, from, day);
+      final kept = _keptSource(before, after, from, at.day);
       if (kept == from) {
-        boxes[day] = box;
+        boxes[at] = box;
         continue;
       }
       if (kept != null) {
-        boxes[day] = _withFromDay(box, kept);
-        followed[day] = kept;
+        boxes[at] = _withFromDay(box, kept);
+        followed[at] = kept;
         continue;
       }
-      final other = sourceFor(after, day, suitsLunchbox: suitsLunchbox);
+      final other = sourceFor(after, at.day, suitsLunchbox: suitsLunchbox);
       if (other == null) {
-        removed.add(day);
+        removed.add(at);
       } else {
-        boxes[day] = _withFromDay(box, other);
-        newSource[day] = other;
+        boxes[at] = _withFromDay(box, other);
+        newSource[at] = other;
       }
     }
     if (followed.isEmpty && newSource.isEmpty && removed.isEmpty) {

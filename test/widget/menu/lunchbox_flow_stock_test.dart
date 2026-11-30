@@ -9,6 +9,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -41,6 +42,8 @@ void main() {
     await BaseUnitTest.setupUnit();
     production.ServiceLocator.initialize(DIContainer());
     registerFallbackValue(DayOfWeek.wed);
+    registerFallbackValue(MealSlot.lunch);
+    registerFallbackValue(BoxSlots.lunch(DayOfWeek.wed));
     registerFallbackValue(Lunchbox.fromStock(_chili));
   });
 
@@ -54,11 +57,11 @@ void main() {
     when(() => vm.plan).thenReturn(
       WeeklyMenuPlan.empty(userId: 'u', date: DateTime(2026, 11, 23)),
     );
-    when(() => vm.lunchboxAt(any())).thenReturn(null);
-    when(() => vm.lunchboxTitle(any())).thenReturn(null);
+    when(() => vm.boxAt(any(), any())).thenReturn(null);
+    when(() => vm.boxTitle(any(), any())).thenReturn(null);
     when(() => vm.lunchboxSuggestions).thenReturn(const []);
     when(() => vm.resolveForNavigation(any())).thenReturn(null);
-    when(() => vm.setLunchbox(any(), any())).thenAnswer((_) async => true);
+    when(() => vm.setBox(any(), any())).thenAnswer((_) async => true);
 
     boxes = _MockBoxes();
     when(() => boxes.list()).thenAnswer((_) async => [_chili]);
@@ -78,7 +81,10 @@ void main() {
     await BaseUnitTest.teardownUnit();
   });
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(
+    WidgetTester tester, {
+    MealSlot slot = MealSlot.lunch,
+  }) async {
     tester.view.physicalSize = const Size(400, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -90,6 +96,7 @@ void main() {
               context,
               vm: vm,
               day: DayOfWeek.wed,
+              slot: slot,
               roster: const [],
             ),
             child: const Text('open'),
@@ -116,7 +123,7 @@ void main() {
 
     final box =
         verify(
-              () => vm.setLunchbox(DayOfWeek.wed, captureAny()),
+              () => vm.setBox(BoxSlots.lunch(DayOfWeek.wed), captureAny()),
             ).captured.single
             as Lunchbox;
     expect(box.mealBoxId, 'a');
@@ -129,5 +136,48 @@ void main() {
     expect(find.byKey(const ValueKey('lunchbox-stock-a')), findsNothing);
     expect(find.byKey(const ValueKey('lunchbox-save')), findsWidgets);
     verifyZeroInteractions(boxes);
+  });
+
+  group('a box at middag', () {
+    const middag = (day: DayOfWeek.wed, slot: MealSlot.middag);
+    final sv = AppLocalizationsSv();
+
+    testWidgets('the sheet names the middag and saves the box there', (
+      tester,
+    ) async {
+      when(
+        () => flags.isEnabled(FeatureFlags.enableMealBoxes),
+      ).thenReturn(true);
+      await open(tester, slot: MealSlot.middag);
+
+      expect(
+        find.text(
+          sv.boxSheetTitle(MealSlot.middag.displayLabel, 'onsdag'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('lunchbox-stock-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('lunchbox-save')));
+      await tester.pumpAndSettle();
+
+      verify(() => vm.setBox(middag, any())).called(1);
+      verifyNever(() => vm.setBox(BoxSlots.lunch(DayOfWeek.wed), any()));
+    });
+
+    testWidgets('removing reads and clears the middag box, not the lunch', (
+      tester,
+    ) async {
+      final box = Lunchbox.fromStock(_chili);
+      when(() => vm.boxAt(DayOfWeek.wed, MealSlot.middag)).thenReturn(box);
+      when(() => vm.clearBox(any())).thenAnswer((_) async => true);
+      await open(tester, slot: MealSlot.middag);
+
+      await tester.tap(find.byKey(const ValueKey('lunchbox-remove')));
+      await tester.pumpAndSettle();
+
+      verify(() => vm.clearBox(middag)).called(1);
+      verifyNever(() => vm.clearBox(BoxSlots.lunch(DayOfWeek.wed)));
+    });
   });
 }

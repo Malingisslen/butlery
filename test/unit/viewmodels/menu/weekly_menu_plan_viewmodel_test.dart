@@ -1062,7 +1062,7 @@ void main() {
           // server's boxes or merged the two would show.
           final mine = stored.copyWith(
             lunchboxes: {
-              DayOfWeek.mon: const Lunchbox(
+              BoxSlots.lunch(DayOfWeek.mon): const Lunchbox(
                 source: LunchboxSource.prepDay,
                 recipeId: 'r-mine-box',
                 takerIds: ['a'],
@@ -1071,7 +1071,7 @@ void main() {
           );
           final theirs = remote.copyWith(
             lunchboxes: {
-              DayOfWeek.thu: const Lunchbox(
+              BoxSlots.lunch(DayOfWeek.thu): const Lunchbox(
                 source: LunchboxSource.suggestion,
                 recipeId: 'r-their-box',
               ),
@@ -1093,9 +1093,9 @@ void main() {
           expect(await viewModel.keepMine(conflict), isTrue);
 
           final boxes = saved.single.lunchboxes;
-          expect(boxes.keys, [DayOfWeek.mon]);
-          expect(boxes[DayOfWeek.mon]!.recipeId, 'r-mine-box');
-          expect(boxes[DayOfWeek.mon]!.takerIds, ['a']);
+          expect(boxes.keys, [BoxSlots.lunch(DayOfWeek.mon)]);
+          expect(boxes[BoxSlots.lunch(DayOfWeek.mon)]!.recipeId, 'r-mine-box');
+          expect(boxes[BoxSlots.lunch(DayOfWeek.mon)]!.takerIds, ['a']);
         },
       );
 

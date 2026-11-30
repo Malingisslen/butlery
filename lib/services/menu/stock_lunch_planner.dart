@@ -26,7 +26,7 @@ class StockLunchPlanner {
       for (final day in DayOfWeek.values)
         if (days.contains(day) &&
             !_dateOf(week, day).isBefore(todayDate) &&
-            !week.lunchboxes.containsKey(day) &&
+            week.boxAt(day, MealSlot.lunch) == null &&
             week.entryAt(day, MealSlot.lunch) == null)
           day,
     ];
