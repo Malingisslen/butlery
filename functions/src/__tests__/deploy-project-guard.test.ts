@@ -302,6 +302,7 @@ const PRODUCTION_CLOUD_WORKFLOWS = [
   "deploy-app-link-files.yml",
   "deploy-firebase.yml",
   "deploy-hosting.yml",
+  "deploy-hosting-web.yml",
   "measure-production.yml",
   "migrate-meal-type.yml",
   "repair-feature-retention.yml",
