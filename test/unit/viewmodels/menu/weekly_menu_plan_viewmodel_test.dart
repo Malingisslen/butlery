@@ -1099,6 +1099,49 @@ void main() {
         },
       );
 
+      test(
+        'keepMine writes my eater counts, so guests keep the allergen check '
+        'on the whole household',
+        () async {
+          final mine = stored.copyWith(
+            presenceBySlot: {
+              DayOfWeek.sat: {
+                MealSlot.middag: ['a'],
+              },
+            },
+            awayBySlot: {
+              DayOfWeek.sat: {
+                MealSlot.middag: ['b'],
+              },
+            },
+            eaterCounts: {
+              DayOfWeek.sat: {MealSlot.middag: 6},
+            },
+          );
+          final conflict = WeekConflict(
+            local: mine.nextRevision(),
+            remote: remote,
+          );
+          when(
+            () => mockService.saveRevision(
+              any(),
+              previous: any(named: 'previous'),
+            ),
+          ).thenAnswer((inv) async {
+            saved.add(inv.positionalArguments.first as WeeklyMenuPlan);
+          });
+
+          expect(await viewModel.keepMine(conflict), isTrue);
+
+          final week = saved.single;
+          expect(week.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 6);
+          expect(
+            week.allergenAwayIdsFor(DayOfWeek.sat, MealSlot.middag),
+            isEmpty,
+          );
+        },
+      );
+
       test('keepMine writes my dishes with the server createdAt, built on the '
           "server's revId", () async {
         when(
@@ -3784,6 +3827,164 @@ void main() {
           // A failed move must not trap the user in selection mode.
           expect(viewModel.selectionMode, isFalse);
           expect(viewModel.hasError, isTrue);
+        },
+      );
+    });
+
+    group('"Vilka äter?" counts', () {
+      final weekStart = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
+
+      Future<void> loadPlan(WeeklyMenuPlan plan) async {
+        when(() => mockService.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
+        );
+        when(
+          () =>
+              mockService.saveRevision(any(), previous: any(named: 'previous')),
+        ).thenAnswer((_) async {});
+        await viewModel.loadWeek(weekStart);
+      }
+
+      // Distribution echoes the week it was given, so what the saved plan
+      // holds for counts comes from the view model, not from the stub.
+      void echoExisting() {
+        when(
+          () => mockService.distributeFromGeneratedMenu(
+            generated: any(named: 'generated'),
+            weekStart: any(named: 'weekStart'),
+            existing: any(named: 'existing'),
+            now: any(named: 'now'),
+            dayPins: any(named: 'dayPins'),
+          ),
+        ).thenAnswer(
+          (inv) => WeeklyMenuDistributionResult(
+            plan: inv.namedArguments[#existing] as WeeklyMenuPlan,
+            overflow: const [],
+          ),
+        );
+      }
+
+      WeeklyMenuPlan lastSaved() =>
+          verify(
+                () => mockService.saveRevision(
+                  captureAny(),
+                  previous: any(named: 'previous'),
+                ),
+              ).captured.last
+              as WeeklyMenuPlan;
+
+      ParsedMenuRequest wish(List<EaterCountPin> pins) => ParsedMenuRequest(
+        slotRequests: const [],
+        globalAllergenAvoid: const {},
+        globalDietaryRequire: const {},
+        dayPins: const [],
+        eaterCounts: pins,
+        trace: const ExtractionTrace(),
+        rawPrompt: 'vi blir 8 på lördag',
+      );
+
+      test('a wish with "vi blir 8 på lördag" saves 8 on Saturday dinner in '
+          'the same save as the placed week', () async {
+        await loadPlan(_plan(weekStart: weekStart));
+        echoExisting();
+
+        await viewModel.applyGeneratedMenu(
+          {
+            'middag': [_recipe(id: 'r')],
+          },
+          parsedRequest: wish(const [
+            EaterCountPin(weekdayIndex: 6, mealType: 'middag', count: 8),
+          ]),
+        );
+
+        expect(viewModel.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 8);
+        expect(
+          lastSaved().eaterCountFor(DayOfWeek.sat, MealSlot.middag),
+          8,
+        );
+      });
+
+      test('replaceExisting keeps an existing count when the new wish names '
+          'none', () async {
+        await loadPlan(
+          _plan(weekStart: weekStart).copyWith(
+            eaterCounts: {
+              DayOfWeek.sat: {MealSlot.middag: 5},
+            },
+          ),
+        );
+        echoExisting();
+
+        await viewModel.applyGeneratedMenu(
+          {
+            'middag': [_recipe(id: 'r')],
+          },
+          parsedRequest: wish(const []),
+          replaceExisting: true,
+        );
+
+        expect(
+          lastSaved().eaterCountFor(DayOfWeek.sat, MealSlot.middag),
+          5,
+        );
+      });
+
+      test(
+        'a new wish count replaces the existing count for that meal only',
+        () async {
+          await loadPlan(
+            _plan(weekStart: weekStart).copyWith(
+              eaterCounts: {
+                DayOfWeek.sat: {MealSlot.middag: 5, MealSlot.lunch: 3},
+              },
+            ),
+          );
+          echoExisting();
+
+          await viewModel.applyGeneratedMenu(
+            {
+              'middag': [_recipe(id: 'r')],
+            },
+            parsedRequest: wish(const [
+              EaterCountPin(weekdayIndex: 6, mealType: 'middag', count: 8),
+            ]),
+            replaceExisting: true,
+          );
+
+          final saved = lastSaved();
+          expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 8);
+          expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.lunch), 3);
+        },
+      );
+
+      test('setSlotPresence with count: 6 stores the count; a second call '
+          'without count clears it', () async {
+        await loadPlan(_plan(weekStart: weekStart));
+
+        await viewModel.setSlotPresence(
+          DayOfWeek.mon,
+          MealSlot.middag,
+          ['m1'],
+          count: 6,
+        );
+        expect(viewModel.eaterCountFor(DayOfWeek.mon, MealSlot.middag), 6);
+        expect(lastSaved().eaterCountFor(DayOfWeek.mon, MealSlot.middag), 6);
+
+        await viewModel.setSlotPresence(DayOfWeek.mon, MealSlot.middag, [
+          'm1',
+        ]);
+        expect(viewModel.eaterCountFor(DayOfWeek.mon, MealSlot.middag), isNull);
+      });
+
+      test(
+        'setDayPresence with count: 7 stores it on lunch and middag',
+        () async {
+          await loadPlan(_plan(weekStart: weekStart));
+
+          await viewModel.setDayPresence(DayOfWeek.sat, ['m1'], count: 7);
+          final saved = lastSaved();
+          expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.lunch), 7);
+          expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 7);
         },
       );
     });
