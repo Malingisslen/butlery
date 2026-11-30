@@ -30,9 +30,14 @@ import '../../unit/services/shopping/personal_merge_stub.dart';
 import 'veckomeny_flow_harness.dart';
 
 class _Pantry extends Mock implements PantryService {
+  /// Pantry reads: one per [watchAll] call, each a Firestore listener in the app.
+  int watches = 0;
+
   @override
-  Stream<List<PantryItem>> watchAll(String userId) =>
-      Stream.value(const <PantryItem>[]);
+  Stream<List<PantryItem>> watchAll(String userId) {
+    watches++;
+    return Stream.value(const <PantryItem>[]);
+  }
 }
 
 class _Surfaces extends NavigatorObserver {
@@ -117,9 +122,12 @@ class _Counted {
     await tester.pump();
   }
 
-  void report(String path) {
+  void report(String path, {required int weekReads, required int pantryReads}) {
     // ignore: avoid_print
-    print('BASELINE $path: taps=$taps typed=$typed surfaces=$surfaces');
+    print(
+      'BASELINE $path: taps=$taps typed=$typed surfaces=$surfaces '
+      'weekReads=$weekReads pantryReads=$pantryReads',
+    );
   }
 }
 
@@ -129,6 +137,7 @@ void main() {
   late List<UnifiedShoppingList> writes;
   late _Surfaces observer;
   late _RecordingMenu menu;
+  late _Pantry pantry;
   late List<String> surfaces;
 
   setUpAll(registerPersonalMergeFallbacks);
@@ -141,7 +150,7 @@ void main() {
         'Middag': [flowDinner(1), flowDinner(2), flowDinner(3)],
       };
     TestServiceLocator.registerMock<MenuService>(menu);
-    TestServiceLocator.registerMock<PantryService>(_Pantry());
+    TestServiceLocator.registerMock<PantryService>(pantry = _Pantry());
     shopping = MockUnifiedShoppingService();
     TestServiceLocator.registerMock<UnifiedShoppingService>(shopping);
     writes = [];
@@ -197,6 +206,12 @@ void main() {
     matching: find.text(_sv.menuGenerate),
   );
 
+  void reportWith(_Counted c, String path) => c.report(
+    path,
+    weekReads: h.repository.fetches,
+    pantryReads: pantry.watches,
+  );
+
   Future<void> confirmMerge(_Counted c) =>
       c.tap('sheet confirm', find.byKey(ShoppingMergeSheet.confirmKey));
 
@@ -224,7 +239,9 @@ void main() {
       verifyEnd(c);
       expect(h.repository.saves, isEmpty);
       expect(h.repository.plans, isEmpty);
-      c.report('A-shortest-list-mode');
+      reportWith(c, 'A-shortest-list-mode');
+      expect(h.repository.fetches, 3, reason: 'week reads');
+      expect(pantry.watches, 1, reason: 'pantry reads');
       expect(c.taps, 4);
       expect(c.typed, 0);
     });
@@ -238,7 +255,9 @@ void main() {
       await placeAndShop(c);
       verifyEnd(c);
       expect(h.repository.saves, hasLength(1));
-      c.report('B-placed-in-calendar');
+      reportWith(c, 'B-placed-in-calendar');
+      expect(h.repository.fetches, 4, reason: 'week reads');
+      expect(pantry.watches, 1, reason: 'pantry reads');
       expect(c.taps, 5);
       expect(c.typed, 0);
     });
@@ -254,7 +273,9 @@ void main() {
       await placeAndShop(c);
       verifyEnd(c);
       expect(h.repository.saves, hasLength(1));
-      c.report('C-own-wish');
+      reportWith(c, 'C-own-wish');
+      expect(h.repository.fetches, 4, reason: 'week reads');
+      expect(pantry.watches, 1, reason: 'pantry reads');
       expect(c.taps, 4);
       expect(c.typed, 1);
     });
@@ -270,7 +291,9 @@ void main() {
       await placeAndShop(c);
       verifyEnd(c);
       expect(h.repository.saves, hasLength(1));
-      c.report('D-default-mode');
+      reportWith(c, 'D-default-mode');
+      expect(h.repository.fetches, 4, reason: 'week reads');
+      expect(pantry.watches, 1, reason: 'pantry reads');
       expect(c.taps, 5);
       expect(c.typed, 0);
     });
@@ -291,7 +314,9 @@ void main() {
       await tester.pumpAndSettle();
       verifyEnd(c);
       expect(h.repository.saves, hasLength(1));
-      c.report('D2-kalender-mode');
+      reportWith(c, 'D2-kalender-mode');
+      expect(h.repository.fetches, 4, reason: 'week reads');
+      expect(pantry.watches, 1, reason: 'pantry reads');
       expect(c.taps, 4);
       expect(c.typed, 0);
     });
