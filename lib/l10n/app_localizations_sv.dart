@@ -6537,24 +6537,24 @@ class AppLocalizationsSv extends AppLocalizations {
   String get collaborativeAddItemHint => 'Lägg till vara …';
 
   @override
-  String get collaborativeClearAll => 'Rensa alla';
+  String get collaborativeClearAll => 'Ta bort alla';
 
   @override
-  String get collaborativeClearCompleted => 'Rensa avbockade';
+  String get collaborativeClearCompleted => 'Ta bort köpta varor';
 
   @override
   String get collaborativeClearCompletedConfirm =>
-      'Vill du rensa alla avbockade varor?';
+      'Vill du ta bort alla köpta varor?';
 
   @override
   String collaborativeClearCompletedMessage(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count avbockade varor',
-      one: '1 avbockad vara',
+      other: '$count köpta varor',
+      one: '1 köpt vara',
     );
-    return 'Vill du rensa $_temp0?';
+    return 'Vill du ta bort $_temp0?';
   }
 
   @override
@@ -6562,8 +6562,8 @@ class AppLocalizationsSv extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count avbockade varor rensade',
-      one: '1 avbockad vara rensad',
+      other: '$count köpta varor borttagna',
+      one: '1 köpt vara borttagen',
     );
     return '$_temp0';
   }
@@ -6587,7 +6587,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get collaborativeCouldNotClearCompleted =>
-      'Kunde inte rensa avbockade varor';
+      'Kunde inte ta bort köpta varor';
 
   @override
   String get collaborativeLinkCopied => 'Länken är kopierad.';
@@ -6885,7 +6885,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingCategoryHint => 'Välj kategori …';
 
   @override
-  String get shoppingClear => 'Rensa';
+  String get shoppingClear => 'Ta bort';
 
   @override
   String get shoppingClearPurchasedTitle => 'Ta bort köpta varor?';
@@ -8069,7 +8069,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingConvertToPersonal => 'Gör personlig lista';
 
   @override
-  String get shoppingConvertToCollaborativeTitle => 'Gör till samarbetslista';
+  String get shoppingConvertToCollaborativeTitle => 'Gör om till delad lista';
 
   @override
   String get shoppingConvertToCollaborativeDescription =>

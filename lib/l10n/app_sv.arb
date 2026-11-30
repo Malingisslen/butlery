@@ -4397,10 +4397,10 @@
   "collaborativeAddFirstItem": "Lägg till den första varan",
   "collaborativeAdding": "Lägger till …",
   "collaborativeAddItemHint": "Lägg till vara …",
-  "collaborativeClearAll": "Rensa alla",
-  "collaborativeClearCompleted": "Rensa avbockade",
-  "collaborativeClearCompletedConfirm": "Vill du rensa alla avbockade varor?",
-  "collaborativeClearCompletedMessage": "Vill du rensa {count, plural, =1{1 avbockad vara} other{{count} avbockade varor}}?",
+  "collaborativeClearAll": "Ta bort alla",
+  "collaborativeClearCompleted": "Ta bort köpta varor",
+  "collaborativeClearCompletedConfirm": "Vill du ta bort alla köpta varor?",
+  "collaborativeClearCompletedMessage": "Vill du ta bort {count, plural, =1{1 köpt vara} other{{count} köpta varor}}?",
   "@collaborativeClearCompletedMessage": {
     "placeholders": {
       "count": {
@@ -4408,7 +4408,7 @@
       }
     }
   },
-  "collaborativeCompletedItemsCleared": "{count, plural, =1{1 avbockad vara rensad} other{{count} avbockade varor rensade}}",
+  "collaborativeCompletedItemsCleared": "{count, plural, =1{1 köpt vara borttagen} other{{count} köpta varor borttagna}}",
   "@collaborativeCompletedItemsCleared": {
     "placeholders": {
       "count": {
@@ -4429,7 +4429,7 @@
   },
   "collaborativeCopyLink": "Kopiera länk",
   "collaborativeCopyLinkDescription": "Dela via länk",
-  "collaborativeCouldNotClearCompleted": "Kunde inte rensa avbockade varor",
+  "collaborativeCouldNotClearCompleted": "Kunde inte ta bort köpta varor",
   "collaborativeLinkCopied": "Länken är kopierad.",
   "collaborativeMoreActions": "Fler åtgärder",
   "collaborativeNoCompletedItems": "Inga avbockade varor",
@@ -4667,7 +4667,7 @@
   "shoppingAllFriendsAreMembers": "Alla vänner är redan medlemmar",
   "shoppingBy": "Av",
   "shoppingCategoryHint": "Välj kategori …",
-  "shoppingClear": "Rensa",
+  "shoppingClear": "Ta bort",
   "shoppingClearPurchasedTitle": "Ta bort köpta varor?",
   "shoppingCouldNotDeleteList": "Kunde inte radera listan",
   "shoppingCouldNotLoadLists": "Kunde inte ladda inköpslistor",
@@ -5558,7 +5558,7 @@
   "favoritesRemove": "Ta bort favorit",
   "shoppingConvertToCollaborative": "Gör om till delad lista",
   "shoppingConvertToPersonal": "Gör personlig lista",
-  "shoppingConvertToCollaborativeTitle": "Gör till samarbetslista",
+  "shoppingConvertToCollaborativeTitle": "Gör om till delad lista",
   "shoppingConvertToCollaborativeDescription": "Välj vänner att bjuda in till listan. De kommer med när de har tackat ja och kan sedan lägga till och bocka av varor i realtid.",
   "shoppingConvertToPersonalTitle": "Gör till personlig lista",
   "shoppingConvertToPersonalWarning": "Alla samarbetspartners förlorar åtkomst till listan. Varor behålls.",

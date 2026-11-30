@@ -6637,24 +6637,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collaborativeAddItemHint => 'Add item …';
 
   @override
-  String get collaborativeClearAll => 'Clear all';
+  String get collaborativeClearAll => 'Remove all';
 
   @override
-  String get collaborativeClearCompleted => 'Clear completed';
+  String get collaborativeClearCompleted => 'Remove bought items';
 
   @override
   String get collaborativeClearCompletedConfirm =>
-      'Do you want to clear all completed items?';
+      'Do you want to remove all bought items?';
 
   @override
   String collaborativeClearCompletedMessage(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count completed items',
-      one: '1 completed item',
+      other: '$count bought items',
+      one: '1 bought item',
     );
-    return 'Do you want to clear $_temp0?';
+    return 'Do you want to remove $_temp0?';
   }
 
   @override
@@ -6662,8 +6662,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count completed items cleared',
-      one: '1 completed item cleared',
+      other: '$count bought items removed',
+      one: '1 bought item removed',
     );
     return '$_temp0';
   }
@@ -6681,7 +6681,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collaborativeCouldNotClearCompleted =>
-      'Could not clear completed items';
+      'Could not remove bought items';
 
   @override
   String get collaborativeLinkCopied => 'Link copied.';
@@ -6981,7 +6981,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingCategoryHint => 'Select category …';
 
   @override
-  String get shoppingClear => 'Clear';
+  String get shoppingClear => 'Remove';
 
   @override
   String get shoppingClearPurchasedTitle => 'Remove bought items?';
@@ -8147,7 +8147,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingConvertToPersonal => 'Make personal';
 
   @override
-  String get shoppingConvertToCollaborativeTitle => 'Make collaborative list';
+  String get shoppingConvertToCollaborativeTitle => 'Convert to shared list';
 
   @override
   String get shoppingConvertToCollaborativeDescription =>
