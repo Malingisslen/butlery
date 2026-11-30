@@ -13,6 +13,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
@@ -90,10 +91,15 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   final FocusNode _promptFocusNode = FocusNode();
   final FriendsReader _friendsService = ServiceLocator.get<FriendsReader>();
 
-  VeckomenyViewMode _viewMode = VeckomenyViewMode.lista;
+  // Kalender is the default tab (Malin 2026-11-30). A live or shared menu
+  // opens in Lista: its dishes are not in the user's own week.
+  late VeckomenyViewMode _viewMode =
+      widget.realtimeMenuId != null || widget.sharedMenu != null
+      ? VeckomenyViewMode.lista
+      : VeckomenyViewMode.kalender;
 
   @override
-  VeckomenyViewMode get viewMode => _viewMode;
+  bool get isLiveMenu => widget.realtimeMenuId != null;
 
   @override
   TextEditingController get promptController => _promptController;
@@ -103,6 +109,24 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
 
   @override
   void markRevealing() => setState(() => _revealing = true);
+
+  // The dishes of the suggestion last placed in the week. Any other content
+  // on screen (a swap, a regenerated section, a loaded saved menu, a shared
+  // menu, a restored draft, a stop offline) is not in the week, so only a
+  // placement makes the saved week its list.
+  String? _placedSignature;
+
+  static String _signatureOf(Map<String, List<Recipe>> menu) => [
+    for (final section in menu.entries)
+      '${section.key}:${section.value.map((r) => r.id).join(',')}',
+  ].join('|');
+
+  @override
+  void markSuggestionPlaced(bool placed) {
+    if (!mounted) return;
+    final menu = context.read<MenuViewModel>().menu;
+    setState(() => _placedSignature = placed ? _signatureOf(menu) : null);
+  }
 
   MenuWishFill? _activeFill;
 
@@ -182,63 +206,61 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     setState(() => _activeFill = fill);
   }
 
-  void _openSavedWeeks() {
-    unawaited(
-      showTemplatesAndSavedMenus(
-        context,
-        viewModel: context.read<MenuViewModel>(),
-        calendar: context.read<WeeklyMenuPlanViewModel>(),
-        onTemplateSelected: (prompt) {
-          _promptController.text = prompt;
-          setState(() => _activeFill = null);
-        },
-      ),
+  Future<void> _openSavedWeeks() async {
+    final menuVm = context.read<MenuViewModel>();
+    final before = _signatureOf(menuVm.menu);
+    await showTemplatesAndSavedMenus(
+      context,
+      viewModel: menuVm,
+      calendar: context.read<WeeklyMenuPlanViewModel>(),
+      onTemplateSelected: (prompt) {
+        _promptController.text = prompt;
+        setState(() => _activeFill = null);
+      },
     );
+    // A loaded saved menu is a suggestion: it is drawn in Lista, where it is
+    // placed from.
+    if (!mounted || !menuVm.hasMenu) return;
+    if (_signatureOf(menuVm.menu) != before) {
+      await setViewMode(VeckomenyViewMode.lista);
+    }
   }
 
   Future<void> _loadViewModePreference() async {
+    // Awaited first in every branch: this runs from initState, and loading
+    // the week notifies listeners, which must not happen during the mount.
     final stored = await ServiceLocator.get<PersistenceService>()
         .getVeckomenyViewMode();
     if (!mounted) return;
-    // A live menu stays in Lista: its dishes are not placed in the user's own
-    // week, so the calendar and the week's shopping source do not apply.
-    if (widget.realtimeMenuId != null) {
-      await context.read<WeeklyMenuPlanViewModel>().loadWeek(clock.now());
-      return;
-    }
-    if (stored != null) {
-      final mode = VeckomenyViewMode.values.firstWhere(
-        (m) => m.name == stored,
-        orElse: () => VeckomenyViewMode.lista,
-      );
-      if (mode != _viewMode) setState(() => _viewMode = mode);
-      // Kalender reads the week itself; Lista needs it for the week line.
-      if (mode != VeckomenyViewMode.kalender) {
-        await context.read<WeeklyMenuPlanViewModel>().loadWeek(clock.now());
-      }
-      return;
-    }
-    // First run (no stored preference): the saved weekly plan only renders in
-    // kalender mode, so defaulting to lista would show a first-time user an
-    // empty prompt screen even though a plan exists. Peek at the current
-    // week and open in kalender when it already has entries — otherwise stay
-    // in lista (the generate-a-menu entry point). This is a transient
-    // first-open default, so it is deliberately NOT persisted.
     final planVm = context.read<WeeklyMenuPlanViewModel>();
-    await planVm.loadWeek(clock.now());
-    if (!mounted) return;
-    if (planVm.hasEntries && _viewMode != VeckomenyViewMode.kalender) {
-      setState(() => _viewMode = VeckomenyViewMode.kalender);
+    if (widget.realtimeMenuId != null || widget.sharedMenu != null) {
+      // Lista needs the week for the week line.
+      await planVm.loadWeek(clock.now());
+      return;
+    }
+    final mode = VeckomenyViewMode.values.firstWhere(
+      (m) => m.name == stored,
+      orElse: () => VeckomenyViewMode.kalender,
+    );
+    if (mode != _viewMode) setState(() => _viewMode = mode);
+    // Kalender reads the week itself; Lista needs it for the week line.
+    if (mode != VeckomenyViewMode.kalender) {
+      await planVm.loadWeek(clock.now());
     }
   }
 
-  /// BUT-1241: the toggle is a pure view switch now. The old silent
-  /// distribute-on-toggle bridge was replaced by the explicit choice footer
-  /// in lista mode (auto vs manual placement).
+  /// BUT-1241: the toggle is a pure view switch. Switches the app makes on
+  /// its own (no match, offline, a restored draft, a placed suggestion) are
+  /// not remembered, so they never undo the default tab.
   @override
   Future<void> setViewMode(VeckomenyViewMode mode) async {
-    if (mode == _viewMode) return;
+    if (mode == _viewMode || !mounted) return;
     setState(() => _viewMode = mode);
+  }
+
+  /// The user's own tap on a tab, the one switch that is remembered.
+  Future<void> _selectViewMode(VeckomenyViewMode mode) async {
+    await setViewMode(mode);
     await ServiceLocator.get<PersistenceService>().setVeckomenyViewMode(
       mode.name,
     );
@@ -265,6 +287,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       return;
     }
     _promptController.text = menuVm.lastPrompt;
+    markSuggestionPlaced(false);
     await setViewMode(VeckomenyViewMode.lista);
     if (!mounted || dropped == 0) return;
     SnackBarUtils.showInfo(context, context.l10n.weekMenuDraftDropped(dropped));
@@ -398,7 +421,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         promptFocusNode: _promptFocusNode,
         revealing: _revealing,
         draftCard: _buildDraftCard(context, viewModel),
-        onSetViewMode: setViewMode,
+        onSetViewMode: _selectViewMode,
         onGenerate: generateMenu,
         onCancelPlanning: cancelPlanning,
         onPromptChanged: () => setState(() {}),
@@ -406,7 +429,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         onPickWish: pickWish,
         wishes: wishesVm,
         onOpenAllWishes: () => unawaited(openWishesSheet()),
-        onOpenSavedWeeks: _openSavedWeeks,
+        onOpenSavedWeeks: () => unawaited(_openSavedWeeks()),
         onRevealDone: () {
           if (mounted) setState(() => _revealing = false);
         },
@@ -417,8 +440,11 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     );
   }
 
-  /// The calendar's "Till inköpslista", or under a generated list the
-  /// placement choice with the same way on (BUT-1241).
+  /// "Till inköpslista" whenever the user's own week has dishes, in either
+  /// tab: the list always comes from the saved week. A suggestion in Lista
+  /// that is not in the week (stopped offline, a restored draft, a failed
+  /// save, a shared menu) gets the placement choice instead: the way on is to
+  /// place it first.
   Widget? _buildFooter(BuildContext context, MenuViewModel viewModel) {
     // BUT-2275: the Scaffold lifts the body over the keyboard but not this
     // slot, so the buttons would sit unreachable under it.
@@ -426,24 +452,26 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       return null;
     }
     final planVm = context.watch<WeeklyMenuPlanViewModel>();
-    if (_viewMode == VeckomenyViewMode.kalender &&
-        widget.realtimeMenuId == null) {
+    if (widget.realtimeMenuId != null) {
+      if (!viewModel.hasMenu || viewModel.hasError) return null;
+      return VeckomenyShoppingFooter(
+        isBusy: planVm.isShoppingFlowRunning,
+        onPressed: () => unawaited(openShoppingMerge()),
+      );
+    }
+    final unplaced =
+        _viewMode == VeckomenyViewMode.lista &&
+        viewModel.hasMenu &&
+        !viewModel.hasError &&
+        _signatureOf(viewModel.menu) != _placedSignature;
+    if (!unplaced) {
       if (!planVm.hasEntries) return null;
       return VeckomenyShoppingFooter(
         isBusy: planVm.isShoppingFlowRunning,
         onPressed: () => unawaited(openShoppingMerge()),
       );
     }
-    if (!viewModel.hasMenu || viewModel.hasError) return null;
-    if (widget.realtimeMenuId != null) {
-      return VeckomenyShoppingFooter(
-        isBusy: planVm.isShoppingFlowRunning,
-        onPressed: () => unawaited(openShoppingMerge()),
-      );
-    }
     return MenuPlacementChoiceFooter(
-      isShoppingBusy: planVm.isShoppingFlowRunning,
-      onToShopping: () => unawaited(openShoppingMerge()),
       // BUT-1987: the placement state lives on the CALENDAR viewmodel, which
       // owns the write.
       isPlacing: context

@@ -12,14 +12,16 @@ import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
-import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
 /// The week menu screen's shopping merge, from the footer button to Ångra.
 mixin VeckomenyShoppingFlow<T extends StatefulWidget> on State<T> {
-  VeckomenyViewMode get viewMode;
+  /// A live menu's dishes are not in the user's own week.
+  bool get isLiveMenu;
 
-  /// P6-U02: flow 02. Calendar mode merges the visible week's plan; list mode
-  /// merges the generated menu into the current week's list.
+  /// P6-U02: flow 02. The user's own week always merges the SAVED week, in
+  /// either tab, so a list never comes from a suggestion that was not saved
+  /// (Malin 2026-11-26). A live menu merges its dishes into the current
+  /// week's list.
   ///
   /// Three outcomes stay apart:
   /// nothing to generate (a warning), failed (what happened, what is kept,
@@ -35,9 +37,9 @@ mixin VeckomenyShoppingFlow<T extends StatefulWidget> on State<T> {
   Future<void> runShoppingMerge() async {
     final planVm = context.read<WeeklyMenuPlanViewModel>();
     final menuVm = context.read<MenuViewModel>();
-    final source = viewMode == VeckomenyViewMode.kalender
-        ? await planVm.shoppingSource()
-        : MenuShoppingListGenerator.sourceForMenu(menuVm.menu, clock.now());
+    final source = isLiveMenu
+        ? MenuShoppingListGenerator.sourceForMenu(menuVm.menu, clock.now())
+        : await planVm.shoppingSource();
     if (!mounted) return;
     if (source == null) {
       showWeekShoppingListFailure(

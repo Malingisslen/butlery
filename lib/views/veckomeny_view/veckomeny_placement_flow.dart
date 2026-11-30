@@ -19,11 +19,17 @@ import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
 /// The generate, place and reveal steps of the week menu screen.
 mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
-  VeckomenyViewMode get viewMode;
   TextEditingController get promptController;
   FocusNode get promptFocusNode;
+
+  /// Shows [mode] without remembering it: only the user's own tap on a tab
+  /// is remembered, so an automatic switch never undoes the default.
   Future<void> setViewMode(VeckomenyViewMode mode);
   void markRevealing();
+
+  /// Whether the suggestion on screen is in the saved week. Set false when a
+  /// generation produces one and true once it is placed.
+  void markSuggestionPlaced(bool placed);
 
   /// Pantry flag of the ready-made wish still sitting in the prompt field.
   bool get fillPantryFocus;
@@ -56,9 +62,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     await calendarVm.loadWeek(clock.now());
     if (!mounted) return;
 
-    // If we're in calendar mode and the visible week already has entries,
-    // confirm before overwriting.
-    if (viewMode == VeckomenyViewMode.kalender && calendarVm.hasEntries) {
+    // Every suggestion goes into the week (Malin 2026-11-26), so a week that
+    // already has dishes asks first, in either tab, before anything runs.
+    if (calendarVm.hasEntries) {
       final confirmed = await confirmOverwrite();
       if (!confirmed || !mounted) return;
     }
@@ -70,12 +76,11 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       pantryFocus: wantPantry,
     );
     if (!mounted || end != MenuGenerationEnd.completed) return;
+    markSuggestionPlaced(false);
 
-    // P6-U01: "Inga recept matchar" is drawn in Lista
-    // so a calendar-mode generation that matched nothing
-    // goes there to say so. The week is untouched.
-    if (viewMode == VeckomenyViewMode.kalender &&
-        menuVm.noMatchOutcome != null) {
+    // P6-U01: "Inga recept matchar" is drawn in Lista, so a generation that
+    // matched nothing goes there to say so. The week is untouched.
+    if (menuVm.noMatchOutcome != null) {
       await setViewMode(VeckomenyViewMode.lista);
       return;
     }
@@ -83,9 +88,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     // P6-U01: offline during generation. The flow's "avbrutet, tidigare
     // vecka orörd": nothing is placed, the saved
     // week stays as it was, and the suggestion waits in Lista.
-    if (viewMode == VeckomenyViewMode.kalender &&
-        menuVm.hasMenu &&
-        !VeckomenyConnectivity.isOnlineNow()) {
+    if (menuVm.hasMenu && !VeckomenyConnectivity.isOnlineNow()) {
       await setViewMode(VeckomenyViewMode.lista);
       if (!mounted) return;
       SnackBarUtils.showInfo(
@@ -107,11 +110,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
             DayOfWeek.fromDateTime(clock.now()),
           )
         : null;
-    // In the calendar the placement receipt clears the snackbars, so the
-    // notice queues behind it instead of going first.
-    final placesInCalendar =
-        viewMode == VeckomenyViewMode.kalender && menuVm.hasMenu;
-    if (unmatchedNotice != null && !placesInCalendar) {
+    // The placement receipt clears the snackbars, so the notice queues
+    // behind it instead of going first.
+    if (unmatchedNotice != null && !menuVm.hasMenu) {
       _showUnmatchedNotice(unmatchedNotice);
     }
 
@@ -120,7 +121,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       markRevealing();
     }
 
-    if (viewMode == VeckomenyViewMode.kalender && menuVm.hasMenu) {
+    if (menuVm.hasMenu) {
       // Overwrite was already confirmed above.
       //
       // BUT-2129: announced at the publish, not at the ack. Reading the return
@@ -133,6 +134,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
           // draft.
           unawaited(menuVm.markDraftSaved());
           if (!mounted) return;
+          markSuggestionPlaced(true);
+          // The saved week is drawn in Kalender, where Till inköpslista is.
+          unawaited(setViewMode(VeckomenyViewMode.kalender));
           showAutoPlacedToast(placed);
           if (unmatchedNotice != null) {
             _showUnmatchedNotice(unmatchedNotice);
@@ -229,6 +233,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       onPublished: (placed) {
         unawaited(menuVm.markDraftSaved());
         if (!mounted) return;
+        markSuggestionPlaced(true);
         unawaited(setViewMode(VeckomenyViewMode.kalender));
         showAutoPlacedToast(placed);
       },
@@ -282,6 +287,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     );
     if (result == null || !mounted) return;
     unawaited(menuVm.markDraftSaved());
+    markSuggestionPlaced(true);
     // Adopt the just-persisted plan instead of re-reading it from
     // Firestore; the session ids give manual placements the same NY-badge
     // treatment as auto-distribution.
