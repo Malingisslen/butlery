@@ -124,16 +124,16 @@
       "flow": "01",
       "status": "TESTED",
       "test_file": "test/views/flows/flow_01_transitions_test.dart",
-      "test_name": "the result is not in the week; it offers the two ways, and the automatic one writes the week",
+      "test_name": "generating from Lista over an empty week places the week, lands in Kalender and offers Till inköpslista",
       "tests": [
         {
           "file": "test/views/flows/flow_01_transitions_test.dart",
-          "name": "the result is not in the week; it offers the two ways, and the automatic one writes the week",
+          "name": "generating from Lista over an empty week places the week, lands in Kalender and offers Till inköpslista",
           "group": "TR::FLOW::01::resultat::placera-i-veckan"
         }
       ],
       "ticket": null,
-      "reason": "New test (D-04): nothing is written until the user places; both ways are offered; no undo on the result."
+      "reason": "Rewritten (Malin 2026-11-26): a suggestion always goes into the saved week, from either tab, and lands in Kalender with Till inköpslista; the placement choice survives only under a suggestion stopped offline (the offline test in TR::FLOW::01::genererar::offline); no undo on the result."
     },
     {
       "id": "TR::FLOW::01::tom-vecka::generera",
