@@ -18,8 +18,14 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
 /// What a suggested week takes from the fridge and freezer: the lunchboxes
-/// to place, and whether the boxes could not be read.
-typedef StockLunches = ({Map<DayOfWeek, Lunchbox> boxes, bool readFailed});
+/// to place, and whether the boxes could not be read. [prefs] is the
+/// household the boxes were judged against, null when nothing was read; the
+/// leftover lunches of step 3c are judged against the same read.
+typedef StockLunches = ({
+  Map<DayOfWeek, Lunchbox> boxes,
+  bool readFailed,
+  UserAllergenPreferences? prefs,
+});
 
 /// Reads the boxes once and plans them as lunches for a suggested week
 /// (BUT-2486 part 6). The app chooses here without asking, so the check is
@@ -42,7 +48,7 @@ class StockLunchFill {
   /// is placed without boxes.
   final Duration readTimeout;
 
-  static const StockLunches none = (boxes: {}, readFailed: false);
+  static const StockLunches none = (boxes: {}, readFailed: false, prefs: null);
 
   /// Reads nothing when the switch is off or no chosen day is open.
   Future<StockLunches> plan({
@@ -70,7 +76,11 @@ class StockLunchFill {
       );
     } catch (e) {
       AppLogger.warning('Stock lunches skipped: ${e.runtimeType}');
-      return (boxes: const <DayOfWeek, Lunchbox>{}, readFailed: true);
+      return (
+        boxes: const <DayOfWeek, Lunchbox>{},
+        readFailed: true,
+        prefs: null,
+      );
     }
     final noDislikes = MealDislikes(dislikesByMember: const {}, plan: null);
     return (
@@ -88,6 +98,7 @@ class StockLunchFill {
         ),
       ),
       readFailed: false,
+      prefs: prefs,
     );
   }
 
@@ -102,7 +113,22 @@ class StockLunchFill {
     required Recipe? Function(String recipeId) recipeFor,
   }) {
     final id = box.recipeId;
-    final recipe = id == null || id.isEmpty ? null : recipeFor(id);
+    return isRecipeSafe(
+      id == null || id.isEmpty ? null : recipeFor(id),
+      day,
+      prefs: prefs,
+      dislikes: dislikes,
+    );
+  }
+
+  /// [isSafe] for a dish the app makes a lunch of without asking: a box
+  /// from stock, or extra portions of the week's middag (step 3c).
+  static bool isRecipeSafe(
+    Recipe? recipe,
+    DayOfWeek day, {
+    required UserAllergenPreferences prefs,
+    required MealDislikes dislikes,
+  }) {
     if (recipe == null) return false;
     if (MenuGenerator.filterByPrefs([recipe], prefs, allergens: true).isEmpty) {
       return false;

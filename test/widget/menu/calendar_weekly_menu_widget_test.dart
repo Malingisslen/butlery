@@ -808,6 +808,7 @@ void main() {
               entryIds: any(named: 'entryIds'),
               toDay: any(named: 'toDay'),
               toSlot: any(named: 'toSlot'),
+              adjust: any(named: 'adjust'),
             ),
           ).thenAnswer((_) async => 1);
 
@@ -844,6 +845,7 @@ void main() {
               entryIds: ['mon-m'],
               toDay: DayOfWeek.mon,
               toSlot: MealSlot.lunch,
+              adjust: any(named: 'adjust'),
             ),
           ).called(1);
           // Success snackbar: "1 recept flyttat" (singular plural form).
@@ -867,6 +869,7 @@ void main() {
               entryIds: any(named: 'entryIds'),
               toDay: any(named: 'toDay'),
               toSlot: any(named: 'toSlot'),
+              adjust: any(named: 'adjust'),
             ),
           ).thenThrow(StateError('move failed'));
 
@@ -909,6 +912,7 @@ void main() {
               entryIds: any(named: 'entryIds'),
               toDay: any(named: 'toDay'),
               toSlot: any(named: 'toSlot'),
+              adjust: any(named: 'adjust'),
             ),
           );
           expect(vm.selectionMode, isTrue);

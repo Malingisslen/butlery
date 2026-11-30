@@ -15,6 +15,7 @@ import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
@@ -700,17 +701,26 @@ class WeeklyMenuPlanService extends BaseService {
     required List<String> entryIds,
     required DayOfWeek toDay,
     required MealSlot toSlot,
+    WeeklyMenuPlan Function(WeeklyMenuPlan before, WeeklyMenuPlan after)?
+    adjust,
   }) async {
     if (entryIds.isEmpty) return 0;
     final userId = _currentUserId;
     if (userId == null) {
       throw StateError('No authenticated user for bulkMoveEntries');
     }
-    var plan = await _loadPlanForWrite(userId: userId, weekStart: weekStart);
+    final loaded = await _loadPlanForWrite(
+      userId: userId,
+      weekStart: weekStart,
+    );
+    var plan = loaded;
 
     var moved = 0;
     for (final entryId in entryIds) {
       if (!plan.entries.any((e) => e.id == entryId)) continue;
+      // A box swap stays a single move: this save passes no `previous`, so a
+      // fridge or freezer box moved here would keep its take on the old day.
+      if (plan.hasLunchboxAt(toDay, toSlot)) continue;
       final updated = moveEntry(
         plan: plan,
         entryId: entryId,
@@ -721,7 +731,9 @@ class WeeklyMenuPlanService extends BaseService {
       plan = updated;
       moved++;
     }
-    if (moved > 0) await save(plan);
+    // [adjust] sees the whole move at once, so the step 3c lunchbox follow
+    // judges where every middag ended up, not each step of the loop.
+    if (moved > 0) await save(adjust?.call(loaded, plan) ?? plan);
     return moved;
   }
 
@@ -1169,8 +1181,9 @@ class WeeklyMenuPlanService extends BaseService {
   }
 
   /// Move a single entry by id to a new (day, slot). For single-recipe
-  /// targets, swaps with the occupant if any. Self-drop is a no-op, and so
-  /// is a move onto a lunch that is a lunchbox, which cannot be swapped.
+  /// targets, swaps with the occupant if any. Self-drop is a no-op. A lunch
+  /// dish dropped on a lunchbox swaps with the box ([moveLunchbox]); any
+  /// other move onto a lunchbox is a no-op, as a box holds only a lunch.
   WeeklyMenuPlan moveEntry({
     required WeeklyMenuPlan plan,
     required String entryId,
@@ -1182,7 +1195,11 @@ class WeeklyMenuPlanService extends BaseService {
       orElse: () => throw StateError('Entry $entryId not found'),
     );
     if (source.day == toDay && source.slot == toSlot) return plan;
-    if (plan.hasLunchboxAt(toDay, toSlot)) return plan;
+    if (plan.hasLunchboxAt(toDay, toSlot)) {
+      return source.slot == MealSlot.lunch
+          ? moveLunchbox(plan: plan, fromDay: toDay, toDay: source.day)
+          : plan;
+    }
 
     final updated = List<WeeklyMenuPlanEntry>.from(plan.entries);
     updated.removeWhere((e) => e.id == entryId);
@@ -1204,6 +1221,14 @@ class WeeklyMenuPlanService extends BaseService {
     updated.add(source.copyWith(day: toDay, slot: toSlot));
     return plan.copyWith(entries: updated);
   }
+
+  /// Move [fromDay]'s lunchbox to [toDay]'s lunch; see
+  /// [WeeklyMenuPlanLunchboxes.withLunchboxMoved].
+  WeeklyMenuPlan moveLunchbox({
+    required WeeklyMenuPlan plan,
+    required DayOfWeek fromDay,
+    required DayOfWeek toDay,
+  }) => plan.withLunchboxMoved(fromDay, toDay);
 
   /// Remove an entry by id. Returns the same plan unchanged if the id is
   /// missing, so the ViewModel can short-circuit via `identical` without

@@ -1,0 +1,142 @@
+// lib/services/menu/lunchbox_follow.dart
+
+import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+
+/// What an edit of the week's middagar did to the lunchboxes made from them
+/// (meny-inkop step 3c). Each map is keyed by the lunch day.
+class LunchboxFollowResult {
+  const LunchboxFollowResult({
+    required this.plan,
+    this.followed = const {},
+    this.newSource = const {},
+    this.removed = const {},
+  });
+
+  final WeeklyMenuPlan plan;
+
+  /// Boxes whose middag moved to another day before the lunch: the new day.
+  final Map<DayOfWeek, DayOfWeek> followed;
+
+  /// Boxes whose middag no longer comes before the lunch and that were given
+  /// another middag of the week: the day of that middag.
+  final Map<DayOfWeek, DayOfWeek> newSource;
+
+  /// Boxes with no middag before them, taken out of the week.
+  final Set<DayOfWeek> removed;
+
+  bool get isEmpty => followed.isEmpty && newSource.isEmpty && removed.isEmpty;
+}
+
+/// Keeps same-week leftovers on the middag they are cooked from. Pure: the
+/// boxes live in the week's own document, so the rewrite rides on the save
+/// of the edit that caused it.
+class LunchboxFollow {
+  LunchboxFollow._();
+
+  /// How far before the lunch a new source may be cooked (Malin 2026-11-28).
+  /// A box that already has a source keeps it however far back it moved.
+  static const int maxDaysBefore = 3;
+
+  /// The middag a box on [day] is best made from in [plan]: the nearest one
+  /// at most [maxDaysBefore] days before whose recipe suits a lunchbox, else
+  /// the middag the day before. None before [earliest] is taken. Null when
+  /// neither exists.
+  static DayOfWeek? sourceFor(
+    WeeklyMenuPlan plan,
+    DayOfWeek day, {
+    required bool Function(String recipeId) suitsLunchbox,
+    DayOfWeek earliest = DayOfWeek.mon,
+  }) {
+    final floor = day.index - maxDaysBefore;
+    for (var i = day.index - 1; i >= floor && i >= earliest.index; i--) {
+      final middag = plan.entryAt(DayOfWeek.values[i], MealSlot.middag);
+      if (middag != null && suitsLunchbox(middag.recipeId)) {
+        return DayOfWeek.values[i];
+      }
+    }
+    if (day.index == 0 || day.index - 1 < earliest.index) return null;
+    final before = DayOfWeek.values[day.index - 1];
+    return plan.entryAt(before, MealSlot.middag) == null ? null : before;
+  }
+
+  /// [after]'s boxes rewritten for the middag edit that turned [before] into
+  /// [after]. A box follows its middag by the middag's entry id; a new entry
+  /// on the same day ("Byt rätt") keeps the day, so the box holds the new
+  /// dish. A box whose middag no longer comes before the lunch gets a new
+  /// source by [sourceFor], or is removed when there is none. Returns
+  /// [after] itself when no box changed, so no extra write is made.
+  static LunchboxFollowResult apply({
+    required WeeklyMenuPlan before,
+    required WeeklyMenuPlan after,
+    required bool Function(String recipeId) suitsLunchbox,
+  }) {
+    if (after.lunchboxes.isEmpty) return LunchboxFollowResult(plan: after);
+    final boxes = <DayOfWeek, Lunchbox>{};
+    final followed = <DayOfWeek, DayOfWeek>{};
+    final newSource = <DayOfWeek, DayOfWeek>{};
+    final removed = <DayOfWeek>{};
+    for (final MapEntry(key: day, value: box) in after.lunchboxes.entries) {
+      if (!box.followsMiddag) {
+        boxes[day] = box;
+        continue;
+      }
+      final from = box.fromDay!;
+      final kept = _keptSource(before, after, from, day);
+      if (kept == from) {
+        boxes[day] = box;
+        continue;
+      }
+      if (kept != null) {
+        boxes[day] = _withFromDay(box, kept);
+        followed[day] = kept;
+        continue;
+      }
+      final other = sourceFor(after, day, suitsLunchbox: suitsLunchbox);
+      if (other == null) {
+        removed.add(day);
+      } else {
+        boxes[day] = _withFromDay(box, other);
+        newSource[day] = other;
+      }
+    }
+    if (followed.isEmpty && newSource.isEmpty && removed.isEmpty) {
+      return LunchboxFollowResult(plan: after);
+    }
+    return LunchboxFollowResult(
+      plan: after.copyWith(lunchboxes: boxes),
+      followed: followed,
+      newSource: newSource,
+      removed: removed,
+    );
+  }
+
+  /// The day the middag a box on [day] was made from is on in [after], when
+  /// it is still a middag before [day]; null when the box needs a new source.
+  static DayOfWeek? _keptSource(
+    WeeklyMenuPlan before,
+    WeeklyMenuPlan after,
+    DayOfWeek from,
+    DayOfWeek day,
+  ) {
+    final sourceId = before.entryAt(from, MealSlot.middag)?.id;
+    if (sourceId != null) {
+      final moved = after.entries.where((e) => e.id == sourceId).firstOrNull;
+      if (moved != null) {
+        return moved.slot == MealSlot.middag && moved.day.index < day.index
+            ? moved.day
+            : null;
+      }
+    }
+    // Removed or replaced: a middag still on that day is the new dish.
+    final now = after.entryAt(from, MealSlot.middag);
+    return now != null && from.index < day.index ? from : null;
+  }
+
+  static Lunchbox _withFromDay(Lunchbox box, DayOfWeek fromDay) => Lunchbox(
+    source: box.source,
+    fromDay: fromDay,
+    portions: box.portions,
+    takerIds: box.takerIds,
+  );
+}
