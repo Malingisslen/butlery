@@ -15133,7 +15133,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuEatersGuestAllergyNote =>
-      'The app can’t check guests’ allergies.';
+      'A guest with an allergy? Put it in the week’s wish, for example “utan nötter”.';
 
   @override
   String get menuEatersWholeDay => 'Use for the whole day';
