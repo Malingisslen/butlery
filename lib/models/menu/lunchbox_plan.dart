@@ -103,6 +103,10 @@ class Lunchbox {
       !fromPreviousWeek &&
       fromDay != null;
 
+  /// Whether the box can be the lunch on [day]: a box made from a middag
+  /// only after that middag's day.
+  bool fitsOn(DayOfWeek day) => !followsMiddag || fromDay!.index < day.index;
+
   /// The recipe this box holds in [plan], or null when it cannot be told:
   /// same-week leftovers from a day without a middag, or a box with no dish.
   String? recipeIdIn(WeeklyMenuPlan plan) {
@@ -195,6 +199,32 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
 
   WeeklyMenuPlan withoutLunchbox(DayOfWeek day) =>
       copyWith(lunchboxes: {...lunchboxes}..remove(day));
+
+  /// This week with [fromDay]'s lunchbox on [toDay]'s lunch (meny-inkop step
+  /// 3c). A lunch dish there takes [fromDay]'s lunch; a box there swaps with
+  /// it. The week itself when there is no box, or when a box made from a
+  /// middag would land on or before that middag's day, where it is not
+  /// cooked yet.
+  WeeklyMenuPlan withLunchboxMoved(DayOfWeek fromDay, DayOfWeek toDay) {
+    final box = lunchboxes[fromDay];
+    if (box == null || fromDay == toDay) return this;
+    final other = lunchboxes[toDay];
+    if (!box.fitsOn(toDay)) return this;
+    if (other != null && !other.fitsOn(fromDay)) return this;
+    final boxes = {...lunchboxes}..remove(fromDay);
+    boxes[toDay] = box;
+    if (other != null) boxes[fromDay] = other;
+    return copyWith(
+      entries: [
+        for (final e in entries)
+          if (e.day == toDay && e.slot == MealSlot.lunch)
+            e.copyWith(day: fromDay)
+          else
+            e,
+      ],
+      lunchboxes: boxes,
+    );
+  }
 
   /// This week without the boxes whose STORED dish is [recipeId]. Same-week
   /// leftovers follow their middag, which the entry scrub already removes.

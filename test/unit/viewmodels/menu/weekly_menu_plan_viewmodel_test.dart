@@ -1515,6 +1515,7 @@ void main() {
               entryIds: any(named: 'entryIds'),
               toDay: any(named: 'toDay'),
               toSlot: any(named: 'toSlot'),
+              adjust: any(named: 'adjust'),
             ),
           );
         },
@@ -3747,6 +3748,7 @@ void main() {
             entryIds: any(named: 'entryIds'),
             toDay: any(named: 'toDay'),
             toSlot: any(named: 'toSlot'),
+            adjust: any(named: 'adjust'),
           ),
         ).thenAnswer((_) async => 2);
 
@@ -3768,6 +3770,7 @@ void main() {
             entryIds: captureAny(named: 'entryIds'),
             toDay: DayOfWeek.fri,
             toSlot: MealSlot.ovrigt,
+            adjust: any(named: 'adjust'),
           ),
         ).captured;
         expect((captured.single as List).toSet(), {'e1', 'e2'});
@@ -3788,6 +3791,7 @@ void main() {
               entryIds: any(named: 'entryIds'),
               toDay: any(named: 'toDay'),
               toSlot: any(named: 'toSlot'),
+              adjust: any(named: 'adjust'),
             ),
           );
         },
@@ -3812,6 +3816,7 @@ void main() {
               entryIds: any(named: 'entryIds'),
               toDay: any(named: 'toDay'),
               toSlot: any(named: 'toSlot'),
+              adjust: any(named: 'adjust'),
             ),
           ).thenThrow(Exception('boom'));
 

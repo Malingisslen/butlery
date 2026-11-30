@@ -7145,3 +7145,24 @@ when it differs from the ticked members. It is written with the whole week by
   A count never narrows the check; a count without ticked names leaves it on the whole
   household. Guests' own allergies are not checked, and the sheet says so (default taken,
   awaiting Malin's card of 2026-11-30).
+
+## Lunchboxes made from the week's middag (meny-inkop step 3c, 2026-11-30)
+
+A same-week leftovers box (`Lunchbox.followsMiddag`) is rewritten by `LunchboxFollow.apply`
+in the personal week's viewmodel whenever a middag is added, moved, removed or the week is
+suggested: it follows its middag by entry id, and a box whose middag no longer comes before
+the lunch gets the nearest `meal-prep` middag at most three days before, else the middag the
+day before, else it is removed. The suggested week also fills chosen lunch days the fridge
+and freezer left open with such boxes (`LeftoverLunchFill`).
+- **A new source chosen after a hand edit is not allergen-gated.** The edit makes no read,
+  so the household's allergens are not at hand; the box is checked as its new middag by
+  `MealAllergenScope.lunchboxVerdicts` (`recipeIdIn` reads the middag on `fromDay`) and the
+  calendar marks it as it marks any hand-placed lunch. Before this change the box silently
+  became leftovers of whatever dish landed on its day, unmarked as a change. Accepted.
+- **Leftovers the suggestion places are held to the automatic bar of part 6**:
+  `StockLunchFill.isRecipeSafe` against the household read `StockLunchFill.plan` already
+  made, the source middag cooked today or later, and none when that read failed. Do not
+  harmonise with the hand-edit case above.
+- "Rensa veckan" and its undo still touch only dishes, so after a clear a leftovers box
+  points at an empty day and shows "Ej bedömd" as before; a suggestion that replaces the
+  week treats a box whose day gets a new middag like "Byt rätt".

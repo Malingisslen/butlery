@@ -24,6 +24,8 @@ import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
+import 'package:butlery/services/menu/lunchbox_follow.dart';
+import 'package:butlery/viewmodels/menu/leftover_lunch_fill.dart';
 
 /// P6-U02: the re-entrancy sentinel of [WeeklyMenuPlanViewModel
 /// .applyShoppingMerge]. Compare with [identical].
@@ -526,6 +528,38 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Future<bool> setLunchbox(DayOfWeek day, Lunchbox box) =>
       _writeLunchboxes((plan) => plan.withLunchbox(day, box));
 
+  /// Step 3c: [fromDay]'s lunchbox becomes [toDay]'s lunch. False when the
+  /// box cannot go there (see `WeeklyMenuPlanLunchboxes.withLunchboxMoved`).
+  Future<bool> moveLunchbox(DayOfWeek fromDay, DayOfWeek toDay) =>
+      _writeLunchboxes(
+        (plan) =>
+            _service.moveLunchbox(plan: plan, fromDay: fromDay, toDay: toDay),
+      );
+
+  /// Step 3c: what the latest edit of a middag did to the lunchboxes made
+  /// from it, for the message the week's screens show. Null after an edit
+  /// that changed no box, and after a refused or conflicting save.
+  LunchboxFollowResult? get lastLunchboxChange => _lastLunchboxChange;
+  LunchboxFollowResult? _lastLunchboxChange;
+
+  bool _suitsLunchbox(String recipeId) {
+    final recipe = _recipeService.getRecipeById(recipeId);
+    return recipe != null && LunchboxSuitability.suits(recipe);
+  }
+
+  /// [after] with its lunchboxes kept on the middagar they come from.
+  WeeklyMenuPlan _followed(WeeklyMenuPlan before, WeeklyMenuPlan after) {
+    _lastLunchboxChange = null;
+    if (identical(before, after)) return after;
+    final result = LunchboxFollow.apply(
+      before: before,
+      after: after,
+      suitsLunchbox: _suitsLunchbox,
+    );
+    _lastLunchboxChange = result.isEmpty ? null : result;
+    return result.plan;
+  }
+
   /// BUT-2486: "Ingen matlåda". False when the day had no box to remove.
   Future<bool> clearLunchbox(DayOfWeek day) => _writeLunchboxes(
     (plan) =>
@@ -605,6 +639,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     try {
       await _service.saveRevision(next, previous: previous);
     } on WeekPlanConflictException catch (e) {
+      _lastLunchboxChange = null;
       _adoptConflict(next, e);
       rethrow;
     } catch (_) {
@@ -614,6 +649,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       // calendar back to a week they had left.
       if (!isDisposed && identical(_plan, next)) {
         _plan = previous;
+        _lastLunchboxChange = null;
         notifyListeners();
       }
       rethrow;
@@ -926,11 +962,23 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             .map((e) => e.id)
             .where((id) => !baseIds.contains(id))
             .toSet();
+        final leftovers = LeftoverLunchFill.place(
+          current == null ? result.plan : _followed(current, result.plan),
+          lunchboxDays: lunchboxDays,
+          newIds: newIds,
+          stock: stock,
+          dayPins: parsedRequest?.dayPins ?? const [],
+          allowedAt: allowedAt,
+          dislikesFor: (plan) => _dislikesFor(plan, dislikesByMember),
+          recipeFor: _recipeService.getRecipeById,
+          suitsLunchbox: _suitsLunchbox,
+          now: now ?? clock.now(),
+        );
         // BUT-1975/BUT-1965: publish FIRST. The old order awaited the save
         // before assigning `_plan`, so offline the generated week was never
         // rendered at all.
         final next = _withWishCounts(
-          result.plan,
+          leftovers.plan,
           parsedRequest,
         )!.nextRevision();
         _plan = next;
@@ -944,7 +992,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           ),
         );
         _recentlyPlacedEntryIds = newIds;
-        _recentlyPlacedLunchboxDays = Set.unmodifiable(stock.boxes.keys);
+        _recentlyPlacedLunchboxDays = Set.unmodifiable({
+          ...stock.boxes.keys,
+          ...leftovers.days,
+        });
         _lastStockLunchCount = stock.boxes.length;
         _placementOrder = List.unmodifiable(newIds);
         placedCount = newIds.length;
@@ -964,6 +1015,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           _lastStockLunchCount = 0;
           _placementOrder = previousOrder;
           _lastParsedRequest = previousParsedRequest;
+          _lastLunchboxChange = null;
         }
 
         try {
@@ -1047,7 +1099,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     } catch (e) {
       // Boxes are an extra: a fault here costs them, never the week.
       AppLogger.warning('Stock lunches failed (${e.runtimeType})');
-      return (boxes: const <DayOfWeek, Lunchbox>{}, readFailed: true);
+      return (
+        boxes: const <DayOfWeek, Lunchbox>{},
+        readFailed: true,
+        prefs: null,
+      );
     }
   }
 
@@ -1063,18 +1119,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }) async {
     final current = _plan;
     if (current == null) return false;
-    final updated = _service.addEntry(
+    final added = _service.addEntry(
       plan: current,
       day: day,
       slot: slot,
       recipe: recipe,
     );
     // A lunch that is a lunchbox takes no dish (BUT-2486): nothing was placed.
-    if (identical(updated, current)) return false;
+    if (identical(added, current)) return false;
     return _executeWrite(
       () async {
         if (isDisposed) return;
-        await _publishThenSave(updated, current);
+        await _publishThenSave(_followed(current, added), current);
       },
       errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
     );
@@ -1089,11 +1145,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (current == null) return;
     await _executeWrite(
       () async {
-        final updated = _service.moveEntry(
-          plan: current,
-          entryId: entryId,
-          toDay: toDay,
-          toSlot: toSlot,
+        final updated = _followed(
+          current,
+          _service.moveEntry(
+            plan: current,
+            entryId: entryId,
+            toDay: toDay,
+            toSlot: toSlot,
+          ),
         );
         if (isDisposed || identical(updated, current)) return;
         await _publishThenSave(updated, current);
@@ -1107,7 +1166,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (current == null) return;
     await _executeWrite(
       () async {
-        final updated = _service.removeEntry(plan: current, entryId: entryId);
+        final updated = _followed(
+          current,
+          _service.removeEntry(plan: current, entryId: entryId),
+        );
         if (isDisposed || identical(updated, current)) return;
         await _publishThenSave(updated, current);
       },
@@ -1724,6 +1786,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           entryIds: ids,
           toDay: toDay,
           toSlot: toSlot,
+          adjust: _followed,
         );
         if (isDisposed) return;
         // Re-read so the calendar reflects the persisted layout. The plan's
@@ -1734,6 +1797,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       errorPrefix: AppLocale.current.weeklyMenuMoveFailed,
       guarded: false,
     );
+    if (!ok) _lastLunchboxChange = null;
     // Clear selection regardless of outcome — a failed move shouldn't leave
     // the user trapped in selection mode over a now-uncertain plan.
     _selectionMode = false;

@@ -11,9 +11,14 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 import 'package:butlery/services/unified/types/service_states.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
@@ -46,6 +51,29 @@ WeeklyMenuPlan _plan({Map<DayOfWeek, Lunchbox> lunchboxes = const {}}) =>
       updatedAt: DateTime(2026, 4, 12),
     );
 
+const _gluten = UserAllergenPreferences(
+  trackedAllergens: {'gluten'},
+  trackedDietary: {},
+);
+
+Recipe _recipe(
+  String id, {
+  Set<String> tags = const {},
+  TriState gluten = TriState.free,
+}) {
+  final base = RecipeFactory.build(id: id, title: id);
+  return base.copyWith(
+    tagResult: TagResult(
+      tags: tags,
+      allergenStatus: {'gluten': gluten},
+      dietaryStatus: const {},
+      coverage: 1.0,
+      generatedAt: DateTime(2026),
+      generatorVersion: kTagGeneratorVersion,
+    ),
+  );
+}
+
 MealBox _box({String id = 'box-1', int count = 1}) => MealBox(
   id: id,
   recipeId: 'r-box',
@@ -73,6 +101,10 @@ void main() {
     required Map<DayOfWeek, Lunchbox> lunchboxes,
     List<MealBox>? boxes,
     bool cleanRecipe = true,
+    List<WeeklyMenuPlanEntry> middagar = const [],
+    Map<String, Recipe> middagRecipes = const {},
+    UserAllergenPreferences prefs = UserAllergenPreferences.none,
+    bool prefsFail = false,
   }) async {
     final week = _plan(lunchboxes: lunchboxes);
     when(
@@ -92,7 +124,9 @@ void main() {
       ),
     ).thenAnswer(
       (i) => WeeklyMenuDistributionResult(
-        plan: i.namedArguments[#existing] as WeeklyMenuPlan,
+        plan: (i.namedArguments[#existing] as WeeklyMenuPlan).copyWith(
+          entries: middagar,
+        ),
         overflow: const [],
       ),
     );
@@ -102,6 +136,9 @@ void main() {
         () => recipes.getRecipeById('r-box'),
       ).thenReturn(RecipeFactory.build(id: 'r-box', title: 'Lasagne'));
     }
+    middagRecipes.forEach((id, r) {
+      when(() => recipes.getRecipeById(id)).thenReturn(r);
+    });
     boxReads = 0;
     vm = WeeklyMenuPlanViewModel(
       service: service,
@@ -114,7 +151,8 @@ void main() {
           boxReads++;
           return boxes ?? [_box()];
         },
-        householdPrefs: () async => UserAllergenPreferences.none,
+        householdPrefs: () async =>
+            prefsFail ? throw Exception('no household') : prefs,
       ),
     );
     await vm.loadWeek(week.weekStartDate);
@@ -253,5 +291,144 @@ void main() {
     expect(vm.plan?.lunchboxes, isEmpty);
     expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.wed), isFalse);
     expect(vm.lastStockLunchCount, 0);
+  });
+
+  group('leftovers from the suggested week (step 3c)', () {
+    WeeklyMenuPlanEntry middag(DayOfWeek day, String recipeId) =>
+        WeeklyMenuPlanEntry.create(
+          day: day,
+          slot: MealSlot.middag,
+          recipeId: recipeId,
+          recipeTitle: recipeId,
+        );
+
+    test('the box covers the first chosen day and the next gets leftovers '
+        'from the middag the day before, saved with the lunch\'s eaters '
+        'as portions', () async {
+      await build(
+        lunchboxes: const {},
+        middagar: [middag(DayOfWeek.wed, 'stew')],
+        middagRecipes: {
+          'stew': _recipe('stew', tags: {'meal-prep'}),
+        },
+      );
+
+      await vm.applyGeneratedMenu(
+        const {},
+        now: _now,
+        lunchboxDays: {DayOfWeek.wed, DayOfWeek.thu},
+      );
+
+      final lunchboxes = savedWeek().saved.lunchboxes;
+      expect(lunchboxes[DayOfWeek.wed]?.mealBoxId, 'box-1');
+      final leftovers = lunchboxes[DayOfWeek.thu]!;
+      expect(leftovers.followsMiddag, isTrue);
+      expect(leftovers.fromDay, DayOfWeek.wed);
+      expect(leftovers.portions, 1, reason: 'no eater count set: one portion');
+      expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.thu), isTrue);
+      expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.wed), isTrue);
+      expect(vm.lastStockLunchCount, 1, reason: 'stock boxes only');
+    });
+
+    test('a middag already past is never a source', () async {
+      await build(
+        lunchboxes: const {},
+        middagar: [middag(DayOfWeek.wed, 'stew')],
+        middagRecipes: {
+          'stew': _recipe('stew', tags: {'meal-prep'}),
+        },
+      );
+
+      await vm.applyGeneratedMenu(
+        const {},
+        now: DateTime(2026, 4, 16, 9),
+        lunchboxDays: {DayOfWeek.thu, DayOfWeek.fri},
+      );
+
+      final lunchboxes = savedWeek().saved.lunchboxes;
+      expect(
+        lunchboxes.values.where((b) => b.followsMiddag),
+        isEmpty,
+        reason: 'wednesday was cooked before Thursday 09:00',
+      );
+    });
+
+    test(
+      'no leftovers are placed when the household could not be read',
+      () async {
+        await build(
+          lunchboxes: const {},
+          middagar: [middag(DayOfWeek.wed, 'stew')],
+          middagRecipes: {
+            'stew': _recipe('stew', tags: {'meal-prep'}),
+          },
+          prefsFail: true,
+        );
+
+        await vm.applyGeneratedMenu(
+          const {},
+          now: _now,
+          lunchboxDays: {DayOfWeek.wed, DayOfWeek.thu},
+        );
+
+        expect(vm.lastStockLunchReadFailed, isTrue);
+        expect(savedWeek().saved.lunchboxes, isEmpty);
+        expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.thu), isFalse);
+      },
+    );
+
+    test('a middag with an allergen the household avoids is not made a '
+        'lunch, while the stock box proven free still is', () async {
+      await build(
+        lunchboxes: const {},
+        cleanRecipe: false,
+        middagar: [middag(DayOfWeek.wed, 'pasta')],
+        middagRecipes: {
+          'r-box': _recipe('r-box'),
+          'pasta': _recipe(
+            'pasta',
+            tags: {'meal-prep'},
+            gluten: TriState.contains,
+          ),
+        },
+        prefs: _gluten,
+      );
+
+      await vm.applyGeneratedMenu(
+        const {},
+        now: _now,
+        lunchboxDays: {DayOfWeek.wed, DayOfWeek.thu},
+      );
+
+      final lunchboxes = savedWeek().saved.lunchboxes;
+      expect(lunchboxes[DayOfWeek.wed]?.mealBoxId, 'box-1');
+      expect(lunchboxes.containsKey(DayOfWeek.thu), isFalse);
+      expect(vm.isLunchboxRecentlyPlaced(DayOfWeek.thu), isFalse);
+    });
+
+    test('the same middag with the allergen proven free is placed, so the '
+        'refusal above is the allergen and nothing else', () async {
+      await build(
+        lunchboxes: const {},
+        cleanRecipe: false,
+        middagar: [middag(DayOfWeek.wed, 'pasta')],
+        middagRecipes: {
+          'r-box': _recipe('r-box'),
+          'pasta': _recipe('pasta', tags: {'meal-prep'}),
+        },
+        prefs: _gluten,
+      );
+
+      await vm.applyGeneratedMenu(
+        const {},
+        now: _now,
+        lunchboxDays: {DayOfWeek.wed, DayOfWeek.thu},
+      );
+
+      expect(
+        savedWeek().saved.lunchboxes[DayOfWeek.thu]?.fromDay,
+        DayOfWeek.wed,
+      );
+    });
   });
 }
