@@ -76,6 +76,7 @@ import 'package:butlery/services/menu/parser/composite_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/firestore_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/repositories/firebase/firebase_menu_lexicon_repository.dart';
+import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
 import 'package:butlery/services/unified/operations/realtime_group_menu/realtime_group_menu_module.dart';
@@ -713,6 +714,16 @@ class ContentModule implements DIModule {
         ),
       );
 
+      // meny-inkop 3d: the usual week's middag and lunchbox days, kept on
+      // the device; the uid only keys that local storage.
+      container.registerLazySingleton<UsualWeekDays>(
+        () => UsualWeekDays(
+          currentUserId: () => container.isRegistered<PermissionService>()
+              ? container<PermissionService>().currentUserId
+              : null,
+        ),
+      );
+
       // Menu service for meal planning
       container.registerLazySingleton<MenuService>(
         () => MenuService(
@@ -722,6 +733,10 @@ class ContentModule implements DIModule {
           recurringRules: () =>
               container<UserService>().currentUserProfile?.recurringDayRules ??
               const [],
+          usualDinnerDays: () => {
+            for (final day in container<UsualWeekDays>().dinnerDays)
+              day.isoWeekday,
+          },
         ),
       );
 

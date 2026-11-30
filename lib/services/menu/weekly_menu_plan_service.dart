@@ -785,6 +785,10 @@ class WeeklyMenuPlanService extends BaseService {
   /// dish is placed on its day or dropped, and the dishes a placed rule
   /// pushes out of a full week do not go to the tray.
   ///
+  /// **Usual week (meny-inkop 3d):** with [dinnerDays] (ISO weekdays), the
+  /// fill puts a middag only on those days; a day pin the user typed is
+  /// still placed where it asks.
+  ///
   /// [now] is injected for testability — defaults to the ambient clock.
   WeeklyMenuDistributionResult distributeFromGeneratedMenu({
     required Map<String, List<Recipe>> generated,
@@ -794,9 +798,13 @@ class WeeklyMenuPlanService extends BaseService {
     List<DayPin> dayPins = const [],
     MealDislikes? dislikes,
     bool Function(Recipe recipe, DayOfWeek day, MealSlot slot)? allowedAt,
+    Set<int>? dinnerDays,
   }) {
     bool allowed(Recipe recipe, DayOfWeek day, MealSlot slot) =>
         allowedAt?.call(recipe, day, slot) ?? true;
+    bool offDay(DayOfWeek day, MealSlot slot) =>
+        slot == MealSlot.middag &&
+        !(dinnerDays?.contains(day.isoWeekday) ?? true);
     var allergenBlocked = false;
 
     final userId = _currentUserId ?? 'anonymous';
@@ -867,6 +875,7 @@ class WeeklyMenuPlanService extends BaseService {
           for (var i = anchorIndex; i <= DayOfWeek.sun.index; i++) {
             final candidate = DayOfWeek.values[i];
             final occupied =
+                offDay(candidate, slot) ||
                 base.hasLunchboxAt(candidate, slot) ||
                 mutableEntries.any((e) => e.day == candidate && e.slot == slot);
             if (occupied) continue;
@@ -893,7 +902,13 @@ class WeeklyMenuPlanService extends BaseService {
         for (final recipe in unplaced) {
           final day = firstFreeDay(recipe, honourDislikes: false);
           if (day == null) {
-            if (_hasFreeDay(base, mutableEntries, slot, anchorIndex)) {
+            if (_hasFreeDay(
+              base,
+              mutableEntries,
+              slot,
+              anchorIndex,
+              offDay: offDay,
+            )) {
               allergenBlocked = true;
             }
             overflow.add(recipe);
@@ -928,16 +943,18 @@ class WeeklyMenuPlanService extends BaseService {
   }
 
   /// Whether [slot] still has a free day from [anchorIndex] on. A day whose
-  /// lunch is a lunchbox in [base] is not free.
+  /// lunch is a lunchbox in [base] is not free, nor is a day [offDay] says
+  /// gets no middag.
   static bool _hasFreeDay(
     WeeklyMenuPlan base,
     List<WeeklyMenuPlanEntry> entries,
     MealSlot slot,
-    int anchorIndex,
-  ) {
+    int anchorIndex, {
+    required bool Function(DayOfWeek day, MealSlot slot) offDay,
+  }) {
     for (var i = anchorIndex; i <= DayOfWeek.sun.index; i++) {
       final day = DayOfWeek.values[i];
-      if (base.hasLunchboxAt(day, slot)) continue;
+      if (offDay(day, slot) || base.hasLunchboxAt(day, slot)) continue;
       if (!entries.any((e) => e.day == day && e.slot == slot)) return true;
     }
     return false;

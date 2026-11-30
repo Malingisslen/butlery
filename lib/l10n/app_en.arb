@@ -18566,7 +18566,6 @@
     "placeholders": {"noun": {"type": "String"}}
   },
   "recurringRulesTitle": "Fixed days",
-  "recurringRulesSection": "My menu",
   "recurringRulesNew": "New fixed day",
   "recurringRulesHint": "Pause a rule with the switch. Delete it by swiping the row.",
   "recurringRulesEmptyTitle": "No fixed days yet",
@@ -19176,6 +19175,22 @@
   "menuLunchboxDaysHint": "The suggestion takes boxes from the fridge first, then the freezer, oldest first. Fridge boxes older than 5 days are skipped.",
   "@menuLunchboxDaysHint": {
     "description": "BUT-2486 part 6: line under the weekday chips."
+  },
+  "usualWeekIntro": "This is what a usual week looks like. The suggestion starts from it, and the wish can change a single week.",
+  "@usualWeekIntro": {
+    "description": "meny-inkop 3d: first line of \"Fasta dagar\", over the usual week."
+  },
+  "usualWeekDinnerTitle": "Dinner",
+  "@usualWeekDinnerTitle": {
+    "description": "meny-inkop 3d: heading over the weekday chips for the usual week's middag days in \"Fasta dagar\"."
+  },
+  "usualWeekLunchboxHint": "Filled from the fridge and freezer first, then with extra portions of a dinner. In the wish you can write, for example, “no lunchbox on Thursday” or “no dinner on Friday”.",
+  "@usualWeekLunchboxHint": {
+    "description": "meny-inkop 3d: line under the lunchbox weekday chips in \"Fasta dagar\"."
+  },
+  "usualWeekFoodSection": "Kind of food",
+  "@usualWeekFoodSection": {
+    "description": "meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own \"Fasta dagar\"."
   },
   "menuAutoPlacedWithBoxesToast": "{count, plural, =1{1 recipe} other{{count} recipes}} and {boxes, plural, =1{1 lunchbox} other{{boxes} lunchboxes}} placed in the calendar",
   "@menuAutoPlacedWithBoxesToast": {

@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:butlery/services/menu/usual_week_days.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
@@ -269,6 +270,9 @@ class VeckomenyFlowHarness {
     wishProfile = FakeMenuWishProfile(base: user);
     TestServiceLocator.registerMock<OwnProfileReader>(wishProfile);
     TestServiceLocator.registerMock<OwnProfileEditor>(wishProfile);
+    TestServiceLocator.registerMock<UsualWeekDays>(
+      UsualWeekDays(currentUserId: () => flowUserId),
+    );
 
     final recipes = _recipes = MockUnifiedRecipeService()
       ..setRecipeState(

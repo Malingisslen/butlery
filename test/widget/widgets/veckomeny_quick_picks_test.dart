@@ -1,5 +1,6 @@
 // BUT-2498: quick picks on an empty week.
 
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/widgets/menu/veckomeny_quick_picks.dart';
@@ -21,6 +22,28 @@ void main() {
       expect(
         VeckomenyQuickPicks.dinnersLeftThisWeek(DateTime(2026, 11, 29)),
         1,
+      );
+    });
+
+    // meny-inkop 3d: the number in the field is the middag days left.
+    test('with weekday middagar, Wednesday asks for three', () {
+      expect(
+        VeckomenyQuickPicks.dinnersLeftThisWeek(DateTime(2026, 11, 25), {
+          DayOfWeek.mon,
+          DayOfWeek.tue,
+          DayOfWeek.wed,
+          DayOfWeek.thu,
+          DayOfWeek.fri,
+        }),
+        3,
+      );
+    });
+    test('with no middag day left it falls back to the days left', () {
+      expect(
+        VeckomenyQuickPicks.dinnersLeftThisWeek(DateTime(2026, 11, 28), {
+          DayOfWeek.mon,
+        }),
+        2,
       );
     });
   });

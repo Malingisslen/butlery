@@ -12,6 +12,19 @@ class ParsedMenuRequest {
 
   /// "Vi blir 8 på lördag": how many eat on a given day, without names.
   final List<EaterCountPin> eaterCounts;
+
+  /// "Ingen middag på fredag": ISO weekdays this week's wish takes out of
+  /// the usual week's middag days (meny-inkop 3d).
+  final Set<int> dinnerDaysOff;
+
+  /// "Matlåda bara måndag", "ingen matlåda på torsdag": how this week's wish
+  /// changes the usual week's lunchbox days; null leaves them as saved.
+  final LunchboxDayChange? lunchboxDayChange;
+
+  /// The ISO weekdays this week's suggestion puts a middag on: the usual
+  /// week minus [dinnerDaysOff]. Null means every day, which is what a
+  /// request read without the usual week gets.
+  final Set<int>? dinnerDays;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -22,9 +35,33 @@ class ParsedMenuRequest {
     this.globalExcludedTags = const {},
     required this.dayPins,
     this.eaterCounts = const [],
+    this.dinnerDaysOff = const {},
+    this.lunchboxDayChange,
+    this.dinnerDays,
     required this.trace,
     required this.rawPrompt,
   });
+
+  ParsedMenuRequest copyWith({
+    List<SlotRequest>? slotRequests,
+    List<DayPin>? dayPins,
+    Set<int>? dinnerDays,
+  }) => ParsedMenuRequest(
+    slotRequests: slotRequests ?? this.slotRequests,
+    globalAllergenAvoid: globalAllergenAvoid,
+    globalDietaryRequire: globalDietaryRequire,
+    globalExcludedTags: globalExcludedTags,
+    dayPins: dayPins ?? this.dayPins,
+    eaterCounts: eaterCounts,
+    dinnerDaysOff: dinnerDaysOff,
+    lunchboxDayChange: lunchboxDayChange,
+    dinnerDays: dinnerDays ?? this.dinnerDays,
+    trace: trace,
+    rawPrompt: rawPrompt,
+  );
+
+  /// Whether a middag may go on ISO weekday [weekday] this week.
+  bool allowsDinnerOn(int weekday) => dinnerDays?.contains(weekday) ?? true;
 
   factory ParsedMenuRequest.empty(String rawPrompt) => ParsedMenuRequest(
     slotRequests: const [],
@@ -36,6 +73,26 @@ class ParsedMenuRequest {
   );
 
   bool get isEmpty => slotRequests.isEmpty && dayPins.isEmpty;
+}
+
+/// How one week's wish changes the usual lunchbox days: [only] replaces
+/// them with [days], [remove] takes [days] out, and [remove] with no days
+/// takes them all out.
+class LunchboxDayChange {
+  const LunchboxDayChange.only(this.days) : only = true;
+  const LunchboxDayChange.remove(this.days) : only = false;
+
+  final bool only;
+
+  /// ISO weekdays.
+  final Set<int> days;
+
+  /// The ISO weekdays that get a lunchbox this week, from [saved].
+  Set<int> applyTo(Set<int> saved) {
+    if (only) return {...days};
+    if (days.isEmpty) return const {};
+    return saved.difference(days);
+  }
 }
 
 /// One meal-type slot request. May contain multiple sub-requests when the
@@ -77,6 +134,18 @@ class RecipeConstraint {
     this.proteinCategory,
     this.isSoft = false,
   });
+
+  RecipeConstraint withCount(int count) => RecipeConstraint(
+    count: count,
+    dietaryFree: dietaryFree,
+    allergenFree: allergenFree,
+    requiredTags: requiredTags,
+    excludedTags: excludedTags,
+    requiredCuisines: requiredCuisines,
+    maxTimeMinutes: maxTimeMinutes,
+    proteinCategory: proteinCategory,
+    isSoft: isSoft,
+  );
 
   bool get isUnconstrained =>
       dietaryFree.isEmpty &&

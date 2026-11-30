@@ -22903,9 +22903,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringRulesTitle => 'Fixed days';
 
   @override
-  String get recurringRulesSection => 'My menu';
-
-  @override
   String get recurringRulesNew => 'New fixed day';
 
   @override
@@ -23509,6 +23506,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get menuLunchboxDaysHint =>
       'The suggestion takes boxes from the fridge first, then the freezer, oldest first. Fridge boxes older than 5 days are skipped.';
+
+  @override
+  String get usualWeekIntro =>
+      'This is what a usual week looks like. The suggestion starts from it, and the wish can change a single week.';
+
+  @override
+  String get usualWeekDinnerTitle => 'Dinner';
+
+  @override
+  String get usualWeekLunchboxHint =>
+      'Filled from the fridge and freezer first, then with extra portions of a dinner. In the wish you can write, for example, “no lunchbox on Thursday” or “no dinner on Friday”.';
+
+  @override
+  String get usualWeekFoodSection => 'Kind of food';
 
   @override
   String menuAutoPlacedWithBoxesToast(int count, int boxes) {

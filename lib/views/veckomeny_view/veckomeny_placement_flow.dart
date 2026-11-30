@@ -8,7 +8,10 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
 import 'package:butlery/viewmodels/menu/menu_placement_viewmodel.dart'
     show PlacementSaveResult;
@@ -34,9 +37,10 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
   /// Pantry flag of the ready-made wish still sitting in the prompt field.
   bool get fillPantryFocus;
 
-  /// The weekdays the suggestion fills with fridge and freezer boxes
-  /// (BUT-2486 part 6); empty when the choice is not offered.
-  Set<DayOfWeek> get lunchboxDays;
+  /// The weekdays the suggestion fills with lunchboxes (BUT-2486 part 6):
+  /// the usual week as [parsed]'s wish changes it (meny-inkop 3d); empty
+  /// when the choice is not offered.
+  Set<DayOfWeek> lunchboxDaysFor(ParsedMenuRequest? parsed);
 
   /// Runs once for a generation from the prompt field that produced a menu.
   Future<void> afterMenuGenerated({
@@ -56,6 +60,11 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     // The button is already off with its reason; this keeps a stale tap from
     // starting anything.
     if (!VeckomenyConnectivity.isOnlineNow()) return;
+
+    // The suggestion is cut to the usual week's middag days, so it waits
+    // for them rather than taking every day.
+    await ServiceLocator.get<UsualWeekDays>().ensureLoaded();
+    if (!mounted) return;
 
     // The menu is placed in the current week, so its who's-home weighs the
     // dishes, not that of a week the user browsed to.
@@ -198,7 +207,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       menuVm.menu,
       replaceExisting: true,
       parsedRequest: parsed,
-      lunchboxDays: lunchboxDays,
+      lunchboxDays: lunchboxDaysFor(parsed),
       onPublished: onPublished,
     );
     if (placed == null && mounted) {

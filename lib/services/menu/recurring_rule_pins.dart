@@ -27,7 +27,8 @@ abstract final class RecurringRulePins {
   /// [parsed] with a pin for every active rule whose meal the prompt asks
   /// for and whose day and meal no typed pin already claims: what the user
   /// wrote this week wins over what they saved. A prompt asking only for
-  /// lunches gets no dinner from a dinner rule.
+  /// lunches gets no dinner from a dinner rule, and a middag rule on a day
+  /// outside [ParsedMenuRequest.dinnerDays] gets none either.
   static ParsedMenuRequest merge(
     ParsedMenuRequest parsed,
     List<RecurringDayRule> rules,
@@ -50,6 +51,9 @@ abstract final class RecurringRulePins {
       for (final rule in rules)
         if (rule.isActive &&
             askedMeals.contains(rule.meal.name) &&
+            // A fixed day on a day without middag this week is not cooked.
+            (rule.meal.name != 'middag' ||
+                parsed.allowsDinnerOn(rule.day.isoWeekday)) &&
             !claimed.contains(key(rule.day.isoWeekday, rule.meal.name)))
           DayPin(
             weekdayIndex: rule.day.isoWeekday,
@@ -60,16 +64,7 @@ abstract final class RecurringRulePins {
           ),
     ];
     if (rulePins.isEmpty) return parsed;
-    return ParsedMenuRequest(
-      slotRequests: parsed.slotRequests,
-      globalAllergenAvoid: parsed.globalAllergenAvoid,
-      globalDietaryRequire: parsed.globalDietaryRequire,
-      globalExcludedTags: parsed.globalExcludedTags,
-      dayPins: [...typed, ...rulePins],
-      eaterCounts: parsed.eaterCounts,
-      trace: parsed.trace,
-      rawPrompt: parsed.rawPrompt,
-    );
+    return parsed.copyWith(dayPins: [...typed, ...rulePins]);
   }
 
   /// The rules named by [ids], in that order.

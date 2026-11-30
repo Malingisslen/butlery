@@ -952,6 +952,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           allowedAt: allowedAt,
           now: now,
           dayPins: parsedRequest?.dayPins ?? const [],
+          dinnerDays: parsedRequest?.dinnerDays,
         );
         if (isDisposed) return;
         // Assigned only once the distribution has actually produced a result:

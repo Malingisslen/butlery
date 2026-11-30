@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/viewmodels/menu_wishes_viewmodel.dart';
 
 import '../../helpers/fake_menu_wish_profile.dart';
@@ -23,6 +25,7 @@ void main() {
     reader: profile,
     editor: profile,
     newId: () => 'new${nextId++}',
+    usualWeek: UsualWeekDays(currentUserId: () => null),
   );
 
   setUp(() => nextId = 0);
@@ -213,20 +216,23 @@ void main() {
   group('lunchbox days', () {
     const store = LunchboxDaysStore();
     var uid = 'u-1';
+    late UsualWeekDays usualWeek;
 
-    MenuWishesViewModel buildDays({bool on = true, String? Function()? user}) =>
-        MenuWishesViewModel(
-          reader: profile,
-          editor: profile,
-          currentUserId: user ?? () => uid,
-          mealBoxesOn: () => on,
-        );
+    MenuWishesViewModel buildDays({bool on = true}) => MenuWishesViewModel(
+      reader: profile,
+      editor: profile,
+      usualWeek: usualWeek,
+      mealBoxesOn: () => on,
+    );
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       uid = 'u-1';
+      usualWeek = UsualWeekDays(currentUserId: () => uid);
       profile = FakeMenuWishProfile();
     });
+
+    tearDown(() => usualWeek.dispose());
 
     test('the choice kept on this device from last week is loaded and '
         'announced', () async {
@@ -261,58 +267,80 @@ void main() {
       expect(await store.read('u-1'), {DayOfWeek.fri});
     });
 
-    test('a tap made while the stored choice is still being read wins over '
-        'it', () async {
-      await store.write('u-1', {DayOfWeek.tue});
+    test('a change made in "Fasta dagar" shows on the start screen at once, '
+        'also after a tap there (meny-inkop 3d)', () async {
       vm = buildDays();
-
-      vm.toggleLunchboxDay(DayOfWeek.sun);
       await pumpEventQueue();
+      vm.toggleLunchboxDay(DayOfWeek.mon);
+      var notifications = 0;
+      vm.addListener(() => notifications++);
 
-      expect(vm.lunchboxDays, {DayOfWeek.sun});
-      expect(await store.read('u-1'), {DayOfWeek.sun});
+      usualWeek.toggleLunchboxDay(DayOfWeek.thu);
+
+      expect(vm.lunchboxDays, {DayOfWeek.mon, DayOfWeek.thu});
+      expect(notifications, 1);
     });
 
-    test('a day tapped on and off again while the stored choice is being read '
-        'stays cleared', () async {
-      await store.write('u-1', {DayOfWeek.tue});
-      vm = buildDays();
-
-      vm.toggleLunchboxDay(DayOfWeek.sun);
-      vm.toggleLunchboxDay(DayOfWeek.sun);
-      await pumpEventQueue();
-
-      expect(vm.lunchboxDays, isEmpty);
-      expect(await store.read('u-1'), isEmpty);
-    });
-
-    test('the switch off offers nothing and reads nothing', () async {
+    test('the switch off offers nothing', () async {
       await store.write('u-1', {DayOfWeek.tue});
       vm = buildDays(on: false);
       await pumpEventQueue();
 
       expect(vm.offersLunchboxDays, isFalse);
       expect(vm.lunchboxDays, isEmpty);
+      expect(vm.lunchboxDaysFor(null), isEmpty);
     });
 
-    test(
-      'signed out, a toggle shows on screen but is written nowhere',
-      () async {
-        vm = buildDays(user: () => null);
+    group('this week', () {
+      ParsedMenuRequest wish(LunchboxDayChange? change) => ParsedMenuRequest(
+        slotRequests: const [],
+        globalAllergenAvoid: const {},
+        globalDietaryRequire: const {},
+        dayPins: const [],
+        lunchboxDayChange: change,
+        trace: const ExtractionTrace(),
+        rawPrompt: '',
+      );
+
+      setUp(() async {
+        await store.write('u-1', {DayOfWeek.mon, DayOfWeek.thu});
+      });
+
+      test('no change in the wish keeps the usual days', () async {
+        vm = buildDays();
         await pumpEventQueue();
 
-        vm.toggleLunchboxDay(DayOfWeek.wed);
+        expect(vm.lunchboxDaysFor(null), {DayOfWeek.mon, DayOfWeek.thu});
+        expect(vm.lunchboxDaysFor(wish(null)), {DayOfWeek.mon, DayOfWeek.thu});
+      });
+
+      test('the wish replaces or removes days for this week only', () async {
+        vm = buildDays();
         await pumpEventQueue();
 
-        expect(vm.lunchboxDays, {DayOfWeek.wed});
-        final prefs = await SharedPreferences.getInstance();
+        expect(vm.lunchboxDaysFor(wish(const LunchboxDayChange.only({3}))), {
+          DayOfWeek.wed,
+        });
         expect(
-          prefs.getKeys().where(
-            (k) => k.startsWith(LunchboxDaysStore.keyPrefix),
-          ),
+          vm.lunchboxDaysFor(wish(const LunchboxDayChange.remove({4}))),
+          {DayOfWeek.mon},
+        );
+        expect(
+          vm.lunchboxDaysFor(wish(const LunchboxDayChange.remove({}))),
           isEmpty,
         );
-      },
-    );
+        expect(vm.lunchboxDays, {DayOfWeek.mon, DayOfWeek.thu});
+      });
+
+      test('the switch off adds none, whatever the wish says', () async {
+        vm = buildDays(on: false);
+        await pumpEventQueue();
+
+        expect(
+          vm.lunchboxDaysFor(wish(const LunchboxDayChange.only({1}))),
+          isEmpty,
+        );
+      });
+    });
   });
 }

@@ -21,7 +21,9 @@ import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/menu/usual_week_section.dart';
 
 /// The row title "Måndag · middag"; shared by the list and the editor.
 String recurringRuleTitle(BuildContext context, RecurringDayRule rule) =>
@@ -130,12 +132,12 @@ class _RecurringDayRulesContent extends StatelessWidget {
       title: group
           ? l.recurringRulesGroupTitle(scope.groupName.orEmpty())
           : l.recurringRulesTitle,
-      body: rules.isEmpty
+      // The own "Fasta dagar" always shows the usual week first, rules or
+      // not (meny-inkop 3d); a group's has no suggestion to steer.
+      body: rules.isEmpty && group
           ? StateWidget.empty(
               title: l.recurringRulesEmptyTitle,
-              subtitle: !group
-                  ? l.recurringRulesEmptyBody
-                  : canEdit
+              subtitle: canEdit
                   ? l.recurringRulesGroupEmptyBodyAdmin
                   : l.recurringRulesGroupEmptyBodyMember,
               actionLabel: canEdit ? l.recurringRulesNew : null,
@@ -147,17 +149,29 @@ class _RecurringDayRulesContent extends StatelessWidget {
                 bottom: AppDimensions.space24,
               ),
               children: [
-                ButleryListSection(
-                  title: group
-                      ? l.recurringRulesGroupSection
-                      : l.recurringRulesSection,
-                  rows: [
-                    for (final rule in rules)
-                      canEdit
-                          ? _editableRow(context, vm, rule)
-                          : _readOnlyRow(context, rule),
-                  ],
-                ),
+                if (!group) ...[
+                  const UsualWeekSection(),
+                  const SizedBox(height: AppDimensions.space16),
+                ],
+                if (rules.isNotEmpty)
+                  ButleryListSection(
+                    title: group
+                        ? l.recurringRulesGroupSection
+                        : l.usualWeekFoodSection,
+                    rows: [
+                      for (final rule in rules)
+                        canEdit
+                            ? _editableRow(context, vm, rule)
+                            : _readOnlyRow(context, rule),
+                    ],
+                  )
+                else ...[
+                  SectionHeading(l.usualWeekFoodSection),
+                  Text(
+                    l.recurringRulesEmptyBody,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: AppDimensions.space16),
                 if (canEdit) ...[
                   FormButton(
@@ -165,11 +179,13 @@ class _RecurringDayRulesContent extends StatelessWidget {
                     expand: true,
                     onPressed: () => _openEditor(context, vm),
                   ),
-                  const SizedBox(height: AppDimensions.space12),
-                  Text(
-                    l.recurringRulesHint,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  if (rules.isNotEmpty) ...[
+                    const SizedBox(height: AppDimensions.space12),
+                    Text(
+                      l.recurringRulesHint,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                 ] else
                   _MemberInfo(text: l.recurringRulesGroupMemberInfo),
               ],
