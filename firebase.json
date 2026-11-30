@@ -110,6 +110,13 @@
         "**/.*",
         "**/node_modules/**"
       ],
+      "redirects": [
+        {
+          "regex": "^/(?P<path>(?:s|invite|recipe|menu|shopping|profile)(?:/.*)?)$",
+          "destination": "https://app.butlery.se/:path",
+          "type": 301
+        }
+      ],
       "headers": [
         {
           "source": "**",

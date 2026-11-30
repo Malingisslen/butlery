@@ -8,7 +8,7 @@
   refuses to publish an expired one.
 
 The `Deploy app link files` workflow publishes them on the `app` Hosting
-site, which serves `butlery.se`, `butlery-prod.web.app` and
+site, which serves `app.butlery.se`, `butlery-prod.web.app` and
 `butlery-prod.firebaseapp.com`; the last is
 the domain the "glömt lösenord" link opens the app through (BUT-2170).
 `firebase deploy` does not publish them, since `firebase.json` ignores
