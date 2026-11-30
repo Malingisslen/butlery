@@ -4375,10 +4375,10 @@
   "collaborativeAddFirstItem": "Add the first item",
   "collaborativeAdding": "Adding …",
   "collaborativeAddItemHint": "Add item …",
-  "collaborativeClearAll": "Clear all",
-  "collaborativeClearCompleted": "Clear completed",
-  "collaborativeClearCompletedConfirm": "Do you want to clear all completed items?",
-  "collaborativeClearCompletedMessage": "Do you want to clear {count, plural, =1{1 completed item} other{{count} completed items}}?",
+  "collaborativeClearAll": "Remove all",
+  "collaborativeClearCompleted": "Remove bought items",
+  "collaborativeClearCompletedConfirm": "Do you want to remove all bought items?",
+  "collaborativeClearCompletedMessage": "Do you want to remove {count, plural, =1{1 bought item} other{{count} bought items}}?",
   "@collaborativeClearCompletedMessage": {
     "placeholders": {
       "count": {
@@ -4386,7 +4386,7 @@
       }
     }
   },
-  "collaborativeCompletedItemsCleared": "{count, plural, =1{1 completed item cleared} other{{count} completed items cleared}}",
+  "collaborativeCompletedItemsCleared": "{count, plural, =1{1 bought item removed} other{{count} bought items removed}}",
   "@collaborativeCompletedItemsCleared": {
     "placeholders": {
       "count": {
@@ -4407,7 +4407,7 @@
   },
   "collaborativeCopyLink": "Copy link",
   "collaborativeCopyLinkDescription": "Share via link",
-  "collaborativeCouldNotClearCompleted": "Could not clear completed items",
+  "collaborativeCouldNotClearCompleted": "Could not remove bought items",
   "collaborativeLinkCopied": "Link copied.",
   "collaborativeMoreActions": "More actions",
   "collaborativeNoCompletedItems": "No completed items",
@@ -4644,7 +4644,7 @@
   "shoppingAllFriendsAreMembers": "All friends are already members",
   "shoppingBy": "By",
   "shoppingCategoryHint": "Select category …",
-  "shoppingClear": "Clear",
+  "shoppingClear": "Remove",
   "shoppingClearPurchasedTitle": "Remove bought items?",
   "shoppingCouldNotDeleteList": "Could not delete list",
   "shoppingCouldNotLoadLists": "Could not load shopping lists",
@@ -5524,7 +5524,7 @@
   "favoritesRemove": "Remove from favourites",
   "shoppingConvertToCollaborative": "Convert to shared list",
   "shoppingConvertToPersonal": "Make personal",
-  "shoppingConvertToCollaborativeTitle": "Make collaborative list",
+  "shoppingConvertToCollaborativeTitle": "Convert to shared list",
   "shoppingConvertToCollaborativeDescription": "Select friends to invite to this list. They join once they accept, and can then add and check off items in real time.",
   "shoppingConvertToPersonalTitle": "Make personal list",
   "shoppingConvertToPersonalWarning": "All collaborators will lose access to this list. Items will be kept.",

@@ -10217,31 +10217,31 @@ abstract class AppLocalizations {
   /// No description provided for @collaborativeClearAll.
   ///
   /// In sv, this message translates to:
-  /// **'Rensa alla'**
+  /// **'Ta bort alla'**
   String get collaborativeClearAll;
 
   /// No description provided for @collaborativeClearCompleted.
   ///
   /// In sv, this message translates to:
-  /// **'Rensa avbockade'**
+  /// **'Ta bort köpta varor'**
   String get collaborativeClearCompleted;
 
   /// No description provided for @collaborativeClearCompletedConfirm.
   ///
   /// In sv, this message translates to:
-  /// **'Vill du rensa alla avbockade varor?'**
+  /// **'Vill du ta bort alla köpta varor?'**
   String get collaborativeClearCompletedConfirm;
 
   /// No description provided for @collaborativeClearCompletedMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Vill du rensa {count, plural, =1{1 avbockad vara} other{{count} avbockade varor}}?'**
+  /// **'Vill du ta bort {count, plural, =1{1 köpt vara} other{{count} köpta varor}}?'**
   String collaborativeClearCompletedMessage(int count);
 
   /// No description provided for @collaborativeCompletedItemsCleared.
   ///
   /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 avbockad vara rensad} other{{count} avbockade varor rensade}}'**
+  /// **'{count, plural, =1{1 köpt vara borttagen} other{{count} köpta varor borttagna}}'**
   String collaborativeCompletedItemsCleared(int count);
 
   /// No description provided for @collaborativeCompletedOf.
@@ -10265,7 +10265,7 @@ abstract class AppLocalizations {
   /// No description provided for @collaborativeCouldNotClearCompleted.
   ///
   /// In sv, this message translates to:
-  /// **'Kunde inte rensa avbockade varor'**
+  /// **'Kunde inte ta bort köpta varor'**
   String get collaborativeCouldNotClearCompleted;
 
   /// No description provided for @collaborativeLinkCopied.
@@ -10751,7 +10751,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingClear.
   ///
   /// In sv, this message translates to:
-  /// **'Rensa'**
+  /// **'Ta bort'**
   String get shoppingClear;
 
   /// No description provided for @shoppingClearPurchasedTitle.
@@ -12539,7 +12539,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingConvertToCollaborativeTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Gör till samarbetslista'**
+  /// **'Gör om till delad lista'**
   String get shoppingConvertToCollaborativeTitle;
 
   /// No description provided for @shoppingConvertToCollaborativeDescription.
