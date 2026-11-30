@@ -1477,14 +1477,21 @@ service cloud.firestore {
             && request.resource.data.get('baseRevId', null) == resource.data.get('revId', null));
     }
 
-    // BUT-2486: a week's lunchboxes, when present, are a map keyed by
-    // weekday name, at most one per day. What is inside each box is not
-    // checked, as for `entries`. No `get()`.
+    // BUT-2486: a week's lunchboxes, when present, are a map with at most
+    // one box per day and meal: the bare weekday is that day's lunch, and
+    // `<day>_middag` / `<day>_ovrigt` the other two meals (meny-inkop,
+    // 2026-11-30). What is inside each box is not checked, as for `entries`.
+    // No `get()`. Never narrow this list once an app writes the suffixed
+    // keys: every save of a week holding one would then be refused whole.
     function weekLunchboxesBounded() {
       return !('lunchboxes' in request.resource.data)
         || (request.resource.data.lunchboxes is map
             && request.resource.data.lunchboxes.keys().hasOnly(
-                 ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']));
+                 ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun',
+                  'mon_middag', 'tue_middag', 'wed_middag', 'thu_middag',
+                  'fri_middag', 'sat_middag', 'sun_middag',
+                  'mon_ovrigt', 'tue_ovrigt', 'wed_ovrigt', 'thu_ovrigt',
+                  'fri_ovrigt', 'sat_ovrigt', 'sun_ovrigt']));
     }
 
     match /weekly_menu_plans/{planId} {

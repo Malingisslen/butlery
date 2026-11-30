@@ -213,11 +213,10 @@ const _knowinglyUncovered = <_Uncovered>[
     'households nutritionAmountChoices entry — NutritionAmountChoice.toMap',
     'function nutritionAmountValueValid(',
   ),
-  // BUT-2486: the allowlist is over the keys of the week's `lunchboxes` map
-  // (weekday names, `DayOfWeek.name` in `Lunchbox.serializeAll`), not over the
-  // document's keys.
+  // BUT-2486: the allowlist is over the keys of the week's `lunchboxes` map,
+  // not over the document's keys.
   _Uncovered(
-    'weekly_menu_plans lunchboxes — weekday keys',
+    'weekly_menu_plans lunchboxes — day and meal keys',
     'function weekLunchboxesBounded(',
   ),
   // BUT-2529: the allowlists are over the keys of one saved-wish row in the
@@ -636,7 +635,7 @@ void main() {
     // BUT-2522 added three on menus: the create's keys().hasOnly(menuKeys())
     // (in _knowinglyUncovered), and the owner update's addedKeys().hasOnly and
     // changedKeys().hasOnly, set differences outside the payload comparison.
-    // BUT-2486 added one: the keys().hasOnly over the weekday keys of a week's
+    // BUT-2486 added one: the keys().hasOnly over the keys of a week's
     // `lunchboxes` map (in _knowinglyUncovered).
     // BUT-2486 part 5 added users/{uid}/meal_boxes: one keys().hasOnly in
     // mealBoxWriteValid(), guarded in allowlists.

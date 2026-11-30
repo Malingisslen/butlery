@@ -7181,3 +7181,12 @@ supersede the part 6 line on the lunchbox days.
   kind of food (`recurringDayRules`, on the profile) do follow the account. Moving either
   set of days off the device needs a SUPERSEDES entry, the export, the erasure and a policy
   line.
+
+## SUPERSEDES the rules clause of "Weekly-menu lunchboxes" (meny-inkop, 2026-11-30)
+
+Retires: "`weekLunchboxesBounded()` in `firestore.rules` allows `lunchboxes` only as a map keyed
+by weekday names." `weekLunchboxesBounded()` now allows 21 keys: the bare weekday (that day's
+lunch) and `<day>_middag` / `<day>_ovrigt`. A box's contents are still not checked. The list is
+pinned to `DayOfWeek` × `MealSlot` by `test/unit/security/week_lunchbox_keys_rules_test.dart`.
+Once an app writes the suffixed keys the list cannot be narrowed: a week holding one would be
+refused whole on every save.
