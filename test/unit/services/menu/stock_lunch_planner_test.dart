@@ -12,7 +12,7 @@ final _weekStart = DateTime(2026, 4, 13);
 final _monday = DateTime(2026, 4, 13, 9, 30);
 
 WeeklyMenuPlan _week({
-  Map<DayOfWeek, Lunchbox> lunchboxes = const {},
+  Map<BoxSlot, Lunchbox> lunchboxes = const {},
   List<WeeklyMenuPlanEntry> entries = const [],
 }) => WeeklyMenuPlan(
   id: 'u-1_2026-W16',
@@ -71,7 +71,9 @@ void main() {
         'no obstacle', () {
       final week = _week(
         lunchboxes: {
-          DayOfWeek.tue: const Lunchbox(source: LunchboxSource.prepDay),
+          BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
+            source: LunchboxSource.prepDay,
+          ),
         },
         entries: [
           _entry(DayOfWeek.wed, MealSlot.lunch),
@@ -220,7 +222,9 @@ void main() {
       final placed = StockLunchPlanner.plan(
         week: _week(
           lunchboxes: {
-            DayOfWeek.thu: const Lunchbox(source: LunchboxSource.prepDay),
+            BoxSlots.lunch(DayOfWeek.thu): const Lunchbox(
+              source: LunchboxSource.prepDay,
+            ),
           },
         ),
         boxes: [_box('a', count: 9)],

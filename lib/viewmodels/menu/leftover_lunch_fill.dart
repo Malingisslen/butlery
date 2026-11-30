@@ -1,6 +1,7 @@
 // lib/viewmodels/menu/leftover_lunch_fill.dart
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/leftover_lunch_planner.dart';
@@ -77,7 +78,12 @@ class LeftoverLunchFill {
     );
     if (boxes.isEmpty) return (plan: swapped, days: const {});
     return (
-      plan: swapped.copyWith(lunchboxes: {...swapped.lunchboxes, ...boxes}),
+      plan: swapped.copyWith(
+        lunchboxes: {
+          ...swapped.lunchboxes,
+          for (final e in boxes.entries) BoxSlots.lunch(e.key): e.value,
+        },
+      ),
       days: Set.unmodifiable(boxes.keys),
     );
   }

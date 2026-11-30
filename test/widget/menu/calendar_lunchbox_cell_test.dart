@@ -103,7 +103,7 @@ void main() {
   /// Loads a week whose Tuesday lunch is [box] and whose Monday middag is
   /// the free dish, where the box's takers avoid nuts and the household does
   /// not, and pumps the table. Returns the days whose box was tapped.
-  Future<List<DayOfWeek>> pumpWeek(
+  Future<List<BoxSlot>> pumpWeek(
     WidgetTester tester,
     Lunchbox box, {
     double? width,
@@ -125,7 +125,7 @@ void main() {
           recipeTitle: 'freedish',
         ),
       ],
-      lunchboxes: {DayOfWeek.tue: box},
+      lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): box},
       createdAt: DateTime(2026, 4, 1),
       updatedAt: DateTime(2026, 4, 1),
     );
@@ -139,7 +139,10 @@ void main() {
       allergenScope: (_) async => MealAllergenScope(
         household: UserAllergenPreferences.none,
         byLunchbox: {
-          DayOfWeek.tue: const LunchboxTakerPrefs(_nuts, alone: true),
+          BoxSlots.lunch(DayOfWeek.tue): const LunchboxTakerPrefs(
+            _nuts,
+            alone: true,
+          ),
         },
       ),
       allergenScopeOn: () => true,
@@ -147,7 +150,7 @@ void main() {
     addTearDown(vm.dispose);
     await vm.loadWeek(_monday);
 
-    final taps = <DayOfWeek>[];
+    final taps = <BoxSlot>[];
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScrollView: true,
@@ -160,7 +163,7 @@ void main() {
             onTapEmptySlot: (_, _) {},
             onTapRecipe: (_, {presentServings}) {},
             onTapOvrigt: (_) {},
-            onTapLunchbox: taps.add,
+            onTapLunchbox: (day, slot) => taps.add((day: day, slot: slot)),
             roster: [_member('a'), _member('b')],
             onTapPresence: (_, _) =>
                 fail('a lunchbox tap must not open who is home'),
@@ -195,7 +198,7 @@ void main() {
         RegExp(sv.a11yLunchboxOpen(DayOfWeek.tue.displayLabel)),
       ),
     );
-    expect(taps, [DayOfWeek.tue]);
+    expect(taps, [BoxSlots.lunch(DayOfWeek.tue)]);
     handle.dispose();
   });
 

@@ -18839,6 +18839,30 @@
       }
     }
   },
+  "a11yBoxOpenAt": "Change the lunchbox for {meal} on {day}",
+  "@a11yBoxOpenAt": {
+    "description": "meny-inkop 2026-11-30: screen-reader label of a box cell at middag or \u00f6vrigt; meal is the meal name, day the weekday name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "boxSheetTitle": "Lunchbox for {meal} {day}",
+  "@boxSheetTitle": {
+    "description": "meny-inkop 2026-11-30: title of the box sheet for a box at middag or \u00f6vrigt; meal is the meal name, day the weekday name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "a11yLunchboxFewer": "Fewer boxes",
   "@a11yLunchboxFewer": {
     "description": "BUT-2486: stepper minus."

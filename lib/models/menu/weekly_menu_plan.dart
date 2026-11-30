@@ -263,9 +263,9 @@ class WeeklyMenuPlan {
   /// either side queued.
   final String? baseRevId;
 
-  /// BUT-2486: the days whose lunch is a lunchbox. Docs saved before this
-  /// field parse to an empty map.
-  final Map<DayOfWeek, Lunchbox> lunchboxes;
+  /// BUT-2486: the week's boxes, at most one per day and meal. Docs saved
+  /// before this field parse to an empty map.
+  final Map<BoxSlot, Lunchbox> lunchboxes;
 
   /// "Vilka äter?": how many eat at (weekday, meal-slot), stored only when it
   /// differs from the ticked members. Docs without it parse to an empty map.
@@ -319,16 +319,21 @@ class WeeklyMenuPlan {
 
   /// Whether [day]/[slot] is occupied. For multi slots, "occupied" means
   /// at least one entry exists; the distribution algorithm handles multi
-  /// vs single semantics separately. A lunchbox (BUT-2486) is that day's
-  /// lunch, so its lunch is occupied even without an entry.
+  /// vs single semantics separately. A box (BUT-2486) at a lunch or middag
+  /// is that meal, so it is occupied even without an entry.
   bool isOccupied(DayOfWeek day, MealSlot slot) {
-    return entryAt(day, slot) != null || hasLunchboxAt(day, slot);
+    return entryAt(day, slot) != null || hasBoxAt(day, slot);
   }
 
-  /// Whether [day]/[slot] is a lunch that is a lunchbox (BUT-2486). No dish
-  /// may be placed there: the calendar draws only the box.
-  bool hasLunchboxAt(DayOfWeek day, MealSlot slot) =>
-      slot == MealSlot.lunch && lunchboxes.containsKey(day);
+  /// Whether [day]/[slot] is a lunch or middag that is a box (BUT-2486). No
+  /// dish may be placed there: the calendar draws only the box. A box at
+  /// övrigt sits beside its dishes, so it never blocks övrigt.
+  bool hasBoxAt(DayOfWeek day, MealSlot slot) =>
+      !slot.isMulti && lunchboxes.containsKey((day: day, slot: slot));
+
+  /// The box at [day]/[slot], or null.
+  Lunchbox? boxAt(DayOfWeek day, MealSlot slot) =>
+      lunchboxes[(day: day, slot: slot)];
 
   bool get isEmpty => entries.isEmpty;
   bool get isNotEmpty => entries.isNotEmpty;
@@ -403,7 +408,7 @@ class WeeklyMenuPlan {
     int? schemaVersion,
     Map<DayOfWeek, Map<MealSlot, List<String>>>? presenceBySlot,
     Map<DayOfWeek, Map<MealSlot, List<String>>>? awayBySlot,
-    Map<DayOfWeek, Lunchbox>? lunchboxes,
+    Map<BoxSlot, Lunchbox>? lunchboxes,
     Map<DayOfWeek, Map<MealSlot, int>>? eaterCounts,
   }) {
     return WeeklyMenuPlan(

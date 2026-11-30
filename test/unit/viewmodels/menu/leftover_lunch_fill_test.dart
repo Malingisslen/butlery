@@ -116,7 +116,7 @@ void main() {
       placed.plan.entryAt(DayOfWeek.sat, MealSlot.middag)?.recipeId,
       'pizza',
     );
-    final box = placed.plan.lunchboxes[DayOfWeek.wed]!;
+    final box = placed.plan.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!;
     expect(box.source, LunchboxSource.leftovers);
     expect(box.recipeIdIn(placed.plan), 'gryta');
     expect(placed.days, {DayOfWeek.wed});
@@ -136,7 +136,9 @@ void main() {
       'gryta',
     );
     expect(
-      placed.plan.lunchboxes[DayOfWeek.wed]!.recipeIdIn(placed.plan),
+      placed.plan.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!.recipeIdIn(
+        placed.plan,
+      ),
       'pizza',
     );
   });
@@ -175,6 +177,6 @@ void main() {
       ),
     );
 
-    expect(placed.plan.lunchboxes[DayOfWeek.wed]!.portions, 3);
+    expect(placed.plan.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!.portions, 3);
   });
 }

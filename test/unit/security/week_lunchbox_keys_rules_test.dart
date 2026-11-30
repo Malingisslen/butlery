@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The keys `firestore.rules` lets a week's `lunchboxes` map hold are one per
@@ -17,11 +17,7 @@ void main() {
       r"'([^']*)'",
     ).allMatches(rules.substring(open, close)).map((m) => m.group(1)!).toList();
 
-    final expected = [
-      for (final slot in MealSlot.values)
-        for (final day in DayOfWeek.values)
-          slot == MealSlot.lunch ? day.name : '${day.name}_${slot.name}',
-    ];
+    final expected = BoxSlots.all.map(BoxSlots.keyOf).toList();
 
     expect(listed.toSet(), expected.toSet());
     expect(listed.length, expected.length, reason: 'no key listed twice');

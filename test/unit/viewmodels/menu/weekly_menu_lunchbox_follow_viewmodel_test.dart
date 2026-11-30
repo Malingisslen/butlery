@@ -43,7 +43,7 @@ const _fromMonday = Lunchbox(
 
 WeeklyMenuPlan _week({
   List<WeeklyMenuPlanEntry> entries = const [],
-  Map<DayOfWeek, Lunchbox> lunchboxes = const {},
+  Map<BoxSlot, Lunchbox> lunchboxes = const {},
 }) => WeeklyMenuPlan(
   id: IsoWeekUtils.weekIdFor('u1', _monday),
   userId: 'u1',
@@ -91,6 +91,7 @@ void main() {
     registerFallbackValue(_FakePlan());
     registerFallbackValue(DayOfWeek.mon);
     registerFallbackValue(MealSlot.lunch);
+    registerFallbackValue(BoxSlots.lunch(DayOfWeek.mon));
     registerFallbackValue(_tagged('fallback'));
   });
 
@@ -135,7 +136,10 @@ void main() {
         'source day', () async {
       final middag = _entry(DayOfWeek.mon, MealSlot.middag, 'stew');
       await load(
-        _week(entries: [middag], lunchboxes: {DayOfWeek.wed: _fromMonday}),
+        _week(
+          entries: [middag],
+          lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _fromMonday},
+        ),
       );
       when(
         () => service.moveEntry(
@@ -157,18 +161,23 @@ void main() {
         toSlot: MealSlot.middag,
       );
 
-      final box = saved.single.lunchboxes[DayOfWeek.wed]!;
+      final box = saved.single.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!;
       expect(box.source, LunchboxSource.leftovers);
       expect(box.fromDay, DayOfWeek.tue);
       expect(box.portions, 2, reason: 'only the source day changes');
-      expect(vm.lastLunchboxChange!.followed, {DayOfWeek.wed: DayOfWeek.tue});
+      expect(vm.lastLunchboxChange!.followed, {
+        BoxSlots.lunch(DayOfWeek.wed): DayOfWeek.tue,
+      });
     });
 
     test('removing the only middag before the lunch saves the week without '
         'the box and names the day', () async {
       final middag = _entry(DayOfWeek.mon, MealSlot.middag, 'stew');
       await load(
-        _week(entries: [middag], lunchboxes: {DayOfWeek.wed: _fromMonday}),
+        _week(
+          entries: [middag],
+          lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _fromMonday},
+        ),
       );
       when(
         () => service.removeEntry(
@@ -185,7 +194,7 @@ void main() {
 
       expect(saved.single.lunchboxes, isEmpty);
       expect(vm.plan!.lunchboxes, isEmpty);
-      expect(vm.lastLunchboxChange!.removed, {DayOfWeek.wed});
+      expect(vm.lastLunchboxChange!.removed, {BoxSlots.lunch(DayOfWeek.wed)});
     });
 
     test(
@@ -194,7 +203,7 @@ void main() {
         final middag = _entry(DayOfWeek.mon, MealSlot.middag, 'stew');
         final week = _week(
           entries: [middag],
-          lunchboxes: {DayOfWeek.wed: _fromMonday},
+          lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _fromMonday},
         );
         await load(week);
         when(
@@ -213,7 +222,10 @@ void main() {
 
         await vm.removeEntry(middag.id);
 
-        expect(vm.plan!.lunchboxes[DayOfWeek.wed]!.fromDay, DayOfWeek.mon);
+        expect(
+          vm.plan!.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!.fromDay,
+          DayOfWeek.mon,
+        );
         expect(vm.lastLunchboxChange, isNull);
       },
     );
@@ -228,7 +240,7 @@ void main() {
       await load(
         _week(
           entries: [source, other],
-          lunchboxes: {DayOfWeek.wed: _fromMonday},
+          lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _fromMonday},
         ),
       );
       when(
@@ -244,8 +256,13 @@ void main() {
 
       await vm.removeEntry(source.id);
 
-      expect(saved.single.lunchboxes[DayOfWeek.wed]!.fromDay, DayOfWeek.tue);
-      expect(vm.lastLunchboxChange!.newSource, {DayOfWeek.wed: DayOfWeek.tue});
+      expect(
+        saved.single.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!.fromDay,
+        DayOfWeek.tue,
+      );
+      expect(vm.lastLunchboxChange!.newSource, {
+        BoxSlots.lunch(DayOfWeek.wed): DayOfWeek.tue,
+      });
       expect(vm.lastLunchboxChange!.removed, isEmpty);
     });
 
@@ -256,7 +273,7 @@ void main() {
       await load(
         _week(
           entries: [middag, other],
-          lunchboxes: {DayOfWeek.wed: _fromMonday},
+          lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _fromMonday},
         ),
       );
       when(
@@ -272,7 +289,10 @@ void main() {
 
       await vm.removeEntry(other.id);
 
-      expect(saved.single.lunchboxes[DayOfWeek.wed]!.fromDay, DayOfWeek.mon);
+      expect(
+        saved.single.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!.fromDay,
+        DayOfWeek.mon,
+      );
       expect(vm.lastLunchboxChange, isNull);
     });
 
@@ -281,7 +301,7 @@ void main() {
       final middag = _entry(DayOfWeek.mon, MealSlot.middag, 'stew');
       final before = _week(
         entries: [middag],
-        lunchboxes: {DayOfWeek.wed: _fromMonday},
+        lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _fromMonday},
       );
       await load(before);
       WeeklyMenuPlan Function(WeeklyMenuPlan, WeeklyMenuPlan)? adjust;
@@ -308,7 +328,10 @@ void main() {
         entries: [middag.copyWith(day: DayOfWeek.tue)],
       );
       expect(
-        adjust!(before, moved).lunchboxes[DayOfWeek.wed]!.fromDay,
+        adjust!(
+          before,
+          moved,
+        ).lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]!.fromDay,
         DayOfWeek.tue,
       );
     });
@@ -317,16 +340,16 @@ void main() {
   group('moveLunchbox', () {
     setUp(() {
       when(
-        () => service.moveLunchbox(
+        () => service.moveBox(
           plan: any(named: 'plan'),
-          fromDay: any(named: 'fromDay'),
-          toDay: any(named: 'toDay'),
+          from: any(named: 'from'),
+          to: any(named: 'to'),
         ),
       ).thenAnswer((inv) {
         final plan = inv.namedArguments[#plan] as WeeklyMenuPlan;
-        return plan.withLunchboxMoved(
-          inv.namedArguments[#fromDay] as DayOfWeek,
-          inv.namedArguments[#toDay] as DayOfWeek,
+        return plan.withBoxMoved(
+          inv.namedArguments[#from] as BoxSlot,
+          inv.namedArguments[#to] as BoxSlot,
         );
       });
     });
@@ -337,7 +360,7 @@ void main() {
         _week(
           entries: [_entry(DayOfWeek.tue, MealSlot.middag, 'stew')],
           lunchboxes: {
-            DayOfWeek.thu: const Lunchbox(
+            BoxSlots.lunch(DayOfWeek.thu): const Lunchbox(
               source: LunchboxSource.leftovers,
               fromDay: DayOfWeek.tue,
             ),
@@ -349,7 +372,7 @@ void main() {
       expect(await vm.moveLunchbox(DayOfWeek.thu, DayOfWeek.mon), isFalse);
 
       expect(saved, isEmpty);
-      expect(vm.plan!.lunchboxes.keys, [DayOfWeek.thu]);
+      expect(vm.plan!.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.thu)]);
     });
 
     test('a box moved to a later day saves there, and the lunch dish it '
@@ -358,15 +381,18 @@ void main() {
       await load(
         _week(
           entries: [_entry(DayOfWeek.mon, MealSlot.middag, 'stew'), lunch],
-          lunchboxes: {DayOfWeek.wed: _fromMonday},
+          lunchboxes: {BoxSlots.lunch(DayOfWeek.wed): _fromMonday},
         ),
       );
 
       expect(await vm.moveLunchbox(DayOfWeek.wed, DayOfWeek.fri), isTrue);
 
       final write = saved.single;
-      expect(write.lunchboxes.keys, [DayOfWeek.fri]);
-      expect(write.lunchboxes[DayOfWeek.fri]!.fromDay, DayOfWeek.mon);
+      expect(write.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.fri)]);
+      expect(
+        write.lunchboxes[BoxSlots.lunch(DayOfWeek.fri)]!.fromDay,
+        DayOfWeek.mon,
+      );
       final movedLunch = write.entries.firstWhere((e) => e.id == lunch.id);
       expect(movedLunch.day, DayOfWeek.wed);
     });

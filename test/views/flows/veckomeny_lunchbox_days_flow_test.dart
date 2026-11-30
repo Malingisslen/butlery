@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -98,9 +99,15 @@ void main() {
 
       expect(boxReads, 1);
       final week = h.repository.saves.single;
-      expect(week.lunchboxes.keys, [DayOfWeek.wed]);
-      expect(week.lunchboxes[DayOfWeek.wed]?.mealBoxId, 'box-1');
-      expect(week.lunchboxes[DayOfWeek.wed]?.recipeId, 'dinner-5');
+      expect(week.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.wed)]);
+      expect(
+        week.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]?.mealBoxId,
+        'box-1',
+      );
+      expect(
+        week.lunchboxes[BoxSlots.lunch(DayOfWeek.wed)]?.recipeId,
+        'dinner-5',
+      );
       expect(find.text(_sv.menuAutoPlacedWithBoxesToast(3, 1)), findsOneWidget);
     });
   });

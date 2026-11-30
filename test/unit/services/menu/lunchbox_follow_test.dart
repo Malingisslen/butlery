@@ -38,7 +38,7 @@ WeeklyMenuPlanEntry _middag(DayOfWeek day, String recipeId) =>
 
 WeeklyMenuPlan _week(
   List<WeeklyMenuPlanEntry> entries, {
-  Map<DayOfWeek, Lunchbox> boxes = const {},
+  Map<BoxSlot, Lunchbox> boxes = const {},
 }) => WeeklyMenuPlan(
   id: 'p',
   userId: 'u',
@@ -91,7 +91,7 @@ void main() {
     test('the box follows when the middag still comes before the lunch', () {
       final before = _week(
         [_middag(_wed, 'tacos')],
-        boxes: {_fri: _leftovers(_wed, portions: 3)},
+        boxes: {BoxSlots.lunch(_fri): _leftovers(_wed, portions: 3)},
       );
       final after = service.moveEntry(
         plan: before,
@@ -102,8 +102,8 @@ void main() {
 
       final result = _follow(before, after);
 
-      expect(result.followed, {_fri: _mon});
-      final box = result.plan.lunchboxes[_fri]!;
+      expect(result.followed, {BoxSlots.lunch(_fri): _mon});
+      final box = result.plan.lunchboxes[BoxSlots.lunch(_fri)]!;
       expect(box.fromDay, _mon);
       expect(box.portions, 3, reason: 'the box keeps its count');
       expect(box.takerIds, ['m1'], reason: 'and who takes it');
@@ -113,7 +113,10 @@ void main() {
     test('two middagar that swap days each keep their box', () {
       final before = _week(
         [_middag(_mon, 'tacos'), _middag(_tue, 'pizza')],
-        boxes: {_wed: _leftovers(_mon), _thu: _leftovers(_tue)},
+        boxes: {
+          BoxSlots.lunch(_wed): _leftovers(_mon),
+          BoxSlots.lunch(_thu): _leftovers(_tue),
+        },
       );
       final after = service.moveEntry(
         plan: before,
@@ -124,9 +127,18 @@ void main() {
 
       final result = _follow(before, after);
 
-      expect(result.plan.lunchboxes[_wed]!.recipeIdIn(result.plan), 'tacos');
-      expect(result.plan.lunchboxes[_thu]!.recipeIdIn(result.plan), 'pizza');
-      expect(result.followed, {_wed: _tue, _thu: _mon});
+      expect(
+        result.plan.lunchboxes[BoxSlots.lunch(_wed)]!.recipeIdIn(result.plan),
+        'tacos',
+      );
+      expect(
+        result.plan.lunchboxes[BoxSlots.lunch(_thu)]!.recipeIdIn(result.plan),
+        'pizza',
+      );
+      expect(result.followed, {
+        BoxSlots.lunch(_wed): _tue,
+        BoxSlots.lunch(_thu): _mon,
+      });
     });
 
     test('moved past the lunch with nothing in reach, the box is removed', () {
@@ -136,7 +148,7 @@ void main() {
           _middag(_wed, 'tacos'),
           _middag(_thu, 'pizza'),
         ],
-        boxes: {_fri: _leftovers(_thu)},
+        boxes: {BoxSlots.lunch(_fri): _leftovers(_thu)},
       );
       final after = service.moveEntry(
         plan: before,
@@ -149,7 +161,7 @@ void main() {
 
       // Monday is four days before Friday, too far for a new source; so the
       // marked middag is out of reach and the day before is empty.
-      expect(result.removed, {_fri});
+      expect(result.removed, {BoxSlots.lunch(_fri)});
       expect(result.plan.lunchboxes, isEmpty);
     });
 
@@ -160,7 +172,7 @@ void main() {
           _middag(_wed, 'tacos'),
           _middag(_thu, 'pizza'),
         ],
-        boxes: {_fri: _leftovers(_thu)},
+        boxes: {BoxSlots.lunch(_fri): _leftovers(_thu)},
       );
       final after = service.moveEntry(
         plan: before,
@@ -171,14 +183,17 @@ void main() {
 
       final result = _follow(before, after);
 
-      expect(result.newSource, {_fri: _tue});
-      expect(result.plan.lunchboxes[_fri]!.recipeIdIn(result.plan), 'gryta');
+      expect(result.newSource, {BoxSlots.lunch(_fri): _tue});
+      expect(
+        result.plan.lunchboxes[BoxSlots.lunch(_fri)]!.recipeIdIn(result.plan),
+        'gryta',
+      );
     });
 
     test('without a marked middag the day before is taken', () {
       final before = _week(
         [_middag(_tue, 'tacos'), _middag(_thu, 'pizza')],
-        boxes: {_wed: _leftovers(_tue)},
+        boxes: {BoxSlots.lunch(_wed): _leftovers(_tue)},
       );
       final after = service.moveEntry(
         plan: before,
@@ -191,13 +206,16 @@ void main() {
 
       // Tacos swapped onto Thursday and pizza onto Tuesday: pizza is now the
       // middag the day before Wednesday.
-      expect(result.plan.lunchboxes[_wed]!.recipeIdIn(result.plan), 'pizza');
+      expect(
+        result.plan.lunchboxes[BoxSlots.lunch(_wed)]!.recipeIdIn(result.plan),
+        'pizza',
+      );
     });
 
     test('a middag moved to övrigt leaves the box to a new source', () {
       final before = _week(
         [_middag(_mon, 'soppa'), _middag(_tue, 'tacos')],
-        boxes: {_wed: _leftovers(_tue)},
+        boxes: {BoxSlots.lunch(_wed): _leftovers(_tue)},
       );
       final after = service.moveEntry(
         plan: before,
@@ -208,13 +226,13 @@ void main() {
 
       final result = _follow(before, after);
 
-      expect(result.newSource, {_wed: _mon});
+      expect(result.newSource, {BoxSlots.lunch(_wed): _mon});
     });
 
     test('a box whose middag moves further back keeps it however far', () {
       final before = _week(
         [_middag(_thu, 'tacos')],
-        boxes: {_sat: _leftovers(_thu)},
+        boxes: {BoxSlots.lunch(_sat): _leftovers(_thu)},
       );
       final after = service.moveEntry(
         plan: before,
@@ -225,13 +243,13 @@ void main() {
 
       final result = _follow(before, after);
 
-      expect(result.followed, {_sat: _mon});
+      expect(result.followed, {BoxSlots.lunch(_sat): _mon});
     });
 
     test('an edit that touches no source returns the week itself', () {
       final before = _week(
         [_middag(_mon, 'tacos'), _middag(_thu, 'pizza')],
-        boxes: {_tue: _leftovers(_mon)},
+        boxes: {BoxSlots.lunch(_tue): _leftovers(_mon)},
       );
       final after = service.moveEntry(
         plan: before,
@@ -251,32 +269,32 @@ void main() {
     test('removed, the box gets the day before', () {
       final before = _week(
         [_middag(_mon, 'tacos'), _middag(_tue, 'pizza')],
-        boxes: {_wed: _leftovers(_mon)},
+        boxes: {BoxSlots.lunch(_wed): _leftovers(_mon)},
       );
       final after = service.removeEntry(plan: before, entryId: 'e-tacos');
 
       final result = _follow(before, after);
 
-      expect(result.newSource, {_wed: _tue});
+      expect(result.newSource, {BoxSlots.lunch(_wed): _tue});
     });
 
     test('removed with no middag before, the box is removed', () {
       final before = _week(
         [_middag(_mon, 'tacos'), _middag(_fri, 'pizza')],
-        boxes: {_tue: _leftovers(_mon)},
+        boxes: {BoxSlots.lunch(_tue): _leftovers(_mon)},
       );
       final after = service.removeEntry(plan: before, entryId: 'e-tacos');
 
       final result = _follow(before, after);
 
-      expect(result.removed, {_tue});
+      expect(result.removed, {BoxSlots.lunch(_tue)});
       expect(result.plan.lunchboxes, isEmpty);
     });
 
     test('"Byt rätt" keeps the day, so the box holds the new dish', () {
       final before = _week(
         [_middag(_mon, 'tacos')],
-        boxes: {_tue: _leftovers(_mon)},
+        boxes: {BoxSlots.lunch(_tue): _leftovers(_mon)},
       );
       final after = service.addEntry(
         plan: before,
@@ -288,7 +306,10 @@ void main() {
       final result = _follow(before, after);
 
       expect(result.isEmpty, isTrue);
-      expect(result.plan.lunchboxes[_tue]!.recipeIdIn(result.plan), 'pizza');
+      expect(
+        result.plan.lunchboxes[BoxSlots.lunch(_tue)]!.recipeIdIn(result.plan),
+        'pizza',
+      );
     });
 
     test('a box from the fridge is never touched', () {
@@ -302,13 +323,16 @@ void main() {
           count: 2,
         ),
       );
-      final before = _week([_middag(_mon, 'tacos')], boxes: {_tue: stock});
+      final before = _week(
+        [_middag(_mon, 'tacos')],
+        boxes: {BoxSlots.lunch(_tue): stock},
+      );
       final after = service.removeEntry(plan: before, entryId: 'e-tacos');
 
       final result = _follow(before, after);
 
       expect(result.isEmpty, isTrue);
-      expect(result.plan.lunchboxes[_tue], same(stock));
+      expect(result.plan.lunchboxes[BoxSlots.lunch(_tue)], same(stock));
     });
   });
 
@@ -316,7 +340,7 @@ void main() {
     test('the box is checked as the new middag and cooks it bigger', () {
       final before = _week(
         [_middag(_mon, 'tacos'), _middag(_tue, 'pizza')],
-        boxes: {_wed: _leftovers(_mon, portions: 2)},
+        boxes: {BoxSlots.lunch(_wed): _leftovers(_mon, portions: 2)},
       );
       final after = service.moveEntry(
         plan: before,
@@ -328,7 +352,7 @@ void main() {
       final plan = _follow(before, after).plan;
 
       // The allergen marks resolve a box's dish through recipeIdIn.
-      expect(plan.lunchboxes[_wed]!.recipeIdIn(plan), 'pizza');
+      expect(plan.lunchboxes[BoxSlots.lunch(_wed)]!.recipeIdIn(plan), 'pizza');
       final recipes = {'tacos': _recipe('tacos'), 'pizza': _recipe('pizza')};
       final shopping = LunchboxShoppingPortions.of(plan, (id) => recipes[id]);
       expect(shopping.extraMiddagPortions, {_tue: 2});
@@ -339,7 +363,7 @@ void main() {
     test('goes to another lunch after its middag', () {
       final week = _week(
         [_middag(_mon, 'tacos')],
-        boxes: {_tue: _leftovers(_mon)},
+        boxes: {BoxSlots.lunch(_tue): _leftovers(_mon)},
       );
 
       final moved = service.moveLunchbox(
@@ -348,14 +372,14 @@ void main() {
         toDay: _thu,
       );
 
-      expect(moved.lunchboxes.keys, [_thu]);
-      expect(moved.lunchboxes[_thu]!.fromDay, _mon);
+      expect(moved.lunchboxes.keys, [BoxSlots.lunch(_thu)]);
+      expect(moved.lunchboxes[BoxSlots.lunch(_thu)]!.fromDay, _mon);
     });
 
     test('is refused on or before the day of its middag', () {
       final week = _week(
         [_middag(_wed, 'tacos')],
-        boxes: {_thu: _leftovers(_wed)},
+        boxes: {BoxSlots.lunch(_thu): _leftovers(_wed)},
       );
 
       expect(
@@ -384,7 +408,7 @@ void main() {
       );
       final week = _week(
         [_middag(_mon, 'tacos'), lunch],
-        boxes: {_tue: _leftovers(_mon)},
+        boxes: {BoxSlots.lunch(_tue): _leftovers(_mon)},
       );
 
       final moved = service.moveLunchbox(
@@ -393,7 +417,7 @@ void main() {
         toDay: _fri,
       );
 
-      expect(moved.lunchboxes.keys, [_fri]);
+      expect(moved.lunchboxes.keys, [BoxSlots.lunch(_fri)]);
       expect(moved.entryAt(_tue, MealSlot.lunch)?.id, 'e-sallad');
       expect(moved.entryAt(_fri, MealSlot.lunch), isNull);
     });
@@ -402,7 +426,10 @@ void main() {
         'middag', () {
       final week = _week(
         [_middag(_mon, 'tacos'), _middag(_wed, 'pizza')],
-        boxes: {_tue: _leftovers(_mon), _fri: _leftovers(_wed)},
+        boxes: {
+          BoxSlots.lunch(_tue): _leftovers(_mon),
+          BoxSlots.lunch(_fri): _leftovers(_wed),
+        },
       );
 
       // Friday's box (from Wednesday) cannot take Tuesday's lunch.
@@ -416,15 +443,18 @@ void main() {
 
       final ok = _week(
         [_middag(_mon, 'tacos'), _middag(_tue, 'pizza')],
-        boxes: {_wed: _leftovers(_mon), _fri: _leftovers(_tue)},
+        boxes: {
+          BoxSlots.lunch(_wed): _leftovers(_mon),
+          BoxSlots.lunch(_fri): _leftovers(_tue),
+        },
       );
       final swapped = service.moveLunchbox(
         plan: ok,
         fromDay: _wed,
         toDay: _fri,
       );
-      expect(swapped.lunchboxes[_fri]!.fromDay, _mon);
-      expect(swapped.lunchboxes[_wed]!.fromDay, _tue);
+      expect(swapped.lunchboxes[BoxSlots.lunch(_fri)]!.fromDay, _mon);
+      expect(swapped.lunchboxes[BoxSlots.lunch(_wed)]!.fromDay, _tue);
     });
 
     test('a lunch dish dropped on a box swaps with it', () {
@@ -437,7 +467,7 @@ void main() {
       );
       final week = _week(
         [_middag(_mon, 'tacos'), lunch],
-        boxes: {_tue: _leftovers(_mon)},
+        boxes: {BoxSlots.lunch(_tue): _leftovers(_mon)},
       );
 
       final moved = service.moveEntry(
@@ -448,18 +478,38 @@ void main() {
       );
 
       expect(moved.entryAt(_tue, MealSlot.lunch)?.id, 'e-sallad');
-      expect(moved.lunchboxes.keys, [_fri]);
+      expect(moved.lunchboxes.keys, [BoxSlots.lunch(_fri)]);
     });
 
-    test('a middag dropped on a box lunch does nothing', () {
+    test('a middag dropped on a box lunch swaps with it: the box takes the '
+        'middag\'s meal and the dish the lunch', () {
       final week = _week(
         [_middag(_mon, 'tacos'), _middag(_fri, 'pizza')],
-        boxes: {_tue: _leftovers(_mon)},
+        boxes: {BoxSlots.lunch(_tue): _leftovers(_mon)},
       );
 
       final moved = service.moveEntry(
         plan: week,
         entryId: 'e-pizza',
+        toDay: _tue,
+        toSlot: MealSlot.lunch,
+      );
+
+      expect(moved.lunchboxes.keys, [(day: _fri, slot: MealSlot.middag)]);
+      expect(moved.entryAt(_tue, MealSlot.lunch)?.id, 'e-pizza');
+      expect(moved.entryAt(_fri, MealSlot.middag), isNull);
+    });
+
+    test('a middag dropped on a box lunch is refused when the box would land '
+        'on or before the middag it is made from', () {
+      final week = _week(
+        [_middag(_mon, 'tacos')],
+        boxes: {BoxSlots.lunch(_tue): _leftovers(_mon)},
+      );
+
+      final moved = service.moveEntry(
+        plan: week,
+        entryId: 'e-tacos',
         toDay: _tue,
         toSlot: MealSlot.lunch,
       );

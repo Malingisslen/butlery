@@ -90,7 +90,7 @@ void main() {
       final week = WeeklyMenuPlan.empty(
         userId: 'u',
         date: mon,
-      ).copyWith(lunchboxes: {DayOfWeek.tue: _box});
+      ).copyWith(lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): _box});
 
       expect(week.isEmpty, isTrue);
       expect(service.clearWeek(week), same(week));
@@ -99,13 +99,13 @@ void main() {
     test('clears the dishes and leaves the boxes', () {
       final week = WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
         entries: [dish(DayOfWeek.mon)],
-        lunchboxes: {DayOfWeek.tue: _box},
+        lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): _box},
       );
 
       final cleared = service.clearWeek(week);
 
       expect(cleared.entries, isEmpty);
-      expect(cleared.lunchboxes.keys, [DayOfWeek.tue]);
+      expect(cleared.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.tue)]);
     });
   });
 
@@ -117,7 +117,7 @@ void main() {
         WeeklyMenuPlan.empty(
           userId: 'u',
           date: mon,
-        ).copyWith(lunchboxes: {DayOfWeek.tue: _box}),
+        ).copyWith(lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): _box}),
       );
 
       expect(
@@ -134,7 +134,7 @@ void main() {
         mon,
         WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
           entries: [dish(DayOfWeek.mon)],
-          lunchboxes: {DayOfWeek.tue: _box},
+          lunchboxes: {BoxSlots.lunch(DayOfWeek.tue): _box},
         ),
       );
       stubWeek(
@@ -142,7 +142,7 @@ void main() {
         WeeklyMenuPlan.empty(
           userId: 'u',
           date: nextMon,
-        ).copyWith(lunchboxes: {DayOfWeek.fri: _box}),
+        ).copyWith(lunchboxes: {BoxSlots.lunch(DayOfWeek.fri): _box}),
       );
 
       expect(
@@ -154,7 +154,7 @@ void main() {
           verify(() => repo.save(captureAny())).captured.single
               as WeeklyMenuPlan;
       expect(saved.entries, hasLength(1));
-      expect(saved.lunchboxes.keys, [DayOfWeek.fri]);
+      expect(saved.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.fri)]);
     });
   });
 
@@ -172,7 +172,12 @@ void main() {
         'through save', () async {
       final previous = WeeklyMenuPlan.empty(userId: 'u', date: mon);
       final plan = previous.copyWith(
-        lunchboxes: {DayOfWeek.tue: Lunchbox.fromStock(stockBox, portions: 2)},
+        lunchboxes: {
+          BoxSlots.lunch(DayOfWeek.tue): Lunchbox.fromStock(
+            stockBox,
+            portions: 2,
+          ),
+        },
       );
 
       await service.saveRevision(plan, previous: previous);
@@ -193,7 +198,9 @@ void main() {
       'without previous nothing is compared, even with a stock lunch',
       () async {
         final plan = WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
-          lunchboxes: {DayOfWeek.tue: Lunchbox.fromStock(stockBox)},
+          lunchboxes: {
+            BoxSlots.lunch(DayOfWeek.tue): Lunchbox.fromStock(stockBox),
+          },
         );
 
         await service.saveRevision(plan);
@@ -204,12 +211,20 @@ void main() {
     );
 
     test('with previous but no stock change it saves the plain way', () async {
-      final previous = WeeklyMenuPlan.empty(
-        userId: 'u',
-        date: mon,
-      ).copyWith(lunchboxes: {DayOfWeek.tue: Lunchbox.fromStock(stockBox)});
+      final previous =
+          WeeklyMenuPlan.empty(
+            userId: 'u',
+            date: mon,
+          ).copyWith(
+            lunchboxes: {
+              BoxSlots.lunch(DayOfWeek.tue): Lunchbox.fromStock(stockBox),
+            },
+          );
       final plan = previous.copyWith(
-        lunchboxes: {...previous.lunchboxes, DayOfWeek.wed: _box},
+        lunchboxes: {
+          ...previous.lunchboxes,
+          BoxSlots.lunch(DayOfWeek.wed): _box,
+        },
       );
 
       await service.saveRevision(plan, previous: previous);

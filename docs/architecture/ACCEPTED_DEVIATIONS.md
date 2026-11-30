@@ -7195,3 +7195,15 @@ lunch) and `<day>_middag` / `<day>_ovrigt`. A box's contents are still not check
 pinned to `DayOfWeek` × `MealSlot` by `test/unit/security/week_lunchbox_keys_rules_test.dart`.
 Once an app writes the suffixed keys the list cannot be narrowed: a week holding one would be
 refused whole on every save.
+
+## SUPERSEDES "one key per planned lunch date" in "Fridge and freezer boxes" (meny-inkop, 2026-11-30)
+
+Retires: "`takes`, one key per planned lunch date naming how many boxes that lunch takes."
+`MealBoxTake.between` writes one key per date naming how many boxes every box taken from that
+fridge or freezer box on that date takes together, whether it stands at lunch, middag or övrigt.
+- An app from before this change reads only the weekday keys of `lunchboxes`, so a week it
+  saves loses every box at a middag or övrigt; the take for that date stands until the date
+  passes, as for the three fields in the part 5 line.
+- Moving a box (`WeeklyMenuPlanService.moveBox`) is not checked for allergens before it lands,
+  at any meal; the calendar marks it afterwards through `MealAllergenScope.safeForBox`, which
+  at a middag or övrigt also requires that meal's own filter to pass.

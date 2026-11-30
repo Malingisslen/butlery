@@ -3,6 +3,7 @@
 import 'package:butlery/core/di/household_links_from_locator.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -21,7 +22,7 @@ class MealAllergenScope {
   MealAllergenScope({
     required this.household,
     Map<(DayOfWeek, MealSlot), UserAllergenPreferences> byMeal = const {},
-    Map<DayOfWeek, LunchboxTakerPrefs> byLunchbox = const {},
+    Map<BoxSlot, LunchboxTakerPrefs> byLunchbox = const {},
   }) : _byMeal = byMeal,
        _byLunchbox = byLunchbox;
 
@@ -30,7 +31,7 @@ class MealAllergenScope {
 
   final Map<(DayOfWeek, MealSlot), UserAllergenPreferences> _byMeal;
 
-  final Map<DayOfWeek, LunchboxTakerPrefs> _byLunchbox;
+  final Map<BoxSlot, LunchboxTakerPrefs> _byLunchbox;
 
   /// Whether any meal follows fewer people than the whole household.
   bool get isScoped => _byMeal.isNotEmpty;
@@ -73,29 +74,41 @@ class MealAllergenScope {
   /// BUT-2486: whether everyone taking [day]'s lunchbox can eat [recipe],
   /// whichever source the box has and whether or not they ate the middag it
   /// came from. Without takers' allergens it follows the household filter.
-  bool safeForLunchbox(Recipe recipe, DayOfWeek day) {
-    final takers = _byLunchbox[day];
-    if (takers != null && takers.alone) return _passes(recipe, takers.prefs);
-    if (!_passes(recipe, household)) return false;
+  bool safeForLunchbox(Recipe recipe, DayOfWeek day) =>
+      safeForBox(recipe, BoxSlots.lunch(day));
+
+  /// Whether everyone eating the box at [at] can eat [recipe]. A lunch is
+  /// judged as [safeForLunchbox] says. A box at middag or övrigt is eaten by
+  /// whoever eats that meal, so it must pass that meal's own filter
+  /// ([safeAt]) and, besides, everyone named on the box: never fewer people
+  /// than a dish at the same meal (meny-inkop, 2026-11-30).
+  bool safeForBox(Recipe recipe, BoxSlot at) {
+    final takers = _byLunchbox[at];
+    if (at.slot == MealSlot.lunch) {
+      if (takers != null && takers.alone) return _passes(recipe, takers.prefs);
+      if (!_passes(recipe, household)) return false;
+      return takers == null || _passes(recipe, takers.prefs);
+    }
+    if (!safeAt(recipe, at.day, at.slot)) return false;
     return takers == null || _passes(recipe, takers.prefs);
   }
 
-  /// The days of [plan] whose lunchbox someone taking it cannot eat, and the
-  /// days whose dish could not be judged (no dish, or a recipe [recipeFor]
-  /// cannot find). An unjudged box is never reported as safe.
-  ({Set<DayOfWeek> unsafe, Set<DayOfWeek> unjudged}) lunchboxVerdicts(
+  /// The boxes of [plan] someone eating them cannot eat, and the boxes whose
+  /// dish could not be judged (no dish, or a recipe [recipeFor] cannot
+  /// find). An unjudged box is never reported as safe.
+  ({Set<BoxSlot> unsafe, Set<BoxSlot> unjudged}) lunchboxVerdicts(
     WeeklyMenuPlan plan,
     Recipe? Function(String recipeId) recipeFor,
   ) {
-    final unsafe = <DayOfWeek>{};
-    final unjudged = <DayOfWeek>{};
-    for (final MapEntry(key: day, value: box) in plan.lunchboxes.entries) {
+    final unsafe = <BoxSlot>{};
+    final unjudged = <BoxSlot>{};
+    for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
       final id = box.recipeIdIn(plan);
       final recipe = id == null ? null : recipeFor(id);
       if (recipe == null) {
-        unjudged.add(day);
-      } else if (!safeForLunchbox(recipe, day)) {
-        unsafe.add(day);
+        unjudged.add(at);
+      } else if (!safeForBox(recipe, at)) {
+        unsafe.add(at);
       }
     }
     return (unsafe: unsafe, unjudged: unjudged);
@@ -163,14 +176,14 @@ class MealAllergenScope {
   /// every one of them was read; otherwise the box must also pass the
   /// household filter, so a named taker counts even with household allergens
   /// switched off.
-  static Future<Map<DayOfWeek, LunchboxTakerPrefs>> _lunchboxTakers(
+  static Future<Map<BoxSlot, LunchboxTakerPrefs>> _lunchboxTakers(
     WeeklyMenuPlan plan, {
     required bool scoped,
   }) async {
     if (plan.lunchboxes.isEmpty) return const {};
-    final result = <DayOfWeek, LunchboxTakerPrefs>{};
+    final result = <BoxSlot, LunchboxTakerPrefs>{};
     final byTakerSet = <String, PresentDinerPrefs?>{};
-    for (final MapEntry(key: day, value: box) in plan.lunchboxes.entries) {
+    for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
       if (box.takerIds.isEmpty) continue;
       final ids = box.takerIds.toSet().toList()..sort();
       final key = ids.join('\u0000');
@@ -182,7 +195,7 @@ class MealAllergenScope {
         byTakerSet[key] = read;
       }
       if (read == null) continue;
-      result[day] = LunchboxTakerPrefs(
+      result[at] = LunchboxTakerPrefs(
         read.preferences,
         alone: scoped && read.isComplete,
       );
