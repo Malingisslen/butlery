@@ -98,7 +98,7 @@ void main() {
         );
 
         // Assert
-        expect(link, contains('https://butlery.se/invite'));
+        expect(link, contains('https://app.butlery.se/invite'));
         expect(link, contains('id=inv123'));
         expect(link, contains('type=friend'));
         expect(link, contains('from=user456'));
@@ -160,7 +160,7 @@ void main() {
         );
 
         // Assert
-        expect(link, contains('https://butlery.se/recipe'));
+        expect(link, contains('https://app.butlery.se/recipe'));
         expect(link, contains('id=recipe789'));
         expect(link, contains('type=recipe'));
         expect(link, contains('from=user456'));
@@ -192,7 +192,7 @@ void main() {
         );
 
         // Assert
-        expect(link, contains('https://butlery.se/menu'));
+        expect(link, contains('https://app.butlery.se/menu'));
         expect(link, contains('id=menu321'));
         expect(link, contains('type=menu'));
         expect(link, contains('from=user456'));
@@ -221,7 +221,7 @@ void main() {
         );
 
         // Assert
-        expect(link, contains('https://butlery.se/shopping'));
+        expect(link, contains('https://app.butlery.se/shopping'));
         expect(link, contains('id=list999'));
         expect(link, contains('type=shopping'));
         expect(link, contains('from=user456'));
@@ -331,6 +331,32 @@ void main() {
         // Assert
         expect(data, isNotNull);
         expect(data!.type, equals(DeepLinkType.friendInvitation));
+      });
+
+      test('parses a link on app.butlery.se, the host links are minted on', () {
+        final data = DeepLinkService.parseDeepLink(
+          'https://app.butlery.se/invite?id=inv123&type=friend&from=user456',
+        );
+
+        expect(data, isNotNull);
+        expect(data!.type, equals(DeepLinkType.friendInvitation));
+      });
+
+      test('a link built by the service parses back', () {
+        final data = DeepLinkService.parseDeepLink(
+          DeepLinkService.generateProfileLink('user456'),
+        );
+
+        expect(data, isNotNull);
+      });
+
+      test('rejects a host that only starts with app.butlery.se', () {
+        expect(
+          DeepLinkService.parseDeepLink(
+            'https://app.butlery.se.evil.example/invite?id=inv123',
+          ),
+          isNull,
+        );
       });
 
       test('should return null for non-Butlery links', () {
@@ -606,7 +632,7 @@ void main() {
           'https://butlery.se/recipe?id=123',
         );
 
-        expect(shortUrl, equals('https://butlery.se/s/abc123'));
+        expect(shortUrl, equals('https://app.butlery.se/s/abc123'));
         verify(() => mockRepository.createShortUrl(any(), any())).called(1);
       });
 

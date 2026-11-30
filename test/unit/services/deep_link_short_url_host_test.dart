@@ -36,7 +36,7 @@ void main() {
     await TestServiceLocator.reset();
   });
 
-  test('a signed-in user gets the short link on butlery.se', () async {
+  test('a signed-in user gets the short link on app.butlery.se', () async {
     when(
       () => repository.createShortUrl(any(), any()),
     ).thenAnswer((_) async => 'abc123');
@@ -45,7 +45,7 @@ void main() {
       'https://butlery.se/recipe?id=123',
     );
 
-    expect(shortUrl, 'https://butlery.se/s/abc123');
+    expect(shortUrl, 'https://app.butlery.se/s/abc123');
     verify(() => repository.createShortUrl(any(), any())).called(1);
   });
 }
