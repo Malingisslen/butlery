@@ -101,8 +101,8 @@ class _WeekMealListState extends State<WeekMealList> {
             return KeyedSubtree(
               key: ValueKey('week-list-${day.name}'),
               child: ButleryItemRow(
-                leading: SizedBox(
-                  width: 40,
+                leading: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 40),
                   child: Text(
                     day.displayLabel,
                     style: Theme.of(context).textTheme.labelLarge,
