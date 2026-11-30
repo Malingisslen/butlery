@@ -244,7 +244,7 @@ void main() {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
       await c.tap('Snabb vecka', find.text(_quickWeek));
-      await c.tap('Generera meny', generateButton());
+      await c.tap('Föreslå veckomeny', generateButton());
       await shopFromSavedWeek(c);
       verifyEnd(c);
       reportWith(c, 'A-lista-quick-wish');
@@ -260,7 +260,7 @@ void main() {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
       await c.type('prompt', find.byType(TextField).first, '3 middagar');
-      await c.tap('Generera meny', generateButton());
+      await c.tap('Föreslå veckomeny', generateButton());
       expect(menu.prompts, ['3 middagar']);
       // The offer to keep the wish waits behind the placement receipt.
       await tester.pump(const Duration(seconds: 8));
@@ -283,7 +283,7 @@ void main() {
       expect(find.text(_quickWeek), findsOneWidget);
       expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
       await c.tap('Snabb vecka', find.text(_quickWeek));
-      await c.tap('Generera meny', generateButton());
+      await c.tap('Föreslå veckomeny', generateButton());
       await shopFromSavedWeek(c);
       verifyEnd(c);
       reportWith(c, 'D-default-kalender');
@@ -300,7 +300,7 @@ void main() {
       expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
       expect(find.byKey(_generateKey), findsOneWidget);
       await c.tap('Snabb vecka', find.text(_quickWeek));
-      await c.tap('Generera meny', generateButton());
+      await c.tap('Föreslå veckomeny', generateButton());
       expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
       expect(find.text(_sv.menuToShoppingList), findsOneWidget);
       await c.tap('Till inköpslista', find.text(_sv.menuToShoppingList));
@@ -320,7 +320,7 @@ void main() {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
       await c.tap('Snabb vecka', find.text(_quickWeek));
-      await c.tap('Generera meny', generateButton());
+      await c.tap('Föreslå veckomeny', generateButton());
       await c.tap('Till inköpslista', find.text(_sv.menuToShoppingList));
       await tester.tap(find.byKey(ShoppingMergeSheet.detailsToggleKey));
       await tester.pump(const Duration(milliseconds: 300));

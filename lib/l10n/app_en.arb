@@ -727,7 +727,7 @@
   "socialAddFriend": "Add friend",
   "socialSendFriendRequest": "Send friend request",
   "menuName": "Menu name",
-  "menuSave": "Save menu",
+  "menuSave": "Share the week",
   "menuLoad": "Load menu",
   "menuWeek": "Weekly menu",
   "messagingTitle": "Messages",
@@ -1069,7 +1069,7 @@
   "voiceAssistUnmuteTooltip": "Unmute readouts",
   "voiceAssistMicRationaleTitle": "Microphone for the kitchen butler",
   "menuGenerateNew": "Generate new menu",
-  "menuGenerate": "Generate menu",
+  "menuGenerate": "Suggest week menu",
   "menuYourWeeklyMenu": "Your weekly menu",
   "menuRecipeCount": "{count, plural, =0{No recipes} =1{1 recipe} other{{count} recipes}}",
   "@menuRecipeCount": {
@@ -1146,7 +1146,7 @@
       }
     }
   },
-  "menuClear": "Clear menu",
+  "menuClear": "Clear the week",
   "menuShared": "Weekly menu shared.",
   "menuGeneratingOverlay": "Generating your weekly menu …",
   "menuGeneratingSubtitle": "Finding recipes that match your preferences",

@@ -878,7 +878,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuName => 'Menynamn';
 
   @override
-  String get menuSave => 'Spara meny';
+  String get menuSave => 'Dela veckan';
 
   @override
   String get menuLoad => 'Ladda meny';
@@ -1501,7 +1501,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuGenerateNew => 'Generera ny meny';
 
   @override
-  String get menuGenerate => 'Generera meny';
+  String get menuGenerate => 'Föreslå veckomeny';
 
   @override
   String get menuYourWeeklyMenu => 'Din veckomeny';
@@ -1595,7 +1595,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get menuClear => 'Rensa meny';
+  String get menuClear => 'Rensa veckan';
 
   @override
   String get menuShared => 'Veckomenyn är delad.';

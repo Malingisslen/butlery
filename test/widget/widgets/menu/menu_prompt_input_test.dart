@@ -45,7 +45,7 @@ void main() {
       final field = find.byType(StyledInput);
       expect(field, findsOneWidget);
       expect(tester.getRect(field).right, lessThanOrEqualTo(320));
-      final button = find.text('Generera meny');
+      final button = find.text('Föreslå veckomeny');
       expect(button, findsOneWidget);
       // Under the field, not beside it.
       expect(

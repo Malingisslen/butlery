@@ -905,7 +905,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuName => 'Menu name';
 
   @override
-  String get menuSave => 'Save menu';
+  String get menuSave => 'Share the week';
 
   @override
   String get menuLoad => 'Load menu';
@@ -1532,7 +1532,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuGenerateNew => 'Generate new menu';
 
   @override
-  String get menuGenerate => 'Generate menu';
+  String get menuGenerate => 'Suggest week menu';
 
   @override
   String get menuYourWeeklyMenu => 'Your weekly menu';
@@ -1625,7 +1625,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get menuClear => 'Clear menu';
+  String get menuClear => 'Clear the week';
 
   @override
   String get menuShared => 'Weekly menu shared.';

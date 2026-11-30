@@ -83,10 +83,17 @@ void main() {
     await start(switchOn: true);
     await runOnMonday(() async {
       await h.pump(tester);
-      expect(find.byType(VeckomenyLunchboxDays), findsOneWidget);
+      expect(find.byType(VeckomenyLunchboxDays), findsNothing);
 
+      await tester.tap(find.text(_sv.recurringRulesTitle));
+      await tester.pumpAndSettle();
+      expect(find.byType(VeckomenyLunchboxDays), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('lunchbox-day-wed')));
       await tester.pump();
+      Navigator.of(
+        tester.element(find.byType(VeckomenyLunchboxDays).first),
+      ).pop();
+      await tester.pumpAndSettle();
       await generateAndPlace(tester);
 
       expect(boxReads, 1);
@@ -112,12 +119,12 @@ void main() {
     });
   });
 
-  testWidgets('with the meal-box switch off there are no weekday chips and '
-      'no box is read or placed', (tester) async {
+  testWidgets('with the meal-box switch off no box is read or placed', (
+    tester,
+  ) async {
     await start(switchOn: false);
     await runOnMonday(() async {
       await h.pump(tester);
-      expect(find.byType(VeckomenyLunchboxDays), findsNothing);
 
       await generateAndPlace(tester);
 
