@@ -23478,4 +23478,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String a11yMealActions(String meal, String day) {
     return 'Visa val för $meal $day';
   }
+
+  @override
+  String get boxActionsEdit => 'Ändra lådan';
+
+  @override
+  String get boxActionsMove => 'Flytta lådan';
+
+  @override
+  String boxMovedUndo(String box, String day, String meal) {
+    return '$box flyttad till $day, $meal';
+  }
+
+  @override
+  String boxMoveBlocked(String day) {
+    return 'Lådan kan bara ligga efter $day, då rätten lagas.';
+  }
 }

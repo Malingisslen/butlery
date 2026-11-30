@@ -19340,5 +19340,13 @@
   "weeklyMealMovedUndo": "{dish} moved to {day}, {meal}",
   "@weeklyMealMovedUndo": {"description": "Meal actions sheet: weeklyMealMovedUndo", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "a11yMealActions": "Show choices for {meal} {day}",
-  "@a11yMealActions": {"description": "Screen reader label of a planned dish that opens its actions", "placeholders": {"meal": {"type": "String"}, "day": {"type": "String"}}}
+  "@a11yMealActions": {"description": "Screen reader label of a planned dish that opens its actions", "placeholders": {"meal": {"type": "String"}, "day": {"type": "String"}}},
+  "boxActionsEdit": "Change the box",
+  "@boxActionsEdit": {"description": "Box actions sheet: open the lunchbox editor"},
+  "boxActionsMove": "Move the box",
+  "@boxActionsMove": {"description": "Box actions sheet: move the box to another day or meal"},
+  "boxMovedUndo": "{box} moved to {day}, {meal}",
+  "@boxMovedUndo": {"description": "Snackbar after a box moved, with Undo", "placeholders": {"box": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
+  "boxMoveBlocked": "The box can only come after {day}, when the dish is cooked.",
+  "@boxMoveBlocked": {"description": "Why a day is not offered for a box of leftovers", "placeholders": {"day": {"type": "String"}}}
 }

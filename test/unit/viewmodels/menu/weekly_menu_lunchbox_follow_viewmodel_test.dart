@@ -396,5 +396,30 @@ void main() {
       final movedLunch = write.entries.firstWhere((e) => e.id == lunch.id);
       expect(movedLunch.day, DayOfWeek.wed);
     });
+
+    test('Ångra of a box move is the move back, and puts the box and the '
+        'dish it displaced exactly where they were', () async {
+      final soup = _entry(DayOfWeek.thu, MealSlot.middag, 'soup');
+      final from = BoxSlots.lunch(DayOfWeek.wed);
+      final to = (day: DayOfWeek.thu, slot: MealSlot.middag);
+      await load(
+        _week(
+          entries: [_entry(DayOfWeek.mon, MealSlot.middag, 'stew'), soup],
+          lunchboxes: {from: _fromMonday},
+        ),
+      );
+
+      expect(await vm.moveBox(from: from, to: to), isTrue);
+      expect(vm.plan!.lunchboxes.keys, [to]);
+      final displaced = vm.plan!.entries.firstWhere((e) => e.id == soup.id);
+      expect((displaced.day, displaced.slot), (DayOfWeek.wed, MealSlot.lunch));
+
+      expect(await vm.moveBox(from: to, to: from), isTrue);
+
+      expect(vm.plan!.lunchboxes.keys, [from]);
+      final restored = vm.plan!.entries.firstWhere((e) => e.id == soup.id);
+      expect((restored.day, restored.slot), (DayOfWeek.thu, MealSlot.middag));
+      expect(saved, hasLength(2));
+    });
   });
 }

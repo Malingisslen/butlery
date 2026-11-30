@@ -9,7 +9,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
-import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
+import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 
 /// "En måltid i taget": one meal type at a time, always seven day rows. A row
 /// is moved by its handle only, so scrolling the list never starts a move.

@@ -32,6 +32,7 @@ import 'package:butlery/views/recurring_day_rules/recurring_day_rule_sheet.dart'
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/cards/empty_notice_card.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
+import 'package:butlery/widgets/menu/calendar/box_actions.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
@@ -376,13 +377,23 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     WeeklyMenuPlanViewModel vm,
     DayOfWeek day,
     MealSlot slot,
-  ) => openLunchboxFlow(
-    context,
-    vm: vm,
-    day: day,
-    slot: slot,
-    roster: _roster,
-  );
+  ) {
+    Future<void> editor() => openLunchboxFlow(
+      context,
+      vm: vm,
+      day: day,
+      slot: slot,
+      roster: _roster,
+    );
+    if (vm.boxAt(day, slot) == null) return editor();
+    return showBoxActions(
+      context,
+      vm: vm,
+      day: day,
+      slot: slot,
+      openEditor: editor,
+    );
+  }
 
   Future<void> _placePicked(
     BuildContext context,

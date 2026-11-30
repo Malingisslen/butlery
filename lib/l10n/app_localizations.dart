@@ -35831,6 +35831,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa val för {meal} {day}'**
   String a11yMealActions(String meal, String day);
+
+  /// Box actions sheet: open the lunchbox editor
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra lådan'**
+  String get boxActionsEdit;
+
+  /// Box actions sheet: move the box to another day or meal
+  ///
+  /// In sv, this message translates to:
+  /// **'Flytta lådan'**
+  String get boxActionsMove;
+
+  /// Snackbar after a box moved, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{box} flyttad till {day}, {meal}'**
+  String boxMovedUndo(String box, String day, String meal);
+
+  /// Why a day is not offered for a box of leftovers
+  ///
+  /// In sv, this message translates to:
+  /// **'Lådan kan bara ligga efter {day}, då rätten lagas.'**
+  String boxMoveBlocked(String day);
 }
 
 class _AppLocalizationsDelegate
