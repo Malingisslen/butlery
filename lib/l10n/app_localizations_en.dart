@@ -14051,6 +14051,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMenuLegendPresence => 'home, if not everyone';
 
   @override
+  String weeklyMenuCellEaters(int count) {
+    return '$count eating';
+  }
+
+  @override
+  String weeklyMenuCellEatersAndBoxes(int eaters, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes boxes',
+      one: '1 box',
+    );
+    return '$eaters + $_temp0';
+  }
+
+  @override
+  String weeklyMenuCellBoxesOnly(int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes boxes',
+      one: '1 box',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weeklyMenuCellBoxStock(int count, String place) {
+    return '$count pcs, $place';
+  }
+
+  @override
+  String weeklyMenuCellBoxFrom(int count, String day) {
+    return '$count pcs, from $day';
+  }
+
+  @override
+  String get weeklyMenuBoxPlaceFridge => 'the fridge';
+
+  @override
+  String get weeklyMenuBoxPlaceFreezer => 'the freezer';
+
+  @override
+  String get weeklyMenuLegendBoxEdge =>
+      'A left edge means lunchbox. Grey is from the fridge or freezer; a colour matches the dinner it comes from.';
+
+  @override
   String a11yWeeklyMenuAddDish(String slot, String day) {
     return 'Add a dish for $slot on $day';
   }

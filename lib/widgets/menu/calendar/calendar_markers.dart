@@ -229,6 +229,12 @@ class CalendarLegend extends StatelessWidget {
               ),
               l10n.weeklyMenuLegendNew,
             ),
+          if (showLunchbox)
+            Text(
+              l10n.weeklyMenuLegendBoxEdge,
+              textAlign: TextAlign.center,
+              style: style,
+            ),
           if (showAllergen)
             entry(
               ButleryIcon(

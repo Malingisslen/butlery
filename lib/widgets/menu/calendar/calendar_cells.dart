@@ -10,7 +10,10 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -65,15 +68,6 @@ class CalendarWeekTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = plan.entries;
-    final showPresence =
-        _family &&
-        DayOfWeek.values.any(
-          (d) => kPresenceSlots.any(
-            (s) =>
-                plan.presentMemberIdsFor(d, s) != null ||
-                plan.eaterCountFor(d, s) != null,
-          ),
-        );
     final boxVerdicts = {
       for (final day in plan.lunchboxes.keys) vm.lunchboxVerdict(day),
     }.whereType<LunchboxVerdict>().toSet();
@@ -101,7 +95,9 @@ class CalendarWeekTable extends StatelessWidget {
         showAllergen:
             entries.any((e) => vm.isAllergenUnsafe(e.id)) ||
             boxVerdicts.contains(LunchboxVerdict.unsafe),
-        showPresence: showPresence,
+        // The eater line in each cell says it now, so the corner mark and its
+        // legend entry stay off.
+        showPresence: false,
         showLunchbox: boxVerdicts.isNotEmpty,
         showUnjudged: boxVerdicts.contains(LunchboxVerdict.unjudged),
       ),
@@ -140,16 +136,64 @@ class _DayCells {
   Widget cell(BuildContext context, MealSlot slot) =>
       slot == MealSlot.ovrigt ? _ovrigtCell(context) : _mealCell(context, slot);
 
-  /// How many eat this meal ("Vilka äter?" count, else members home), or
-  /// null when it is everyone (or a solo account), so only a deviation is
-  /// marked.
-  int? _presentCount(MealSlot slot) {
+  /// How many eat this meal: the "Vilka äter?" count, else the members home,
+  /// else the whole household. Null for a solo account, which hides it.
+  int? _eaters(MealSlot slot) {
     if (!family) return null;
     final count = plan.eaterCountFor(day, slot);
     if (count != null) return count;
     final ids = plan.presentMemberIdsFor(day, slot);
-    if (ids == null) return null;
+    if (ids == null) return roster.length;
     return roster.where((m) => ids.contains(m.memberId)).length;
+  }
+
+  bool _eatersDeviate(MealSlot slot) => _eaters(slot) != roster.length;
+
+  /// The lunchbox portions this day's middag makes.
+  int _boxesMadeHere() => plan.lunchboxes.values
+      .where((b) => b.followsMiddag && b.fromDay == day)
+      .fold(0, (sum, b) => sum + b.portions);
+
+  String? _eatersMeta(AppLocalizations l10n, MealSlot slot) {
+    final eaters = _eaters(slot);
+    final boxes = slot == MealSlot.middag ? _boxesMadeHere() : 0;
+    if (boxes > 0) {
+      return eaters == null
+          ? l10n.weeklyMenuCellBoxesOnly(boxes)
+          : l10n.weeklyMenuCellEatersAndBoxes(eaters, boxes);
+    }
+    return eaters == null ? null : l10n.weeklyMenuCellEaters(eaters);
+  }
+
+  String _boxMeta(AppLocalizations l10n, Lunchbox box) {
+    if (box.followsMiddag) {
+      return l10n.weeklyMenuCellBoxFrom(
+        box.portions,
+        box.fromDay!.displayLabel,
+      );
+    }
+    final place = box.mealBoxLocation == MealBoxLocation.freezer
+        ? l10n.weeklyMenuBoxPlaceFreezer
+        : l10n.weeklyMenuBoxPlaceFridge;
+    return l10n.weeklyMenuCellBoxStock(box.portions, place);
+  }
+
+  /// Grey for a box out of the fridge or freezer; for leftovers the colour of
+  /// the middag they come from, in the order those middagar fall in the week.
+  Color _boxEdge(BuildContext context, Lunchbox box) {
+    final cs = Theme.of(context).colorScheme;
+    final from = box.followsMiddag ? box.fromDay : null;
+    if (from == null) return cs.outline;
+    return _middagColor(cs, from);
+  }
+
+  Color _middagColor(ColorScheme cs, DayOfWeek from) {
+    final sources = {
+      for (final b in plan.lunchboxes.values)
+        if (b.followsMiddag) b.fromDay!,
+    }.toList()..sort((a, b) => a.index.compareTo(b.index));
+    final palette = [cs.primary, cs.secondary, cs.tertiary];
+    return palette[sources.indexOf(from) % palette.length];
   }
 
   Widget _mealCell(BuildContext context, MealSlot slot) {
@@ -175,7 +219,6 @@ class _DayCells {
         ),
       );
     }
-    final present = _presentCount(slot);
     final order = vm.placementOrderOf(entry.id);
     final selecting = vm.selectionMode;
     final l10n = context.l10n;
@@ -186,10 +229,14 @@ class _DayCells {
       slot: slot,
       child: CalendarDishCell(
         title: vm.entryTitle(entry),
+        meta: _eatersMeta(l10n, slot),
+        metaBold: family && _eatersDeviate(slot),
+        edgeColor: slot == MealSlot.middag && _boxesMadeHere() > 0
+            ? _middagColor(Theme.of(context).colorScheme, day)
+            : null,
         marks: CalendarCellMarks(
           isNew: vm.isRecentlyPlaced(entry.id),
           allergenUnsafe: vm.isAllergenUnsafe(entry.id),
-          presentCount: present,
           placementOrder: order,
         ),
         semanticsLabel: selecting
@@ -222,8 +269,11 @@ class _DayCells {
   Widget _lunchboxCell(BuildContext context) {
     final verdict = vm.lunchboxVerdict(day);
     final l10n = context.l10n;
+    final box = plan.lunchboxes[day];
     return CalendarDishCell(
       title: vm.lunchboxTitle(day) ?? l10n.lunchboxNoDish,
+      meta: box == null ? null : _boxMeta(l10n, box),
+      edgeColor: box == null ? null : _boxEdge(context, box),
       marks: CalendarCellMarks(
         isNew: vm.isLunchboxRecentlyPlaced(day),
         lunchbox: true,

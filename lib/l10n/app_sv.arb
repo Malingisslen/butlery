@@ -9368,6 +9368,72 @@
   "weeklyMenuLegendNew": "ny",
   "weeklyMenuLegendAllergen": "tål inte",
   "weeklyMenuLegendPresence": "hemma, om inte alla",
+  "weeklyMenuCellEaters": "{count} äter",
+  "@weeklyMenuCellEaters": {
+    "description": "Calendar cell: how many eat this meal.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyMenuCellEatersAndBoxes": "{eaters} + {boxes, plural, =1{1 låda} other{{boxes} lådor}}",
+  "@weeklyMenuCellEatersAndBoxes": {
+    "description": "Calendar cell of a middag that also makes lunchboxes.",
+    "placeholders": {
+      "eaters": {
+        "type": "int"
+      },
+      "boxes": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyMenuCellBoxesOnly": "{boxes, plural, =1{1 låda} other{{boxes} lådor}}",
+  "@weeklyMenuCellBoxesOnly": {
+    "description": "Calendar cell of a middag that makes lunchboxes, solo account.",
+    "placeholders": {
+      "boxes": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyMenuCellBoxStock": "{count} st, {place}",
+  "@weeklyMenuCellBoxStock": {
+    "description": "Calendar cell of a lunchbox from the fridge or freezer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyMenuCellBoxFrom": "{count} st, från {day}",
+  "@weeklyMenuCellBoxFrom": {
+    "description": "Calendar cell of a lunchbox made from a middag.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyMenuBoxPlaceFridge": "kylen",
+  "@weeklyMenuBoxPlaceFridge": {
+    "description": "Where a lunchbox is kept."
+  },
+  "weeklyMenuBoxPlaceFreezer": "frysen",
+  "@weeklyMenuBoxPlaceFreezer": {
+    "description": "Where a lunchbox is kept."
+  },
+  "weeklyMenuLegendBoxEdge": "Kant till vänster betyder matlåda. Grå kant är ur kyl eller frys, färgad kant har samma färg som middagen den kommer från.",
+  "@weeklyMenuLegendBoxEdge": {
+    "description": "Calendar legend for the lunchbox edge."
+  },
   "a11yWeeklyMenuAddDish": "Lägg till rätt på {slot} {day}",
   "@a11yWeeklyMenuAddDish": {
     "placeholders": {

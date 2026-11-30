@@ -21557,6 +21557,54 @@ abstract class AppLocalizations {
   /// **'hemma, om inte alla'**
   String get weeklyMenuLegendPresence;
 
+  /// Calendar cell: how many eat this meal.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} äter'**
+  String weeklyMenuCellEaters(int count);
+
+  /// Calendar cell of a middag that also makes lunchboxes.
+  ///
+  /// In sv, this message translates to:
+  /// **'{eaters} + {boxes, plural, =1{1 låda} other{{boxes} lådor}}'**
+  String weeklyMenuCellEatersAndBoxes(int eaters, int boxes);
+
+  /// Calendar cell of a middag that makes lunchboxes, solo account.
+  ///
+  /// In sv, this message translates to:
+  /// **'{boxes, plural, =1{1 låda} other{{boxes} lådor}}'**
+  String weeklyMenuCellBoxesOnly(int boxes);
+
+  /// Calendar cell of a lunchbox from the fridge or freezer.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} st, {place}'**
+  String weeklyMenuCellBoxStock(int count, String place);
+
+  /// Calendar cell of a lunchbox made from a middag.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} st, från {day}'**
+  String weeklyMenuCellBoxFrom(int count, String day);
+
+  /// Where a lunchbox is kept.
+  ///
+  /// In sv, this message translates to:
+  /// **'kylen'**
+  String get weeklyMenuBoxPlaceFridge;
+
+  /// Where a lunchbox is kept.
+  ///
+  /// In sv, this message translates to:
+  /// **'frysen'**
+  String get weeklyMenuBoxPlaceFreezer;
+
+  /// Calendar legend for the lunchbox edge.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kant till vänster betyder matlåda. Grå kant är ur kyl eller frys, färgad kant har samma färg som middagen den kommer från.'**
+  String get weeklyMenuLegendBoxEdge;
+
   /// No description provided for @a11yWeeklyMenuAddDish.
   ///
   /// In sv, this message translates to:

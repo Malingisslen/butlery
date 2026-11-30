@@ -21,7 +21,6 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
-import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
@@ -162,8 +161,12 @@ void main() {
               );
 
               expect(tester.takeException(), isNull);
-              // The marks really rendered: without them this proves nothing.
-              expect(find.byKey(CalendarPresenceMark.markKey), findsWidgets);
+              // The eater lines really rendered: without them this proves
+              // nothing.
+              expect(
+                find.textContaining(locale == 'sv' ? 'äter' : 'eating'),
+                findsWidgets,
+              );
             },
           );
         }
