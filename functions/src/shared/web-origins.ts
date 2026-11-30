@@ -6,6 +6,7 @@
  * more: the ID token and the App Check token are minted per project.
  */
 export const WEB_CALLABLE_ORIGINS: string[] = [
+  "https://app.butlery.se",
   "https://butlery.se",
   "https://www.butlery.se",
   "https://butlery-prod.web.app",
