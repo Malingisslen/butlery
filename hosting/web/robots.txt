@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://butlery.se/sitemap.xml

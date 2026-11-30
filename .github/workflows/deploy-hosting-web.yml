@@ -1,0 +1,109 @@
+# Publishes the public butlery.se pages (start page and "Dina data") to their
+# OWN hosting site by hand.
+#
+# MANUAL ONLY (workflow_dispatch), behind the `production` environment's
+# reviewer gate like deploy-firebase.yml.
+#
+# Deliberately NOT the app's site (target `app`) and not the legal site: the
+# pages are static files in hosting/web/ with no build step, no Flutter and no
+# .env. The site carries no scripts and collects nothing.
+#
+# First run: the web site must exist in the project. The job tries to create it
+# and carries on if it already exists; if the id is taken by another Firebase
+# project the create step fails loudly — pick another id in .firebaserc
+# (`targets.<project id>.hosting.web`) and rerun. Pointing butlery.se at the
+# site is a separate step in the Firebase console and Cloudflare DNS.
+name: Deploy Hosting (butlery.se)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type DEPLOY to publish the current ref to the web site"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hosting-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+    timeout-minutes: 10
+    steps:
+      - name: Refuse without the confirmation word
+        if: inputs.confirm != 'DEPLOY'
+        run: |
+          echo "::error::Type DEPLOY in the confirm field to publish. Nothing was deployed." >&2
+          exit 1
+
+      - uses: actions/checkout@v6
+
+      - name: Assemble the site
+        # Static files only, copied as they are. Fails if a page or the
+        # stylesheet is missing or empty.
+        run: |
+          rm -rf build/web-site
+          mkdir -p build/web-site
+          cp -r hosting/web/. build/web-site/
+          for f in index.html dina-data.html web.css robots.txt sitemap.xml favicon.png \
+                   fonts/ButlerySans-0.626-Regular.woff2 fonts/ButlerySans-0.626-Semibold.woff2 fonts/ButlerySans-0.626-Bold.woff2; do
+            test -s "build/web-site/$f" || { echo "::error::build/web-site/$f missing or empty" >&2; exit 1; }
+          done
+          ls -R build/web-site
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools@15.13.0
+
+      # Short-lived token from Workload Identity Federation, no stored key. The
+      # action exports GOOGLE_APPLICATION_CREDENTIALS for firebase and
+      # CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE for gcloud.
+      - name: Authenticate to Google Cloud (WIF)
+        id: wif
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13 — BUT-790 SHA-pin
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Guard — project matches the environment
+        env:
+          WIF_PROJECT_ID: ${{ steps.wif.outputs.project_id }}
+        run: |
+          # The environment's variable, the `.firebaserc` production alias and
+          # the WIF token must all name the same project before anything runs.
+          [ -n "$FIREBASE_PROJECT_ID" ] || { echo "::error::vars.FIREBASE_PROJECT_ID is empty for the production environment." >&2; exit 1; }
+          [ "$FIREBASE_PROJECT_ID" = "$(jq -r '.projects.production // empty' .firebaserc)" ]             || { echo "::error::vars.FIREBASE_PROJECT_ID ($FIREBASE_PROJECT_ID) is not the production alias in .firebaserc." >&2; exit 1; }
+          [ "$WIF_PROJECT_ID" = "$FIREBASE_PROJECT_ID" ]             || { echo "::error::The WIF token belongs to '$WIF_PROJECT_ID', not '$FIREBASE_PROJECT_ID'." >&2; exit 1; }
+
+      - name: Ensure the web site exists
+        run: |
+          SITE=$(jq -r --arg p "$FIREBASE_PROJECT_ID" '.targets[$p].hosting.web[0]' .firebaserc)
+          test -n "$SITE" && test "$SITE" != "null" || { echo "::error::no web hosting target in .firebaserc" >&2; exit 1; }
+          echo "SITE=$SITE" >> "$GITHUB_ENV"
+          # The CLI prints each site as "projects/<n>/sites/<id>".
+          if firebase hosting:sites:list --project "$FIREBASE_PROJECT_ID" --json | grep -q "/sites/$SITE\""; then
+            echo "Site $SITE exists."
+          else
+            firebase hosting:sites:create "$SITE" --project "$FIREBASE_PROJECT_ID" --non-interactive
+          fi
+
+      - name: Deploy hosting target web
+        run: |
+          firebase deploy --only hosting:web --project "$FIREBASE_PROJECT_ID" --non-interactive \
+            --message "web site ${GITHUB_SHA::7} via deploy-hosting-web.yml"
+          echo "Published: https://${SITE}.web.app/"

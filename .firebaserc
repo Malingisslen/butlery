@@ -14,6 +14,9 @@
         ],
         "legal": [
           "butlery-prod-legal"
+        ],
+        "web": [
+          "butlery-prod-web"
         ]
       }
     }
