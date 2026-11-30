@@ -19184,7 +19184,7 @@
   "@usualWeekDinnerTitle": {
     "description": "meny-inkop 3d: heading over the weekday chips for the usual week's middag days in \"Fasta dagar\"."
   },
-  "usualWeekLunchboxHint": "Filled from the fridge and freezer first, then with extra portions of a dinner. In the wish you can write, for example, \"no lunchbox on Thursday\" or \"no dinner on Friday\".",
+  "usualWeekLunchboxHint": "Filled from the fridge and freezer first, then with extra portions of a dinner. In the wish you can write, for example, “no lunchbox on Thursday” or “no dinner on Friday”.",
   "@usualWeekLunchboxHint": {
     "description": "meny-inkop 3d: line under the lunchbox weekday chips in \"Fasta dagar\"."
   },

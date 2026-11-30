@@ -23324,7 +23324,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get usualWeekLunchboxHint =>
-      'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel \"ingen matlåda på torsdag\" eller \"ingen middag på fredag\".';
+      'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.';
 
   @override
   String get usualWeekFoodSection => 'Sorts mat';

@@ -19198,7 +19198,7 @@
   "@usualWeekDinnerTitle": {
     "description": "meny-inkop 3d: heading over the weekday chips for the usual week's middag days in \"Fasta dagar\"."
   },
-  "usualWeekLunchboxHint": "Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel \"ingen matlåda på torsdag\" eller \"ingen middag på fredag\".",
+  "usualWeekLunchboxHint": "Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.",
   "@usualWeekLunchboxHint": {
     "description": "meny-inkop 3d: line under the lunchbox weekday chips in \"Fasta dagar\"."
   },

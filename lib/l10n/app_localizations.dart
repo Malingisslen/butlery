@@ -35643,7 +35643,7 @@ abstract class AppLocalizations {
   /// meny-inkop 3d: line under the lunchbox weekday chips in "Fasta dagar".
   ///
   /// In sv, this message translates to:
-  /// **'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel \"ingen matlåda på torsdag\" eller \"ingen middag på fredag\".'**
+  /// **'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.'**
   String get usualWeekLunchboxHint;
 
   /// meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own "Fasta dagar".
