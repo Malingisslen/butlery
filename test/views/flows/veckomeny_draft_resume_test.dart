@@ -174,7 +174,13 @@ void main() {
       await open(tester);
 
       await tapDiscard(tester);
+      // A suggestion only stays in Lista unplaced when it was stopped
+      // offline; a placed one is drawn in Kalender and clears the snackbars.
+      h.menu.hold = Completer<void>();
       await h.generate(tester, 'en middag');
+      await tester.pump(const Duration(milliseconds: 400));
+      h.connectivity.set(online: false);
+      h.menu.hold!.complete();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('Middag 4'), findsOneWidget, reason: 'a menu shows');
       expect(
@@ -215,8 +221,8 @@ void main() {
       );
       expect(
         await PersistenceService().getVeckomenyViewMode(),
-        'lista',
-        reason: 'the restore moves the screen from Kalender to Lista',
+        'kalender',
+        reason: 'the restore moves the screen to Lista without remembering it',
       );
     });
 

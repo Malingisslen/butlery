@@ -14,6 +14,8 @@
 /// SharedPreferences is the mocked platform edge.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,6 +74,22 @@ void main() {
 
     tearDown(() => h.tearDown());
 
+    // A suggestion is placed at once and then is no longer a draft, so one
+    // only survives when placement did not happen: the connection went while
+    // it was planned.
+    Future<void> generateStoppedOffline(WidgetTester tester) async {
+      h.menu.hold = Completer<void>();
+      await h.generate(tester, 'två middagar');
+      await tester.pump(const Duration(milliseconds: 400));
+      h.connectivity.set(online: false);
+      h.menu.hold!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      h.connectivity.set(online: true);
+      await tester.pump();
+    }
+
     MenuViewModel screenVm(WidgetTester tester) => Provider.of<MenuViewModel>(
       tester.element(find.byType(TextField).first),
       listen: false,
@@ -92,8 +110,7 @@ void main() {
         'whole on the next opening', (tester) async {
       await withClock(Clock.fixed(flowMonday), () async {
         await h.pump(tester);
-        await h.generate(tester, 'två middagar');
-        await tester.pumpAndSettle();
+        await generateStoppedOffline(tester);
         expect(find.text('Middag 1'), findsOneWidget);
 
         await leaveAndReopen(tester);
@@ -113,8 +130,11 @@ void main() {
         final vm = screenVm(tester);
         await vm.checkForDraft();
         expect(vm.pendingDraft?.recipeCount, 2);
-        expect(await vm.restoreDraft(), 0);
+        // The button, not the viewmodel: the view moves to Lista, where the
+        // restored dishes are drawn.
+        await tester.tap(find.byKey(const ValueKey('veckomeny-draft-restore')));
         await tester.pumpAndSettle();
+        expect(find.textContaining('togs bort'), findsNothing);
 
         expect(find.byKey(card), findsNothing);
         expect(find.text('Middag 1'), findsOneWidget);
@@ -127,8 +147,7 @@ void main() {
         'undo keeps it', (tester) async {
       await withClock(Clock.fixed(flowMonday), () async {
         await h.pump(tester);
-        await h.generate(tester, 'två middagar');
-        await tester.pumpAndSettle();
+        await generateStoppedOffline(tester);
         await leaveAndReopen(tester);
 
         final vm = screenVm(tester);
@@ -148,8 +167,7 @@ void main() {
         'is deleted', (tester) async {
       await withClock(Clock.fixed(flowMonday), () async {
         await h.pump(tester);
-        await h.generate(tester, 'två middagar');
-        await tester.pumpAndSettle();
+        await generateStoppedOffline(tester);
       });
       await withClock(
         Clock.fixed(flowMonday.add(const Duration(days: 31))),
@@ -163,13 +181,25 @@ void main() {
       );
     });
 
-    testWidgets('placing the suggestion in the week deletes the draft', (
-      tester,
-    ) async {
+    testWidgets('a suggestion placed at once leaves no draft', (tester) async {
       await withClock(Clock.fixed(flowMonday), () async {
         await h.pump(tester);
         await h.generate(tester, 'två middagar');
         await tester.pumpAndSettle();
+
+        expect(h.repository.saves, hasLength(1));
+        expect(await hasDraft(), isFalse);
+      });
+    });
+
+    testWidgets('placing a stopped suggestion in the week deletes the draft', (
+      tester,
+    ) async {
+      await withClock(Clock.fixed(flowMonday), () async {
+        await h.pump(tester);
+        await tester.tap(find.text('Lista'));
+        await tester.pumpAndSettle();
+        await generateStoppedOffline(tester);
         expect(await hasDraft(), isTrue);
 
         await tester.tap(find.text('Placera automatiskt i kalendern'));
@@ -184,8 +214,7 @@ void main() {
     testWidgets('signing out yourself deletes the draft', (tester) async {
       await withClock(Clock.fixed(flowMonday), () async {
         await h.pump(tester);
-        await h.generate(tester, 'två middagar');
-        await tester.pumpAndSettle();
+        await generateStoppedOffline(tester);
         expect(await hasDraft(), isTrue);
 
         await LocalUserDataRegistry.clearDrafts(

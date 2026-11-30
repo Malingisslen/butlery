@@ -71,12 +71,11 @@ void main() {
   Future<void> runOnMonday(Future<void> Function() body) =>
       withClock(Clock.fixed(flowMonday), body);
 
+  // Generera places the week itself (Malin 2026-11-26): there is no second
+  // button to tap.
   Future<void> generateAndPlace(WidgetTester tester) async {
     await h.generate(tester, 'tre middagar');
     await tester.pumpAndSettle();
-    await tester.tap(find.text(_sv.menuPlaceAutoButton));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
   }
 
   testWidgets('a chosen weekday gets a fridge box in the placed week, and '

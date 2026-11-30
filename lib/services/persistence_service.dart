@@ -43,7 +43,10 @@ class PersistenceService extends BaseService {
   String get serviceName => 'PersistenceService';
 
   static const String _viewModeKey = 'butlery_view_mode';
-  static const String _veckomenyViewModeKey = 'veckomeny_view_mode';
+  // v2 (2026-11-30): Kalender became the default tab, and the old key also
+  // held automatic switches, so a stored value there was not a user's choice.
+  static const String _veckomenyViewModeKey = 'veckomeny_view_mode_v2';
+  static const String _legacyVeckomenyViewModeKey = 'veckomeny_view_mode';
   static const String _sortCriteriaKey = 'butlery_sort_criteria';
   static const String _sortAscendingKey = 'butlery_sort_ascending';
   static const String _defaultPortionsKey = 'butlery_default_portions';
@@ -99,6 +102,9 @@ class PersistenceService extends BaseService {
   Future<String?> getVeckomenyViewMode() async {
     try {
       final prefs = await _prefs;
+      if (prefs.containsKey(_legacyVeckomenyViewModeKey)) {
+        await prefs.remove(_legacyVeckomenyViewModeKey);
+      }
       return prefs.getString(_veckomenyViewModeKey);
     } catch (e) {
       AppLogger.error('Failed to load veckomeny view mode', e, 'Persistence');

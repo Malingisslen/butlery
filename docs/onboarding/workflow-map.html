@@ -2913,7 +2913,7 @@
         {
           "from": "vm-menu",
           "to": "vm-weekly-plan",
-          "payload": "genererad menykarta",
+          "payload": "genererad menykarta, placeras i innevarande vecka från båda flikarna",
           "transport": "method call (applyGeneratedMenu)",
           "verified": true
         },
@@ -5263,7 +5263,7 @@
     {
       "id": "flow-menu-2",
       "label": "Inköpslista från meny",
-      "description": "I kalenderläget genererar användaren en enda inköpslista av veckans alla recept: ingredienser aggregeras och summeras, skafferivaror exkluderas, och listan skapas eller uppdateras idempotent per ISO-vecka.",
+      "description": "I båda flikarna (Kalender och Lista) genererar användaren en enda inköpslista av den SPARADE veckans alla recept (ett förslag läggs alltid i veckan först, 2026-11-30): ingredienser aggregeras och summeras, skafferivaror exkluderas, och listan skapas eller uppdateras idempotent per ISO-vecka.",
       "features": [
         "MENU-06"
       ],
@@ -5271,7 +5271,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-weekly-plan",
-          "payload": "\"Generera inköpslista\"-knappen (FAB, kalenderläge)",
+          "payload": "\"Till inköpslista\"-knappen (sidfoten, båda flikarna när veckan har rätter)",
           "transport": "method call",
           "verified": true
         },

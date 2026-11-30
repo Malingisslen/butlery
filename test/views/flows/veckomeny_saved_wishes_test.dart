@@ -48,6 +48,16 @@ void main() {
   String fieldText(WidgetTester tester) =>
       tester.widget<TextField>(find.byType(TextField).first).controller!.text;
 
+  // Every generation places the week, and its receipt (7 s) goes first; the
+  // wish offer queues behind it.
+  Future<void> pastReceipt(WidgetTester tester) async {
+    // In frames, not one long pump: the hide animation, then the queued
+    // snackbar's show, each need their own frame.
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+  }
+
   Future<void> tapGenerate(WidgetTester tester) async {
     await tester.tap(
       find.descendant(
@@ -55,7 +65,7 @@ void main() {
         matching: find.byType(FormButton),
       ),
     );
-    await tester.pumpAndSettle();
+    await pastReceipt(tester);
   }
 
   Future<void> openSheet(WidgetTester tester) async {
@@ -342,7 +352,7 @@ void main() {
         'stores it', (tester) async {
       await open(tester);
       await h.generate(tester, '3 middagar med kyckling');
-      await tester.pumpAndSettle();
+      await pastReceipt(tester);
 
       expect(h.wishProfile.lastWrites.single.text, '3 middagar med kyckling');
       expect(h.wishProfile.lastWrites.single.pantryFocus, isFalse);
@@ -359,7 +369,7 @@ void main() {
     testWidgets('a refused save shows the model\'s message', (tester) async {
       await open(tester);
       await h.generate(tester, '3 middagar med kyckling');
-      await tester.pumpAndSettle();
+      await pastReceipt(tester);
       h.wishProfile.failWrites = true;
 
       await tester.tap(find.text('Spara'));
@@ -427,7 +437,7 @@ void main() {
       );
       await open(tester);
       await h.generate(tester, '3 middagar med kyckling');
-      await tester.pumpAndSettle();
+      await pastReceipt(tester);
 
       expect(h.wishProfile.lastWrites, isEmpty);
     });
@@ -441,7 +451,7 @@ void main() {
       );
       await open(tester);
       await h.generate(tester, '3 middagar med kyckling');
-      await tester.pumpAndSettle();
+      await pastReceipt(tester);
 
       expect(h.wishProfile.lastWrites, hasLength(1));
       expect(find.text(savePrompt), findsNothing);
@@ -452,7 +462,7 @@ void main() {
       h.menu.next = const {};
       await open(tester);
       await h.generate(tester, '3 middagar med kyckling');
-      await tester.pumpAndSettle();
+      await pastReceipt(tester);
 
       expect(h.menu.generations, 1);
       expect(menuVm(tester).hasMenu, isFalse);

@@ -174,6 +174,13 @@ void main() {
           'reading the return value here is what left the kalender path silent '
           'offline',
     );
+    expect(
+      namedArgument(skipping.single, 'onPublished'),
+      contains('setViewMode(VeckomenyViewMode.kalender)'),
+      reason:
+          'a suggestion generated from Lista is placed too, and the saved week '
+          'is drawn in Kalender, where Till inköpslista is',
+    );
   });
 
   test('the auto-place handler acts from inside the callback', () {
