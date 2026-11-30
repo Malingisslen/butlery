@@ -240,16 +240,18 @@ void main() {
     }
 
     testWidgets('a tapped day is kept for the account', (tester) async {
+      final handle = tester.ensureSemantics();
       await setUpUsers(const []);
       await pump(tester, const RecurringDayRulesView());
 
       await tester.tap(find.byKey(const ValueKey('dinner-day-fri')));
       await tester.pumpAndSettle();
 
-      final chip = tester.widget<ButleryFilterChip>(
-        find.byKey(const ValueKey('dinner-day-fri')),
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('fredag')),
+        isSemantics(label: 'fredag', isButton: true, isSelected: false),
       );
-      expect(chip.selected, isFalse);
+      handle.dispose();
       expect(
         await const LunchboxDaysStore().readDinnerDays('me'),
         DayOfWeek.values.toSet()..remove(DayOfWeek.fri),
