@@ -19296,5 +19296,21 @@
   "menuStockLunchesUnreadable": "Kyl och frys kunde inte läsas, så inga matlådor lades in.",
   "@menuStockLunchesUnreadable": {
     "description": "BUT-2486 part 6: info line when the boxes could not be read for a suggestion."
-  }
+  },
+  "weeklyMenuListMealLunch": "Lunch",
+  "@weeklyMenuListMealLunch": {"description": "Week list (Lista): weeklyMenuListMealLunch"},
+  "weeklyMenuListMealMiddag": "Middag",
+  "@weeklyMenuListMealMiddag": {"description": "Week list (Lista): weeklyMenuListMealMiddag"},
+  "weeklyMenuListMealOvrigt": "Övrigt",
+  "@weeklyMenuListMealOvrigt": {"description": "Week list (Lista): weeklyMenuListMealOvrigt"},
+  "weeklyMenuListAddLunch": "Lägg till lunch",
+  "@weeklyMenuListAddLunch": {"description": "Week list (Lista): weeklyMenuListAddLunch"},
+  "weeklyMenuListAddMiddag": "Lägg till middag",
+  "@weeklyMenuListAddMiddag": {"description": "Week list (Lista): weeklyMenuListAddMiddag"},
+  "weeklyMenuListAddOvrigt": "Lägg till övrigt",
+  "@weeklyMenuListAddOvrigt": {"description": "Week list (Lista): weeklyMenuListAddOvrigt"},
+  "weeklyMenuListMealCount": "{meal} {count}",
+  "@weeklyMenuListMealCount": {"description": "Week list button: meal name and how many are planned", "placeholders": {"meal": {"type": "String"}, "count": {"type": "int"}}},
+  "weeklyMenuListDragHandle": "Dra {dish} till en annan dag",
+  "@weeklyMenuListDragHandle": {"description": "Week list drag handle label", "placeholders": {"dish": {"type": "String"}}}
 }

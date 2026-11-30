@@ -209,8 +209,11 @@ class VeckomenyBody extends StatelessWidget {
                               ],
                             ),
                           )
-                        : viewMode == VeckomenyViewMode.kalender &&
-                              realtimeMenuId == null
+                        : realtimeMenuId == null &&
+                              (viewMode == VeckomenyViewMode.kalender ||
+                                  !(viewModel.hasMenu ||
+                                      viewModel.hasError ||
+                                      viewModel.noMatchOutcome != null))
                         ? SingleChildScrollView(
                             // BUT-1611: per-meal "who's home" lives inside the
                             // calendar (faces on each slot + a collapsible
@@ -219,8 +222,10 @@ class VeckomenyBody extends StatelessWidget {
                               children: [
                                 CalendarWeeklyMenuWidget(
                                   onRefinePrompt: promptFocusNode.requestFocus,
+                                  asList: viewMode == VeckomenyViewMode.lista,
                                 ),
-                                const VeckomenySaveWeekButton(),
+                                if (viewMode == VeckomenyViewMode.kalender)
+                                  const VeckomenySaveWeekButton(),
                               ],
                             ),
                           )
