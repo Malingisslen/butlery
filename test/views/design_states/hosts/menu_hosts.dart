@@ -183,6 +183,11 @@ final menuHosts = <String, StateHost>{
       await tester.tap(
         find.descendant(of: generate, matching: find.byType(InkWell)).first,
       );
+      // The week already has dishes, and a suggestion always goes into the
+      // week (Malin 2026-11-26), so Generera asks before it plans.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Fortsätt'));
       await tester.pump();
     },
   ),

@@ -31,8 +31,6 @@ class _Host extends StatefulWidget {
 
 class _HostState extends State<_Host> with VeckomenyPlacementFlow<_Host> {
   @override
-  VeckomenyViewMode get viewMode => VeckomenyViewMode.lista;
-  @override
   TextEditingController get promptController => TextEditingController();
   @override
   FocusNode get promptFocusNode => FocusNode();
@@ -40,6 +38,8 @@ class _HostState extends State<_Host> with VeckomenyPlacementFlow<_Host> {
   Future<void> setViewMode(VeckomenyViewMode mode) async {}
   @override
   void markRevealing() {}
+  @override
+  void markSuggestionPlaced(bool placed) {}
   @override
   bool get fillPantryFocus => false;
   @override
