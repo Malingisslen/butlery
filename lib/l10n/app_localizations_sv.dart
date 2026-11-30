@@ -15028,7 +15028,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get menuEatersGuestAllergyNote =>
-      'Gästers allergier kan appen inte kolla.';
+      'Gäst med allergi? Skriv det i veckans önskemål, till exempel ”utan nötter”.';
 
   @override
   String get menuEatersWholeDay => 'Använd för hela dagen';

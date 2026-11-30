@@ -7145,6 +7145,11 @@ when it differs from the ticked members. It is written with the whole week by
   A count never narrows the check; a count without ticked names leaves it on the whole
   household. Guests' own allergies are not checked, and the sheet says so (default taken,
   awaiting Malin's card of 2026-11-30).
+- RESOLVED 2026-11-30 — Malin chose "Hela hushållet + kort påminnelse": a meal with guests
+  is checked against the whole household. Her reason: a guest's allergy is entered in the
+  week's wish ("utan nötter"), which `MenuService` applies to every recipe the suggestion
+  picks. The sheet's guest note (`menuEatersGuestAllergyNote`) now points there. Retires
+  "default taken, awaiting Malin's card of 2026-11-30" above.
 
 ## Lunchboxes made from the week's middag (meny-inkop step 3c, 2026-11-30)
 
