@@ -1,8 +1,8 @@
 {
-  "lastRun": "2026-11-23",
+  "lastRun": "2026-11-30",
   "dossiersRefreshed": 0,
-  "worldWatchRoles": 3,
+  "worldWatchRoles": 2,
   "retroDue": false,
-  "acceptRate": 0.723,
-  "notes": "No stale dossiers. All 3 due world-watch roles scanned (Security Architect, Legal Counsel, Release/App-Store Compliance Manager); nothing new and material found beyond already-open issues #223/#224/#234/#235/#1293 -- no new tickets filed. Accept rate 0.723 over 30 days (healthy, above floor) on a deeper history fetch than prior runs. No plan files to archive. Last week's run (2026-11-16) never reached main (branch protection) and is still parked -- now 2 weeks unmerged, see issue #1294."
+  "acceptRate": 0.802,
+  "notes": "Dossier-staleness dir is gitignored (docs/org/dossier-staleness/*.stale per .gitignore line 225) -- cloud janitor is blind to it, 0 is 'can't see', not 'all clean'. 2 of 3 world-watch roles due this week (Security Architect, Release/App-Store Compliance Manager; Legal Counsel is monthly, not due); both scanned, nothing material beyond already-open issues #215/#220/#223/#234/#235 -- no new tickets. freeRASP fully removed from the app (commit c49a51281) -- issue #1293 (freeRASP 9.0.0 breaking release) is now moot, flagged for Malin, not auto-closed. whisper.cpp v1.9.6 widens the gap tracked by #234 further, same no-new-ticket pattern as before. Accept rate 0.802/268 commits (healthy) -- this repo's clone was shallow and had to be deepened first; last week's 0.723/386 reading was measured on incomplete history. tasks/but-2486-del6-plan.md has shipped and has 0 unchecked boxes, but tasks/todo.md still points at it -- left in place this cycle rather than archived. Issue #1294 (2026-11-16 run parked on branch claude/janitor-2026-11-16) verified superseded -- that branch holds only the same 3 maintenance files, already landed via the 2026-11-23 direct push; safe for Malin to close #1294 and delete the branch."
 }
