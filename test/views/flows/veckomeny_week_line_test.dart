@@ -7,6 +7,8 @@
 /// never has.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,7 +71,7 @@ void main() {
     expect(find.text(_sv.menuWeekBadgeEmpty(week)), findsOneWidget);
   });
 
-  testWidgets('a generated menu not yet placed is not planned', (
+  testWidgets('a generated menu is placed, so the week counts it', (
     tester,
   ) async {
     h.menu.next = {
@@ -79,6 +81,30 @@ void main() {
       await h.pump(tester);
       await tester.pumpAndSettle();
       await h.generate(tester, 'tre middagar');
+      await tester.pumpAndSettle();
+    });
+
+    expect(find.text(_sv.menuWeekBadgeWithCount(week, 3)), findsOneWidget);
+    expect(find.text(_sv.menuWeekBadgeEmpty(week)), findsNothing);
+  });
+
+  testWidgets('a generated menu not yet placed is not planned', (
+    tester,
+  ) async {
+    h.menu.next = {
+      'Middag': [flowDinner(1), flowDinner(2), flowDinner(3)],
+    };
+    await withClock(Clock.fixed(flowMonday), () async {
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      // Stopped offline: the suggestion waits in Lista, outside the week.
+      h.menu.hold = Completer<void>();
+      await h.generate(tester, 'tre middagar');
+      await tester.pump(const Duration(milliseconds: 400));
+      h.connectivity.set(online: false);
+      h.menu.hold!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
     });
 

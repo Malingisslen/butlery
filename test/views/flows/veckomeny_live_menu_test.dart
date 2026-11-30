@@ -15,10 +15,12 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/router/app_router.dart';
+import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/realtime/menu_ballot.dart';
 import 'package:butlery/models/realtime/realtime_menu.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu_voting_service.dart';
+import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/realtime/realtime_menu_service.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
@@ -189,7 +191,9 @@ void main() {
 
   testWidgets('a stored Kalender preference still opens the live menu in '
       'Lista, shopping from the live menu', (tester) async {
-    SharedPreferences.setMockInitialValues({'veckomeny_view_mode': 'kalender'});
+    SharedPreferences.setMockInitialValues({
+      'veckomeny_view_mode_v2': 'kalender',
+    });
     await openLive(tester);
 
     expect(find.text('Middag 1'), findsOneWidget);
@@ -213,6 +217,130 @@ void main() {
     expect(tapEnabled(tester, ButleryIcons.swapHorizontal), isFalse);
     expect(tapEnabled(tester, ButleryIcons.refreshCw), isFalse);
     expect(tapEnabled(tester, ButleryIcons.vote), isFalse);
+  });
+
+  testWidgets('a shared menu opens in Lista even with Kalender stored', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'veckomeny_view_mode_v2': 'kalender',
+    });
+    final shared = SharedMenu(
+      id: 'menu-1',
+      sharedByUserId: 'u1',
+      sharedByDisplayName: 'Anna',
+      menuTitle: 'Veckomeny',
+      menuSnapshot: {
+        'Middag': [flowDinner(1)],
+      },
+    );
+    await h.pump(tester, home: VeckomenyView(sharedMenu: shared));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Middag 1'), findsOneWidget);
+    expect(
+      await PersistenceService().getVeckomenyViewMode(),
+      'kalender',
+      reason: 'opening in Lista is not a choice and is not remembered',
+    );
+  });
+
+  testWidgets('a shared menu offers the placement choice and no Till '
+      'inköpslista, even when the own week has dishes', (tester) async {
+    h.seedWeek(2);
+    final shared = SharedMenu(
+      id: 'menu-1',
+      sharedByUserId: 'u1',
+      sharedByDisplayName: 'Anna',
+      menuTitle: 'Veckomeny',
+      menuSnapshot: {
+        'Middag': [flowDinner(1)],
+      },
+    );
+    await withClock(Clock.fixed(flowMonday), () async {
+      await h.pump(tester, home: VeckomenyView(sharedMenu: shared));
+      await tester.pumpAndSettle();
+    });
+
+    expect(find.text('Middag 1'), findsOneWidget);
+    expect(find.text('Placera automatiskt i kalendern'), findsOneWidget);
+    expect(find.text('Jag placerar själv'), findsOneWidget);
+    expect(find.text('Till inköpslista'), findsNothing);
+  });
+
+  group('the tab the personal week opens in', () {
+    testWidgets('is Kalender when nothing is stored, and Kalender is the '
+        'first tab', (tester) async {
+      await h.pump(tester, home: const VeckomenyView());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextField), findsWidgets);
+      final toggle = tester.widget<VeckomenyViewModeToggle>(
+        find.byType(VeckomenyViewModeToggle),
+      );
+      expect(toggle.mode, VeckomenyViewMode.kalender);
+      expect(
+        tester.getTopLeft(find.text('Kalender')).dx,
+        lessThan(tester.getTopLeft(find.text('Lista')).dx),
+      );
+    });
+
+    testWidgets('is Kalender with the old key set to lista, and the old key '
+        'is removed', (tester) async {
+      SharedPreferences.setMockInitialValues({'veckomeny_view_mode': 'lista'});
+      h.seedWeek(2);
+      await withClock(Clock.fixed(flowMonday), () async {
+        await h.pump(tester, home: const VeckomenyView());
+        await tester.pumpAndSettle();
+      });
+
+      expect(find.text('Sparad 0'), findsOneWidget, reason: 'the calendar');
+      final prefs = await tester.runAsync(SharedPreferences.getInstance);
+      expect(prefs!.containsKey('veckomeny_view_mode'), isFalse);
+      expect(prefs.containsKey('veckomeny_view_mode_v2'), isFalse);
+    });
+
+    testWidgets('a tap on a tab is remembered under the new key', (
+      tester,
+    ) async {
+      await h.pump(tester, home: const VeckomenyView());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Lista'));
+      await tester.pumpAndSettle();
+
+      final prefs = await tester.runAsync(SharedPreferences.getInstance);
+      expect(prefs!.getString('veckomeny_view_mode_v2'), 'lista');
+    });
+
+    testWidgets('a stored Lista choice opens Lista', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'veckomeny_view_mode_v2': 'lista',
+      });
+      h.seedWeek(2);
+      await withClock(Clock.fixed(flowMonday), () async {
+        await h.pump(tester, home: const VeckomenyView());
+        await tester.pumpAndSettle();
+      });
+
+      expect(find.text('Sparad 0'), findsNothing);
+      expect(find.textContaining('2 rätter'), findsOneWidget);
+    });
+
+    testWidgets('an automatic switch to Lista (nothing matched) is not '
+        'remembered', (tester) async {
+      await withClock(Clock.fixed(flowMonday), () async {
+        h.menu.next = const {};
+        await h.pump(tester, home: const VeckomenyView());
+        await tester.pumpAndSettle();
+
+        await h.generate(tester, 'tre middagar');
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('matchar'), findsWidgets);
+        expect(await PersistenceService().getVeckomenyViewMode(), isNull);
+      });
+    });
   });
 
   testWidgets('a personal menu still has the prompt and no banner', (

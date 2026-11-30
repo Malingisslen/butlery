@@ -34,7 +34,17 @@ void main() {
       'comes back with it gone', (tester) async {
     await withClock(Clock.fixed(flowMonday), () async {
       await h.pump(tester);
+      // The choice is only offered under a suggestion that is not in the
+      // week: one stopped offline, waiting in Lista.
+      await tester.tap(find.text(_sv.weeklyMenuToggleList));
+      await tester.pumpAndSettle();
+      h.menu.hold = Completer<void>();
       await h.generate(tester, 'två middagar');
+      await tester.pump(const Duration(milliseconds: 400));
+      h.connectivity.set(online: false);
+      h.menu.hold!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(
         find.text(_sv.menuPlaceManualButton),
