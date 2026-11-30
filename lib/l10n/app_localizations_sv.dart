@@ -14981,26 +14981,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get a11yToggleDiner => 'Markera som äter';
 
   @override
-  String get menuPresenceSheetTitle => 'Vem är hemma?';
-
-  @override
-  String get menuPresenceThisMeal => 'Den här måltiden';
-
-  @override
-  String get menuPresenceWholeDay => 'Hela dagen';
-
-  @override
-  String get menuPresenceHome => 'hemma';
-
-  @override
-  String get menuPresenceAway => 'borta';
-
-  @override
-  String menuPresenceHomeSummary(int home, int portions) {
-    return '$home hemma · $portions port.';
-  }
-
-  @override
   String get menuPresenceOpenRecipe => 'Öppna receptet';
 
   @override
@@ -15018,7 +14998,52 @@ class AppLocalizationsSv extends AppLocalizations {
       'närvaron uppdaterad – planerade rätter ligger kvar';
 
   @override
-  String get menuPresenceSummaryTitle => 'Vem är hemma?';
+  String get menuEatersTitle => 'Vilka äter?';
+
+  @override
+  String get menuEatersCount => 'Antal som äter';
+
+  @override
+  String menuEatersGuests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'varav $count gäster',
+      one: 'varav 1 gäst',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuEatersFewerPortions => 'färre portioner än personer';
+
+  @override
+  String get menuEatersHousehold => 'Hushållet';
+
+  @override
+  String get menuEatersAllergyNote => 'Allergier kollas mot dem som äter.';
+
+  @override
+  String get menuEatersShoppingNote => 'Inköpslistan räknar efter antalet.';
+
+  @override
+  String get menuEatersGuestAllergyNote =>
+      'Gästers allergier kan appen inte kolla.';
+
+  @override
+  String get menuEatersWholeDay => 'Använd för hela dagen';
+
+  @override
+  String get menuEatersDone => 'Klar';
+
+  @override
+  String get a11yEatersFewer => 'Färre';
+
+  @override
+  String get a11yEatersMore => 'Fler';
+
+  @override
+  String get menuPresenceSummaryTitle => 'Vilka äter?';
 
   @override
   String get menuPresenceSummaryAllHome => 'Alla hemma hela veckan';

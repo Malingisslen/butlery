@@ -66,6 +66,7 @@ abstract final class RecurringRulePins {
       globalDietaryRequire: parsed.globalDietaryRequire,
       globalExcludedTags: parsed.globalExcludedTags,
       dayPins: [...typed, ...rulePins],
+      eaterCounts: parsed.eaterCounts,
       trace: parsed.trace,
       rawPrompt: parsed.rawPrompt,
     );

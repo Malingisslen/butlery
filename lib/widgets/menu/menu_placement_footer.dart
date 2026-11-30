@@ -2,10 +2,10 @@
 //
 // BUT-1241: pinned footer under the lista-mode generation result. Offers
 // the two placement paths — auto-distribute onto the calendar, or open the
-// manual placement mode — and the way on to the shopping list. Replaces the
+// manual placement mode. Replaces the
 // old silent distribute-on-mode-toggle bridge with an explicit choice.
 //
-// The calendar's own footer (one "Till inköpslista" button) shares the frame.
+// The "Till inköpslista" footer shares the frame.
 
 import 'package:flutter/material.dart';
 
@@ -41,7 +41,7 @@ class VeckomenyFooterFrame extends StatelessWidget {
   }
 }
 
-/// The calendar's footer: the one way from the week to the shopping list
+/// The footer: the one way from the week to the shopping list
 class VeckomenyShoppingFooter extends StatelessWidget {
   const VeckomenyShoppingFooter({
     super.key,
@@ -67,10 +67,12 @@ class VeckomenyShoppingFooter extends StatelessWidget {
   }
 }
 
+/// Under a suggestion that is not in the week. It has no "Till
+/// inköpslista": a list only ever comes from the saved week (Malin
+/// 2026-11-26), so the way on is to place first.
 class MenuPlacementChoiceFooter extends StatelessWidget {
   final VoidCallback onPlaceAuto;
   final VoidCallback onPlaceManual;
-  final VoidCallback onToShopping;
 
   /// BUT-1987: a distribution is being placed. The viewmodel refuses a second
   /// tap and says nothing — this surface ranks error above data, so a message
@@ -78,15 +80,12 @@ class MenuPlacementChoiceFooter extends StatelessWidget {
   /// the state instead. `isLoading` is what disables it; it also draws the
   /// spinner, which a bare disabled control would not.
   final bool isPlacing;
-  final bool isShoppingBusy;
 
   const MenuPlacementChoiceFooter({
     super.key,
     required this.onPlaceAuto,
     required this.onPlaceManual,
-    required this.onToShopping,
     this.isPlacing = false,
-    this.isShoppingBusy = false,
   });
 
   @override
@@ -99,16 +98,6 @@ class MenuPlacementChoiceFooter extends StatelessWidget {
       onPressed: onPlaceManual,
       isExpanded: true,
     );
-    final shopping = ActionButtons.outlinedButton(
-      context,
-      label: l10n.menuToShoppingList,
-      icon: ButleryIcons.shoppingCart,
-      onPressed: onToShopping,
-      isLoading: isShoppingBusy,
-      isExpanded: true,
-    );
-    // Two outlined buttons side by side; stacked above this text scale.
-    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return VeckomenyFooterFrame(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -122,18 +111,7 @@ class MenuPlacementChoiceFooter extends StatelessWidget {
             isLoading: isPlacing,
           ),
           const SizedBox(height: AppDimensions.space8),
-          if (stacked) ...[
-            manual,
-            const SizedBox(height: AppDimensions.space8),
-            shopping,
-          ] else
-            Row(
-              spacing: AppDimensions.space8,
-              children: [
-                Expanded(child: manual),
-                Expanded(child: shopping),
-              ],
-            ),
+          manual,
         ],
       ),
     );

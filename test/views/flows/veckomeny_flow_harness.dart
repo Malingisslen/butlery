@@ -75,6 +75,10 @@ class MemoryPlanRepository implements WeeklyMenuPlanRepository {
   final Map<String, WeeklyMenuPlan> plans = {};
   final List<WeeklyMenuPlan> saves = [];
 
+  /// Week reads, one per [fetchForWeek] call: the read baseline that menu
+  /// changes are measured against.
+  int fetches = 0;
+
   /// Thrown by every read while set, the way an unreachable Firestore read is.
   Object? fetchError;
 
@@ -86,6 +90,7 @@ class MemoryPlanRepository implements WeeklyMenuPlanRepository {
     required String userId,
     required DateTime weekStart,
   }) async {
+    fetches++;
     final error = fetchError;
     if (error != null) throw error;
     return plans[IsoWeekUtils.weekIdFor(userId, weekStart)];

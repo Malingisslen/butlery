@@ -5,8 +5,10 @@
 ///   week is planned in the same view.
 /// - TR::FLOW::01::vecka-med-rätter::generera: a week with dishes asks
 ///   "Skriv över" BEFORE anything is computed.
-/// - TR::FLOW::01::resultat::placera-i-veckan (D-04): the generated result
-///   is not in the week; placing it is its own step, with two ways.
+/// - TR::FLOW::01::resultat::placera-i-veckan (Malin 2026-11-26): a
+///   suggestion always goes into the saved week, from either tab; only one
+///   that could not be placed (stopped offline) waits in Lista with the two
+///   ways to place it.
 /// - TR::FLOW::01::placering::kvitto-7-s-andra (D-04): after the automatic
 ///   placement a receipt with ÄNDRA, the flow's only way back.
 /// - TR::FLOW::01::vecka-sparad-av-annan::konfliktsnackbar (D-04, BUT-2215):
@@ -26,15 +28,25 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
 
 import 'package:butlery/core/utils/snackbar_utils.dart' show InkSnackBarAction;
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/shared_menu.dart';
+import 'package:butlery/repositories/firestore_repository.dart';
+import 'package:butlery/services/persistence_service.dart';
+import 'package:butlery/services/unified/operations/social_menu_operations.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/menu_placement_view.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/brand/butlery_cloche_lift.dart';
 import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
+import '../../infrastructure/di/test_service_locator.dart';
 import 'veckomeny_flow_harness.dart';
 
 final _sv = AppLocalizationsSv();
@@ -74,9 +86,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(VeckomenyGeneratingOverlay), findsNothing);
+        // The suggestion goes into the saved week at once, and the calendar
+        // that draws it is the tab the view lands in.
+        expect(h.repository.saves, hasLength(1));
         expect(find.text('Middag 1'), findsOneWidget);
-        // The saved week is untouched until the user places the result.
-        expect(h.repository.saves, isEmpty);
       });
     });
 
@@ -182,29 +195,103 @@ void main() {
         expect(find.textContaining('Ingen anslutning'), findsWidgets);
       });
     });
-  });
 
-  group('TR::FLOW::01::resultat::placera-i-veckan', () {
-    testWidgets('the result is not in the week; it offers the two ways, and '
-        'the automatic one writes the week', (tester) async {
+    testWidgets('a suggestion stopped offline in Lista over an empty week '
+        'offers placing, never the list; after placing, Till inköpslista '
+        'appears', (tester) async {
       await runOnMonday(() async {
         await h.pump(tester);
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+        h.menu.hold = Completer<void>();
+
         await h.generate(tester, 'tre middagar');
+        await tester.pump(const Duration(milliseconds: 400));
+        h.connectivity.set(online: false);
+        h.menu.hold!.complete();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
         await tester.pumpAndSettle();
 
-        // D-04: the generated result has not changed the week.
         expect(h.repository.saves, isEmpty);
+        expect(find.text('Middag 1'), findsOneWidget);
         expect(find.text(_sv.menuPlaceAutoButton), findsOneWidget);
         expect(find.text(_sv.menuPlaceManualButton), findsOneWidget);
-        // D-04: no undo on the result, and no 30 s window anywhere. The one
-        // snackbar is BUT-2529's offer to save the typed wish.
-        expect(find.byType(SnackBar), findsOneWidget);
-        expect(find.text(_sv.menuWishSavePrompt), findsOneWidget);
-        expect(find.text('Ångra'), findsNothing);
+        expect(find.text(_sv.menuToShoppingList), findsNothing);
 
+        h.connectivity.set(online: true);
+        await tester.pump();
         await tester.tap(find.text(_sv.menuPlaceAutoButton));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        expect(h.repository.saves, hasLength(1));
+        expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
+        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+      });
+    });
+  });
+
+  group('TR::FLOW::01::genererar::offline over en vecka med rätter', () {
+    testWidgets('a suggestion stopped offline over a week with dishes waits '
+        'in Lista with the placement choice, and placing it lands in '
+        'Kalender with Till inköpslista', (tester) async {
+      await runOnMonday(() async {
+        h.seedWeek(2);
+        await h.pump(tester);
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+        h.menu.hold = Completer<void>();
+
+        await h.generate(tester, 'tre middagar');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(_sv.commonContinue));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        h.connectivity.set(online: false);
+        h.menu.hold!.complete();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        expect(h.repository.saves, isEmpty);
+        expect(find.text('Middag 1'), findsOneWidget);
+        expect(find.text(_sv.menuPlaceAutoButton), findsOneWidget);
+        expect(find.text(_sv.menuPlaceManualButton), findsOneWidget);
+        expect(find.text(_sv.menuToShoppingList), findsNothing);
+
+        h.connectivity.set(online: true);
+        await tester.pump();
+        await tester.tap(find.text(_sv.menuPlaceAutoButton));
+        await tester.pumpAndSettle();
+        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsOneWidget);
+        await tester.tap(find.text(_sv.commonContinue));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        expect(h.repository.saves, hasLength(1));
+        expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
+        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(find.text('Middag 1'), findsOneWidget);
+      });
+    });
+  });
+
+  group('TR::FLOW::01::resultat::placera-i-veckan', () {
+    // Replaces D-04's "the result is not in the week; it offers two ways":
+    // since Malin 2026-11-26 the suggestion always goes into the week and the
+    // list always comes from the saved week.
+    testWidgets('generating from Lista over an empty week places the week, '
+        'lands in Kalender and offers Till inköpslista', (tester) async {
+      await runOnMonday(() async {
+        await h.pump(tester);
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+
+        await h.generate(tester, 'tre middagar');
+        await tester.pumpAndSettle();
 
         expect(h.repository.saves, hasLength(1));
         final placed = h.repository.saves.single.entries;
@@ -213,6 +300,234 @@ void main() {
           'dinner-2',
           'dinner-3',
         });
+        expect(find.text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
+        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
+        // D-04: no undo on the result, and the receipt's way back is Ändra.
+        expect(find.text('Ångra'), findsNothing);
+        // Kalender is the tab it lands in: the dishes are drawn there.
+        expect(find.text('Middag 1'), findsOneWidget);
+        final persisted = await tester.runAsync(
+          () => PersistenceService().getVeckomenyViewMode(),
+        );
+        expect(
+          persisted,
+          'lista',
+          reason:
+              'only the tap on the Lista tab is remembered; the switch back '
+              'to Kalender after placing is automatic',
+        );
+      });
+    });
+
+    testWidgets('generating from Lista over a week with dishes asks first; '
+        'Avbryt changes nothing', (tester) async {
+      await runOnMonday(() async {
+        h.seedWeek(2);
+        await h.pump(tester);
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+
+        await h.generate(tester, 'tre middagar');
+        await tester.pumpAndSettle();
+
+        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsOneWidget);
+        expect(h.menu.generations, 0, reason: 'asked BEFORE the computation');
+
+        await tester.tap(find.text(_sv.commonCancel));
+        await tester.pumpAndSettle();
+
+        expect(h.menu.generations, 0);
+        expect(h.repository.saves, isEmpty);
+        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsNothing);
+      });
+    });
+  });
+
+  group('a placed suggestion stays placed when Lista is shown again', () {
+    testWidgets('after Generera placed it, the Lista tab offers Till '
+        'inköpslista and no placement choice', (tester) async {
+      await runOnMonday(() async {
+        await h.pump(tester);
+        await h.generate(tester, 'tre middagar');
+        await tester.pumpAndSettle();
+        expect(h.repository.saves, hasLength(1), reason: 'premise: placed');
+
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Middag 1'), findsOneWidget, reason: 'Lista shows it');
+        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
+        expect(find.text(_sv.menuPlaceManualButton), findsNothing);
+      });
+    });
+
+    testWidgets('after manual placement it lands in Kalender with the saved '
+        'note, and Lista then offers Till inköpslista and no placement '
+        'choice', (tester) async {
+      await runOnMonday(() async {
+        await h.pump(tester);
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+        h.menu.hold = Completer<void>();
+        await h.generate(tester, 'tre middagar');
+        await tester.pump(const Duration(milliseconds: 400));
+        h.connectivity.set(online: false);
+        h.menu.hold!.complete();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        h.connectivity.set(online: true);
+        // The "stopped" notice stays up and would cover the placement tray.
+        ScaffoldMessenger.of(
+          tester.element(find.byType(Scaffold).first),
+        ).clearSnackBars();
+        await tester.pumpAndSettle();
+        expect(find.text(_sv.menuPlaceManualButton), findsOneWidget);
+
+        await tester.tap(find.text(_sv.menuPlaceManualButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(MenuPlacementView), findsOneWidget);
+        await tester.tap(find.text(_sv.menuPlacementAutoRest));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('menu-placement-done')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuPlacementView), findsNothing);
+        expect(h.repository.saves, hasLength(1));
+        expect(find.text(_sv.menuPlacementSaved(3)), findsOneWidget);
+        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+
+        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
+        expect(find.text(_sv.menuPlaceManualButton), findsNothing);
+      });
+    });
+  });
+
+  group('a placed suggestion stops counting as placed once its dishes '
+      'change', () {
+    setUp(() {
+      when(
+        () => TestServiceLocator.get<SocialMenuOperations>()
+            .getMenusSharedWithMe(),
+      ).thenAnswer((_) async => <Map<String, dynamic>>[]);
+      when(
+        () => TestServiceLocator.get<SocialMenuOperations>().getOwnMenuShares(),
+      ).thenAnswer((_) async => <String, Set<String>>{});
+    });
+
+    Future<void> seedSavedMenu() =>
+        TestServiceLocator.get<FirestoreRepository>()
+            .collection(FirestoreCollections.menus)
+            .add({
+              ...SharedMenu(
+                id: '',
+                sharedByUserId: 'test-user-123',
+                sharedByDisplayName: 'Test User',
+                menuTitle: 'Sparad annan meny',
+                menuSnapshot: {
+                  'Middag': [flowDinner(4), flowDinner(5)],
+                },
+              ).toFirestore(),
+              'sharedToUserIds': <String>[],
+            });
+
+    Future<void> placeAndOpenLista(WidgetTester tester) async {
+      await h.pump(tester);
+      await h.generate(tester, 'tre middagar');
+      await tester.pumpAndSettle();
+      expect(h.repository.saves, hasLength(1), reason: 'premise: placed');
+      expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+    }
+
+    void expectPlacementChoiceOnly() {
+      expect(find.text(_sv.menuPlaceAutoButton), findsOneWidget);
+      expect(find.text(_sv.menuPlaceManualButton), findsOneWidget);
+      expect(find.text(_sv.menuToShoppingList), findsNothing);
+    }
+
+    testWidgets('a saved menu with other dishes loaded over a placed one is '
+        'a new suggestion: Lista offers the placement choice', (tester) async {
+      await runOnMonday(() async {
+        await tester.runAsync(seedSavedMenu);
+        await placeAndOpenLista(tester);
+
+        // The saved-menu sheet's own load call.
+        final vm = Provider.of<MenuViewModel>(
+          tester.element(find.byType(TextField).first),
+          listen: false,
+        );
+        await tester.runAsync(vm.refreshSavedMenus);
+        final key = vm.savedMenus.single.key;
+        expect(await tester.runAsync(() => vm.loadSavedMenu(key)), isTrue);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Middag 4'), findsOneWidget);
+        expectPlacementChoiceOnly();
+      });
+    });
+
+    testWidgets('opening a saved week from the prompt screen lands in Lista '
+        'with the placement choice', (tester) async {
+      await runOnMonday(() async {
+        await tester.runAsync(seedSavedMenu);
+        await h.pump(tester);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(_sv.menuSavedWeeksRow));
+        await tester.pumpAndSettle();
+        // The sheet reads the saved menus through the fake store.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Sparad annan meny'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Middag 4'), findsOneWidget, reason: 'drawn in Lista');
+        expectPlacementChoiceOnly();
+      });
+    });
+
+    testWidgets('swapping one dish of a placed suggestion makes it unplaced '
+        'again', (tester) async {
+      await runOnMonday(() async {
+        await placeAndOpenLista(tester);
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+
+        await tester.tap(find.byIcon(ButleryIcons.swapHorizontal).first);
+        await tester.pumpAndSettle();
+
+        expectPlacementChoiceOnly();
+      });
+    });
+
+    testWidgets('regenerating a section of a placed suggestion makes it '
+        'unplaced again', (tester) async {
+      await runOnMonday(() async {
+        await placeAndOpenLista(tester);
+        await tester.tap(find.text(_sv.weeklyMenuToggleList));
+        await tester.pumpAndSettle();
+        h.menu.next = {
+          'Middag': [flowDinner(4), flowDinner(5), flowDinner(6)],
+        };
+
+        await tester.tap(find.byIcon(ButleryIcons.refreshCw).first);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Middag 4'), findsOneWidget);
+        expectPlacementChoiceOnly();
       });
     });
   });
@@ -223,9 +538,6 @@ void main() {
       await runOnMonday(() async {
         await h.pump(tester);
         await h.generate(tester, 'tre middagar');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(_sv.menuPlaceAutoButton));
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
@@ -247,9 +559,6 @@ void main() {
       await runOnMonday(() async {
         await h.pump(tester);
         await h.generate(tester, 'tre middagar');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(_sv.menuPlaceAutoButton));
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
 
@@ -372,12 +681,23 @@ void main() {
         final id = h.repository.plans.keys.single;
         final saved = h.repository.plans[id]!;
 
-        // An earlier suggestion, made in Lista and not placed.
-        await tester.tap(find.text(_sv.weeklyMenuToggleList));
-        await tester.pumpAndSettle();
+        // An earlier suggestion that was not placed: the connection went
+        // while it was planned, so it waits in Lista.
+        h.menu.hold = Completer<void>();
         await h.generate(tester, 'tre middagar');
         await tester.pumpAndSettle();
+        await tester.tap(find.text(_sv.commonContinue));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        h.connectivity.set(online: false);
+        h.menu.hold!.complete();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
         expect(find.text('Middag 1'), findsOneWidget);
+        expect(h.repository.saves, isEmpty);
+        h.connectivity.set(online: true);
+        await tester.pump();
 
         // A new planning from the calendar, cancelled mid-way.
         await tester.tap(find.text(_sv.weeklyMenuToggleCalendar));

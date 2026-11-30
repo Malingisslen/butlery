@@ -30,9 +30,14 @@ import '../../unit/services/shopping/personal_merge_stub.dart';
 import 'veckomeny_flow_harness.dart';
 
 class _Pantry extends Mock implements PantryService {
+  /// Pantry reads: one per [watchAll] call, each a Firestore listener in the app.
+  int watches = 0;
+
   @override
-  Stream<List<PantryItem>> watchAll(String userId) =>
-      Stream.value(const <PantryItem>[]);
+  Stream<List<PantryItem>> watchAll(String userId) {
+    watches++;
+    return Stream.value(const <PantryItem>[]);
+  }
 }
 
 class _Surfaces extends NavigatorObserver {
@@ -117,9 +122,12 @@ class _Counted {
     await tester.pump();
   }
 
-  void report(String path) {
+  void report(String path, {required int weekReads, required int pantryReads}) {
     // ignore: avoid_print
-    print('BASELINE $path: taps=$taps typed=$typed surfaces=$surfaces');
+    print(
+      'BASELINE $path: taps=$taps typed=$typed surfaces=$surfaces '
+      'weekReads=$weekReads pantryReads=$pantryReads',
+    );
   }
 }
 
@@ -129,6 +137,7 @@ void main() {
   late List<UnifiedShoppingList> writes;
   late _Surfaces observer;
   late _RecordingMenu menu;
+  late _Pantry pantry;
   late List<String> surfaces;
 
   setUpAll(registerPersonalMergeFallbacks);
@@ -141,7 +150,7 @@ void main() {
         'Middag': [flowDinner(1), flowDinner(2), flowDinner(3)],
       };
     TestServiceLocator.registerMock<MenuService>(menu);
-    TestServiceLocator.registerMock<PantryService>(_Pantry());
+    TestServiceLocator.registerMock<PantryService>(pantry = _Pantry());
     shopping = MockUnifiedShoppingService();
     TestServiceLocator.registerMock<UnifiedShoppingService>(shopping);
     writes = [];
@@ -197,6 +206,12 @@ void main() {
     matching: find.text(_sv.menuGenerate),
   );
 
+  void reportWith(_Counted c, String path) => c.report(
+    path,
+    weekReads: h.repository.fetches,
+    pantryReads: pantry.watches,
+  );
+
   Future<void> confirmMerge(_Counted c) =>
       c.tap('sheet confirm', find.byKey(ShoppingMergeSheet.confirmKey));
 
@@ -206,72 +221,74 @@ void main() {
     expect(surfaces, _surfacesOnPath);
   }
 
-  Future<void> placeAndShop(_Counted c) async {
-    await c.tap('Placera automatiskt', find.text(_sv.menuPlaceAutoButton));
+  // The gate: the week saved once, and no more reads than the saving paths
+  // took before (4 week, 1 pantry).
+  Future<void> shopFromSavedWeek(_Counted c) async {
+    expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
+    expect(find.text(_sv.weeklyMenuToggleCalendar), findsOneWidget);
     await c.tap('Till inköpslista', find.text(_sv.menuToShoppingList));
     await confirmMerge(c);
     await c.tester.pumpAndSettle();
   }
 
-  testWidgets('A shortest path, list mode', (tester) async {
+  void expectSavedOnce() {
+    expect(h.repository.saves, hasLength(1), reason: 'the week is saved');
+    expect(h.repository.plans, hasLength(1));
+    expect(h.repository.fetches, 4, reason: 'week reads');
+    expect(pantry.watches, 1, reason: 'pantry reads');
+  }
+
+  testWidgets('A ready-made wish from Lista: 4 taps, week saved', (
+    tester,
+  ) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Generera meny', generateButton());
-      await c.tap('Till inköpslista', find.text(_sv.menuToShoppingList));
-      await confirmMerge(c);
-      await tester.pumpAndSettle();
+      await shopFromSavedWeek(c);
       verifyEnd(c);
-      expect(h.repository.saves, isEmpty);
-      expect(h.repository.plans, isEmpty);
-      c.report('A-shortest-list-mode');
+      reportWith(c, 'A-lista-quick-wish');
+      expectSavedOnce();
       expect(c.taps, 4);
       expect(c.typed, 0);
     });
   });
 
-  testWidgets('B placed in the calendar', (tester) async {
-    await withClock(Clock.fixed(flowMonday), () async {
-      final c = await open(tester, mode: 'lista');
-      await c.tap('Snabb vecka', find.text(_quickWeek));
-      await c.tap('Generera meny', generateButton());
-      await placeAndShop(c);
-      verifyEnd(c);
-      expect(h.repository.saves, hasLength(1));
-      c.report('B-placed-in-calendar');
-      expect(c.taps, 5);
-      expect(c.typed, 0);
-    });
-  });
-
-  testWidgets('C own wish typed', (tester) async {
+  testWidgets('C own wish typed from Lista: 3 taps and the text', (
+    tester,
+  ) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
       await c.type('prompt', find.byType(TextField).first, '3 middagar');
       await c.tap('Generera meny', generateButton());
       expect(menu.prompts, ['3 middagar']);
-      expect(c.seenTexts, contains(_wishPrompt));
-      await placeAndShop(c);
+      // The offer to keep the wish waits behind the placement receipt.
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(_wishPrompt), findsOneWidget);
+      await shopFromSavedWeek(c);
       verifyEnd(c);
-      expect(h.repository.saves, hasLength(1));
-      c.report('C-own-wish');
-      expect(c.taps, 4);
+      reportWith(c, 'C-own-wish');
+      expectSavedOnce();
+      expect(c.taps, 3);
       expect(c.typed, 1);
     });
   });
 
-  testWidgets('D default mode is list mode', (tester) async {
+  testWidgets('D the default tab is Kalender: 4 taps, week saved', (
+    tester,
+  ) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester);
       expect(find.text(_quickWeek), findsOneWidget);
-      expect(find.text(_sv.weeklyMenuEmptyTitle), findsNothing);
+      expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Generera meny', generateButton());
-      await placeAndShop(c);
+      await shopFromSavedWeek(c);
       verifyEnd(c);
-      expect(h.repository.saves, hasLength(1));
-      c.report('D-default-mode');
-      expect(c.taps, 5);
+      reportWith(c, 'D-default-kalender');
+      expectSavedOnce();
+      expect(c.taps, 4);
       expect(c.typed, 0);
     });
   });
@@ -291,7 +308,9 @@ void main() {
       await tester.pumpAndSettle();
       verifyEnd(c);
       expect(h.repository.saves, hasLength(1));
-      c.report('D2-kalender-mode');
+      reportWith(c, 'D2-kalender-mode');
+      expect(h.repository.fetches, 4, reason: 'week reads');
+      expect(pantry.watches, 1, reason: 'pantry reads');
       expect(c.taps, 4);
       expect(c.typed, 0);
     });

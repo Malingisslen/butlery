@@ -8,6 +8,7 @@ library;
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/clause_parser.dart';
+import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
@@ -50,7 +51,10 @@ class MenuConstraintParser {
     final globalDietaryRequire = <String>{};
     final globalExcludedTags = <String>{};
     final dayPins = <DayPin>[];
+    final eaterCounts = <EaterCountPin>[];
     bool skipFrukost = false;
+
+    working = extractEaterCounts(working, lexicon, eaterCounts, understood);
 
     // Skip-frukost markers (16:8, "ingen frukost")
     final skipMarkers = lexicon.of(LexiconCategory.skipFrukostMarkers);
@@ -136,6 +140,7 @@ class MenuConstraintParser {
       globalDietaryRequire: globalDietaryRequire,
       globalExcludedTags: globalExcludedTags,
       dayPins: dayPins,
+      eaterCounts: eaterCounts,
       trace: ExtractionTrace(
         understood: understood,
         notUnderstood: notUnderstood,

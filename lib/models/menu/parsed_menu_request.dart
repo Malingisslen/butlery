@@ -9,6 +9,9 @@ class ParsedMenuRequest {
   final Set<String> globalDietaryRequire;
   final Set<String> globalExcludedTags;
   final List<DayPin> dayPins;
+
+  /// "Vi blir 8 på lördag": how many eat on a given day, without names.
+  final List<EaterCountPin> eaterCounts;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -18,6 +21,7 @@ class ParsedMenuRequest {
     required this.globalDietaryRequire,
     this.globalExcludedTags = const {},
     required this.dayPins,
+    this.eaterCounts = const [],
     required this.trace,
     required this.rawPrompt,
   });
@@ -106,6 +110,23 @@ class DayPin {
     required this.constraint,
     this.fromRule = false,
     this.ruleId,
+  });
+}
+
+/// A number of eaters for one weekday meal, read from the wish by fixed
+/// rules. It changes the count only, never whose allergies are checked.
+class EaterCountPin {
+  /// ISO weekday: Mon=1..Sun=7, as [DayPin].
+  final int weekdayIndex;
+
+  /// 'lunch' or 'middag'.
+  final String mealType;
+  final int count;
+
+  const EaterCountPin({
+    required this.weekdayIndex,
+    required this.mealType,
+    required this.count,
   });
 }
 

@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -163,6 +164,90 @@ void main() {
 
       expect(placed['nutdish'], DayOfWeek.mon);
       expect(placed['soup'], DayOfWeek.tue);
+    });
+  });
+
+  group('applyGeneratedMenu with guests named in the wish', () {
+    // Saturday middag: member A is ticked, B (who reacts to nuts) is away.
+    final satPlan = WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
+      presenceBySlot: {
+        DayOfWeek.sat: {
+          MealSlot.middag: ['a'],
+        },
+      },
+      awayBySlot: {
+        DayOfWeek.sat: {
+          MealSlot.middag: ['b'],
+        },
+      },
+    );
+
+    // Mirrors MealAllergenScope.resolve: a meal follows the household minus
+    // whoever the week's own presence rule says is away.
+    Future<MealAllergenScope> presenceScope(WeeklyMenuPlan plan) async =>
+        MealAllergenScope(
+          household: _tracksNuts,
+          byMeal: {
+            for (final day in DayOfWeek.values)
+              if (plan.allergenAwayIdsFor(day, MealSlot.middag).isNotEmpty)
+                (day, MealSlot.middag): UserAllergenPreferences.none,
+          },
+        );
+
+    Future<WeeklyMenuPlanViewModel> apply(ParsedMenuRequest? wish) async {
+      when(
+        () => repo.fetchForWeek(
+          userId: any(named: 'userId'),
+          weekStart: mon,
+        ),
+      ).thenAnswer((_) async => satPlan);
+      final vm = WeeklyMenuPlanViewModel(
+        service: service,
+        recipeService: _quietRecipes(),
+        shoppingListGenerator: _MockShopping(),
+        readDislikes: () async => const {},
+        allergenScope: presenceScope,
+        allergenScopeOn: () => true,
+      );
+      addTearDown(vm.dispose);
+      await vm.loadWeek(mon);
+      await vm.applyGeneratedMenu(
+        {
+          'middag': [nutDish],
+        },
+        now: mon,
+        parsedRequest: wish,
+      );
+      return vm;
+    }
+
+    test('without a count in the wish, the nut dish lands on the Saturday '
+        'where the person who cannot eat it is away', () async {
+      final vm = await apply(null);
+
+      expect(vm.plan!.entries.single.recipeId, 'nutdish');
+      expect(vm.plan!.entries.single.day, DayOfWeek.sat);
+      expect(vm.overflow, isEmpty);
+    });
+
+    test('a wish naming 8 on Saturday middag means guests, so the nut dish '
+        'is not placed there', () async {
+      final vm = await apply(
+        const ParsedMenuRequest(
+          slotRequests: [],
+          globalAllergenAvoid: {},
+          globalDietaryRequire: {},
+          dayPins: [],
+          eaterCounts: [
+            EaterCountPin(weekdayIndex: 6, mealType: 'middag', count: 8),
+          ],
+          trace: ExtractionTrace(),
+          rawPrompt: 'vi blir 8 pa lordag',
+        ),
+      );
+
+      expect(vm.plan!.entries, isEmpty);
+      expect(vm.overflow.map((r) => r.id), ['nutdish']);
     });
   });
 

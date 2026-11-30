@@ -418,9 +418,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   List<String>? presentMemberIdsFor(DayOfWeek day, MealSlot slot) =>
       _plan?.presentMemberIdsFor(day, slot);
 
+  int? eaterCountFor(DayOfWeek day, MealSlot slot) =>
+      _plan?.eaterCountFor(day, slot);
+
   /// BUT-1611: persist who's home for a single meal [slot] on [day]. Null
   /// clears the slot back to the "everyone" default. [away] is the rest of
-  /// the roster (BUT-2362, see [WeeklyMenuPlanService.withPresence]).
+  /// the roster (BUT-2362, see [WeeklyMenuPlanService.withPresence]); [count]
+  /// is the "Vilka äter?" count, null when it follows the ticked members.
   ///
   /// Returns whether the selection was actually persisted (BUT-1982). The view
   /// needs that: it announces the change, and a refusal already paints the
@@ -431,18 +435,20 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     MealSlot slot,
     List<String>? memberIds, {
     List<String> away = const [],
+    int? count,
   }) async {
     if (_readFailed) return false;
     final current = _plan;
     if (current == null) return false;
     return _executeWrite(
       () async {
-        final updated = WeeklyMenuPlanService.withPresence(
+        final updated = WeeklyMenuPlanService.withEaters(
           plan: current,
           day: day,
           slots: [slot],
           memberIds: memberIds,
           awayMemberIds: away,
+          count: count,
         );
         if (isDisposed) return;
         await _publishThenSave(updated, current);
@@ -461,18 +467,20 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     DayOfWeek day,
     List<String>? memberIds, {
     List<String> away = const [],
+    int? count,
   }) async {
     if (_readFailed) return false;
     final current = _plan;
     if (current == null) return false;
     return _executeWrite(
       () async {
-        final updated = WeeklyMenuPlanService.withPresence(
+        final updated = WeeklyMenuPlanService.withEaters(
           plan: current,
           day: day,
           slots: kPresenceSlots,
           memberIds: memberIds,
           awayMemberIds: away,
+          count: count,
         );
         if (isDisposed) return;
         await _publishThenSave(updated, current);
@@ -624,9 +632,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _weekConflicts.add(WeekConflict(local: sent, remote: e.remote));
   }
 
-  /// BUT-2215: "Behåll min". Writes [conflict]'s dishes, presence and lunchboxes over the
-  /// server's week, keeping the server's `createdAt` (the rules refuse a
-  /// changed one) and naming as its base the week it builds on: the one on
+  /// BUT-2215: "Behåll min". Writes [conflict]'s week over the server's
+  /// week, keeping the server's `createdAt` (the rules refuse a changed one)
+  /// and naming as its base the week it builds on: the one on
   /// screen when the user is still on it, else the server's.
   ///
   /// Returns false when this save lost to yet another save while the week is
@@ -642,6 +650,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       presenceBySlot: conflict.local.presenceBySlot,
       awayBySlot: conflict.local.awayBySlot,
       lunchboxes: conflict.local.lunchboxes,
+      eaterCounts: conflict.local.eaterCounts,
     );
     if (!onScreen) {
       // Nothing on screen to update or to report a new conflict on, so any
@@ -685,8 +694,24 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Future<void> loadWeek(DateTime date) async {
     final targetWeekStart = IsoWeekUtils.weekStartOf(date);
     if (_plan != null && _plan!.weekStartDate == targetWeekStart) return;
-    await _fetchWeek(targetWeekStart);
+    // The calendar and the screen's own start both ask for the opening week;
+    // they share one read instead of paying for two.
+    final inFlight = _weekLoad;
+    if (inFlight != null && _weekLoadStart == targetWeekStart) {
+      return inFlight;
+    }
+    final load = _fetchWeek(targetWeekStart);
+    _weekLoad = load;
+    _weekLoadStart = targetWeekStart;
+    try {
+      await load;
+    } finally {
+      if (identical(_weekLoad, load)) _weekLoad = null;
+    }
   }
+
+  Future<void>? _weekLoad;
+  DateTime? _weekLoadStart;
 
   /// BUT-1241: adopt a plan the manual placement flow already persisted —
   /// the saved document would otherwise be re-read from Firestore just to
@@ -738,9 +763,6 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           rethrow;
         }
         // BUT-2275: a read of a week the user has already left must not land.
-        // Two reads of the opening week can be in flight (the list view and
-        // the calendar both ask for it), and the slower one used to put that
-        // week back after "Nästa vecka" had moved on.
         if (isDisposed || weekStart != _requestedWeekStart) return;
         if (read.readFailed) {
           // BUT-1939. `getWeek` spells a failed read as an EMPTY plan, which is
@@ -842,7 +864,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       do {
         judged = _plan;
         judgedWeek = currentWeekStart;
-        allowedAt = await _allowedAtFor(judged, judgedWeek);
+        // Judged with the wish's counts in, so guests it names widen the
+        // allergen check before a dish is placed, not after.
+        allowedAt = await _allowedAtFor(
+          _withWishCounts(judged, parsedRequest),
+          judgedWeek,
+        );
         stock = await _stockLunchesFor(
           lunchboxDays,
           replaceExisting: replaceExisting,
@@ -870,9 +897,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     int? placedCount;
     final ok = await _executeWrite(
       () async {
+        final current = _withWishCounts(_plan, parsedRequest);
         final emptied = replaceExisting
-            ? _plan?.copyWith(entries: const [])
-            : _plan;
+            ? current?.copyWith(entries: const [])
+            : current;
         final base = emptied == null || stock.boxes.isEmpty
             ? emptied
             : emptied.copyWith(
@@ -901,7 +929,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         // BUT-1975/BUT-1965: publish FIRST. The old order awaited the save
         // before assigning `_plan`, so offline the generated week was never
         // rendered at all.
-        final next = result.plan.nextRevision();
+        final next = _withWishCounts(
+          result.plan,
+          parsedRequest,
+        )!.nextRevision();
         _plan = next;
         _lastApplyLeftWeekUnchanged = false;
         _setTray(
@@ -980,6 +1011,16 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (!ok) return null;
     return placedCount;
   }
+
+  static WeeklyMenuPlan? _withWishCounts(
+    WeeklyMenuPlan? plan,
+    ParsedMenuRequest? request,
+  ) => plan == null
+      ? null
+      : WeeklyMenuPlanService.withWishCounts(
+          plan,
+          request?.eaterCounts ?? const [],
+        );
 
   /// The fridge and freezer boxes a suggestion places on [days] (BUT-2486
   /// part 6), planned on the week it will be built on. A week that changed

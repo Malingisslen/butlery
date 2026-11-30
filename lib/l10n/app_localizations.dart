@@ -23260,42 +23260,6 @@ abstract class AppLocalizations {
   /// **'Markera som äter'**
   String get a11yToggleDiner;
 
-  /// No description provided for @menuPresenceSheetTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vem är hemma?'**
-  String get menuPresenceSheetTitle;
-
-  /// No description provided for @menuPresenceThisMeal.
-  ///
-  /// In sv, this message translates to:
-  /// **'Den här måltiden'**
-  String get menuPresenceThisMeal;
-
-  /// No description provided for @menuPresenceWholeDay.
-  ///
-  /// In sv, this message translates to:
-  /// **'Hela dagen'**
-  String get menuPresenceWholeDay;
-
-  /// No description provided for @menuPresenceHome.
-  ///
-  /// In sv, this message translates to:
-  /// **'hemma'**
-  String get menuPresenceHome;
-
-  /// No description provided for @menuPresenceAway.
-  ///
-  /// In sv, this message translates to:
-  /// **'borta'**
-  String get menuPresenceAway;
-
-  /// No description provided for @menuPresenceHomeSummary.
-  ///
-  /// In sv, this message translates to:
-  /// **'{home} hemma · {portions} port.'**
-  String menuPresenceHomeSummary(int home, int portions);
-
   /// No description provided for @menuPresenceOpenRecipe.
   ///
   /// In sv, this message translates to:
@@ -23320,10 +23284,82 @@ abstract class AppLocalizations {
   /// **'närvaron uppdaterad – planerade rätter ligger kvar'**
   String get menuPresenceAfterGenerateNotice;
 
+  /// No description provided for @menuEatersTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilka äter?'**
+  String get menuEatersTitle;
+
+  /// No description provided for @menuEatersCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Antal som äter'**
+  String get menuEatersCount;
+
+  /// No description provided for @menuEatersGuests.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{varav 1 gäst} other{varav {count} gäster}}'**
+  String menuEatersGuests(int count);
+
+  /// No description provided for @menuEatersFewerPortions.
+  ///
+  /// In sv, this message translates to:
+  /// **'färre portioner än personer'**
+  String get menuEatersFewerPortions;
+
+  /// No description provided for @menuEatersHousehold.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållet'**
+  String get menuEatersHousehold;
+
+  /// No description provided for @menuEatersAllergyNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier kollas mot dem som äter.'**
+  String get menuEatersAllergyNote;
+
+  /// No description provided for @menuEatersShoppingNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslistan räknar efter antalet.'**
+  String get menuEatersShoppingNote;
+
+  /// No description provided for @menuEatersGuestAllergyNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'Gästers allergier kan appen inte kolla.'**
+  String get menuEatersGuestAllergyNote;
+
+  /// No description provided for @menuEatersWholeDay.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd för hela dagen'**
+  String get menuEatersWholeDay;
+
+  /// No description provided for @menuEatersDone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Klar'**
+  String get menuEatersDone;
+
+  /// No description provided for @a11yEatersFewer.
+  ///
+  /// In sv, this message translates to:
+  /// **'Färre'**
+  String get a11yEatersFewer;
+
+  /// No description provided for @a11yEatersMore.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler'**
+  String get a11yEatersMore;
+
   /// No description provided for @menuPresenceSummaryTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Vem är hemma?'**
+  /// **'Vilka äter?'**
   String get menuPresenceSummaryTitle;
 
   /// No description provided for @menuPresenceSummaryAllHome.

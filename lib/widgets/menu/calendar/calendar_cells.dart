@@ -68,8 +68,11 @@ class CalendarWeekTable extends StatelessWidget {
     final showPresence =
         _family &&
         DayOfWeek.values.any(
-          (d) =>
-              kPresenceSlots.any((s) => plan.presentMemberIdsFor(d, s) != null),
+          (d) => kPresenceSlots.any(
+            (s) =>
+                plan.presentMemberIdsFor(d, s) != null ||
+                plan.eaterCountFor(d, s) != null,
+          ),
         );
     final boxVerdicts = {
       for (final day in plan.lunchboxes.keys) vm.lunchboxVerdict(day),
@@ -137,10 +140,13 @@ class _DayCells {
   Widget cell(BuildContext context, MealSlot slot) =>
       slot == MealSlot.ovrigt ? _ovrigtCell(context) : _mealCell(context, slot);
 
-  /// Members home for this meal, or null when it is everyone (or a solo
-  /// account), so only a deviation is marked.
+  /// How many eat this meal ("Vilka äter?" count, else members home), or
+  /// null when it is everyone (or a solo account), so only a deviation is
+  /// marked.
   int? _presentCount(MealSlot slot) {
     if (!family) return null;
+    final count = plan.eaterCountFor(day, slot);
+    if (count != null) return count;
     final ids = plan.presentMemberIdsFor(day, slot);
     if (ids == null) return null;
     return roster.where((m) => ids.contains(m.memberId)).length;

@@ -438,20 +438,21 @@ class MenuShoppingListGenerator extends BaseService {
 
   /// BUT-1613: the presence-derived scale factor for one plan entry. Returns
   /// 1.0 (no scaling — buy/cook the authored amount) when:
-  /// - the slot is övrigt (snacks/baking have no presence concept and are eaten
+  /// - the slot is övrigt with no "Vilka äter?" count (snacks/baking are eaten
   ///   by the whole household regardless of who's home — the BUT-1611→BUT-1625
   ///   exemption, applied to quantities here rather than candidate scoping);
   /// - the recipe has no usable authored serving count (can't form a ratio —
   ///   the same guard cooking mode uses, BUT-1322); or
   /// - presence is unset/empty, so [WeeklyMenuPlan.servingsFor] falls back to
   ///   the recipe's own portions (→ factor 1.0).
-  /// Otherwise factor = present count / authored portions.
+  /// Otherwise factor = [WeeklyMenuPlan.servingsFor] / authored portions.
   double _presenceFactor(
     WeeklyMenuPlan plan,
     WeeklyMenuPlanEntry entry,
     Recipe recipe,
   ) {
-    if (entry.slot.isMulti) return 1.0; // övrigt
+    final counted = plan.eaterCountFor(entry.day, entry.slot) != null;
+    if (entry.slot.isMulti && !counted) return 1.0; // övrigt
     final portions = recipe.portions;
     if (portions == null || portions <= 0) return 1.0;
     final servings = plan.servingsFor(

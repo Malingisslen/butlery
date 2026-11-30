@@ -6,6 +6,7 @@ import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/models/menu/slot_member_map.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:uuid/uuid.dart';
@@ -266,6 +267,10 @@ class WeeklyMenuPlan {
   /// field parse to an empty map.
   final Map<DayOfWeek, Lunchbox> lunchboxes;
 
+  /// "Vilka äter?": how many eat at (weekday, meal-slot), stored only when it
+  /// differs from the ticked members. Docs without it parse to an empty map.
+  final Map<DayOfWeek, Map<MealSlot, int>> eaterCounts;
+
   const WeeklyMenuPlan({
     required this.id,
     required this.userId,
@@ -279,6 +284,7 @@ class WeeklyMenuPlan {
     this.revId,
     this.baseRevId,
     this.lunchboxes = const {},
+    this.eaterCounts = const {},
   });
 
   /// Creates an empty plan for the ISO week containing [date].
@@ -343,10 +349,19 @@ class WeeklyMenuPlan {
   Set<String> allergenAwayIdsFor(DayOfWeek day, MealSlot slot) {
     final present = presentMemberIdsFor(day, slot);
     if (present == null || present.isEmpty) return const {};
+    if (_guestsWidenAllergenCheck(day, slot, present)) return const {};
     final away = awayBySlot[day]?[slot];
     if (away == null) return const {};
     return away.toSet().difference(present.toSet());
   }
+
+  /// A count only widens the allergen check: guests (more eating than ticked)
+  /// have allergies the app cannot know, so the whole household is checked.
+  bool _guestsWidenAllergenCheck(DayOfWeek d, MealSlot s, List<String> ids) =>
+      (eaterCounts[d]?[s] ?? 0) > ids.length;
+
+  /// The "Vilka äter?" count at [day]/[slot], or null when none is stored.
+  int? eaterCountFor(DayOfWeek day, MealSlot slot) => eaterCounts[day]?[slot];
 
   /// BUT-1611: whether [memberId] is present for BOTH real meal slots of [day]
   /// — a slot with no explicit selection counts as "everyone present" (the
@@ -360,9 +375,10 @@ class WeeklyMenuPlan {
     return true;
   }
 
-  /// BUT-1613: the effective serving count for [day]/[slot] — the number of
-  /// members present when the slot has an explicit, NON-EMPTY selection,
-  /// otherwise [fallback] (the recipe's own authored serving count).
+  /// BUT-1613: the effective serving count for [day]/[slot] — the stored
+  /// eater count when there is one, else the number of members present when
+  /// the slot has an explicit, NON-EMPTY selection, otherwise [fallback] (the
+  /// recipe's own authored serving count).
   ///
   /// Both `null` (no selection = everyone/default) and `[]` (explicitly "nobody
   /// home") fall back to [fallback]: the shopping list buys the full amount
@@ -373,12 +389,9 @@ class WeeklyMenuPlan {
   /// on the presence row; the two agree unless a member is removed from the
   /// roster after being marked present (then the stale id counts here but not
   /// there — a rare, bounded divergence).
-  ///
-  /// Övrigt has no presence concept (`presenceBySlot` is never populated for it,
-  /// `kPresenceSlots` = lunch/middag only), so this returns [fallback] there —
-  /// but callers scaling quantities must skip övrigt explicitly rather than
-  /// relying on that, so the whole-household exemption reads at the call site.
   int servingsFor(DayOfWeek day, MealSlot slot, {required int fallback}) {
+    final count = eaterCountFor(day, slot);
+    if (count != null) return count;
     final ids = presentMemberIdsFor(day, slot);
     if (ids == null || ids.isEmpty) return fallback;
     return ids.length;
@@ -391,6 +404,7 @@ class WeeklyMenuPlan {
     Map<DayOfWeek, Map<MealSlot, List<String>>>? presenceBySlot,
     Map<DayOfWeek, Map<MealSlot, List<String>>>? awayBySlot,
     Map<DayOfWeek, Lunchbox>? lunchboxes,
+    Map<DayOfWeek, Map<MealSlot, int>>? eaterCounts,
   }) {
     return WeeklyMenuPlan(
       id: id,
@@ -403,6 +417,7 @@ class WeeklyMenuPlan {
       presenceBySlot: presenceBySlot ?? this.presenceBySlot,
       awayBySlot: awayBySlot ?? this.awayBySlot,
       lunchboxes: lunchboxes ?? this.lunchboxes,
+      eaterCounts: eaterCounts ?? this.eaterCounts,
       revId: revId,
       baseRevId: baseRevId,
     );
@@ -421,6 +436,7 @@ class WeeklyMenuPlan {
     presenceBySlot: presenceBySlot,
     awayBySlot: awayBySlot,
     lunchboxes: lunchboxes,
+    eaterCounts: eaterCounts,
     revId: const Uuid().v4(),
     baseRevId: revId,
   );
@@ -441,6 +457,8 @@ class WeeklyMenuPlan {
         'awayBySlot': serializeSlotMemberMap(awayBySlot),
       if (lunchboxes.isNotEmpty)
         'lunchboxes': Lunchbox.serializeAll(lunchboxes),
+      if (eaterCounts.isNotEmpty)
+        'eaterCounts': serializeSlotCountMap(eaterCounts),
     };
   }
 
@@ -466,6 +484,7 @@ class WeeklyMenuPlan {
       presenceBySlot: parseSlotMemberMap(data['presenceBySlot']),
       awayBySlot: parseSlotMemberMap(data['awayBySlot']),
       lunchboxes: Lunchbox.parseAll(data['lunchboxes']),
+      eaterCounts: parseSlotCountMap(data['eaterCounts']),
       revId: SerializationUtils.safeNullableString(data, 'revId'),
       baseRevId: SerializationUtils.safeNullableString(data, 'baseRevId'),
     );

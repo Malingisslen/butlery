@@ -56,6 +56,7 @@ void main() {
   WeeklyMenuPlan plan({
     Map<DayOfWeek, Map<MealSlot, List<String>>>? presence,
     Map<DayOfWeek, Lunchbox> lunchboxes = const {},
+    Map<DayOfWeek, Map<MealSlot, int>> eaterCounts = const {},
   }) => WeeklyMenuPlan(
     id: 'u1_2026-W16',
     userId: 'u1',
@@ -72,6 +73,7 @@ void main() {
     updatedAt: DateTime.utc(2026, 4, 13),
     presenceBySlot: presence ?? const {},
     lunchboxes: lunchboxes,
+    eaterCounts: eaterCounts,
   );
 
   Future<void> pump(WidgetTester tester, WeeklyMenuPlan plan) async {
@@ -145,6 +147,20 @@ void main() {
     expect(find.text(_sv.weeklyMenuLegendPresence), findsOneWidget);
     expect(find.text(_sv.weeklyMenuLegendNew), findsNothing);
     expect(find.text(_sv.weeklyMenuLegendAllergen), findsNothing);
+  });
+
+  testWidgets('a meal with a set number of eaters adds the presence entry '
+      'although nobody is marked away', (tester) async {
+    await pump(
+      tester,
+      plan(
+        eaterCounts: {
+          DayOfWeek.mon: {MealSlot.middag: 5},
+        },
+      ),
+    );
+
+    expect(find.text(_sv.weeklyMenuLegendPresence), findsOneWidget);
   });
 
   // BUT-2486 part 6: a box the suggested week placed is new like a dish is.

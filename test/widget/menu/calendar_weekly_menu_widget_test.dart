@@ -26,9 +26,11 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
-import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -68,14 +70,34 @@ class _MockMenuShoppingListGenerator extends Mock
 
 class _FakeWeeklyMenuPlan extends Fake implements WeeklyMenuPlan {}
 
-// BUT-1982: the presence row and the "Vem är hemma?" sheet both resolve the
+class _FakeOwnProfile extends Fake
+    with ChangeNotifier
+    implements OwnProfileReader {
+  _FakeOwnProfile({required bool perMealChoice})
+    : currentUserProfile = UserProfile(
+        uid: 'test-user-123',
+        displayName: 'Malin',
+        email: 'malin@example.com',
+        joinedAt: DateTime(2026),
+        lastActiveAt: DateTime(2026),
+        useMealAllergenScope: perMealChoice,
+      );
+
+  @override
+  final UserProfile currentUserProfile;
+}
+
+class _FakeHouseholdService extends Fake implements HouseholdService {
+  @override
+  bool get hasHousehold => true;
+}
+
+// BUT-1982: the presence row and the "Vilka äter?" sheet both resolve the
 // household stack off the ServiceLocator; these back it for that one group.
 class _MockHouseholdRepository extends Mock implements HouseholdRepository {}
 
 class _MockHouseholdRosterService extends Mock
     implements HouseholdRosterService {}
-
-class _MockCookEventRepository extends Mock implements CookEventRepository {}
 
 WeeklyMenuPlan _plan({
   String userId = 'u-1',
@@ -968,12 +990,12 @@ void main() {
     // it. The presence row is the only surface that announces the write, so
     // these drive the real tap -> sheet -> confirm path.
     //
-    // "Den här måltiden" and "Hela dagen" are separate confirms in the sheet.
+    // "Klar" and "Använd för hela dagen" are separate confirms in the sheet,
+    // and "Klar" saves only when something changed.
     //
     // The presence row only renders for a household roster of MORE THAN ONE,
-    // and `showWhoIsHomeSheet` builds its own `WhoIsEatingViewModel` off the
-    // ServiceLocator, so both the row and the sheet need a registered household
-    // stack. That setup is scoped to this group.
+    // so it needs a registered household stack. That setup is scoped to this
+    // group.
     group('BUT-1982 presence notice is gated on the outcome', () {
       const notice = 'närvaron uppdaterad – planerade rätter ligger kvar';
       final presenceWeekStart = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
@@ -1024,12 +1046,6 @@ void main() {
         TestServiceLocator.registerSingleton<HouseholdRosterService>(
           rosterService,
         );
-
-        // The sheet's own ViewModel resolves this in its constructor even on
-        // the presence path, where it never calls it.
-        TestServiceLocator.registerSingleton<CookEventRepository>(
-          _MockCookEventRepository(),
-        );
       });
 
       tearDown(() async {
@@ -1039,11 +1055,12 @@ void main() {
 
       /// Pumps a week that already has a dish (so `hadMenu` is true — the
       /// notice is only ever shown for a week with a generated menu), then taps
-      /// the first slot's presence row and confirms "Den här måltiden".
+      /// the first slot's presence row and confirms "Klar".
       Future<void> tapPresenceAndConfirm(
         WidgetTester tester, {
-        String confirmLabel = 'Den här måltiden',
-        List<String> uncheck = const [],
+        String confirmLabel = 'Klar',
+        List<String> uncheck = const ['Ester'],
+        int morePeople = 0,
       }) async {
         when(() => service.readWeek(any())).thenAnswer(
           (_) async =>
@@ -1074,9 +1091,13 @@ void main() {
         await tester.pumpAndSettle();
 
         // The sheet is open, seeded with the whole roster.
-        expect(find.text('Vem är hemma?'), findsOneWidget);
+        expect(find.text('Vilka äter?'), findsOneWidget);
         for (final name in uncheck) {
           await tester.tap(find.text(name));
+          await tester.pumpAndSettle();
+        }
+        for (var i = 0; i < morePeople; i++) {
+          await tester.tap(find.byKey(const ValueKey('meal-box-plus')));
           await tester.pumpAndSettle();
         }
         await tester.tap(find.text(confirmLabel));
@@ -1120,7 +1141,7 @@ void main() {
           find.bySemanticsLabel(RegExp('^Välj vilka som är hemma')).first,
         );
         await tester.pumpAndSettle();
-        expect(find.text('Vem är hemma?'), findsOneWidget);
+        expect(find.text('Vilka äter?'), findsOneWidget);
         await tester.tap(find.text('Öppna receptet'));
         await tester.pumpAndSettle();
         return pushed;
@@ -1159,6 +1180,72 @@ void main() {
         );
       });
 
+      testWidgets('a stored eater count is what cooking mode opens with', (
+        tester,
+      ) async {
+        final plan = presenceWeekPlan.copyWith(
+          eaterCounts: {
+            DayOfWeek.mon: {MealSlot.middag: 5},
+          },
+        );
+        final pushed = await openRecipeFromSheet(tester, plan);
+
+        expect(pushed?.name, Routes.recipeDetail);
+        expect(
+          (pushed?.arguments as Map<String, Object?>)['presentServings'],
+          5,
+        );
+      });
+
+      Future<void> openSheetWithPerMealChoice(
+        WidgetTester tester, {
+        required bool perMealChoice,
+      }) async {
+        TestServiceLocator.registerSingleton<OwnProfileReader>(
+          _FakeOwnProfile(perMealChoice: perMealChoice),
+        );
+        TestServiceLocator.registerSingleton<HouseholdService>(
+          _FakeHouseholdService(),
+        );
+        when(() => service.readWeek(any())).thenAnswer(
+          (_) async =>
+              WeeklyMenuPlanRead(plan: presenceWeekPlan, readFailed: false),
+        );
+        final vm = WeeklyMenuPlanViewModel(
+          service: service,
+          recipeService: recipeService,
+          shoppingListGenerator: _MockMenuShoppingListGenerator(),
+        );
+        addTearDown(vm.dispose);
+        await tester.pumpWidget(
+          _host(vm: vm, child: const CalendarWeeklyMenuWidget()),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.bySemanticsLabel(RegExp('^Välj vilka som är hemma')).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Vilka äter?'), findsOneWidget);
+      }
+
+      testWidgets('the per-meal allergen choice shows the allergy note in '
+          'the sheet', (tester) async {
+        final handle = tester.ensureSemantics();
+        await openSheetWithPerMealChoice(tester, perMealChoice: true);
+
+        expect(find.text('Allergier kollas mot dem som äter.'), findsOneWidget);
+        handle.dispose();
+      });
+
+      testWidgets('without the per-meal allergen choice the sheet has no '
+          'allergy note', (tester) async {
+        final handle = tester.ensureSemantics();
+        await openSheetWithPerMealChoice(tester, perMealChoice: false);
+
+        expect(find.text('Allergier kollas mot dem som äter.'), findsNothing);
+        handle.dispose();
+      });
+
       testWidgets('an empty meal\'s sheet offers no recipe to open', (
         tester,
       ) async {
@@ -1184,7 +1271,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Vem är hemma?'), findsOneWidget);
+        expect(find.text('Vilka äter?'), findsOneWidget);
         expect(find.text('Öppna receptet'), findsNothing);
         handle.dispose();
       });
@@ -1217,8 +1304,7 @@ void main() {
         handle.dispose();
       });
 
-      // The OTHER branch of the ternary. `applyToWholeDay` routes to
-      // `setDayPresence`. Since BUT-1988 both branches end in the same `save`
+      // The OTHER branch of the ternary. Since BUT-1988 both branches end in the same `save`
       // and these cases assert only the notice, the ternary itself is
       // unwitnessed here: the fan-out is pinned in the viewmodel suite, and the
       // widget wiring is BUT-2126.
@@ -1230,7 +1316,11 @@ void main() {
           () => service.saveRevision(any(), previous: any(named: 'previous')),
         ).thenThrow(Exception('denied'));
 
-        await tapPresenceAndConfirm(tester, confirmLabel: 'Hela dagen');
+        await tapPresenceAndConfirm(
+          tester,
+          confirmLabel: 'Använd för hela dagen',
+          uncheck: const [],
+        );
 
         expect(find.text(notice), findsNothing);
         handle.dispose();
@@ -1244,7 +1334,11 @@ void main() {
           () => service.saveRevision(any(), previous: any(named: 'previous')),
         ).thenAnswer((_) async {});
 
-        await tapPresenceAndConfirm(tester, confirmLabel: 'Hela dagen');
+        await tapPresenceAndConfirm(
+          tester,
+          confirmLabel: 'Använd för hela dagen',
+          uncheck: const [],
+        );
 
         expect(find.text(notice), findsOneWidget);
         handle.dispose();
@@ -1264,7 +1358,7 @@ void main() {
         return captured.last as WeeklyMenuPlan;
       }
 
-      testWidgets('"denna måltid" with Ester unchecked stores Ester as away '
+      testWidgets('"Klar" with Ester unchecked stores Ester as away '
           'and Malin as present, for that one meal only', (tester) async {
         final handle = tester.ensureSemantics();
         when(
@@ -1291,7 +1385,7 @@ void main() {
 
         await tapPresenceAndConfirm(
           tester,
-          confirmLabel: 'Hela dagen',
+          confirmLabel: 'Använd för hela dagen',
           uncheck: ['Ester'],
         );
 
@@ -1308,6 +1402,40 @@ void main() {
         handle.dispose();
       });
 
+      testWidgets('"Klar" after one more person stores the count above the '
+          'ticked members for that meal', (tester) async {
+        final handle = tester.ensureSemantics();
+        when(
+          () => service.saveRevision(any(), previous: any(named: 'previous')),
+        ).thenAnswer((_) async {});
+
+        await tapPresenceAndConfirm(tester, uncheck: const [], morePeople: 1);
+
+        final plan = await savedPlan();
+        expect(plan.eaterCountFor(DayOfWeek.mon, MealSlot.middag), 3);
+        handle.dispose();
+      });
+
+      testWidgets('"hela dagen" after one more person counts lunch and '
+          'middag alike', (tester) async {
+        final handle = tester.ensureSemantics();
+        when(
+          () => service.saveRevision(any(), previous: any(named: 'previous')),
+        ).thenAnswer((_) async {});
+
+        await tapPresenceAndConfirm(
+          tester,
+          confirmLabel: 'Använd för hela dagen',
+          uncheck: const [],
+          morePeople: 1,
+        );
+
+        final plan = await savedPlan();
+        expect(plan.eaterCountFor(DayOfWeek.mon, MealSlot.lunch), 3);
+        expect(plan.eaterCountFor(DayOfWeek.mon, MealSlot.middag), 3);
+        handle.dispose();
+      });
+
       testWidgets('everyone picked stores nobody as away and no presence '
           'selection', (tester) async {
         final handle = tester.ensureSemantics();
@@ -1315,7 +1443,12 @@ void main() {
           () => service.saveRevision(any(), previous: any(named: 'previous')),
         ).thenAnswer((_) async {});
 
-        await tapPresenceAndConfirm(tester);
+        // Unchanged "Klar" saves nothing, so the whole day is what saves.
+        await tapPresenceAndConfirm(
+          tester,
+          confirmLabel: 'Använd för hela dagen',
+          uncheck: const [],
+        );
 
         // Positive control: the save did happen, so the empty maps below are
         // the outcome and not a skipped write.

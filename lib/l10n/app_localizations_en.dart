@@ -15084,32 +15084,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yToggleDiner => 'Mark as eating';
 
   @override
-  String get menuPresenceSheetTitle => 'Who\'s home?';
-
-  @override
-  String get menuPresenceThisMeal => 'This meal';
-
-  @override
-  String get menuPresenceWholeDay => 'Whole day';
-
-  @override
-  String get menuPresenceHome => 'home';
-
-  @override
-  String get menuPresenceAway => 'away';
-
-  @override
-  String menuPresenceHomeSummary(int home, int portions) {
-    String _temp0 = intl.Intl.pluralLogic(
-      portions,
-      locale: localeName,
-      other: '$portions servings',
-      one: '1 serving',
-    );
-    return '$home home · $_temp0';
-  }
-
-  @override
   String get menuPresenceOpenRecipe => 'Open the recipe';
 
   @override
@@ -15127,7 +15101,54 @@ class AppLocalizationsEn extends AppLocalizations {
       'presence updated – planned meals stay put';
 
   @override
-  String get menuPresenceSummaryTitle => 'Who’s home?';
+  String get menuEatersTitle => 'Who’s eating?';
+
+  @override
+  String get menuEatersCount => 'Number eating';
+
+  @override
+  String menuEatersGuests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'including $count guests',
+      one: 'including 1 guest',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuEatersFewerPortions => 'fewer portions than people';
+
+  @override
+  String get menuEatersHousehold => 'Household';
+
+  @override
+  String get menuEatersAllergyNote =>
+      'Allergies are checked against those eating.';
+
+  @override
+  String get menuEatersShoppingNote =>
+      'The shopping list counts by this number.';
+
+  @override
+  String get menuEatersGuestAllergyNote =>
+      'The app can’t check guests’ allergies.';
+
+  @override
+  String get menuEatersWholeDay => 'Use for the whole day';
+
+  @override
+  String get menuEatersDone => 'Done';
+
+  @override
+  String get a11yEatersFewer => 'Fewer';
+
+  @override
+  String get a11yEatersMore => 'More';
+
+  @override
+  String get menuPresenceSummaryTitle => 'Who’s eating?';
 
   @override
   String get menuPresenceSummaryAllHome => 'Everyone home all week';

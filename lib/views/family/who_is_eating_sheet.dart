@@ -1,4 +1,3 @@
-import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -20,67 +19,27 @@ import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 
 /// Outcome of the who's-eating picker.
 ///
-/// [skipped] = "hoppa över": log the cook with no attendance (historical
-/// behavior); the presence flow treats it as "no change". Otherwise
-/// [attendeeMemberIds] holds the selected members. [applyToWholeDay] is a
-/// BUT-1611 presence signal — "Hela dagen" sets both meal slots, "Denna
-/// måltid" sets one; it is always false in the cook-log flow.
+/// [skipped] = "hoppa över": log the cook with no attendance. Otherwise
+/// [attendeeMemberIds] holds the selected members.
 class WhoAteResult {
   final bool skipped;
   final List<String> attendeeMemberIds;
-  final bool applyToWholeDay;
 
-  /// The week menu's meal sheet only: the user chose the dish instead of
-  /// changing who is home.
-  final bool openRecipe;
-
-  const WhoAteResult.attended(
-    this.attendeeMemberIds, {
-    this.applyToWholeDay = false,
-  }) : skipped = false,
-       openRecipe = false;
-  const WhoAteResult.skipped()
-    : skipped = true,
-      attendeeMemberIds = const [],
-      applyToWholeDay = false,
-      openRecipe = false;
-  const WhoAteResult.openRecipe()
-    : skipped = false,
-      attendeeMemberIds = const [],
-      applyToWholeDay = false,
-      openRecipe = true;
+  const WhoAteResult.attended(this.attendeeMemberIds) : skipped = false;
+  const WhoAteResult.skipped() : skipped = true, attendeeMemberIds = const [];
 }
 
-/// Presentation config for the shared roster picker — lets the cook-log flow
-/// and the BUT-1611 presence flow reuse one sheet with their own copy.
 class _PickerConfig {
   final String title;
   final String subtitle;
   final String Function(int count) confirmLabel;
-  final String? skipLabel; // null → no skip action (presence)
-  final String? wholeDayLabel; // null → no whole-day action (cook-log)
-  final bool allowEmpty; // presence permits an explicit "nobody home"
-
-  /// Presence only: the word beside each row's box, and the line under the
-  /// title that counts who is home and the portions they make.
-  final String? homeLabel;
-  final String? awayLabel;
-  final String Function(int home)? summary;
-
-  /// Presence on the week menu only: a way to the dish itself.
-  final String? openRecipeLabel;
+  final String skipLabel;
 
   const _PickerConfig({
     required this.title,
     required this.subtitle,
     required this.confirmLabel,
-    this.skipLabel,
-    this.wholeDayLabel,
-    this.allowEmpty = false,
-    this.homeLabel,
-    this.awayLabel,
-    this.summary,
-    this.openRecipeLabel,
+    required this.skipLabel,
   });
 }
 
@@ -98,7 +57,6 @@ Future<WhoAteResult?> showWhoIsEatingSheet(
   final l10n = context.l10n;
   return _showRosterPicker(
     context,
-    allowCreateHousehold: true,
     config: _PickerConfig(
       title: l10n.whoAteTitle,
       subtitle: recipeTitle,
@@ -108,48 +66,12 @@ Future<WhoAteResult?> showWhoIsEatingSheet(
   );
 }
 
-/// BUT-1611: present the "vem är hemma?" picker for one meal [slotLabel]
-/// (e.g. "lunch på måndag"), seeded with that slot's current [seedMemberIds]
-/// (empty = nobody, absent-selection callers pass the whole roster). Read-only
-/// roster resolution — opening the menu never creates a household. Returns
-/// `null`/skipped on dismiss/solo, [WhoAteResult.attended] with
-/// `applyToWholeDay` distinguishing "Denna måltid" from "Hela dagen".
-Future<WhoAteResult?> showWhoIsHomeSheet(
-  BuildContext context, {
-  required String slotLabel,
-  required List<String> seedMemberIds,
-  bool offerRecipe = false,
-}) {
-  final l10n = context.l10n;
-  return _showRosterPicker(
-    context,
-    seedMemberIds: seedMemberIds,
-    allowCreateHousehold: false,
-    config: _PickerConfig(
-      title: l10n.menuPresenceSheetTitle,
-      subtitle: slotLabel,
-      confirmLabel: (_) => l10n.menuPresenceThisMeal,
-      wholeDayLabel: l10n.menuPresenceWholeDay,
-      allowEmpty: true,
-      homeLabel: l10n.menuPresenceHome,
-      awayLabel: l10n.menuPresenceAway,
-      summary: (home) => l10n.menuPresenceHomeSummary(home, home),
-      openRecipeLabel: offerRecipe ? l10n.menuPresenceOpenRecipe : null,
-    ),
-  );
-}
-
 Future<WhoAteResult?> _showRosterPicker(
   BuildContext context, {
-  required bool allowCreateHousehold,
   required _PickerConfig config,
-  List<String>? seedMemberIds,
 }) async {
   final vm = WhoIsEatingViewModel();
-  await vm.load(
-    seedMemberIds: seedMemberIds,
-    allowCreateHousehold: allowCreateHousehold,
-  );
+  await vm.load(allowCreateHousehold: true);
   if (!context.mounted) {
     vm.dispose();
     return null;
@@ -190,18 +112,12 @@ class _WhoIsEatingSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<WhoIsEatingViewModel>();
     final cs = Theme.of(context).colorScheme;
-    final canConfirm = config.allowEmpty || vm.selectedCount > 0;
+    final canConfirm = vm.selectedCount > 0;
     // Over the whole roster, so two members with the same initials do not
     // share an avatar.
     final initials = distinctInitials([
       for (final m in vm.roster) m.displayName,
     ]);
-    final summary = config.summary;
-    final selectedMembers = [
-      for (final m in vm.roster)
-        if (vm.isSelected(m.memberId)) m,
-    ];
-
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -227,30 +143,6 @@ class _WhoIsEatingSheet extends StatelessWidget {
                 color: cs.onSurfaceVariant,
               ),
             ),
-            if (summary != null) ...[
-              const SizedBox(height: AppDimensions.space16),
-              Row(
-                children: [
-                  _FaceStack(
-                    members: selectedMembers,
-                    initials: [
-                      for (final m in selectedMembers)
-                        initials[vm.roster.indexOf(m)],
-                    ],
-                  ),
-                  if (selectedMembers.isNotEmpty)
-                    const SizedBox(width: AppDimensions.space12),
-                  Expanded(
-                    child: Text(
-                      summary(vm.selectedCount),
-                      style: AppTextStyles.labelLarge.copyWith(
-                        color: cs.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
             const SizedBox(height: AppDimensions.space12),
             Flexible(
               child: ListView.separated(
@@ -267,11 +159,10 @@ class _WhoIsEatingSheet extends StatelessWidget {
                 itemBuilder: (_, i) {
                   final member = vm.roster[i];
                   final selected = vm.isSelected(member.memberId);
-                  return _DinerToggleRow(
+                  return DinerToggleRow(
                     member: member,
                     initials: initials[i],
                     selected: selected,
-                    statusLabel: selected ? config.homeLabel : config.awayLabel,
                     onTap: () => vm.toggle(member.memberId),
                   );
                 },
@@ -290,86 +181,14 @@ class _WhoIsEatingSheet extends StatelessWidget {
               label: config.confirmLabel(vm.selectedCount),
               isExpanded: true,
             ),
-            if (config.wholeDayLabel != null) ...[
-              const SizedBox(height: AppDimensions.space8),
-              ActionButtons.outlinedButton(
-                context,
-                onPressed: canConfirm
-                    ? () => Navigator.pop(
-                        context,
-                        WhoAteResult.attended(
-                          vm.selectedMemberIds,
-                          applyToWholeDay: true,
-                        ),
-                      )
-                    : null,
-                label: config.wholeDayLabel!,
-                isExpanded: true,
-              ),
-            ],
-            if (config.openRecipeLabel != null) ...[
-              const SizedBox(height: AppDimensions.space8),
-              ButleryTextButton(
-                expanded: true,
-                onPressed: () =>
-                    Navigator.pop(context, const WhoAteResult.openRecipe()),
-                label: config.openRecipeLabel!,
-              ),
-            ],
-            if (config.skipLabel != null) ...[
-              const SizedBox(height: AppDimensions.space8),
-              ButleryTextButton(
-                expanded: true,
-                tone: ButleryTextButtonTone.muted,
-                onPressed: () =>
-                    Navigator.pop(context, const WhoAteResult.skipped()),
-                label: config.skipLabel!,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The faces of the members who are chosen, overlapping, at most three.
-class _FaceStack extends StatelessWidget {
-  const _FaceStack({required this.members, required this.initials});
-
-  final List<HouseholdRosterMember> members;
-  final List<String> initials;
-
-  static const double _face = 28;
-  static const int _max = 3;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = members.take(_max).toList();
-    if (shown.isEmpty) return const SizedBox.shrink();
-    const step = _face - AppDimensions.space8;
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: _face + (shown.length - 1) * step,
-        height: _face,
-        child: Stack(
-          children: [
-            for (var i = 0; i < shown.length; i++)
-              PositionedDirectional(
-                start: i * step,
-                child: ButleryDisc(
-                  paintOnly: true,
-                  borderColor: Theme.of(context).colorScheme.surface,
-                  borderWidth: 2,
-                  child: FamilyAvatar(
-                    name: shown[i].displayName,
-                    initials: initials[i],
-                    color: parseAvatarColor(context, shown[i].avatarColor),
-                    size: _face,
-                    round: true,
-                  ),
-                ),
-              ),
+            const SizedBox(height: AppDimensions.space8),
+            ButleryTextButton(
+              expanded: true,
+              tone: ButleryTextButtonTone.muted,
+              onPressed: () =>
+                  Navigator.pop(context, const WhoAteResult.skipped()),
+              label: config.skipLabel,
+            ),
           ],
         ),
       ),
@@ -378,21 +197,19 @@ class _FaceStack extends StatelessWidget {
 }
 
 /// One toggleable roster member row inside the picker: a hairline row, the
-/// face, the name, and a checkbox. With [statusLabel] the word "hemma" or
-/// "borta" stands beside the box; without it the row carries the age band.
-class _DinerToggleRow extends StatelessWidget {
+/// face, the name with the age band, and a checkbox.
+class DinerToggleRow extends StatelessWidget {
   final HouseholdRosterMember member;
   final String initials;
   final bool selected;
-  final String? statusLabel;
   final VoidCallback onTap;
 
-  const _DinerToggleRow({
+  const DinerToggleRow({
+    super.key,
     required this.member,
     required this.initials,
     required this.selected,
     required this.onTap,
-    this.statusLabel,
   });
 
   String _tag(BuildContext context) {
@@ -440,25 +257,15 @@ class _DinerToggleRow extends StatelessWidget {
                             color: cs.onSurface,
                           ),
                         ),
-                        if (statusLabel == null)
-                          Text(
-                            _tag(context),
-                            style: AppTextStyles.captionBold.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
+                        Text(
+                          _tag(context),
+                          style: AppTextStyles.captionBold.copyWith(
+                            color: cs.onSurfaceVariant,
                           ),
+                        ),
                       ],
                     ),
                   ),
-                  if (statusLabel != null) ...[
-                    Text(
-                      statusLabel!,
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: AppDimensions.space12),
-                  ],
                   ExcludeSemantics(
                     child: IgnorePointer(
                       child: ButleryCheckbox(

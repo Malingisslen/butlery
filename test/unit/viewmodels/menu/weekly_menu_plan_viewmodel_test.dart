@@ -1099,6 +1099,49 @@ void main() {
         },
       );
 
+      test(
+        'keepMine writes my eater counts, so guests keep the allergen check '
+        'on the whole household',
+        () async {
+          final mine = stored.copyWith(
+            presenceBySlot: {
+              DayOfWeek.sat: {
+                MealSlot.middag: ['a'],
+              },
+            },
+            awayBySlot: {
+              DayOfWeek.sat: {
+                MealSlot.middag: ['b'],
+              },
+            },
+            eaterCounts: {
+              DayOfWeek.sat: {MealSlot.middag: 6},
+            },
+          );
+          final conflict = WeekConflict(
+            local: mine.nextRevision(),
+            remote: remote,
+          );
+          when(
+            () => mockService.saveRevision(
+              any(),
+              previous: any(named: 'previous'),
+            ),
+          ).thenAnswer((inv) async {
+            saved.add(inv.positionalArguments.first as WeeklyMenuPlan);
+          });
+
+          expect(await viewModel.keepMine(conflict), isTrue);
+
+          final week = saved.single;
+          expect(week.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 6);
+          expect(
+            week.allergenAwayIdsFor(DayOfWeek.sat, MealSlot.middag),
+            isEmpty,
+          );
+        },
+      );
+
       test('keepMine writes my dishes with the server createdAt, built on the '
           "server's revId", () async {
         when(
@@ -1602,6 +1645,98 @@ void main() {
         verifyNever(() => mockService.readWeek(any()));
       });
 
+      test('two loads of the same week started together share ONE read and '
+          'both complete with the plan loaded', () async {
+        final week = _plan();
+        final gate = Completer<WeeklyMenuPlanRead>();
+        when(
+          () => mockService.readWeek(any()),
+        ).thenAnswer((_) => gate.future);
+
+        // Different dates, same ISO week: the calendar and the screen's own
+        // start do not ask with the same DateTime.
+        final first = viewModel.loadWeek(DateTime(2026, 4, 13));
+        final second = viewModel.loadWeek(DateTime(2026, 4, 15));
+        gate.complete(_read(week));
+        await Future.wait([first, second]);
+
+        verify(() => mockService.readWeek(any())).called(1);
+        expect(viewModel.plan, _shows(week));
+      });
+
+      test('another week reads again after a shared load', () async {
+        final weekA = _plan(weekStart: DateTime(2026, 4, 13));
+        final weekB = _plan(weekStart: DateTime(2026, 4, 20));
+        final gate = Completer<WeeklyMenuPlanRead>();
+        when(
+          () => mockService.readWeek(weekA.weekStartDate),
+        ).thenAnswer((_) => gate.future);
+        when(
+          () => mockService.readWeek(weekB.weekStartDate),
+        ).thenAnswer((_) async => _read(weekB));
+
+        final first = viewModel.loadWeek(DateTime(2026, 4, 13));
+        final second = viewModel.loadWeek(DateTime(2026, 4, 14));
+        gate.complete(_read(weekA));
+        await Future.wait([first, second]);
+        verify(() => mockService.readWeek(any())).called(1);
+
+        await viewModel.loadWeek(DateTime(2026, 4, 20));
+        verify(() => mockService.readWeek(weekB.weekStartDate)).called(1);
+        expect(viewModel.plan, _shows(weekB));
+
+        await viewModel.loadWeek(DateTime(2026, 4, 22));
+        verifyNever(() => mockService.readWeek(any()));
+      });
+
+      test('a failed read of a week is read again by the next load of that '
+          'week', () async {
+        final week = _plan();
+        var failNext = true;
+        when(() => mockService.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(plan: week, readFailed: failNext),
+        );
+
+        await viewModel.loadWeek(DateTime(2026, 4, 13));
+        expect(
+          viewModel.plan,
+          isNull,
+          reason: 'premise: the first read failed',
+        );
+
+        failNext = false;
+        await viewModel.loadWeek(DateTime(2026, 4, 13));
+
+        verify(() => mockService.readWeek(any())).called(2);
+        expect(viewModel.plan, _shows(week));
+      });
+
+      test('a load for a different week is never shared with the one in '
+          'flight, and the screen ends on the later week', () async {
+        final weekA = _plan(weekStart: DateTime(2026, 4, 13));
+        final weekB = _plan(weekStart: DateTime(2026, 4, 20));
+        final gateA = Completer<WeeklyMenuPlanRead>();
+        final gateB = Completer<WeeklyMenuPlanRead>();
+        when(
+          () => mockService.readWeek(weekA.weekStartDate),
+        ).thenAnswer((_) => gateA.future);
+        when(
+          () => mockService.readWeek(weekB.weekStartDate),
+        ).thenAnswer((_) => gateB.future);
+
+        final loadA = viewModel.loadWeek(DateTime(2026, 4, 13));
+        final loadB = viewModel.loadWeek(DateTime(2026, 4, 20));
+        verify(() => mockService.readWeek(weekA.weekStartDate)).called(1);
+        verify(() => mockService.readWeek(weekB.weekStartDate)).called(1);
+
+        gateB.complete(_read(weekB));
+        gateA.complete(_read(weekA));
+        await Future.wait([loadA, loadB]);
+
+        expect(viewModel.currentWeekStart, weekB.weekStartDate);
+        expect(viewModel.plan, _shows(weekB));
+      });
+
       test('sets the localized error string when the service throws', () async {
         when(
           () => mockService.readWeek(any()),
@@ -1643,29 +1778,25 @@ void main() {
           'back after nextWeek', () async {
         final week1 = _plan(weekStart: DateTime(2026, 4, 13));
         final week2 = _plan(weekStart: DateTime(2026, 4, 20));
-        final reads = [
-          Completer<WeeklyMenuPlanRead>(),
-          Completer<WeeklyMenuPlanRead>(),
-        ];
-        var call = 0;
+        final slow = Completer<WeeklyMenuPlanRead>();
         when(
           () => mockService.readWeek(week1.weekStartDate),
-        ).thenAnswer((_) => reads[call++].future);
+        ).thenAnswer((_) => slow.future);
         when(
           () => mockService.readWeek(week2.weekStartDate),
         ).thenAnswer((_) async => _read(week2));
 
-        // The list view and the calendar both ask for the opening week.
+        // The list view and the calendar both ask for the opening week; they
+        // share one read, which is still out when the user moves on.
         final first = viewModel.loadWeek(DateTime(2026, 4, 13));
         final second = viewModel.loadWeek(DateTime(2026, 4, 13));
-        expect(call, 2, reason: 'premise: two reads of the same week');
-        reads[0].complete(_read(week1));
-        await first;
+        verify(() => mockService.readWeek(week1.weekStartDate)).called(1);
 
         await viewModel.nextWeek();
         expect(viewModel.currentWeekStart, week2.weekStartDate);
 
-        reads[1].complete(_read(week1));
+        slow.complete(_read(week1));
+        await first;
         await second;
 
         expect(viewModel.currentWeekStart, week2.weekStartDate);
@@ -3696,6 +3827,164 @@ void main() {
           // A failed move must not trap the user in selection mode.
           expect(viewModel.selectionMode, isFalse);
           expect(viewModel.hasError, isTrue);
+        },
+      );
+    });
+
+    group('"Vilka äter?" counts', () {
+      final weekStart = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
+
+      Future<void> loadPlan(WeeklyMenuPlan plan) async {
+        when(() => mockService.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
+        );
+        when(
+          () =>
+              mockService.saveRevision(any(), previous: any(named: 'previous')),
+        ).thenAnswer((_) async {});
+        await viewModel.loadWeek(weekStart);
+      }
+
+      // Distribution echoes the week it was given, so what the saved plan
+      // holds for counts comes from the view model, not from the stub.
+      void echoExisting() {
+        when(
+          () => mockService.distributeFromGeneratedMenu(
+            generated: any(named: 'generated'),
+            weekStart: any(named: 'weekStart'),
+            existing: any(named: 'existing'),
+            now: any(named: 'now'),
+            dayPins: any(named: 'dayPins'),
+          ),
+        ).thenAnswer(
+          (inv) => WeeklyMenuDistributionResult(
+            plan: inv.namedArguments[#existing] as WeeklyMenuPlan,
+            overflow: const [],
+          ),
+        );
+      }
+
+      WeeklyMenuPlan lastSaved() =>
+          verify(
+                () => mockService.saveRevision(
+                  captureAny(),
+                  previous: any(named: 'previous'),
+                ),
+              ).captured.last
+              as WeeklyMenuPlan;
+
+      ParsedMenuRequest wish(List<EaterCountPin> pins) => ParsedMenuRequest(
+        slotRequests: const [],
+        globalAllergenAvoid: const {},
+        globalDietaryRequire: const {},
+        dayPins: const [],
+        eaterCounts: pins,
+        trace: const ExtractionTrace(),
+        rawPrompt: 'vi blir 8 på lördag',
+      );
+
+      test('a wish with "vi blir 8 på lördag" saves 8 on Saturday dinner in '
+          'the same save as the placed week', () async {
+        await loadPlan(_plan(weekStart: weekStart));
+        echoExisting();
+
+        await viewModel.applyGeneratedMenu(
+          {
+            'middag': [_recipe(id: 'r')],
+          },
+          parsedRequest: wish(const [
+            EaterCountPin(weekdayIndex: 6, mealType: 'middag', count: 8),
+          ]),
+        );
+
+        expect(viewModel.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 8);
+        expect(
+          lastSaved().eaterCountFor(DayOfWeek.sat, MealSlot.middag),
+          8,
+        );
+      });
+
+      test('replaceExisting keeps an existing count when the new wish names '
+          'none', () async {
+        await loadPlan(
+          _plan(weekStart: weekStart).copyWith(
+            eaterCounts: {
+              DayOfWeek.sat: {MealSlot.middag: 5},
+            },
+          ),
+        );
+        echoExisting();
+
+        await viewModel.applyGeneratedMenu(
+          {
+            'middag': [_recipe(id: 'r')],
+          },
+          parsedRequest: wish(const []),
+          replaceExisting: true,
+        );
+
+        expect(
+          lastSaved().eaterCountFor(DayOfWeek.sat, MealSlot.middag),
+          5,
+        );
+      });
+
+      test(
+        'a new wish count replaces the existing count for that meal only',
+        () async {
+          await loadPlan(
+            _plan(weekStart: weekStart).copyWith(
+              eaterCounts: {
+                DayOfWeek.sat: {MealSlot.middag: 5, MealSlot.lunch: 3},
+              },
+            ),
+          );
+          echoExisting();
+
+          await viewModel.applyGeneratedMenu(
+            {
+              'middag': [_recipe(id: 'r')],
+            },
+            parsedRequest: wish(const [
+              EaterCountPin(weekdayIndex: 6, mealType: 'middag', count: 8),
+            ]),
+            replaceExisting: true,
+          );
+
+          final saved = lastSaved();
+          expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 8);
+          expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.lunch), 3);
+        },
+      );
+
+      test('setSlotPresence with count: 6 stores the count; a second call '
+          'without count clears it', () async {
+        await loadPlan(_plan(weekStart: weekStart));
+
+        await viewModel.setSlotPresence(
+          DayOfWeek.mon,
+          MealSlot.middag,
+          ['m1'],
+          count: 6,
+        );
+        expect(viewModel.eaterCountFor(DayOfWeek.mon, MealSlot.middag), 6);
+        expect(lastSaved().eaterCountFor(DayOfWeek.mon, MealSlot.middag), 6);
+
+        await viewModel.setSlotPresence(DayOfWeek.mon, MealSlot.middag, [
+          'm1',
+        ]);
+        expect(viewModel.eaterCountFor(DayOfWeek.mon, MealSlot.middag), isNull);
+      });
+
+      test(
+        'setDayPresence with count: 7 stores it on lunch and middag',
+        () async {
+          await loadPlan(_plan(weekStart: weekStart));
+
+          await viewModel.setDayPresence(DayOfWeek.sat, ['m1'], count: 7);
+          final saved = lastSaved();
+          expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.lunch), 7);
+          expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 7);
         },
       );
     });

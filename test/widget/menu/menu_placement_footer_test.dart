@@ -33,7 +33,6 @@ void main() {
           isPlacing: isPlacing,
           onPlaceAuto: () => autoTaps++,
           onPlaceManual: () {},
-          onToShopping: () {},
         ),
       ),
     );
@@ -65,8 +64,6 @@ void main() {
     WidgetTester tester, {
     required double textScale,
     VoidCallback? onManual,
-    VoidCallback? onShopping,
-    bool isShoppingBusy = false,
   }) async {
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -82,8 +79,6 @@ void main() {
                 child: MenuPlacementChoiceFooter(
                   onPlaceAuto: () {},
                   onPlaceManual: onManual ?? () {},
-                  onToShopping: onShopping ?? () {},
-                  isShoppingBusy: isShoppingBusy,
                 ),
               ),
             ),
@@ -98,59 +93,33 @@ void main() {
     matching: find.byType(OutlinedButton),
   );
 
-  testWidgets('manual and shopping buttons each fire their own callback', (
-    tester,
-  ) async {
+  testWidgets('the manual button fires its own callback', (tester) async {
     var manual = 0;
-    var shopping = 0;
-    await pumpScaled(
-      tester,
-      textScale: 1.0,
-      onManual: () => manual++,
-      onShopping: () => shopping++,
-    );
+    await pumpScaled(tester, textScale: 1.0, onManual: () => manual++);
 
     await tester.tap(buttonWith('Jag placerar själv'));
-    expect((manual, shopping), (1, 0));
-    await tester.tap(buttonWith('Till inköpslista'));
-    expect((manual, shopping), (1, 1));
+    expect(manual, 1);
   });
 
-  testWidgets('at normal text size the two outlined buttons share a row', (
+  // A list only ever comes from the saved week (Malin 2026-11-26), so a
+  // suggestion that is not in the week offers placing, never a list.
+  testWidgets('a suggestion that is not placed offers no way to the list', (
     tester,
   ) async {
     await pumpScaled(tester, textScale: 1.0);
 
-    final manual = tester.getRect(buttonWith('Jag placerar själv'));
-    final shopping = tester.getRect(buttonWith('Till inköpslista'));
-    expect(manual.top, shopping.top);
-    expect(manual.right, lessThanOrEqualTo(shopping.left));
+    expect(find.text('Placera automatiskt i kalendern'), findsOneWidget);
+    expect(find.text('Jag placerar själv'), findsOneWidget);
+    expect(find.text('Till inköpslista'), findsNothing);
   });
 
-  testWidgets('at a large text size the two outlined buttons stack and do '
-      'not overflow', (tester) async {
-    await pumpScaled(tester, textScale: 2.0);
-
-    final manual = tester.getRect(buttonWith('Jag placerar själv'));
-    final shopping = tester.getRect(buttonWith('Till inköpslista'));
-    expect(manual.bottom, lessThanOrEqualTo(shopping.top));
-    expect(manual.left, shopping.left);
-    expect(manual.width, shopping.width);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a busy shopping flow marks only the shopping button busy', (
+  testWidgets('at a large text size the footer does not overflow', (
     tester,
   ) async {
-    await pumpScaled(tester, textScale: 1.0, isShoppingBusy: true);
+    await pumpScaled(tester, textScale: 2.0);
 
-    Finder busyAround(String label) => find.ancestor(
-      of: find.text(label),
-      matching: find.byType(BusyButtonSemantics),
-    );
-    expect(busyAround('Till inköpslista'), findsOneWidget);
-    expect(busyAround('Jag placerar själv'), findsNothing);
-    expect(find.byType(BusyButtonSemantics), findsOneWidget);
+    expect(find.text('Jag placerar själv'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('both buttons sit above the home-indicator inset', (
@@ -172,7 +141,6 @@ void main() {
                   isPlacing: false,
                   onPlaceAuto: () {},
                   onPlaceManual: () {},
-                  onToShopping: () {},
                 ),
               ),
             ),
