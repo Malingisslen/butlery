@@ -87,7 +87,9 @@ void main() {
     await open(tester);
 
     expect(find.text('Visa receptet'), findsOneWidget);
+    expect(find.text('Byt rätt'), findsOneWidget);
     expect(find.text('Flytta'), findsOneWidget);
+    expect(find.text('Ta bort'), findsOneWidget);
     expect(find.text('Vilka äter?'), findsNothing);
   });
 
@@ -198,6 +200,37 @@ void main() {
       ),
     ).called(1);
     expect(find.textContaining('flyttad'), findsNothing);
+    expect(find.text('Ångra'), findsNothing);
+  });
+  testWidgets('Ta bort takes the dish off at once and Ångra puts the same '
+      'dish back', (tester) async {
+    when(() => vm.removeEntry(any())).thenAnswer((_) async => true);
+    when(() => vm.restoreEntry(any())).thenAnswer((_) async => true);
+    await tester.pumpWidget(host());
+    await open(tester);
+    await tester.tap(find.text('Ta bort'));
+    await tester.pumpAndSettle();
+
+    verify(() => vm.removeEntry(soppa.id)).called(1);
+    expect(find.textContaining('Soppa borttagen'), findsOneWidget);
+
+    await tester.tap(find.text('Ångra'));
+    await tester.pumpAndSettle();
+
+    verify(() => vm.restoreEntry(soppa)).called(1);
+  });
+
+  testWidgets('a removal that did not happen shows no receipt and no Ångra', (
+    tester,
+  ) async {
+    when(() => vm.removeEntry(any())).thenAnswer((_) async => false);
+    await tester.pumpWidget(host());
+    await open(tester);
+    await tester.tap(find.text('Ta bort'));
+    await tester.pumpAndSettle();
+
+    verify(() => vm.removeEntry(soppa.id)).called(1);
+    expect(find.textContaining('borttagen'), findsNothing);
     expect(find.text('Ångra'), findsNothing);
   });
 }

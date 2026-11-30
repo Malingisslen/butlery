@@ -11,12 +11,14 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 
-enum _MealAction { recipe, whoEats, move }
+enum _MealAction { recipe, whoEats, replace, move, remove }
 
 /// The rows for the dish at [day] / [slot]. Does nothing when the meal holds
 /// no dish any more.
@@ -50,9 +52,19 @@ Future<void> showMealActions(
             ButleryIcons.users,
           ),
         SheetChoice(
+          _MealAction.replace,
+          l10n.weeklyMealActionsReplace,
+          ButleryIcons.refreshCw,
+        ),
+        SheetChoice(
           _MealAction.move,
           l10n.weeklyMealActionsMove,
           ButleryIcons.arrowRight,
+        ),
+        SheetChoice(
+          _MealAction.remove,
+          l10n.weeklyMealActionsRemove,
+          ButleryIcons.trash2,
         ),
       ],
     ),
@@ -63,9 +75,61 @@ Future<void> showMealActions(
       openRecipe(entry.recipeId);
     case _MealAction.whoEats:
       openPresence?.call(day, slot);
+    case _MealAction.replace:
+      await _replaceDish(context, vm, entry, title);
     case _MealAction.move:
       await _moveDish(context, vm, entry, title);
+    case _MealAction.remove:
+      await _removeDish(context, vm, entry, title);
   }
+}
+
+Future<void> _replaceDish(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+  String title,
+) async {
+  final picked = await RecipeSelectionDialogs.showMenuRecipeSelector(
+    context,
+    categoryName: mealName(context, entry.slot),
+  );
+  if (!context.mounted || picked == null || picked.isEmpty) return;
+  final recipe = picked.first;
+  if (recipe.id == entry.recipeId) return;
+  if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  final replaced = await vm.replaceEntryRecipe(
+    entryId: entry.id,
+    recipeId: recipe.id,
+    recipeTitle: recipe.title,
+  );
+  if (!replaced || !context.mounted) return;
+  SnackBarUtils.showUndo(
+    context,
+    context.l10n.weeklyMealReplacedUndo(title, recipe.title),
+    onUndo: () => unawaited(
+      vm.replaceEntryRecipe(
+        entryId: entry.id,
+        recipeId: entry.recipeId,
+        recipeTitle: entry.recipeTitle,
+        recipeImageUrl: entry.recipeImageUrl,
+      ),
+    ),
+  );
+}
+
+Future<void> _removeDish(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+  String title,
+) async {
+  if (!await vm.removeEntry(entry.id) || !context.mounted) return;
+  SnackBarUtils.showUndo(
+    context,
+    context.l10n.weeklyMealRemovedUndo(title),
+    onUndo: () => unawaited(vm.restoreEntry(entry)),
+  );
 }
 
 Future<void> _moveDish(

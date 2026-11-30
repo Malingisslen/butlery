@@ -1175,44 +1175,67 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     required String entryId,
     required DayOfWeek toDay,
     required MealSlot toSlot,
+  }) => _writeEntries(
+    (current) => _service.moveEntry(
+      plan: current,
+      entryId: entryId,
+      toDay: toDay,
+      toSlot: toSlot,
+    ),
+    errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
+  );
+
+  /// "Byt rätt": the dish [entryId] becomes [recipeId] at the same day and
+  /// meal, in one save. [recipeImageUrl] defaults to the loaded recipe's
+  /// picture. True only when the dish really changed and was published, as
+  /// [moveEntry]. Ångra is the same call with the old recipe.
+  Future<bool> replaceEntryRecipe({
+    required String entryId,
+    required String recipeId,
+    required String recipeTitle,
+    String? recipeImageUrl,
+  }) => _writeEntries(
+    (current) => _service.replaceEntryRecipe(
+      plan: current,
+      entryId: entryId,
+      recipeId: recipeId,
+      recipeTitle: recipeTitle,
+      recipeImageUrl:
+          recipeImageUrl ??
+          _recipeService.getRecipeById(recipeId)?.primaryImageUrl,
+    ),
+    errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
+  );
+
+  /// True only when the dish was removed and published, so a caller offers
+  /// Ångra ([restoreEntry]) only then.
+  Future<bool> removeEntry(String entryId) => _writeEntries(
+    (current) => _service.removeEntry(plan: current, entryId: entryId),
+    errorPrefix: AppLocale.current.weeklyMenuRemoveRecipeFailed,
+  );
+
+  /// Ångra for [removeEntry]: [entry] back with its own id, day, meal and
+  /// recipe, in one save. False when its meal now holds another dish or a
+  /// box, or the entry is still in the week.
+  Future<bool> restoreEntry(WeeklyMenuPlanEntry entry) => _writeEntries(
+    (current) => _service.restoreEntry(plan: current, entry: entry),
+    errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
+  );
+
+  Future<bool> _writeEntries(
+    WeeklyMenuPlan Function(WeeklyMenuPlan current) edit, {
+    required String errorPrefix,
   }) async {
     final current = _plan;
     if (current == null) return false;
-    var moved = false;
-    final ok = await _executeWrite(
-      () async {
-        final updated = _followed(
-          current,
-          _service.moveEntry(
-            plan: current,
-            entryId: entryId,
-            toDay: toDay,
-            toSlot: toSlot,
-          ),
-        );
-        if (isDisposed || identical(updated, current)) return;
-        moved = true;
-        await _publishThenSave(updated, current);
-      },
-      errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
-    );
-    return ok && moved;
-  }
-
-  Future<void> removeEntry(String entryId) async {
-    final current = _plan;
-    if (current == null) return;
-    await _executeWrite(
-      () async {
-        final updated = _followed(
-          current,
-          _service.removeEntry(plan: current, entryId: entryId),
-        );
-        if (isDisposed || identical(updated, current)) return;
-        await _publishThenSave(updated, current);
-      },
-      errorPrefix: AppLocale.current.weeklyMenuRemoveRecipeFailed,
-    );
+    var changed = false;
+    final ok = await _executeWrite(() async {
+      final updated = _followed(current, edit(current));
+      if (isDisposed || identical(updated, current)) return;
+      changed = true;
+      await _publishThenSave(updated, current);
+    }, errorPrefix: errorPrefix);
+    return ok && changed;
   }
 
   /// Clear every entry from the visible week ("Rensa veckan" action).

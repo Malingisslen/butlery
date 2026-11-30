@@ -23686,4 +23686,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String boxMoveBlocked(String day) {
     return 'The box can only come after $day, when the dish is cooked.';
   }
+
+  @override
+  String get weeklyMealActionsReplace => 'Swap dish';
+
+  @override
+  String get weeklyMealActionsRemove => 'Remove';
+
+  @override
+  String weeklyMealReplacedUndo(String dish, String newDish) {
+    return '$dish swapped for $newDish';
+  }
+
+  @override
+  String weeklyMealRemovedUndo(String dish) {
+    return '$dish removed';
+  }
 }

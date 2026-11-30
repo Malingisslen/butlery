@@ -23494,4 +23494,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String boxMoveBlocked(String day) {
     return 'Lådan kan bara ligga efter $day, då rätten lagas.';
   }
+
+  @override
+  String get weeklyMealActionsReplace => 'Byt rätt';
+
+  @override
+  String get weeklyMealActionsRemove => 'Ta bort';
+
+  @override
+  String weeklyMealReplacedUndo(String dish, String newDish) {
+    return '$dish bytt mot $newDish';
+  }
+
+  @override
+  String weeklyMealRemovedUndo(String dish) {
+    return '$dish borttagen';
+  }
 }
