@@ -1,11 +1,11 @@
-// BUT-2201: the shopping list's bought-section heading
-// as "Köpt (N)" with a right-aligned "Rensa köpta" text action.
+// BUT-2201: the shopping list's bought-section heading reads "Köpt (N)".
+// Removing the bought items lives in the root bar's menu, so the heading is
+// only a counter.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_content.dart';
 
@@ -55,7 +55,6 @@ void main() {
             (_) {},
             () {},
             () {},
-            () {},
           ),
         ),
       ),
@@ -65,41 +64,25 @@ void main() {
     expect(find.text('Köpta'), findsNothing);
   });
 
-  testWidgets(
-    '"Rensa köpta" is a real 48 dp text action that calls onClearCompleted',
-    (tester) async {
-      var cleared = 0;
-
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: Builder(
-            builder: (context) => ShoppingListContent.build(
-              context,
-              viewModel,
-              (_) {},
-              (_) {},
-              (_) {},
-              () {},
-              () {},
-              () => cleared++,
-            ),
+  testWidgets('the bought heading is a counter, not a button', (tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Builder(
+          builder: (context) => ShoppingListContent.build(
+            context,
+            viewModel,
+            (_) {},
+            (_) {},
+            (_) {},
+            () {},
+            () {},
           ),
         ),
-      );
+      ),
+    );
 
-      final buttonFinder = find.widgetWithText(TextButton, 'Rensa köpta');
-      expect(buttonFinder, findsOneWidget);
-
-      final size = tester.getSize(buttonFinder);
-      expect(
-        size.height,
-        greaterThanOrEqualTo(AppDimensions.minTouchTarget),
-      );
-
-      await tester.tap(buttonFinder);
-      await tester.pump();
-
-      expect(cleared, 1);
-    },
-  );
+    expect(find.text('Köpt (2)'), findsOneWidget);
+    expect(find.text('Ta bort köpta varor'), findsNothing);
+    expect(find.byKey(const ValueKey('shopping-clear-bought')), findsNothing);
+  });
 }

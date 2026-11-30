@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
     show mainTabSwitchRequest;
@@ -35,7 +34,6 @@ class ShoppingListContent {
     Function(UnifiedShoppingItem) onDeleteItem,
     VoidCallback onCreateList,
     VoidCallback onAddItem,
-    VoidCallback onClearCompleted,
   ) {
     return ShoppingListContentWidget(
       viewModel: viewModel,
@@ -44,7 +42,6 @@ class ShoppingListContent {
       onDeleteItem: onDeleteItem,
       onCreateList: onCreateList,
       onAddItem: onAddItem,
-      onClearCompleted: onClearCompleted,
     );
   }
 }
@@ -57,7 +54,6 @@ class ShoppingListContentWidget extends StatefulWidget {
   final Function(UnifiedShoppingItem) onDeleteItem;
   final VoidCallback onCreateList;
   final VoidCallback onAddItem;
-  final VoidCallback onClearCompleted;
 
   const ShoppingListContentWidget({
     super.key,
@@ -67,7 +63,6 @@ class ShoppingListContentWidget extends StatefulWidget {
     required this.onDeleteItem,
     required this.onCreateList,
     required this.onAddItem,
-    required this.onClearCompleted,
   });
 
   /// The receipt after an item moved to [category].
@@ -436,12 +431,6 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
               color: cs.onSurfaceVariant,
             ),
           ),
-        ),
-        ButleryTextButton(
-          key: const ValueKey('shopping-clear-bought'),
-          label: context.l10n.shoppingClearBought,
-          tone: ButleryTextButtonTone.link,
-          onPressed: widget.onClearCompleted,
         ),
       ],
     );

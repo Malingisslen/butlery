@@ -4645,7 +4645,7 @@
   "shoppingBy": "By",
   "shoppingCategoryHint": "Select category …",
   "shoppingClear": "Clear",
-  "shoppingClearPurchasedTitle": "Clear purchased items",
+  "shoppingClearPurchasedTitle": "Remove bought items?",
   "shoppingCouldNotDeleteList": "Could not delete list",
   "shoppingCouldNotLoadLists": "Could not load shopping lists",
   "shoppingCouldNotRemoveMember": "Could not remove member",
@@ -4681,7 +4681,7 @@
   "shoppingPermissionViewDescription": "Can view items but not modify",
   "shoppingPermissionViewOnly": "View only",
   "shoppingPersonalList": "Personal list",
-  "shoppingPurchasedCleared": "Purchased items cleared",
+  "shoppingPurchasedCleared": "Bought items removed",
   "shoppingRecentActivity": "Recent activity",
   "shoppingRemoveMember": "Remove member",
   "shoppingSearchFriends": "Search friends …",
@@ -4773,11 +4773,11 @@
       }
     }
   },
-  "shoppingClearBought": "Clear bought",
+  "shoppingClearBought": "Remove bought items",
   "@shoppingClearBought": {
     "description": "Text action next to the bought-section heading that clears all checked-off items, after confirmation."
   },
-  "shoppingClearPurchasedMessage": "Do you want to clear {count, plural, =1{1 purchased item} other{{count} purchased items}}?",
+  "shoppingClearPurchasedMessage": "Do you want to remove {count, plural, =1{1 purchased item} other{{count} purchased items}}?",
   "@shoppingClearPurchasedMessage": {
     "placeholders": {
       "count": {
@@ -5522,7 +5522,7 @@
   "unshareFailed": "Could not stop sharing. Try again.",
   "favoritesAdd": "Add to favourites",
   "favoritesRemove": "Remove from favourites",
-  "shoppingConvertToCollaborative": "Make collaborative",
+  "shoppingConvertToCollaborative": "Convert to shared list",
   "shoppingConvertToPersonal": "Make personal",
   "shoppingConvertToCollaborativeTitle": "Make collaborative list",
   "shoppingConvertToCollaborativeDescription": "Select friends to invite to this list. They join once they accept, and can then add and check off items in real time.",
@@ -9406,8 +9406,8 @@
   "pantryExpiryNone": "No expiry date",
   "pantryEmptyTitle": "Your pantry is empty",
   "pantryEmptyDescription": "Add ingredients to find recipes you can cook with what you have",
-  "pantryAddIngredient": "Add ingredient",
-  "pantryAddSheetTitle": "Add ingredient",
+  "pantryAddIngredient": "Add item",
+  "pantryAddSheetTitle": "Add item",
   "pantryEditSheetTitle": "Edit ingredient",
   "pantryCouldNotSaveItem": "The item could not be saved to the pantry.",
   "pantryIngredientLabel": "Ingredient",

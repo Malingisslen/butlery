@@ -4668,7 +4668,7 @@
   "shoppingBy": "Av",
   "shoppingCategoryHint": "Välj kategori …",
   "shoppingClear": "Rensa",
-  "shoppingClearPurchasedTitle": "Rensa köpta varor",
+  "shoppingClearPurchasedTitle": "Ta bort köpta varor?",
   "shoppingCouldNotDeleteList": "Kunde inte radera listan",
   "shoppingCouldNotLoadLists": "Kunde inte ladda inköpslistor",
   "shoppingCouldNotRemoveMember": "Kunde inte ta bort medlem",
@@ -4704,7 +4704,7 @@
   "shoppingPermissionViewDescription": "Kan se varor men inte ändra",
   "shoppingPermissionViewOnly": "Läsare",
   "shoppingPersonalList": "Personlig lista",
-  "shoppingPurchasedCleared": "Köpta varor rensade",
+  "shoppingPurchasedCleared": "Köpta varor borttagna",
   "shoppingRecentActivity": "Senaste aktivitet",
   "shoppingRemoveMember": "Ta bort medlem",
   "shoppingSearchFriends": "Sök vänner …",
@@ -4713,7 +4713,7 @@
   "shoppingShareExternally": "Dela externt",
   "shoppingShareWithFriends": "Dela med vänner",
   "shoppingTemplateList": "Mall",
-  "shoppingUncheckAll": "Avmarkera alla",
+  "shoppingUncheckAll": "Bocka ur alla",
   "shoppingMoveToCategory": "Flytta till kategori",
   "shoppingSortCategories": "Sortera kategorier",
   "shoppingCategoryOrderTitle": "Kategoriordning",
@@ -4796,11 +4796,11 @@
       }
     }
   },
-  "shoppingClearBought": "Rensa köpta",
+  "shoppingClearBought": "Ta bort köpta varor",
   "@shoppingClearBought": {
     "description": "Text action next to the bought-section heading that clears all checked-off items, after confirmation."
   },
-  "shoppingClearPurchasedMessage": "Vill du rensa {count, plural, =1{1 köpt vara} other{{count} köpta varor}}?",
+  "shoppingClearPurchasedMessage": "Vill du ta bort {count, plural, =1{1 köpt vara} other{{count} köpta varor}}?",
   "@shoppingClearPurchasedMessage": {
     "placeholders": {
       "count": {
@@ -5556,7 +5556,7 @@
   "unshareFailed": "Kunde inte sluta dela. Försök igen.",
   "favoritesAdd": "Lägg till favorit",
   "favoritesRemove": "Ta bort favorit",
-  "shoppingConvertToCollaborative": "Gör samarbetslista",
+  "shoppingConvertToCollaborative": "Gör om till delad lista",
   "shoppingConvertToPersonal": "Gör personlig lista",
   "shoppingConvertToCollaborativeTitle": "Gör till samarbetslista",
   "shoppingConvertToCollaborativeDescription": "Välj vänner att bjuda in till listan. De kommer med när de har tackat ja och kan sedan lägga till och bocka av varor i realtid.",
@@ -9522,8 +9522,8 @@
   "pantryExpiryNone": "Inget utgångsdatum",
   "pantryEmptyTitle": "Ditt skafferi är tomt",
   "pantryEmptyDescription": "Lägg till ingredienser för att hitta recept du kan laga med det du har",
-  "pantryAddIngredient": "Lägg till ingrediens",
-  "pantryAddSheetTitle": "Lägg till ingrediens",
+  "pantryAddIngredient": "Lägg till vara",
+  "pantryAddSheetTitle": "Lägg till vara",
   "pantryEditSheetTitle": "Redigera ingrediens",
   "pantryCouldNotSaveItem": "Varan kunde inte sparas i skafferiet.",
   "pantryIngredientLabel": "Ingrediens",

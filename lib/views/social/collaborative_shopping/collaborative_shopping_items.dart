@@ -28,8 +28,8 @@ class CollaborativeShoppingItems extends StatelessWidget {
   final CollaborativeShoppingViewModel viewModel;
   final Function(String itemId) onToggleItem;
 
-  /// "Rensa köpta" beside the bought count; null leaves it out, as for a
-  /// reader.
+  /// The clear-bought button beside the bought count; null leaves it out, as
+  /// for a reader.
   final VoidCallback? onClearCompleted;
 
   const CollaborativeShoppingItems({
@@ -218,7 +218,7 @@ class CollaborativeShoppingItems extends StatelessWidget {
     );
   }
 
-  /// "Köpt (N)" over a hairline with "Rensa köpta" at the right (#inkop).
+  /// "Köpt (N)" over a hairline with "Ta bort köpta varor" at the right (#inkop).
   Widget _buildCompletedSeparator(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
@@ -226,14 +226,16 @@ class CollaborativeShoppingItems extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: cs.outlineVariant)),
       ),
-      child: Row(
+      // A Wrap, so the longer button label drops under the heading at large
+      // text instead of squeezing the heading to a column.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Text(
-              context.l10n.shoppingBoughtCount(viewModel.completedItemsCount),
-              style: AppTextStyles.labelLarge.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
+          Text(
+            context.l10n.shoppingBoughtCount(viewModel.completedItemsCount),
+            style: AppTextStyles.labelLarge.copyWith(
+              color: cs.onSurfaceVariant,
             ),
           ),
           if (onClearCompleted != null)

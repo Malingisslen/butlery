@@ -31,6 +31,7 @@ void main() {
     expect(sv.groupRemoveFromGroup, 'Ta bort ur gruppen');
     expect(sv.messagingRemoveMemberAction, 'Ta bort ur gruppen');
     expect(sv.ratingRemoveAction, 'Ta bort betyget');
+    expect(sv.shoppingClearBought, 'Ta bort köpta varor');
     expect(sv.importHeirloomClearAction, 'Ta bort bilden');
     expect(sv.familyDeleteMember, 'Radera matgäst');
   });

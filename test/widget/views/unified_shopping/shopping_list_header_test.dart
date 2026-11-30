@@ -1,5 +1,5 @@
-// BUT-2201: the shopping list header draws only the list selector and its
-// rename/convert/delete icon buttons.
+// BUT-2201: the shopping list header draws only the list selector; the
+// list's actions live in the root bar's menu.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,11 +7,8 @@ import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
-import 'package:butlery/theme/app_colors.dart';
-import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_header.dart';
@@ -35,46 +32,53 @@ void main() {
     await BaseUnitTest.teardownUnit();
   });
 
-  testWidgets(
-    'no longer renders Sortera kategorier / Rensa N / Avmarkera alla',
-    (
-      tester,
-    ) async {
-      final viewModel = _MockUnifiedShoppingViewModel();
-      final list = ShoppingListFactory.build(
-        items: [
-          ShoppingListFactory.buildItem(id: 'i1', bought: true),
-          ShoppingListFactory.buildItem(id: 'i2', bought: false),
-        ],
-      );
+  testWidgets('draws only the list selector, with no list action buttons', (
+    tester,
+  ) async {
+    final viewModel = _MockUnifiedShoppingViewModel();
+    final list = ShoppingListFactory.build(
+      items: [ShoppingListFactory.buildItem(id: 'i1', bought: true)],
+    );
+    when(() => viewModel.activeList).thenReturn(list);
+    when(() => viewModel.lists).thenReturn([list]);
 
-      when(() => viewModel.activeList).thenReturn(list);
-      when(() => viewModel.lists).thenReturn([list]);
-      when(() => viewModel.boughtItems).thenReturn(1);
-      when(() => viewModel.totalItems).thenReturn(2);
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Builder(
+          builder: (context) => ShoppingListHeader.build(context, viewModel),
+        ),
+      ),
+    );
 
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: Builder(
-            builder: (context) => ShoppingListHeader.build(
-              context,
-              viewModel,
-              () {},
-              () {},
-            ),
+    expect(find.byType(ButleryDropdown<String>), findsOneWidget);
+    expect(find.byIcon(ButleryIcons.pencil), findsNothing);
+    expect(find.byIcon(ButleryIcons.swapHorizontal), findsNothing);
+    expect(find.byIcon(ButleryIcons.trash2), findsNothing);
+    expect(find.byType(IconButton), findsNothing);
+  });
+
+  testWidgets('draws nothing beside the tablet list of lists', (tester) async {
+    final viewModel = _MockUnifiedShoppingViewModel();
+    final list = ShoppingListFactory.build();
+    when(() => viewModel.activeList).thenReturn(list);
+    when(() => viewModel.lists).thenReturn([list]);
+
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Builder(
+          builder: (context) => ShoppingListHeader.build(
+            context,
+            viewModel,
+            showListPicker: false,
           ),
         ),
-      );
+      ),
+    );
 
-      expect(find.text('Sortera kategorier'), findsNothing);
-      expect(find.textContaining('Rensa'), findsNothing);
-      expect(find.text('Avmarkera alla'), findsNothing);
-      expect(find.byType(OutlinedButton), findsNothing);
-
-      // The selector itself still renders.
-      expect(find.byType(ButleryDropdown<String>), findsOneWidget);
-    },
-  );
+    expect(find.byType(ButleryDropdown<String>), findsNothing);
+    expect(find.byIcon(ButleryIcons.trash2), findsNothing);
+    expect(tester.getSize(find.byType(Builder).last), Size.zero);
+  });
 
   testWidgets(
     'the item count and the permission stay on screen at 320 dp and 200 % text',
@@ -124,12 +128,8 @@ void main() {
         await tester.pumpWidget(
           createLocalizedTestApp(
             child: Builder(
-              builder: (context) => ShoppingListHeader.build(
-                context,
-                viewModel,
-                () {},
-                () {},
-              ),
+              builder: (context) =>
+                  ShoppingListHeader.build(context, viewModel),
             ),
           ),
         );
@@ -163,50 +163,4 @@ void main() {
       expect(rect.right, lessThanOrEqualTo(view.width));
     },
   );
-
-  // BUT-2183 5i: the convert button is text.primary itself, like the rename
-  // and delete buttons beside it, never a 70 % tint of it.
-  for (final brightness in Brightness.values) {
-    testWidgets(
-      'the convert button is text.primary in ${brightness.name} mode',
-      (
-        tester,
-      ) async {
-        final viewModel = _MockUnifiedShoppingViewModel();
-        final list = ShoppingListFactory.build();
-        when(() => viewModel.activeList).thenReturn(list);
-        when(() => viewModel.lists).thenReturn([list]);
-
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: const Locale('sv'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            theme: brightness == Brightness.dark
-                ? AppTheme.darkTheme
-                : AppTheme.lightTheme,
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => ShoppingListHeader.build(
-                  context,
-                  viewModel,
-                  () {},
-                  () {},
-                  onConvertList: () {},
-                ),
-              ),
-            ),
-          ),
-        );
-
-        final scheme = brightness == Brightness.dark
-            ? AppColors.darkColorScheme
-            : AppColors.lightColorScheme;
-        expect(
-          tester.widget<Icon>(find.byIcon(ButleryIcons.swapHorizontal)).color,
-          scheme.onSurface,
-        );
-      },
-    );
-  }
 }

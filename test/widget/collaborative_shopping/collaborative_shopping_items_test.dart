@@ -276,7 +276,9 @@ void main() {
         expect(find.text('Anna'), findsNothing);
       });
 
-      testWidgets('"Rensa köpta" calls onClearCompleted', (tester) async {
+      testWidgets('"Ta bort köpta varor" calls onClearCompleted', (
+        tester,
+      ) async {
         var cleared = 0;
         await pumpItems(
           tester,
@@ -284,22 +286,25 @@ void main() {
           onClearCompleted: () => cleared++,
         );
 
-        await tester.tap(find.text('Rensa köpta'));
+        await tester.tap(find.text('Ta bort köpta varor'));
         await tester.pump();
 
         expect(cleared, 1);
       });
 
-      testWidgets('without onClearCompleted there is no "Rensa köpta"', (
-        tester,
-      ) async {
-        await pumpItems(tester, [bought('Smör')]);
+      testWidgets(
+        'without onClearCompleted there is no "Ta bort köpta varor"',
+        (
+          tester,
+        ) async {
+          await pumpItems(tester, [bought('Smör')]);
 
-        // Positive control: the bought section is there.
-        expect(find.text('Smör'), findsOneWidget);
-        expect(find.text('Köpt (1)'), findsOneWidget);
-        expect(find.text('Rensa köpta'), findsNothing);
-      });
+          // Positive control: the bought section is there.
+          expect(find.text('Smör'), findsOneWidget);
+          expect(find.text('Köpt (1)'), findsOneWidget);
+          expect(find.text('Ta bort köpta varor'), findsNothing);
+        },
+      );
     });
 
     testWidgets(

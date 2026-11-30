@@ -1,5 +1,5 @@
 // BUT-2261: sharing a list with no friends explains why and offers the friends
-// page, the same dialog "Gör samarbetslista" shows.
+// page, the same dialog "Gör om till delad lista" shows.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

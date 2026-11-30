@@ -21,6 +21,10 @@ enum _ShoppingRootAction {
   sortCategories,
   uncheckAll,
   restoreItems,
+  clearBought,
+  renameList,
+  convertList,
+  deleteList,
 }
 
 /// App bar actions for shopping view
@@ -39,6 +43,10 @@ class ShoppingAppBar {
     VoidCallback? onSortCategories,
     VoidCallback? onUncheckAll,
     VoidCallback? onRestoreItems,
+    VoidCallback? onClearBought,
+    VoidCallback? onRenameList,
+    VoidCallback? onConvertList,
+    VoidCallback? onDeleteList,
   }) {
     final canShare = viewModel.hasItems;
     final hasActiveList = viewModel.activeList != null;
@@ -77,6 +85,14 @@ class ShoppingAppBar {
               onUncheckAll?.call();
             case _ShoppingRootAction.restoreItems:
               onRestoreItems?.call();
+            case _ShoppingRootAction.clearBought:
+              onClearBought?.call();
+            case _ShoppingRootAction.renameList:
+              onRenameList?.call();
+            case _ShoppingRootAction.convertList:
+              onConvertList?.call();
+            case _ShoppingRootAction.deleteList:
+              onDeleteList?.call();
           }
         },
         choices: [
@@ -85,29 +101,65 @@ class ShoppingAppBar {
             icon: ButleryIcons.plus,
             label: context.l10n.shoppingNewList,
           ),
-          if (onBrowseTemplates != null)
+          // Varor
+          if (hasBoughtItems && onClearBought != null)
             ButleryMenuChoice<_ShoppingRootAction>(
-              value: _ShoppingRootAction.templates,
-              icon: ButleryIcons.list,
-              label: context.l10n.shoppingTemplateBrowse,
-            ),
-          if (hasActiveList && onSortCategories != null)
-            ButleryMenuChoice<_ShoppingRootAction>(
-              value: _ShoppingRootAction.sortCategories,
-              icon: ButleryIcons.arrowUpDown,
-              label: context.l10n.shoppingSortCategories,
+              value: _ShoppingRootAction.clearBought,
+              icon: ButleryIcons.trash2,
+              label: context.l10n.shoppingClearBought,
+              dividerBefore: true,
             ),
           if (hasBoughtItems && onUncheckAll != null)
             ButleryMenuChoice<_ShoppingRootAction>(
               value: _ShoppingRootAction.uncheckAll,
               icon: ButleryIcons.square,
               label: context.l10n.shoppingUncheckAll,
+              dividerBefore: !(hasBoughtItems && onClearBought != null),
             ),
           if (canRestore)
             ButleryMenuChoice<_ShoppingRootAction>(
               value: _ShoppingRootAction.restoreItems,
               icon: ButleryIcons.history,
               label: context.l10n.shoppingRestoreItems,
+              dividerBefore: !hasBoughtItems,
+            ),
+          if (onBrowseTemplates != null)
+            ButleryMenuChoice<_ShoppingRootAction>(
+              value: _ShoppingRootAction.templates,
+              icon: ButleryIcons.list,
+              label: context.l10n.shoppingTemplateBrowse,
+              dividerBefore: !hasBoughtItems && !canRestore,
+            ),
+          // Ordning
+          if (hasActiveList && onSortCategories != null)
+            ButleryMenuChoice<_ShoppingRootAction>(
+              value: _ShoppingRootAction.sortCategories,
+              icon: ButleryIcons.arrowUpDown,
+              label: context.l10n.shoppingSortCategories,
+              dividerBefore: true,
+            ),
+          // Listan
+          if (hasActiveList && onRenameList != null)
+            ButleryMenuChoice<_ShoppingRootAction>(
+              value: _ShoppingRootAction.renameList,
+              icon: ButleryIcons.pencil,
+              label: context.l10n.shoppingRenameList,
+              dividerBefore: true,
+            ),
+          if (hasActiveList && onConvertList != null)
+            ButleryMenuChoice<_ShoppingRootAction>(
+              value: _ShoppingRootAction.convertList,
+              icon: ButleryIcons.swapHorizontal,
+              label: activeList?.isPersonal == true
+                  ? context.l10n.shoppingConvertToCollaborative
+                  : context.l10n.shoppingConvertToPersonal,
+            ),
+          if (hasActiveList && onDeleteList != null)
+            ButleryMenuChoice<_ShoppingRootAction>(
+              value: _ShoppingRootAction.deleteList,
+              icon: ButleryIcons.trash2,
+              label: context.l10n.shoppingDeleteList,
+              danger: true,
             ),
           if (canShare)
             ButleryMenuChoice<_ShoppingRootAction>(

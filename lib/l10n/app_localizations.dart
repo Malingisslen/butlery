@@ -10757,7 +10757,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingClearPurchasedTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Rensa köpta varor'**
+  /// **'Ta bort köpta varor?'**
   String get shoppingClearPurchasedTitle;
 
   /// No description provided for @shoppingCouldNotDeleteList.
@@ -10973,7 +10973,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingPurchasedCleared.
   ///
   /// In sv, this message translates to:
-  /// **'Köpta varor rensade'**
+  /// **'Köpta varor borttagna'**
   String get shoppingPurchasedCleared;
 
   /// No description provided for @shoppingRecentActivity.
@@ -11027,7 +11027,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingUncheckAll.
   ///
   /// In sv, this message translates to:
-  /// **'Avmarkera alla'**
+  /// **'Bocka ur alla'**
   String get shoppingUncheckAll;
 
   /// No description provided for @shoppingMoveToCategory.
@@ -11189,13 +11189,13 @@ abstract class AppLocalizations {
   /// Text action next to the bought-section heading that clears all checked-off items, after confirmation.
   ///
   /// In sv, this message translates to:
-  /// **'Rensa köpta'**
+  /// **'Ta bort köpta varor'**
   String get shoppingClearBought;
 
   /// No description provided for @shoppingClearPurchasedMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Vill du rensa {count, plural, =1{1 köpt vara} other{{count} köpta varor}}?'**
+  /// **'Vill du ta bort {count, plural, =1{1 köpt vara} other{{count} köpta varor}}?'**
   String shoppingClearPurchasedMessage(int count);
 
   /// No description provided for @shoppingCouldNotAddItem.
@@ -12527,7 +12527,7 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingConvertToCollaborative.
   ///
   /// In sv, this message translates to:
-  /// **'Gör samarbetslista'**
+  /// **'Gör om till delad lista'**
   String get shoppingConvertToCollaborative;
 
   /// No description provided for @shoppingConvertToPersonal.
@@ -21860,13 +21860,13 @@ abstract class AppLocalizations {
   /// No description provided for @pantryAddIngredient.
   ///
   /// In sv, this message translates to:
-  /// **'Lägg till ingrediens'**
+  /// **'Lägg till vara'**
   String get pantryAddIngredient;
 
   /// No description provided for @pantryAddSheetTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Lägg till ingrediens'**
+  /// **'Lägg till vara'**
   String get pantryAddSheetTitle;
 
   /// No description provided for @pantryEditSheetTitle.

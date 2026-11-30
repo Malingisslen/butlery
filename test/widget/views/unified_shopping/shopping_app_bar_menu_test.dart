@@ -1,17 +1,19 @@
-// BUT-2201: the root bar's overflow menu gains two entries — "Sortera
-// kategorier" (only with an active list) and "Avmarkera alla" (only once
-// something is bought).
+// BUT-2201: the root bar's overflow menu carries the list's actions — "Sortera
+// kategorier" (only with an active list), "Bocka ur alla" (only once
+// something is bought), and the list's own rename, convert and delete rows.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/unified/shopping_row_snapshot.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_app_bar.dart';
 
 import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
+import '../../../test_support/base_unit_test.dart';
 
 class _MockUnifiedShoppingViewModel extends Mock
     implements UnifiedShoppingViewModel {}
@@ -22,6 +24,11 @@ Future<void> _pumpMenu(
   VoidCallback? onSortCategories,
   VoidCallback? onUncheckAll,
   VoidCallback? onRestoreItems,
+  VoidCallback? onBrowseTemplates,
+  VoidCallback? onClearBought,
+  VoidCallback? onRenameList,
+  VoidCallback? onConvertList,
+  VoidCallback? onDeleteList,
 }) async {
   await tester.pumpWidget(
     createLocalizedTestApp(
@@ -36,9 +43,14 @@ Future<void> _pumpMenu(
               () {},
               () {},
               () {},
+              onBrowseTemplates: onBrowseTemplates,
               onSortCategories: onSortCategories,
               onUncheckAll: onUncheckAll,
               onRestoreItems: onRestoreItems,
+              onClearBought: onClearBought,
+              onRenameList: onRenameList,
+              onConvertList: onConvertList,
+              onDeleteList: onDeleteList,
             ),
           ),
         ),
@@ -75,7 +87,7 @@ void main() {
       );
 
       expect(find.text('Sortera kategorier'), findsOneWidget);
-      expect(find.text('Avmarkera alla'), findsNothing);
+      expect(find.text('Bocka ur alla'), findsNothing);
 
       await tester.tap(find.text('Sortera kategorier'));
       await tester.pumpAndSettle();
@@ -94,7 +106,7 @@ void main() {
   );
 
   testWidgets(
-    'Avmarkera alla shows once something is bought and calls onUncheckAll',
+    'Bocka ur alla shows once something is bought and calls onUncheckAll',
     (tester) async {
       when(
         () => viewModel.activeList,
@@ -108,9 +120,9 @@ void main() {
         onUncheckAll: () => unchecked++,
       );
 
-      expect(find.text('Avmarkera alla'), findsOneWidget);
+      expect(find.text('Bocka ur alla'), findsOneWidget);
 
-      await tester.tap(find.text('Avmarkera alla'));
+      await tester.tap(find.text('Bocka ur alla'));
       await tester.pumpAndSettle();
 
       expect(unchecked, 1);
@@ -118,7 +130,7 @@ void main() {
   );
 
   testWidgets(
-    'Avmarkera alla is absent with nothing bought, even with a callback',
+    'Bocka ur alla is absent with nothing bought, even with a callback',
     (tester) async {
       when(
         () => viewModel.activeList,
@@ -127,9 +139,171 @@ void main() {
 
       await _pumpMenu(tester, viewModel, onUncheckAll: () {});
 
-      expect(find.text('Avmarkera alla'), findsNothing);
+      expect(find.text('Bocka ur alla'), findsNothing);
     },
   );
+
+  group('menu groups', () {
+    ShoppingRowSnapshot removed() => ShoppingRowSnapshot(
+      id: 'gone',
+      name: 'Mjölk',
+      amount: 1,
+      unit: 'liter',
+      category: 'Mejeri',
+      at: DateTime.now(),
+    );
+
+    Future<void> pumpFullMenu(WidgetTester tester) async {
+      when(() => viewModel.activeList).thenReturn(
+        ShoppingListFactory.build().copyWith(recentlyRemoved: [removed()]),
+      );
+      when(() => viewModel.hasItems).thenReturn(true);
+      when(() => viewModel.boughtItems).thenReturn(2);
+      await _pumpMenu(
+        tester,
+        viewModel,
+        onSortCategories: () {},
+        onUncheckAll: () {},
+        onRestoreItems: () {},
+        onClearBought: () {},
+        onRenameList: () {},
+        onConvertList: () {},
+        onDeleteList: () {},
+        onBrowseTemplates: () {},
+      );
+    }
+
+    testWidgets('rows come in the order New list | Items | Sort | The list | '
+        'Share, with dividers before Items, Sort and The list', (
+      tester,
+    ) async {
+      await pumpFullMenu(tester);
+
+      final labels = [
+        'Ny lista',
+        'Ta bort köpta varor',
+        'Bocka ur alla',
+        'Återställ varor',
+        'Visa mallar',
+        'Sortera kategorier',
+        'Byt namn på lista',
+        'Gör om till delad lista',
+        'Radera listan',
+        'Dela med vänner',
+      ];
+      double top(String t) => tester.getTopLeft(find.text(t)).dy;
+      for (final t in labels) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      final ys = [for (final t in labels) top(t)];
+      expect(ys, orderedEquals([...ys]..sort()), reason: 'menu order');
+
+      final dividers = tester
+          .widgetList<PopupMenuDivider>(find.byType(PopupMenuDivider))
+          .length;
+      expect(dividers, 3);
+      double dividerY(int i) =>
+          tester.getCenter(find.byType(PopupMenuDivider).at(i)).dy;
+      expect(
+        dividerY(0),
+        allOf(
+          greaterThan(top('Ny lista')),
+          lessThan(top('Ta bort köpta varor')),
+        ),
+      );
+      expect(
+        dividerY(1),
+        allOf(
+          greaterThan(top('Visa mallar')),
+          lessThan(top('Sortera kategorier')),
+        ),
+      );
+      expect(
+        dividerY(2),
+        allOf(
+          greaterThan(top('Sortera kategorier')),
+          lessThan(top('Byt namn på lista')),
+        ),
+      );
+    });
+
+    testWidgets('Radera listan is the only danger row and is drawn in the '
+        'theme error colour', (tester) async {
+      await pumpFullMenu(tester);
+      final cs = Theme.of(
+        tester.element(find.text('Radera listan')),
+      ).colorScheme;
+
+      Color? colorOf(String t) =>
+          tester.widget<Text>(find.text(t)).style?.color;
+      expect(colorOf('Radera listan'), cs.error);
+      expect(colorOf('Byt namn på lista'), isNot(cs.error));
+      expect(colorOf('Ta bort köpta varor'), isNot(cs.error));
+    });
+
+    testWidgets('each list row calls back with its own callback only', (
+      tester,
+    ) async {
+      final calls = <String>[];
+      when(() => viewModel.activeList).thenReturn(ShoppingListFactory.build());
+      when(() => viewModel.boughtItems).thenReturn(1);
+      await _pumpMenu(
+        tester,
+        viewModel,
+        onClearBought: () => calls.add('clear'),
+        onRenameList: () => calls.add('rename'),
+        onConvertList: () => calls.add('convert'),
+        onDeleteList: () => calls.add('delete'),
+      );
+      final rows = {
+        'Byt namn på lista': 'rename',
+        'Gör om till delad lista': 'convert',
+        'Radera listan': 'delete',
+        'Ta bort köpta varor': 'clear',
+      };
+      var first = true;
+      for (final row in rows.entries) {
+        if (!first) {
+          await tester.tap(find.byKey(const ValueKey('shopping-root-more')));
+          await tester.pumpAndSettle();
+        }
+        first = false;
+        calls.clear();
+        await tester.tap(find.text(row.key));
+        await tester.pumpAndSettle();
+        expect(calls, [row.value], reason: row.key);
+      }
+    });
+
+    testWidgets('list rows are absent without an active list, and without '
+        'bought items there is no Ta bort köpta varor', (tester) async {
+      await _pumpMenu(
+        tester,
+        viewModel,
+        onClearBought: () {},
+        onRenameList: () {},
+        onConvertList: () {},
+        onDeleteList: () {},
+      );
+      expect(find.text('Ta bort köpta varor'), findsNothing);
+      expect(find.text('Byt namn på lista'), findsNothing);
+      expect(find.text('Radera listan'), findsNothing);
+      expect(find.text('Gör om till delad lista'), findsNothing);
+    });
+
+    testWidgets('a collaborative list offers Gör personlig lista', (
+      tester,
+    ) async {
+      await BaseUnitTest.setupUnitWithProductionLocator();
+      addTearDown(BaseUnitTest.teardownUnit);
+      when(() => viewModel.activeList).thenReturn(
+        ShoppingListFactory.build(type: ListType.collaborative),
+      );
+      await _pumpMenu(tester, viewModel, onConvertList: () {});
+      expect(find.text('Gör personlig lista'), findsOneWidget);
+      expect(find.text('Gör om till delad lista'), findsNothing);
+    });
+  });
 
   group('Återställ varor (BUT-2140)', () {
     ShoppingRowSnapshot removedAt(DateTime at) => ShoppingRowSnapshot(
