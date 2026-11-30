@@ -331,12 +331,10 @@ class _EatersSheet extends StatelessWidget {
                   Text(l10n.menuEatersAllergyNote, style: note),
                 Text(l10n.menuEatersShoppingNote, style: note),
                 const SizedBox(height: AppDimensions.space16),
-                ActionButtons.outlinedButton(
-                  context,
+                ButleryTextButton(
                   onPressed: () =>
                       Navigator.pop(context, state.choice(wholeDay: true)),
                   label: l10n.menuEatersWholeDay,
-                  isExpanded: true,
                 ),
                 const SizedBox(height: AppDimensions.space8),
                 ActionButtons.primaryButton(
