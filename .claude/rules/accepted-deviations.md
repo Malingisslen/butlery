@@ -59,6 +59,8 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
 - `storage_files` lists `users/{uid}/` (path, size, type, two dates), never contents, URLs or custom metadata, declining above 2000; the `stored_file_contents` known gap says so (BUT-2414, Malin 2026-10-20)
 - SUPERSEDES "lists `users/{uid}/`" in the `storage_files` line: it lists `users/{uid}/` and `quarantine/users/{uid}/`, the two folders account deletion empties, quarantine rows prefixed `quarantine/` (BUT-818, 2026-11-09)
 
+- A week-wide "utan X" in the wish (`globalAllergenAvoid`) lets a recipe with no `tagResult` through unless a manual override says CONTAINS; a per-dish demand ("5 nötfria middagar") still needs a trusted FREE. Do not harmonise (den smarta rutan del 1, Malin 2026-12-04)
+
 ## Engineering
 
 - The GROUP repository audits grants again; only the per-user half of what follows still stands. (ADR-0010, BUT-1971, 2026-08-30)

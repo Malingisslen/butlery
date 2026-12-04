@@ -101,6 +101,16 @@ class VeckomenyNoMatch extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.space16),
           ],
+          if (outcome.missed.isNotEmpty) ...[
+            Text(
+              l.menuNoMatchMissed(outcome.missed.join(', ')),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.captionBase.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppDimensions.space16),
+          ],
           ActionButtons.outlinedButton(
             context,
             key: editPromptKey,

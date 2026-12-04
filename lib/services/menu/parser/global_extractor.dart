@@ -4,6 +4,7 @@ library;
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 
@@ -124,13 +125,51 @@ String extractGlobalDietary(
   return result;
 }
 
+// Words after "inte" that say how, not what: "inte lagat på länge", "inte så
+// starkt". They keep nothing out and are no allergy to ask about.
+// Prepositions after a negation start a time or a place ("inte på fredag",
+// "inte i helgen"), not a food. Articles are left out on purpose: "utan en
+// massa ost" still asks.
+const _notAFoodAfterNegation = {
+  'på',
+  'pa',
+  'i',
+  'om',
+  'vid',
+  'till',
+  'från',
+  'fran',
+  'med',
+  'av',
+  'att',
+  'så',
+  'for',
+  'för',
+  'alls',
+  'heller',
+  'längre',
+  'lagat',
+  'lagade',
+  'ätit',
+  'åt',
+  'gjort',
+  'gjorde',
+  'haft',
+  'hade',
+  'käkat',
+  'testat',
+  'provat',
+  'varit',
+};
+
 String extractAllergenNegations(
   String working,
   Lexicon lexicon,
   Set<String> avoid,
   Set<String> excludeTags,
-  List<TraceEntry> understood,
-) {
+  List<TraceEntry> understood, {
+  List<AllergyDoubt>? doubts,
+}) {
   final negs = lexicon.of(LexiconCategory.negationWords).keys.toList()
     ..sort((a, b) => b.length.compareTo(a.length));
   final nouns = lexicon.of(LexiconCategory.allergenNounStems);
@@ -151,11 +190,20 @@ String extractAllergenNegations(
       cursor = skipSpaces(result, cursor);
       bool found = false;
       int spanEnd = idx + neg.length;
+      final first = cursor < result.length ? readWord(result, cursor) : null;
+      if (first != null && _notAFoodAfterNegation.contains(first)) {
+        searchFrom = idx + neg.length;
+        continue;
+      }
       while (cursor < result.length) {
         final tok = readWord(result, cursor);
         if (tok == null) break;
         // Check allergen nouns first, then format/theme tags
-        final allergenKey = nouns[tok];
+        final allergenKey =
+            nouns[tok] ??
+            inflectedAllergenNoun(tok, lexicon) ??
+            allergenFreeKey(tok, lexicon) ??
+            allergyCompoundKey(tok, lexicon);
         final formatKey = formats[tok];
         final themeKey = themes[tok];
         if (allergenKey == null && formatKey == null && themeKey == null) {
@@ -163,6 +211,14 @@ String extractAllergenNegations(
           // Min 3 chars to avoid false positives on short prepositions.
           const minIngredientWordLength = 3;
           if (tok.length >= minIngredientWordLength) {
+            // "utan nöter": kept out as written, which matches no nut, so
+            // the app asks rather than guess.
+            final near = nearAllergenNoun(tok, lexicon);
+            if (near != null && doubts != null) {
+              doubts.add(
+                AllergyDoubt(phrase: '$neg $tok', suggestedAllergen: near),
+              );
+            }
             excludeTags.add(tok);
             understood.add(
               TraceEntry(
@@ -217,6 +273,13 @@ String extractAllergenNegations(
             result.substring(spanEnd);
         searchFrom = spanEnd;
       } else {
+        // "utan ål", or "utan" last: nothing was kept out, and the word may
+        // be an allergy, so the wish is not used until the user answers.
+        final phrase = first == null ? neg : '$neg $first';
+        // "tål inte ål" is read before "inte ål": one question, not two.
+        if (doubts != null && !doubts.any((d) => d.phrase.endsWith(phrase))) {
+          doubts.add(AllergyDoubt(phrase: phrase));
+        }
         searchFrom = idx + neg.length;
       }
     }

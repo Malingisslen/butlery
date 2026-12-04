@@ -95,7 +95,11 @@ class MenuPartialOutcome {
 /// error errorNoRecipesAvailable.
 @immutable
 class MenuNoMatchOutcome {
-  const MenuNoMatchOutcome({required this.poolSize, required this.constraints});
+  const MenuNoMatchOutcome({
+    required this.poolSize,
+    required this.constraints,
+    this.missed = const [],
+  });
 
   /// How many recipes the generation could choose from.
   final int poolSize;
@@ -104,6 +108,10 @@ class MenuNoMatchOutcome {
   /// "Vegetariskt"), in the parser's order. Counts, meal types and days are
   /// left out: they say how many, not what stopped it.
   final List<String> constraints;
+
+  /// The words of the prompt that were not understood, so the user can see
+  /// what the suggestion did not use.
+  final List<String> missed;
 }
 
 typedef MenuMapSink = void Function(Map<String, List<Recipe>> menu);
@@ -323,20 +331,42 @@ class MenuViewModel extends BaseViewModel {
   /// P6-U01: the last generation matched nothing, or null.
   MenuNoMatchOutcome? get noMatchOutcome => hasMenu ? null : _noMatch;
 
-  /// The requirements the prompt was read as, for the no-match state.
-  Future<List<String>> _constraintLabelsFor(String prompt) async {
+  /// The requirements the prompt was read as, and the words it missed, for
+  /// the no-match state.
+  Future<({List<String> labels, List<String> missed})> _constraintLabelsFor(
+    String prompt,
+  ) async {
+    const none = (labels: <String>[], missed: <String>[]);
     try {
       final parsed = await _menuService.parsePrompt(prompt);
-      if (parsed == null) return const [];
-      return [
-        for (final entry in parsed.trace.understood)
-          if (entry.category != TraceCategory.count &&
-              entry.category != TraceCategory.mealType &&
-              entry.category != TraceCategory.day)
-            entry.label,
-      ];
+      if (parsed == null) return none;
+      return (
+        labels: [
+          for (final entry in parsed.trace.understood)
+            if (entry.category != TraceCategory.count &&
+                entry.category != TraceCategory.mealType &&
+                entry.category != TraceCategory.day)
+              entry.label,
+        ],
+        missed: parsed.trace.notUnderstood,
+      );
     } catch (e) {
       AppLogger.error('Could not read the requirements of the prompt', e);
+      return none;
+    }
+  }
+
+  /// The words in [prompt] that may name an allergy the app did not read
+  /// (Malin 2026-12-04: stanna och fråga). The view asks about each one
+  /// before [generateMenu] may run.
+  ///
+  /// A prompt that cannot be read at all asks nothing.
+  Future<List<AllergyDoubt>> allergyDoubtsFor(String prompt) async {
+    try {
+      final parsed = await _menuService.parsePrompt(prompt.trim());
+      return parsed?.trace.allergyDoubts ?? const [];
+    } catch (e) {
+      AppLogger.error('Could not read the prompt for allergy words', e);
       return const [];
     }
   }
@@ -479,9 +509,15 @@ class MenuViewModel extends BaseViewModel {
   ///   'Vegetarisk veckomeny för familj med barn som gillar pasta',
   /// );
   /// ```
+  ///
+  /// A prompt with an allergy word the parser could not read is not used
+  /// until the user has answered for it: each such phrase must be in
+  /// [answeredDoubts], or the call ends [MenuGenerationEnd.needsAllergyAnswer]
+  /// without touching the screen.
   Future<MenuGenerationEnd> generateMenu(
     String prompt, {
     bool pantryFocus = false,
+    Set<String> answeredDoubts = const {},
   }) async {
     _leaveLiveMenu();
     // BUT-2362: someone's allergens may have changed since the last read.
@@ -495,12 +531,17 @@ class MenuViewModel extends BaseViewModel {
 
     final run = _runs.start(_screenNow());
     _stateManager.setGenerating(true);
-    _stateManager.setLastPrompt(prompt.trim());
-    _pantryFocusPrompt = pantryFocus ? prompt.trim() : null;
-    _requestedByMealType = const {};
-    _noMatch = null;
 
     try {
+      final doubts = await run.guard(allergyDoubtsFor(prompt));
+      if (doubts.any((d) => !answeredDoubts.contains(d.phrase))) {
+        return MenuGenerationEnd.needsAllergyAnswer;
+      }
+      _stateManager.setLastPrompt(prompt.trim());
+      _pantryFocusPrompt = pantryFocus ? prompt.trim() : null;
+      _requestedByMealType = const {};
+      _noMatch = null;
+
       // Track menu generation started
       await _analyticsService.logMenuGenerationStarted(
         promptLength: prompt.trim().length,
@@ -523,7 +564,8 @@ class MenuViewModel extends BaseViewModel {
         );
         _noMatch = MenuNoMatchOutcome(
           poolSize: _generator.lastPoolSize,
-          constraints: List.unmodifiable(constraints),
+          constraints: List.unmodifiable(constraints.labels),
+          missed: List.unmodifiable(constraints.missed),
         );
         _stateManager.setMenu(const {});
         _stateManager.clearErrorAfterSuccess();

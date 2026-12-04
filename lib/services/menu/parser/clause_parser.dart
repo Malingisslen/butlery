@@ -4,6 +4,8 @@
 library;
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/menu/parser/allergy_words.dart';
+import 'package:butlery/services/menu/parser/week_wide.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 
@@ -85,8 +87,9 @@ SlotRequest? parseClause(
   Lexicon lexicon,
   List<TraceEntry> understood,
   List<String> notUnderstood,
-  List<String> warnings,
-) {
+  List<String> warnings, {
+  WeekWide? weekWide,
+}) {
   var rest = clause.trim();
   if (rest.isEmpty) return null;
 
@@ -103,6 +106,10 @@ SlotRequest? parseClause(
   rest = mealResult.remaining.trim();
 
   if (mealType == null && countResult.count == 1) {
+    if (weekWide != null && countResult.label == null) {
+      rest = takeWeekWide(rest, lexicon, weekWide, understood);
+      if (rest.isEmpty) return null;
+    }
     if (hasAnyModifier(rest, lexicon)) {
       return _buildSlot(
         'middag',
@@ -201,18 +208,24 @@ SlotRequest _buildSlot(
     if (trimmed.isEmpty) continue;
     final subCount = detectCount(trimmed, lexicon);
     final subRest = subCount.remaining.trim();
-    final asNum = subCount.count;
-    final sub = extractModifierSet(
+    var sub = extractModifierSet(
       subRest,
       lexicon,
       understood,
       notUnderstood,
       warnings,
-      countOverride: asNum,
+      countOverride: subCount.count,
     );
+    // "3 middagar gärna nötfria": an allergy with no count of its own is
+    // about every dish still left, not one of them.
+    if (subCount.label == null &&
+        sub.allergenFree.isNotEmpty &&
+        remaining > sub.count) {
+      sub = sub.withCount(remaining);
+    }
     if (!sub.isUnconstrained || subCount.label != null) {
       subRequests.add(sub);
-      remaining -= asNum;
+      remaining -= sub.count;
     }
   }
 
@@ -245,7 +258,6 @@ RecipeConstraint extractModifierSet(
   bool isSoft = false;
 
   final dietary = lexicon.of(LexiconCategory.dietaryStems);
-  final allergenFreeMap = lexicon.of(LexiconCategory.allergenFreeStems);
   final cuisines = lexicon.of(LexiconCategory.cuisineStems);
   final formats = lexicon.of(LexiconCategory.formatStems);
   final themes = lexicon.of(LexiconCategory.themeStems);
@@ -299,7 +311,7 @@ RecipeConstraint extractModifierSet(
       consumed.add(i);
       continue;
     }
-    key = lexiconLookup(tok, allergenFreeMap);
+    key = allergenFreeKey(tok, lexicon);
     if (key != null) {
       allergenFree.add(key);
       understood.add(TraceEntry(label: tok, category: TraceCategory.allergen));
@@ -474,16 +486,17 @@ MealResult detectMealType(String input, Lexicon lexicon) {
 }
 
 bool hasAnyModifier(String fragment, Lexicon lexicon) {
+  final tokens = fragment.split(_whitespaceSplitRe);
+  if (tokens.any((tok) => allergenFreeKey(tok, lexicon) != null)) return true;
   final maps = [
     LexiconCategory.dietaryStems,
-    LexiconCategory.allergenFreeStems,
     LexiconCategory.cuisineStems,
     LexiconCategory.formatStems,
     LexiconCategory.themeStems,
   ];
   for (final cat in maps) {
     final map = lexicon.of(cat);
-    for (final tok in fragment.split(_whitespaceSplitRe)) {
+    for (final tok in tokens) {
       if (map.containsKey(tok)) return true;
     }
   }

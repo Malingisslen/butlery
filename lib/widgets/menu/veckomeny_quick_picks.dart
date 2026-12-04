@@ -5,6 +5,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
+import 'package:butlery/services/menu/usual_week.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
@@ -77,10 +78,12 @@ class VeckomenyQuickPicks extends StatelessWidget {
   @visibleForTesting
   static int dinnersLeftThisWeek([DateTime? now, Set<DayOfWeek>? dinnerDays]) {
     final today = (now ?? clock.now()).weekday;
-    final daysLeft = DateTime.sunday + 1 - today;
-    if (dinnerDays == null) return daysLeft;
-    final left = dinnerDays.where((d) => d.isoWeekday >= today).length;
-    return left == 0 ? daysLeft : left;
+    return UsualWeek.dinnersLeft(
+      dinnerDays == null
+          ? const {1, 2, 3, 4, 5, 6, 7}
+          : {for (final d in dinnerDays) d.isoWeekday},
+      todayWeekday: today,
+    );
   }
 
   @override

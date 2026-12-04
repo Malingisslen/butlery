@@ -1,0 +1,129 @@
+/// How the wish parser reads a single word that names an allergy: the
+/// "-fri"/"-fritt"/"-fria" forms, the "-allergi" compounds, and which
+/// unread words are close enough to an allergy that the app must ask.
+/// Pure: no I/O.
+library;
+
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/parser_utils.dart';
+import 'package:butlery/services/menu/parser/text_normalizer.dart';
+
+const _freeEndings = ['fritt', 'fria', 'fri'];
+
+const _allergyEndings = [
+  'allergiker',
+  'allergiska',
+  'allergisk',
+  'allergier',
+  'allergi',
+  'intolerans',
+  'intolerant',
+];
+
+/// The allergen a "-fri", "-fritt" or "-fria" word keeps out ("nötfritt",
+/// "jordnötsfria", "skaldjursfritt"), or null when it names none.
+String? allergenFreeKey(String token, Lexicon lexicon) {
+  final free = lexicon.of(LexiconCategory.allergenFreeStems);
+  final direct = lexiconLookup(token, free);
+  if (direct != null) return direct;
+  for (final ending in _freeEndings) {
+    if (token.length <= ending.length || !token.endsWith(ending)) continue;
+    final stem = token.substring(0, token.length - ending.length);
+    if (ending != 'fri') {
+      final asFri = lexiconLookup('${stem}fri', free);
+      if (asFri != null) return asFri;
+    }
+    return _allergenNoun(stem, lexicon);
+  }
+  return null;
+}
+
+/// The allergen an "-allergi" or "-intolerans" word names ("nötallergi",
+/// "laktosintolerant"), or null.
+String? allergyCompoundKey(String token, Lexicon lexicon) {
+  for (final ending in _allergyEndings) {
+    if (token.length <= ending.length || !token.endsWith(ending)) continue;
+    return _allergenNoun(
+      token.substring(0, token.length - ending.length),
+      lexicon,
+    );
+  }
+  return null;
+}
+
+/// Whether an unread [token] is shaped like an allergy word, so the app
+/// asks instead of making a menu without it.
+bool looksLikeAllergyWord(String token) {
+  if (token.length <= 3) return false;
+  // "fritt val" and "fria händer" have no allergen in front of the ending.
+  return _freeEndings.any(
+        (e) => token.length > e.length + 2 && token.endsWith(e),
+      ) ||
+      token.contains('allerg') ||
+      token.contains('intoler');
+}
+
+/// The one allergen an unread allergy-shaped [token] most likely means
+/// ("nöttfri" → nötter), or null when none or several fit.
+String? suggestAllergen(String token, Lexicon lexicon) {
+  var stem = token;
+  for (final ending in [..._allergyEndings, ..._freeEndings]) {
+    if (stem.length > ending.length && stem.endsWith(ending)) {
+      stem = stem.substring(0, stem.length - ending.length);
+      break;
+    }
+  }
+  if (stem.endsWith('s') && stem.length > 3) {
+    stem = stem.substring(0, stem.length - 1);
+  }
+  stem = stripDiacritics(stem);
+  if (stem.length < 3) return null;
+  final found = <String>{};
+  for (final entry in lexicon.of(LexiconCategory.allergenNounStems).entries) {
+    final key = stripDiacritics(entry.key);
+    if (key.length < 3) continue;
+    if (key.startsWith(stem) || stem.startsWith(key)) found.add(entry.value);
+  }
+  // "nöt" sits inside "nötter" and "nötkött": a stem both start with is
+  // not a guess the app makes.
+  return found.length == 1 ? found.single : null;
+}
+
+/// The allergen a definite or plural form names ("nötterna", "fisken",
+/// "sojan"), or null: the same word, so it filters like the bare noun.
+String? inflectedAllergenNoun(String token, Lexicon lexicon) {
+  final nouns = lexicon.of(LexiconCategory.allergenNounStems);
+  for (final ending in const ['erna', 'arna', 'na', 'en', 'et', 'n']) {
+    if (token.length - ending.length < 3 || !token.endsWith(ending)) continue;
+    final hit = nouns[token.substring(0, token.length - ending.length)];
+    if (hit != null) return hit;
+  }
+  return null;
+}
+
+/// The one allergen an unknown word is a single slip away from ("nöter"),
+/// or null. Never used to filter: a near miss is asked about, not guessed.
+String? nearAllergenNoun(String token, Lexicon lexicon) {
+  if (token.length < 4) return null;
+  final found = <String>{};
+  for (final entry in lexicon.of(LexiconCategory.allergenNounStems).entries) {
+    if (entry.key.length >= 4 && withinOneEdit(token, entry.key)) {
+      found.add(entry.value);
+    }
+  }
+  return found.length == 1 ? found.single : null;
+}
+
+String? _allergenNoun(String stem, Lexicon lexicon) {
+  if (stem.length < 3) return null;
+  final nouns = lexicon.of(LexiconCategory.allergenNounStems);
+  // The linking s of a compound: "jordnöts-fri", "skaldjurs-fritt".
+  final withoutLink = stem.endsWith('s')
+      ? stem.substring(0, stem.length - 1)
+      : null;
+  for (final candidate in [stem, ?withoutLink]) {
+    final hit = nouns[candidate] ?? nouns[stripDiacritics(candidate)];
+    if (hit != null) return hit;
+  }
+  return null;
+}

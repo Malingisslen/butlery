@@ -19356,5 +19356,58 @@
   "weeklyMealReplacedUndo": "{dish} swapped for {newDish}",
   "@weeklyMealReplacedUndo": {"description": "Snackbar after a dish was swapped for another, with Ångra", "placeholders": {"dish": {"type": "String"}, "newDish": {"type": "String"}}},
   "weeklyMealRemovedUndo": "{dish} removed",
-  "@weeklyMealRemovedUndo": {"description": "Snackbar after a dish was removed from the week, with Ångra", "placeholders": {"dish": {"type": "String"}}}
+  "@weeklyMealRemovedUndo": {"description": "Snackbar after a dish was removed from the week, with Ångra", "placeholders": {"dish": {"type": "String"}}},
+  "menuNoMatchMissed": "Not understood: {words}",
+  "@menuNoMatchMissed": {
+    "description": "Meny-rutan del 1: words of the wish the parser did not understand, comma separated, shown under Inga recept matchar.",
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "menuAllergyDoubtSuggestTitle": "Did you mean without {allergen}?",
+  "@menuAllergyDoubtSuggestTitle": {
+    "description": "Meny-rutan del 1: title when an unread allergy word most likely names one allergen.",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "menuAllergyDoubtTitle": "We did not understand “{phrase}”",
+  "@menuAllergyDoubtTitle": {
+    "description": "Meny-rutan del 1: title when an unread word next to utan/inte/-fri/allergi may be an allergy.",
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "menuAllergyDoubtBody": "“{phrase}” may be about an allergy, so no menu is made until you answer.",
+  "@menuAllergyDoubtBody": {
+    "description": "Meny-rutan del 1: why the app stopped before making a menu.",
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "menuAllergyDoubtUseSuggestion": "Yes, without {allergen}",
+  "@menuAllergyDoubtUseSuggestion": {
+    "description": "Meny-rutan del 1: accept the suggested allergen; the wish is rewritten.",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "menuAllergyDoubtEdit": "Change the wish",
+  "@menuAllergyDoubtEdit": {
+    "description": "Meny-rutan del 1: close and go back to the wish field; no menu is made."
+  },
+  "menuAllergyDoubtNotAllergy": "It is not an allergy",
+  "@menuAllergyDoubtNotAllergy": {
+    "description": "Meny-rutan del 1: the word is not an allergy; the menu is made without it."
+  }
 }
