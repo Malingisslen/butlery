@@ -288,6 +288,12 @@
       "path": "lib/viewmodels/recipe_form/recipe_form_coordinator.dart"
     },
     {
+      "id": "v-allergy-doubt-dialog",
+      "label": "AllergyDoubtDialog (allergiordet som inte lästes)",
+      "context": "view",
+      "path": "lib/widgets/menu/allergy_doubt_dialog.dart, lib/views/veckomeny_view/veckomeny_placement_flow.dart"
+    },
+    {
       "id": "vm-menu",
       "label": "MenuViewModel",
       "context": "viewmodel",
@@ -2841,7 +2847,35 @@
         {
           "from": "v-veckomeny",
           "to": "vm-menu",
-          "payload": "svensk prompt, t.ex. “3 middagar, 2 luncher”",
+          "payload": "svensk prompt, t.ex. “3 middagar, 2 luncher”: först frågar vyn (answerAllergyDoubts) allergyDoubtsFor(prompt) för varje ord i önskemålet som liknar en allergi men inte lästs",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-menu",
+          "to": "svc-menu",
+          "payload": "allergyDoubtsFor → parsePrompt(prompt): parsern (allergy_words, week_wide) lämnar ExtractionTrace.allergyDoubts, utan att något genereras",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-menu",
+          "to": "vm-menu",
+          "payload": "parsad förfrågan; trace.allergyDoubts = olästa allergiliknande ord (efter utan/inte/-fri/allergi)",
+          "transport": "in-memory return",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "v-allergy-doubt-dialog",
+          "payload": "AllergyDoubtDialog för varje öppet ord: ”Ja, utan X” skriver om önskemålet och läser det igen, ”Det är ingen allergi” går vidare, ”Ändra önskemålet” stoppar så att ingen meny görs",
+          "transport": "dialog",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-menu",
+          "payload": "generateMenu(prompt, answeredDoubts): är något tvivelsord fortfarande obesvarat avslutas anropet med needsAllergyAnswer och inget genereras",
           "transport": "method call",
           "verified": true
         },
@@ -2897,7 +2931,7 @@
         {
           "from": "svc-menu",
           "to": "svc-recurring-rule-pins",
-          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten, sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Meny-inkop 3d: först lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne",
+          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten, sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar; en klausul utan antal eller måltid (”nötfritt”, ”max 20 min”) gäller hela veckan (week_wide) i stället för att bli en sjätte rätt. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne",
           "transport": "method call",
           "verified": true
         },
@@ -2925,7 +2959,7 @@
         {
           "from": "vm-menu-generator",
           "to": "vm-menu",
-          "payload": "menykarta + MenuPoolStats (antal dolda, UNKNOWN-mjuka recept, prefkälla) + lastUnmatchedRules (BUT-2490) → hint-raden om dolda recept, ”allergener okända”-chips och notisen om vilken fast dag som hoppades över, i UI:t",
+          "payload": "menykarta + MenuPoolStats (antal dolda, UNKNOWN-mjuka recept, prefkälla) + lastUnmatchedRules (BUT-2490) → hint-raden om dolda recept, ”Inga recept matchar” med orden som inte lästs, ”allergener okända”-chips och notisen om vilken fast dag som hoppades över, i UI:t",
           "transport": "in-memory return",
           "verified": true
         },
@@ -3100,7 +3134,7 @@
         {
           "from": "v-veckomeny",
           "to": "v-menu-wishes",
-          "payload": "tom vecka → chip-raden ”Färdiga önskemål” (VeckomenyQuickPicks) ritas med inbyggda chips, ”Som förra veckan”, sparade önskemål och ”Alla …”; ett tryck fyller promptfältet (pickWish) och genererar inte; meny-inkop 3d: snabbvalens antal middagar räknar middagsdagarna kvar i veckan (dinnersLeftThisWeek)",
+          "payload": "tom vecka → chip-raden ”Färdiga önskemål” (VeckomenyQuickPicks) ritas med inbyggda chips, ”Som förra veckan”, sparade önskemål och ”Alla …”; ett tryck fyller promptfältet (pickWish) och genererar inte; meny-inkop 3d: snabbvalens antal middagar räknar middagsdagarna kvar i veckan (dinnersLeftThisWeek, som delegerar till UsualWeek.dinnersLeft)",
           "transport": "method call",
           "verified": true
         },

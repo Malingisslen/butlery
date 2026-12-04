@@ -7207,3 +7207,15 @@ fridge or freezer box on that date takes together, whether it stands at lunch, m
 - Moving a box (`WeeklyMenuPlanService.moveBox`) is not checked for allergens before it lands,
   at any meal; the calendar marks it afterwards through `MealAllergenScope.safeForBox`, which
   at a middag or övrigt also requires that meal's own filter to pass.
+
+## A week-wide "utan X" keeps unlabelled recipes (Malin 2026-12-04, den smarta rutan del 1)
+
+`MenuService._passesGlobals` lets a recipe with no `tagResult` through the week's allergen
+filter (`globalAllergenAvoid`: "utan nötter", "nötallergi", or "nötfritt" in a clause with no
+count or meal), unless a manual override on it says CONTAINS. A recipe with a `tagResult` must
+read a trusted FREE (`_allTrustedFree`).
+- A per-dish demand ("5 nötfria middagar", "varav 2 glutenfria") goes through
+  `_matchesConstraint`, which needs a trusted FREE also on a recipe with no `tagResult`. The two
+  differ on purpose; do not harmonise either way.
+- Malin chose this on a card in the thread "Rätta allergiord som appen missar i önskemål":
+  "Ta med dem" over the recommended "Ta bort dem".

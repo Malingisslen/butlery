@@ -34,6 +34,37 @@ abstract final class UsualWeek {
     );
   }
 
+  /// One middag for each of [dinnerDays] left of the ISO week, today
+  /// ([todayWeekday]) included; with none left, one for each day left.
+  static int dinnersLeft(Set<int> dinnerDays, {required int todayWeekday}) {
+    final daysLeft = DateTime.sunday + 1 - todayWeekday;
+    final left = dinnerDays.where((d) => d >= todayWeekday).length;
+    return left == 0 ? daysLeft : left;
+  }
+
+  /// [parsed] with the usual week's middagar when the wish only changes the
+  /// week ("utan nötter", "vi blir 8 på lördag") and names no dishes, so it
+  /// gets that week rather than nothing. Any other wish is returned as is.
+  static ParsedMenuRequest withDinnersIfNoneAsked(
+    ParsedMenuRequest parsed,
+    Set<int> usualDinnerDays, {
+    required int todayWeekday,
+  }) {
+    if (!parsed.onlyChangesTheWeek) return parsed;
+    return parsed.copyWith(
+      slotRequests: [
+        SlotRequest(
+          mealType: 'middag',
+          subRequests: [
+            RecipeConstraint(
+              count: dinnersLeft(usualDinnerDays, todayWeekday: todayWeekday),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   // Cut from the last sub-request back, so "5 middagar varav 2 vegetariska"
   // with three days keeps its two vegetarian dishes.
   static SlotRequest? _capped(SlotRequest slot, int max) {

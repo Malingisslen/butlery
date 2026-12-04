@@ -11,6 +11,10 @@ enum MenuGenerationEnd {
 
   /// It never started (an empty prompt).
   rejected,
+
+  /// It never started: the prompt has an allergy word the app could not
+  /// read and the user has not answered for it yet.
+  needsAllergyAnswer,
 }
 
 /// Thrown inside a generation that was cancelled, so its remaining steps are

@@ -159,7 +159,10 @@ class MenuService extends BaseService {
     lastSoftFallbackCount = 0;
     final lexicon = await _loadLexicon();
     if (lexicon == null) return MenuGenerationOutcome.empty;
-    final parsed = MenuConstraintParser.parse(input, lexicon);
+    final parsed = _withDinnersIfNoneAsked(
+      MenuConstraintParser.parse(input, lexicon),
+      usualWeek: applyRules,
+    );
     if (parsed.isEmpty) return MenuGenerationOutcome.empty;
     final unmatched = <String>[];
     final menu = await _generateGuarded(
@@ -182,8 +185,25 @@ class MenuService extends BaseService {
   Future<ParsedMenuRequest?> parsePrompt(String input) async {
     final lexicon = await _loadLexicon();
     if (lexicon == null) return null;
-    return _withRules(MenuConstraintParser.parse(input, lexicon));
+    return _withRules(
+      _withDinnersIfNoneAsked(
+        MenuConstraintParser.parse(input, lexicon),
+        usualWeek: true,
+      ),
+    );
   }
+
+  // Generation and [parsePrompt] both go through this, so the chips and the
+  // placement count the same dishes the menu was made with. A live menu
+  // others share is not steered by this user's usual week.
+  ParsedMenuRequest _withDinnersIfNoneAsked(
+    ParsedMenuRequest parsed, {
+    required bool usualWeek,
+  }) => UsualWeek.withDinnersIfNoneAsked(
+    parsed,
+    usualWeek ? _dinnerDaysNow() : _everyDay,
+    todayWeekday: clock.now().weekday,
+  );
 
   /// Modest rating boost ceiling. A 5★ recipe gets at most this multiplier;
   /// unrated recipes get 1.0 (no penalty). Kept gentle so ratings nudge but
@@ -403,6 +423,7 @@ class MenuService extends BaseService {
     required String seasonTag,
     Set<String> recentlyUsedIds = const {},
     MenuScoringContext context = MenuScoringContext.empty,
+    bool Function(Recipe outgoing, Recipe candidate)? keepsDemands,
   }) {
     if (selected.length <= _maxPerCategory) return selected;
 
@@ -449,8 +470,11 @@ class MenuService extends BaseService {
         }
         if (!overfull) continue;
 
+        final outgoing = result[i];
         final replacement = _findBalancedReplacement(
-          fullPool,
+          keepsDemands == null
+              ? fullPool
+              : fullPool.where((c) => keepsDemands(outgoing, c)).toList(),
           result[i],
           resultIds,
           dimensions,
@@ -664,6 +688,7 @@ class MenuService extends BaseService {
       }
 
       final picks = <Recipe>[];
+      final pickedFor = <String, RecipeConstraint>{};
       for (final sub in slot.subRequests) {
         final subPool = slotPool
             .where((r) => _matchesConstraint(r, sub) && !usedIds.contains(r.id))
@@ -676,10 +701,17 @@ class MenuService extends BaseService {
           recentlyUsedIds: recentlyUsedRecipeIds,
           context: scoringContext,
         );
-        // Soft constraints fall back to unconstrained pool when empty.
+        // Soft constraints fall back to unconstrained pool when empty, but
+        // "gärna nötfria" never lets nuts back in: allergens are not soft.
         if (selected.isEmpty && sub.isSoft) {
           selected = _weightedSelect(
-            slotPool.where((r) => !usedIds.contains(r.id)).toList(),
+            slotPool
+                .where(
+                  (r) =>
+                      !usedIds.contains(r.id) &&
+                      _allTrustedFree(r, sub.allergenFree, const []),
+                )
+                .toList(),
             sub.count,
             rand,
             seasonTag: season,
@@ -692,6 +724,7 @@ class MenuService extends BaseService {
         }
         for (final r in selected) {
           usedIds.add(r.id);
+          pickedFor[r.id] = sub;
         }
         picks.addAll(selected);
       }
@@ -704,6 +737,13 @@ class MenuService extends BaseService {
         seasonTag: season,
         recentlyUsedIds: recentlyUsedRecipeIds,
         context: scoringContext,
+        // A swap for variety keeps what the swapped-out dish was chosen to
+        // avoid: "5 nötfria middagar" stays nut-free after the swap.
+        keepsDemands: (outgoing, candidate) {
+          final sub = pickedFor[outgoing.id];
+          return sub == null ||
+              _allTrustedFree(candidate, sub.allergenFree, sub.dietaryFree);
+        },
       );
       for (final r in diversified) {
         usedIds.add(r.id);
