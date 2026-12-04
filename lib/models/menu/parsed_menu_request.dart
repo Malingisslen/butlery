@@ -73,6 +73,17 @@ class ParsedMenuRequest {
   );
 
   bool get isEmpty => slotRequests.isEmpty && dayPins.isEmpty;
+
+  /// Whether the wish asks for something without saying how many dishes:
+  /// "utan nötter", "vi blir 8 på lördag", "ingen middag på fredag". Such a
+  /// wish gets the usual week with that change, not "Inga recept matchar".
+  bool get onlyChangesTheWeek =>
+      isEmpty &&
+      (globalAllergenAvoid.isNotEmpty ||
+          globalDietaryRequire.isNotEmpty ||
+          globalExcludedTags.isNotEmpty ||
+          eaterCounts.isNotEmpty ||
+          dinnerDaysOff.isNotEmpty);
 }
 
 /// How one week's wish changes the usual lunchbox days: [only] replaces
@@ -134,6 +145,22 @@ class RecipeConstraint {
     this.proteinCategory,
     this.isSoft = false,
   });
+
+  /// This constraint with its time limit cut to [minutes] when that is
+  /// shorter; a week-wide "max 20 min" never loosens a tighter one.
+  RecipeConstraint withMaxTime(int minutes) => RecipeConstraint(
+    count: count,
+    dietaryFree: dietaryFree,
+    allergenFree: allergenFree,
+    requiredTags: requiredTags,
+    excludedTags: excludedTags,
+    requiredCuisines: requiredCuisines,
+    maxTimeMinutes: maxTimeMinutes == null || minutes < maxTimeMinutes!
+        ? minutes
+        : maxTimeMinutes,
+    proteinCategory: proteinCategory,
+    isSoft: isSoft,
+  );
 
   RecipeConstraint withCount(int count) => RecipeConstraint(
     count: count,
@@ -205,13 +232,30 @@ class ExtractionTrace {
   final List<String> notUnderstood;
   final List<String> warnings;
 
+  /// Words the parser could not read next to "utan", "inte", "-fri" or
+  /// "allergi". No menu is made from the wish until the user has answered
+  /// for them (Malin 2026-12-04: stanna och fråga).
+  final List<AllergyDoubt> allergyDoubts;
+
   const ExtractionTrace({
     this.understood = const [],
     this.notUnderstood = const [],
     this.warnings = const [],
+    this.allergyDoubts = const [],
   });
 
   bool get hasGaps => notUnderstood.isNotEmpty || warnings.isNotEmpty;
+}
+
+/// A phrase in the wish that may name an allergy the parser did not read.
+class AllergyDoubt {
+  /// The words as the user wrote them, lower-cased.
+  final String phrase;
+
+  /// The allergen it most likely means ("nötter"), when only one fits.
+  final String? suggestedAllergen;
+
+  const AllergyDoubt({required this.phrase, this.suggestedAllergen});
 }
 
 /// One understood fragment, ready to render as a chip.

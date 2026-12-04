@@ -35879,6 +35879,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{dish} borttagen'**
   String weeklyMealRemovedUndo(String dish);
+
+  /// Meny-rutan del 1: words of the wish the parser did not understand, comma separated, shown under Inga recept matchar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi förstod inte: {words}'**
+  String menuNoMatchMissed(String words);
+
+  /// Meny-rutan del 1: title when an unread allergy word most likely names one allergen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Menade du utan {allergen}?'**
+  String menuAllergyDoubtSuggestTitle(String allergen);
+
+  /// Meny-rutan del 1: title when an unread word next to utan/inte/-fri/allergi may be an allergy.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi förstod inte ”{phrase}”'**
+  String menuAllergyDoubtTitle(String phrase);
+
+  /// Meny-rutan del 1: why the app stopped before making a menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'”{phrase}” kan gälla en allergi, så ingen meny skapas förrän du har svarat.'**
+  String menuAllergyDoubtBody(String phrase);
+
+  /// Meny-rutan del 1: accept the suggested allergen; the wish is rewritten.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, utan {allergen}'**
+  String menuAllergyDoubtUseSuggestion(String allergen);
+
+  /// Meny-rutan del 1: close and go back to the wish field; no menu is made.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra önskemålet'**
+  String get menuAllergyDoubtEdit;
+
+  /// Meny-rutan del 1: the word is not an allergy; the menu is made without it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det är ingen allergi'**
+  String get menuAllergyDoubtNotAllergy;
 }
 
 class _AppLocalizationsDelegate

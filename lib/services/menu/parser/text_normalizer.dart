@@ -264,6 +264,8 @@ String? levenshtein1Lookup(String token, Map<String, String> candidates) {
 }
 
 /// True iff Levenshtein distance between [a] and [b] is ≤ 1.
+bool withinOneEdit(String a, String b) => _within1(a, b);
+
 bool _within1(String a, String b) {
   if (a == b) return true;
   final la = a.length;

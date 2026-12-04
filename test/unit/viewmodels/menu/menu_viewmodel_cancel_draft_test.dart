@@ -73,8 +73,11 @@ class _HeldMenuService extends Mock implements MenuService {
     return answer;
   }
 
+  /// What [parsePrompt] answers; null like a service without a lexicon.
+  ParsedMenuRequest? parsed;
+
   @override
-  Future<ParsedMenuRequest?> parsePrompt(String input) async => null;
+  Future<ParsedMenuRequest?> parsePrompt(String input) async => parsed;
 }
 
 class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
@@ -224,6 +227,92 @@ void main() {
     menuService.next = menu;
     expect(await vm.generateMenu(prompt), MenuGenerationEnd.completed);
   }
+
+  group('an allergy word the app could not read (stanna och fråga)', () {
+    ParsedMenuRequest doubtfulAll(List<String> phrases) => ParsedMenuRequest(
+      slotRequests: [
+        SlotRequest(
+          mealType: 'middag',
+          subRequests: [RecipeConstraint(count: 5)],
+        ),
+      ],
+      globalAllergenAvoid: const {},
+      globalDietaryRequire: const {},
+      dayPins: const [],
+      trace: ExtractionTrace(
+        allergyDoubts: [for (final p in phrases) AllergyDoubt(phrase: p)],
+      ),
+      rawPrompt: '5 middagar, ${phrases.join(', ')}',
+    );
+
+    ParsedMenuRequest doubtful(String phrase) => doubtfulAll([phrase]);
+
+    test('makes no menu until the user has answered for it', () async {
+      menuService
+        ..parsed = doubtful('räkfritt')
+        ..next = {
+          'Middag': [soup],
+        };
+      final end = await vm.generateMenu('5 middagar, räkfritt');
+      expect(end, MenuGenerationEnd.needsAllergyAnswer);
+      expect(menuService.calls, 0);
+      expect(vm.hasMenu, isFalse);
+      expect(vm.isGenerating, isFalse);
+    });
+
+    test('an answer for the phrase lets the menu be made', () async {
+      menuService
+        ..parsed = doubtful('räkfritt')
+        ..next = {
+          'Middag': [soup],
+        };
+      final end = await vm.generateMenu(
+        '5 middagar, räkfritt',
+        answeredDoubts: const {'räkfritt'},
+      );
+      expect(end, MenuGenerationEnd.completed);
+      expect(menuService.calls, 1);
+      expect(vm.menu['Middag'], [soup]);
+    });
+
+    test('an answer for another phrase does not', () async {
+      menuService.parsed = doubtful('räkfritt');
+      final end = await vm.generateMenu(
+        '5 middagar, räkfritt',
+        answeredDoubts: const {'nöttfri'},
+      );
+      expect(end, MenuGenerationEnd.needsAllergyAnswer);
+      expect(menuService.calls, 0);
+    });
+
+    test('one answered word out of two still makes no menu', () async {
+      menuService
+        ..parsed = doubtfulAll(['räkfritt', 'nöttfri'])
+        ..next = {
+          'Middag': [soup],
+        };
+      final end = await vm.generateMenu(
+        '5 middagar, räkfritt, nöttfri',
+        answeredDoubts: const {'räkfritt'},
+      );
+      expect(end, MenuGenerationEnd.needsAllergyAnswer);
+      expect(menuService.calls, 0);
+    });
+
+    test('both words answered lets the menu be made', () async {
+      menuService
+        ..parsed = doubtfulAll(['räkfritt', 'nöttfri'])
+        ..next = {
+          'Middag': [soup],
+        };
+      final end = await vm.generateMenu(
+        '5 middagar, räkfritt, nöttfri',
+        answeredDoubts: const {'räkfritt', 'nöttfri'},
+      );
+      expect(end, MenuGenerationEnd.completed);
+      expect(menuService.calls, 1);
+    });
+  });
 
   group('Avbryt planeringen', () {
     test('returns at once, drops the late result and brings the earlier '

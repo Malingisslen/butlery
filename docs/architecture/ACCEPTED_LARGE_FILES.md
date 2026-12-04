@@ -129,7 +129,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `analytics_service.dart` | 578 | Explicit facade delegating to 7 specialized tracker modules |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
 | `social_shopping_coordinator.dart` | 492 | Direct-collaboration coordinator extending base; single shopping-list domain |
-| `menu_service.dart` | 686 | Single-algorithm service for Swedish NLP menu generation; coherent domain (grew with BUT-1320/1321/1324 personalization + combined cuisine/protein diversity pass) |
+| `menu_service.dart` | 872 | Single-algorithm service for Swedish NLP menu generation; coherent domain (grew with BUT-1320/1321/1324 personalization + combined cuisine/protein diversity pass) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
@@ -138,7 +138,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `feature_flag_service.dart` | 544 | Remote Config wrapper holding `FeatureFlagService` and the `FeatureFlags` constant roster: per-flag defaults, typed accessors, a rollout hash, per-session analytics dedup and a real-time config listener |
 | `schema_org_tier.dart` | 542 | Tier 1 of the parsing ladder — normalises the JSON-LD and Microdata output of `recipe_scraper.dart` into one contract; the two formats share every normaliser below them, with no format branch in the file |
 | `optimized_image_loader.dart` | 531 | A widget (`OptimizedImageLoader`) plus its ~280-line State, with `ImageOptimizationParams`, `ImageMemoryCacheManager` and `ImageLoadCacheRecorder` helpers and one extension. The State is over half the file and is the split candidate if this is ever revisited |
-| `clause_parser.dart` | 509 | Per-clause Swedish menu parsing — count, meal-type and subdivision detection over one grammar |
+| `clause_parser.dart` | 522 | Per-clause Swedish menu parsing — count, meal-type and subdivision detection over one grammar |
 | `logger.dart` | 531 | Structured logging with severity levels and categories, plus the Crashlytics and analytics plumbing and its PII sanitisation; it is a widely shared dependency |
 
 ## Entry Points

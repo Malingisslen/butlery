@@ -23702,4 +23702,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMealRemovedUndo(String dish) {
     return '$dish removed';
   }
+
+  @override
+  String menuNoMatchMissed(String words) {
+    return 'Not understood: $words';
+  }
+
+  @override
+  String menuAllergyDoubtSuggestTitle(String allergen) {
+    return 'Did you mean without $allergen?';
+  }
+
+  @override
+  String menuAllergyDoubtTitle(String phrase) {
+    return 'We did not understand “$phrase”';
+  }
+
+  @override
+  String menuAllergyDoubtBody(String phrase) {
+    return '“$phrase” may be about an allergy, so no menu is made until you answer.';
+  }
+
+  @override
+  String menuAllergyDoubtUseSuggestion(String allergen) {
+    return 'Yes, without $allergen';
+  }
+
+  @override
+  String get menuAllergyDoubtEdit => 'Change the wish';
+
+  @override
+  String get menuAllergyDoubtNotAllergy => 'It is not an allergy';
 }

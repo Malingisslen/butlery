@@ -277,6 +277,10 @@ class CodeLexiconProvider implements LexiconProvider {
     'tal inte': 'inget',
     'fritt från': 'inget',
     'fritt fran': 'inget',
+    'allergisk mot': 'inget',
+    'allergiska mot': 'inget',
+    'allergi mot': 'inget',
+    'allergiker mot': 'inget',
     'inte': 'inget',
   };
 

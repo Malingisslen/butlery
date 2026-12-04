@@ -18,6 +18,7 @@ import 'package:butlery/viewmodels/menu/menu_placement_viewmodel.dart'
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/menu_placement_view.dart';
+import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
 /// The generate, place and reveal steps of the week menu screen.
@@ -61,6 +62,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     // starting anything.
     if (!VeckomenyConnectivity.isOnlineNow()) return;
 
+    final answeredDoubts = await answerAllergyDoubts(menuVm);
+    if (answeredDoubts == null || !mounted) return;
+
     // The suggestion is cut to the usual week's middag days, so it waits
     // for them rather than taking every day.
     await ServiceLocator.get<UsualWeekDays>().ensureLoaded();
@@ -83,6 +87,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     final end = await menuVm.generateMenu(
       promptText,
       pantryFocus: wantPantry,
+      answeredDoubts: answeredDoubts,
     );
     if (!mounted || end != MenuGenerationEnd.completed) return;
     markSuggestionPlaced(false);
@@ -310,6 +315,36 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       context,
       context.l10n.menuPlacementSaved(result.placed),
     );
+  }
+
+  /// Asks about each word of the wish that may be an allergy the app did not
+  /// read (Malin 2026-12-04: stanna och fråga), and returns the phrases the
+  /// user answered for. Null means no menu is made.
+  Future<Set<String>?> answerAllergyDoubts(MenuViewModel menuVm) async {
+    final answered = <String>{};
+    // Each answer can rewrite the wish, which is then read again. The cap
+    // keeps a wish that never settles from asking forever; it makes no menu.
+    for (var round = 0; round < 10; round++) {
+      final doubts = await menuVm.allergyDoubtsFor(promptController.text);
+      if (!mounted) return null;
+      final open = doubts.where((d) => !answered.contains(d.phrase));
+      if (open.isEmpty) return answered;
+      final doubt = open.first;
+      switch (await askAboutAllergyDoubt(context, doubt)) {
+        case AllergyDoubtAnswer.useSuggestion:
+          promptController.text = rewriteWishForAllergen(
+            promptController.text,
+            doubt,
+          );
+          answered.add(doubt.phrase);
+        case AllergyDoubtAnswer.notAnAllergy:
+          answered.add(doubt.phrase);
+        case AllergyDoubtAnswer.editWish:
+          return null;
+      }
+      if (!mounted) return null;
+    }
+    return null;
   }
 
   Future<bool> confirmOverwrite() async {

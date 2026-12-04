@@ -1,0 +1,86 @@
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:flutter/material.dart';
+
+/// What the user answered about one word that may name an allergy.
+enum AllergyDoubtAnswer {
+  /// "Ja, utan nötter": the suggested allergen is what they meant.
+  useSuggestion,
+
+  /// "Det är ingen allergi": make the menu without the word.
+  notAnAllergy,
+
+  /// "Ändra önskemålet", or the dialog was dismissed: no menu is made.
+  editWish,
+}
+
+/// Asks about one unread word next to "utan", "inte", "-fri" or "allergi"
+/// before any menu is made from the wish (Malin 2026-12-04: stanna och
+/// fråga). Dismissing it counts as "Ändra önskemålet".
+Future<AllergyDoubtAnswer> askAboutAllergyDoubt(
+  BuildContext context,
+  AllergyDoubt doubt,
+) async {
+  final answer = await showButleryDialog<AllergyDoubtAnswer>(
+    context: context,
+    builder: (context) => AllergyDoubtDialog(doubt: doubt),
+  );
+  return answer ?? AllergyDoubtAnswer.editWish;
+}
+
+/// The wish with [doubt] replaced by "utan" and its allergen, the user having
+/// said that is what it meant. Appended when the phrase cannot be found as
+/// written, so the answer is never lost.
+String rewriteWishForAllergen(String wish, AllergyDoubt doubt) {
+  final allergen = doubt.suggestedAllergen;
+  if (allergen == null) return wish;
+  final pattern = RegExp(RegExp.escape(doubt.phrase), caseSensitive: false);
+  if (pattern.hasMatch(wish)) {
+    return wish.replaceFirst(pattern, 'utan $allergen');
+  }
+  final trimmed = wish.trimRight();
+  return trimmed.isEmpty ? 'utan $allergen' : '$trimmed, utan $allergen';
+}
+
+class AllergyDoubtDialog extends StatelessWidget {
+  const AllergyDoubtDialog({required this.doubt, super.key});
+
+  final AllergyDoubt doubt;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final allergen = doubt.suggestedAllergen;
+    void answer(AllergyDoubtAnswer a) => Navigator.of(context).pop(a);
+    return ButleryDialog(
+      title: allergen == null
+          ? l.menuAllergyDoubtTitle(doubt.phrase)
+          : l.menuAllergyDoubtSuggestTitle(allergen),
+      message: l.menuAllergyDoubtBody(doubt.phrase),
+      actionsOverflowDirection: VerticalDirection.up,
+      actions: [
+        ButleryTextButton(
+          label: l.menuAllergyDoubtNotAllergy,
+          onPressed: () => answer(AllergyDoubtAnswer.notAnAllergy),
+        ),
+        if (allergen == null)
+          ButleryDialogPrimary(
+            label: l.menuAllergyDoubtEdit,
+            onPressed: () => answer(AllergyDoubtAnswer.editWish),
+          )
+        else ...[
+          ButleryTextButton(
+            label: l.menuAllergyDoubtEdit,
+            onPressed: () => answer(AllergyDoubtAnswer.editWish),
+          ),
+          ButleryDialogPrimary(
+            label: l.menuAllergyDoubtUseSuggestion(allergen),
+            onPressed: () => answer(AllergyDoubtAnswer.useSuggestion),
+          ),
+        ],
+      ],
+    );
+  }
+}

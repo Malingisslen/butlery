@@ -23510,4 +23510,35 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMealRemovedUndo(String dish) {
     return '$dish borttagen';
   }
+
+  @override
+  String menuNoMatchMissed(String words) {
+    return 'Vi förstod inte: $words';
+  }
+
+  @override
+  String menuAllergyDoubtSuggestTitle(String allergen) {
+    return 'Menade du utan $allergen?';
+  }
+
+  @override
+  String menuAllergyDoubtTitle(String phrase) {
+    return 'Vi förstod inte ”$phrase”';
+  }
+
+  @override
+  String menuAllergyDoubtBody(String phrase) {
+    return '”$phrase” kan gälla en allergi, så ingen meny skapas förrän du har svarat.';
+  }
+
+  @override
+  String menuAllergyDoubtUseSuggestion(String allergen) {
+    return 'Ja, utan $allergen';
+  }
+
+  @override
+  String get menuAllergyDoubtEdit => 'Ändra önskemålet';
+
+  @override
+  String get menuAllergyDoubtNotAllergy => 'Det är ingen allergi';
 }

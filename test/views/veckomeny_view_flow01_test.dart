@@ -105,10 +105,31 @@ void main() {
       );
 
       expect(find.textContaining('Kraven'), findsNothing);
+      expect(find.textContaining('Vi förstod inte'), findsNothing);
       expect(
         find.textContaining('ingen träff på ditt enda recept'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('names the words of the wish it did not understand', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          VeckomenyNoMatch(
+            outcome: const MenuNoMatchOutcome(
+              poolSize: 12,
+              constraints: ['inget nötter'],
+              missed: ['husmanskost', 'lyxigt'],
+            ),
+            onEditPrompt: () {},
+            onPlanYourself: () {},
+          ),
+        ),
+      );
+
+      expect(find.text('Vi förstod inte: husmanskost, lyxigt'), findsOneWidget);
     });
   });
 
