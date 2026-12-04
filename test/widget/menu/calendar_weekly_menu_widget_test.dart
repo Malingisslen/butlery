@@ -152,6 +152,16 @@ Widget _host({
   );
 }
 
+Future<void> openWeekMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(WeekNavHeader.weekActionsKey));
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapWeekAction(WidgetTester tester, String label) async {
+  await openWeekMenu(tester);
+  await tester.tap(find.text(label));
+}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(_FakeWeeklyMenuPlan());
@@ -609,14 +619,9 @@ void main() {
           // header nor its copy/select buttons are present.
           await pumpPopulated(tester, plan: _plan(weekStart: weekStart));
           expect(
-            find.byIcon(ButleryIcons.copy),
+            find.byKey(WeekNavHeader.weekActionsKey),
             findsNothing,
-            reason: 'copy is meaningless with nothing to copy',
-          );
-          expect(
-            find.byIcon(ButleryIcons.listCheck),
-            findsNothing,
-            reason: 'select is meaningless with nothing to select',
+            reason: 'copy and select are meaningless on an empty week',
           );
         },
       );
@@ -639,8 +644,12 @@ void main() {
               ],
             ),
           );
-          expect(find.byIcon(ButleryIcons.copy), findsOneWidget);
-          expect(find.byIcon(ButleryIcons.listCheck), findsOneWidget);
+          await openWeekMenu(tester);
+          expect(
+            find.text('Kopiera denna vecka → nästa vecka'),
+            findsOneWidget,
+          );
+          expect(find.text('Välj flera att flytta'), findsOneWidget);
         },
       );
 
@@ -668,8 +677,8 @@ void main() {
           expect(find.byType(WeekNavHeader), findsOneWidget);
           expect(find.byType(SelectionActionBar), findsNothing);
 
-          // Tap the select (checklist) button -> beginSelection().
-          await tester.tap(find.byIcon(ButleryIcons.listCheck));
+          // Tap the select button -> beginSelection().
+          await tapWeekAction(tester, 'Välj flera att flytta');
           await tester.pumpAndSettle();
           expect(vm.selectionMode, isTrue);
           expect(find.byType(SelectionActionBar), findsOneWidget);
@@ -722,7 +731,7 @@ void main() {
           );
 
           // Enter selection mode.
-          await tester.tap(find.byIcon(ButleryIcons.listCheck));
+          await tapWeekAction(tester, 'Välj flera att flytta');
           await tester.pumpAndSettle();
 
           // Before tapping: the cell shows an EMPTY checkbox.
@@ -771,7 +780,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Enter selection mode and select the one populated cell.
-        await tester.tap(find.byIcon(ButleryIcons.listCheck));
+        await tapWeekAction(tester, 'Välj flera att flytta');
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pasta'));
         await tester.pumpAndSettle();
@@ -968,7 +977,7 @@ void main() {
           () => service.saveRevision(any(), previous: any(named: 'previous')),
         ).thenThrow(Exception('denied'));
 
-        await tester.tap(find.byTooltip('Rensa veckan'));
+        await tapWeekAction(tester, 'Rensa veckan');
         await tester.pumpAndSettle();
 
         expect(find.text('Veckan rensad'), findsNothing);
@@ -982,7 +991,7 @@ void main() {
           () => service.saveRevision(any(), previous: any(named: 'previous')),
         ).thenAnswer((_) async {});
 
-        await tester.tap(find.byTooltip('Rensa veckan'));
+        await tapWeekAction(tester, 'Rensa veckan');
         await tester.pumpAndSettle();
 
         expect(find.text('Veckan rensad'), findsOneWidget);
@@ -2259,7 +2268,7 @@ void main() {
 
         await pumpOneEntryWeek(tester);
 
-        await tester.tap(find.byIcon(ButleryIcons.copy));
+        await tapWeekAction(tester, 'Kopiera denna vecka → nästa vecka');
         await tester.pumpAndSettle();
         // Confirm dialog header (l10n weeklyMenuCopyToNextConfirmTitle).
         expect(find.text('Kopiera veckan?'), findsOneWidget);
@@ -2292,7 +2301,7 @@ void main() {
 
         await pumpOneEntryWeek(tester);
 
-        await tester.tap(find.byIcon(ButleryIcons.copy));
+        await tapWeekAction(tester, 'Kopiera denna vecka → nästa vecka');
         await tester.pumpAndSettle();
         await tester.tap(find.text('Fortsätt'));
         await tester.pumpAndSettle();
@@ -2317,7 +2326,7 @@ void main() {
 
           await pumpOneEntryWeek(tester);
 
-          await tester.tap(find.byIcon(ButleryIcons.copy));
+          await tapWeekAction(tester, 'Kopiera denna vecka → nästa vecka');
           await tester.pumpAndSettle();
           await tester.tap(find.text('Fortsätt'));
           await tester.pumpAndSettle();
@@ -2336,7 +2345,7 @@ void main() {
         (tester) async {
           await pumpOneEntryWeek(tester);
 
-          await tester.tap(find.byIcon(ButleryIcons.copy));
+          await tapWeekAction(tester, 'Kopiera denna vecka → nästa vecka');
           await tester.pumpAndSettle();
           expect(find.text('Kopiera veckan?'), findsOneWidget);
 
