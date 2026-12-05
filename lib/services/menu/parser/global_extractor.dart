@@ -162,6 +162,56 @@ const _notAFoodAfterNegation = {
   'varit',
 };
 
+// Time words that can follow a list ("ingen fisk, max 30 min"); the time
+// rewrite leaves "max N min", the rest are the forms typed around it.
+const _timeWords = {
+  'max',
+  'under',
+  'högst',
+  'inom',
+  'min',
+  'minuter',
+  'minut',
+};
+
+/// Whether a word, after a separator in "ingen fisk, ...", starts the next
+/// part of the wish instead of naming one more thing to leave out. Only
+/// asked of a word that is no allergen, so an allergen is never one.
+bool Function(String tok, String sep) _endsList(Lexicon lexicon) {
+  final grammar = {
+    ..._timeWords,
+    ...lexicon.of(LexiconCategory.numbers).keys,
+    ...lexicon.of(LexiconCategory.vagueQuantity).keys,
+    ...lexicon.of(LexiconCategory.mealStems).keys,
+    ...lexicon.of(LexiconCategory.dayNames).keys,
+    ...lexicon.of(LexiconCategory.subdivisionWords).keys,
+    // "inget jordnötter och baka bröd": a verb starts a wish of its own.
+    ...lexicon.of(LexiconCategory.verbObjectMap).keys,
+    // A negation of its own ("ingen fisk och inga nötter", "tål inte")
+    // starts its own list.
+    for (final neg in lexicon.of(LexiconCategory.negationWords).keys)
+      neg.split(' ').first,
+  };
+  // "utan lök, vegetariskt" asks for a diet; "inte indiskt eller thai"
+  // leaves both out, since "eller" after a negation keeps negating.
+  final kinds = {
+    ...lexicon.of(LexiconCategory.dietaryStems).keys,
+    ...lexicon.of(LexiconCategory.cuisineStems).keys,
+  };
+  // A word straight after an unknown one, with no separator between, goes
+  // on the same item ("rökt lax") unless it starts a time or a place.
+  return (tok, sep) =>
+      grammar.contains(tok) ||
+      tok.startsWith('snabb') ||
+      (sep != 'eller' && kinds.contains(tok)) ||
+      (sep == ' ' && _notAFoodAfterNegation.contains(tok));
+}
+
+const _verbsInNegation = {'ha', 'äta'};
+
+// The words that join a list like "och" ("allergisk mot nötter samt fisk").
+const _andWords = ['och', 'samt', 'plus'];
+
 String extractAllergenNegations(
   String working,
   Lexicon lexicon,
@@ -175,6 +225,7 @@ String extractAllergenNegations(
   final nouns = lexicon.of(LexiconCategory.allergenNounStems);
   final formats = lexicon.of(LexiconCategory.formatStems);
   final themes = lexicon.of(LexiconCategory.themeStems);
+  final endsList = _endsList(lexicon);
 
   var result = working;
   for (final neg in negs) {
@@ -186,8 +237,21 @@ String extractAllergenNegations(
         searchFrom = idx + neg.length;
         continue;
       }
-      int cursor = idx + neg.length;
-      cursor = skipSpaces(result, cursor);
+      // A negation inside a longer word is not one: "ejder", "ingenting"
+      // read as "ingen" + "ting".
+      final end = idx + neg.length;
+      if (end < result.length && isWordChar(result.codeUnitAt(end))) {
+        searchFrom = end;
+        continue;
+      }
+      int cursor = skipSpaces(result, end);
+      // "vi vill inte ha fisk" reaches here as "inte ha fisk" once the
+      // preamble has taken "vi vill", and "kan ej äta fisk" as written:
+      // the verb belongs to the negation.
+      final verb = readWord(result, cursor);
+      if ((neg == 'inte' || neg == 'ej') && _verbsInNegation.contains(verb)) {
+        cursor = skipSpaces(result, cursor + verb!.length);
+      }
       bool found = false;
       int spanEnd = idx + neg.length;
       final first = cursor < result.length ? readWord(result, cursor) : null;
@@ -195,6 +259,7 @@ String extractAllergenNegations(
         searchFrom = idx + neg.length;
         continue;
       }
+      String? sep;
       while (cursor < result.length) {
         final tok = readWord(result, cursor);
         if (tok == null) break;
@@ -206,32 +271,7 @@ String extractAllergenNegations(
             allergyCompoundKey(tok, lexicon);
         final formatKey = formats[tok];
         final themeKey = themes[tok];
-        if (allergenKey == null && formatKey == null && themeKey == null) {
-          // Not a known tag — capture as raw ingredient exclusion word.
-          // Min 3 chars to avoid false positives on short prepositions.
-          const minIngredientWordLength = 3;
-          if (tok.length >= minIngredientWordLength) {
-            // "utan nöter": kept out as written, which matches no nut, so
-            // the app asks rather than guess.
-            final near = nearAllergenNoun(tok, lexicon);
-            if (near != null && doubts != null) {
-              doubts.add(
-                AllergyDoubt(phrase: '$neg $tok', suggestedAllergen: near),
-              );
-            }
-            excludeTags.add(tok);
-            understood.add(
-              TraceEntry(
-                label: 'inget $tok',
-                category: TraceCategory.format,
-              ),
-            );
-            found = true;
-            cursor += tok.length;
-            spanEnd = cursor;
-          }
-          break;
-        }
+        if (allergenKey == null && sep != null && endsList(tok, sep)) break;
         if (allergenKey != null) {
           avoid.add(allergenKey);
           understood.add(
@@ -240,9 +280,32 @@ String extractAllergenNegations(
               category: TraceCategory.allergen,
             ),
           );
-        } else {
+        } else if (formatKey != null || themeKey != null) {
           final tag = formatKey ?? themeKey!;
           excludeTags.add(tag);
+          understood.add(
+            TraceEntry(
+              label: 'inget $tok',
+              category: TraceCategory.format,
+            ),
+          );
+        } else {
+          // Not a known tag — capture as raw ingredient exclusion word.
+          // Min 3 chars to avoid false positives on short prepositions.
+          const minIngredientWordLength = 3;
+          if (tok.length < minIngredientWordLength) break;
+          // "utan räkfritt", "utan lök, räkfritt": an allergy-shaped word
+          // the list does not know is left unread, so the app asks.
+          if (looksLikeAllergyWord(tok)) break;
+          // "utan nöter": kept out as written, which matches no nut, so
+          // the app asks rather than guess.
+          final near = nearAllergenNoun(tok, lexicon);
+          if (near != null && doubts != null) {
+            doubts.add(
+              AllergyDoubt(phrase: '$neg $tok', suggestedAllergen: near),
+            );
+          }
+          excludeTags.add(tok);
           understood.add(
             TraceEntry(
               label: 'inget $tok',
@@ -253,14 +316,27 @@ String extractAllergenNegations(
         found = true;
         cursor += tok.length;
         spanEnd = cursor;
+        // The list goes on after any item, an unknown ingredient too:
+        // "utan fisk, ost och nötter" keeps the nuts out.
         final after = skipSpaces(result, cursor);
         if (after >= result.length) break;
-        if (result.startsWith('och ', after)) {
-          cursor = after + 4;
+        final and = _andWords.where((w) => result.startsWith('$w ', after));
+        if (and.isNotEmpty) {
+          sep = 'och';
+          cursor = after + and.first.length + 1;
         } else if (result.startsWith('eller ', after)) {
+          sep = 'eller';
           cursor = after + 6;
         } else if (result[after] == ',') {
+          sep = ',';
           cursor = after + 1;
+        } else if (allergenKey == null &&
+            formatKey == null &&
+            themeKey == null) {
+          // "utan rökt lax och fisk": the next word is part of "rökt lax",
+          // and the list goes on to the fish after it.
+          sep = ' ';
+          cursor = after;
         } else {
           break;
         }

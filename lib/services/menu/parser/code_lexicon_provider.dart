@@ -13,12 +13,13 @@
 library;
 
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/wish_vocabulary.dart';
 
 class CodeLexiconProvider implements LexiconProvider {
   const CodeLexiconProvider();
 
   @override
-  Future<Lexicon> load() async => const Lexicon(_entries);
+  Future<Lexicon> load() async => Lexicon(withWishVocabulary(_entries));
 
   static const Map<LexiconCategory, Map<String, String>> _entries = {
     LexiconCategory.numbers: _numbers,
@@ -270,7 +271,41 @@ class CodeLexiconProvider implements LexiconProvider {
     'utan': 'inget',
     'undvik': 'inget',
     'undviker': 'inget',
+    'undvika': 'inget',
     'slipper': 'inget',
+    'slippa': 'inget',
+    'icke': 'inget',
+    'utom': 'inget',
+    'förutom': 'inget',
+    'forutom': 'inget',
+    'fri från': 'inget',
+    'fri fran': 'inget',
+    'nej till': 'inget',
+    'ingenting med': 'inget',
+    // Aversion and hypersensitivity phrasings read as "utan" (strict).
+    'överkänslig mot': 'inget',
+    'överkänsliga mot': 'inget',
+    'överkänslighet mot': 'inget',
+    'överkänslig för': 'inget',
+    'overkanslig mot': 'inget',
+    'reagerar på': 'inget',
+    'mår dåligt av': 'inget',
+    'mår illa av': 'inget',
+    'mar daligt av': 'inget',
+    'tål varken': 'inget',
+    'varken': 'inget',
+    'minus': 'inget',
+    'bortsett från': 'inget',
+    'bort med': 'inget',
+    'skippa': 'inget',
+    'skippar': 'inget',
+    'hoppa över': 'inget',
+    'hoppar över': 'inget',
+    'hoppa over': 'inget',
+    'hatar': 'inget',
+    'ogillar': 'inget',
+    'fria från': 'inget',
+    'fria fran': 'inget',
     'vill inte ha': 'inget',
     'klarar inte': 'inget',
     'tål inte': 'inget',
@@ -282,6 +317,8 @@ class CodeLexiconProvider implements LexiconProvider {
     'allergi mot': 'inget',
     'allergiker mot': 'inget',
     'inte': 'inget',
+    'ej': 'inget',
+    'aldrig': 'inget',
   };
 
   // Cuisines — values match CuisineEntry.key (svensk, italiensk, etc.).
@@ -372,7 +409,6 @@ class CodeLexiconProvider implements LexiconProvider {
     'risotto': 'risotto',
     'lasagne': 'lasagne',
     'kyckling': 'kyckling',
-    'fisk-rätt': 'fisk',
   };
 
   // Verb → required-tag (used in the second-pass sweep so "baka bröd" becomes
@@ -515,6 +551,14 @@ class CodeLexiconProvider implements LexiconProvider {
     'gör': 'strip',
     'gor': 'strip',
     'göra': 'strip',
+    'ha': 'strip',
+    'vi vill ha': 'strip',
+    'vi vill äta': 'strip',
+    'jag vill äta': 'strip',
+    'jag vill ha': 'strip',
+    'vi ska ha': 'strip',
+    'vi ska äta': 'strip',
+    'jag önskar': 'strip',
     'gora': 'strip',
   };
 
@@ -525,6 +569,9 @@ class CodeLexiconProvider implements LexiconProvider {
     'hoppa över frukost': 'skip',
     'hoppa over frukost': 'skip',
     'skippa frukost': 'skip',
+    'skippar frukost': 'skip',
+    'hoppar över frukost': 'skip',
+    'hoppar over frukost': 'skip',
     '16:8': 'skip',
     'periodisk fasta': 'skip',
   };

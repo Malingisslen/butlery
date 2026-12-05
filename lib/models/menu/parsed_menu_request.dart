@@ -25,6 +25,12 @@ class ParsedMenuRequest {
   /// week minus [dinnerDaysOff]. Null means every day, which is what a
   /// request read without the usual week gets.
   final Set<int>? dinnerDays;
+
+  /// "max 20 min" in a part of the wish with no count or meal. The parser
+  /// has already put it on every slot
+  /// request; a wish with no dishes carries it here for the dishes the
+  /// usual week adds.
+  final int? weekMaxTimeMinutes;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -38,6 +44,7 @@ class ParsedMenuRequest {
     this.dinnerDaysOff = const {},
     this.lunchboxDayChange,
     this.dinnerDays,
+    this.weekMaxTimeMinutes,
     required this.trace,
     required this.rawPrompt,
   });
@@ -56,6 +63,7 @@ class ParsedMenuRequest {
     dinnerDaysOff: dinnerDaysOff,
     lunchboxDayChange: lunchboxDayChange,
     dinnerDays: dinnerDays ?? this.dinnerDays,
+    weekMaxTimeMinutes: weekMaxTimeMinutes,
     trace: trace,
     rawPrompt: rawPrompt,
   );
@@ -75,15 +83,17 @@ class ParsedMenuRequest {
   bool get isEmpty => slotRequests.isEmpty && dayPins.isEmpty;
 
   /// Whether the wish asks for something without saying how many dishes:
-  /// "utan nötter", "vi blir 8 på lördag", "ingen middag på fredag". Such a
-  /// wish gets the usual week with that change, not "Inga recept matchar".
+  /// "utan nötter", "vi blir 8 på lördag", "ingen middag på fredag", "max 20
+  /// min". Such a wish gets the usual week with that change, not "Inga
+  /// recept matchar".
   bool get onlyChangesTheWeek =>
       isEmpty &&
       (globalAllergenAvoid.isNotEmpty ||
           globalDietaryRequire.isNotEmpty ||
           globalExcludedTags.isNotEmpty ||
           eaterCounts.isNotEmpty ||
-          dinnerDaysOff.isNotEmpty);
+          dinnerDaysOff.isNotEmpty ||
+          weekMaxTimeMinutes != null);
 }
 
 /// How one week's wish changes the usual lunchbox days: [only] replaces

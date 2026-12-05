@@ -9,17 +9,20 @@ library;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/clause_parser.dart';
+import 'package:butlery/services/menu/parser/day_pin_extractor.dart';
 import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
+import 'package:butlery/services/menu/parser/wish_phrasing.dart';
 import 'package:butlery/services/menu/parser/week_wide.dart';
 
 final _hardSepRe = RegExp(r'[,;]');
 final _softSepRe = RegExp(r' och | samt | plus ');
 final _subdivRe = RegExp(r'\b(varav|där|dar|vilka|den ena)\b');
 final _wordsRe = RegExp(r'[a-zåäö]+');
+final _leadingSubdivRe = RegExp(r'^(varav|där|dar|vilka)(?![a-zåäö])');
 
 class MenuConstraintParser {
   MenuConstraintParser._();
@@ -46,7 +49,11 @@ class MenuConstraintParser {
       working,
       lexicon.of(LexiconCategory.politePreamble).keys,
     );
+    working = rewriteWishPhrasing(working, lexicon);
     if (working.isEmpty) return ParsedMenuRequest.empty(prompt);
+    // The guard reads the wish as rewritten, so a negation the rewrite makes
+    // ("fisk nej tack" -> "utan fisk") counts too.
+    final rewritten = working;
 
     final understood = <TraceEntry>[];
     final notUnderstood = <String>[];
@@ -112,6 +119,7 @@ class MenuConstraintParser {
     }
 
     working = extractDayFormatPins(working, lexicon, dayPins, understood);
+    working = extractThingOnDayPins(working, lexicon, dayPins, understood);
     working = extractGlobalDietary(
       working,
       lexicon,
@@ -168,17 +176,35 @@ class MenuConstraintParser {
                 ],
               ),
     ];
-    _addUnreadAllergyWords(notUnderstood, lexicon, allergyDoubts);
+    final guard = _NegatedAllergenGuard(rewritten, lexicon);
+    _addUnreadAllergyWords(
+      notUnderstood,
+      lexicon,
+      allergyDoubts,
+      guard.saidNoBefore,
+    );
+    final safeSlots = [
+      for (final slot in merged)
+        SlotRequest(
+          mealType: slot.mealType,
+          subRequests: slot.subRequests.map(guard.strip).toList(),
+        ),
+    ];
+    final safePins = [
+      for (final pin in dayPins) ?guard.stripPin(pin),
+    ];
+    guard.askAbout(globalAllergenAvoid, allergyDoubts);
 
     return ParsedMenuRequest(
-      slotRequests: merged,
+      slotRequests: safeSlots,
       globalAllergenAvoid: globalAllergenAvoid,
       globalDietaryRequire: globalDietaryRequire,
       globalExcludedTags: globalExcludedTags,
-      dayPins: dayPins,
+      dayPins: safePins,
       eaterCounts: eaterCounts,
       dinnerDaysOff: dinnerDaysOff,
       lunchboxDayChange: usualWeek.lunchbox,
+      weekMaxTimeMinutes: weekMaxTime,
       trace: ExtractionTrace(
         understood: understood,
         notUnderstood: notUnderstood,
@@ -208,21 +234,29 @@ class MenuConstraintParser {
   }
 
   // A word left unread that is shaped like an allergy ("räkfritt",
-  // "sesamallergiker") stops the wish until the user has answered.
+  // "sesamallergiker"), or that names an allergen a negation or an allergy
+  // word before it did not reach ("utan lök, en massa nötter"), stops the
+  // wish until the user has answered. An allergen with no no before it
+  // ("3 middagar med fisk") is a wish the app cannot read yet, not a doubt.
   static void _addUnreadAllergyWords(
     List<String> notUnderstood,
     Lexicon lexicon,
     List<AllergyDoubt> doubts,
+    bool Function(String word) afterNo,
   ) {
+    final nouns = lexicon.of(LexiconCategory.allergenNounStems);
     for (final entry in notUnderstood) {
       for (final m in _wordsRe.allMatches(entry)) {
         final word = m.group(0)!;
-        if (!looksLikeAllergyWord(word)) continue;
+        final allergen = nouns[word] ?? inflectedAllergenNoun(word, lexicon);
+        final doubted =
+            looksLikeAllergyWord(word) || (allergen != null && afterNo(word));
+        if (!doubted) continue;
         if (doubts.any((d) => d.phrase.contains(word))) continue;
         doubts.add(
           AllergyDoubt(
             phrase: word,
-            suggestedAllergen: suggestAllergen(word, lexicon),
+            suggestedAllergen: allergen ?? suggestAllergen(word, lexicon),
           ),
         );
       }
@@ -240,6 +274,12 @@ class MenuConstraintParser {
     // sub-request enumeration (e.g. "varav en glutenfri och två matlådor").
     final result = <String>[];
     for (final clause in hard) {
+      // "4 middagar, varav 2 vegetariska": after the comma it divides the
+      // dishes before it; on its own it would add two dishes of its own.
+      if (result.isNotEmpty && _leadingSubdivRe.hasMatch(clause)) {
+        result[result.length - 1] = '${result.last} $clause';
+        continue;
+      }
       if (_subdivRe.hasMatch(clause)) {
         result.add(clause);
       } else {
@@ -267,5 +307,119 @@ class MenuConstraintParser {
     return [
       for (final m in order) SlotRequest(mealType: m, subRequests: byMeal[m]!),
     ];
+  }
+}
+
+// The last word on a dish that names an allergen. The code lexicon reads no
+// word as one, but a lexicon overlay could. When a negation or an allergy
+// word stands anywhere before such a dish in the wish ("allergisk mot
+// nötter & fisk", "nötallergi + fisk"), no reading of the joiner between
+// them can be trusted, so the dish is not asked for and the app asks about
+// the allergen instead (unless it is kept out already). Runs on the
+// finished request, whatever read the dish.
+class _NegatedAllergenGuard {
+  _NegatedAllergenGuard(String text, this._lexicon) {
+    final words = [for (final m in _wordsRe.allMatches(text)) m.group(0)!];
+    final negations = [
+      for (final key in _lexicon.of(LexiconCategory.negationWords).keys)
+        key.split(' '),
+    ];
+    var negated = false;
+    for (var i = 0; i < words.length; i++) {
+      final word = words[i];
+      if (negated) {
+        _afterNo.add(word);
+        final allergen = _dishAllergen(word);
+        if (allergen != null) _phrases.putIfAbsent(allergen, () => word);
+      }
+      if (isAllergyWord(word, _lexicon) ||
+          negations.any((n) => _endsAt(words, i + 1, n))) {
+        negated = true;
+      }
+    }
+  }
+
+  final Lexicon _lexicon;
+
+  // Allergen -> the first word after a negation that asks for it.
+  final _phrases = <String, String>{};
+  final _afterNo = <String>{};
+
+  /// Whether [word] stands somewhere after a negation or an allergy word.
+  bool saidNoBefore(String word) => _afterNo.contains(word);
+  final _dropped = <String>{};
+
+  static bool _endsAt(List<String> words, int end, List<String> phrase) {
+    if (end < phrase.length) return false;
+    for (var i = 0; i < phrase.length; i++) {
+      if (words[end - phrase.length + i] != phrase[i]) return false;
+    }
+    return true;
+  }
+
+  String? _allergenOfTag(String? tag) {
+    if (tag == null) return null;
+    return _lexicon.of(LexiconCategory.allergenNounStems)[tag] ??
+        inflectedAllergenNoun(tag, _lexicon);
+  }
+
+  // The allergen a word names, itself or through the dish tag it reads as.
+  String? _dishAllergen(String word) =>
+      _allergenOfTag(word) ??
+      _allergenOfTag(
+        _lexicon.of(LexiconCategory.formatStems)[word] ??
+            _lexicon.of(LexiconCategory.themeStems)[word],
+      );
+
+  RecipeConstraint strip(RecipeConstraint c) {
+    final kept = <String>{};
+    for (final tag in c.requiredTags) {
+      final allergen = _allergenOfTag(tag);
+      if (allergen != null && _phrases.containsKey(allergen)) {
+        _dropped.add(allergen);
+      } else {
+        kept.add(tag);
+      }
+    }
+    if (kept.length == c.requiredTags.length) return c;
+    return RecipeConstraint(
+      count: c.count,
+      dietaryFree: c.dietaryFree,
+      allergenFree: c.allergenFree,
+      requiredTags: kept,
+      excludedTags: c.excludedTags,
+      requiredCuisines: c.requiredCuisines,
+      maxTimeMinutes: c.maxTimeMinutes,
+      proteinCategory: c.proteinCategory,
+      isSoft: c.isSoft,
+    );
+  }
+
+  // A pin left with nothing to put on its day is no pin.
+  DayPin? stripPin(DayPin pin) {
+    final c = strip(pin.constraint);
+    if (identical(c, pin.constraint)) return pin;
+    if (c.requiredTags.isEmpty &&
+        c.requiredCuisines.isEmpty &&
+        c.dietaryFree.isEmpty) {
+      return null;
+    }
+    return DayPin(
+      weekdayIndex: pin.weekdayIndex,
+      mealType: pin.mealType,
+      constraint: c,
+      fromRule: pin.fromRule,
+      ruleId: pin.ruleId,
+    );
+  }
+
+  void askAbout(Set<String> avoid, List<AllergyDoubt> doubts) {
+    for (final allergen in _dropped) {
+      if (avoid.contains(allergen)) continue;
+      if (doubts.any((d) => d.suggestedAllergen == allergen)) continue;
+      doubts.add(
+        AllergyDoubt(phrase: _phrases[allergen]!, suggestedAllergen: allergen),
+      );
+    }
   }
 }

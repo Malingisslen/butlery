@@ -43,8 +43,9 @@ abstract final class UsualWeek {
   }
 
   /// [parsed] with the usual week's middagar when the wish only changes the
-  /// week ("utan nötter", "vi blir 8 på lördag") and names no dishes, so it
-  /// gets that week rather than nothing. Any other wish is returned as is.
+  /// week ("utan nötter", "vi blir 8 på lördag", "max 20 min") and names no
+  /// dishes, so it gets that week rather than nothing; they keep the wish's
+  /// week-wide time limit. Any other wish is returned as is.
   static ParsedMenuRequest withDinnersIfNoneAsked(
     ParsedMenuRequest parsed,
     Set<int> usualDinnerDays, {
@@ -58,6 +59,7 @@ abstract final class UsualWeek {
           subRequests: [
             RecipeConstraint(
               count: dinnersLeft(usualDinnerDays, todayWeekday: todayWeekday),
+              maxTimeMinutes: parsed.weekMaxTimeMinutes,
             ),
           ],
         ),
