@@ -7249,6 +7249,11 @@ unlabelled recipe still passes as before.
 - Where the suggestion is accepted on a live recipe resource, it replaces the recipe whole,
   `embeddedParts` included.
 
+## SUPERSEDES "default taken, awaiting Malin" in "A suggestion's step headings are accepted without being shown" (BUT-2518, 2026-12-05)
+
+- Malin chose to leave it as it is: a suggestion that changes only step headings shows the
+  owner no changed field.
+
 ## A line that offers a choice reads as containing what any alternative contains (BUT-2549, 2026-12-05, default taken, awaiting Malin)
 
 `IngredientLineParts.withAlternatives` gives the lookup a name for every alternative a line
