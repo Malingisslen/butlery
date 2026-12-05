@@ -23544,4 +23544,124 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get menuAllergyDoubtNotAllergy => 'Det är ingen allergi';
+
+  @override
+  String get recipeAddPartFromRecipe => 'Lägg till del från recept';
+
+  @override
+  String get recipePartPickNoRecipes =>
+      'Du har inga andra recept att baka in än.';
+
+  @override
+  String get recipePartPickNoMatch => 'Inga recept matchar';
+
+  @override
+  String get recipePartPickRelatedHint =>
+      'Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.';
+
+  @override
+  String recipePartPortions(String mealType, int portions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      portions,
+      locale: localeName,
+      other: '$portions portioner',
+      one: '1 portion',
+    );
+    return '$mealType · $_temp0';
+  }
+
+  @override
+  String get recipePartAlreadyBaked => 'Redan inbakad';
+
+  @override
+  String get recipePartSourceMissing => 'Saknar en del. Lägg in den först.';
+
+  @override
+  String recipePartBakeTitle(String title) {
+    return 'Baka in $title';
+  }
+
+  @override
+  String recipePartBakeExplain(String heading) {
+    return 'Ingredienserna och stegen läggs in under rubriken $heading. Du kan ändra dem där.';
+  }
+
+  @override
+  String get recipePartAmount => 'Mängd';
+
+  @override
+  String get recipePartScaleHalf => '½ sats';
+
+  @override
+  String get recipePartScaleOne => '1 sats';
+
+  @override
+  String get recipePartScaleTwo => '2 satser';
+
+  @override
+  String recipePartOneBatchPortions(int portions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      portions,
+      locale: localeName,
+      other: '$portions portioner',
+      one: '1 portion',
+    );
+    return '1 sats = hela receptet, $_temp0';
+  }
+
+  @override
+  String get recipePartOneBatch => '1 sats = hela receptet';
+
+  @override
+  String get recipePartIngredientsIncluded => 'Ingredienser som följer med';
+
+  @override
+  String get recipePartBakeIn => 'Baka in';
+
+  @override
+  String recipePartFromOwn(String amount) {
+    return 'från ditt recept · $amount';
+  }
+
+  @override
+  String get a11yPartMenu => 'Val för delen';
+
+  @override
+  String get recipePartChangeAmount => 'Ändra mängd';
+
+  @override
+  String get recipePartUpdate => 'Uppdatera från originalet';
+
+  @override
+  String get recipePartRemove => 'Ta bort delen';
+
+  @override
+  String get recipePartMakePlain => 'Gör till vanlig rubrik';
+
+  @override
+  String recipePartRemoveTitle(String heading) {
+    return 'Ta bort $heading?';
+  }
+
+  @override
+  String get recipePartRemoveMessage =>
+      'Delens ingredienser och steg tas bort ur receptet. Originalet ändras inte.';
+
+  @override
+  String get recipePartUpToDate => 'Delen är redan som originalet.';
+
+  @override
+  String recipePartUpdated(String heading) {
+    return '$heading har uppdaterats från originalet.';
+  }
+
+  @override
+  String get recipePartHeadingCap =>
+      'Det får inte plats fler rubriker. Ta bort en rubrik först.';
+
+  @override
+  String get recipePartLineCap => 'Det får inte plats fler rader i receptet.';
+
+  @override
+  String get recipePartDishHeadingFallback => 'Rätten';
 }

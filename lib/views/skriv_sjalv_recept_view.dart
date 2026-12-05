@@ -40,6 +40,7 @@ import 'package:butlery/widgets/recipe/recipe_draft_recovery_handler.dart';
 import 'package:butlery/widgets/recipe/recipe_image_picker.dart';
 import 'package:butlery/widgets/recipe/recipe_image_permission_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_form/sectioned_ingredient_list_builder.dart';
+import 'package:butlery/widgets/recipe/recipe_form/embedded_part_sheets.dart';
 import 'package:butlery/widgets/tagging/personal_tag_selector.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -647,6 +648,18 @@ class _SkrivSjalvReceptViewContentState
                                 .state
                                 .ingredientSectionState
                                 .canAddHeading,
+                            headingSubtitleFor: (id) =>
+                                EmbeddedPartFlow.subtitle(
+                                  context,
+                                  viewModel,
+                                  id,
+                                ),
+                            headingTrailingFor: (id) =>
+                                EmbeddedPartFlow.menu(viewModel, id),
+                            footer: EmbeddedPartFlow.addButton(
+                              context,
+                              viewModel,
+                            ),
                           ),
                         ),
 

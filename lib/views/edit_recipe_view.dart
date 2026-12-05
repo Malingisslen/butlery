@@ -59,6 +59,7 @@ import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/recipe/recipe_image_picker.dart';
 import 'package:butlery/widgets/recipe/recipe_image_permission_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_form/sectioned_ingredient_list_builder.dart';
+import 'package:butlery/widgets/recipe/recipe_form/embedded_part_sheets.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
 import 'package:butlery/widgets/tagging/tag_editor_dialog.dart';
 import 'package:butlery/widgets/tagging/personal_tag_selector.dart';
@@ -547,6 +548,14 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
         onRemoveHeading: viewModel.removeIngredientHeading,
         onMoveLineToSection: viewModel.moveIngredientLineToSection,
         canAddHeading: viewModel.state.ingredientSectionState.canAddHeading,
+        headingSubtitleFor: (id) =>
+            EmbeddedPartFlow.subtitle(context, viewModel, id),
+        headingTrailingFor: (id) => EmbeddedPartFlow.menu(viewModel, id),
+        footer: EmbeddedPartFlow.addButton(
+          context,
+          viewModel,
+          showRelatedHint: !suggests && viewModel.originalRecipe != null,
+        ),
       ),
       const SizedBox(height: AppDimensions.formBlockGap),
 

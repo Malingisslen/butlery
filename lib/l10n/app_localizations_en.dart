@@ -23736,4 +23736,125 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuAllergyDoubtNotAllergy => 'It is not an allergy';
+
+  @override
+  String get recipeAddPartFromRecipe => 'Add part from a recipe';
+
+  @override
+  String get recipePartPickNoRecipes =>
+      'You have no other recipes to bake in yet.';
+
+  @override
+  String get recipePartPickNoMatch => 'No recipes match';
+
+  @override
+  String get recipePartPickRelatedHint =>
+      'Only want to show a side dish next to this one? Use Related recipes further down.';
+
+  @override
+  String recipePartPortions(String mealType, int portions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      portions,
+      locale: localeName,
+      other: '$portions servings',
+      one: '1 serving',
+    );
+    return '$mealType · $_temp0';
+  }
+
+  @override
+  String get recipePartAlreadyBaked => 'Already baked in';
+
+  @override
+  String get recipePartSourceMissing => 'Missing a part. Add it first.';
+
+  @override
+  String recipePartBakeTitle(String title) {
+    return 'Bake in $title';
+  }
+
+  @override
+  String recipePartBakeExplain(String heading) {
+    return 'The ingredients and steps go in under the heading $heading. You can change them there.';
+  }
+
+  @override
+  String get recipePartAmount => 'Amount';
+
+  @override
+  String get recipePartScaleHalf => '½ batch';
+
+  @override
+  String get recipePartScaleOne => '1 batch';
+
+  @override
+  String get recipePartScaleTwo => '2 batches';
+
+  @override
+  String recipePartOneBatchPortions(int portions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      portions,
+      locale: localeName,
+      other: '$portions servings',
+      one: '1 serving',
+    );
+    return '1 batch = the whole recipe, $_temp0';
+  }
+
+  @override
+  String get recipePartOneBatch => '1 batch = the whole recipe';
+
+  @override
+  String get recipePartIngredientsIncluded => 'Ingredients that come along';
+
+  @override
+  String get recipePartBakeIn => 'Bake in';
+
+  @override
+  String recipePartFromOwn(String amount) {
+    return 'from your recipe · $amount';
+  }
+
+  @override
+  String get a11yPartMenu => 'Options for the part';
+
+  @override
+  String get recipePartChangeAmount => 'Change amount';
+
+  @override
+  String get recipePartUpdate => 'Update from the original';
+
+  @override
+  String get recipePartRemove => 'Remove the part';
+
+  @override
+  String get recipePartMakePlain => 'Make it a plain heading';
+
+  @override
+  String recipePartRemoveTitle(String heading) {
+    return 'Remove $heading?';
+  }
+
+  @override
+  String get recipePartRemoveMessage =>
+      'The part\'s ingredients and steps are removed from this recipe. The original is not changed.';
+
+  @override
+  String get recipePartUpToDate => 'The part already matches the original.';
+
+  @override
+  String recipePartUpdated(String heading) {
+    return '$heading was updated from the original.';
+  }
+
+  @override
+  String get recipePartHeadingCap =>
+      'There is no room for more headings. Remove one first.';
+
+  @override
+  String get recipePartLineCap =>
+      'There is no room for more rows in the recipe.';
+
+  @override
+  String get recipePartDishHeadingFallback => 'The dish';
 }
