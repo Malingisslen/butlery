@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
+import 'package:butlery/services/import/page_reference_cleaner.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/input_detector.dart';
@@ -1181,14 +1182,21 @@ class ImportManager {
         }
       }
 
-      final recipeWithPreview = await withPreview(importResult.recipe!);
+      // A cookbook's "se sidan 87" means nothing in the app.
+      Recipe withoutPageReferences(Recipe recipe) =>
+          PageReferenceCleaner.clean(recipe).recipe;
+
+      final recipeWithPreview = await withPreview(
+        withoutPageReferences(importResult.recipe!),
+      );
       final ai = importResult.aiRecipes;
       final aiWithPreview = ai == null
           ? null
           : PhotoAiRecipes(
               [
                 recipeWithPreview,
-                for (final r in ai.recipes.skip(1)) await withPreview(r),
+                for (final r in ai.recipes.skip(1))
+                  await withPreview(withoutPageReferences(r)),
               ],
               firstContinuesFromPreviousPage: ai.firstContinuesFromPreviousPage,
               droppedRecipeCount: ai.droppedRecipeCount,
