@@ -42,7 +42,9 @@ typedef ConfigBackedPhases = ({
 /// 2.4.1: draft ingredients reviewed and synced (2026-11-03), with
 /// allergen markers added and corrected — retag replaces verdicts computed
 /// from the old values.
-const String kTagGeneratorVersion = '2.4.1';
+/// 2.4.2: every alternative on an ingredient line is read (BUT-2549) —
+/// retag replaces verdicts that saw only one of them.
+const String kTagGeneratorVersion = '2.4.2';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

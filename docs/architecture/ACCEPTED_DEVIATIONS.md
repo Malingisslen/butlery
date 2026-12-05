@@ -7261,3 +7261,9 @@ Tagging reads `core.ingredients`, not `ingredientsNormalized`, which keeps one n
   the thread "Intervjua om allergitaggning att lita på". Until she answers, the plain CONTAINS
   stands, as the coordinator's brief set it.
 - Stored `tagResult`s are not re-computed by this change; `kTagGeneratorVersion` is unchanged.
+
+## SUPERSEDES "Stored `tagResult`s are not re-computed" in the BUT-2549 entry (Malin 2026-12-05)
+
+`kTagGeneratorVersion` is `2.4.2`. Every stored `tagResult` with an older version needs
+retagging, so its FREE reads UNKNOWN until the phone retags the recipe. Retires: "Stored
+`tagResult`s are not re-computed by this change; `kTagGeneratorVersion` is unchanged."
