@@ -1243,6 +1243,7 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                 stepIndex: index,
                 totalSteps: vm.totalSteps,
                 instruction: vm.instructions[index],
+                section: vm.stepSection(index),
                 nextInstruction: vm.hasNextStep
                     ? vm.instructions[index + 1]
                     : null,

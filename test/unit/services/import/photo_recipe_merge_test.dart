@@ -2,6 +2,7 @@
 /// is joined to it only where there is something to join it to.
 library;
 
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/recipe_unified.dart';
@@ -140,5 +141,66 @@ void main() {
     ]);
 
     expect(result.map((r) => r.title), ['Ett', 'Två']);
+  });
+
+  group('baked-in parts and step headings across a page break', () {
+    const missing = EmbeddedPart(
+      heading: 'Sås',
+      sourceTitle: 'Dillsås',
+      status: EmbeddedPartStatus.missing,
+    );
+
+    test('a missing part on the continuation page survives the join', () {
+      final result = merge([
+        page([
+          recipe('Kött', steps: ['Koka.']),
+        ]),
+        page([
+          recipe('', steps: ['Servera.']).copyWith(embeddedParts: [missing]),
+        ], continues: true),
+      ]);
+
+      expect(result.single.hasMissingParts, isTrue);
+    });
+
+    test('headings stay aligned with the joined steps', () {
+      final result = merge([
+        page([
+          recipe(
+            'Kött',
+            steps: ['Koka.', 'Rör.'],
+          ).copyWith(instructionSections: ['', 'Sås']),
+        ]),
+        page([
+          recipe(
+            '',
+            steps: ['Servera.'],
+          ).copyWith(instructionSections: ['Gratäng']),
+        ], continues: true),
+      ]);
+
+      expect(result.single.instructions, ['Koka.', 'Rör.', 'Servera.']);
+      expect(result.single.core.instructionSections, ['', 'Sås', 'Gratäng']);
+    });
+
+    test('a first step repeating the last one is dropped with its heading', () {
+      final result = merge([
+        page([
+          recipe(
+            'Kött',
+            steps: ['Koka.', 'Rör.'],
+          ).copyWith(instructionSections: ['', 'Sås']),
+        ]),
+        page([
+          recipe(
+            '',
+            steps: ['rör.', 'Servera.'],
+          ).copyWith(instructionSections: ['Dubblett', 'Gratäng']),
+        ], continues: true),
+      ]);
+
+      expect(result.single.instructions, ['Koka.', 'Rör.', 'Servera.']);
+      expect(result.single.core.instructionSections, ['', 'Sås', 'Gratäng']);
+    });
   });
 }

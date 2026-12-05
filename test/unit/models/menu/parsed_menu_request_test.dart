@@ -47,6 +47,30 @@ void main() {
     });
   });
 
+  group('weekMaxTimeMinutes', () {
+    const timeOnly = ParsedMenuRequest(
+      slotRequests: [],
+      globalAllergenAvoid: {},
+      globalDietaryRequire: {},
+      dayPins: [],
+      weekMaxTimeMinutes: 20,
+      trace: ExtractionTrace(),
+      rawPrompt: 'max 20 min',
+    );
+
+    test('a time limit alone only changes the week', () {
+      expect(timeOnly.onlyChangesTheWeek, isTrue);
+      expect(ParsedMenuRequest.empty('x').onlyChangesTheWeek, isFalse);
+    });
+
+    test('copyWith keeps it', () {
+      expect(
+        timeOnly.copyWith(dinnerDays: const {1}).weekMaxTimeMinutes,
+        20,
+      );
+    });
+  });
+
   group('SlotRequest.totalCount', () {
     test('sums the counts of all sub-requests', () {
       const slot = SlotRequest(

@@ -511,6 +511,12 @@ class RealtimeRecipe extends RealtimeResource {
             ? [...recipe.core.structuredIngredients!]
             : null,
         instructions: [...recipe.instructions],
+        instructionSections: recipe.core.instructionSections?.toList(),
+        // Status travels so a missing part stays missing (BUT-2519); the
+        // link to the owner's own recipe does not.
+        embeddedParts: recipe.core.embeddedParts
+            ?.map((p) => p.withoutSourceLink())
+            .toList(),
         mealType: recipe.mealType,
         portions: recipe.portions,
         timeMinutes: recipe.timeMinutes,

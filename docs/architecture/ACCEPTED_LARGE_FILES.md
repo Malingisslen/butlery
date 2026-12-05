@@ -27,19 +27,19 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `recipe_unified.dart` | 1959 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
+| `recipe_unified.dart` | 1987 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
 | `tag_result.dart` | 947 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
 | `unified_shopping_list.dart` | 906 | Shopping list model — serialization, member permissions, sync status |
 | `conversation.dart` | 510 | Conversation model — serialization, participant and read-status tracking, plus the BUT-1838 history cut-off the list row and search filter both go through. Sat at exactly 500 until BUT-1854 (2026-09-11) made the cut-off's comparison shared with the Art. 15 export; that comparison was moved OUT to `history_cutoff.dart` rather than kept here, so what remains over the limit is the delegation and its import. Splitting further would separate `canReadMessageAt`, `historyQueryStartFor` and `joinedLaterAt` — three questions about one stamp that are only correct read together. |
-| `recipe_form_state.dart` | 1066 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. |
+| `recipe_form_state.dart` | 1170 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. |
 | `unified_shopping_item.dart` | 942 | Shopping item model — serialization, category, unit conversion |
 | `invitation_target.dart` | 652 | Invitation model — many invitation type variants |
 | `realtime_menu.dart` | 625 | Realtime menu model with collaboration operations |
 | `firebase_tag_config.dart` | 606 | Firebase-backed tag classification config data |
 | `realtime_resource.dart` | 608 | Realtime collaboration resource model |
-| `realtime_recipe.dart` | 585 | Realtime collaboration recipe model |
+| `realtime_recipe.dart` | 591 | Realtime collaboration recipe model |
 | `ingredient_data.dart` | 530 | Ingredient data model — nutritional properties, Swedish/English names |
-| `shared_recipe.dart` | 575 | Shared recipe model with denormalized metadata and copy-on-write mixins |
+| `shared_recipe.dart` | 591 | Shared recipe model with denormalized metadata and copy-on-write mixins |
 | `user_profile.dart` | 831 | Core user profile model — social fields, settings, notification prefs, serialization. Row refreshed 2026-07-25 (was recorded at 663). |
 
 ## Infrastructure Mixins
@@ -133,7 +133,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
-| `recipe_detail_viewmodel.dart` | 624 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
+| `recipe_detail_viewmodel.dart` | 674 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
 | `tag_generator.dart` | 556 | Orchestrator for the five tagging phases, which already live in their own files under `phases/`. Resolves config once per run and invokes the phases in order with a per-phase failure fallback; `TagResult` is constructed at the end of a run, not accumulated across phases |
 | `feature_flag_service.dart` | 544 | Remote Config wrapper holding `FeatureFlagService` and the `FeatureFlags` constant roster: per-flag defaults, typed accessors, a rollout hash, per-session analytics dedup and a real-time config listener |
 | `schema_org_tier.dart` | 542 | Tier 1 of the parsing ladder — normalises the JSON-LD and Microdata output of `recipe_scraper.dart` into one contract; the two formats share every normaliser below them, with no format branch in the file |
@@ -175,27 +175,27 @@ UI files that are already extracted or represent cohesive single-screen implemen
 |------|-------|--------|
 | `recipe_image_manager.dart` | 1,428 | Already uses facade pattern (5 sub-managers) |
 | `personal_tag_dialogs.dart` | 405 | 14 static dialog functions — already extracted from view |
-| `skriv_sjalv_recept_view.dart` | 1012 | Recipe creation screen — refactored from 836. |
+| `skriv_sjalv_recept_view.dart` | 893 | Recipe creation screen — refactored from 836. |
 | `personal_tag_rule_dialog.dart` | 834 | Complex rule editing dialog — many condition types |
 | `recipe_parser_service.dart` | 802 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
 | `recipe_detail_view.dart` | 1386 | Recipe detail screen (source-artefact sheet in recipe_detail/recipe_source_artefact_sheet.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
 | `weekly_menu_plan_viewmodel.dart` | 1885 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
 | `personal_tag_viewmodel.dart` | 792 | Personal tag management VM |
-| `recipe_detail_content.dart` | 980 | Body content widget for recipe detail |
+| `recipe_detail_content.dart` | 991 | Body content widget for recipe detail |
 | `butlery_top_bar.dart` | 697 | The shared top bar; a split is not yet designed (BUT-2394) |
 | `mina_recept_view.dart` | 947 | Main recipe list screen, the Hem tab — facade-extracted to `lib/views/mina_recept/` per BUT-441; the Hem top (greeting, tonight, empty state) lives in `lib/views/hem/` (HEM-HERO) |
 | `recipe_card.dart` | 741 | Recipe list card widget. |
 | `di_container.dart` | 585 | DI registrations — grows with each new service/repo |
 | `content_module.dart` | 846 | DI registrations for content layer |
 | `ui_module.dart` | 516 | DI registrations for view models — pure registration, no business logic; grows with each new view model (BUT-2089 took it over the line) |
-| `edit_recipe_view.dart` | 847 | Recipe editing screen. |
+| `edit_recipe_view.dart` | 857 | Recipe editing screen. |
 | `user_profile_edit_view.dart` | 353 | Facade-extracted to `lib/views/social/user_profile_edit/` per BUT-1154 (was 832, now 390 — well under 500; kept in table for history) |
 | `ocr_extraction_service.dart` | 865 | OCR-based recipe image extraction (+121 for the free on-device tier 0, 2026-08-02) |
 | `text_layout.dart` (`lib/services/ocr/`) | 558 | The OCR page model: pure value types plus the contract prose every consumer defers to (line-index-is-row-number, the sanitize law, capture-vs-reading order, which figures are proxy). ~55 % is doc comment, and that is the point — the split path has already shipped four false comments about this file, so the prose is load-bearing. `glyph_metrics.dart` was extracted from it 2026-08-07; what remains is one cohesive contract that a facade would only scatter. 2026-08-08 |
 | `auth_view.dart` | 711 | Login/signup screen (drifted +61 from 631 — BUT-550 reconciled 2026-05-28) |
 | `smart_import_view.dart` | 463 | Facade-extracted to `lib/views/smart_import/` per BUT-1154 (was 817, now 383 — well under 500; kept in table for history) |
-| `recipe_form_viewmodel.dart` | 934 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. |
+| `recipe_form_viewmodel.dart` | 942 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. |
 | `personal_tag_selector.dart` | 577 | Tag picker widget |
 | `adaptive_navigation.dart` | 341 | Bottom nav / side nav adaptive widget |
 | `universal_image_manager.dart` | 590 | Image management widget |
@@ -215,12 +215,12 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `notification_preferences_view.dart` | 427 | Notification preferences settings screen — category toggles + quiet hours. Row refreshed 2026-08-14 (585 → 524 when BUT-1783 removed the sound/vibration section, → 527 when the digest dropdown became enum-driven). Still over 500, so the row stays. |
 | `smart_import_viewmodel.dart` | 733 | Smart import pipeline VM — delegates to ImportManager |
 | `shopping_list_content.dart` | 461 | Shopping list UI — drag/reorder, categories, collaborative |
-| `cooking_mode_view.dart` | 1444 | Full cooking mode screen — timer, steps, landscape layout (drifted +103 from 585 — BUT-550 reconciled 2026-05-28) |
+| `cooking_mode_view.dart` | 1451 | Full cooking mode screen — timer, steps, landscape layout (drifted +103 from 585 — BUT-550 reconciled 2026-05-28) |
 | `unified_shopping_viewmodel.dart` | 895 | Shopping list VM — personal + collaborative, sync |
 | `recipe_query_viewmodel.dart` | 636 | Recipe search/filter/sort VM with history |
 | `menu_content_widgets.dart` | 313 | **candidate**: multiple static widget builders for distinct menu sections — splittable by section type |
 | `image_gallery_widget.dart` | 507 | Image gallery widget |
-| `duplicate_merge_sheet.dart` | 498 | Single-purpose bottom sheet; merge logic and UI tightly coupled by design |
+| `duplicate_merge_sheet.dart` | 503 | Single-purpose bottom sheet; merge logic and UI tightly coupled by design |
 | `calendar_cells.dart` | 235 | Focused stateless widget for calendar cell rendering; extracted for reuse |
 | `selection_app_bar.dart` | 704 | Single-purpose bulk-selection app bar extracted from `mina_recept_view` |
 | `shared_content_actions.dart` | 483 | Static action helper with one responsibility: import/dismiss shared content |

@@ -15,7 +15,7 @@ final _wordRangeRe = RegExp(r'^([a-zåäö]+)\s+till\s+([a-zåäö]+)');
 final _digitRe = RegExp(r'^(\d+)');
 final _wordRe = RegExp(r'^([a-zåäö]+)');
 final _timeRe = RegExp(
-  r'(?:max|under|tar|på)?\s*(\d+)\s*(?:min|minut|minuter)',
+  r'(?:max|under|tar|på)?\s*(\d+)\s*(?:minuter|minut|min)(?![a-zåäö])',
 );
 final _tokenSplitRe = RegExp(r'[\s\-_]+');
 final _digitOnlyRe = RegExp(r'^\d+$');
@@ -488,6 +488,7 @@ MealResult detectMealType(String input, Lexicon lexicon) {
 bool hasAnyModifier(String fragment, Lexicon lexicon) {
   final tokens = fragment.split(_whitespaceSplitRe);
   if (tokens.any((tok) => allergenFreeKey(tok, lexicon) != null)) return true;
+  if (tokens.any((tok) => tok.startsWith('snabb'))) return true;
   final maps = [
     LexiconCategory.dietaryStems,
     LexiconCategory.cuisineStems,

@@ -206,11 +206,14 @@ class RealtimeMenuAnalytics {
 
     final recipesWithTags = recipes.where((r) => r.tagResult != null).toList();
     if (recipesWithTags.isEmpty) return 0.5;
+    // A dish with a missing baked-in part is free of nothing and holds no
+    // diet (BUT-2519, as `MissingPartGuard`).
+    final checked = recipesWithTags.where((r) => !r.hasMissingParts).toList();
 
     // Sub-score A: Dietary variety (weight 0.4)
     // Count distinct dietary categories with at least one FREE recipe
     final dietaryKeys = <String>{};
-    for (final recipe in recipesWithTags) {
+    for (final recipe in checked) {
       for (final entry in recipe.tagResult!.dietaryStatus.entries) {
         if (entry.value == TriState.free) dietaryKeys.add(entry.key);
       }
@@ -219,7 +222,7 @@ class RealtimeMenuAnalytics {
 
     // Sub-score B: Vegetarian balance (weight 0.35)
     // Ideal is ~40% vegetarian recipes
-    final vegCount = recipesWithTags
+    final vegCount = checked
         .where((r) => r.tagResult!.dietaryStatus['vegetarisk'] == TriState.free)
         .length;
     final vegRatio = vegCount / recipesWithTags.length;
@@ -228,7 +231,7 @@ class RealtimeMenuAnalytics {
     // Sub-score C: Allergen-free diversity (weight 0.25)
     // Count distinct allergens that at least one recipe is free from
     final freeAllergens = <String>{};
-    for (final recipe in recipesWithTags) {
+    for (final recipe in checked) {
       for (final entry in recipe.tagResult!.allergenStatus.entries) {
         if (entry.value == TriState.free) freeAllergens.add(entry.key);
       }

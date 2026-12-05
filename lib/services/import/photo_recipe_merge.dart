@@ -42,10 +42,24 @@ Recipe _append(Recipe head, Recipe tail) {
       head.ingredients.length + tail.ingredients.length - ingredients.length,
     ),
   ];
+  final instructions = _joinAtBreak(head.instructions, tail.instructions);
+  final sections = RecipeCore.joinInstructionSections([head.core, tail.core]);
   return head.copyWith(
     ingredients: ingredients,
     structuredIngredients: structured,
-    instructions: _joinAtBreak(head.instructions, tail.instructions),
+    instructions: instructions,
+    // A step dropped at the break takes its heading with it.
+    instructionSections: sections == null
+        ? null
+        : [
+            ...sections.take(head.instructions.length),
+            ...sections.skip(
+              2 * head.instructions.length +
+                  tail.instructions.length -
+                  instructions.length,
+            ),
+          ],
+    embeddedParts: RecipeCore.joinEmbeddedParts([head.core, tail.core]),
   );
 }
 

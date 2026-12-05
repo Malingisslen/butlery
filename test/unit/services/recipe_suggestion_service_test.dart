@@ -850,6 +850,52 @@ void main() {
       );
     });
 
+    test("accepting a step change takes the suggester's step headings, not "
+        "the owner's old ones (BUT-2518)", () async {
+      final owners = ownersRecipe('m8').copyWith(
+        instructions: ['Vispa smeten', 'Stek'],
+        instructionSections: const ['Smet', 'Stekning'],
+      );
+      final suggestedEdit = owners.copyWith(
+        instructions: ['Smält smöret', 'Vispa smeten'],
+        instructionSections: const ['Stekning', 'Smet'],
+      );
+      final s = await service.suggestEdit(
+        edited: suggestedEdit,
+        ownerId: _owner,
+        suggesterId: _member,
+      );
+      signIn(_owner);
+      library['m8'] = owners;
+
+      await service.accept(s);
+
+      final after = written.single;
+      expect(after.instructions, ['Smält smöret', 'Vispa smeten']);
+      expect(after.core.instructionSections, ['Stekning', 'Smet']);
+    });
+
+    test('accepting steps without headings clears the owner\'s', () async {
+      final owners = ownersRecipe('m9').copyWith(
+        instructions: ['Vispa smeten', 'Stek'],
+        instructionSections: const ['Smet', 'Stekning'],
+      );
+      final s = await service.suggestEdit(
+        edited: owners.copyWith(
+          instructions: ['Stek', 'Vispa smeten'],
+          instructionSections: null,
+        ),
+        ownerId: _owner,
+        suggesterId: _member,
+      );
+      signIn(_owner);
+      library['m9'] = owners;
+
+      await service.accept(s);
+
+      expect(written.single.core.instructionSections, isNull);
+    });
+
     test('a decision on a suggestion replaced after the owner read it is '
         'refused, and nothing is written (Q6-12 = B)', () async {
       library['c1'] = ownersRecipe('c1');

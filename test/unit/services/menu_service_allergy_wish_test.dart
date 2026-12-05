@@ -140,6 +140,46 @@ void main() {
     });
   });
 
+  group('a time limit with no dishes named reaches the usual week', () {
+    Recipe timed(String id, int minutes, TriState nuts) {
+      final dish = _dish(id, nuts: nuts);
+      return Recipe(
+        core: dish.core.copyWith(timeMinutes: minutes),
+        type: dish.type,
+      );
+    }
+
+    final pool = [
+      for (var i = 0; i < 8; i++) timed('quick-safe$i', 15, TriState.free),
+      for (var i = 0; i < 8; i++) timed('slow-safe$i', 60, TriState.free),
+      for (var i = 0; i < 8; i++) timed('quick-nut$i', 15, TriState.contains),
+    ];
+
+    test('"nötfritt, max 20 min" makes the week quick and nut-free', () async {
+      final menu = await withClock(
+        Clock.fixed(monday),
+        () => service().generateMenuFromPrompt('nötfritt, max 20 min', pool),
+      );
+      final ids = _all(menu).map((r) => r.id);
+      expect(ids, hasLength(7));
+      expect(ids, everyElement(startsWith('quick-safe')));
+    });
+
+    test('"under 30 minuter" alone makes the usual week, all quick', () async {
+      final parsed = await withClock(
+        Clock.fixed(monday),
+        () => service().parsePrompt('under 30 minuter'),
+      );
+      expect(parsed!.weekMaxTimeMinutes, 30);
+      final menu = await withClock(
+        Clock.fixed(monday),
+        () => service().generateMenuFromPrompt('under 30 minuter', pool),
+      );
+      expect(_all(menu), hasLength(7));
+      expect(_all(menu).map((r) => r.core.timeMinutes), everyElement(15));
+    });
+  });
+
   test('"5 middagar, max 20 min" keeps the time limit', () async {
     final parsed = await service().parsePrompt('5 middagar, max 20 min');
     final subs = parsed!.slotRequests.single.subRequests;
@@ -155,6 +195,72 @@ void main() {
     expect(sub.allergenFree, {'nötter'});
     final menu = await service().generateMenuFromPrompt(wish, nutty);
     expect(_all(menu), isEmpty);
+  });
+
+  group('a soft wish that falls back keeps the allergen out', () {
+    // One nut-free dish, and it is not Italian: the soft wish finds nothing
+    // and falls back. Three are asked for, so a fallback that let nuts in
+    // would have to take a nutty dish.
+    final safeThai = [
+      _dish('safe-thai', nuts: TriState.free, tags: {'thailändsk'}),
+    ];
+    final nuttyItalian = [
+      for (var i = 0; i < 3; i++)
+        _dish('nut-it$i', nuts: TriState.contains, tags: {'italiensk'}),
+    ];
+
+    test('"helst nötfria italienska" falls back to nut-free dishes', () async {
+      const wish = '3 middagar varav helst nötfria italienska';
+      final s = service();
+      final sub = (await s.parsePrompt(
+        wish,
+      ))!.slotRequests.single.subRequests.first;
+      expect(sub.isSoft, isTrue, reason: 'premise: soft');
+      expect(sub.allergenFree, {'nötter'}, reason: 'premise: nut-free');
+      expect(sub.requiredCuisines, isNotEmpty, reason: 'premise: Italian');
+
+      final menu = await s.generateMenuFromPrompt(wish, [
+        ...safeThai,
+        ...nuttyItalian,
+      ]);
+      expect(s.lastSoftFallbackCount, 1, reason: 'premise: fallback ran');
+      expect(_all(menu).map((r) => r.id), ['safe-thai']);
+    });
+
+    test('a soft cuisine wish under a week-wide "utan nötter" falls back to '
+        'nut-free dishes', () async {
+      const wish = '3 middagar varav helst italienska, utan nötter';
+      final s = service();
+      final parsed = (await s.parsePrompt(wish))!;
+      expect(parsed.globalAllergenAvoid, {'nötter'}, reason: 'premise');
+      expect(
+        parsed.slotRequests.single.subRequests.any((c) => c.isSoft),
+        isTrue,
+        reason: 'premise: soft',
+      );
+
+      final menu = await s.generateMenuFromPrompt(wish, [
+        ...safeThai,
+        ...nuttyItalian,
+      ]);
+      expect(s.lastSoftFallbackCount, 1, reason: 'premise: fallback ran');
+      expect(_all(menu).map((r) => r.id), ['safe-thai']);
+    });
+
+    test(
+      'an unlabelled dish is no fallback for a soft nut-free wish',
+      () async {
+        // The week-wide exception for unlabelled dishes (Malin 2026-12-04)
+        // does not reach a per-dish demand, soft or not.
+        const wish = '3 middagar varav helst nötfria italienska';
+        final s = service();
+        final menu = await s.generateMenuFromPrompt(wish, [
+          for (var i = 0; i < 3; i++) _dish('plain$i', untagged: true),
+          ...nuttyItalian,
+        ]);
+        expect(_all(menu), isEmpty);
+      },
+    );
   });
 
   test('a swap for variety keeps a nut-free dish nut-free', () async {

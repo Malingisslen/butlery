@@ -1187,6 +1187,14 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String recipePartFrom(String title) {
+    return 'från $title';
+  }
+
+  @override
+  String get a11yOpenPartSource => 'Öppna originalreceptet';
+
+  @override
   String get recipeNoInstructions => 'Inga instruktioner angivna.';
 
   @override
@@ -5948,11 +5956,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeWriteNew => 'Skriv nytt recept';
-
-  @override
-  String recipeAddItem(String label) {
-    return 'Lägg till $label';
-  }
 
   @override
   String get recipeSave => 'Spara recept';

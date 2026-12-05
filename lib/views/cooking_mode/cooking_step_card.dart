@@ -21,6 +21,7 @@ class CookingStepCard extends StatelessWidget {
     required this.totalSteps,
     required this.instruction,
     required this.nextInstruction,
+    this.section,
     required this.quantityMarks,
     required this.fontScale,
     required this.onTimerTap,
@@ -31,6 +32,9 @@ class CookingStepCard extends StatelessWidget {
   final int stepIndex;
   final int totalSteps;
   final String instruction;
+
+  /// The heading this step sits under (BUT-2518), such as "Pot au feu".
+  final String? section;
 
   /// The step after this one; null on the last step.
   final String? nextInstruction;
@@ -99,6 +103,20 @@ class CookingStepCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppDimensions.space16),
+          if (section != null) ...[
+            Semantics(
+              header: true,
+              child: Text(
+                section!.toUpperCase(),
+                // A label, quieter than the step it names.
+                style: AppTextStyles.labelLarge.copyWith(
+                  color: saffron,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.space8),
+          ],
           Semantics(
             label: l10n.a11yCookingStepLongPressTimer,
             button: true,

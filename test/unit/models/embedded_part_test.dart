@@ -240,4 +240,86 @@ void main() {
       expect(core.alignedInstructionSections, ['Sås', '']);
     });
   });
+
+  group('RecipeCore join helpers and part lookup', () {
+    RecipeCore core(List<String> steps, {List<String>? sections}) =>
+        RecipeFactory.build(
+          title: 'x',
+          instructions: steps,
+        ).core.copyWith(instructionSections: sections);
+
+    test(
+      'joinInstructionSections pads a core without headings with blanks',
+      () {
+        final joined = RecipeCore.joinInstructionSections([
+          core(['a', 'b']),
+          core(['c', 'd'], sections: ['', 'Sås']),
+        ]);
+
+        expect(joined, ['', '', '', 'Sås']);
+      },
+    );
+
+    test('joinInstructionSections is null when no step has a heading', () {
+      expect(
+        RecipeCore.joinInstructionSections([
+          core(['a']),
+          core(['b', 'c'], sections: ['', '']),
+        ]),
+        isNull,
+      );
+    });
+
+    test('a heading list of the wrong length counts as none', () {
+      final joined = RecipeCore.joinInstructionSections([
+        core(['a', 'b'], sections: ['Sås']),
+        core(['c'], sections: ['Gratäng']),
+      ]);
+
+      expect(joined, ['', '', 'Gratäng']);
+    });
+
+    test('joinEmbeddedParts keeps a missing part from a later core', () {
+      final joined = RecipeCore.joinEmbeddedParts([
+        core(['a']).copyWith(embeddedParts: [_ready]),
+        core(['b']).copyWith(embeddedParts: [_missing]),
+      ]);
+
+      expect(joined!.map((p) => p.status), [
+        EmbeddedPartStatus.ready,
+        EmbeddedPartStatus.missing,
+      ]);
+    });
+
+    test('joinEmbeddedParts is null when no core has parts', () {
+      expect(
+        RecipeCore.joinEmbeddedParts([
+          core(['a']),
+          core(['b']),
+        ]),
+        isNull,
+      );
+    });
+
+    test('instructionSectionsFromRaw: non-strings become blank, a non-list '
+        'is none', () {
+      expect(RecipeCore.instructionSectionsFromRaw(['Sås', 3, null]), [
+        'Sås',
+        '',
+        '',
+      ]);
+      expect(RecipeCore.instructionSectionsFromRaw('Sås'), isNull);
+      expect(RecipeCore.instructionSectionsFromRaw(null), isNull);
+    });
+
+    test('embeddedPartFor matches heading ignoring case and padding', () {
+      final c = core(['a']).copyWith(embeddedParts: [_ready, _missing]);
+
+      expect(c.embeddedPartFor('  pot AU feu ')!.sourceRecipeId, 'r-pot');
+      expect(c.embeddedPartFor('dillsås')!.isMissing, isTrue);
+      expect(c.embeddedPartFor('Sås'), isNull);
+      expect(c.embeddedPartFor('  '), isNull);
+      expect(core(['a']).embeddedPartFor('Pot au feu'), isNull);
+    });
+  });
 }

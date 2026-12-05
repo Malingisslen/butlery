@@ -31,6 +31,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/tagging/tagging_widgets.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/services/tagging/missing_part_guard.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -185,7 +186,9 @@ abstract final class RecipeDetailSharedWidgets {
               return Padding(
                 padding: const EdgeInsets.only(top: AppDimensions.space8),
                 child: TagResultDisplay(
-                  tagResult: tagResult,
+                  // The diet rows read the result directly; a missing
+                  // baked-in part must not leave a diet standing (BUT-2519).
+                  tagResult: MissingPartGuard.capResult(recipe, tagResult),
                   userAllergenPrefs: allergenPrefs.trackedAllergens,
                   userDietaryPrefs: allergenPrefs.trackedDietary,
                   allergenStatusOf: (key) =>

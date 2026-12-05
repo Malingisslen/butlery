@@ -1,3 +1,4 @@
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -63,12 +64,22 @@ class RecipeSerialization {
   /// the owner's personal tags or profile choice. A menu is read by other
   /// people, so the social and realtime blocks, which carry display names,
   /// stay out.
-  static Map<String, dynamic> toMenuDish(Recipe recipe) =>
-      recipe.core.toFirestore()
-        ..remove('personalTagIds')
-        ..remove('personalTags')
-        ..remove('showOnProfile')
-        ..remove('showOnProfileChangedAt');
+  /// A baked-in part keeps its heading and status but not the link to the
+  /// owner's own recipe or its row copy (BUT-2519).
+  static Map<String, dynamic> toMenuDish(Recipe recipe) {
+    final dish = recipe.core.toFirestore()
+      ..remove('personalTagIds')
+      ..remove('personalTags')
+      ..remove('showOnProfile')
+      ..remove('showOnProfileChangedAt');
+    final parts = recipe.core.embeddedParts;
+    if (parts != null) {
+      dish['embeddedParts'] = [
+        for (final p in parts) p.withoutSourceLink().toMap(),
+      ];
+    }
+    return dish;
+  }
 
   /// Deserialize recipe from repository data map (removes Firebase dependency)
   static Recipe fromMap(String id, Map<String, dynamic> data) {
@@ -288,6 +299,10 @@ class RecipeSerialization {
         instructions: data['instructions'] is List
             ? List<String>.from(data['instructions'])
             : [],
+        instructionSections: RecipeCore.instructionSectionsFromRaw(
+          data['instructionSections'],
+        ),
+        embeddedParts: EmbeddedPart.listFromRaw(data['embeddedParts']),
         mealType: MealTypes.normalize(
           (data['mealType']?.toString()).orDefault('Middag'),
         ),
@@ -343,6 +358,14 @@ class RecipeSerialization {
     if (recipe.core.sourceAuthor != null) {
       compressed['sa'] = recipe.core.sourceAuthor;
     }
+    if (recipe.core.instructionSections != null) {
+      compressed['is'] = recipe.core.instructionSections;
+    }
+    if (recipe.core.embeddedParts != null) {
+      compressed['ep'] = [
+        for (final p in recipe.core.embeddedParts!) p.toMap(),
+      ];
+    }
 
     return compressed;
   }
@@ -359,6 +382,10 @@ class RecipeSerialization {
         instructions: compressed['s'] is List
             ? List<String>.from(compressed['s'])
             : [],
+        instructionSections: RecipeCore.instructionSectionsFromRaw(
+          compressed['is'],
+        ),
+        embeddedParts: EmbeddedPart.listFromRaw(compressed['ep']),
         mealType: MealTypes.normalize(
           (compressed['m']?.toString()).orDefault('Middag'),
         ),

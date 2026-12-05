@@ -107,7 +107,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final vm = tester
-          .element(find.byType(SectionedIngredientListBuilder))
+          .element(find.byType(SectionedIngredientListBuilder).first)
           .read<RecipeFormViewModel>();
       if (markFirstLine) {
         vm.state.ingredientSectionState.markLineUnread(0);

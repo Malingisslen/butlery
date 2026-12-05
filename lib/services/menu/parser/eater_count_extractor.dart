@@ -12,6 +12,7 @@ const _l = r'(?<![a-zåäö0-9])';
 const _r = r'(?![a-zåäö0-9])';
 const _meal = r'(?:\s+(?:till|på|vid)\s+(lunch|middag)(?:en)?)?';
 const _people = r'(?:\s+(?:personer|pers|st|stycken))?';
+const _only = r'(?:(?:bara|endast|ca|cirka)\s+)?';
 
 /// Removes every eater-count phrase from [working], adding one pin per phrase
 /// to [pins] and a chip to [understood]. Counts outside
@@ -39,7 +40,7 @@ String extractEaterCounts(
   final patterns = [
     // vi blir 8 (personer) (till lunch) (på) lördag(en) (till lunch)
     RegExp(
-      '${_l}vi\\s+(?:blir|är)\\s+($numAlt)$_people$_meal'
+      '${_l}vi\\s+(?:blir|är)\\s+$_only($numAlt)$_people$_meal'
       '\\s+(?:på\\s+|i\\s+)?($dayAlt)(?:en)?$_meal$_r',
     ),
     // 8 personer på lördag (till lunch)
@@ -50,7 +51,7 @@ String extractEaterCounts(
     // (på) lördag(en) (till lunch) blir vi 8 (personer)
     RegExp(
       '$_l(?:på\\s+)?($dayAlt)(?:en)?$_meal\\s+(?:blir|är)\\s+vi\\s+'
-      '($numAlt)$_people$_r',
+      '$_only($numAlt)$_people$_r',
     ),
   ];
 
