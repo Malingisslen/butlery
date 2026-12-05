@@ -62,6 +62,10 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 
+	<!-- app_links (DeepLinkHandler) owns incoming links; Flutter's own deep linking would also push the link's path as a route. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+
 	<!-- Deep Link Configuration -->
 	<key>CFBundleURLTypes</key>
 	<array>

@@ -89,4 +89,27 @@ void main() {
       );
     }
   });
+
+  // A tapped link reaches DeepLinkHandler through app_links. If Flutter's own
+  // deep linking is on as well, it pushes the link's path ("/s/Ab3dE5gH") as a
+  // route name, and the router answers "Sidan kunde inte hittas".
+  test("Flutter's own deep linking is off on both platforms", () {
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    expect(
+      manifest,
+      contains(
+        '<meta-data android:name="flutter_deeplinking_enabled" '
+        'android:value="false" />',
+      ),
+    );
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    expect(
+      RegExp(
+        r'<key>FlutterDeepLinkingEnabled</key>\s*<false/>',
+      ).hasMatch(plist),
+      isTrue,
+    );
+  });
 }
