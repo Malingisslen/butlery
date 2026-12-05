@@ -39,6 +39,8 @@ void main() {
     'invitation': 'butlery://butlery.app/invite?id=kort&from=kort&type=friend',
     'shopping list': 'butlery://butlery.app/shopping?id=kort',
     'profile': 'butlery://butlery.app/profile?id=kort',
+    'menu': 'butlery://butlery.app/menu?id=kort',
+    'recipe': 'butlery://butlery.app/recipe?id=kort',
   };
 
   for (final entry in links.entries) {

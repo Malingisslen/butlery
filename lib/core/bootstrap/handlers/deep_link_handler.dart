@@ -117,10 +117,18 @@ class DeepLinkHandler {
   Future<void> processPendingDeepLink(BuildContext context) async {
     final link = _pendingDeepLink;
     if (link == null) return;
+    // The app's ready callback passes a context above MaterialApp, where
+    // Navigator.of and context.l10n throw. Such a context routes through the
+    // navigator's own, as [onLinkWhileRunning] does, and the link is kept until
+    // that exists.
+    final navigatorContext = Navigator.maybeOf(context) != null
+        ? context
+        : appNavigatorKey.currentContext;
+    if (navigatorContext == null) return;
     // Cleared before processing: a signed-out user's link is parked again
     // inside processDeepLink and must survive until login.
     _pendingDeepLink = null;
-    await processDeepLink(link, context);
+    await processDeepLink(link, navigatorContext);
   }
 
   /// Whether a `butlery://` custom-scheme URI should be dropped because its
@@ -397,11 +405,12 @@ class DeepLinkHandler {
     }
   }
 
-  /// Validate that an ID looks like a valid Firestore document ID.
-  static bool _isValidFirestoreId(String id) {
-    if (id.length < 20 || id.length > 28) return false;
-    return RegExp(r'^[a-zA-Z0-9]+$').hasMatch(id);
-  }
+  /// Validate that an ID looks like a document ID the app mints: a Firestore
+  /// auto-id or uid (20-28 characters) or a UUID v4 (36, with hyphens), which
+  /// is what recipes are saved under.
+  @visibleForTesting
+  static bool isValidLinkId(String id) =>
+      RegExp(r'^[a-zA-Z0-9-]{20,36}$').hasMatch(id);
 
   /// Handle friend invitation deep links.
   Future<void> _handleInvitationLink(
@@ -414,8 +423,8 @@ class DeepLinkHandler {
 
     if (invitationId != null &&
         fromUserId != null &&
-        _isValidFirestoreId(invitationId) &&
-        _isValidFirestoreId(fromUserId)) {
+        isValidLinkId(invitationId) &&
+        isValidLinkId(fromUserId)) {
       // Pre-load social module before navigation
       await _ensureSocialModuleLoaded();
 
@@ -441,13 +450,24 @@ class DeepLinkHandler {
   ) async {
     final recipeId = params['id'];
 
-    if (recipeId != null && _isValidFirestoreId(recipeId)) {
+    if (recipeId != null && isValidLinkId(recipeId)) {
       // BUT-1587: expiry is now enforced once at the processDeepLink dispatch
       // point (see [isExpiredShareLink]), so no per-handler timestamp check.
 
       // Fetch full Recipe object — router expects Recipe, not String ID
       final recipeRepo = ServiceLocator.get<RecipeRepository>();
-      final recipe = await recipeRepo.read(recipeId);
+      final ownerId = params['from'];
+      final currentUserId =
+          ServiceLocator.get<AuthRepository>().currentUser?.uid;
+      // A link names its sharer in `from`; a recipient reads the sharer's copy,
+      // which the rules allow only when the recipe is shared with them.
+      final recipe =
+          ownerId != null && ownerId != currentUserId && isValidLinkId(ownerId)
+          ? await recipeRepo.readSharedRecipe(
+              ownerId: ownerId,
+              recipeId: recipeId,
+            )
+          : await recipeRepo.read(recipeId);
       if (!context.mounted) return;
       if (recipe != null) {
         Navigator.of(context).pushNamed(
@@ -458,6 +478,8 @@ class DeepLinkHandler {
         // Link is valid but the recipe is gone or not shared with this user.
         _showDeepLinkNotice(context, context.l10n.deepLinkUnavailable);
       }
+    } else {
+      _showDeepLinkNotice(context, context.l10n.deepLinkUnavailable);
     }
   }
 
@@ -468,7 +490,7 @@ class DeepLinkHandler {
   ) async {
     final menuId = params['id'];
 
-    if (menuId != null && _isValidFirestoreId(menuId)) {
+    if (menuId != null && isValidLinkId(menuId)) {
       await _ensureSocialModuleLoaded();
 
       // Fetch full SharedMenu object — router expects SharedMenu, not String ID
@@ -482,6 +504,8 @@ class DeepLinkHandler {
         // as for a recipe above, the read cannot tell which.
         _showDeepLinkNotice(context, context.l10n.deepLinkUnavailable);
       }
+    } else {
+      _showDeepLinkNotice(context, context.l10n.deepLinkUnavailable);
     }
   }
 
@@ -492,7 +516,7 @@ class DeepLinkHandler {
   ) async {
     final listId = params['id'];
 
-    if (listId != null && _isValidFirestoreId(listId)) {
+    if (listId != null && isValidLinkId(listId)) {
       // Pre-load social module before navigation
       await _ensureSocialModuleLoaded();
 
@@ -525,7 +549,7 @@ class DeepLinkHandler {
     BuildContext context,
   ) {
     final userId = params['id'];
-    if (userId != null && _isValidFirestoreId(userId)) {
+    if (userId != null && isValidLinkId(userId)) {
       if (context.mounted) {
         Navigator.of(
           context,
