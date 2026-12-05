@@ -40,6 +40,11 @@ void main() {
       'skaldjursfritt': 'skaldjur',
       'sesamfria': 'sesam',
       'glutenfritt': 'gluten',
+      'glutenfrit': 'gluten',
+      'laktosfrit': 'laktos',
+      'nötfrit': 'nötter',
+      'mjölkfrit': 'mjölk',
+      'jordnötsfrit': 'jordnötter',
       'nötallergi': 'nötter',
       'sesamallergiker': 'sesam',
       'laktosintolerant': 'laktos',
@@ -106,6 +111,16 @@ void main() {
     const cases = {
       'nöttfri': 'nötter',
       '5 middagar, räkfritt': null,
+      // "-frit" is read only in front of a known allergen; any other stem
+      // still stops the wish.
+      '5 middagar, räkfrit': null,
+      'nöttfrit': 'nötter',
+      // First after the negation, an unknown allergy-shaped word is asked
+      // about, never kept out as written.
+      'utan räkfritt': null,
+      // An allergen the list did not reach is asked about, not dropped.
+      'utan lök, en massa nötter': 'nötter',
+      'utan lök, massor av nötter': 'nötter',
       'räkallergi': null,
       'utan ål': null,
       'tål inte ål': null,
@@ -130,6 +145,8 @@ void main() {
       'inte i helgen',
       'fritt val',
       'fria händer',
+      'pommes frit',
+      'pommes frit på fredag',
       '5 middagar',
       'mormor kommer på söndag',
     ]) {
@@ -139,6 +156,140 @@ void main() {
         expect(r.globalExcludedTags, isNot(contains('lagat')));
         expect(r.globalExcludedTags, isNot(contains('att')));
       });
+    }
+  });
+
+  group('a list after a negation', () {
+    test('never drops an allergen that follows another item', () {
+      for (final wish in [
+        'ingen fisk och inga nötter',
+        'utan fisk, inte nötter',
+        'utan fisk, utan nötter',
+        'utan fisk, ost och nötter',
+      ]) {
+        final r = parse(wish);
+        expect(r.globalAllergenAvoid, containsAll(['fisk', 'nötter']));
+        expect(r.trace.notUnderstood, isEmpty, reason: wish);
+      }
+      expect(parse('utan fisk, ost och nötter').globalExcludedTags, {'ost'});
+    });
+
+    test('ends at the next part of the wish instead of leaving it out', () {
+      final time = parse('5 middagar, ingen fisk, max 30 min');
+      expect(dishes(time), 5);
+      expect(time.globalExcludedTags, isEmpty);
+      expect(
+        time.slotRequests.single.subRequests.map((c) => c.maxTimeMinutes),
+        everyElement(30),
+      );
+
+      final split = parse('4 middagar utan gluten, varav 2 vegetariska');
+      expect(dishes(split), 4);
+      expect(split.globalExcludedTags, isEmpty);
+      expect(split.globalAllergenAvoid, {'gluten'});
+
+      final soft = parse('3 middagar utan nötter, varav helst italienska');
+      expect(soft.globalExcludedTags, isEmpty);
+      expect(soft.globalAllergenAvoid, {'nötter'});
+      expect(soft.slotRequests.single.subRequests.any((c) => c.isSoft), isTrue);
+
+      final diet = parse('utan lök, vegetariskt');
+      expect(diet.globalExcludedTags, {'lök'});
+      expect(
+        diet.slotRequests.expand((s) => s.subRequests).single.dietaryFree,
+        {'vegetarisk'},
+      );
+    });
+
+    test('a two-word item keeps the list going', () {
+      for (final wish in [
+        'utan rökt lax och fisk',
+        'utan rökt lax, fisk',
+        'utan rökt lax och fisk på fredag',
+      ]) {
+        final r = parse(wish);
+        expect(r.globalAllergenAvoid, {'fisk'}, reason: wish);
+        expect(r.globalExcludedTags, containsAll(['rökt', 'lax']));
+        expect(r.slotRequests, isEmpty, reason: '$wish asks for no fish');
+        expect(r.dayPins, isEmpty, reason: wish);
+      }
+    });
+
+    test('an unknown allergy-shaped word in a list is still asked about', () {
+      for (final wish in [
+        'utan lök, räkfritt',
+        'utan fisk, räkfritt',
+        'utan rökt lax räkfritt',
+      ]) {
+        final doubts = parse(wish).trace.allergyDoubts;
+        expect(doubts.map((d) => d.phrase), contains('räkfritt'), reason: wish);
+      }
+    });
+
+    test('a two-word item stops at a time or a place', () {
+      final r = parse('utan rökt lax till barnen');
+      expect(r.globalExcludedTags, {'rökt', 'lax'});
+    });
+
+    test('"eller" keeps negating, so both are left out', () {
+      final r = parse('inte indiskt eller thai');
+      expect(r.globalExcludedTags, containsAll(['indiskt', 'thai']));
+      expect(r.slotRequests, isEmpty);
+    });
+
+    test('"samt" and "plus" join a list like "och"', () {
+      for (final wish in ['utan nötter plus ägg', 'inga nötter samt ägg']) {
+        final r = parse(wish);
+        expect(r.globalAllergenAvoid, {'nötter', 'ägg'}, reason: wish);
+        expect(r.trace.notUnderstood, isEmpty, reason: wish);
+      }
+    });
+
+    test('"ej" and "aldrig" negate, and "ej" only as a word of its own', () {
+      for (final wish in [
+        'ej fisk',
+        'aldrig fisk',
+        'ej ha fisk',
+        'kan ej äta fisk',
+      ]) {
+        final r = parse(wish);
+        expect(r.globalAllergenAvoid, {'fisk'}, reason: wish);
+        expect(r.slotRequests, isEmpty, reason: wish);
+        expect(r.globalExcludedTags, isEmpty, reason: '$wish: verb not food');
+      }
+      final eider = parse('ejder och nötter');
+      expect(eider.globalAllergenAvoid, isEmpty);
+      expect(eider.trace.allergyDoubts, isEmpty);
+      expect(eider.trace.notUnderstood.join(' '), contains('nötter'));
+    });
+
+    test('a negation inside a longer word negates nothing', () {
+      final r = parse('ingenting speciellt');
+      expect(r.globalExcludedTags, isEmpty);
+      expect(r.globalAllergenAvoid, isEmpty);
+    });
+
+    test('a dish word after an allergen is still left out, as before', () {
+      final r = parse('utan nötter, tacos');
+      expect(r.globalAllergenAvoid, {'nötter'});
+      expect(r.globalExcludedTags, isNotEmpty);
+      expect(r.slotRequests, isEmpty);
+    });
+  });
+
+  test('"frit" and "fritt" without an allergen in front keep nothing out', () {
+    for (final wish in [
+      'pommes frit',
+      'fritt val',
+      '3 middagar, pommes frit',
+    ]) {
+      final r = parse(wish);
+      expect(r.globalAllergenAvoid, isEmpty, reason: wish);
+      for (final slot in r.slotRequests) {
+        for (final sub in slot.subRequests) {
+          expect(sub.allergenFree, isEmpty, reason: wish);
+        }
+      }
     }
   });
 

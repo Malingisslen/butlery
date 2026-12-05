@@ -7,7 +7,7 @@ import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 
 final _timeRe = RegExp(
-  r'(?:max|under|tar|på)?\s*(\d+)\s*(?:min|minut|minuter)',
+  r'(?:max|under|tar|på)?\s*(\d+)\s*(?:minuter|minut|min)(?![a-zåäö])',
 );
 final _tokenSplitRe = RegExp(r'[\s\-_]+');
 

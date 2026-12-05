@@ -1,5 +1,5 @@
 /// How the wish parser reads a single word that names an allergy: the
-/// "-fri"/"-fritt"/"-fria" forms, the "-allergi" compounds, and which
+/// "-fri"/"-fritt"/"-frit"/"-fria" forms, the "-allergi" compounds, and which
 /// unread words are close enough to an allergy that the app must ask.
 /// Pure: no I/O.
 library;
@@ -8,7 +8,10 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 
-const _freeEndings = ['fritt', 'fria', 'fri'];
+// "frit" is the common slip for "fritt" ("glutenfrit"). It is read only in
+// front of a known allergen noun, like the other endings; "pommes frit" and
+// "fritt val" have none, and an unknown stem ("räkfrit") is asked about.
+const _freeEndings = ['fritt', 'frit', 'fria', 'fri'];
 
 const _allergyEndings = [
   'allergiker',
@@ -20,8 +23,8 @@ const _allergyEndings = [
   'intolerant',
 ];
 
-/// The allergen a "-fri", "-fritt" or "-fria" word keeps out ("nötfritt",
-/// "jordnötsfria", "skaldjursfritt"), or null when it names none.
+/// The allergen a "-fri", "-fritt", "-frit" or "-fria" word keeps out
+/// ("nötfritt", "jordnötsfria", "glutenfrit"), or null when it names none.
 String? allergenFreeKey(String token, Lexicon lexicon) {
   final free = lexicon.of(LexiconCategory.allergenFreeStems);
   final direct = lexiconLookup(token, free);
@@ -38,9 +41,13 @@ String? allergenFreeKey(String token, Lexicon lexicon) {
   return null;
 }
 
+// Coeliac disease ("celiaki") and those who have it mean no gluten.
+const _celiacWords = {'celiaki', 'celiaker', 'celiakiker', 'celiakier'};
+
 /// The allergen an "-allergi" or "-intolerans" word names ("nötallergi",
-/// "laktosintolerant"), or null.
+/// "laktosintolerant", or "celiaki" for gluten), or null.
 String? allergyCompoundKey(String token, Lexicon lexicon) {
+  if (_celiacWords.contains(token)) return 'gluten';
   for (final ending in _allergyEndings) {
     if (token.length <= ending.length || !token.endsWith(ending)) continue;
     return _allergenNoun(
@@ -60,8 +67,16 @@ bool looksLikeAllergyWord(String token) {
         (e) => token.length > e.length + 2 && token.endsWith(e),
       ) ||
       token.contains('allerg') ||
-      token.contains('intoler');
+      token.contains('intoler') ||
+      token.contains('celiak');
 }
+
+/// Whether [token] speaks of an allergy ("nötallergi", "glutenfritt",
+/// "allergisk", "intolerant"), read or not.
+bool isAllergyWord(String token, Lexicon lexicon) =>
+    looksLikeAllergyWord(token) ||
+    allergyCompoundKey(token, lexicon) != null ||
+    allergenFreeKey(token, lexicon) != null;
 
 /// The one allergen an unread allergy-shaped [token] most likely means
 /// ("nöttfri" → nötter), or null when none or several fit.

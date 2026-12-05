@@ -79,6 +79,21 @@ const _weekend = {6, 7};
     text = text.replaceRange(m.start, m.end, ' ');
   }
 
+  // "vi äter ute på fredag", "vi är borta på lördag": no dinner at home.
+  final awayOff = RegExp(
+    '$_l(?:vi|jag)\\s+(?:äter\\s+(?:ute|borta)|är\\s+(?:borta|bortbjudna|ute))'
+    '$_on\\s+$dayList$_r',
+  );
+  for (final m in awayOff.allMatches(text).toList().reversed) {
+    final named = daysIn(m.group(1)!);
+    if (named.isEmpty) continue;
+    dinnerDaysOff.addAll(named);
+    understood.add(
+      TraceEntry(label: m.group(0)!.trim(), category: TraceCategory.day),
+    );
+    text = text.replaceRange(m.start, m.end, ' ');
+  }
+
   // The negation first: its day list is optional, the positive form's not.
   final boxOff = RegExp('$_l$_no\\s+$_box$_toLunch(?:$_on\\s+$dayList)?$_r');
   final boxOnly = RegExp(
