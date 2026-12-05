@@ -1,6 +1,7 @@
 // ignore_for_file: subtype_of_sealed_class
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/heirloom_metadata.dart';
 import 'package:butlery/models/recipe/recipe_factory.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
@@ -958,6 +959,82 @@ void main() {
         ).heirloom,
         isNull,
       );
+    });
+  });
+
+  group('newPersonalFrom and baked-in parts (BUT-2519)', () {
+    const sections = ['Pot au feu', 'Pot au feu', ''];
+    const part = EmbeddedPart(
+      heading: 'Pot au feu',
+      sourceTitle: 'Pot au feu (original)',
+      status: EmbeddedPartStatus.missing,
+      sourceRecipeId: 'r-pot',
+      scale: 2,
+      sourceIngredients: ['1 lök'],
+      sourceInstructions: ['Koka'],
+      sourceFingerprint: 'fp',
+    );
+
+    Recipe dish({required String createdBy}) =>
+        RecipeFactory.createQuickPersonal(
+          title: 'Dillkött',
+          ingredients: const ['kött'],
+          instructions: const ['a', 'b', 'c'],
+        ).copyWith(
+          createdBy: createdBy,
+          instructionSections: sections,
+          embeddedParts: const [part],
+        );
+
+    test('the owner\'s own copy keeps parts and step headings as they are', () {
+      final copy = RecipeFactory.newPersonalFrom(
+        dish(createdBy: 'u1'),
+        ownerId: 'u1',
+      );
+
+      expect(copy.core.instructionSections, sections);
+      final kept = copy.core.embeddedParts!.single;
+      expect(kept.sourceRecipeId, 'r-pot');
+      expect(kept.sourceIngredients, ['1 lök']);
+      expect(kept.sourceInstructions, ['Koka']);
+      expect(kept.sourceFingerprint, 'fp');
+      expect(kept.isMissing, isTrue);
+    });
+
+    test(
+      'someone else\'s dish keeps status and headings but loses the link',
+      () {
+        final copy = RecipeFactory.newPersonalFrom(
+          dish(createdBy: 'someone-else'),
+          ownerId: 'u1',
+        );
+
+        expect(copy.core.instructionSections, sections);
+        final kept = copy.core.embeddedParts!.single;
+        expect(kept.isMissing, isTrue);
+        expect(copy.hasMissingParts, isTrue);
+        expect(kept.heading, 'Pot au feu');
+        expect(kept.sourceTitle, 'Pot au feu (original)');
+        expect(kept.scale, 2);
+        expect(kept.sourceRecipeId, isNull);
+        expect(kept.sourceIngredients, isEmpty);
+        expect(kept.sourceInstructions, isEmpty);
+        expect(kept.sourceFingerprint, isNull);
+      },
+    );
+
+    test('a dish with no parts stays without them', () {
+      final copy = RecipeFactory.newPersonalFrom(
+        RecipeFactory.createQuickPersonal(
+          title: 'x',
+          ingredients: const ['a'],
+          instructions: const ['b'],
+        ),
+        ownerId: 'u1',
+      );
+
+      expect(copy.core.embeddedParts, isNull);
+      expect(copy.core.instructionSections, isNull);
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
+import 'package:butlery/utils/text/quantity_parser.dart';
 
 /// BUT-1216: structured ingredient persisted on the Recipe — the foundation
 /// for portion scaling (BUT-444), menu→shopping aggregation (BUT-956), and
@@ -105,11 +106,21 @@ class RecipeIngredient {
     return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
-  /// Swedish sources write decimals with a comma ("1,5 dl").
+  /// Swedish sources write decimals with a comma ("1,5 dl") and halves as
+  /// "½" ("½ sats vaniljkräm").
   static num? _parseAmount(String? quantity) {
     if (quantity == null || quantity.isEmpty) return null;
-    return num.tryParse(quantity.replaceAll(',', '.'));
+    final plain = num.tryParse(quantity.replaceAll(',', '.'));
+    if (plain != null) return plain;
+    // A lone glyph or a whole number before one ("½", "2 ½"); a range such
+    // as "½–1" and an ASCII "1/2" keep today's null amount.
+    final q = quantity.trim();
+    return _glyphAmount.hasMatch(q) ? QuantityParser.parse(q) : null;
   }
+
+  static final _glyphAmount = RegExp(
+    r'^(\d+\s*)?[\u00BC-\u00BE\u2150-\u215E]$',
+  );
 
   /// Whether this entry carries usable quantity data (scaling/aggregation
   /// candidates). Raw-only fallbacks return false.

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/ingredient_section_state.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 
@@ -1255,6 +1256,53 @@ void main() {
         formState.setTitle('Ny');
 
         expect(formState.createRecipe().core.sourceArtefact, isNull);
+      });
+    });
+
+    group('baked-in parts survive the form (BUT-2519)', () {
+      const parts = [
+        EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Dillsås',
+          status: EmbeddedPartStatus.missing,
+        ),
+      ];
+
+      Recipe dish() =>
+          RecipeFactory.build(
+            title: 'Dillkött',
+            ingredients: ['500 g kött', '2 dl grädde'],
+            instructions: ['Koka köttet', 'Rör ihop såsen'],
+          ).copyWith(
+            instructionSections: ['', 'Sås'],
+            embeddedParts: parts,
+          );
+
+      test('editing a saved dish keeps its parts and step headings', () {
+        formState = RecipeFormState(initialRecipe: dish());
+        formState.setTitle('Dillkött med potatis');
+
+        final saved = formState.createRecipe();
+
+        expect(saved.core.instructionSections, ['', 'Sås']);
+        expect(saved.core.embeddedParts!.single.isMissing, isTrue);
+        expect(saved.hasMissingParts, isTrue);
+      });
+
+      test('a dish opened as a template keeps them too', () {
+        formState = RecipeFormState(initialRecipe: dish(), isTemplate: true);
+
+        expect(formState.createRecipe().hasMissingParts, isTrue);
+      });
+
+      test('resetForm drops them', () {
+        formState = RecipeFormState(initialRecipe: dish());
+        formState.resetForm();
+        formState.setTitle('Ny');
+
+        final saved = formState.createRecipe();
+        expect(saved.core.embeddedParts, isNull);
+        expect(saved.core.instructionSections, isNull);
       });
     });
 

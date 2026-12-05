@@ -7219,3 +7219,13 @@ read a trusted FREE (`_allTrustedFree`).
   differ on purpose; do not harmonise either way.
 - Malin chose this on a card in the thread "Rätta allergiord som appen missar i önskemål":
   "Ta med dem" over the recommended "Ta bort dem".
+
+## SUPERSEDES "lets a recipe with no `tagResult` through" in "A week-wide "utan X" keeps unlabelled recipes", for a dish with a missing part (BUT-2519, 2026-12-05)
+
+Retires, for that dish only: "`MenuService._passesGlobals` lets a recipe with no `tagResult` through the week's allergen filter".
+`_passesGlobals` refuses a recipe whose `RecipeCore.embeddedParts` holds a part with status
+`missing` for any week-wide allergen or diet demand, with or without a `tagResult`. Every other
+unlabelled recipe still passes as before.
+- An app from before this change does not know `embeddedParts`; if it re-saves such a dish the
+  field is dropped and the dish is re-tagged from the rows it holds. Nothing writes `missing`
+  before part 5 of `tasks/lankade-recept-plan.md`, so no stored dish is in that state yet.

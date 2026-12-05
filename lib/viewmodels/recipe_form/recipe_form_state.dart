@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/heirloom_metadata.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -77,6 +78,11 @@ class RecipeFormState extends ChangeNotifier {
   // No field shows it, but an import's provenance stamp (voice, photo, link)
   // must reach the saved recipe, and an edit must not erase it.
   SourceArtefact? _sourceArtefact;
+  // Baked-in parts and step headings have no fields yet (BUT-2518/2519
+  // part 3-4), but a save must not drop them: a dropped missing part would
+  // let the dish read allergen-free.
+  List<String>? _instructionSections;
+  List<EmbeddedPart>? _embeddedParts;
   // Who wrote the recipe at [_sourceUrl]; no field shows it either.
   String? _sourceAuthor;
 
@@ -242,6 +248,8 @@ class RecipeFormState extends ChangeNotifier {
     _sourceUrl = recipe.sourceUrl;
     _tagOverrides = recipe.tagOverrides;
     _sourceArtefact = recipe.core.sourceArtefact;
+    _instructionSections = recipe.core.instructionSections;
+    _embeddedParts = recipe.core.embeddedParts;
     _sourceAuthor = recipe.core.sourceAuthor;
 
     // CRITICAL FIX: Update FormFieldsManagers directly as single source of truth
@@ -947,6 +955,8 @@ class RecipeFormState extends ChangeNotifier {
         tagResult: _originalRecipe?.tagResult,
         tagOverrides: _tagOverrides,
         sourceArtefact: _sourceArtefact,
+        instructionSections: _instructionSections,
+        embeddedParts: _embeddedParts,
         heirloom: heirloom ?? _originalRecipe?.core.heirloom,
         isOwnerCopy: _originalRecipe?.core.isOwnerCopy ?? false,
         // An edit keeps the profile choice; the save writes the flag, so a
@@ -978,6 +988,8 @@ class RecipeFormState extends ChangeNotifier {
     _sourceUrl = null;
     _tagOverrides = null;
     _sourceArtefact = null;
+    _instructionSections = null;
+    _embeddedParts = null;
     _sourceAuthor = null;
 
     _ingredientsManager.updateItems(['']);

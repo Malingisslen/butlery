@@ -2,6 +2,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
+import 'package:butlery/services/tagging/missing_part_guard.dart';
 import 'package:butlery/services/tagging/tag_display_utils.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 
@@ -128,7 +129,9 @@ class RecipeSearchMatcher {
       final status =
           overrides?.dietaryOverrides[diet.key] ??
           result.dietaryStatus[diet.key];
-      if (status == TriState.free) yield diet.tagSv;
+      // A dish with a missing baked-in part is never found as "vegetarisk"
+      // or "glutenfri" (BUT-2519).
+      if (_isFree(recipe, status)) yield diet.tagSv;
     }
     for (final allergen in AllergenConfig.all) {
       final freeTag = allergen.freeTag;
@@ -136,9 +139,12 @@ class RecipeSearchMatcher {
       final status =
           overrides?.allergenOverrides[allergen.key] ??
           result.allergenStatus[allergen.key];
-      if (status == TriState.free) yield freeTag;
+      if (_isFree(recipe, status)) yield freeTag;
     }
   }
+
+  static bool _isFree(Recipe recipe, TriState? status) =>
+      status != null && MissingPartGuard.cap(recipe, status) == TriState.free;
 
   static bool _matchesNumber(Recipe recipe, String word) {
     if (double.tryParse(word) == null) return false;

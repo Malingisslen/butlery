@@ -3,6 +3,7 @@
 // different fields, and that their own tag edits decide what is findable.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -38,6 +39,7 @@ Recipe _recipe({
   List<RecipePersonalTag>? personalTags,
   TagResult? tagResult,
   TagOverrides? tagOverrides,
+  List<EmbeddedPart>? embeddedParts,
 }) {
   return Recipe(
     core: RecipeCore(
@@ -55,6 +57,7 @@ Recipe _recipe({
       sourceAuthor: sourceAuthor,
       tagResult: tagResult,
       tagOverrides: tagOverrides,
+      embeddedParts: embeddedParts,
     ),
     type: RecipeType.personal,
   );
@@ -157,6 +160,60 @@ void main() {
     test('recipe with no tag result still searches its other fields', () {
       expect(_finds(_recipe(title: 'Soppa'), 'soppa'), isTrue);
       expect(_finds(_recipe(title: 'Soppa'), 'vegetarisk'), isFalse);
+    });
+  });
+
+  group('a missing baked-in part is never findable as free', () {
+    const missing = [
+      EmbeddedPart(
+        heading: 'Sås',
+        sourceTitle: 'Sås',
+        status: EmbeddedPartStatus.missing,
+      ),
+    ];
+    const ready = [
+      EmbeddedPart(
+        heading: 'Sås',
+        sourceTitle: 'Sås',
+        status: EmbeddedPartStatus.ready,
+      ),
+    ];
+    final tags = _tagResult(
+      dietary: {'vegetarisk': TriState.free},
+      allergen: {'gluten': TriState.free},
+    );
+
+    test(
+      'glutenfri and vegetarisk find the dish only without a missing part',
+      () {
+        for (final q in ['glutenfri', 'vegetarisk']) {
+          expect(_finds(_recipe(tagResult: tags), q), isTrue, reason: q);
+          expect(
+            _finds(_recipe(tagResult: tags, embeddedParts: ready), q),
+            isTrue,
+            reason: '$q with a ready part',
+          );
+          expect(
+            _finds(_recipe(tagResult: tags, embeddedParts: missing), q),
+            isFalse,
+            reason: '$q with a missing part',
+          );
+        }
+      },
+    );
+
+    test('a manual FREE override does not make it findable either', () {
+      final r = _recipe(
+        tagResult: _tagResult(),
+        tagOverrides: const TagOverrides(
+          allergenOverrides: {'gluten': TriState.free},
+          dietaryOverrides: {'vegetarisk': TriState.free},
+        ),
+        embeddedParts: missing,
+      );
+
+      expect(_finds(r, 'glutenfri'), isFalse);
+      expect(_finds(r, 'vegetarisk'), isFalse);
     });
   });
 

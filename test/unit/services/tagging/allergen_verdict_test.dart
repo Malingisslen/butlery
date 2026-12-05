@@ -3,6 +3,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -26,11 +27,39 @@ TagResult _tags(
   generatorVersion: version,
 );
 
-Recipe _recipe({TagResult? tags, TagOverrides? overrides}) =>
-    RecipeFactory.build(
-      id: 'r1',
-      title: 'r1',
-    ).copyWith(tagResult: tags, tagOverrides: overrides);
+Recipe _recipe({
+  TagResult? tags,
+  TagOverrides? overrides,
+  List<EmbeddedPart>? parts,
+}) => RecipeFactory.build(id: 'r1', title: 'r1').copyWith(
+  tagResult: tags,
+  tagOverrides: overrides,
+  embeddedParts: parts,
+);
+
+const _missingPart = [
+  EmbeddedPart(
+    heading: 'Sås',
+    sourceTitle: 'Sås',
+    status: EmbeddedPartStatus.missing,
+  ),
+];
+const _readyPart = [
+  EmbeddedPart(
+    heading: 'Sås',
+    sourceTitle: 'Sås',
+    status: EmbeddedPartStatus.ready,
+  ),
+];
+
+TagResult _dietTags(Map<String, TriState> diet) => TagResult(
+  tags: const {},
+  allergenStatus: const {},
+  dietaryStatus: diet,
+  coverage: 1.0,
+  generatedAt: DateTime(2026),
+  generatorVersion: kTagGeneratorVersion,
+);
 
 void main() {
   group('AllergenVerdict.forAllergen', () {
@@ -162,6 +191,145 @@ void main() {
       );
 
       expect(verdict.overrideHidesContains, isFalse);
+    });
+  });
+
+  group('AllergenVerdict with a missing baked-in part', () {
+    test('a fresh auto FREE reads UNKNOWN, effective and trusted', () {
+      final verdict = AllergenVerdict.forAllergen(
+        _recipe(tags: _tags({'gluten': TriState.free}), parts: _missingPart),
+        'gluten',
+      );
+
+      expect(verdict.effective, TriState.unknown);
+      expect(verdict.trusted, TriState.unknown);
+      expect(verdict.auto, TriState.free);
+    });
+
+    test('the same recipe with only a ready part still reads FREE', () {
+      final verdict = AllergenVerdict.forAllergen(
+        _recipe(tags: _tags({'gluten': TriState.free}), parts: _readyPart),
+        'gluten',
+      );
+
+      expect(verdict.effective, TriState.free);
+      expect(verdict.trusted, TriState.free);
+    });
+
+    test('a manual FREE override does not win', () {
+      final verdict = AllergenVerdict.forAllergen(
+        _recipe(
+          tags: _tags({'gluten': TriState.unknown}),
+          overrides: const TagOverrides(
+            allergenOverrides: {'gluten': TriState.free},
+          ),
+          parts: _missingPart,
+        ),
+        'gluten',
+      );
+
+      expect(verdict.effective, TriState.unknown);
+      expect(verdict.overridden, isTrue);
+    });
+
+    test('a manual CONTAINS override stands', () {
+      final verdict = AllergenVerdict.forAllergen(
+        _recipe(
+          tags: _tags({'gluten': TriState.free}),
+          overrides: const TagOverrides(
+            allergenOverrides: {'gluten': TriState.contains},
+          ),
+          parts: _missingPart,
+        ),
+        'gluten',
+      );
+
+      expect(verdict.effective, TriState.contains);
+    });
+
+    test('an auto CONTAINS stands, effective and trusted', () {
+      final verdict = AllergenVerdict.forAllergen(
+        _recipe(
+          tags: _tags({'gluten': TriState.contains}),
+          parts: _missingPart,
+        ),
+        'gluten',
+      );
+
+      expect(verdict.effective, TriState.contains);
+      expect(verdict.trusted, TriState.contains);
+    });
+
+    test('an untagged recipe stays UNKNOWN', () {
+      expect(
+        AllergenVerdict.forAllergen(
+          _recipe(parts: _missingPart),
+          'gluten',
+        ).effective,
+        TriState.unknown,
+      );
+    });
+  });
+
+  group('AllergenVerdict.forDietary with a missing baked-in part', () {
+    test('an auto FREE diet reads UNKNOWN; a ready part leaves it FREE', () {
+      final tags = _dietTags({'vegetarisk': TriState.free});
+
+      expect(
+        AllergenVerdict.forDietary(
+          _recipe(tags: tags, parts: _missingPart),
+          'vegetarisk',
+        ).effective,
+        TriState.unknown,
+      );
+      expect(
+        AllergenVerdict.forDietary(
+          _recipe(tags: tags, parts: _readyPart),
+          'vegetarisk',
+        ).effective,
+        TriState.free,
+      );
+    });
+
+    test('a manual FREE diet override does not win', () {
+      final verdict = AllergenVerdict.forDietary(
+        _recipe(
+          tags: _dietTags({'vegetarisk': TriState.contains}),
+          overrides: const TagOverrides(
+            dietaryOverrides: {'vegetarisk': TriState.free},
+          ),
+          parts: _missingPart,
+        ),
+        'vegetarisk',
+      );
+
+      expect(verdict.effective, TriState.unknown);
+    });
+
+    test('CONTAINS stands, from the tagger and from a person', () {
+      expect(
+        AllergenVerdict.forDietary(
+          _recipe(
+            tags: _dietTags({'vegetarisk': TriState.contains}),
+            parts: _missingPart,
+          ),
+          'vegetarisk',
+        ).effective,
+        TriState.contains,
+      );
+      expect(
+        AllergenVerdict.forDietary(
+          _recipe(
+            tags: _dietTags({'vegetarisk': TriState.free}),
+            overrides: const TagOverrides(
+              dietaryOverrides: {'vegetarisk': TriState.contains},
+            ),
+            parts: _missingPart,
+          ),
+          'vegetarisk',
+        ).effective,
+        TriState.contains,
+      );
     });
   });
 }
