@@ -7248,3 +7248,8 @@ unlabelled recipe still passes as before.
   they removed keeps its record; the editor shows no part menu where no heading carries it.
 - Where the suggestion is accepted on a live recipe resource, it replaces the recipe whole,
   `embeddedParts` included.
+
+## SUPERSEDES "default taken, awaiting Malin" in "A suggestion's step headings are accepted without being shown" (BUT-2518, 2026-12-05)
+
+- Malin chose to leave it as it is: a suggestion that changes only step headings shows the
+  owner no changed field.
