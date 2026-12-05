@@ -619,7 +619,7 @@ class RecipeFormState extends ChangeNotifier {
     // HIGH-6: Always filter empty strings before storing
     final cleanedTags = tagNames.where((t) => t.trim().isNotEmpty).toList();
 
-    // Add an empty field at the end for the DynamicListBuilder UI
+    // Add an empty field at the end
     final tagsWithEmpty = cleanedTags.isNotEmpty
         ? [...cleanedTags, '']
         : <String>[''];
