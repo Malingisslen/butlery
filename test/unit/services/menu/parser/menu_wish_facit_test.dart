@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../fixtures/menu_wish_eval.dart';
 import '../../../../fixtures/menu_wish_facit.dart';
+import '../../../../fixtures/menu_wish_safety_facit.dart';
 
 void main() {
   late WishReport report;

@@ -90,10 +90,10 @@ void main() {
     expect(parse('pasta mån, soppa ons').dayPins, hasLength(2));
   });
 
-  test('the code lexicon never pins fish', () {
-    final r = parse('fisk på fredag');
-    expect(r.dayPins, isEmpty);
-    expect(r.trace.notUnderstood, isNotEmpty);
+  test('the code lexicon reads no fish dish for the pin step', () {
+    final pins = <DayPin>[];
+    extractThingOnDayPins('fisk på fredag', lexicon, pins, []);
+    expect(pins, isEmpty);
   });
 
   test('no negation before "X på dag" turns into a pin', () {
