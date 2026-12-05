@@ -19428,5 +19428,163 @@
   "menuAllergyDoubtNotAllergy": "Det är ingen allergi",
   "@menuAllergyDoubtNotAllergy": {
     "description": "Meny-rutan del 1: the word is not an allergy; the menu is made without it."
+  },
+  "recipeAddPartFromRecipe": "Lägg till del från recept",
+  "@recipeAddPartFromRecipe": {
+    "description": "Button under a recipe's ingredients and title of the sheet that bakes another of the user's recipes into this one (BUT-2519 del 4)."
+  },
+  "recipePartPickNoRecipes": "Du har inga andra recept att baka in än.",
+  "@recipePartPickNoRecipes": {
+    "description": "Empty state of the 'add part from recipe' sheet when its list is empty."
+  },
+  "recipePartPickNoMatch": "Inga recept matchar",
+  "@recipePartPickNoMatch": {
+    "description": "The 'add part from recipe' search found nothing."
+  },
+  "recipePartPickRelatedHint": "Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.",
+  "@recipePartPickRelatedHint": {
+    "description": "Hint at the bottom of the 'add part from recipe' sheet in the recipe editor."
+  },
+  "recipePartPortions": "{mealType} · {portions, plural, =1{1 portion} other{{portions} portioner}}",
+  "@recipePartPortions": {
+    "description": "Subtitle of a recipe in the 'add part from recipe' list.",
+    "placeholders": {
+      "mealType": {
+        "type": "String"
+      },
+      "portions": {
+        "type": "int"
+      }
+    }
+  },
+  "recipePartAlreadyBaked": "Redan inbakad",
+  "@recipePartAlreadyBaked": {
+    "description": "Subtitle of a recipe that is already a part of this dish; it cannot be picked again."
+  },
+  "recipePartSourceMissing": "Saknar en del. Lägg in den först.",
+  "@recipePartSourceMissing": {
+    "description": "Subtitle of a recipe that cannot be baked in because one of its own parts is missing."
+  },
+  "recipePartBakeTitle": "Baka in {title}",
+  "@recipePartBakeTitle": {
+    "description": "Title of the sheet that bakes recipe {title} into the dish being edited.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartBakeExplain": "Ingredienserna och stegen läggs in under rubriken {heading}. Du kan ändra dem där.",
+  "@recipePartBakeExplain": {
+    "description": "Explains the bake-in sheet; the original recipe is not changed.",
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartAmount": "Mängd",
+  "@recipePartAmount": {
+    "description": "Label over the ½/1/2 batch choice when baking in a part."
+  },
+  "recipePartScaleHalf": "½ sats",
+  "@recipePartScaleHalf": {
+    "description": "Half of the original recipe."
+  },
+  "recipePartScaleOne": "1 sats",
+  "@recipePartScaleOne": {
+    "description": "The whole original recipe."
+  },
+  "recipePartScaleTwo": "2 satser",
+  "@recipePartScaleTwo": {
+    "description": "Twice the original recipe."
+  },
+  "recipePartOneBatchPortions": "1 sats = hela receptet, {portions, plural, =1{1 portion} other{{portions} portioner}}",
+  "@recipePartOneBatchPortions": {
+    "description": "What one batch means, under the amount choice.",
+    "placeholders": {
+      "portions": {
+        "type": "int"
+      }
+    }
+  },
+  "recipePartOneBatch": "1 sats = hela receptet",
+  "@recipePartOneBatch": {
+    "description": "What one batch means, when the recipe has no servings."
+  },
+  "recipePartIngredientsIncluded": "Ingredienser som följer med",
+  "@recipePartIngredientsIncluded": {
+    "description": "Heading over the tickable ingredient rows when baking in a part."
+  },
+  "recipePartBakeIn": "Baka in",
+  "@recipePartBakeIn": {
+    "description": "Confirms baking the part into the dish."
+  },
+  "recipePartFromOwn": "från ditt recept · {amount}",
+  "@recipePartFromOwn": {
+    "description": "Under a baked-in part's heading in the editor; {amount} is '½ sats', '1 sats' or '2 satser'.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPartMenu": "Val för delen",
+  "@a11yPartMenu": {
+    "description": "Screen-reader label of the menu on a baked-in part's heading."
+  },
+  "recipePartChangeAmount": "Ändra mängd",
+  "@recipePartChangeAmount": {
+    "description": "Menu item on a baked-in part."
+  },
+  "recipePartUpdate": "Uppdatera från originalet",
+  "@recipePartUpdate": {
+    "description": "Menu item on a baked-in part; brings the original recipe's changes in."
+  },
+  "recipePartRemove": "Ta bort delen",
+  "@recipePartRemove": {
+    "description": "Menu item on a baked-in part; removes its heading, ingredients and steps."
+  },
+  "recipePartMakePlain": "Gör till vanlig rubrik",
+  "@recipePartMakePlain": {
+    "description": "Menu item on a baked-in part; keeps the rows and forgets the original."
+  },
+  "recipePartRemoveTitle": "Ta bort {heading}?",
+  "@recipePartRemoveTitle": {
+    "description": "Confirm dialog title for removing a baked-in part.",
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartRemoveMessage": "Delens ingredienser och steg tas bort ur receptet. Originalet ändras inte.",
+  "@recipePartRemoveMessage": {
+    "description": "Confirm dialog text for removing a baked-in part."
+  },
+  "recipePartUpToDate": "Delen är redan som originalet.",
+  "@recipePartUpToDate": {
+    "description": "Notice after 'update from the original' when nothing changed."
+  },
+  "recipePartUpdated": "{heading} har uppdaterats från originalet.",
+  "@recipePartUpdated": {
+    "description": "Notice after a part was updated from its original; rows the user removed stay removed.",
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartHeadingCap": "Det får inte plats fler rubriker. Ta bort en rubrik först.",
+  "@recipePartHeadingCap": {
+    "description": "Baking in a part would pass the 20-heading limit; nothing changed."
+  },
+  "recipePartLineCap": "Det får inte plats fler rader i receptet.",
+  "@recipePartLineCap": {
+    "description": "Baking in or updating a part would pass the row limit; nothing changed."
+  },
+  "recipePartDishHeadingFallback": "Rätten",
+  "@recipePartDishHeadingFallback": {
+    "description": "Heading given to the dish's own rows when a part is baked in before the recipe has a name."
   }
 }

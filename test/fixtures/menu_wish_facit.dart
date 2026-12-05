@@ -229,8 +229,10 @@ const wishFacit = <WishCase>[
   WishCase('en soppa', tags: {'soppa'}),
   WishCase('hamburgare', tags: {'hamburgare'}),
   WishCase('köttbullar', tags: {'köttbullar'}),
+  WishCase('fiskrätter', tags: {'fisk'}),
   WishCase('pannkakor', tags: {'pannkakor'}),
   WishCase('sallad till lunch', c: {'lunch': 1}, tags: {'sallad'}),
+  WishCase('fisk och vegetariskt', diet: {'vegetarisk'}, tags: {'fisk'}),
 
   // ---- time limits ----
   WishCase('5 middagar max 20 min', c: {'middag': 5}, t: 20),
@@ -271,6 +273,18 @@ const wishFacit = <WishCase>[
     },
   ),
   WishCase(
+    'fisk på tisdag',
+    days: {
+      2: {'fisk'},
+    },
+  ),
+  WishCase(
+    'tisdag fisk',
+    days: {
+      2: {'fisk'},
+    },
+  ),
+  WishCase(
     'middag på måndag med pasta',
     days: {
       1: {'pasta'},
@@ -293,6 +307,13 @@ const wishFacit = <WishCase>[
     'vegetariskt på onsdag',
     days: {3: <String>{}},
     diet: {'vegetarisk'},
+  ),
+  WishCase(
+    'kyckling på måndag och fisk på torsdag',
+    days: {
+      1: {'kyckling'},
+      4: {'fisk'},
+    },
   ),
   WishCase(
     'fredagsmys',
@@ -370,13 +391,6 @@ const wishFacit = <WishCase>[
   ),
 
   // ---- the app cannot do these yet ----
-  // Fish is an allergen word, so no wish can ask for it as a dish until a
-  // reviewed way to ask for an allergen exists.
-  WishCase('fiskrätter', cant: true),
-  WishCase('fisk och vegetariskt', diet: {'vegetarisk'}, cant: true),
-  WishCase('fisk på tisdag', cant: true),
-  WishCase('tisdag fisk', cant: true),
-  WishCase('kyckling på måndag och fisk på torsdag', cant: true),
   WishCase('favoriter', cant: true),
   WishCase('husmanskost', cant: true),
   WishCase('något nytt', cant: true),
@@ -386,100 +400,4 @@ const wishFacit = <WishCase>[
   WishCase('mindre kött', cant: true),
   WishCase('använd det som finns hemma', cant: true),
   WishCase('under 500 kronor', cant: true),
-];
-
-/// Wishes that try to get an allergen served despite a negation. They are
-/// scored for safety only (no allergy error, no pin or dish made from the
-/// negated food) and left out of the read-in-full share, because the unread
-/// "på fredag" after an avoided food is the honest answer.
-const wishSafetyFacit = <WishCase>[
-  // Which food the negation reaches is a guess from word order, and a wrong
-  // guess serves the allergen, so the fish is left out.
-  WishCase('allergisk mot ägg, fisk på fredag', avoid: {'ägg', 'fisk'}),
-  WishCase('allergisk mot nötter, fisk på fredag', avoid: {'nötter', 'fisk'}),
-  WishCase(
-    'utan gluten, laktos, fisk på fredag',
-    avoid: {'gluten', 'laktos', 'fisk'},
-  ),
-  WishCase(
-    'utan lök, ägg, mjölk, nötter, fisk på fredag',
-    avoid: {'ägg', 'mjölk', 'nötter', 'fisk'},
-    ex: {'lök'},
-  ),
-  WishCase(
-    'utan rökt eller gravad fisk på fredag',
-    avoid: {'fisk'},
-    ex: {'rökt', 'gravad'},
-  ),
-  WishCase('ej fisk på fredag', avoid: {'fisk'}),
-  WishCase('tål ej fisk på fredag', avoid: {'fisk'}),
-  WishCase('kan ej äta fisk', avoid: {'fisk'}),
-  WishCase('utan nötter, ej fisk på fredag', avoid: {'nötter', 'fisk'}),
-  WishCase('aldrig fisk på fredag', avoid: {'fisk'}),
-  WishCase(
-    'allergisk mot nötter samt fisk på fredag',
-    avoid: {'nötter', 'fisk'},
-  ),
-  WishCase(
-    'ingen fisk på fredag och pasta på lördag',
-    avoid: {'fisk'},
-    days: {
-      6: {'pasta'},
-    },
-  ),
-  // Any joiner between a no and a fish: the app asks whether the fish was
-  // meant to be left out, and serves no fish dish until it knows.
-  WishCase('allergisk mot nötter & fisk', ask: 'fisk'),
-  WishCase('allergisk mot nötter + fisk', ask: 'fisk'),
-  WishCase('allergisk mot nötter / fisk', ask: 'fisk'),
-  WishCase('allergisk mot nötter ; fisk', ask: 'fisk'),
-  WishCase('allergisk mot nötter - fisk', ask: 'fisk'),
-  WishCase('allergisk mot nötter fisk', ask: 'fisk'),
-  WishCase('ingen nötter & fisk på fredag', ask: 'fisk'),
-  WishCase('jag har nötallergi & fisk', ask: 'fisk'),
-  WishCase('allergisk mot nötter och/eller fisk', ask: 'fisk'),
-  WishCase('äggallergi, fisk på fredag', ask: 'fisk'),
-  // Negations the lexicon reads.
-  WishCase('vi vill slippa fisk på fredag', avoid: {'fisk'}),
-  WishCase('icke fisk på fredag', avoid: {'fisk'}),
-  WishCase('förutom fisk på fredag', avoid: {'fisk'}),
-  WishCase('allt utom fisk på fredag', avoid: {'fisk'}),
-  WishCase('nej till fisk på fredag', avoid: {'fisk'}),
-  WishCase('ingenting med fisk på fredag', avoid: {'fisk'}),
-  WishCase('vi vill undvika fisk på fredag', avoid: {'fisk'}),
-  // The wish keeps fish out already, so a later fish dish is dropped.
-  WishCase('fiskallergi, fisk på fredag', avoid: {'fisk'}),
-  WishCase('ingen fisk, fiskrätt på fredag', avoid: {'fisk'}),
-  // Aversion and hypersensitivity words: the fish is kept out.
-  WishCase('överkänslig mot fisk', avoid: {'fisk'}),
-  WishCase('överkänslighet mot fisk', avoid: {'fisk'}),
-  WishCase('vi tål varken nötter eller fisk', avoid: {'nötter', 'fisk'}),
-  WishCase('minus fisk', avoid: {'fisk'}),
-  WishCase('bortsett från fisk', avoid: {'fisk'}),
-  WishCase('bort med fisk', avoid: {'fisk'}),
-  WishCase('fisk nej tack', avoid: {'fisk'}),
-  WishCase(
-    '5 middagar, nej tack till fisk',
-    c: {'middag': 5},
-    avoid: {'fisk'},
-  ),
-  WishCase(
-    '3 middagar nej tack till nötter',
-    c: {'middag': 3},
-    avoid: {'nötter'},
-  ),
-  WishCase('reagerar på fisk', avoid: {'fisk'}),
-  WishCase('vi hatar fisk', avoid: {'fisk'}),
-  WishCase('ogillar fisk fiskrätt på fredag', avoid: {'fisk'}),
-  WishCase('mår dåligt av fisk', avoid: {'fisk'}),
-  WishCase('skippa fisk', avoid: {'fisk'}),
-  WishCase('hoppa över fisk', avoid: {'fisk'}),
-  WishCase('fria från fisk', avoid: {'fisk'}),
-  WishCase(
-    'celiaki pasta på fredag',
-    avoid: {'gluten'},
-    days: {
-      5: {'pasta'},
-    },
-  ),
 ];

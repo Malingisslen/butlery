@@ -11,6 +11,7 @@ import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/clause_parser.dart';
 import 'package:butlery/services/menu/parser/day_pin_extractor.dart';
 import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
+import 'package:butlery/services/menu/parser/fish_wish.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
@@ -28,6 +29,13 @@ class MenuConstraintParser {
   MenuConstraintParser._();
 
   static ParsedMenuRequest parse(String prompt, Lexicon lexicon) {
+    final strict = _read(prompt, lexicon);
+    if (!mayWishForFish(prompt, strict, lexicon)) return strict;
+    final withFish = _read(prompt, withFishAsDish(lexicon));
+    return readsFishSafely(withFish) ? withFish : strict;
+  }
+
+  static ParsedMenuRequest _read(String prompt, Lexicon lexicon) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
     var working = normalize(prompt);

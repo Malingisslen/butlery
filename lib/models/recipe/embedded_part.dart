@@ -56,6 +56,23 @@ class EmbeddedPart {
 
   bool get isMissing => status == EmbeddedPartStatus.missing;
 
+  EmbeddedPart copyWith({
+    String? heading,
+    double? scale,
+    List<String>? sourceIngredients,
+    List<String>? sourceInstructions,
+    String? sourceFingerprint,
+  }) => EmbeddedPart(
+    heading: heading ?? this.heading,
+    sourceRecipeId: sourceRecipeId,
+    sourceTitle: sourceTitle,
+    status: status,
+    scale: scale ?? this.scale,
+    sourceIngredients: sourceIngredients ?? this.sourceIngredients,
+    sourceInstructions: sourceInstructions ?? this.sourceInstructions,
+    sourceFingerprint: sourceFingerprint ?? this.sourceFingerprint,
+  );
+
   /// Keeps what the dish needs (heading, name, amount, status) and drops what
   /// points back at the owner's own recipe.
   EmbeddedPart withoutSourceLink() => EmbeddedPart(

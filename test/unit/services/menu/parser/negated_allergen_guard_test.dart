@@ -52,27 +52,58 @@ void main() {
       }
     });
 
-    test('a wish for fish is left unread, never a fish dish', () {
+    Iterable<String> fishDemands(ParsedMenuRequest r) => [
+      for (final s in r.slotRequests)
+        for (final c in s.subRequests) ...c.requiredTags,
+      for (final p in r.dayPins) ...p.constraint.requiredTags,
+    ].where((t) => t == 'fisk');
+
+    test('a wish for fish with no no in it asks for fish', () {
+      final dinners = parse('3 middagar med fisk').slotRequests.single;
+      expect(dinners.subRequests.single.count, 3);
+      expect(dinners.subRequests.single.requiredTags, {'fisk'});
+      expect(parse('fisk på tisdag').dayPins.single.weekdayIndex, 2);
+      expect(parse('fisk på tisdag').dayPins.single.constraint.requiredTags, {
+        'fisk',
+      });
+      expect(
+        parse('fiskrätter').slotRequests.single.subRequests.single.requiredTags,
+        {'fisk'},
+      );
+      final both = parse('kyckling och fisk').slotRequests.single.subRequests;
+      expect(both.map((c) => c.requiredTags), [
+        {'kyckling'},
+        {'fisk'},
+      ]);
       for (final wish in [
         '3 middagar med fisk',
         'fisk på tisdag',
-        'tisdag fisk',
         'fiskrätter',
         'kyckling och fisk',
       ]) {
         final r = parse(wish);
-        final demands = [
-          for (final s in r.slotRequests) ...s.subRequests,
-          for (final p in r.dayPins) p.constraint,
-        ];
-        expect(
-          demands.expand((c) => c.requiredTags),
-          isNot(contains('fisk')),
-          reason: wish,
-        );
-        expect(r.trace.notUnderstood.join(' '), contains('fisk'));
-        // A wish for fish is not a doubt about an allergy.
+        expect(r.trace.notUnderstood, isEmpty, reason: wish);
         expect(r.trace.allergyDoubts, isEmpty, reason: wish);
+        expect(r.globalAllergenAvoid, isEmpty, reason: wish);
+      }
+    });
+
+    test('any no or allergy word in the wish keeps fish from a request', () {
+      for (final wish in [
+        'utan fisk, 3 middagar med fisk',
+        'inte fisk men 3 middagar med fisk',
+        'fisk på fredag, allergisk mot fisk',
+        'nötallergi och fisk',
+        'fisk nej tack',
+        'vi tål varken nötter eller fisk',
+        // A no about something else, before or after the fish.
+        'fisk på fredag, inga nötter',
+        '3 middagar med fisk, glutenfritt',
+        // A no the rewrite takes away ("inte så stark" -> "milt") still
+        // counts: the wish as typed says no.
+        'fisk, inte så stark',
+      ]) {
+        expect(fishDemands(parse(wish)), isEmpty, reason: wish);
       }
     });
 

@@ -19414,5 +19414,163 @@
   "menuAllergyDoubtNotAllergy": "It is not an allergy",
   "@menuAllergyDoubtNotAllergy": {
     "description": "Meny-rutan del 1: the word is not an allergy; the menu is made without it."
+  },
+  "recipeAddPartFromRecipe": "Add part from a recipe",
+  "@recipeAddPartFromRecipe": {
+    "description": "Button under a recipe's ingredients and title of the sheet that bakes another of the user's recipes into this one (BUT-2519 del 4)."
+  },
+  "recipePartPickNoRecipes": "You have no other recipes to bake in yet.",
+  "@recipePartPickNoRecipes": {
+    "description": "Empty state of the 'add part from recipe' sheet when its list is empty."
+  },
+  "recipePartPickNoMatch": "No recipes match",
+  "@recipePartPickNoMatch": {
+    "description": "The 'add part from recipe' search found nothing."
+  },
+  "recipePartPickRelatedHint": "Only want to show a side dish next to this one? Use Related recipes further down.",
+  "@recipePartPickRelatedHint": {
+    "description": "Hint at the bottom of the 'add part from recipe' sheet in the recipe editor."
+  },
+  "recipePartPortions": "{mealType} · {portions, plural, =1{1 serving} other{{portions} servings}}",
+  "@recipePartPortions": {
+    "description": "Subtitle of a recipe in the 'add part from recipe' list.",
+    "placeholders": {
+      "mealType": {
+        "type": "String"
+      },
+      "portions": {
+        "type": "int"
+      }
+    }
+  },
+  "recipePartAlreadyBaked": "Already baked in",
+  "@recipePartAlreadyBaked": {
+    "description": "Subtitle of a recipe that is already a part of this dish; it cannot be picked again."
+  },
+  "recipePartSourceMissing": "Missing a part. Add it first.",
+  "@recipePartSourceMissing": {
+    "description": "Subtitle of a recipe that cannot be baked in because one of its own parts is missing."
+  },
+  "recipePartBakeTitle": "Bake in {title}",
+  "@recipePartBakeTitle": {
+    "description": "Title of the sheet that bakes recipe {title} into the dish being edited.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartBakeExplain": "The ingredients and steps go in under the heading {heading}. You can change them there.",
+  "@recipePartBakeExplain": {
+    "description": "Explains the bake-in sheet; the original recipe is not changed.",
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartAmount": "Amount",
+  "@recipePartAmount": {
+    "description": "Label over the ½/1/2 batch choice when baking in a part."
+  },
+  "recipePartScaleHalf": "½ batch",
+  "@recipePartScaleHalf": {
+    "description": "Half of the original recipe."
+  },
+  "recipePartScaleOne": "1 batch",
+  "@recipePartScaleOne": {
+    "description": "The whole original recipe."
+  },
+  "recipePartScaleTwo": "2 batches",
+  "@recipePartScaleTwo": {
+    "description": "Twice the original recipe."
+  },
+  "recipePartOneBatchPortions": "1 batch = the whole recipe, {portions, plural, =1{1 serving} other{{portions} servings}}",
+  "@recipePartOneBatchPortions": {
+    "description": "What one batch means, under the amount choice.",
+    "placeholders": {
+      "portions": {
+        "type": "int"
+      }
+    }
+  },
+  "recipePartOneBatch": "1 batch = the whole recipe",
+  "@recipePartOneBatch": {
+    "description": "What one batch means, when the recipe has no servings."
+  },
+  "recipePartIngredientsIncluded": "Ingredients that come along",
+  "@recipePartIngredientsIncluded": {
+    "description": "Heading over the tickable ingredient rows when baking in a part."
+  },
+  "recipePartBakeIn": "Bake in",
+  "@recipePartBakeIn": {
+    "description": "Confirms baking the part into the dish."
+  },
+  "recipePartFromOwn": "from your recipe · {amount}",
+  "@recipePartFromOwn": {
+    "description": "Under a baked-in part's heading in the editor; {amount} is '½ sats', '1 sats' or '2 satser'.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yPartMenu": "Options for the part",
+  "@a11yPartMenu": {
+    "description": "Screen-reader label of the menu on a baked-in part's heading."
+  },
+  "recipePartChangeAmount": "Change amount",
+  "@recipePartChangeAmount": {
+    "description": "Menu item on a baked-in part."
+  },
+  "recipePartUpdate": "Update from the original",
+  "@recipePartUpdate": {
+    "description": "Menu item on a baked-in part; brings the original recipe's changes in."
+  },
+  "recipePartRemove": "Remove the part",
+  "@recipePartRemove": {
+    "description": "Menu item on a baked-in part; removes its heading, ingredients and steps."
+  },
+  "recipePartMakePlain": "Make it a plain heading",
+  "@recipePartMakePlain": {
+    "description": "Menu item on a baked-in part; keeps the rows and forgets the original."
+  },
+  "recipePartRemoveTitle": "Remove {heading}?",
+  "@recipePartRemoveTitle": {
+    "description": "Confirm dialog title for removing a baked-in part.",
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartRemoveMessage": "The part's ingredients and steps are removed from this recipe. The original is not changed.",
+  "@recipePartRemoveMessage": {
+    "description": "Confirm dialog text for removing a baked-in part."
+  },
+  "recipePartUpToDate": "The part already matches the original.",
+  "@recipePartUpToDate": {
+    "description": "Notice after 'update from the original' when nothing changed."
+  },
+  "recipePartUpdated": "{heading} was updated from the original.",
+  "@recipePartUpdated": {
+    "description": "Notice after a part was updated from its original; rows the user removed stay removed.",
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartHeadingCap": "There is no room for more headings. Remove one first.",
+  "@recipePartHeadingCap": {
+    "description": "Baking in a part would pass the 20-heading limit; nothing changed."
+  },
+  "recipePartLineCap": "There is no room for more rows in the recipe.",
+  "@recipePartLineCap": {
+    "description": "Baking in or updating a part would pass the row limit; nothing changed."
+  },
+  "recipePartDishHeadingFallback": "The dish",
+  "@recipePartDishHeadingFallback": {
+    "description": "Heading given to the dish's own rows when a part is baked in before the recipe has a name."
   }
 }

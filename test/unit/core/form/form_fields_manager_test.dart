@@ -121,4 +121,30 @@ void main() {
       expect(m.controllers.map((c) => c.text), ['a', 'b', 'c']);
     });
   });
+
+  group('replaceRange', () {
+    test('replaces a range with a different number of lines', () {
+      final m = mgr(['a', 'b', 'c', 'd']);
+      addTearDown(m.dispose);
+      m.replaceRange(1, 2, ['x', 'y', 'z']);
+      expect(m.values, ['a', 'x', 'y', 'z', 'd']);
+      expect(m.controllers.map((c) => c.text), m.values);
+    });
+
+    test('at the end it appends, past the end it does nothing', () {
+      final m = mgr(['a']);
+      addTearDown(m.dispose);
+      m.replaceRange(1, 0, ['b']);
+      expect(m.values, ['a', 'b']);
+      m.replaceRange(5, 0, ['c']);
+      expect(m.values, ['a', 'b']);
+    });
+
+    test('a count past the end stops at the end', () {
+      final m = mgr(['a', 'b']);
+      addTearDown(m.dispose);
+      m.replaceRange(1, 9, ['x']);
+      expect(m.values, ['a', 'x']);
+    });
+  });
 }

@@ -130,6 +130,91 @@ class IngredientSectionState {
     _headingControllers.remove(id)?.dispose();
   }
 
+  /// Heading ids in row order.
+  List<String> get headingIds => [
+    for (final r in _rows)
+      if (r is HeadingRow) r.id,
+  ];
+
+  bool hasHeading(String id) => _headingRow(id) >= 0;
+
+  /// The id of the heading at row [rowIndex], or null for a line or the end.
+  String? headingIdAtRow(int rowIndex) {
+    if (rowIndex < 0 || rowIndex >= _rows.length) return null;
+    final row = _rows[rowIndex];
+    return row is HeadingRow ? row.id : null;
+  }
+
+  /// Whether the row at [rowIndex] is a line (false past the end).
+  bool isLineAt(int rowIndex) =>
+      rowIndex >= 0 && rowIndex < _rows.length && _rows[rowIndex] is LineRow;
+
+  /// Flat index of the first line at or after row [rowIndex].
+  int lineIndexAtRow(int rowIndex) =>
+      _lineIndexOfRow(rowIndex.clamp(0, _rows.length));
+
+  /// The row just past heading [id]'s section: the next heading, or the end.
+  /// -1 when there is no such heading.
+  int sectionEndRow(String id) {
+    final start = _headingRow(id);
+    if (start < 0) return -1;
+    var end = start + 1;
+    while (end < _rows.length && _rows[end] is LineRow) {
+      end++;
+    }
+    return end;
+  }
+
+  /// The flat line range under heading [id] (its lines up to the next
+  /// heading), or null when there is no such heading.
+  ({int start, int count})? linesUnder(String id) {
+    final start = _headingRow(id);
+    if (start < 0) return null;
+    return (
+      start: _lineIndexOfRow(start),
+      count: sectionEndRow(id) - start - 1,
+    );
+  }
+
+  /// Inserts a heading labelled [label] at row [rowIndex], followed by
+  /// [lineCount] lines, and returns its id. The caller inserts the matching
+  /// values at [lineIndexAtRow] of the same row and checks the heading cap.
+  String insertSection(int rowIndex, String label, int lineCount) {
+    final id = _newHeadingId();
+    _headingControllers[id] = TextEditingController(text: label);
+    _rows.insertAll(rowIndex.clamp(0, _rows.length), [
+      HeadingRow(id),
+      for (var i = 0; i < lineCount; i++) const LineRow(),
+    ]);
+    return id;
+  }
+
+  /// Removes heading [id] together with its lines and returns the flat range
+  /// of the removed lines. The caller removes the same values.
+  ({int start, int count})? removeSection(String id) {
+    final range = linesUnder(id);
+    if (range == null) return null;
+    final start = _headingRow(id);
+    _rows.removeRange(start, start + 1 + range.count);
+    _headingControllers.remove(id)?.dispose();
+    return range;
+  }
+
+  /// Replaces the lines under heading [id] with [count] new ones and returns
+  /// the flat range they replaced.
+  ({int start, int count})? resizeSection(String id, int count) {
+    final range = linesUnder(id);
+    if (range == null) return null;
+    final first = _headingRow(id) + 1;
+    _rows.replaceRange(first, first + range.count, [
+      for (var i = 0; i < count; i++) const LineRow(),
+    ]);
+    return range;
+  }
+
+  int _headingRow(String id) =>
+      _rows.indexWhere((r) => r is HeadingRow && r.id == id);
+
   /// Keeps the row list in sync when the FormFieldsManager appends a line
   /// (auto-add on typing). The new line always lands at the end.
   void onLineAppended() => _rows.add(const LineRow());
