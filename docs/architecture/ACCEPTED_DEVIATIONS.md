@@ -7238,3 +7238,13 @@ unlabelled recipe still passes as before.
   suggestion that changes only step headings shows the owner no changed field, and accepting it
   changes the headings. Ingredient headings already reach the owner the same way, through
   `structuredIngredients`.
+
+## An accepted suggestion keeps the owner's baked-in parts on the owner's own recipe (BUT-2518 del 4, 2026-12-05, default taken)
+
+- Where the owner has their own copy, `RecipeSuggestionService.accept` writes the suggester's
+  ingredient lines, steps and step headings, and leaves `embeddedParts` as the owner's recipe
+  holds them.
+- A part the suggester baked in arrives as plain rows with no link to an original. A ready part
+  they removed keeps its record; the editor shows no part menu where no heading carries it.
+- Where the suggestion is accepted on a live recipe resource, it replaces the recipe whole,
+  `embeddedParts` included.

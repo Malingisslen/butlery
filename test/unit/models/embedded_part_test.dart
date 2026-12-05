@@ -321,5 +321,18 @@ void main() {
       expect(c.embeddedPartFor('  '), isNull);
       expect(core(['a']).embeddedPartFor('Pot au feu'), isNull);
     });
+
+    test('copyWith keeps every field it is not given', () {
+      expect(
+        _ready.copyWith(heading: 'Buljong').toMap(),
+        {..._ready.toMap(), 'heading': 'Buljong'},
+      );
+    });
+
+    test('copyWith keeps a missing part missing', () {
+      final moved = _missing.copyWith(heading: 'Sås', scale: 2);
+      expect(moved.isMissing, isTrue);
+      expect(moved.sourceTitle, 'Dillsås');
+    });
   });
 }

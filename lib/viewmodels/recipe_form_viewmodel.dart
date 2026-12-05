@@ -8,9 +8,11 @@
 
 import 'package:butlery/core/utils/borrowed_image.dart';
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -318,9 +320,18 @@ class RecipeFormViewModel extends BaseViewModel
         !_dynamicListEquals(ingredients, original.ingredients) ||
         !_dynamicListEquals(instructions, original.instructions) ||
         !_listEquals(_state.stepHeadings, _savedStepHeadings(original)) ||
+        !_listEquals(
+          _partKeys(_state.parts.current),
+          _partKeys(original.core.embeddedParts),
+        ) ||
         !_dynamicListEquals(tags, original.personalTagIds) ||
         !_listEquals(_imageManager.validImageUrls, original.imageUrls);
   }
+
+  /// The parts as comparable keys; their order in the list means nothing.
+  static List<String> _partKeys(List<EmbeddedPart>? parts) => [
+    for (final p in parts ?? const <EmbeddedPart>[]) jsonEncode(p.toMap()),
+  ]..sort();
 
   /// The step headings [recipe] holds, in the shape a save writes them.
   static List<String>? _savedStepHeadings(Recipe recipe) {

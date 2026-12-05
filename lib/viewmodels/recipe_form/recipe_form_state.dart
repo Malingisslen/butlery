@@ -1,5 +1,7 @@
 // lib/viewmodels/recipe_form/recipe_form_state.dart
 
+import 'dart:convert';
+
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +25,7 @@ import 'package:butlery/core/validators/form_validators.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/viewmodels/recipe_form/ingredient_section_state.dart';
+import 'package:butlery/viewmodels/recipe_form/embedded_part_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
 
@@ -80,9 +83,9 @@ class RecipeFormState extends ChangeNotifier {
   // No field shows it, but an import's provenance stamp (voice, photo, link)
   // must reach the saved recipe, and an edit must not erase it.
   SourceArtefact? _sourceArtefact;
-  // Baked-in parts have no fields yet (BUT-2519 part 4), but a save must not
-  // drop them: a dropped missing part would let the dish read allergen-free.
-  List<EmbeddedPart>? _embeddedParts;
+  // Baked-in parts, tied to their heading rows (BUT-2518/2519 del 4). A save
+  // must not drop a missing part: the dish would read allergen-free.
+  late final EmbeddedPartFormState _parts;
   // Who wrote the recipe at [_sourceUrl]; no field shows it either.
   String? _sourceAuthor;
 
@@ -141,6 +144,14 @@ class RecipeFormState extends ChangeNotifier {
   RecipeFormState({Recipe? initialRecipe, bool isTemplate = false})
     : startedFromTemplate = isTemplate && initialRecipe != null {
     _initializeFormFields();
+    _parts = EmbeddedPartFormState(
+      ingredients: _ingredientsManager,
+      steps: _instructionsManager,
+      ingredientSections: _ingredientSectionState,
+      stepSections: _instructionSectionState,
+      maxIngredients: maxIngredients,
+      maxSteps: maxInstructions,
+    );
     _autoSaveManager = RecipeFormAutoSaveManager();
     _autoSaveManager.initialize(isTemplate: isTemplate);
     // A draft write ends without a keystroke, so its outcome reaches the
@@ -256,7 +267,6 @@ class RecipeFormState extends ChangeNotifier {
     _sourceUrl = recipe.sourceUrl;
     _tagOverrides = recipe.tagOverrides;
     _sourceArtefact = recipe.core.sourceArtefact;
-    _embeddedParts = recipe.core.embeddedParts;
     _sourceAuthor = recipe.core.sourceAuthor;
 
     // CRITICAL FIX: Update FormFieldsManagers directly as single source of truth
@@ -288,6 +298,7 @@ class RecipeFormState extends ChangeNotifier {
       recipe.core.alignedInstructionSections ?? const [],
       _instructionsManager.values.length,
     );
+    _parts.load(recipe.core.embeddedParts);
   }
 
   // Core getters
@@ -797,13 +808,15 @@ class RecipeFormState extends ChangeNotifier {
       'imageUrls': _imageUrls,
       'ingredients': _ingredientsManager.values,
       'instructions': _instructionsManager.values,
+      'ingredientSections': [
+        for (final h in _ingredientSectionState.sectionsForLines()) h.orEmpty(),
+      ],
       'instructionSections': [
         for (final h in _instructionSectionState.sectionsForLines())
           h.orEmpty(),
       ],
       // A missing part must survive a restored draft (BUT-2519).
-      if (_embeddedParts != null)
-        'embeddedParts': [for (final p in _embeddedParts!) p.toMap()],
+      'embeddedParts': [for (final p in _parts.current ?? []) p.toMap()],
       'tags': _tagsManager.values,
       'tagOverrides': _tagOverrides?.toJson(),
     };
@@ -813,6 +826,7 @@ class RecipeFormState extends ChangeNotifier {
   Future<bool> loadFromDraft(String draftId) async {
     final draftData = await _autoSaveManager.loadDraftData(draftId);
     if (draftData == null) return false;
+    final partsBefore = _parts.current;
 
     try {
       _title = (draftData['title'] as String?).orEmpty();
@@ -844,8 +858,11 @@ class RecipeFormState extends ChangeNotifier {
       // ingredients (the other three line-count-changing paths — ctor,
       // _loadRecipeData, resetForm — all re-seed here too).
       _seedStructured = null;
-      _ingredientSectionState.seedFromStructured(
-        const [],
+      _ingredientSectionState.seedFromSections(
+        RecipeCore.instructionSectionsFromRaw(
+              draftData['ingredientSections'],
+            ) ??
+            const [],
         _ingredientsManager.values.length,
       );
       _instructionSectionState.seedFromSections(
@@ -857,9 +874,19 @@ class RecipeFormState extends ChangeNotifier {
       );
       // A draft from before parts existed carries no key; it keeps the parts
       // the form already holds.
-      if (draftData.containsKey('embeddedParts')) {
-        _embeddedParts = EmbeddedPart.listFromRaw(draftData['embeddedParts']);
-      }
+      final drafted = draftData.containsKey('embeddedParts')
+          ? EmbeddedPart.listFromRaw(draftData['embeddedParts']) ?? const []
+          : const <EmbeddedPart>[];
+      // The editor cannot remove a missing part, so one the draft lacks came
+      // to the recipe after the draft was written and must not be lost.
+      final draftedKeys = {for (final p in drafted) jsonEncode(p.toMap())};
+      _parts.load([
+        ...drafted,
+        for (final p in partsBefore ?? const <EmbeddedPart>[])
+          if ((p.isMissing || !draftData.containsKey('embeddedParts')) &&
+              !draftedKeys.contains(jsonEncode(p.toMap())))
+            p,
+      ]);
 
       _restoreRevision++;
       notifyListeners();
@@ -917,6 +944,9 @@ class RecipeFormState extends ChangeNotifier {
     final cleanInstructions = _instructionsManager.values
         .where((instruction) => instruction.trim().isNotEmpty)
         .toList();
+    // Before the step headings are read: it gives a renamed part's step
+    // heading the part's name.
+    final embeddedParts = _parts.collectForSave();
     final cleanTagIds = _tagsManager.values
         .where((tag) => tag.trim().isNotEmpty)
         .toList();
@@ -985,7 +1015,7 @@ class RecipeFormState extends ChangeNotifier {
         tagOverrides: _tagOverrides,
         sourceArtefact: _sourceArtefact,
         instructionSections: _stepHeadingsForSave(),
-        embeddedParts: _embeddedParts,
+        embeddedParts: embeddedParts,
         heirloom: heirloom ?? _originalRecipe?.core.heirloom,
         isOwnerCopy: _originalRecipe?.core.isOwnerCopy ?? false,
         // An edit keeps the profile choice; the save writes the flag, so a
@@ -1017,7 +1047,7 @@ class RecipeFormState extends ChangeNotifier {
     _sourceUrl = null;
     _tagOverrides = null;
     _sourceArtefact = null;
-    _embeddedParts = null;
+    _parts.clear();
     _sourceAuthor = null;
 
     _ingredientsManager.updateItems(['']);
@@ -1090,6 +1120,9 @@ class RecipeFormState extends ChangeNotifier {
 
   /// Flat reorder (ReorderableListView semantics); each step keeps its heading.
   void reorderInstructionLine(int oldIndex, int newIndex) {
+    // Step headings take their part's name first, so the parts find them by
+    // name after the reseed below.
+    _parts.collectForSave();
     final sections = _instructionSectionState.sectionsForLines();
     _instructionsManager.reorderAt(oldIndex, newIndex);
     final to = newIndex > oldIndex ? newIndex - 1 : newIndex;
@@ -1100,6 +1133,8 @@ class RecipeFormState extends ChangeNotifier {
       sections,
       _instructionsManager.values.length,
     );
+    // The reseed gives every step heading a new id; tie the parts again.
+    _parts.load(_parts.current);
   }
 
   String? mergeInstructionLineWithNext(int index) {
@@ -1120,6 +1155,19 @@ class RecipeFormState extends ChangeNotifier {
   }
 
   String? addInstructionHeading() => _instructionSectionState.addHeading();
+
+  /// The dish's baked-in parts (BUT-2518/2519 del 4).
+  EmbeddedPartFormState get parts => _parts;
+
+  /// Runs one change to the parts. A refused change leaves the form as it
+  /// was.
+  PartEditFailure? editParts(
+    PartEditFailure? Function(EmbeddedPartFormState parts) edit,
+  ) {
+    final failure = edit(_parts);
+    if (failure == null) _scheduleAutoSave(isQuickSave: true);
+    return failure;
+  }
 
   void removeInstructionHeading(String id) =>
       _instructionSectionState.removeHeading(id);

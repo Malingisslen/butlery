@@ -8,7 +8,9 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
+import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 import 'package:butlery/views/edit_recipe_view.dart';
+import 'package:butlery/widgets/recipe/recipe_form/sectioned_ingredient_list_builder.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../views/design_states/hosts/recipe_hosts.dart'
@@ -52,6 +54,55 @@ RecipeFormViewModel _vm(WidgetTester tester) => tester
     .element(find.byKey(const ValueKey('step_hdr_hdr_0')))
     .read<RecipeFormViewModel>();
 
+Recipe _pot() => RecipeFactory.build(
+  id: 'pot',
+  title: 'Pot au feu',
+  ingredients: const ['800 g högrev', '2 morötter'],
+  instructions: const ['Koka köttet'],
+);
+
+/// Bakes [_pot] into the open form the way the add-part flow ends, and
+/// checks what the ingredient list then draws for that part.
+Future<void> _expectBakedPartHeading(
+  WidgetTester tester,
+  RecipeFormViewModel vm,
+) async {
+  vm.editParts(
+    (p) => p.bakeIn(_pot(), scale: 1, dishHeading: 'Dillkött'),
+  );
+  await tester.pumpAndSettle();
+  final id = vm.state.ingredientSectionState.headingIds.firstWhere(
+    (id) => vm.parts.partAt(id) != null,
+  );
+
+  final heading = find.byKey(ValueKey('hdr_$id'));
+  expect(heading, findsOneWidget);
+  expect(
+    find.descendant(
+      of: heading,
+      matching: find.text('från ditt recept · 1 sats'),
+    ),
+    findsOneWidget,
+  );
+  expect(find.byKey(ValueKey('part_menu_$id')), findsOneWidget);
+  expect(
+    find.descendant(of: heading, matching: find.byType(AppIconButton)),
+    findsNothing,
+  );
+  // A plain heading keeps its delete button: the dish's own rows were given
+  // one when the part went in above them.
+  final other = vm.state.ingredientSectionState.headingIds.firstWhere(
+    (h) => h != id,
+  );
+  expect(
+    find.descendant(
+      of: find.byKey(ValueKey('hdr_$other')),
+      matching: find.byType(AppIconButton),
+    ),
+    findsOneWidget,
+  );
+}
+
 void main() {
   setUpAll(registerHostFallbacks);
 
@@ -82,6 +133,21 @@ void main() {
       'Biffar',
       'Gräddsås',
     ]);
+
+    await finishState(tester, run);
+  });
+
+  testWidgets('the ingredient list offers "Lägg till del från recept" and '
+      'draws a baked-in part with its subtitle and menu', (tester) async {
+    final run = await _pump(tester);
+
+    expect(find.byKey(const ValueKey('add_part_from_recipe')), findsOneWidget);
+    await _expectBakedPartHeading(
+      tester,
+      tester
+          .element(find.byType(SectionedIngredientListBuilder).first)
+          .read<RecipeFormViewModel>(),
+    );
 
     await finishState(tester, run);
   });
