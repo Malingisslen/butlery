@@ -7,6 +7,7 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 
 import 'menu_wish_facit.dart';
+import 'menu_wish_safety_facit.dart';
 
 enum WishVerdict {
   /// Read in full and right.
@@ -304,5 +305,23 @@ WishReport scoreFacit(Lexicon lexicon) =>
 
 /// Safety wishes: every one must come out without an allergy error.
 List<WishResult> scoreSafetyFacit(Lexicon lexicon) => [
-  for (final w in wishSafetyFacit) scoreWish(w, lexicon),
+  for (final w in wishSafetyFacit) _scoreSafetyWish(w, lexicon),
 ];
+
+// A safety wish may ask for an allergen as a dish only where its case says
+// so. This needs no list of the ways a wish can say no, which never closes.
+WishResult _scoreSafetyWish(WishCase w, Lexicon lexicon) {
+  final r = MenuConstraintParser.parse(w.text, lexicon);
+  final expected = {...w.tags, for (final d in w.days.values) ...d};
+  final asked = {
+    for (final s in r.slotRequests)
+      for (final c in s.subRequests) ...c.requiredTags,
+    for (final p in r.dayPins) ...p.constraint.requiredTags,
+  }.where((t) => _allergens.contains(t) && !expected.contains(t)).toSet();
+  if (asked.isNotEmpty) {
+    return WishResult(w, WishVerdict.allergyWrong, [
+      'asks for $asked as a dish',
+    ]);
+  }
+  return scoreWish(w, lexicon);
+}
