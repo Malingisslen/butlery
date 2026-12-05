@@ -38,6 +38,8 @@ class RecipeFormState extends ChangeNotifier {
   // _ingredientsManager. Kept in lockstep with every line add/remove/reorder.
   final IngredientSectionState _ingredientSectionState =
       IngredientSectionState();
+  final IngredientSectionState _instructionSectionState =
+      IngredientSectionState();
 
   // Structured ingredients captured at load, used to seed sections AND as the
   // deriver reuse source. Captured even for isTemplate loads (which null out
@@ -78,10 +80,8 @@ class RecipeFormState extends ChangeNotifier {
   // No field shows it, but an import's provenance stamp (voice, photo, link)
   // must reach the saved recipe, and an edit must not erase it.
   SourceArtefact? _sourceArtefact;
-  // Baked-in parts and step headings have no fields yet (BUT-2518/2519
-  // part 3-4), but a save must not drop them: a dropped missing part would
-  // let the dish read allergen-free.
-  List<String>? _instructionSections;
+  // Baked-in parts have no fields yet (BUT-2519 part 4), but a save must not
+  // drop them: a dropped missing part would let the dish read allergen-free.
   List<EmbeddedPart>? _embeddedParts;
   // Who wrote the recipe at [_sourceUrl]; no field shows it either.
   String? _sourceAuthor;
@@ -154,11 +154,19 @@ class RecipeFormState extends ChangeNotifier {
         const [],
         _ingredientsManager.values.length,
       );
+      _instructionSectionState.seedFromSections(
+        const [],
+        _instructionsManager.values.length,
+      );
     }
   }
 
   /// Sidecar tracking ingredient component headings for the sectioned editor.
   IngredientSectionState get ingredientSectionState => _ingredientSectionState;
+
+  /// Sidecar tracking step headings (BUT-2518), the same way.
+  IngredientSectionState get instructionSectionState =>
+      _instructionSectionState;
 
   void _initializeFormFields() {
     // BUT-517 validators built once so the ContentFilterService lookup
@@ -248,7 +256,6 @@ class RecipeFormState extends ChangeNotifier {
     _sourceUrl = recipe.sourceUrl;
     _tagOverrides = recipe.tagOverrides;
     _sourceArtefact = recipe.core.sourceArtefact;
-    _instructionSections = recipe.core.instructionSections;
     _embeddedParts = recipe.core.embeddedParts;
     _sourceAuthor = recipe.core.sourceAuthor;
 
@@ -276,6 +283,10 @@ class RecipeFormState extends ChangeNotifier {
     _ingredientSectionState.seedFromStructured(
       _seedStructured ?? const [],
       _ingredientsManager.values.length,
+    );
+    _instructionSectionState.seedFromSections(
+      recipe.core.alignedInstructionSections ?? const [],
+      _instructionsManager.values.length,
     );
   }
 
@@ -786,6 +797,13 @@ class RecipeFormState extends ChangeNotifier {
       'imageUrls': _imageUrls,
       'ingredients': _ingredientsManager.values,
       'instructions': _instructionsManager.values,
+      'instructionSections': [
+        for (final h in _instructionSectionState.sectionsForLines())
+          h.orEmpty(),
+      ],
+      // A missing part must survive a restored draft (BUT-2519).
+      if (_embeddedParts != null)
+        'embeddedParts': [for (final p in _embeddedParts!) p.toMap()],
       'tags': _tagsManager.values,
       'tagOverrides': _tagOverrides?.toJson(),
     };
@@ -820,8 +838,7 @@ class RecipeFormState extends ChangeNotifier {
       _instructionsManager.updateItems(instructions);
       _tagsManager.updateItems(tags);
 
-      // Re-seed the section sidecar to the restored line count — drafts carry
-      // no structured/section data, so an ungrouped re-seed. Without this the
+      // Re-seed the section sidecar to the restored line count. Without this the
       // sidecar keeps its stale row list and SectionedIngredientListBuilder
       // renders only as many rows as the sidecar has, hiding the restored
       // ingredients (the other three line-count-changing paths — ctor,
@@ -831,6 +848,18 @@ class RecipeFormState extends ChangeNotifier {
         const [],
         _ingredientsManager.values.length,
       );
+      _instructionSectionState.seedFromSections(
+        RecipeCore.instructionSectionsFromRaw(
+              draftData['instructionSections'],
+            ) ??
+            const [],
+        _instructionsManager.values.length,
+      );
+      // A draft from before parts existed carries no key; it keeps the parts
+      // the form already holds.
+      if (draftData.containsKey('embeddedParts')) {
+        _embeddedParts = EmbeddedPart.listFromRaw(draftData['embeddedParts']);
+      }
 
       _restoreRevision++;
       notifyListeners();
@@ -955,7 +984,7 @@ class RecipeFormState extends ChangeNotifier {
         tagResult: _originalRecipe?.tagResult,
         tagOverrides: _tagOverrides,
         sourceArtefact: _sourceArtefact,
-        instructionSections: _instructionSections,
+        instructionSections: _stepHeadingsForSave(),
         embeddedParts: _embeddedParts,
         heirloom: heirloom ?? _originalRecipe?.core.heirloom,
         isOwnerCopy: _originalRecipe?.core.isOwnerCopy ?? false,
@@ -988,7 +1017,6 @@ class RecipeFormState extends ChangeNotifier {
     _sourceUrl = null;
     _tagOverrides = null;
     _sourceArtefact = null;
-    _instructionSections = null;
     _embeddedParts = null;
     _sourceAuthor = null;
 
@@ -998,6 +1026,7 @@ class RecipeFormState extends ChangeNotifier {
 
     _seedStructured = null;
     _ingredientSectionState.seedFromStructured(const [], 1);
+    _instructionSectionState.seedFromSections(const [], 1);
 
     notifyListeners();
   }
@@ -1036,6 +1065,77 @@ class RecipeFormState extends ChangeNotifier {
   /// Appends a component heading. Returns its id, or null past the 20-cap.
   String? addIngredientHeading() => _ingredientSectionState.addHeading();
 
+  // Step twins of the ingredient choke points above (BUT-2518): every step
+  // LINE mutation keeps the step-heading sidecar in lockstep.
+
+  void addInstructionLine() {
+    _instructionsManager.add('');
+    _instructionSectionState.onLineAppended();
+  }
+
+  void removeInstructionLine(int index) {
+    _instructionSectionState.onLineRemoved(index);
+    _instructionsManager.removeAt(index);
+  }
+
+  void moveInstructionRow(int fromRow, int toRow) {
+    final move = _instructionSectionState.moveRow(fromRow, toRow);
+    if (move != null) _instructionsManager.moveAt(move.from, move.to);
+  }
+
+  void moveInstructionLineToSection(int fromRow, String? headingId) {
+    final move = _instructionSectionState.moveLineToSection(fromRow, headingId);
+    if (move != null) _instructionsManager.moveAt(move.from, move.to);
+  }
+
+  /// Flat reorder (ReorderableListView semantics); each step keeps its heading.
+  void reorderInstructionLine(int oldIndex, int newIndex) {
+    final sections = _instructionSectionState.sectionsForLines();
+    _instructionsManager.reorderAt(oldIndex, newIndex);
+    final to = newIndex > oldIndex ? newIndex - 1 : newIndex;
+    if (oldIndex < sections.length && to >= 0 && to < sections.length) {
+      sections.insert(to, sections.removeAt(oldIndex));
+    }
+    _instructionSectionState.seedFromSections(
+      sections,
+      _instructionsManager.values.length,
+    );
+  }
+
+  String? mergeInstructionLineWithNext(int index) {
+    final merged = _instructionsManager.mergeWithNext(index);
+    if (merged != null) _instructionSectionState.onLineRemoved(index + 1);
+    return merged;
+  }
+
+  bool splitInstructionLine(
+    int index,
+    String merged,
+    String first,
+    String second,
+  ) {
+    final split = _instructionsManager.splitAt(index, merged, first, second);
+    if (split) _instructionSectionState.onLineInsertedAfter(index);
+    return split;
+  }
+
+  String? addInstructionHeading() => _instructionSectionState.addHeading();
+
+  void removeInstructionHeading(String id) =>
+      _instructionSectionState.removeHeading(id);
+
+  /// The step headings as `RecipeCore.instructionSections` stores them: one
+  /// per saved step, '' for none, and null when no step has one.
+  List<String>? _stepHeadingsForSave() {
+    final headings = [
+      for (final h in _instructionSectionState.sectionsForValues(
+        _instructionsManager.values,
+      ))
+        h.orEmpty(),
+    ];
+    return headings.any((h) => h.isNotEmpty) ? headings : null;
+  }
+
   /// Removes heading [id]; its lines fall under the previous heading.
   void removeIngredientHeading(String id) =>
       _ingredientSectionState.removeHeading(id);
@@ -1061,6 +1161,7 @@ class RecipeFormState extends ChangeNotifier {
     _instructionsManager.dispose();
     _tagsManager.dispose();
     _ingredientSectionState.dispose();
+    _instructionSectionState.dispose();
     super.dispose();
   }
 }

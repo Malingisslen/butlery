@@ -41,6 +41,7 @@ void main() {
     bool canAddHeading = true,
     void Function(String id)? onRemoveHeading,
     void Function(int index)? onRemoveLine,
+    void Function(int index)? onMergeWithNext,
   }) => createLocalizedTestApp(
     wrapInScrollView: true,
     child: SectionedIngredientListBuilder(
@@ -57,6 +58,7 @@ void main() {
       onRemoveHeading: onRemoveHeading ?? (_) {},
       onMoveLineToSection: (_, __) {},
       canAddHeading: canAddHeading,
+      onMergeWithNext: onMergeWithNext,
     ),
   );
 
@@ -401,6 +403,53 @@ void main() {
 
       expect(find.bySemanticsLabel(RegExp(partial)), findsOneWidget);
       handle.dispose();
+    });
+  });
+
+  group('merge link between steps (BUT-2518)', () {
+    testWidgets('shows under a line whose next row is a line, and merges '
+        'by line index', (tester) async {
+      final merged = <int>[];
+      await tester.pumpWidget(
+        build(
+          rows: const [LineRow(), LineRow()],
+          lineControllers: [line1, line2],
+          onMergeWithNext: merged.add,
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('step-merge-0')), findsOneWidget);
+      // Not under the last line.
+      expect(find.byKey(const ValueKey('step-merge-1')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('step-merge-0')));
+      expect(merged, [0]);
+    });
+
+    testWidgets('is not shown when a heading sits between the two lines', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        build(
+          rows: const [LineRow(), HeadingRow('h0'), LineRow()],
+          lineControllers: [line1, line2],
+          onMergeWithNext: (_) {},
+        ),
+      );
+
+      expect(find.text('Deg'), findsOneWidget); // heading is on screen
+      expect(find.byKey(const ValueKey('step-merge-0')), findsNothing);
+    });
+
+    testWidgets('is not shown without onMergeWithNext', (tester) async {
+      await tester.pumpWidget(
+        build(
+          rows: const [LineRow(), LineRow()],
+          lineControllers: [line1, line2],
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('step-merge-0')), findsNothing);
     });
   });
 }

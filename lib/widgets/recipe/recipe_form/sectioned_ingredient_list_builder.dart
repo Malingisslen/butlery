@@ -13,8 +13,10 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/input/butlery_row_field.dart';
+import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
 
-/// The sectioned ingredient editor (PR #211). Renders an ordered list of
+/// The sectioned ingredient editor (PR #211), also used for steps with step
+/// headings (BUT-2518). Renders an ordered list of
 /// component headings ("Deg", "Fyllning") and ingredient lines as a single
 /// reorderable list. Headings can be added, renamed, deleted, and dragged;
 /// lines can be dragged or reassigned via a non-drag "Flytta till rubrik"
@@ -45,6 +47,18 @@ class SectionedIngredientListBuilder extends StatelessWidget {
   final bool canAddHeading;
   final int maxLength;
 
+  /// The step editor's remove label and key prefix; null means the
+  /// ingredient ones.
+  final String? removeLineLabel;
+  final String keyPrefix;
+
+  /// The list's heading; null shows [label].
+  final String? title;
+
+  /// When set, a [StepMergeLink] sits under a line whose next line follows it
+  /// directly (no heading between).
+  final void Function(int lineIndex)? onMergeWithNext;
+
   const SectionedIngredientListBuilder({
     super.key,
     required this.label,
@@ -61,6 +75,10 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     required this.onMoveLineToSection,
     required this.canAddHeading,
     this.maxLength = 500,
+    this.removeLineLabel,
+    this.title,
+    this.keyPrefix = '',
+    this.onMergeWithNext,
   });
 
   /// (id, label) of every heading currently in the list — feeds the
@@ -79,7 +97,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppTextStyles.labelLarge),
+        Text(title ?? label, style: AppTextStyles.labelLarge),
         const SizedBox(height: AppDimensions.space8),
         ReorderableListView.builder(
           shrinkWrap: true,
@@ -131,14 +149,19 @@ class SectionedIngredientListBuilder extends StatelessWidget {
       lineIndex,
       headings,
       unread: (row as LineRow).unread,
+      mergesWithNext:
+          index + 1 < rows.length &&
+          rows[index + 1] is LineRow &&
+          StepMergeLink.showsUnder(lineControllers, lineIndex),
     );
   }
 
   Widget _buildHeadingRow(BuildContext context, int rowIndex, String id) {
     final cs = Theme.of(context).colorScheme;
     final controller = headingControllerFor(id);
+    final removeHeading = context.l10n.a11yRemoveIngredientHeading;
     return Padding(
-      key: ValueKey('hdr_$id'),
+      key: ValueKey('${keyPrefix}hdr_$id'),
       padding: const EdgeInsets.only(bottom: AppDimensions.space4),
       // header:true flags the row as a heading. It carries NO label — a label
       // here would absorb the delete button's own Semantics.
@@ -185,14 +208,14 @@ class SectionedIngredientListBuilder extends StatelessWidget {
               // a tooltip property, not a label, so this is what a screen
               // reader speaks and what find.bySemanticsLabel matches.
               Semantics(
-                label: context.l10n.a11yRemoveIngredientHeading,
+                label: removeHeading,
                 container: true,
                 button: true,
                 excludeSemantics: true,
                 onTap: () => onRemoveHeading(id),
                 child: AppIconButton(
                   icon: ButleryIcons.trash2,
-                  semanticLabel: context.l10n.a11yRemoveIngredientHeading,
+                  semanticLabel: removeHeading,
                   onPressed: () => onRemoveHeading(id),
                 ),
               ),
@@ -209,11 +232,17 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     int lineIndex,
     List<({String id, String label})> headings, {
     required bool unread,
+    required bool mergesWithNext,
   }) {
     // Defensive: never index past the supplied controllers.
     if (lineIndex >= lineControllers.length) {
-      return SizedBox.shrink(key: ValueKey('ing_line_missing_$rowIndex'));
+      return SizedBox.shrink(
+        key: ValueKey('${keyPrefix}ing_line_missing_$rowIndex'),
+      );
     }
+    final removeLine =
+        removeLineLabel ??
+        context.l10n.commonRemoveLabel(context.l10n.recipeIngredient);
     final fieldRow = ButleryFieldRow(
       children: [
         ReorderableDragStartListener(
@@ -241,18 +270,14 @@ class SectionedIngredientListBuilder extends StatelessWidget {
           _buildMoveToSectionMenu(context, rowIndex, headings),
         if (lineControllers.length > 1)
           Semantics(
-            label: context.l10n.commonRemoveLabel(
-              context.l10n.recipeIngredient,
-            ),
+            label: removeLine,
             container: true,
             button: true,
             excludeSemantics: true,
             onTap: () => onRemoveLine(lineIndex),
             child: AppIconButton(
               icon: ButleryIcons.trash2,
-              semanticLabel: context.l10n.commonRemoveLabel(
-                context.l10n.recipeIngredient,
-              ),
+              semanticLabel: removeLine,
               onPressed: () => onRemoveLine(lineIndex),
             ),
           ),
@@ -266,8 +291,9 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     final noteText = lineControllers[lineIndex].text.trim().isEmpty
         ? context.l10n.unreadIngredientEmpty
         : context.l10n.unreadIngredientPartial;
+    final onMerge = onMergeWithNext;
     return Column(
-      key: ValueKey('ing_line_$lineIndex'),
+      key: ValueKey('${keyPrefix}ing_line_$lineIndex'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DecoratedBox(
@@ -299,6 +325,8 @@ class SectionedIngredientListBuilder extends StatelessWidget {
               ),
             ),
           ),
+        if (onMerge != null && mergesWithNext)
+          StepMergeLink(index: lineIndex, onMerge: onMerge),
       ],
     );
   }

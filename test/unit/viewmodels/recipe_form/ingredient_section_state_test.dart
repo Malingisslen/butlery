@@ -418,4 +418,60 @@ void main() {
       expect(s.unreadLineCount, 0);
     });
   });
+  group('step headings (seedFromSections / sectionsForLines)', () {
+    test('seedFromSections groups contiguous headings and ignores blanks', () {
+      final s = IngredientSectionState();
+      addTearDown(s.dispose);
+      s.seedFromSections(['Sås', 'Sås', '', '  ', 'Gratäng'], 6);
+
+      // Blank and whitespace-only headings add no heading row; the sixth line
+      // is beyond the list and stays bare under the preceding group.
+      expect(describe(s), 'H:Sås, L, L, L, L, H:Gratäng, L, L');
+    });
+
+    test('sectionsForLines returns one heading per line, blanks included', () {
+      final s = IngredientSectionState();
+      addTearDown(s.dispose);
+      s.seedFromSections(['Sås', 'Sås', 'Gratäng'], 4);
+
+      expect(s.sectionsForLines(), ['Sås', 'Sås', 'Gratäng', 'Gratäng']);
+    });
+
+    test('lines above the first heading report null', () {
+      final s = IngredientSectionState();
+      addTearDown(s.dispose);
+      s.seedFromSections(['', 'Sås'], 2);
+
+      expect(s.sectionsForLines(), [null, 'Sås']);
+    });
+
+    test('onLineInsertedAfter puts the new line in that line\'s group', () {
+      final s = IngredientSectionState();
+      addTearDown(s.dispose);
+      s.seedFromSections(['Sås', 'Gratäng'], 2);
+
+      s.onLineInsertedAfter(0);
+
+      expect(describe(s), 'H:Sås, L, L, H:Gratäng, L');
+      expect(s.sectionsForLines(), ['Sås', 'Sås', 'Gratäng']);
+    });
+
+    test('onLineInsertedAfter out of range changes nothing', () {
+      final s = IngredientSectionState();
+      addTearDown(s.dispose);
+      s.seedFromSections(['Sås'], 1);
+
+      s.onLineInsertedAfter(5);
+
+      expect(describe(s), 'H:Sås, L');
+    });
+
+    test('sectionsForValues still skips empty values', () {
+      final s = IngredientSectionState();
+      addTearDown(s.dispose);
+      s.seedFromSections(['Sås', 'Sås', 'Gratäng'], 3);
+
+      expect(s.sectionsForValues(['a', '', 'c']), ['Sås', 'Gratäng']);
+    });
+  });
 }

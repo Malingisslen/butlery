@@ -266,6 +266,9 @@ class RecipeSuggestionService {
           // write (IngredientProcessor.needsNormalization).
           ingredientsNormalized: null,
           instructions: s.instructions,
+          // The step headings belong to the new steps; the owner's would sit
+          // on whichever steps now have their positions (BUT-2518).
+          instructionSections: s.core.instructionSections,
           portions: s.portions,
           timeMinutes: s.timeMinutes,
           mealType: s.mealType,

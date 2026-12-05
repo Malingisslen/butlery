@@ -1306,6 +1306,204 @@ void main() {
       });
     });
 
+    group('step headings (BUT-2518)', () {
+      Recipe threeSteps({List<String>? sections, List<EmbeddedPart>? parts}) =>
+          RecipeFactory.build(
+            title: 'Dillkött',
+            ingredients: ['500 g kött'],
+            instructions: ['Koka köttet', 'Rör såsen', 'Gratinera'],
+          ).copyWith(instructionSections: sections, embeddedParts: parts);
+
+      void expectAligned() {
+        expect(
+          formState.instructionSectionState.rows.whereType<LineRow>().length,
+          formState.instructionsManager.length,
+          reason: 'step heading sidecar must hold one row per step line',
+        );
+      }
+
+      test('loading a recipe seeds the step heading sidecar', () {
+        formState = RecipeFormState(
+          initialRecipe: threeSteps(sections: ['', 'Sås', 'Sås']),
+        );
+
+        expect(formState.instructionSectionState.sectionsForLines().take(3), [
+          null,
+          'Sås',
+          'Sås',
+        ]);
+        expectAligned();
+      });
+
+      test('a heading typed and a step moved under it reaches the saved '
+          'recipe aligned with the non-empty steps', () {
+        formState = RecipeFormState(initialRecipe: threeSteps());
+        final id = formState.addInstructionHeading()!;
+        formState.instructionSectionState.headingController(id).text = 'Sås';
+        // Rows 0-2 are the three steps; the heading sits after them (and
+        // after the form's trailing empty line).
+        formState.moveInstructionLineToSection(2, id);
+        // A blank step must not shift the headings of the steps after it.
+        formState.instructionsManager.updateValue(0, '');
+
+        final saved = formState.createRecipe();
+
+        expect(saved.instructions, ['Rör såsen', 'Gratinera']);
+        expect(saved.core.instructionSections, ['', 'Sås']);
+        expectAligned();
+      });
+
+      test('no headings saves instructionSections as null', () {
+        formState = RecipeFormState(initialRecipe: threeSteps());
+
+        expect(formState.createRecipe().core.instructionSections, isNull);
+      });
+
+      test('reorder keeps each step with its own heading', () {
+        formState = RecipeFormState(
+          initialRecipe: threeSteps(sections: ['A', 'B', 'C']),
+        );
+
+        formState.reorderInstructionLine(0, 3); // first step to the end
+
+        final saved = formState.createRecipe();
+        expect(saved.instructions, ['Rör såsen', 'Gratinera', 'Koka köttet']);
+        expect(saved.core.instructionSections, ['B', 'C', 'A']);
+        expectAligned();
+      });
+
+      test('merge, split, add, remove and moveRow keep the sidecar in step '
+          'with the lines', () {
+        formState = RecipeFormState(
+          initialRecipe: threeSteps(sections: ['A', 'B', 'B']),
+        );
+        expectAligned();
+
+        final merged = formState.mergeInstructionLineWithNext(0);
+        expect(merged, isNotNull);
+        expectAligned();
+
+        expect(
+          formState.splitInstructionLine(
+            0,
+            merged!,
+            'Koka köttet',
+            'Rör såsen',
+          ),
+          isTrue,
+        );
+        expectAligned();
+
+        formState.addInstructionLine();
+        expectAligned();
+
+        formState.removeInstructionLine(0);
+        expectAligned();
+
+        formState.moveInstructionRow(0, 2);
+        expectAligned();
+
+        formState.reorderInstructionLine(1, 0);
+        expectAligned();
+      });
+
+      test('merging two steps drops the second one\'s heading slot, and '
+          'splitting joins the first one\'s group', () {
+        formState = RecipeFormState(
+          initialRecipe: threeSteps(sections: ['A', 'A', 'B']),
+        );
+
+        final merged = formState.mergeInstructionLineWithNext(0)!;
+        expect(formState.instructionSectionState.sectionsForLines().take(2), [
+          'A',
+          'B',
+        ]);
+
+        formState.splitInstructionLine(0, merged, 'Koka köttet', 'Rör såsen');
+        expect(formState.instructionSectionState.sectionsForLines().take(3), [
+          'A',
+          'A',
+          'B',
+        ]);
+      });
+
+      test('a missing part survives load to createRecipe', () {
+        const missing = EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Dillsås',
+          status: EmbeddedPartStatus.missing,
+        );
+        formState = RecipeFormState(
+          initialRecipe: threeSteps(
+            sections: ['', 'Sås', 'Sås'],
+            parts: const [missing],
+          ),
+        );
+
+        final saved = formState.createRecipe();
+
+        expect(
+          saved.core.embeddedParts!.single.status,
+          EmbeddedPartStatus.missing,
+        );
+        expect(saved.hasMissingParts, isTrue);
+      });
+
+      group('draft round trip', () {
+        const missing = EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Dillsås',
+          status: EmbeddedPartStatus.missing,
+          sourceRecipeId: 'own-1',
+        );
+
+        Future<RecipeFormState> restoreInto(
+          RecipeFormState target,
+          Map<String, dynamic> data,
+        ) async {
+          SharedPreferences.setMockInitialValues({
+            'recipe_draft_d1': jsonEncode(data),
+          });
+          expect(await target.loadFromDraft('d1'), isTrue);
+          return target;
+        }
+
+        test('a missing part and the step headings survive', () async {
+          final source = RecipeFormState(
+            initialRecipe: threeSteps(
+              sections: ['', 'Sås', 'Sås'],
+              parts: const [missing],
+            ),
+          );
+          addTearDown(source.dispose);
+          final data = source.serializeFormData();
+
+          formState = await restoreInto(RecipeFormState(), data);
+          final saved = formState.createRecipe();
+
+          expect(
+            saved.core.embeddedParts!.single.status,
+            EmbeddedPartStatus.missing,
+          );
+          expect(saved.core.embeddedParts!.single.heading, 'Sås');
+          expect(saved.core.instructionSections, ['', 'Sås', 'Sås']);
+          expectAligned();
+        });
+
+        test('a draft without the embeddedParts key keeps the parts the '
+            'form already has', () async {
+          formState = RecipeFormState(
+            initialRecipe: threeSteps(parts: const [missing]),
+          );
+          final data = formState.serializeFormData()..remove('embeddedParts');
+
+          await restoreInto(formState, data);
+
+          expect(formState.createRecipe().hasMissingParts, isTrue);
+        });
+      });
+    });
+
     group('BUT-1232 structured ingredient derivation at save', () {
       // Intention: createRecipe (the single point behind save/fork/auto-save)
       // derives structuredIngredients from the final form strings —
