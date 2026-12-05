@@ -490,6 +490,68 @@ void main() {
       });
     });
 
+    // BUT-2549: the saved names keep one name per line ("margarin" for
+    // "smör eller margarin"), so tagging reads the lines as written.
+    group('reads the lines as written, not the saved names', () {
+      late Recipe recipe;
+
+      setUp(() {
+        recipe = RecipeBuilder().withTitle('Kaka').withIngredients([
+          '50 g smör eller margarin',
+        ]).build();
+        recipe.core.ingredientsNormalized = ['margarin'];
+        when(
+          () => mockLookupService.lookupFromRaw(
+            any(),
+            userId: any(named: 'userId'),
+          ),
+        ).thenAnswer((_) async => _createTestLookupResult());
+      });
+
+      List<String> lookedUp() =>
+          verify(
+                () => mockLookupService.lookupFromRaw(
+                  captureAny(),
+                  userId: any(named: 'userId'),
+                ),
+              ).captured.single
+              as List<String>;
+
+      test('in the import preview', () async {
+        when(
+          () => mockTagGenerator.generatePhase1Only(
+            ingredients: any(named: 'ingredients'),
+            recipe: any(named: 'recipe'),
+          ),
+        ).thenReturn(TagResult.empty());
+
+        await service.generatePhase1Preview(recipe);
+
+        expect(lookedUp(), ['50 g smör eller margarin']);
+      });
+
+      test('when the tags are made', () async {
+        // Only the lookup's input is under test: it fails, and the result
+        // of the failed run does not matter here.
+        when(
+          () => mockLookupService.lookupFromRaw(
+            any(),
+            userId: any(named: 'userId'),
+          ),
+        ).thenThrow(Exception('stop after the lookup'));
+
+        await service.generateTags(recipe).catchError((_) => null);
+
+        expect(lookedUp(), ['50 g smör eller margarin']);
+      });
+
+      test('in the unknown-ingredient list', () async {
+        await service.getUnknownIngredients(recipe);
+
+        expect(lookedUp(), ['50 g smör eller margarin']);
+      });
+    });
+
     group('H20: needsRetagging', () {
       test('returns true for recipe with no tagResult', () {
         final recipe = RecipeBuilder().withTitle('No Tags').withIngredients([

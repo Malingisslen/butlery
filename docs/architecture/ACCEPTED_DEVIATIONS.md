@@ -7253,3 +7253,22 @@ unlabelled recipe still passes as before.
 
 - Malin chose to leave it as it is: a suggestion that changes only step headings shows the
   owner no changed field.
+
+## A line that offers a choice reads as containing what any alternative contains (BUT-2549, 2026-12-05, default taken, awaiting Malin)
+
+`IngredientLineParts.withAlternatives` gives the lookup a name for every alternative a line
+offers ("smör eller margarin", "smör/margarin", "alt.", "alternativt", ", t.ex.", "och/eller",
+and a parenthesis that starts with "eller", "alt.", "t.ex.", "ev." or "kan bytas mot"), so
+`Phase1AllergenCalculator` reads CONTAINS when one of them carries the allergen, and an
+alternative the registry does not know holds the line below full coverage (UNKNOWN, never FREE).
+Tagging reads `core.ingredients`, not `ingredientsNormalized`, which keeps one name per line.
+- The recipe is not shown as "innehåller, men går att byta"; that display is Malin's open card in
+  the thread "Intervjua om allergitaggning att lita på". Until she answers, the plain CONTAINS
+  stands, as the coordinator's brief set it.
+- Stored `tagResult`s are not re-computed by this change; `kTagGeneratorVersion` is unchanged.
+
+## SUPERSEDES "Stored `tagResult`s are not re-computed" in the BUT-2549 entry (Malin 2026-12-05)
+
+`kTagGeneratorVersion` is `2.4.2`. Every stored `tagResult` with an older version needs
+retagging, so its FREE reads UNKNOWN until the phone retags the recipe. Retires: "Stored
+`tagResult`s are not re-computed by this change; `kTagGeneratorVersion` is unchanged."

@@ -25,6 +25,7 @@ import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
+import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 import 'package:butlery/utils/text/ocr_error_corrector.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
@@ -1462,7 +1463,12 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
     cleaned = cleaned.replaceAll(RegExp(r'^-\s*'), '');
     cleaned = cleaned.replaceAll(RegExp(r'^\*\s*'), '');
+    // The preprocessor drops every parenthesis; one that offers another
+    // ingredient ("(eller smör)") stays, or the recipe loses the choice and
+    // its allergens with it (BUT-2549).
+    final offers = IngredientAlternatives.offers(cleaned);
     cleaned = IngredientProcessor.preprocessOnly(cleaned, keepRanges: true);
+    if (offers.isNotEmpty) cleaned = '$cleaned ${offers.join(' ')}';
     // Repair systematic OCR misreads (e.g. "4 di" -> "4 dl"). Gate-safe: only
     // swaps a token when the result is a known unit/ingredient, so clean
     // manual/social input is left untouched.
