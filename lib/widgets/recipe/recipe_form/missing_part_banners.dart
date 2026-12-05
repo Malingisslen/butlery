@@ -233,11 +233,10 @@ class _Band extends StatelessWidget {
           return null;
         });
         if (removed != null) return;
-        SnackBarUtils.showSuccessWithAction(
+        SnackBarUtils.showUndo(
           context,
           context.l10n.missingPartBoughtSnack(part.heading.trim()),
-          actionLabel: context.l10n.commonUndo,
-          onAction: () => viewModel.editParts((_) {
+          onUndo: () => viewModel.editParts((_) {
             missing.restore(part);
             return null;
           }),

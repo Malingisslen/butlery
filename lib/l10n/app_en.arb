@@ -19663,7 +19663,7 @@
       }
     }
   },
-  "missingPartBakeStruck": "Left out because the recipe says \"{phrase}\".",
+  "missingPartBakeStruck": "Left out because the recipe says “{phrase}”.",
   "@missingPartBakeStruck": {
     "description": "Note in the bake-in sheet when rows start left out.",
     "placeholders": {
@@ -19672,7 +19672,7 @@
       }
     }
   },
-  "missingPartReplacesRow": "The row \"{line}\" is replaced by the part, so it is not counted twice in the shopping list.",
+  "missingPartReplacesRow": "The row “{line}” is replaced by the part, so it is not counted twice in the shopping list.",
   "@missingPartReplacesRow": {
     "description": "Note in the bake-in sheet naming the row that goes.",
     "placeholders": {

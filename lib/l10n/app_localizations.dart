@@ -36189,13 +36189,13 @@ abstract class AppLocalizations {
   /// Note in the bake-in sheet when rows start left out.
   ///
   /// In sv, this message translates to:
-  /// **'Bortvalt eftersom receptet säger \"{phrase}\".'**
+  /// **'Bortvalt eftersom receptet säger ”{phrase}”.'**
   String missingPartBakeStruck(String phrase);
 
   /// Note in the bake-in sheet naming the row that goes.
   ///
   /// In sv, this message translates to:
-  /// **'Raden \"{line}\" ersätts av delen, så delen räknas inte dubbelt i inköpslistan.'**
+  /// **'Raden ”{line}” ersätts av delen, så delen räknas inte dubbelt i inköpslistan.'**
   String missingPartReplacesRow(String line);
 
   /// Band in the recipe view.

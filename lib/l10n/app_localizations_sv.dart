@@ -23720,12 +23720,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String missingPartBakeStruck(String phrase) {
-    return 'Bortvalt eftersom receptet säger \"$phrase\".';
+    return 'Bortvalt eftersom receptet säger ”$phrase”.';
   }
 
   @override
   String missingPartReplacesRow(String line) {
-    return 'Raden \"$line\" ersätts av delen, så delen räknas inte dubbelt i inköpslistan.';
+    return 'Raden ”$line” ersätts av delen, så delen räknas inte dubbelt i inköpslistan.';
   }
 
   @override

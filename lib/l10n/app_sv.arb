@@ -19677,7 +19677,7 @@
       }
     }
   },
-  "missingPartBakeStruck": "Bortvalt eftersom receptet säger \"{phrase}\".",
+  "missingPartBakeStruck": "Bortvalt eftersom receptet säger ”{phrase}”.",
   "@missingPartBakeStruck": {
     "description": "Note in the bake-in sheet when rows start left out.",
     "placeholders": {
@@ -19686,7 +19686,7 @@
       }
     }
   },
-  "missingPartReplacesRow": "Raden \"{line}\" ersätts av delen, så delen räknas inte dubbelt i inköpslistan.",
+  "missingPartReplacesRow": "Raden ”{line}” ersätts av delen, så delen räknas inte dubbelt i inköpslistan.",
   "@missingPartReplacesRow": {
     "description": "Note in the bake-in sheet naming the row that goes.",
     "placeholders": {

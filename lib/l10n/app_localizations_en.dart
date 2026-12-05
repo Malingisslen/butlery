@@ -23913,12 +23913,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String missingPartBakeStruck(String phrase) {
-    return 'Left out because the recipe says \"$phrase\".';
+    return 'Left out because the recipe says “$phrase”.';
   }
 
   @override
   String missingPartReplacesRow(String line) {
-    return 'The row \"$line\" is replaced by the part, so it is not counted twice in the shopping list.';
+    return 'The row “$line” is replaced by the part, so it is not counted twice in the shopping list.';
   }
 
   @override

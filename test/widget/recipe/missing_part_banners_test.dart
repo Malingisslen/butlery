@@ -163,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Raden "1 sats vaniljkräm" ersätts av delen, så delen räknas inte '
+        'Raden ”1 sats vaniljkräm” ersätts av delen, så delen räknas inte '
         'dubbelt i inköpslistan.',
       ),
       findsOneWidget,
@@ -189,7 +189,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Bortvalt eftersom receptet säger "uteslut mjölk'),
+      find.textContaining('Bortvalt eftersom receptet säger ”uteslut mjölk'),
       findsOneWidget,
     );
   });
