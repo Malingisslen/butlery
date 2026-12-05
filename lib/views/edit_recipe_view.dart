@@ -22,6 +22,7 @@
 // lib/views/edit_recipe_view.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/recipe/recipe_form/missing_part_banners.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
@@ -398,6 +399,7 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
     final suggests = viewModel.suggestsChange;
 
     return [
+      MissingPartBanners(viewModel: viewModel),
       if (suggests) ...[
         Text(
           context.l10n.recipeSuggestionCoversText,

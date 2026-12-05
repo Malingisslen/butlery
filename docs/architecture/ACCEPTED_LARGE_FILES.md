@@ -89,7 +89,7 @@ Already modular services or well-organized modules within service facades. Furth
 |------|-------|--------|
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
 | `unified_recipe_service.dart` | 1174 | Service facade coordinating 4 modules |
-| `import_manager.dart` | 1,115 | Import pipeline orchestrator — multi-format, multi-tier |
+| `import_manager.dart` | 1,236 | Import pipeline orchestrator — multi-format, multi-tier |
 | `social_recipe_coordinator.dart` | 680 | Social recipe sharing/rating coordinator |
 | `unified_menu_service.dart` | 665 | Menu service facade |
 | `recipe_discovery_service.dart` | 655 | Focused discovery/recommendation module; explicit "does not contain" SRP comment |
@@ -175,7 +175,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 |------|-------|--------|
 | `recipe_image_manager.dart` | 1,428 | Already uses facade pattern (5 sub-managers) |
 | `personal_tag_dialogs.dart` | 405 | 14 static dialog functions — already extracted from view |
-| `skriv_sjalv_recept_view.dart` | 906 | Recipe creation screen — refactored from 836. Refreshed 2026-12-05: 893 before BUT-2518 del 4 and 906 after it added the baked-in part controls. |
+| `skriv_sjalv_recept_view.dart` | 908 | Recipe creation screen — refactored from 836. Refreshed 2026-12-05: 893 before BUT-2518 del 4, 906 after it added the baked-in part controls and 908 after del 5 added the missing-part bands (one call; the logic is in `missing_part_banners.dart`). |
 | `personal_tag_rule_dialog.dart` | 834 | Complex rule editing dialog — many condition types |
 | `recipe_parser_service.dart` | 802 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
@@ -189,7 +189,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `di_container.dart` | 585 | DI registrations — grows with each new service/repo |
 | `content_module.dart` | 846 | DI registrations for content layer |
 | `ui_module.dart` | 516 | DI registrations for view models — pure registration, no business logic; grows with each new view model (BUT-2089 took it over the line) |
-| `edit_recipe_view.dart` | 866 | Recipe editing screen. Refreshed 2026-12-05: 857 before BUT-2518 del 4 and 866 after it added the baked-in part controls. |
+| `edit_recipe_view.dart` | 868 | Recipe editing screen. Refreshed 2026-12-05: 857 before BUT-2518 del 4, 866 after it added the baked-in part controls and 868 after del 5 added the missing-part bands (one call; the logic is in `missing_part_banners.dart`). |
 | `user_profile_edit_view.dart` | 353 | Facade-extracted to `lib/views/social/user_profile_edit/` per BUT-1154 (was 832, now 390 — well under 500; kept in table for history) |
 | `ocr_extraction_service.dart` | 865 | OCR-based recipe image extraction (+121 for the free on-device tier 0, 2026-08-02) |
 | `text_layout.dart` (`lib/services/ocr/`) | 558 | The OCR page model: pure value types plus the contract prose every consumer defers to (line-index-is-row-number, the sanitize law, capture-vs-reading order, which figures are proxy). ~55 % is doc comment, and that is the point — the split path has already shipped four false comments about this file, so the prose is load-bearing. `glyph_metrics.dart` was extracted from it 2026-08-07; what remains is one cohesive contract that a facade would only scatter. 2026-08-08 |

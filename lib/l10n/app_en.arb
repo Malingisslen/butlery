@@ -19572,5 +19572,170 @@
   "recipePartDishHeadingFallback": "The dish",
   "@recipePartDishHeadingFallback": {
     "description": "Heading given to the dish's own rows when a part is baked in before the recipe has a name."
+  },
+  "missingPartBandFound": "The recipe builds on {title}, which is among your recipes. Do you want to bake that recipe in?",
+  "@missingPartBandFound": {
+    "description": "Band in the recipe editor: a missing part has exactly one matching own recipe.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartBandSeveral": "{name} is missing. Several of your recipes could fit.",
+  "@missingPartBandSeveral": {
+    "description": "Band: a missing part matches several own recipes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartBandNone": "{name} is missing.",
+  "@missingPartBandNone": {
+    "description": "Band: a missing part, no matching own recipe known.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartBandNotFound": "{name} is missing and is not among your recipes.",
+  "@missingPartBandNotFound": {
+    "description": "Band: a missing part, own recipe list loaded and nothing matches.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartChoose": "Choose recipe",
+  "@missingPartChoose": {
+    "description": "Band button: open the list of own recipes for a missing part."
+  },
+  "missingPartPutIn": "Add it",
+  "@missingPartPutIn": {
+    "description": "Band button: open the choices for a missing part."
+  },
+  "missingPartLater": "Later",
+  "@missingPartLater": {
+    "description": "Leaves a missing part missing."
+  },
+  "missingPartSheetTitle": "{name} is missing",
+  "@missingPartSheetTitle": {
+    "description": "Title of the sheet with the choices for a missing part.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartSheetBody": "{dish} needs the part {name}. Add the part now so it counts in the shopping list and the allergy check.",
+  "@missingPartSheetBody": {
+    "description": "Body of the sheet with the choices for a missing part.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartWriteIn": "Write it in",
+  "@missingPartWriteIn": {
+    "description": "Choice: add an empty section for the missing part."
+  },
+  "missingPartBuyReady": "I buy it ready-made",
+  "@missingPartBuyReady": {
+    "description": "Choice: the missing part becomes an ordinary ingredient."
+  },
+  "missingPartBuyReadyHint": "Becomes an ordinary ingredient",
+  "@missingPartBuyReadyHint": {
+    "description": "Hint under the buy-ready choice."
+  },
+  "missingPartBoughtSnack": "{name} becomes an ordinary ingredient",
+  "@missingPartBoughtSnack": {
+    "description": "Snackbar after buy-ready; pairs with commonUndo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartBakeStruck": "Left out because the recipe says \"{phrase}\".",
+  "@missingPartBakeStruck": {
+    "description": "Note in the bake-in sheet when rows start left out.",
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartReplacesRow": "The row \"{line}\" is replaced by the part, so it is not counted twice in the shopping list.",
+  "@missingPartReplacesRow": {
+    "description": "Note in the bake-in sheet naming the row that goes.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartSaveOwnTitle": "Save {name} as your own recipe?",
+  "@missingPartSaveOwnTitle": {
+    "description": "Dialog after a written-in part is filled.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartSaveOwnBody": "Then it is among your recipes and can be baked into more dishes. The part is already in {dish}.",
+  "@missingPartSaveOwnBody": {
+    "description": "Body of the save-as-own dialog.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartOnlyHere": "Only in {dish}",
+  "@missingPartOnlyHere": {
+    "description": "Dialog button: keep the part only in the dish.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartRelatedBand": "{name} is mentioned as a side dish.",
+  "@missingPartRelatedBand": {
+    "description": "Band when an import names a side dish that matches an own recipe.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartRelatedAdd": "Add under Related recipes",
+  "@missingPartRelatedAdd": {
+    "description": "Button of the side-dish band."
+  },
+  "missingPartPill": "Allergens not checked",
+  "@missingPartPill": {
+    "description": "Pill in the recipe view when a part is missing."
+  },
+  "missingPartViewBand": "{name} is missing, so the allergens cannot be checked.",
+  "@missingPartViewBand": {
+    "description": "Band in the recipe view.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartViewAction": "Add now",
+  "@missingPartViewAction": {
+    "description": "Action of the recipe-view band."
   }
 }

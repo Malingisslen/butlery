@@ -34,8 +34,8 @@ class EmbeddedPartFlow {
   EmbeddedPartFlow._();
 
   /// The user's own recipes, from the list the app loaded at start: no read.
-  static List<Recipe> ownRecipes() {
-    final service = ServiceLocator.get<UnifiedRecipeService>();
+  static List<Recipe> ownRecipes([UnifiedRecipeService? from]) {
+    final service = from ?? ServiceLocator.get<UnifiedRecipeService>();
     final uid = service.currentUserId;
     if (uid == null) return const [];
     return [
@@ -139,9 +139,11 @@ class PickPartSheet extends StatefulWidget {
     required this.bakedSourceIds,
     this.editingRecipeId,
     this.showRelatedHint = false,
+    this.startQuery = '',
     super.key,
   });
 
+  final String startQuery;
   final List<Recipe> recipes;
   final String? editingRecipeId;
   final Set<String> bakedSourceIds;
@@ -152,7 +154,7 @@ class PickPartSheet extends StatefulWidget {
 }
 
 class _PickPartSheetState extends State<PickPartSheet> {
-  final _search = TextEditingController();
+  late final _search = TextEditingController(text: widget.startQuery);
   late final List<(Recipe, PartEligibility)> _candidates =
       [
             for (final r in widget.recipes)
@@ -170,7 +172,7 @@ class _PickPartSheetState extends State<PickPartSheet> {
                 c.$2 != PartEligibility.self && c.$2 != PartEligibility.empty,
           )
           .toList();
-  String _query = '';
+  late String _query = widget.startQuery;
 
   @override
   void dispose() {
@@ -281,9 +283,20 @@ typedef BakeChoice = ({double scale, Set<int> excluded});
 
 /// The amount and the rows that come along, for one original.
 class BakeInSheet extends StatefulWidget {
-  const BakeInSheet({required this.original, super.key});
+  const BakeInSheet({
+    required this.original,
+    this.startExcluded = const {},
+    this.struckPhrase,
+    this.replacesLine,
+    super.key,
+  });
 
   final Recipe original;
+
+  /// Rows that start left out, because the recipe that named this one says so.
+  final Set<int> startExcluded;
+  final String? struckPhrase;
+  final String? replacesLine;
 
   @override
   State<BakeInSheet> createState() => _BakeInSheetState();
@@ -291,7 +304,7 @@ class BakeInSheet extends StatefulWidget {
 
 class _BakeInSheetState extends State<BakeInSheet> {
   double _scale = 1;
-  final Set<int> _excluded = {};
+  late final Set<int> _excluded = Set.of(widget.startExcluded);
 
   @override
   Widget build(BuildContext context) {
@@ -364,6 +377,24 @@ class _BakeInSheetState extends State<BakeInSheet> {
                     ),
                     title: Text(shown[i]),
                   ),
+                if (widget.struckPhrase != null) ...[
+                  const SizedBox(height: AppDimensions.space8),
+                  Text(
+                    context.l10n.missingPartBakeStruck(
+                      _clip(widget.struckPhrase!),
+                    ),
+                    style: muted,
+                  ),
+                ],
+                if (widget.replacesLine != null) ...[
+                  const SizedBox(height: AppDimensions.space8),
+                  Text(
+                    context.l10n.missingPartReplacesRow(
+                      _clip(widget.replacesLine!),
+                    ),
+                    style: muted,
+                  ),
+                ],
               ],
             ),
           ),
@@ -392,3 +423,6 @@ class _BakeInSheetState extends State<BakeInSheet> {
     );
   }
 }
+
+String _clip(String text) =>
+    text.length <= 60 ? text : '${text.substring(0, 59)}…';

@@ -23857,4 +23857,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipePartDishHeadingFallback => 'The dish';
+
+  @override
+  String missingPartBandFound(String title) {
+    return 'The recipe builds on $title, which is among your recipes. Do you want to bake that recipe in?';
+  }
+
+  @override
+  String missingPartBandSeveral(String name) {
+    return '$name is missing. Several of your recipes could fit.';
+  }
+
+  @override
+  String missingPartBandNone(String name) {
+    return '$name is missing.';
+  }
+
+  @override
+  String missingPartBandNotFound(String name) {
+    return '$name is missing and is not among your recipes.';
+  }
+
+  @override
+  String get missingPartChoose => 'Choose recipe';
+
+  @override
+  String get missingPartPutIn => 'Add it';
+
+  @override
+  String get missingPartLater => 'Later';
+
+  @override
+  String missingPartSheetTitle(String name) {
+    return '$name is missing';
+  }
+
+  @override
+  String missingPartSheetBody(String dish, String name) {
+    return '$dish needs the part $name. Add the part now so it counts in the shopping list and the allergy check.';
+  }
+
+  @override
+  String get missingPartWriteIn => 'Write it in';
+
+  @override
+  String get missingPartBuyReady => 'I buy it ready-made';
+
+  @override
+  String get missingPartBuyReadyHint => 'Becomes an ordinary ingredient';
+
+  @override
+  String missingPartBoughtSnack(String name) {
+    return '$name becomes an ordinary ingredient';
+  }
+
+  @override
+  String missingPartBakeStruck(String phrase) {
+    return 'Left out because the recipe says \"$phrase\".';
+  }
+
+  @override
+  String missingPartReplacesRow(String line) {
+    return 'The row \"$line\" is replaced by the part, so it is not counted twice in the shopping list.';
+  }
+
+  @override
+  String missingPartSaveOwnTitle(String name) {
+    return 'Save $name as your own recipe?';
+  }
+
+  @override
+  String missingPartSaveOwnBody(String dish) {
+    return 'Then it is among your recipes and can be baked into more dishes. The part is already in $dish.';
+  }
+
+  @override
+  String missingPartOnlyHere(String dish) {
+    return 'Only in $dish';
+  }
+
+  @override
+  String missingPartRelatedBand(String name) {
+    return '$name is mentioned as a side dish.';
+  }
+
+  @override
+  String get missingPartRelatedAdd => 'Add under Related recipes';
+
+  @override
+  String get missingPartPill => 'Allergens not checked';
+
+  @override
+  String missingPartViewBand(String name) {
+    return '$name is missing, so the allergens cannot be checked.';
+  }
+
+  @override
+  String get missingPartViewAction => 'Add now';
 }

@@ -19586,5 +19586,170 @@
   "recipePartDishHeadingFallback": "Rätten",
   "@recipePartDishHeadingFallback": {
     "description": "Heading given to the dish's own rows when a part is baked in before the recipe has a name."
+  },
+  "missingPartBandFound": "Receptet bygger på {title}, som finns bland dina recept. Vill du baka in receptet?",
+  "@missingPartBandFound": {
+    "description": "Band in the recipe editor: a missing part has exactly one matching own recipe.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartBandSeveral": "{name} saknas. Flera av dina recept kan passa.",
+  "@missingPartBandSeveral": {
+    "description": "Band: a missing part matches several own recipes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartBandNone": "{name} saknas.",
+  "@missingPartBandNone": {
+    "description": "Band: a missing part, no matching own recipe known.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartBandNotFound": "{name} saknas och finns inte bland dina recept.",
+  "@missingPartBandNotFound": {
+    "description": "Band: a missing part, own recipe list loaded and nothing matches.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartChoose": "Välj recept",
+  "@missingPartChoose": {
+    "description": "Band button: open the list of own recipes for a missing part."
+  },
+  "missingPartPutIn": "Lägg in",
+  "@missingPartPutIn": {
+    "description": "Band button: open the choices for a missing part."
+  },
+  "missingPartLater": "Senare",
+  "@missingPartLater": {
+    "description": "Leaves a missing part missing."
+  },
+  "missingPartSheetTitle": "{name} saknas",
+  "@missingPartSheetTitle": {
+    "description": "Title of the sheet with the choices for a missing part.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartSheetBody": "{dish} behöver delen {name}. Lägg in delen nu, så räknas den med i inköpslistan och allergikontrollen.",
+  "@missingPartSheetBody": {
+    "description": "Body of the sheet with the choices for a missing part.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartWriteIn": "Skriv in själv",
+  "@missingPartWriteIn": {
+    "description": "Choice: add an empty section for the missing part."
+  },
+  "missingPartBuyReady": "Jag köper den färdig",
+  "@missingPartBuyReady": {
+    "description": "Choice: the missing part becomes an ordinary ingredient."
+  },
+  "missingPartBuyReadyHint": "Blir en vanlig ingrediens",
+  "@missingPartBuyReadyHint": {
+    "description": "Hint under the buy-ready choice."
+  },
+  "missingPartBoughtSnack": "{name} blir en vanlig ingrediens",
+  "@missingPartBoughtSnack": {
+    "description": "Snackbar after buy-ready; pairs with commonUndo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartBakeStruck": "Bortvalt eftersom receptet säger \"{phrase}\".",
+  "@missingPartBakeStruck": {
+    "description": "Note in the bake-in sheet when rows start left out.",
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartReplacesRow": "Raden \"{line}\" ersätts av delen, så delen räknas inte dubbelt i inköpslistan.",
+  "@missingPartReplacesRow": {
+    "description": "Note in the bake-in sheet naming the row that goes.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartSaveOwnTitle": "Spara {name} som eget recept?",
+  "@missingPartSaveOwnTitle": {
+    "description": "Dialog after a written-in part is filled.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartSaveOwnBody": "Då finns receptet bland dina recept och kan bakas in i fler rätter. Delen ligger redan i {dish}.",
+  "@missingPartSaveOwnBody": {
+    "description": "Body of the save-as-own dialog.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartOnlyHere": "Bara i {dish}",
+  "@missingPartOnlyHere": {
+    "description": "Dialog button: keep the part only in the dish.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartRelatedBand": "{name} nämns som tillbehör.",
+  "@missingPartRelatedBand": {
+    "description": "Band when an import names a side dish that matches an own recipe.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartRelatedAdd": "Lägg under Relaterade recept",
+  "@missingPartRelatedAdd": {
+    "description": "Button of the side-dish band."
+  },
+  "missingPartPill": "Allergener ej kontrollerade",
+  "@missingPartPill": {
+    "description": "Pill in the recipe view when a part is missing."
+  },
+  "missingPartViewBand": "{name} saknas, så allergierna kan inte kontrolleras.",
+  "@missingPartViewBand": {
+    "description": "Band in the recipe view.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartViewAction": "Lägg in nu",
+  "@missingPartViewAction": {
+    "description": "Action of the recipe-view band."
   }
 }

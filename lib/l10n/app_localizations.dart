@@ -36107,6 +36107,144 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Rätten'**
   String get recipePartDishHeadingFallback;
+
+  /// Band in the recipe editor: a missing part has exactly one matching own recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet bygger på {title}, som finns bland dina recept. Vill du baka in receptet?'**
+  String missingPartBandFound(String title);
+
+  /// Band: a missing part matches several own recipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} saknas. Flera av dina recept kan passa.'**
+  String missingPartBandSeveral(String name);
+
+  /// Band: a missing part, no matching own recipe known.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} saknas.'**
+  String missingPartBandNone(String name);
+
+  /// Band: a missing part, own recipe list loaded and nothing matches.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} saknas och finns inte bland dina recept.'**
+  String missingPartBandNotFound(String name);
+
+  /// Band button: open the list of own recipes for a missing part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj recept'**
+  String get missingPartChoose;
+
+  /// Band button: open the choices for a missing part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg in'**
+  String get missingPartPutIn;
+
+  /// Leaves a missing part missing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Senare'**
+  String get missingPartLater;
+
+  /// Title of the sheet with the choices for a missing part.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} saknas'**
+  String missingPartSheetTitle(String name);
+
+  /// Body of the sheet with the choices for a missing part.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} behöver delen {name}. Lägg in delen nu, så räknas den med i inköpslistan och allergikontrollen.'**
+  String missingPartSheetBody(String dish, String name);
+
+  /// Choice: add an empty section for the missing part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv in själv'**
+  String get missingPartWriteIn;
+
+  /// Choice: the missing part becomes an ordinary ingredient.
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag köper den färdig'**
+  String get missingPartBuyReady;
+
+  /// Hint under the buy-ready choice.
+  ///
+  /// In sv, this message translates to:
+  /// **'Blir en vanlig ingrediens'**
+  String get missingPartBuyReadyHint;
+
+  /// Snackbar after buy-ready; pairs with commonUndo.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} blir en vanlig ingrediens'**
+  String missingPartBoughtSnack(String name);
+
+  /// Note in the bake-in sheet when rows start left out.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bortvalt eftersom receptet säger \"{phrase}\".'**
+  String missingPartBakeStruck(String phrase);
+
+  /// Note in the bake-in sheet naming the row that goes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Raden \"{line}\" ersätts av delen, så delen räknas inte dubbelt i inköpslistan.'**
+  String missingPartReplacesRow(String line);
+
+  /// Dialog after a written-in part is filled.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara {name} som eget recept?'**
+  String missingPartSaveOwnTitle(String name);
+
+  /// Body of the save-as-own dialog.
+  ///
+  /// In sv, this message translates to:
+  /// **'Då finns receptet bland dina recept och kan bakas in i fler rätter. Delen ligger redan i {dish}.'**
+  String missingPartSaveOwnBody(String dish);
+
+  /// Dialog button: keep the part only in the dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara i {dish}'**
+  String missingPartOnlyHere(String dish);
+
+  /// Band when an import names a side dish that matches an own recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} nämns som tillbehör.'**
+  String missingPartRelatedBand(String name);
+
+  /// Button of the side-dish band.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg under Relaterade recept'**
+  String get missingPartRelatedAdd;
+
+  /// Pill in the recipe view when a part is missing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergener ej kontrollerade'**
+  String get missingPartPill;
+
+  /// Band in the recipe view.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} saknas, så allergierna kan inte kontrolleras.'**
+  String missingPartViewBand(String name);
+
+  /// Action of the recipe-view band.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg in nu'**
+  String get missingPartViewAction;
 }
 
 class _AppLocalizationsDelegate
