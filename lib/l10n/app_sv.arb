@@ -884,6 +884,19 @@
       }
     }
   },
+  "recipePartFrom": "från {title}",
+  "@recipePartFrom": {
+    "description": "Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenPartSource": "Öppna originalreceptet",
+  "@a11yOpenPartSource": {
+    "description": "Screen-reader action on the 'från X' line of a baked-in part; the visible text names the recipe."
+  },
   "recipeNoInstructions": "Inga instruktioner angivna.",
   "recipeTags": "Taggar",
   "recipeImagesTitle": "Bilder",

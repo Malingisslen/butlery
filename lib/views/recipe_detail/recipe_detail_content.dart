@@ -45,6 +45,8 @@ import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
+import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/widgets/recipe/recipe_section_heading.dart';
 
 const double _quantityColumnWidth = 70;
 
@@ -283,33 +285,21 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     return _buildIngredientRow(context, line.text, showDivider: prevIsLine);
   }
 
+  /// An ingredient heading; a baked-in part's also says where it came from
+  /// and opens the original when it is loaded (BUT-2519).
   Widget _buildSectionHeading(BuildContext context, String label) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      header: true,
-      child: Padding(
-        padding: const EdgeInsets.only(
-          top: AppDimensions.space12,
-          bottom: AppDimensions.space4,
-        ),
-        child: Container(
-          padding: const EdgeInsetsDirectional.only(
-            bottom: AppDimensions.space4,
-          ),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: cs.secondary, width: 2), // rust
+    final part = viewModel.recipe.core.embeddedPartFor(label);
+    final source = part == null ? null : viewModel.partSource(part);
+    return RecipeSectionHeading(
+      label: label,
+      sourceTitle: part?.sourceTitle,
+      onOpenSource: source == null
+          ? null
+          : () => Navigator.pushNamed(
+              context,
+              Routes.recipeDetail,
+              arguments: source,
             ),
-          ),
-          child: Text(
-            label.toUpperCase(),
-            style: AppTextStyles.titleSmall.copyWith(
-              color: cs.onSurface,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -467,6 +457,11 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       );
     }
 
+    // BUT-2518: step headings group the steps like ingredient headings.
+    final rows = IngredientDisplayRow.buildSteps(
+      instructions,
+      viewModel.recipe.core.alignedInstructionSections,
+    );
     return Padding(
       padding: const EdgeInsets.all(AppDimensions.space16),
       // BUT-951: instructions via ListView.builder, mirrors ingredients change.
@@ -474,9 +469,17 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
         padding: EdgeInsets.zero,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: instructions.length,
-        itemBuilder: (context, index) =>
-            _buildInstructionRow(context, index, instructions),
+        itemCount: rows.length,
+        itemBuilder: (context, i) => switch (rows[i]) {
+          IngredientHeadingRow(:final label) => RecipeSectionHeading(
+            label: label,
+          ),
+          IngredientLineRow(:final ingredientIndex) => _buildInstructionRow(
+            context,
+            ingredientIndex,
+            instructions,
+          ),
+        },
       ),
     );
   }

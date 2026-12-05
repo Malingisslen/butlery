@@ -25,6 +25,28 @@ sealed class IngredientDisplayRow {
     List<String> displayLines,
   ) {
     if (structured.length != displayLines.length) {
+      return _group(null, displayLines);
+    }
+    return _group([for (final e in structured) e.section], displayLines);
+  }
+
+  /// The same grouping for steps (BUT-2518): [sections] is one heading per
+  /// step ('' for none), as `RecipeCore.alignedInstructionSections` gives it;
+  /// null or a length mismatch renders the steps flat. A line row's index is
+  /// the step's index, so numbering and ticking are unchanged.
+  static List<IngredientDisplayRow> buildSteps(
+    List<String> steps,
+    List<String>? sections,
+  ) => _group(
+    sections != null && sections.length == steps.length ? sections : null,
+    steps,
+  );
+
+  static List<IngredientDisplayRow> _group(
+    List<String?>? sections,
+    List<String> displayLines,
+  ) {
+    if (sections == null) {
       return [
         for (var i = 0; i < displayLines.length; i++)
           IngredientLineRow(text: displayLines[i], ingredientIndex: i),
@@ -39,7 +61,7 @@ sealed class IngredientDisplayRow {
       // Defensive re-normalization: production trims blank→null upstream, but
       // a directly-constructed entry could carry '' — never render a blank
       // heading regardless of who built the entry.
-      final section = RecipeIngredient.normalizeSection(structured[i].section);
+      final section = RecipeIngredient.normalizeSection(sections[i]);
       if (section != current) {
         current = section;
         if (section != null) rows.add(IngredientHeadingRow(label: section));

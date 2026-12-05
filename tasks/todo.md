@@ -1,6 +1,6 @@
-# Aktiv plan (2026-12-05): inbakade delrecept, del 2 (BUT-2518/2519)
+# Aktiv plan (2026-12-05): inbakade delrecept, del 3 (BUT-2518/2519)
 
-Se `tasks/lankade-recept-del2-plan.md` (huvudplan `tasks/lankade-recept-plan.md`). Malin godkände mockupen 5 dec; koordinatorn gav klartecken för del 2.
+Se `tasks/lankade-recept-del3-plan.md` (del 2: `tasks/lankade-recept-del2-plan.md`) (huvudplan `tasks/lankade-recept-plan.md`). Malin godkände mockupen 5 dec; koordinatorn gav klartecken för del 2.
 
 # Aktiv plan (2026-11-25): BUT-2486 matlådor, del 6 (lådor som luncher i veckoförslaget)
 

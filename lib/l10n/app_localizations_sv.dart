@@ -1187,6 +1187,14 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String recipePartFrom(String title) {
+    return 'från $title';
+  }
+
+  @override
+  String get a11yOpenPartSource => 'Öppna originalreceptet';
+
+  @override
   String get recipeNoInstructions => 'Inga instruktioner angivna.';
 
   @override

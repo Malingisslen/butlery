@@ -141,12 +141,15 @@ final StateHost fullRecipeDetailHost = StateHost(
 double _scrollExtent(WidgetTester tester, Finder scrollable) =>
     tester.state<ScrollableState>(scrollable).position.maxScrollExtent;
 
-/// The recipe detail of [recipe] for a reader tracking [prefs].
+/// The recipe detail of [recipe] for a reader tracking [prefs], with
+/// [library] loaded beside it.
 StateHost recipeDetailHostFor(
   Recipe recipe, {
   UserAllergenPreferences prefs = UserAllergenPreferences.defaults,
+  List<Recipe> library = const [],
 }) => StateHost(
-  build: (ctx) async => _detail(ctx, shown: recipe, prefs: prefs),
+  build: (ctx) async =>
+      _detail(ctx, shown: recipe, prefs: prefs, library: library),
 );
 
 Recipe _fullRecipe() {
@@ -234,10 +237,11 @@ Widget _detail(
   HostContext ctx, {
   Recipe? shown,
   UserAllergenPreferences prefs = UserAllergenPreferences.defaults,
+  List<Recipe> library = const [],
 }) {
   final recipe = shown ?? _recipe();
   final recipes = MockUnifiedRecipeService()
-    ..setRecipeState(recipes: [recipe], isInitialized: true);
+    ..setRecipeState(recipes: [recipe, ...library], isInitialized: true);
   when(
     () => recipes.toggleFavorite(any(), any()),
   ).thenAnswer((_) async => true);

@@ -1880,6 +1880,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Lagat 1 gång} other{Lagat {count} gånger}}'**
   String recipeCookedCount(int count);
 
+  /// Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.
+  ///
+  /// In sv, this message translates to:
+  /// **'från {title}'**
+  String recipePartFrom(String title);
+
+  /// Screen-reader action on the 'från X' line of a baked-in part; the visible text names the recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna originalreceptet'**
+  String get a11yOpenPartSource;
+
   /// No description provided for @recipeNoInstructions.
   ///
   /// In sv, this message translates to:
