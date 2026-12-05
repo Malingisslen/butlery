@@ -225,6 +225,23 @@ void main() {
     );
   });
 
+  test('a draft with no parts keeps a missing part it never saw', () async {
+    form = RecipeFormState(initialRecipe: dillkott());
+    final data = form.serializeFormData();
+    expect(data['embeddedParts'], isEmpty);
+    form.dispose();
+
+    SharedPreferences.setMockInitialValues({
+      'recipe_draft_d2': jsonEncode(data),
+    });
+    form = RecipeFormState(initialRecipe: dillkott(parts: const [missing]));
+    expect(await form.loadFromDraft('d2'), isTrue);
+    expect(
+      form.createRecipe().core.embeddedParts!.single.toMap(),
+      missing.toMap(),
+    );
+  });
+
   group('menu', () {
     test('change amount rescales the rows', () {
       form = RecipeFormState(initialRecipe: dillkott());
@@ -235,6 +252,54 @@ void main() {
       final saved = form.createRecipe();
       expect(saved.ingredients.first, '1,6 kg högrev');
       expect(saved.core.embeddedParts!.single.scale, 2);
+    });
+
+    test('change amount from a half batch reads the original again', () {
+      form = RecipeFormState(initialRecipe: dillkott());
+      bake(potAuFeu, scale: 0.5);
+      final id = headingId('Pot au feu');
+
+      expect(form.editParts((p) => p.changeScale(id, 1)), isNull);
+      expect(
+        form.createRecipe().ingredients.take(3),
+        potAuFeu.ingredients,
+      );
+    });
+
+    test('update at a half batch brings the new row in at half', () {
+      form = RecipeFormState(initialRecipe: dillkott());
+      bake(potAuFeu, scale: 0.5);
+      final changed = potAuFeu.copyWith(
+        ingredients: [...potAuFeu.ingredients, '4 dl buljong'],
+      );
+      form.editParts(
+        (p) => p.updateFromOriginal(
+          headingId('Pot au feu'),
+          changed,
+          dishHeading: 'Dillkött',
+        ),
+      );
+
+      expect(form.createRecipe().ingredients.take(4), [
+        ...EmbeddedPartBaker.scaleLines(potAuFeu.ingredients, from: 1, to: 0.5),
+        '2 dl buljong',
+      ]);
+    });
+
+    test('remove still takes the steps after the steps were reordered', () {
+      form = RecipeFormState(initialRecipe: dillkott());
+      bake(potAuFeu);
+      form.ingredientSectionState
+              .headingController(headingId('Pot au feu'))
+              .text =
+          'Buljong';
+      form.reorderInstructionLine(0, 2);
+      form.editParts((p) {
+        p.removePart(headingId('Buljong'));
+        return null;
+      });
+
+      expect(form.createRecipe().instructions, ['Red av spadet']);
     });
 
     test('remove takes the heading, rows and steps', () {

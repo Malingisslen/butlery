@@ -25,6 +25,7 @@ import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dar
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/viewmodels/recipe_form/ingredient_section_state.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -272,6 +273,41 @@ void main() {
           return null;
         });
         expect(vm.hasUnsavedChanges, isTrue);
+
+        vm.dispose();
+      });
+
+      test('a dish with a ready and a missing part opens unchanged', () {
+        final potAuFeu = RecipeBuilder()
+            .withId('pot')
+            .withTitle('Pot au feu')
+            .withIngredients(['800 g högrev'])
+            .withInstructions(['Koka köttet'])
+            .build();
+        const missing = EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Dillsås',
+          status: EmbeddedPartStatus.missing,
+        );
+        final draft = RecipeFormViewModel(
+          recipeService: mockRecipeService,
+          initialRecipe: testRecipe.copyWith(embeddedParts: const [missing]),
+        );
+        draft.editParts(
+          (p) => p.bakeIn(potAuFeu, scale: 1, dishHeading: 'Test Recipe'),
+        );
+        final saved = draft.state.createRecipe();
+        draft.dispose();
+        final parts = saved.core.embeddedParts!;
+        expect(parts, hasLength(2));
+        expect(parts.first.isMissing, isTrue);
+
+        // Stored in the other order than the form lists them.
+        final vm = RecipeFormViewModel(
+          recipeService: mockRecipeService,
+          initialRecipe: saved.copyWith(embeddedParts: parts.reversed.toList()),
+        );
+        expect(vm.hasUnsavedChanges, isFalse);
 
         vm.dispose();
       });

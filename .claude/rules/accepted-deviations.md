@@ -62,6 +62,7 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
 - A week-wide "utan X" in the wish (`globalAllergenAvoid`) lets a recipe with no `tagResult` through unless a manual override says CONTAINS; a per-dish demand ("5 nötfria middagar") still needs a trusted FREE. Do not harmonise (den smarta rutan del 1, Malin 2026-12-04)
 - SUPERSEDES "lets a recipe with no `tagResult` through" in the line above, for a dish with a missing baked-in part (`embeddedParts` status `missing`): `_passesGlobals` refuses it for any week-wide allergen or diet demand; an app from before this change drops the field on re-save (BUT-2519, 2026-12-05)
 - An accepted suggestion writes its step headings with its steps, and a suggestion without headings clears the owner's; the comparison does not list them, so a headings-only suggestion shows no changed field, as ingredient headings already do (BUT-2518, 2026-12-05, default taken, awaiting Malin)
+- An accepted suggestion written to the owner's own recipe keeps the owner's `embeddedParts` and does not take the suggester's: a part the suggester baked in arrives as plain rows, and a part they removed keeps its record with no rows under its heading. Accepted on a live recipe resource, the suggestion replaces the recipe whole, its `embeddedParts` included (BUT-2518 del 4, 2026-12-05, default taken)
 
 ## Engineering
 

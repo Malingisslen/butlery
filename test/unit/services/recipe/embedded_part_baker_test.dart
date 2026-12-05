@@ -159,6 +159,20 @@ void main() {
     expect(back, ['3 msk smör', '1 ägg', '1 krm salt']);
   });
 
+  test('rescale rebuilds repeated original rows too', () {
+    final source = ['3 msk smör', '3 msk smör'];
+    final twice = EmbeddedPartBaker.scaleLines(source, from: 1, to: 2);
+    expect(
+      EmbeddedPartBaker.rescale(twice, source: source, from: 2, to: 1),
+      source,
+    );
+  });
+
+  test('partFor stores an offered amount', () {
+    final r = RecipeFactory.build(id: 'r', title: 'R', ingredients: ['1 ägg']);
+    expect(EmbeddedPartBaker.partFor(r, heading: 'R', scale: 0.75).scale, 0.5);
+  });
+
   test('an odd stored scale snaps to an offered amount', () {
     expect(EmbeddedPartBaker.snap(0.2), 0.5);
     expect(EmbeddedPartBaker.snap(0.75), 0.5);
@@ -178,6 +192,17 @@ void main() {
           mine: ['3 dl a', 'b'],
         ),
         ['2 dl a', '3 dl a', 'b'],
+      );
+    });
+
+    test('a row the original added after a row the user removed comes in', () {
+      expect(
+        EmbeddedPartBaker.merge(
+          base: ['a', 'b'],
+          theirs: ['a', 'b', 'x'],
+          mine: ['a'],
+        ),
+        ['a', 'x'],
       );
     });
 

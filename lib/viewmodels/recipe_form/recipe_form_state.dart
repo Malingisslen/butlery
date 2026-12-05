@@ -1,5 +1,7 @@
 // lib/viewmodels/recipe_form/recipe_form_state.dart
 
+import 'dart:convert';
+
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -872,11 +874,19 @@ class RecipeFormState extends ChangeNotifier {
       );
       // A draft from before parts existed carries no key; it keeps the parts
       // the form already holds.
-      _parts.load(
-        draftData.containsKey('embeddedParts')
-            ? EmbeddedPart.listFromRaw(draftData['embeddedParts'])
-            : partsBefore,
-      );
+      final drafted = draftData.containsKey('embeddedParts')
+          ? EmbeddedPart.listFromRaw(draftData['embeddedParts']) ?? const []
+          : const <EmbeddedPart>[];
+      // The editor cannot remove a missing part, so one the draft lacks came
+      // to the recipe after the draft was written and must not be lost.
+      final draftedKeys = {for (final p in drafted) jsonEncode(p.toMap())};
+      _parts.load([
+        ...drafted,
+        for (final p in partsBefore ?? const <EmbeddedPart>[])
+          if ((p.isMissing || !draftData.containsKey('embeddedParts')) &&
+              !draftedKeys.contains(jsonEncode(p.toMap())))
+            p,
+      ]);
 
       _restoreRevision++;
       notifyListeners();
@@ -1110,6 +1120,9 @@ class RecipeFormState extends ChangeNotifier {
 
   /// Flat reorder (ReorderableListView semantics); each step keeps its heading.
   void reorderInstructionLine(int oldIndex, int newIndex) {
+    // Step headings take their part's name first, so the parts find them by
+    // name after the reseed below.
+    _parts.collectForSave();
     final sections = _instructionSectionState.sectionsForLines();
     _instructionsManager.reorderAt(oldIndex, newIndex);
     final to = newIndex > oldIndex ? newIndex - 1 : newIndex;
@@ -1120,6 +1133,8 @@ class RecipeFormState extends ChangeNotifier {
       sections,
       _instructionsManager.values.length,
     );
+    // The reseed gives every step heading a new id; tie the parts again.
+    _parts.load(_parts.current);
   }
 
   String? mergeInstructionLineWithNext(int index) {
@@ -1144,13 +1159,13 @@ class RecipeFormState extends ChangeNotifier {
   /// The dish's baked-in parts (BUT-2518/2519 del 4).
   EmbeddedPartFormState get parts => _parts;
 
-  /// Runs one change to the parts and redraws the editor when it went
-  /// through. A refused change leaves the form as it was.
+  /// Runs one change to the parts. A refused change leaves the form as it
+  /// was.
   PartEditFailure? editParts(
     PartEditFailure? Function(EmbeddedPartFormState parts) edit,
   ) {
     final failure = edit(_parts);
-    if (failure == null) notifyListeners();
+    if (failure == null) _scheduleAutoSave(isQuickSave: true);
     return failure;
   }
 
