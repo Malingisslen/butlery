@@ -50,6 +50,7 @@ class DuplicateMergeResult {
       description: newRecipe.description,
       ingredients: newRecipe.ingredients,
       instructions: newRecipe.instructions,
+      instructionSections: newRecipe.core.instructionSections,
       timeMinutes: newRecipe.timeMinutes,
       portions: newRecipe.portions,
       imageUrls: newRecipe.imageUrls,
@@ -60,6 +61,11 @@ class DuplicateMergeResult {
 
   /// Build a merged recipe preferring the version with more/better data.
   Recipe buildMergedRecipe() {
+    // Step headings belong to the steps they were written for (BUT-2518).
+    final steps =
+        newRecipe.instructions.length >= existingRecipe.instructions.length
+        ? newRecipe
+        : existingRecipe;
     return existingRecipe.copyWith(
       title: _preferNonEmpty(newRecipe.title, existingRecipe.title),
       description: _preferLonger(
@@ -70,10 +76,8 @@ class DuplicateMergeResult {
           newRecipe.ingredients.length >= existingRecipe.ingredients.length
           ? newRecipe.ingredients
           : existingRecipe.ingredients,
-      instructions:
-          newRecipe.instructions.length >= existingRecipe.instructions.length
-          ? newRecipe.instructions
-          : existingRecipe.instructions,
+      instructions: steps.instructions,
+      instructionSections: steps.core.instructionSections,
       timeMinutes: newRecipe.timeMinutes ?? existingRecipe.timeMinutes,
       portions: newRecipe.portions ?? existingRecipe.portions,
       imageUrls: newRecipe.hasImages

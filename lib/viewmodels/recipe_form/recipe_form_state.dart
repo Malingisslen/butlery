@@ -1124,6 +1124,9 @@ class RecipeFormState extends ChangeNotifier {
   void removeInstructionHeading(String id) =>
       _instructionSectionState.removeHeading(id);
 
+  /// The step headings a save would write now.
+  List<String>? get stepHeadings => _stepHeadingsForSave();
+
   /// The step headings as `RecipeCore.instructionSections` stores them: one
   /// per saved step, '' for none, and null when no step has one.
   List<String>? _stepHeadingsForSave() {

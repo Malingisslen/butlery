@@ -643,6 +643,7 @@ class RecipeDetailViewModel extends BaseViewModel {
       ingredients: extracted.ingredients,
       structuredIngredients: extracted.core.structuredIngredients,
       instructions: extracted.instructions,
+      instructionSections: extracted.core.instructionSections,
       portions: extracted.core.portions,
       timeMinutes: extracted.core.timeMinutes,
       imageUrls: extracted.imageUrls,

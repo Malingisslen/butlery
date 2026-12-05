@@ -220,6 +220,44 @@ void main() {
         expect(persisted!.timeMinutes, 99);
         expect(persisted!.imageUrls, ['extracted-1.jpg', 'extracted-2.jpg']);
       });
+
+      test('the old step headings do not stay on the re-read steps '
+          '(BUT-2518)', () async {
+        original = original.copyWith(
+          instructionSections: const ['Gammal rubrik'],
+        );
+        Recipe? persisted;
+        when(() => recipeService.updateRecipe(any())).thenAnswer((inv) async {
+          persisted = inv.positionalArguments.first as Recipe;
+          return true;
+        });
+
+        reimportAnswers(() async => ImportManagerResult.success(extracted));
+        final vm = buildViewModel();
+        addTearDown(vm.dispose);
+
+        await vm.reextractFromSource(originalArtefact);
+
+        expect(persisted!.instructions, ['Do the re-extracted thing']);
+        expect(persisted!.core.instructionSections, isNull);
+      });
+
+      test("the re-read recipe's own step headings are kept", () async {
+        extracted = extracted.copyWith(instructionSections: const ['Ny']);
+        Recipe? persisted;
+        when(() => recipeService.updateRecipe(any())).thenAnswer((inv) async {
+          persisted = inv.positionalArguments.first as Recipe;
+          return true;
+        });
+
+        reimportAnswers(() async => ImportManagerResult.success(extracted));
+        final vm = buildViewModel();
+        addTearDown(vm.dispose);
+
+        await vm.reextractFromSource(originalArtefact);
+
+        expect(persisted!.core.instructionSections, ['Ny']);
+      });
     });
 
     group('failure paths leave the recipe untouched', () {
