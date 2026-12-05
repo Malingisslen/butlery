@@ -878,6 +878,19 @@
       }
     }
   },
+  "recipePartFrom": "from {title}",
+  "@recipePartFrom": {
+    "description": "Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOpenPartSource": "Open the original recipe",
+  "@a11yOpenPartSource": {
+    "description": "Screen-reader action on the 'från X' line of a baked-in part; the visible text names the recipe."
+  },
   "recipeNoInstructions": "No instructions provided.",
   "recipeTags": "Tags",
   "recipeImagesTitle": "Images",
@@ -4013,14 +4026,6 @@
   },
   "celebrationFirstRecipeContinue": "Continue",
   "recipeWriteNew": "Write new recipe",
-  "recipeAddItem": "Add {label}",
-  "@recipeAddItem": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "recipeSave": "Save recipe",
   "recipeSaving": "Saving recipe …",
   "searchFiltersActive": "{count, plural, =1{1 filter active} other{{count} filters active}}",

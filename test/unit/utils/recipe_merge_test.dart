@@ -1,5 +1,6 @@
 // BUT-1817: merging import blocks the splitter wrongly cut out of one recipe.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/utils/recipe_merge.dart';
@@ -97,5 +98,38 @@ void main() {
 
   test('no parts is an error', () {
     expect(() => RecipeMerge.merge([]), throwsArgumentError);
+  });
+
+  group('baked-in parts and step headings', () {
+    const missing = EmbeddedPart(
+      heading: 'Sås',
+      sourceTitle: 'Dillsås',
+      status: EmbeddedPartStatus.missing,
+    );
+    final head = cake.copyWith(
+      instructions: ['Vispa', 'Grädda'],
+      instructionSections: ['', 'Botten'],
+    );
+    final tail = frosting.copyWith(
+      instructions: ['Smält', 'Rör'],
+      embeddedParts: const [missing],
+    );
+
+    test('a missing part in a LATER part survives the merge', () {
+      final merged = RecipeMerge.merge([head, tail]);
+
+      expect(
+        merged.core.embeddedParts!.single.status,
+        EmbeddedPartStatus.missing,
+      );
+      expect(merged.hasMissingParts, isTrue);
+    });
+
+    test('headings stay aligned with the merged steps', () {
+      final merged = RecipeMerge.merge([head, tail]);
+
+      expect(merged.instructions, ['Vispa', 'Grädda', 'Smält', 'Rör']);
+      expect(merged.core.instructionSections, ['', 'Botten', '', '']);
+    });
   });
 }

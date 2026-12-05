@@ -317,8 +317,16 @@ class RecipeFormViewModel extends BaseViewModel
         sourceUrl != original.sourceUrl ||
         !_dynamicListEquals(ingredients, original.ingredients) ||
         !_dynamicListEquals(instructions, original.instructions) ||
+        !_listEquals(_state.stepHeadings, _savedStepHeadings(original)) ||
         !_dynamicListEquals(tags, original.personalTagIds) ||
         !_listEquals(_imageManager.validImageUrls, original.imageUrls);
+  }
+
+  /// The step headings [recipe] holds, in the shape a save writes them.
+  static List<String>? _savedStepHeadings(Recipe recipe) {
+    final headings = recipe.core.alignedInstructionSections;
+    if (headings == null) return null;
+    return headings.any((h) => h.isNotEmpty) ? headings : null;
   }
 
   /// Compares the live form value of a dynamic list (ingredients/instructions/

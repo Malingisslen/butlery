@@ -1213,6 +1213,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recipePartFrom(String title) {
+    return 'from $title';
+  }
+
+  @override
+  String get a11yOpenPartSource => 'Open the original recipe';
+
+  @override
   String get recipeNoInstructions => 'No instructions provided.';
 
   @override
@@ -6026,11 +6034,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeWriteNew => 'Write new recipe';
-
-  @override
-  String recipeAddItem(String label) {
-    return 'Add $label';
-  }
 
   @override
   String get recipeSave => 'Save recipe';

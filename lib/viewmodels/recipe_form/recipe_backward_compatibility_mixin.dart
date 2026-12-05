@@ -203,6 +203,27 @@ mixin RecipeBackwardCompatibilityMixin on ChangeNotifier {
     notifyListeners();
   }
 
+  /// Step twins of the four heading actions above (BUT-2518).
+  void moveInstructionRow(int fromRow, int toRow) {
+    state.moveInstructionRow(fromRow, toRow);
+    notifyListeners();
+  }
+
+  void moveInstructionLineToSection(int fromRow, String? headingId) {
+    state.moveInstructionLineToSection(fromRow, headingId);
+    notifyListeners();
+  }
+
+  void addInstructionHeading() {
+    state.addInstructionHeading();
+    notifyListeners();
+  }
+
+  void removeInstructionHeading(String id) {
+    state.removeInstructionHeading(id);
+    notifyListeners();
+  }
+
   /// Update instruction at index
   void updateInstruction(int index, String value) {
     state.instructionsManager.updateAt(index, value);
@@ -214,7 +235,8 @@ mixin RecipeBackwardCompatibilityMixin on ChangeNotifier {
       // Max instructions reached - silently ignore or could show feedback
       return;
     }
-    state.instructionsManager.add('');
+    // Coordinated: keeps the step-heading sidecar aligned (BUT-2518).
+    state.addInstructionLine();
     notifyListeners();
   }
 
@@ -227,13 +249,13 @@ mixin RecipeBackwardCompatibilityMixin on ChangeNotifier {
 
   /// Remove instruction at index
   void removeInstruction(int index) {
-    state.instructionsManager.removeAt(index);
+    state.removeInstructionLine(index);
     notifyListeners();
   }
 
   /// Joins step [index] with the next one; returns the joined text for the undo.
   String? mergeInstructionWithNext(int index) {
-    final merged = state.instructionsManager.mergeWithNext(index);
+    final merged = state.mergeInstructionLineWithNext(index);
     if (merged != null) notifyListeners();
     return merged;
   }
@@ -245,14 +267,14 @@ mixin RecipeBackwardCompatibilityMixin on ChangeNotifier {
     String first,
     String second,
   ) {
-    if (state.instructionsManager.splitAt(index, merged, first, second)) {
+    if (state.splitInstructionLine(index, merged, first, second)) {
       notifyListeners();
     }
   }
 
   /// Reorder instruction from [oldIndex] to [newIndex]
   void reorderInstruction(int oldIndex, int newIndex) {
-    state.instructionsManager.reorderAt(oldIndex, newIndex);
+    state.reorderInstructionLine(oldIndex, newIndex);
     notifyListeners();
   }
 

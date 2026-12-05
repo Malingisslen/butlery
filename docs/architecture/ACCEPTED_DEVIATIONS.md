@@ -7229,3 +7229,12 @@ unlabelled recipe still passes as before.
 - An app from before this change does not know `embeddedParts`; if it re-saves such a dish the
   field is dropped and the dish is re-tagged from the rows it holds. Nothing writes `missing`
   before part 5 of `tasks/lankade-recept-plan.md`, so no stored dish is in that state yet.
+
+## A suggestion's step headings are accepted without being shown (BUT-2518, 2026-12-05, default taken, awaiting Malin)
+
+- `RecipeSuggestionService.accept` writes the suggestion's `instructionSections` with its steps,
+  and a suggestion without headings clears the owner's.
+- `contentFields` and the suggestion view's comparison do not list `instructionSections`, so a
+  suggestion that changes only step headings shows the owner no changed field, and accepting it
+  changes the headings. Ingredient headings already reach the owner the same way, through
+  `structuredIngredients`.

@@ -58,7 +58,6 @@ import 'package:butlery/widgets/common/layout/layout_containers.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/recipe/recipe_image_picker.dart';
 import 'package:butlery/widgets/recipe/recipe_image_permission_notice.dart';
-import 'package:butlery/widgets/recipe/recipe_form/dynamic_list_builder.dart';
 import 'package:butlery/widgets/recipe/recipe_form/sectioned_ingredient_list_builder.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
 import 'package:butlery/widgets/tagging/tag_editor_dialog.dart';
@@ -551,15 +550,26 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
       ),
       const SizedBox(height: AppDimensions.formBlockGap),
 
-      // Instructions dynamic list
-      DynamicListBuilder(
+      // Instructions, with step headings (BUT-2518)
+      SectionedIngredientListBuilder(
         label: context.l10n.recipeInstruction,
-        controllers: viewModel.instructionControllers,
-        onUpdate: viewModel.updateInstruction,
-        onAdd: viewModel.addInstruction,
-        onLastFilled: viewModel.ensureTrailingInstructionLine,
-        onRemove: viewModel.removeInstruction,
-        onReorder: viewModel.reorderInstruction,
+        keyPrefix: 'step_',
+        removeLineLabel: context.l10n.commonRemoveLabel(
+          context.l10n.recipeInstruction,
+        ),
+        rows: viewModel.state.instructionSectionState.rows,
+        lineControllers: viewModel.instructionControllers,
+        headingControllerFor:
+            viewModel.state.instructionSectionState.headingController,
+        onLineChanged: viewModel.updateInstruction,
+        onAddLine: viewModel.addInstruction,
+        onLastLineFilled: viewModel.ensureTrailingInstructionLine,
+        onRemoveLine: viewModel.removeInstruction,
+        onReorder: viewModel.moveInstructionRow,
+        onAddHeading: viewModel.addInstructionHeading,
+        onRemoveHeading: viewModel.removeInstructionHeading,
+        onMoveLineToSection: viewModel.moveInstructionLineToSection,
+        canAddHeading: viewModel.state.instructionSectionState.canAddHeading,
         onMergeWithNext: (i) =>
             StepMergeLink.mergeWithUndo(context, viewModel, i),
       ),

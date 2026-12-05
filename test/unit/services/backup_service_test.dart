@@ -25,6 +25,8 @@
 library;
 
 import 'dart:convert';
+
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'dart:typed_data';
 import 'dart:io';
 
@@ -427,6 +429,88 @@ void main() {
       expect(stored.title, 'Pasta Carbonara');
       expect(stored.isOwnerCopy, isTrue);
     });
+
+    test(
+      'a restored owner copy keeps a missing part and its step headings',
+      () async {
+        mockRecipeService.setRecipeState(
+          recipes: [],
+          personalOperations: mockPersonalOps,
+        );
+        when(() => mockPersonalOps.addUnifiedRecipe(any())).thenAnswer(
+          (_) async => RecipeOperationResult.success(),
+        );
+        final dish =
+            RecipeFactory.build(
+              title: 'Dillkött',
+              instructions: ['Koka köttet', 'Rör ihop sås'],
+            ).copyWith(
+              isOwnerCopy: true,
+              instructionSections: ['', 'Dillsås'],
+              embeddedParts: const [
+                EmbeddedPart(
+                  heading: 'Dillsås',
+                  sourceTitle: 'Dillsås',
+                  status: EmbeddedPartStatus.missing,
+                ),
+              ],
+            );
+        fakeFilePicker.respondWithBytes(
+          _utf8Bytes(_backupEnvelope(recipes: [dish])),
+        );
+
+        await service.importFromFile();
+
+        final stored =
+            verify(
+                  () => mockPersonalOps.addUnifiedRecipe(captureAny()),
+                ).captured.single
+                as Recipe;
+        expect(stored.core.instructionSections, ['', 'Dillsås']);
+        expect(stored.hasMissingParts, isTrue);
+      },
+    );
+
+    test(
+      'a restored ordinary dish keeps a missing part and its step headings',
+      () async {
+        mockRecipeService.setRecipeState(
+          recipes: [],
+          personalOperations: mockPersonalOps,
+        );
+        when(() => mockPersonalOps.addUnifiedRecipe(any())).thenAnswer(
+          (_) async => RecipeOperationResult.success(),
+        );
+        final dish =
+            RecipeFactory.build(
+              title: 'Dillkött',
+              instructions: ['Koka köttet', 'Rör ihop sås'],
+            ).copyWith(
+              instructionSections: ['', 'Dillsås'],
+              embeddedParts: const [
+                EmbeddedPart(
+                  heading: 'Dillsås',
+                  sourceTitle: 'Dillsås',
+                  status: EmbeddedPartStatus.missing,
+                ),
+              ],
+            );
+        fakeFilePicker.respondWithBytes(
+          _utf8Bytes(_backupEnvelope(recipes: [dish])),
+        );
+
+        await service.importFromFile();
+
+        final stored =
+            verify(
+                  () => mockPersonalOps.addUnifiedRecipe(captureAny()),
+                ).captured.single
+                as Recipe;
+        expect(stored.isOwnerCopy, isFalse);
+        expect(stored.core.instructionSections, ['', 'Dillsås']);
+        expect(stored.hasMissingParts, isTrue);
+      },
+    );
 
     test(
       'an owner copy the service refuses is reported, not counted',

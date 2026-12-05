@@ -75,6 +75,35 @@ void main() {
       expect(merged.instructions.length, 3);
     });
 
+    test('step headings come from the side whose steps won (BUT-2518)', () {
+      final existing = _makeRecipe(
+        id: 'existing-1',
+        instructions: ['Forma', 'Stek'],
+      ).copyWith(instructionSections: const ['Biffar', 'Biffar']);
+      final longer = _makeRecipe(
+        id: 'new-1',
+        instructions: ['Forma', 'Stek', 'Koka såsen'],
+      ).copyWith(instructionSections: const ['Biffar', 'Biffar', 'Sås']);
+      final shorter = _makeRecipe(id: 'new-2', instructions: ['Stek']);
+
+      DuplicateMergeResult merge(Recipe newRecipe) => DuplicateMergeResult(
+        choice: DuplicateMergeChoice.mergeBestFields,
+        existingRecipe: existing,
+        newRecipe: newRecipe,
+        similarityScore: 0.8,
+      );
+
+      expect(merge(longer).buildMergedRecipe().core.instructionSections, [
+        'Biffar',
+        'Biffar',
+        'Sås',
+      ]);
+      expect(merge(shorter).buildMergedRecipe().core.instructionSections, [
+        'Biffar',
+        'Biffar',
+      ]);
+    });
+
     test('prefers non-null time from new recipe', () {
       final existing = _makeRecipe(id: 'existing-1', timeMinutes: null);
       final newRecipe = _makeRecipe(id: 'new-1', timeMinutes: 30);
@@ -209,6 +238,36 @@ void main() {
 
       final merged = result.buildMergedRecipe();
       expect(merged.portions, 4);
+    });
+  });
+
+  group('DuplicateMergeResult.buildReplacedRecipe', () {
+    test("the new recipe's steps take the new recipe's headings", () {
+      final existing = _makeRecipe(
+        id: 'existing-1',
+        instructions: ['Forma', 'Stek'],
+      ).copyWith(instructionSections: const ['Biffar', 'Sås']);
+      final result = DuplicateMergeResult(
+        choice: DuplicateMergeChoice.replaceWithNew,
+        existingRecipe: existing,
+        newRecipe: _makeRecipe(id: 'new-1', instructions: ['Stek', 'Forma']),
+        similarityScore: 0.9,
+      );
+
+      final replaced = result.buildReplacedRecipe();
+      expect(replaced.instructions, ['Stek', 'Forma']);
+      expect(replaced.core.instructionSections, isNull);
+
+      final withHeadings = DuplicateMergeResult(
+        choice: DuplicateMergeChoice.replaceWithNew,
+        existingRecipe: existing,
+        newRecipe: _makeRecipe(
+          id: 'new-2',
+          instructions: ['Stek', 'Forma'],
+        ).copyWith(instructionSections: const ['Sås', 'Biffar']),
+        similarityScore: 0.9,
+      ).buildReplacedRecipe();
+      expect(withHeadings.core.instructionSections, ['Sås', 'Biffar']);
     });
   });
 

@@ -141,6 +141,21 @@ final StateHost fullRecipeDetailHost = StateHost(
 double _scrollExtent(WidgetTester tester, Finder scrollable) =>
     tester.state<ScrollableState>(scrollable).position.maxScrollExtent;
 
+/// The recipe editor open on [recipe].
+StateHost editRecipeHostFor(Recipe recipe) =>
+    StateHost(build: (ctx) async => _editor(ctx, shown: recipe));
+
+/// The recipe detail of [recipe] for a reader tracking [prefs], with
+/// [library] loaded beside it.
+StateHost recipeDetailHostFor(
+  Recipe recipe, {
+  UserAllergenPreferences prefs = UserAllergenPreferences.defaults,
+  List<Recipe> library = const [],
+}) => StateHost(
+  build: (ctx) async =>
+      _detail(ctx, shown: recipe, prefs: prefs, library: library),
+);
+
 Recipe _fullRecipe() {
   const main = [
     '500 g köttfärs',
@@ -226,10 +241,11 @@ Widget _detail(
   HostContext ctx, {
   Recipe? shown,
   UserAllergenPreferences prefs = UserAllergenPreferences.defaults,
+  List<Recipe> library = const [],
 }) {
   final recipe = shown ?? _recipe();
   final recipes = MockUnifiedRecipeService()
-    ..setRecipeState(recipes: [recipe], isInitialized: true);
+    ..setRecipeState(recipes: [recipe, ...library], isInitialized: true);
   when(
     () => recipes.toggleFavorite(any(), any()),
   ).thenAnswer((_) async => true);
@@ -254,7 +270,7 @@ Widget _detail(
   return RecipeDetailView(recipe: recipe);
 }
 
-Widget _editor(HostContext ctx) {
+Widget _editor(HostContext ctx, {Recipe? shown}) {
   final auth = MockFactory.createAuthService(
     isAuthenticated: true,
     userId: _me,
@@ -278,7 +294,7 @@ Widget _editor(HostContext ctx) {
     () => PersonalTagViewModel(service: tags),
   );
   _conflicts[ctx] = _realtime(ctx);
-  return EditRecipeView(recipe: _recipe());
+  return EditRecipeView(recipe: shown ?? _recipe());
 }
 
 /// The conflict stream each pumped editor listens to.

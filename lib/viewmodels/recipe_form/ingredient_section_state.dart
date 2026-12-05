@@ -31,7 +31,8 @@ class LineRow extends IngredientRow {
 }
 
 /// Owns the ordered heading/line row list and the heading text controllers for
-/// the recipe form's sectioned ingredient editor.
+/// the recipe form's sectioned ingredient editor, and the same for its steps
+/// (BUT-2518: step headings follow the ingredient headings' rules).
 ///
 /// Design note: sections are POSITIONAL — a line belongs to the nearest
 /// heading above it. There is no per-line section field in the form; the
@@ -64,14 +65,19 @@ class IngredientSectionState {
   /// section changes between consecutive lines; contiguous same-section runs
   /// share one heading. Lines beyond [structured] (the trailing empty) become
   /// bare line rows under whatever heading preceded them.
-  void seedFromStructured(List<RecipeIngredient> structured, int lineCount) {
+  void seedFromStructured(List<RecipeIngredient> structured, int lineCount) =>
+      seedFromSections([for (final e in structured) e.section], lineCount);
+
+  /// [seedFromStructured] for lines whose headings are given directly, one per
+  /// line (a step's heading in `RecipeCore.instructionSections`).
+  void seedFromSections(List<String?> sections, int lineCount) {
     _clearControllers();
     _rows.clear();
 
     Object? current = _noSection;
     for (var i = 0; i < lineCount; i++) {
-      final section = i < structured.length
-          ? RecipeIngredient.normalizeSection(structured[i].section)
+      final section = i < sections.length
+          ? RecipeIngredient.normalizeSection(sections[i])
           : null;
       if (section != null && section != current) {
         final id = _newHeadingId();
@@ -127,6 +133,30 @@ class IngredientSectionState {
   /// Keeps the row list in sync when the FormFieldsManager appends a line
   /// (auto-add on typing). The new line always lands at the end.
   void onLineAppended() => _rows.add(const LineRow());
+
+  /// Keeps the row list in sync when a line is inserted right after line
+  /// [lineIndex] (undoing a step merge): the new line joins that line's group.
+  void onLineInsertedAfter(int lineIndex) {
+    final rowIndex = _rowIndexForLine(lineIndex);
+    if (rowIndex == null) return;
+    _rows.insert(rowIndex + 1, const LineRow());
+  }
+
+  /// The heading each line sits under, in line order, blank lines included.
+  List<String?> sectionsForLines() {
+    final sections = <String?>[];
+    String? current;
+    for (final row in _rows) {
+      if (row is HeadingRow) {
+        current = RecipeIngredient.normalizeSection(
+          _headingControllers[row.id]?.text,
+        );
+      } else {
+        sections.add(current);
+      }
+    }
+    return sections;
+  }
 
   /// Keeps the row list in sync when the FormFieldsManager removes the line at
   /// flat index [lineIndex]. Removes that line's row marker; a heading left
@@ -202,23 +232,12 @@ class IngredientSectionState {
   /// `RecipeFormState.createRecipe` applies — so sections and values stay in
   /// lockstep. Blank heading labels normalize to null (no phantom group).
   List<String?> sectionsForValues(List<String> values) {
-    final sections = <String?>[];
-    String? current;
-    var lineIndex = 0;
-    for (final row in _rows) {
-      if (row is HeadingRow) {
-        current = RecipeIngredient.normalizeSection(
-          _headingControllers[row.id]?.text,
-        );
-      } else {
-        // Only count values that survive createRecipe's non-empty filter.
-        if (lineIndex < values.length && values[lineIndex].trim().isNotEmpty) {
-          sections.add(current);
-        }
-        lineIndex++;
-      }
-    }
-    return sections;
+    final perLine = sectionsForLines();
+    return [
+      // Only count values that survive createRecipe's non-empty filter.
+      for (var i = 0; i < perLine.length && i < values.length; i++)
+        if (values[i].trim().isNotEmpty) perLine[i],
+    ];
   }
 
   void dispose() {

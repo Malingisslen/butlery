@@ -31,9 +31,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/services/upload/upload_models.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/recipe/unsaved_changes_dialog.dart';
-import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/layout/layout_containers.dart';
@@ -654,21 +652,40 @@ class _SkrivSjalvReceptViewContentState
 
                         const SizedBox(height: AppDimensions.formBlockGap),
 
-                        // Instruktioner
-                        _buildDynamicList(
-                          heading: context.l10n.recipeMethodHeading,
+                        // Instruktioner, with step headings (BUT-2518)
+                        SectionedIngredientListBuilder(
+                          title: context.l10n.recipeMethodHeading,
                           label: context.l10n.recipeInstruction,
-                          controllers: viewModel.instructionControllers,
-                          onUpdate: viewModel.updateInstruction,
-                          onAdd: viewModel.addInstruction,
-                          onRemove: viewModel.removeInstruction,
-                          onReorder: viewModel.reorderInstruction,
+                          keyPrefix: 'step_',
+                          removeLineLabel: context.l10n.commonRemoveLabel(
+                            context.l10n.recipeInstruction,
+                          ),
+                          rows: viewModel.state.instructionSectionState.rows,
+                          lineControllers: viewModel.instructionControllers,
+                          headingControllerFor: viewModel
+                              .state
+                              .instructionSectionState
+                              .headingController,
+                          onLineChanged: viewModel.updateInstruction,
+                          onAddLine: viewModel.addInstruction,
+                          // No auto-grow here: a new empty step popping in
+                          // mid-type was jarring; "+ Lägg till" adds one.
+                          onLastLineFilled: () {},
+                          onRemoveLine: viewModel.removeInstruction,
+                          onReorder: viewModel.moveInstructionRow,
+                          onAddHeading: viewModel.addInstructionHeading,
+                          onRemoveHeading: viewModel.removeInstructionHeading,
+                          onMoveLineToSection:
+                              viewModel.moveInstructionLineToSection,
+                          canAddHeading: viewModel
+                              .state
+                              .instructionSectionState
+                              .canAddHeading,
                           onMergeWithNext: (i) => StepMergeLink.mergeWithUndo(
                             context,
                             viewModel,
                             i,
                           ),
-                          viewModel: viewModel,
                         ),
                         const SizedBox(height: AppDimensions.formBlockGap),
 
@@ -780,142 +797,6 @@ class _SkrivSjalvReceptViewContentState
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildDynamicList({
-    required String heading,
-    required String label,
-    required List<TextEditingController> controllers,
-    required Function(int, String) onUpdate,
-    required VoidCallback onAdd,
-    required Function(int) onRemove,
-    required RecipeFormViewModel viewModel,
-    void Function(int, int)? onReorder,
-    void Function(int)? onMergeWithNext,
-  }) {
-    Widget? mergeLink(int index) =>
-        onMergeWithNext == null || !StepMergeLink.showsUnder(controllers, index)
-        ? null
-        : StepMergeLink(index: index, onMerge: onMergeWithNext);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(heading, style: AppTextStyles.labelLarge),
-        const SizedBox(height: AppDimensions.space8),
-        if (controllers.isNotEmpty && onReorder != null)
-          ReorderableListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: false,
-            itemCount: controllers.length,
-            // ignore: deprecated_member_use
-            onReorder: onReorder,
-            proxyDecorator: (child, index, animation) {
-              return AnimatedBuilder(
-                animation: animation,
-                builder: (context, child) => Material(
-                  elevation: animation.value * 4,
-                  borderRadius: BorderRadius.circular(
-                    AppDimensions.radiusControl,
-                  ),
-                  child: child,
-                ),
-                child: child,
-              );
-            },
-            itemBuilder: (context, index) {
-              return Padding(
-                key: ValueKey('${label}_$index'),
-                padding: const EdgeInsets.only(bottom: AppDimensions.space4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        ReorderableDragStartListener(
-                          index: index,
-                          child: const Padding(
-                            padding: EdgeInsetsDirectional.only(
-                              end: AppDimensions.space4,
-                            ),
-                            child: ButleryIcon(
-                              ButleryIcons.drag,
-                              size: AppDimensions.iconSizeM,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: StyledInput(
-                            controller: controllers[index],
-                            hint: '$label ${index + 1}',
-                            textInputAction: TextInputAction.next,
-                            maxLines: null,
-                            minLines: 1,
-                            keyboardType: TextInputType.multiline,
-                            // No auto-grow on the first character — it was jarring
-                            // (a new empty field popped in mid-type). Use the
-                            // explicit "+ Add" button below to add a row.
-                            onChanged: (value) => onUpdate(index, value),
-                          ),
-                        ),
-                        if (controllers.length > 1)
-                          AppIconButton(
-                            icon: ButleryIcons.trash2,
-                            semanticLabel: context.l10n.commonRemoveLabel(
-                              '$label ${index + 1}',
-                            ),
-                            onPressed: () => onRemove(index),
-                          ),
-                      ],
-                    ),
-                    ?mergeLink(index),
-                  ],
-                ),
-              );
-            },
-          )
-        else ...[
-          for (int index = 0; index < controllers.length; index++)
-            Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: StyledInput(
-                        controller: controllers[index],
-                        hint: '$label ${index + 1}',
-                        textInputAction: TextInputAction.next,
-                        maxLines: null,
-                        minLines: 1,
-                        keyboardType: TextInputType.multiline,
-                        // No auto-grow on the first character — it was jarring
-                        // (a new empty field popped in mid-type). Use the
-                        // explicit "+ Add" button below to add a row.
-                        onChanged: (value) => onUpdate(index, value),
-                      ),
-                    ),
-                    if (controllers.length > 1)
-                      AppIconButton(
-                        icon: ButleryIcons.trash2,
-                        semanticLabel: context.l10n.commonRemoveLabel(
-                          '$label ${index + 1}',
-                        ),
-                        onPressed: () => onRemove(index),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppDimensions.space4),
-                ?mergeLink(index),
-              ],
-            ),
-        ],
-        ButleryTextButton(
-          icon: ButleryIcons.plus,
-          label: context.l10n.recipeAddItem(label.toLowerCase()),
-          onPressed: onAdd,
-        ),
-      ],
     );
   }
 

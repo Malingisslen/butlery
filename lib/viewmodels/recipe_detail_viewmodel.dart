@@ -60,6 +60,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'dart:async';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_operations.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -187,6 +188,14 @@ class RecipeDetailViewModel extends BaseViewModel {
         .map((id) => _recipeService.getRecipeById(id))
         .whereType<Recipe>()
         .toList();
+  }
+
+  /// BUT-2519: the original of a baked-in part, only when it is among the
+  /// loaded recipes (no read), and never this recipe itself.
+  Recipe? partSource(EmbeddedPart part) {
+    final id = part.sourceRecipeId;
+    if (id == null || id == _recipe.id) return null;
+    return _recipeService.getRecipeById(id);
   }
 
   /// BUT-1057: recipes that link TO this one ("Används i").
@@ -634,6 +643,7 @@ class RecipeDetailViewModel extends BaseViewModel {
       ingredients: extracted.ingredients,
       structuredIngredients: extracted.core.structuredIngredients,
       instructions: extracted.instructions,
+      instructionSections: extracted.core.instructionSections,
       portions: extracted.core.portions,
       timeMinutes: extracted.core.timeMinutes,
       imageUrls: extracted.imageUrls,

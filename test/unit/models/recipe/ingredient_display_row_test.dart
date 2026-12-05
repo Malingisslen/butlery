@@ -154,4 +154,43 @@ void main() {
       expect(lineRows.map((r) => r.ingredientIndex), [0, 1, 2]);
     });
   });
+
+  group('IngredientDisplayRow.buildSteps', () {
+    test('interleaves headings and keeps step indices as line indices', () {
+      final rows = IngredientDisplayRow.buildSteps(
+        ['Koka', 'Rör', 'Gratinera'],
+        ['', 'Sås', 'Sås'],
+      );
+
+      expect(rows, [
+        const IngredientLineRow(text: 'Koka', ingredientIndex: 0),
+        const IngredientHeadingRow(label: 'Sås'),
+        const IngredientLineRow(text: 'Rör', ingredientIndex: 1),
+        const IngredientLineRow(text: 'Gratinera', ingredientIndex: 2),
+      ]);
+    });
+
+    test('null sections render the steps flat', () {
+      final rows = IngredientDisplayRow.buildSteps(['Koka', 'Rör'], null);
+
+      expect(rows, [
+        const IngredientLineRow(text: 'Koka', ingredientIndex: 0),
+        const IngredientLineRow(text: 'Rör', ingredientIndex: 1),
+      ]);
+    });
+
+    test('a length mismatch renders flat and drops no step', () {
+      final rows = IngredientDisplayRow.buildSteps(
+        ['Koka', 'Rör', 'Gratinera'],
+        ['Sås'],
+      );
+
+      expect(rows.whereType<IngredientHeadingRow>(), isEmpty);
+      expect(rows.whereType<IngredientLineRow>().map((r) => r.text), [
+        'Koka',
+        'Rör',
+        'Gratinera',
+      ]);
+    });
+  });
 }

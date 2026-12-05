@@ -348,6 +348,12 @@ class RecipeFactory {
             ? [...sourceRecipe.core.structuredIngredients!]
             : null,
         instructions: [...sourceRecipe.core.instructions],
+        instructionSections: sourceRecipe.core.instructionSections?.toList(),
+        // Status travels so a missing part stays missing (BUT-2519); the
+        // link to the source owner's own recipe does not.
+        embeddedParts: sourceRecipe.core.embeddedParts
+            ?.map((p) => p.withoutSourceLink())
+            .toList(),
         mealType: sourceRecipe.core.mealType,
         createdBy: newOwnerId,
         portions: sourceRecipe.core.portions,

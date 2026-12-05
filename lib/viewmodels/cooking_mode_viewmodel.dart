@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
@@ -206,6 +207,13 @@ class CookingModeViewModel extends ChangeNotifier {
   List<IngredientDisplayRow> get ingredientRows => _ingredientRows;
 
   List<String> get instructions => recipe.instructions;
+
+  /// The heading step [index] sits under (BUT-2518), or null.
+  String? stepSection(int index) {
+    final sections = recipe.core.alignedInstructionSections;
+    if (sections == null || index < 0 || index >= sections.length) return null;
+    return RecipeIngredient.normalizeSection(sections[index]);
+  }
 
   /// BUT-1601: per step, where it names an ingredient and that ingredient's
   /// scaled amount. Index-aligned with [instructions], which stay verbatim.

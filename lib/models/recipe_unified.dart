@@ -219,6 +219,16 @@ class RecipeCore with JsonSerializableMixin {
   /// may then read the dish as safe (`MissingPartGuard`).
   bool get hasMissingParts => embeddedParts?.any((p) => p.isMissing) ?? false;
 
+  /// The baked-in part whose rows sit under section [heading], if any.
+  EmbeddedPart? embeddedPartFor(String heading) {
+    final key = heading.trim().toLowerCase();
+    if (key.isEmpty) return null;
+    for (final p in embeddedParts ?? const <EmbeddedPart>[]) {
+      if (p.heading.trim().toLowerCase() == key) return p;
+    }
+    return null;
+  }
+
   List<String> imageUrls;
 
   /// URL of the pre-generated 300x300 thumbnail for this recipe's primary image.
@@ -830,6 +840,29 @@ class RecipeCore with JsonSerializableMixin {
 
   static const _legacyOwnerCopySuffix = ' (Min kopia)';
 
+  /// Reads a stored [instructionSections] list; anything unreadable in it
+  /// becomes '' (no heading), and a non-list reads as none.
+  static List<String>? instructionSectionsFromRaw(Object? raw) =>
+      raw is List ? raw.map((h) => h is String ? h : '').toList() : null;
+
+  /// The step headings of [cores] joined in order, '' where a core has none,
+  /// so they stay aligned with their joined steps; null when no step has one.
+  static List<String>? joinInstructionSections(Iterable<RecipeCore> cores) {
+    final joined = [
+      for (final c in cores)
+        ...c.alignedInstructionSections ??
+            List.filled(c.instructions.length, ''),
+    ];
+    return joined.any((h) => h.isNotEmpty) ? joined : null;
+  }
+
+  /// The baked-in parts of [cores] joined in order; a missing part in any of
+  /// them must survive the join (BUT-2519).
+  static List<EmbeddedPart>? joinEmbeddedParts(Iterable<RecipeCore> cores) {
+    final joined = [for (final c in cores) ...?c.embeddedParts];
+    return joined.isEmpty ? null : joined;
+  }
+
   // Titles saved before isOwnerCopy existed carry the suffix as text.
   static String withoutOwnerCopySuffix(String title) =>
       title.endsWith(_legacyOwnerCopySuffix)
@@ -930,11 +963,9 @@ class RecipeCore with JsonSerializableMixin {
               json['sourceArtefact'] as Map<String, dynamic>,
             )
           : null,
-      instructionSections: json['instructionSections'] is List
-          ? (json['instructionSections'] as List)
-                .map((h) => h is String ? h : '')
-                .toList()
-          : null,
+      instructionSections: instructionSectionsFromRaw(
+        json['instructionSections'],
+      ),
       embeddedParts: EmbeddedPart.listFromRaw(json['embeddedParts']),
       imageUrls: List<String>.from((json['imageUrls'] as List?).orEmpty()),
       thumbnailUrl: utils.SerializationUtils.safeNullableString(
@@ -1186,11 +1217,9 @@ class RecipeCore with JsonSerializableMixin {
               data['sourceArtefact'] as Map<String, dynamic>,
             )
           : null,
-      instructionSections: data['instructionSections'] is List
-          ? (data['instructionSections'] as List)
-                .map((h) => h is String ? h : '')
-                .toList()
-          : null,
+      instructionSections: instructionSectionsFromRaw(
+        data['instructionSections'],
+      ),
       embeddedParts: EmbeddedPart.listFromRaw(data['embeddedParts']),
       imageUrls: utils.SerializationUtils.safeStringList(data, 'imageUrls'),
       thumbnailUrl: utils.SerializationUtils.safeNullableString(
