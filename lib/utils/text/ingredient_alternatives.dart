@@ -108,11 +108,12 @@ abstract final class IngredientAlternatives {
   }
 
   /// The parentheses in [line] that offer another ingredient, as written:
-  /// "(eller smör)" in "margarin (eller smör)", but not "(saften)".
+  /// "(eller smör)" in "margarin (eller smör)", "(margarin)" in "smör eller
+  /// (margarin)", but not "(saften)".
   static List<String> offers(String line) => [
     for (final m in _parenthesis.allMatches(line))
-      if (_offerBefore.hasMatch(m.group(1)!.trim().toLowerCase()) ||
-          _offerAfter.hasMatch(m.group(1)!.trim().toLowerCase()))
+      if (_offerIn(m.group(1)!.trim().toLowerCase()) != null ||
+          _afterChoice.hasMatch(line.substring(0, m.start).toLowerCase()))
         m.group(0)!,
   ];
 

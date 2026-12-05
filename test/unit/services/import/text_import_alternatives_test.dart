@@ -14,12 +14,14 @@ void main() {
     await TestServiceLocator.initialize();
     final result = await TextImportStrategy().import(
       'Kaka\n4 portioner\nIngredienser\n100 g margarin (eller smör)\n'
-      '2 dl mjölk (kall)\n3 dl mjöl (t.ex. vetemjöl)\nGör så här\n'
+      '2 dl mjölk (kall)\n3 dl mjöl (t.ex. vetemjöl)\n'
+      '50 g smör eller (margarin)\nGör så här\n'
       'Blanda allt och grädda.\n',
     );
     final rows = result.recipe!.ingredients;
     expect(rows, contains('100 g margarin (eller smör)'));
     expect(rows, contains('3 dl mjöl (t.ex. vetemjöl)'));
     expect(rows, contains('2 dl mjölk'));
+    expect(rows, contains('50 g smör eller (margarin)'));
   });
 }

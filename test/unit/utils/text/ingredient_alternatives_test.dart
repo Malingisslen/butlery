@@ -113,6 +113,13 @@ void main() {
       ]);
     });
 
+    test('keeps a parenthesis that is the alternative after a choice word', () {
+      expect(IngredientAlternatives.offers('smör eller (margarin)'), [
+        '(margarin)',
+      ]);
+      expect(IngredientAlternatives.offers('smör/(margarin)'), ['(margarin)']);
+    });
+
     test('leaves out one that describes the food', () {
       expect(IngredientAlternatives.offers('lime (saften)'), isEmpty);
       expect(IngredientAlternatives.offers('smör (ca 50 g)'), isEmpty);
