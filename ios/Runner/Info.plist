@@ -62,6 +62,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 
+	<!-- app_links handles incoming links, so Flutter's own handling is off. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<!-- Deep Link Configuration -->
 	<key>CFBundleURLTypes</key>
 	<array>
