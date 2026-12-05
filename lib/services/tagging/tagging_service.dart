@@ -98,8 +98,9 @@ class TaggingService extends BaseService {
   Future<TagResult> _generateTagsCore(Recipe recipe) async {
     AppLogger.info('🏷️ Generating tags for: ${recipe.core.title}');
 
-    final ingredients =
-        recipe.core.ingredientsNormalized ?? recipe.core.ingredients;
+    // The lines as written, not `ingredientsNormalized`: that keeps one name
+    // per line and so drops the alternatives a line offers (BUT-2549).
+    final ingredients = recipe.core.ingredients;
 
     if (ingredients.isEmpty) {
       AppLogger.warning('No ingredients found for recipe');
@@ -284,8 +285,7 @@ class TaggingService extends BaseService {
   /// preview before the full tagging is done at save time.
   Future<TagResult?> generatePhase1Preview(Recipe recipe) async {
     try {
-      final ingredients =
-          recipe.core.ingredientsNormalized ?? recipe.core.ingredients;
+      final ingredients = recipe.core.ingredients;
 
       if (ingredients.isEmpty) {
         return null;
@@ -368,9 +368,7 @@ class TaggingService extends BaseService {
   ///
   /// Returns ingredients that couldn't be matched in the database.
   Future<List<String>> getUnknownIngredients(Recipe recipe) async {
-    final result = await lookupIngredients(
-      recipe.core.ingredientsNormalized ?? recipe.core.ingredients,
-    );
+    final result = await lookupIngredients(recipe.core.ingredients);
 
     return result?.unmatched.toList() ?? [];
   }
