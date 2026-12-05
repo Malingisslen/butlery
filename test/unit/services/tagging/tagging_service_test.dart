@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
@@ -314,6 +316,136 @@ void main() {
             'lök',
           ], userId: 'injected-permission-uid'),
         ).called(1);
+      });
+    });
+
+    group('BUT-2519: a missing baked-in part is never stored as FREE', () {
+      const missingPart = [
+        EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Sås',
+          status: EmbeddedPartStatus.missing,
+        ),
+      ];
+      const readyPart = [
+        EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Sås',
+          status: EmbeddedPartStatus.ready,
+        ),
+      ];
+
+      TagResult allFree() => TagResult(
+        tags: const {'p1'},
+        allergenStatus: const {
+          'gluten': TriState.free,
+          'dairy': TriState.contains,
+        },
+        dietaryStatus: const {
+          'vegetarisk': TriState.free,
+          'vegansk': TriState.contains,
+        },
+        coverage: 1.0,
+        generatorVersion: kTagGeneratorVersion,
+        generatedAt: DateTime(2026),
+      );
+
+      Recipe dish(List<EmbeddedPart> parts) => RecipeBuilder()
+          .withTitle('Dillkött')
+          .withIngredients(['tomat'])
+          .build()
+          .copyWith(embeddedParts: parts);
+
+      void stubLookup() => when(
+        () => mockLookupService.lookupFromRaw(
+          any(),
+          userId: any(named: 'userId'),
+        ),
+      ).thenAnswer((_) async => _createTestLookupResult());
+
+      void stubFullPipeline(TagResult assembled) {
+        stubLookup();
+        final p1 = _createTestPhase1Result(_createTestLookupResult());
+        final p2 = Phase2Result(tags: const {}, phase1: p1);
+        final p3 = Phase3Result(tags: const {}, phase1: p1, phase2: p2);
+        final p4 = Phase4Result(
+          tags: const {},
+          phase1: p1,
+          phase2: p2,
+          phase3: p3,
+        );
+        when(
+          () => mockTagGenerator.runPhase1(any(), any(), any()),
+        ).thenReturn(p1);
+        when(() => mockTagGenerator.runPhase2(any(), any())).thenReturn(p2);
+        when(
+          () => mockTagGenerator.runPhase3(any(), any(), any()),
+        ).thenReturn(p3);
+        when(
+          () => mockTagGenerator.runPhase4(any(), any(), any(), any()),
+        ).thenReturn(p4);
+        when(
+          () => mockTagGenerator.runPhase5(any(), any(), any()),
+        ).thenReturn(Phase5Result(tags: const {}, phase4: p4));
+        when(
+          () => mockTagGenerator.assembleResult(
+            ingredients: any(named: 'ingredients'),
+            recipe: any(named: 'recipe'),
+            phase1Result: any(named: 'phase1Result'),
+            phase2Result: any(named: 'phase2Result'),
+            phase3Result: any(named: 'phase3Result'),
+            phase4Result: any(named: 'phase4Result'),
+            phase5Result: any(named: 'phase5Result'),
+            phase5PartialResult: any(named: 'phase5PartialResult'),
+            isPartial: any(named: 'isPartial'),
+            configVersion: any(named: 'configVersion'),
+          ),
+        ).thenReturn(assembled);
+      }
+
+      test('generateTags turns the tagger\'s FREE into UNKNOWN', () async {
+        stubFullPipeline(allFree());
+
+        final result = await service.generateTags(dish(missingPart));
+
+        expect(result!.allergenStatus, {
+          'gluten': TriState.unknown,
+          'dairy': TriState.contains,
+        });
+        expect(result.dietaryStatus, {
+          'vegetarisk': TriState.unknown,
+          'vegansk': TriState.contains,
+        });
+      });
+
+      test(
+        'the same pipeline output is kept as FREE with a ready part',
+        () async {
+          stubFullPipeline(allFree());
+
+          final result = await service.generateTags(dish(readyPart));
+
+          expect(result!.allergenStatus['gluten'], TriState.free);
+          expect(result.dietaryStatus['vegetarisk'], TriState.free);
+        },
+      );
+
+      test('generatePhase1Preview is capped too', () async {
+        stubLookup();
+        when(
+          () => mockTagGenerator.generatePhase1Only(
+            ingredients: any(named: 'ingredients'),
+            recipe: any(named: 'recipe'),
+          ),
+        ).thenReturn(allFree());
+
+        final preview = await service.generatePhase1Preview(dish(missingPart));
+        final control = await service.generatePhase1Preview(dish(readyPart));
+
+        expect(preview!.allergenStatus['gluten'], TriState.unknown);
+        expect(preview.allergenStatus['dairy'], TriState.contains);
+        expect(preview.dietaryStatus['vegetarisk'], TriState.unknown);
+        expect(control!.allergenStatus['gluten'], TriState.free);
       });
     });
 

@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-05): inbakade delrecept, del 2 (BUT-2518/2519)
+
+Se `tasks/lankade-recept-del2-plan.md` (huvudplan `tasks/lankade-recept-plan.md`). Malin godkände mockupen 5 dec; koordinatorn gav klartecken för del 2.
+
 # Aktiv plan (2026-11-25): BUT-2486 matlådor, del 6 (lådor som luncher i veckoförslaget)
 
 Se `tasks/but-2486-del6-plan.md` (kopia i /mnt/project-files/plans/but-2486-del6-lador-i-forslaget-plan.md). Malin valde via kort 2026-11-25: dagar i önskemålen, kyl och frys, kylens lådor högst 5 dagar; mockupen godkänd 23:17; koordinatorn gav klartecken samma kväll.

@@ -27,11 +27,11 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `recipe_unified.dart` | 1795 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
+| `recipe_unified.dart` | 1959 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
 | `tag_result.dart` | 947 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
 | `unified_shopping_list.dart` | 906 | Shopping list model — serialization, member permissions, sync status |
 | `conversation.dart` | 510 | Conversation model — serialization, participant and read-status tracking, plus the BUT-1838 history cut-off the list row and search filter both go through. Sat at exactly 500 until BUT-1854 (2026-09-11) made the cut-off's comparison shared with the Art. 15 export; that comparison was moved OUT to `history_cutoff.dart` rather than kept here, so what remains over the limit is the delegation and its import. Splitting further would separate `canReadMessageAt`, `historyQueryStartFor` and `joinedLaterAt` — three questions about one stamp that are only correct read together. |
-| `recipe_form_state.dart` | 1054 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. |
+| `recipe_form_state.dart` | 1066 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. |
 | `unified_shopping_item.dart` | 942 | Shopping item model — serialization, category, unit conversion |
 | `invitation_target.dart` | 652 | Invitation model — many invitation type variants |
 | `realtime_menu.dart` | 625 | Realtime menu model with collaboration operations |
@@ -94,7 +94,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `unified_menu_service.dart` | 665 | Menu service facade |
 | `recipe_discovery_service.dart` | 655 | Focused discovery/recommendation module; explicit "does not contain" SRP comment |
 | `friends_state_manager.dart` | 657 | Friends list state + stream management |
-| `tagging_service.dart` | 547 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
+| `tagging_service.dart` | 565 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
 | `text_import_strategy.dart` | 1420 | Text-based recipe import strategy. Row refreshed 2026-10-30. |
 | `friends_management_operations.dart` | 780 | Add/remove/block friends operations |
@@ -129,7 +129,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `analytics_service.dart` | 578 | Explicit facade delegating to 7 specialized tracker modules |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
 | `social_shopping_coordinator.dart` | 492 | Direct-collaboration coordinator extending base; single shopping-list domain |
-| `menu_service.dart` | 872 | Single-algorithm service for Swedish NLP menu generation; coherent domain (grew with BUT-1320/1321/1324 personalization + combined cuisine/protein diversity pass) |
+| `menu_service.dart` | 874 | Single-algorithm service for Swedish NLP menu generation; coherent domain (grew with BUT-1320/1321/1324 personalization + combined cuisine/protein diversity pass) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |

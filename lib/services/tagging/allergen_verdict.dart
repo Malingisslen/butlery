@@ -2,6 +2,7 @@
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/missing_part_guard.dart';
 
 /// The one answer to "does this recipe contain X", shared by the recipe list,
 /// the menu, the detail view and sharing so the same recipe never reads FREE in
@@ -13,6 +14,8 @@ import 'package:butlery/models/tagging/tri_state.dart';
 ///   prove absence.
 /// * `CONTAINS` is never downgraded: it came from a positive ingredient match.
 /// * A manual override is applied last and replaces the auto verdict entirely.
+/// * While a baked-in part is missing, neither the tagger's FREE nor a manual
+///   FREE is shown; both read UNKNOWN ([MissingPartGuard]).
 class AllergenVerdict {
   /// What every consumer should act on.
   final TriState effective;
@@ -67,8 +70,9 @@ class AllergenVerdict {
         (tagResult.needsRetagging || tagResult.coverage < 1.0)) {
       trusted = TriState.unknown;
     }
+    trusted = MissingPartGuard.cap(recipe, trusted);
     return AllergenVerdict(
-      effective: override ?? trusted,
+      effective: MissingPartGuard.cap(recipe, override ?? trusted),
       auto: auto,
       trusted: trusted,
       overridden: override != null,

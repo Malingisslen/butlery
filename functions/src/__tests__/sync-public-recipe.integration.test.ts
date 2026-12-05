@@ -213,6 +213,50 @@ async function pure(): Promise<void> {
     "a timestamp that is not a Timestamp is not copied",
     buildPublicCopy(uid, "r", recipe(uid, { updatedAt: { nested: "x" } })).updatedAt === null,
   );
+  // BUT-2519: baked-in parts reach the copy with heading, name, amount and
+  // status only; a status that is not exactly "ready" is copied as missing.
+  const partsCopy = buildPublicCopy(uid, "r", recipe(uid, {
+    instructionSections: ["Pot au feu", 7],
+    embeddedParts: [
+      {
+        heading: "Pot au feu", sourceTitle: "Pot au feu", status: "ready", scale: 0.5,
+        sourceRecipeId: "secret-recipe", sourceIngredients: ["1 selleri"], sourceFingerprint: "abc",
+      },
+      { heading: "Vaniljkräm", sourceTitle: "Vaniljkräm", status: "missing" },
+      { heading: "X", status: "done", scale: -2 },
+      "garbage",
+    ],
+  }));
+  const parts = partsCopy.embeddedParts as Data[];
+  check(
+    "a part keeps heading, name, amount and status only",
+    JSON.stringify(parts[0]) === JSON.stringify({ heading: "Pot au feu", sourceTitle: "Pot au feu", status: "ready", scale: 0.5 }),
+    JSON.stringify(parts[0]),
+  );
+  check(
+    "a missing, unknown or unreadable part is copied as missing",
+    parts.length === 4 && parts.slice(1).every((p) => p.status === "missing"),
+    JSON.stringify(parts),
+  );
+  const partLeaks = ["sourceRecipeId", "sourceIngredients", "sourceInstructions", "sourceFingerprint"]
+    .filter((k) => keysDeep(partsCopy).has(k));
+  check("a part's link to the owner's original stays private", partLeaks.length === 0, JSON.stringify(partLeaks));
+  check(
+    "step headings keep their slots",
+    JSON.stringify(partsCopy.instructionSections) === JSON.stringify(["Pot au feu", ""]),
+  );
+  check("an unreadable part list is copied as one missing part",
+    JSON.stringify(buildPublicCopy(uid, "r", recipe(uid, { embeddedParts: "x" })).embeddedParts)
+      === JSON.stringify([{ heading: "", sourceTitle: "", status: "missing", scale: 1 }]));
+  check("a missing or bad amount is copied as one batch", parts[1].scale === 1 && parts[2].scale === 1);
+  const many = Array.from({ length: 205 }, (_, i) => ({ heading: `D${i}`, sourceTitle: "x", status: i === 204 ? "missing" : "ready" }));
+  const cut = buildPublicCopy(uid, "r", recipe(uid, { embeddedParts: many })).embeddedParts as Data[];
+  check("a missing part past the cap is not lost", cut.length === 200 && cut[199].status === "missing");
+  check("a heading change needs work", copyInputsChanged(recipe(uid), recipe(uid, { instructionSections: ["A"] })));
+  check(
+    "a change to a part needs work",
+    copyInputsChanged(recipe(uid), recipe(uid, { embeddedParts: [{ heading: "A", status: "missing" }] })),
+  );
 }
 
 async function scenarios(): Promise<void> {

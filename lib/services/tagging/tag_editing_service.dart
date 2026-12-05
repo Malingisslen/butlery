@@ -7,6 +7,7 @@ import 'package:butlery/models/tagging/tag_override_log_entry.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/tag_overrides_log_repository.dart';
+import 'package:butlery/services/tagging/missing_part_guard.dart';
 
 /// Service for user-driven tag editing with safety controls.
 ///
@@ -215,26 +216,32 @@ class TagEditingService extends BaseService {
     return TagEditResult.success(updatedRecipe);
   }
 
-  /// Gets the effective allergen status, applying overrides.
+  /// Gets the effective allergen status, applying overrides. Never FREE
+  /// while a baked-in part is missing ([MissingPartGuard]).
   TriState getEffectiveAllergenStatus(Recipe recipe, String allergenKey) {
     final autoStatus =
         recipe.tagResult?.allergenStatus[allergenKey] ?? TriState.unknown;
     final overrides = recipe.tagOverrides;
 
-    if (overrides == null) return autoStatus;
-
-    return overrides.getEffectiveAllergenStatus(allergenKey, autoStatus);
+    return MissingPartGuard.cap(
+      recipe,
+      overrides?.getEffectiveAllergenStatus(allergenKey, autoStatus) ??
+          autoStatus,
+    );
   }
 
-  /// Gets the effective dietary status, applying overrides.
+  /// Gets the effective dietary status, applying overrides. Never FREE
+  /// while a baked-in part is missing ([MissingPartGuard]).
   TriState getEffectiveDietaryStatus(Recipe recipe, String dietaryKey) {
     final autoStatus =
         recipe.tagResult?.dietaryStatus[dietaryKey] ?? TriState.unknown;
     final overrides = recipe.tagOverrides;
 
-    if (overrides == null) return autoStatus;
-
-    return overrides.getEffectiveDietaryStatus(dietaryKey, autoStatus);
+    return MissingPartGuard.cap(
+      recipe,
+      overrides?.getEffectiveDietaryStatus(dietaryKey, autoStatus) ??
+          autoStatus,
+    );
   }
 
   /// Gets effective tags, merging auto-generated with user additions/removals.
@@ -274,17 +281,21 @@ class TagEditingService extends BaseService {
     // Merge allergen statuses
     final effectiveAllergens = <String, TriState>{};
     for (final entry in tagResult.allergenStatus.entries) {
-      effectiveAllergens[entry.key] =
-          overrides?.getEffectiveAllergenStatus(entry.key, entry.value) ??
-          entry.value;
+      effectiveAllergens[entry.key] = MissingPartGuard.cap(
+        recipe,
+        overrides?.getEffectiveAllergenStatus(entry.key, entry.value) ??
+            entry.value,
+      );
     }
 
     // Merge dietary statuses
     final effectiveDietary = <String, TriState>{};
     for (final entry in tagResult.dietaryStatus.entries) {
-      effectiveDietary[entry.key] =
-          overrides?.getEffectiveDietaryStatus(entry.key, entry.value) ??
-          entry.value;
+      effectiveDietary[entry.key] = MissingPartGuard.cap(
+        recipe,
+        overrides?.getEffectiveDietaryStatus(entry.key, entry.value) ??
+            entry.value,
+      );
     }
 
     // Merge tags

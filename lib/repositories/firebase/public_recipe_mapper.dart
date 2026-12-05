@@ -1,4 +1,5 @@
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
@@ -32,6 +33,13 @@ Recipe recipeFromPublicCopy(
         data['structuredIngredients'],
       ),
       instructions: strings('instructions'),
+      instructionSections: data['instructionSections'] is List
+          ? (data['instructionSections'] as List)
+                .map((h) => h is String ? h : '')
+                .toList()
+          : null,
+      // A missing part must stay missing in a copy taken from a profile.
+      embeddedParts: EmbeddedPart.listFromRaw(data['embeddedParts']),
       mealType: SerializationUtils.safeString(data, 'mealType'),
       cuisine: SerializationUtils.safeNullableString(data, 'cuisine'),
       difficulty: SerializationUtils.safeNullableString(data, 'difficulty'),

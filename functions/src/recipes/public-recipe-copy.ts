@@ -40,6 +40,8 @@ const COPY_INPUT_FIELDS = [
   "ingredients",
   "structuredIngredients",
   "instructions",
+  "instructionSections",
+  "embeddedParts",
   "mealType",
   "cuisine",
   "difficulty",
@@ -149,6 +151,38 @@ function structuredList(value: unknown): Data[] | null {
   return out;
 }
 
+/** One heading per step; a non-string keeps its slot as "" so steps stay aligned. */
+function sectionList(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.slice(0, MAX_LIST).map((v) => text(v, 200) ?? "");
+}
+
+/**
+ * Baked-in parts (BUT-2519): heading, name, amount and status only. The link
+ * to the owner's original and its row copy stay private. A status that is
+ * not exactly "ready" is copied as "missing", so a copy never reads a part
+ * as present that the source did not.
+ */
+function embeddedPartList(value: unknown): Data[] | null {
+  if (value === undefined || value === null) return null;
+  const unreadable = { heading: "", sourceTitle: "", status: "missing", scale: 1 };
+  if (!Array.isArray(value)) return [unreadable];
+  const kept = value.slice(0, MAX_LIST).map((item) => {
+    const part = isData(item) ? item : {};
+    const scale = part.scale;
+    return {
+      heading: text(part.heading, 200) ?? "",
+      sourceTitle: text(part.sourceTitle, MAX_TITLE) ?? "",
+      status: part.status === "ready" ? "ready" : "missing",
+      scale: typeof scale === "number" && Number.isFinite(scale) && scale > 0 ? scale : 1,
+    };
+  });
+  // A missing part past the cap must not vanish with it.
+  const cutMissing = value.slice(MAX_LIST).some((item) => !isData(item) || item.status !== "ready");
+  if (cutMissing) kept[kept.length - 1] = unreadable;
+  return kept;
+}
+
 /**
  * A Firebase Storage download URL for an object under the owner's own
  * `users/{uid}/` prefix. Anything else (another user's photo carried by a
@@ -228,6 +262,10 @@ export function buildPublicCopy(uid: string, recipeId: string, doc: Data): Data 
   };
   const structured = structuredList(core.structuredIngredients);
   if (structured !== null) copy.structuredIngredients = structured;
+  const sections = sectionList(core.instructionSections);
+  if (sections !== null) copy.instructionSections = sections;
+  const parts = embeddedPartList(core.embeddedParts);
+  if (parts !== null) copy.embeddedParts = parts;
   return copy;
 }
 
@@ -244,6 +282,8 @@ export const PUBLIC_COPY_KEYS = [
   "ingredients",
   "structuredIngredients",
   "instructions",
+  "instructionSections",
+  "embeddedParts",
   "mealType",
   "cuisine",
   "difficulty",

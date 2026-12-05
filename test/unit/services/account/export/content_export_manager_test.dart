@@ -33,9 +33,12 @@ import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart
 import 'package:butlery/services/account/export/content_export_manager.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart';
 import 'package:butlery/services/account/export/shared_shopping_list_export.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/shopping/restorable_rows.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
+
+import '../../../../infrastructure/factories/recipe_factory.dart';
 
 class _FakeRecipeRepository extends Fake implements FirebaseRecipeRepository {
   _FakeRecipeRepository({this.personal = const []});
@@ -399,6 +402,50 @@ void main() {
       ]);
       expect(result['total_count'], 1);
     });
+  });
+
+  group('ContentExportManager.exportRecipes baked-in parts (BUT-2519)', () {
+    test(
+      'a stored dish ships its parts and step headings, JSON-safe',
+      () async {
+        final dish =
+            RecipeFactory.build(
+              id: 'dish',
+              title: 'Dillkött',
+              instructions: ['Koka', 'Rör'],
+            ).core.copyWith(
+              instructionSections: ['', 'Sås'],
+              embeddedParts: const [
+                EmbeddedPart(
+                  heading: 'Sås',
+                  sourceTitle: 'Dillsås',
+                  status: EmbeddedPartStatus.missing,
+                  sourceRecipeId: 'r-sas',
+                  sourceIngredients: ['2 dl grädde'],
+                ),
+              ],
+            );
+        final manager = _manager(
+          recipes: _FakeRecipeRepository(
+            personal: [
+              {'id': 'dish', 'data': dish.toFirestore()},
+            ],
+          ),
+        );
+
+        final result = await manager.exportRecipes('user-uid');
+
+        expect(() => json.encode(result), returnsNormally);
+        final row = (result['recipes'] as List).single['data'] as Map;
+        expect(row['instructionSections'], ['', 'Sås']);
+        final part = (row['embeddedParts'] as List).single as Map;
+        expect(part['status'], 'missing');
+        expect(part['heading'], 'Sås');
+        expect(part['sourceTitle'], 'Dillsås');
+        expect(part['sourceRecipeId'], 'r-sas');
+        expect(part['sourceIngredients'], ['2 dl grädde']);
+      },
+    );
   });
 
   group('ContentExportManager.exportMenus (BUT-1438)', () {

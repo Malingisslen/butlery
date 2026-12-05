@@ -766,7 +766,9 @@ class MenuService extends BaseService {
       if (tr == null) {
         // No tag data = include (can't determine) — EXCEPT when a manual
         // override says CONTAINS: a human correction can exist on an
-        // untagged recipe and must still exclude it (BUT-1464 review M1).
+        // untagged recipe and must still exclude it (BUT-1464 review M1) —
+        // or when a baked-in part is missing (BUT-2519).
+        if (r.hasMissingParts) return false;
         final ov = r.tagOverrides;
         if (ov != null) {
           for (final a in p.globalAllergenAvoid) {

@@ -11648,3 +11648,16 @@ token can recreate `users/{uid}/meal_boxes/{id}` after an erasure, the same shap
 queued own-subcollection write (pantry, takeWriteMap) — not new to this diff. Principle merged
 into reads-cache-offline (late NOT_FOUND on a move-shaped batch drops the returned new id).
 Verdict pass (0 blocking).
+
+## 2026-12-05 — BUT-2518/2519 del 2, public_recipe_mapper (verified clean)
+Gate review of `lib/repositories/firebase/public_recipe_mapper.dart` reading `instructionSections`
+and `embeddedParts` from `users/{uid}/public_recipes`. No new reads, no rules change: the
+`public_recipes` block has read limbs only (clients cannot write; `syncPublicRecipe` is the sole
+writer), and `buildPublicCopy.embeddedPartList` keeps only heading/sourceTitle/status/scale, maps
+any non-"ready" status to "missing", and replaces the last kept part with an unreadable one when a
+missing part falls past MAX_LIST. The mapper's `EmbeddedPart.listFromRaw` is fail-closed (non-list
+-> one missing part; non-"ready" -> missing; absent -> null). The public copy carries no
+`tagResult`, so the profile view makes no FREE claim; a save-to-mine goes through
+`RecipeFactory` (foreign -> `withoutSourceLink()`, status kept). Info only: CF `textList` drops
+non-string steps while `sectionList` keeps a slot per element, so headings can shift against steps
+when a source step is a non-string; display-only.
