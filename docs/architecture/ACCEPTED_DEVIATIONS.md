@@ -7248,3 +7248,16 @@ unlabelled recipe still passes as before.
   they removed keeps its record; the editor shows no part menu where no heading carries it.
 - Where the suggestion is accepted on a live recipe resource, it replaces the recipe whole,
   `embeddedParts` included.
+
+## A line that offers a choice reads as containing what any alternative contains (BUT-2549, 2026-12-05, default taken, awaiting Malin)
+
+`IngredientLineParts.withAlternatives` gives the lookup a name for every alternative a line
+offers ("smör eller margarin", "smör/margarin", "alt.", "alternativt", ", t.ex.", "och/eller",
+and a parenthesis that starts with "eller", "alt.", "t.ex.", "ev." or "kan bytas mot"), so
+`Phase1AllergenCalculator` reads CONTAINS when one of them carries the allergen, and an
+alternative the registry does not know holds the line below full coverage (UNKNOWN, never FREE).
+Tagging reads `core.ingredients`, not `ingredientsNormalized`, which keeps one name per line.
+- The recipe is not shown as "innehåller, men går att byta"; that display is Malin's open card in
+  the thread "Intervjua om allergitaggning att lita på". Until she answers, the plain CONTAINS
+  stands, as the coordinator's brief set it.
+- Stored `tagResult`s are not re-computed by this change; `kTagGeneratorVersion` is unchanged.
