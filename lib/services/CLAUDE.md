@@ -36,6 +36,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   memory for the signed-in account, over `lunchbox_days_store.dart`; no Firebase)
 - `lib/services/menu/usual_week.dart` (pure function — lays the usual week over a parsed
   wish; no async, no Firebase)
+- `lib/services/recipe/embedded_part_baker.dart` (pure functions — which rows a baked-in
+  part brings, how its amounts scale, and the three-way update from a changed original;
+  no async, no Firebase)
 - `lib/services/import/multi_recipe_splitter.dart` (pure-compute rule engine — splits a
   cookbook spread into per-recipe blocks; no async, no Firebase, no LLM)
 - `lib/services/import/layout/heading_detector.dart` (pure-compute — finds recipe

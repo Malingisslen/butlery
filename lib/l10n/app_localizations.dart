@@ -35927,6 +35927,186 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Det är ingen allergi'**
   String get menuAllergyDoubtNotAllergy;
+
+  /// Button under a recipe's ingredients and title of the sheet that bakes another of the user's recipes into this one (BUT-2519 del 4).
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till del från recept'**
+  String get recipeAddPartFromRecipe;
+
+  /// Empty state of the 'add part from recipe' sheet when its list is empty.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inga andra recept att baka in än.'**
+  String get recipePartPickNoRecipes;
+
+  /// The 'add part from recipe' search found nothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga recept matchar'**
+  String get recipePartPickNoMatch;
+
+  /// Hint at the bottom of the 'add part from recipe' sheet in the recipe editor.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.'**
+  String get recipePartPickRelatedHint;
+
+  /// Subtitle of a recipe in the 'add part from recipe' list.
+  ///
+  /// In sv, this message translates to:
+  /// **'{mealType} · {portions, plural, =1{1 portion} other{{portions} portioner}}'**
+  String recipePartPortions(String mealType, int portions);
+
+  /// Subtitle of a recipe that is already a part of this dish; it cannot be picked again.
+  ///
+  /// In sv, this message translates to:
+  /// **'Redan inbakad'**
+  String get recipePartAlreadyBaked;
+
+  /// Subtitle of a recipe that cannot be baked in because one of its own parts is missing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Saknar en del. Lägg in den först.'**
+  String get recipePartSourceMissing;
+
+  /// Title of the sheet that bakes recipe {title} into the dish being edited.
+  ///
+  /// In sv, this message translates to:
+  /// **'Baka in {title}'**
+  String recipePartBakeTitle(String title);
+
+  /// Explains the bake-in sheet; the original recipe is not changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingredienserna och stegen läggs in under rubriken {heading}. Du kan ändra dem där.'**
+  String recipePartBakeExplain(String heading);
+
+  /// Label over the ½/1/2 batch choice when baking in a part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mängd'**
+  String get recipePartAmount;
+
+  /// Half of the original recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'½ sats'**
+  String get recipePartScaleHalf;
+
+  /// The whole original recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'1 sats'**
+  String get recipePartScaleOne;
+
+  /// Twice the original recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'2 satser'**
+  String get recipePartScaleTwo;
+
+  /// What one batch means, under the amount choice.
+  ///
+  /// In sv, this message translates to:
+  /// **'1 sats = hela receptet, {portions, plural, =1{1 portion} other{{portions} portioner}}'**
+  String recipePartOneBatchPortions(int portions);
+
+  /// What one batch means, when the recipe has no servings.
+  ///
+  /// In sv, this message translates to:
+  /// **'1 sats = hela receptet'**
+  String get recipePartOneBatch;
+
+  /// Heading over the tickable ingredient rows when baking in a part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingredienser som följer med'**
+  String get recipePartIngredientsIncluded;
+
+  /// Confirms baking the part into the dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Baka in'**
+  String get recipePartBakeIn;
+
+  /// Under a baked-in part's heading in the editor; {amount} is '½ sats', '1 sats' or '2 satser'.
+  ///
+  /// In sv, this message translates to:
+  /// **'från ditt recept · {amount}'**
+  String recipePartFromOwn(String amount);
+
+  /// Screen-reader label of the menu on a baked-in part's heading.
+  ///
+  /// In sv, this message translates to:
+  /// **'Val för delen'**
+  String get a11yPartMenu;
+
+  /// Menu item on a baked-in part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra mängd'**
+  String get recipePartChangeAmount;
+
+  /// Menu item on a baked-in part; brings the original recipe's changes in.
+  ///
+  /// In sv, this message translates to:
+  /// **'Uppdatera från originalet'**
+  String get recipePartUpdate;
+
+  /// Menu item on a baked-in part; removes its heading, ingredients and steps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort delen'**
+  String get recipePartRemove;
+
+  /// Menu item on a baked-in part; keeps the rows and forgets the original.
+  ///
+  /// In sv, this message translates to:
+  /// **'Gör till vanlig rubrik'**
+  String get recipePartMakePlain;
+
+  /// Confirm dialog title for removing a baked-in part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort {heading}?'**
+  String recipePartRemoveTitle(String heading);
+
+  /// Confirm dialog text for removing a baked-in part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delens ingredienser och steg tas bort ur receptet. Originalet ändras inte.'**
+  String get recipePartRemoveMessage;
+
+  /// Notice after 'update from the original' when nothing changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delen är redan som originalet.'**
+  String get recipePartUpToDate;
+
+  /// Notice after a part was updated from its original; rows the user removed stay removed.
+  ///
+  /// In sv, this message translates to:
+  /// **'{heading} har uppdaterats från originalet.'**
+  String recipePartUpdated(String heading);
+
+  /// Baking in a part would pass the 20-heading limit; nothing changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det får inte plats fler rubriker. Ta bort en rubrik först.'**
+  String get recipePartHeadingCap;
+
+  /// Baking in or updating a part would pass the row limit; nothing changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det får inte plats fler rader i receptet.'**
+  String get recipePartLineCap;
+
+  /// Heading given to the dish's own rows when a part is baked in before the recipe has a name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten'**
+  String get recipePartDishHeadingFallback;
 }
 
 class _AppLocalizationsDelegate

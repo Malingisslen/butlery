@@ -42,6 +42,9 @@ void main() {
     void Function(String id)? onRemoveHeading,
     void Function(int index)? onRemoveLine,
     void Function(int index)? onMergeWithNext,
+    String? Function(String id)? headingSubtitleFor,
+    Widget? Function(String id)? headingTrailingFor,
+    Widget? footer,
   }) => createLocalizedTestApp(
     wrapInScrollView: true,
     child: SectionedIngredientListBuilder(
@@ -59,6 +62,9 @@ void main() {
       onMoveLineToSection: (_, __) {},
       canAddHeading: canAddHeading,
       onMergeWithNext: onMergeWithNext,
+      headingSubtitleFor: headingSubtitleFor,
+      headingTrailingFor: headingTrailingFor,
+      footer: footer,
     ),
   );
 
@@ -450,6 +456,98 @@ void main() {
       );
 
       expect(find.byKey(const ValueKey('step-merge-0')), findsNothing);
+    });
+  });
+
+  group('baked-in part slots (BUT-2519)', () {
+    const twoHeadings = [
+      HeadingRow('h0'),
+      LineRow(),
+      HeadingRow('h1'),
+      LineRow(),
+    ];
+
+    testWidgets('a heading subtitle shows under that heading only', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        build(
+          rows: twoHeadings,
+          lineControllers: [line1, line2],
+          headingSubtitleFor: (id) =>
+              id == 'h0' ? 'från ditt recept · 1 sats' : null,
+        ),
+      );
+
+      expect(find.text('från ditt recept · 1 sats'), findsOneWidget);
+      final subtitleY = tester
+          .getTopLeft(find.text('från ditt recept · 1 sats'))
+          .dy;
+      final h0Y = tester.getTopLeft(find.byKey(const ValueKey('hdr_h0'))).dy;
+      final h1Y = tester.getTopLeft(find.byKey(const ValueKey('hdr_h1'))).dy;
+      expect(subtitleY, greaterThan(h0Y));
+      expect(subtitleY, lessThan(h1Y));
+    });
+
+    testWidgets('a heading trailing widget replaces the delete button of '
+        'that heading only', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        build(
+          rows: twoHeadings,
+          lineControllers: [line1, line2],
+          headingTrailingFor: (id) =>
+              id == 'h0' ? const SizedBox(key: ValueKey('trailing_h0')) : null,
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('trailing_h0')), findsOneWidget);
+      final h0 = find.byKey(const ValueKey('hdr_h0'));
+      final h1 = find.byKey(const ValueKey('hdr_h1'));
+      expect(
+        find.descendant(
+          of: h0,
+          matching: find.bySemanticsLabel(RegExp('Ta bort rubrik')),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: h1,
+          matching: find.bySemanticsLabel(RegExp('Ta bort rubrik')),
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a footer shows below the add-heading button', (tester) async {
+      await tester.pumpWidget(
+        build(
+          rows: const [LineRow()],
+          lineControllers: [line1],
+          footer: const SizedBox(
+            key: ValueKey('footer'),
+            height: 20,
+            width: 20,
+          ),
+        ),
+      );
+
+      final footerY = tester
+          .getTopLeft(find.byKey(const ValueKey('footer')))
+          .dy;
+      final addY = tester.getTopLeft(find.text('Lägg till rubrik')).dy;
+      expect(footerY, greaterThan(addY));
+    });
+
+    testWidgets('without the slots nothing extra is drawn', (tester) async {
+      await tester.pumpWidget(
+        build(rows: twoHeadings, lineControllers: [line1, line2]),
+      );
+
+      expect(find.text('från ditt recept · 1 sats'), findsNothing);
+      expect(find.byKey(const ValueKey('footer')), findsNothing);
     });
   });
 }

@@ -96,11 +96,6 @@
 import 'package:flutter/material.dart';
 
 /// Manages TextEditingControllers for dynamic form fields
-/// Denna klass tar hand om (This class handles):
-/// - Skapande och borttagning av controllers (Creation and removal of controllers)
-/// - Synkronisering mellan controllers och data (Synchronization between controllers and data)
-/// - Korrekt dispose av controllers (Proper disposal of controllers)
-/// - Memory management
 class FormFieldsManager {
   final Map<String, TextEditingController> _controllers = {};
   final List<String> _values = [];
@@ -301,6 +296,17 @@ class FormFieldsManager {
     if (from == to) return;
     final item = _values.removeAt(from);
     _values.insert(to, item);
+    _resetControllers();
+  }
+
+  /// Replaces [count] values from [start] with [insert], like [moveAt].
+  void replaceRange(int start, int count, List<String> insert) {
+    if (start < 0 || start > _values.length) return;
+    _values.replaceRange(
+      start,
+      (start + count).clamp(start, _values.length),
+      insert,
+    );
     _resetControllers();
   }
 

@@ -59,6 +59,16 @@ class SectionedIngredientListBuilder extends StatelessWidget {
   /// directly (no heading between).
   final void Function(int lineIndex)? onMergeWithNext;
 
+  /// A line under a heading, such as "från ditt recept · 1 sats" under a
+  /// baked-in part (BUT-2519); null shows none.
+  final String? Function(String headingId)? headingSubtitleFor;
+
+  /// Replaces a heading's delete button, such as a baked-in part's menu.
+  final Widget? Function(String headingId)? headingTrailingFor;
+
+  /// A control under the add buttons ("Lägg till del från recept").
+  final Widget? footer;
+
   const SectionedIngredientListBuilder({
     super.key,
     required this.label,
@@ -79,6 +89,9 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     this.title,
     this.keyPrefix = '',
     this.onMergeWithNext,
+    this.headingSubtitleFor,
+    this.headingTrailingFor,
+    this.footer,
   });
 
   /// (id, label) of every heading currently in the list — feeds the
@@ -124,6 +137,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
             ),
           ],
         ),
+        ?footer,
       ],
     );
   }
@@ -160,6 +174,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final controller = headingControllerFor(id);
     final removeHeading = context.l10n.a11yRemoveIngredientHeading;
+    final subtitle = headingSubtitleFor?.call(id);
     return Padding(
       key: ValueKey('${keyPrefix}hdr_$id'),
       padding: const EdgeInsets.only(bottom: AppDimensions.space4),
@@ -174,55 +189,94 @@ class SectionedIngredientListBuilder extends StatelessWidget {
               start: BorderSide(color: cs.onSurface, width: 4),
             ),
           ),
+          child: _withSubtitle(
+            context,
+            subtitle,
+            Row(
+              children: [
+                ReorderableDragStartListener(
+                  index: rowIndex,
+                  child: const Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: AppDimensions.space4,
+                      end: AppDimensions.space4,
+                    ),
+                    child: ButleryIcon(
+                      ButleryIcons.drag,
+                      size: AppDimensions.iconSizeM,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ButleryRowField(
+                    controller: controller,
+                    hintText: context.l10n.recipeIngredientHeadingHint,
+                    style: AppTextStyles.titleSmall.copyWith(
+                      color: cs.onPrimaryContainer,
+                    ),
+                    maxLines: 1,
+                    keyboardType: TextInputType.text,
+                    textInputAction: TextInputAction.done,
+                    textCapitalization: TextCapitalization.sentences,
+                    maxLength: IngredientSectionState.maxHeadingLength,
+                  ),
+                ),
+                // ≥48dp tap target; the Semantics label (not a tooltip) gives
+                // the button its accessible NAME — Flutter's Tooltip contributes
+                // a tooltip property, not a label, so this is what a screen
+                // reader speaks and what find.bySemanticsLabel matches.
+                headingTrailingFor?.call(id) ??
+                    Semantics(
+                      label: removeHeading,
+                      container: true,
+                      button: true,
+                      excludeSemantics: true,
+                      onTap: () => onRemoveHeading(id),
+                      child: AppIconButton(
+                        icon: ButleryIcons.trash2,
+                        semanticLabel: removeHeading,
+                        onPressed: () => onRemoveHeading(id),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _withSubtitle(BuildContext context, String? subtitle, Widget row) {
+    if (subtitle == null) return row;
+    final color = Theme.of(context).colorScheme.onPrimaryContainer;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppDimensions.space32,
+            bottom: AppDimensions.space8,
+          ),
           child: Row(
             children: [
-              ReorderableDragStartListener(
-                index: rowIndex,
-                child: const Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    start: AppDimensions.space4,
-                    end: AppDimensions.space4,
-                  ),
-                  child: ButleryIcon(
-                    ButleryIcons.drag,
-                    size: AppDimensions.iconSizeM,
-                  ),
-                ),
+              ButleryIcon(
+                ButleryIcons.link,
+                size: AppDimensions.iconSizeS,
+                color: color,
               ),
-              Expanded(
-                child: ButleryRowField(
-                  controller: controller,
-                  hintText: context.l10n.recipeIngredientHeadingHint,
-                  style: AppTextStyles.titleSmall.copyWith(
-                    color: cs.onPrimaryContainer,
-                  ),
-                  maxLines: 1,
-                  keyboardType: TextInputType.text,
-                  textInputAction: TextInputAction.done,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLength: IngredientSectionState.maxHeadingLength,
-                ),
-              ),
-              // ≥48dp tap target; the Semantics label (not a tooltip) gives
-              // the button its accessible NAME — Flutter's Tooltip contributes
-              // a tooltip property, not a label, so this is what a screen
-              // reader speaks and what find.bySemanticsLabel matches.
-              Semantics(
-                label: removeHeading,
-                container: true,
-                button: true,
-                excludeSemantics: true,
-                onTap: () => onRemoveHeading(id),
-                child: AppIconButton(
-                  icon: ButleryIcons.trash2,
-                  semanticLabel: removeHeading,
-                  onPressed: () => onRemoveHeading(id),
+              const SizedBox(width: AppDimensions.space4),
+              Flexible(
+                child: Text(
+                  subtitle,
+                  style: AppTextStyles.bodySmall.copyWith(color: color),
                 ),
               ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 
