@@ -436,6 +436,32 @@ Blanda allt och rulla till bollar.''';
       expect((r as ImportRateLimited).rateLimitResult, same(denied));
     });
 
+    test('the sides the import named travel with the success', () async {
+      final recipe = RecipeFactory.build(title: 'Köttbullar');
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).thenAnswer(
+        (_) async => ImportManagerResult.success(
+          recipe,
+          strategy: 'text',
+          metadata: {
+            'relatedRecipeNames': ['Pressgurka'],
+          },
+        ),
+      );
+
+      viewModel.updateInput(
+        'Köttbullar\nIngredienser:\n3 dl vetemjöl\n2 ägg\n'
+        'Gör så här:\nVispa ihop och stek.',
+      );
+      final r = await viewModel.startImport();
+
+      expect((r as ImportSucceeded).relatedNames, ['Pressgurka']);
+    });
+
     test('one recipe still goes through autoImport', () async {
       final recipe = RecipeFactory.build(title: 'Pannkakor');
       when(

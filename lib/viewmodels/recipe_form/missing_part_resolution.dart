@@ -27,17 +27,24 @@ class MissingParts {
   MissingParts({
     required this.ingredients,
     required this.ingredientSections,
+    required this.steps,
+    required this.stepSections,
     required InsertAtTop insertAtTop,
   }) : _insertAtTop = insertAtTop;
 
   final FormFieldsManager ingredients;
   final IngredientSectionState ingredientSections;
+  final FormFieldsManager steps;
+  final IngredientSectionState stepSections;
   final InsertAtTop _insertAtTop;
 
   List<EmbeddedPart> _parts = const [];
 
   /// Parts the user chose to write in, by the heading added for each.
   final Map<EmbeddedPart, String> _typed = {};
+
+  /// The step heading [writeIn] added beside each typed-in part's heading.
+  final Map<EmbeddedPart, String?> _typedSteps = {};
 
   /// The row [buyReady] added for a part no row named, so Ångra can take it
   /// out again.
@@ -46,7 +53,45 @@ class MissingParts {
   void load(List<EmbeddedPart> parts) {
     _parts = List.unmodifiable(parts);
     _typed.clear();
+    _typedSteps.clear();
     _added.clear();
+  }
+
+  /// The parts the user typed in that now hold a row, as they read right
+  /// now. A save turns each into a plain heading, so ask before saving.
+  List<TypedPartDraft> typedDrafts() {
+    final drafts = <TypedPartDraft>[];
+    for (final part in _parts) {
+      if (!isFilledIn(part)) continue;
+      final id = _typed[part]!;
+      final stepId = _typedSteps[part];
+      drafts.add(
+        TypedPartDraft(
+          heading: ingredientSections.headingController(id).text.trim(),
+          ingredientLines: _rowsUnder(ingredientSections, ingredients, id),
+          stepLines: stepId == null
+              ? const []
+              : _rowsUnder(stepSections, steps, stepId),
+        ),
+      );
+    }
+    return drafts;
+  }
+
+  static List<String> _rowsUnder(
+    IngredientSectionState sections,
+    FormFieldsManager rows,
+    String headingId,
+  ) {
+    final range = sections.linesUnder(headingId);
+    if (range == null) return const [];
+    return [
+      for (final v in rows.values.sublist(
+        range.start,
+        range.start + range.count,
+      ))
+        if (v.trim().isNotEmpty) v.trim(),
+    ];
   }
 
   /// The parts still waiting to be put in, each one band in the editor. A
@@ -114,6 +159,7 @@ class MissingParts {
         if (!identical(p, part)) p,
     ]);
     _typed.remove(part);
+    _typedSteps.remove(part);
   }
 
   void _addRow(EmbeddedPart part) {
@@ -155,6 +201,7 @@ class MissingParts {
     );
     if (inserted.failure != null) return inserted.failure;
     _typed[part] = inserted.ingredientId!;
+    _typedSteps[part] = inserted.stepId;
     return null;
   }
 
@@ -278,4 +325,18 @@ class MissingParts {
     }
     return (excluded: excluded, phrase: phrase);
   }
+}
+
+/// What the user typed in for a missing part: enough to save it as a recipe
+/// of its own.
+class TypedPartDraft {
+  const TypedPartDraft({
+    required this.heading,
+    required this.ingredientLines,
+    required this.stepLines,
+  });
+
+  final String heading;
+  final List<String> ingredientLines;
+  final List<String> stepLines;
 }

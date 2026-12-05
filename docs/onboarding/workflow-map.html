@@ -2708,7 +2708,7 @@
         {
           "from": "svc-import-manager",
           "to": "v-recipe-form",
-          "payload": "ParsedRecipe → Recipe som förifyllt formulär (granska före spar). Importhanteraren städar först bort kokboksens sidhänvisningar (PageReferenceCleaner), klassar dem (PageReferenceClassifier) och lägger ett saknat delrecept på receptet (MissingPartSeeder.fromImport i _parseWithStrategy); formuläret visar det i MissingPartBanners. Formuläret skriver sedan ingrediensradernas inledande mängd som vanligt bråk (1,5 dl → 1 ½ dl, ImportFractions), efter tolkningsgranskningen",
+          "payload": "ParsedRecipe → Recipe som förifyllt formulär (granska före spar). Importhanteraren städar först bort kokboksens sidhänvisningar (PageReferenceCleaner), klassar dem (PageReferenceClassifier) och lägger ett saknat delrecept på receptet (MissingPartSeeder.fromImport i _parseWithStrategy); formuläret visar det i MissingPartBanners. Formuläret skriver sedan ingrediensradernas inledande mängd som vanligt bråk (1,5 dl → 1 ½ dl, ImportFractions), efter tolkningsgranskningen. Importhanteraren lägger även tillbehörs-/variantnamnen i metadata['relatedRecipeNames']; SmartImportViewModel bär dem som ImportSucceeded.relatedNames (relatedNamesOf) och ImportResultHandler.navigateToRecipeEditor skickar dem i manualEntry-argumenten (ManualEntryRoute.relatedRecipeNamesKey) till formuläret, där RecipeFormViewModel.relatedFromImport (lib/viewmodels/recipe_form/related_from_import.dart) och bandet i lib/widgets/recipe/recipe_form/related_from_import_banners.dart erbjuder ett namn som matchar exakt ett eget recept som länk",
           "transport": "return + Navigator",
           "verified": true
         },
@@ -2785,7 +2785,7 @@
         {
           "from": "svc-import-manager",
           "to": "v-recipe-form",
-          "payload": "lyckad parse → Recipe med SourceArtefactType.voiceDictation → granska + spara (samma väg som alla importer); svag parse → assisted-import-dialogen",
+          "payload": "lyckad parse → Recipe med SourceArtefactType.voiceDictation → granska + spara (samma väg som alla importer, och även här skickas tillbehörs-/variantnamnen med som relatedNames till formuläret); svag parse → assisted-import-dialogen",
           "transport": "navigation",
           "verified": true
         }
@@ -4286,7 +4286,7 @@
         {
           "from": "v-recipe-form",
           "to": "vm-recipe-form",
-          "payload": "saveRecipe() — atomär spärr mot samtidiga sparningar, väntar in ev. pågående autosave",
+          "payload": "saveRecipe() — atomär spärr mot samtidiga sparningar, väntar in ev. pågående autosave. Före sparandet läses MissingParts.typedDrafts (inskrivna delar); efter lyckad sparning länkas ett valt importerat tillbehör åt båda håll (UnifiedRecipeService.linkRecipes), och SavePartAsOwnPrompt (lib/widgets/recipe/recipe_form/save_part_as_own_prompt.dart) frågar per inskriven del “Spara X som eget recept?” — Spara skapar receptet via PartAsOwnRecipe.save (lib/viewmodels/recipe_form/part_as_own_recipe.dart) → personal.addUnifiedRecipe; hoppas över vid förslagssparning",
           "transport": "method call",
           "verified": true
         },
@@ -4328,7 +4328,7 @@
         {
           "from": "v-edit-recipe",
           "to": "vm-recipe-form",
-          "payload": "saveRecipe() på befintligt recept — samma motor, updateUnifiedRecipe-gren eftersom id redan finns. Redigeraren monterar även MissingPartBanners, där ett saknat delrecept kan lösas",
+          "payload": "saveRecipe() på befintligt recept — samma motor, updateUnifiedRecipe-gren eftersom id redan finns. Redigeraren monterar även MissingPartBanners, där ett saknat delrecept kan lösas. Samma efter-spar-fråga SavePartAsOwnPrompt (“Spara X som eget recept?” per inskriven del, PartAsOwnRecipe.save → personal.addUnifiedRecipe) körs även här",
           "transport": "method call",
           "verified": true
         }
@@ -4562,7 +4562,7 @@
         {
           "from": "v-photo-import",
           "to": "v-recipe-form",
-          "payload": "“Fortsätt” med exakt ett tolkat recept → receptet går direkt till formuläret (handOffRecipeToForm i recipe_form_handoff.dart, samma överlämning som textimporten), utan att texten tolkas en gång till",
+          "payload": "“Fortsätt” med exakt ett tolkat recept → receptet går direkt till formuläret (handOffRecipeToForm i recipe_form_handoff.dart, samma överlämning som textimporten), utan att texten tolkas en gång till. Foto-/sociala-överlämningen skickar ännu inte med relatedNames till formuläret",
           "transport": "navigation",
           "verified": true
         },

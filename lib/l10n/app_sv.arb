@@ -19707,5 +19707,65 @@
   "missingPartViewAction": "Lägg in nu",
   "@missingPartViewAction": {
     "description": "Action of the recipe-view band."
+  },
+  "relatedFromImportBand": "{name} nämns som tillbehör. Vill du lägga {recipe} under Relaterade recept?",
+  "@relatedFromImportBand": {
+    "description": "Band in the recipe editor after an import: a side the import named matches one own recipe.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "relatedFromImportAction": "Lägg till",
+  "@relatedFromImportAction": {
+    "description": "Button on the related-from-import band: link the recipe once the dish is saved."
+  },
+  "relatedFromImportChosen": "{recipe} läggs under Relaterade recept när du sparar.",
+  "@relatedFromImportChosen": {
+    "description": "Band after tapping: the link is written on save.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "relatedFromImportUndo": "Ångra",
+  "@relatedFromImportUndo": {
+    "description": "Button on the related-from-import band: do not link after all."
+  },
+  "savePartAsOwnTitle": "Spara {part} som eget recept?",
+  "@savePartAsOwnTitle": {
+    "description": "Dialog when saving a dish that has a part the user typed in.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "savePartAsOwnBody": "Då finns den bland dina recept och kan bakas in i fler rätter. Den ligger redan i {dish}.",
+  "@savePartAsOwnBody": {
+    "description": "Body of the save-part-as-own-recipe dialog.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "savePartAsOwnOnlyHere": "Bara i {dish}",
+  "@savePartAsOwnOnlyHere": {
+    "description": "Dialog button: keep the part only inside the dish.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "savePartAsOwnSave": "Spara",
+  "@savePartAsOwnSave": {
+    "description": "Dialog button: also save the part as an own recipe."
   }
 }

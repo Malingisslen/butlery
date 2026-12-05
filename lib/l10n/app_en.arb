@@ -19693,5 +19693,65 @@
   "missingPartViewAction": "Add now",
   "@missingPartViewAction": {
     "description": "Action of the recipe-view band."
+  },
+  "relatedFromImportBand": "{name} is mentioned as a side. Add {recipe} under Related recipes?",
+  "@relatedFromImportBand": {
+    "description": "Band in the recipe editor after an import: a side the import named matches one own recipe.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "relatedFromImportAction": "Add",
+  "@relatedFromImportAction": {
+    "description": "Button on the related-from-import band: link the recipe once the dish is saved."
+  },
+  "relatedFromImportChosen": "{recipe} will be added under Related recipes when you save.",
+  "@relatedFromImportChosen": {
+    "description": "Band after tapping: the link is written on save.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "relatedFromImportUndo": "Undo",
+  "@relatedFromImportUndo": {
+    "description": "Button on the related-from-import band: do not link after all."
+  },
+  "savePartAsOwnTitle": "Save {part} as its own recipe?",
+  "@savePartAsOwnTitle": {
+    "description": "Dialog when saving a dish that has a part the user typed in.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "savePartAsOwnBody": "Then it is among your recipes and can be baked into more dishes. It is already in {dish}.",
+  "@savePartAsOwnBody": {
+    "description": "Body of the save-part-as-own-recipe dialog.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "savePartAsOwnOnlyHere": "Only in {dish}",
+  "@savePartAsOwnOnlyHere": {
+    "description": "Dialog button: keep the part only inside the dish.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "savePartAsOwnSave": "Save",
+  "@savePartAsOwnSave": {
+    "description": "Dialog button: also save the part as an own recipe."
   }
 }

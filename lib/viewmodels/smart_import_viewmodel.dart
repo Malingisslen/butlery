@@ -54,10 +54,24 @@ sealed class SmartImportResult {
   const SmartImportResult();
 }
 
+/// The side/variant names `ImportManager` left in an import's metadata.
+List<String> relatedNamesOf(Map<String, dynamic>? metadata) {
+  final names = metadata?['relatedRecipeNames'];
+  if (names is! List) return const [];
+  return [
+    for (final n in names)
+      if (n is String && n.trim().isNotEmpty) n.trim(),
+  ];
+}
+
 /// Import succeeded - navigate to recipe editor.
 class ImportSucceeded extends SmartImportResult {
   final Recipe recipe;
-  const ImportSucceeded(this.recipe);
+
+  /// Names the import found as sides or variants ("Pressgurka"), offered in
+  /// the editor as links to the user's own recipes.
+  final List<String> relatedNames;
+  const ImportSucceeded(this.recipe, {this.relatedNames = const []});
 }
 
 /// Pasted text held several recipes - let the user pick which to save.
@@ -435,7 +449,10 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
     _importedRecipe = result.recipe;
 
     _setPhase(ImportPhase.complete);
-    final successResult = ImportSucceeded(result.recipe!);
+    final successResult = ImportSucceeded(
+      result.recipe!,
+      relatedNames: relatedNamesOf(result.metadata),
+    );
     _lastResult = successResult;
     return successResult;
   }

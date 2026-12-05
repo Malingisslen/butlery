@@ -7,6 +7,8 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/os_permission_helper.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
+import 'package:butlery/viewmodels/smart_import_viewmodel.dart'
+    show relatedNamesOf;
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/import/voice_import_viewmodel.dart';
@@ -154,7 +156,11 @@ class _VoiceImportContentState extends State<_VoiceImportContent> {
     if (!mounted || result == null) return;
 
     if (result.isSuccess && result.recipe != null) {
-      ImportResultHandler.navigateToRecipeEditor(context, result.recipe!);
+      ImportResultHandler.navigateToRecipeEditor(
+        context,
+        result.recipe!,
+        relatedNames: relatedNamesOf(result.metadata),
+      );
       return;
     }
     if (result.needsAssistance && result.extractedText != null) {

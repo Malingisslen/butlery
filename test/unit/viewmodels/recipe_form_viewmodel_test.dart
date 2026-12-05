@@ -733,6 +733,47 @@ void main() {
         verify(() => mockPersonalOps.addUnifiedRecipe(any())).called(1);
       });
 
+      test(
+        'links the sides picked from an import once the dish is saved',
+        () async {
+          when(
+            () => mockRecipeService.linkRecipes(any(), any()),
+          ).thenAnswer((_) async => true);
+          final withRelated = RecipeFormViewModel(
+            recipeService: mockRecipeService,
+            relatedNames: const ['Pressgurka'],
+          );
+          addTearDown(withRelated.dispose);
+          withRelated.addIngredient();
+          withRelated.addInstruction();
+          withRelated.setTitle('Köttbullar');
+          withRelated.updateIngredient(0, '2 dl mjölk');
+          withRelated.updateInstruction(0, 'Koka');
+          withRelated.setMealType('Middag');
+          withRelated.setPortions(4);
+          withRelated.relatedFromImport.toggle('pressgurka-id');
+
+          final saved = await withRelated.saveRecipe();
+          await Future<void>.delayed(Duration.zero);
+
+          expect(saved, isNotNull);
+          verify(
+            () => mockRecipeService.linkRecipes(saved!.id, 'pressgurka-id'),
+          ).called(1);
+        },
+      );
+
+      test('links nothing when the save fails', () async {
+        when(
+          () => mockPersonalOps.addUnifiedRecipe(any()),
+        ).thenAnswer((_) async => RecipeOperationResult.failure('Save failed'));
+        viewModel.relatedFromImport.toggle('pressgurka-id');
+
+        await viewModel.saveRecipe();
+
+        verifyNever(() => mockRecipeService.linkRecipes(any(), any()));
+      });
+
       test('should update existing recipe in edit mode', () async {
         // Arrange - create viewModel in edit mode
         final editViewModel = RecipeFormViewModel(
