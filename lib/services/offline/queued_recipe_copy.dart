@@ -92,6 +92,8 @@ Map<String, dynamic> ownCopyOfRecipeJson(
 }) {
   final recipe = Recipe.fromJson(stored);
   final now = clock.now().toIso8601String();
+  final foreign = !{null, '', userId}.contains(recipe.core.createdBy);
+  final parts = recipe.core.embeddedParts;
   final core = recipe.core.toJson()
     ..['id'] = id
     ..['createdBy'] = userId
@@ -99,6 +101,13 @@ Map<String, dynamic> ownCopyOfRecipeJson(
     ..['createdAt'] = now
     ..['updatedAt'] = now;
   if (copyTitle != null) core['title'] = copyTitle(recipe.title);
+  // Someone else's part keeps its heading and status, not the link to their
+  // own recipe or its row copy (BUT-2519, as `RecipeFactory.newPersonalFrom`).
+  if (foreign && parts != null) {
+    core['embeddedParts'] = [
+      for (final p in parts) p.withoutSourceLink().toMap(),
+    ];
+  }
   final sharedDescription = recipe.socialData?.descriptionCollaborative;
   return Recipe.fromJson({
     'core': core,

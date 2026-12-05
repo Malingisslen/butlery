@@ -6,6 +6,7 @@ import 'package:butlery/models/shared_content/base_shared_content_model.dart';
 import 'package:butlery/models/shared_content/shared_content_status_mixin.dart';
 import 'package:butlery/models/shared_content/copy_on_write_mixin.dart';
 import 'package:uuid/uuid.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/types/app_timestamp.dart';
@@ -366,6 +367,13 @@ class SharedMenu extends BaseSharedContentModel<Map<String, List<Recipe>>>
                 instructions: utils.SerializationUtils.safeStringList(
                   recipeMap,
                   'instructions',
+                ),
+                instructionSections: RecipeCore.instructionSectionsFromRaw(
+                  recipeMap['instructionSections'],
+                ),
+                // A missing part must stay missing on a shared menu (BUT-2519).
+                embeddedParts: EmbeddedPart.listFromRaw(
+                  recipeMap['embeddedParts'],
                 ),
                 imageUrls: utils.SerializationUtils.safeStringList(
                   recipeMap,

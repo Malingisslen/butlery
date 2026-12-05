@@ -33,11 +33,9 @@ Recipe recipeFromPublicCopy(
         data['structuredIngredients'],
       ),
       instructions: strings('instructions'),
-      instructionSections: data['instructionSections'] is List
-          ? (data['instructionSections'] as List)
-                .map((h) => h is String ? h : '')
-                .toList()
-          : null,
+      instructionSections: RecipeCore.instructionSectionsFromRaw(
+        data['instructionSections'],
+      ),
       // A missing part must stay missing in a copy taken from a profile.
       embeddedParts: EmbeddedPart.listFromRaw(data['embeddedParts']),
       mealType: SerializationUtils.safeString(data, 'mealType'),

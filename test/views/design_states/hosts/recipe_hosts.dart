@@ -141,6 +141,14 @@ final StateHost fullRecipeDetailHost = StateHost(
 double _scrollExtent(WidgetTester tester, Finder scrollable) =>
     tester.state<ScrollableState>(scrollable).position.maxScrollExtent;
 
+/// The recipe detail of [recipe] for a reader tracking [prefs].
+StateHost recipeDetailHostFor(
+  Recipe recipe, {
+  UserAllergenPreferences prefs = UserAllergenPreferences.defaults,
+}) => StateHost(
+  build: (ctx) async => _detail(ctx, shown: recipe, prefs: prefs),
+);
+
 Recipe _fullRecipe() {
   const main = [
     '500 g köttfärs',

@@ -1,3 +1,4 @@
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -257,6 +258,10 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
     return _recipeSnapshot.copyWith(
       sourceUrl: attributionText,
       personalTagIds: [],
+      // The sender's part keeps its status, not the link to their recipe.
+      embeddedParts: _recipeSnapshot.core.embeddedParts
+          ?.map((p) => p.withoutSourceLink())
+          .toList(),
     );
   }
 
@@ -335,6 +340,13 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
             instructions: utils.SerializationUtils.safeStringList(
               recipeData,
               'instructions',
+            ),
+            instructionSections: RecipeCore.instructionSectionsFromRaw(
+              recipeData['instructionSections'],
+            ),
+            // A missing part must stay missing in a shared copy (BUT-2519).
+            embeddedParts: EmbeddedPart.listFromRaw(
+              recipeData['embeddedParts'],
             ),
             imageUrls: utils.SerializationUtils.safeStringList(
               recipeData,

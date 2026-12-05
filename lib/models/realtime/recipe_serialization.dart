@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
@@ -98,6 +99,10 @@ class RecipeSerialization {
           coreData['structuredIngredients'],
         ),
         instructions: List<String>.from(coreData['instructions'] ?? []),
+        instructionSections: RecipeCore.instructionSectionsFromRaw(
+          coreData['instructionSections'],
+        ),
+        embeddedParts: EmbeddedPart.listFromRaw(coreData['embeddedParts']),
         personalTagIds: coreData['personalTagIds'] != null
             ? List<String>.from(coreData['personalTagIds'])
             : null,

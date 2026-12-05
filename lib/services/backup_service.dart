@@ -228,6 +228,10 @@ class BackupService extends BaseService {
               description: recipe.description,
               ingredients: recipe.ingredients,
               instructions: recipe.instructions,
+              instructionSections: recipe.core.instructionSections,
+              // A missing part must survive a restore, or the dish reads
+              // allergen-free (BUT-2519).
+              embeddedParts: recipe.core.embeddedParts,
               imageUrls: recipe.imageUrls,
               mealType: recipe.mealType,
               portions: recipe.portions,
@@ -245,8 +249,11 @@ class BackupService extends BaseService {
             type: RecipeType.personal,
           );
 
-          if (newRecipe.isOwnerCopy) {
-            // createRecipe has no way to carry the owner-copy flag.
+          if (newRecipe.isOwnerCopy ||
+              newRecipe.core.embeddedParts != null ||
+              newRecipe.core.instructionSections != null) {
+            // createRecipe has no way to carry the owner-copy flag, baked-in
+            // parts or step headings (BUT-2518/2519).
             final added = await recipeService.personal.addUnifiedRecipe(
               newRecipe,
             );

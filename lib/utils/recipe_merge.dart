@@ -49,6 +49,10 @@ class RecipeMerge {
       ingredients: ingredients,
       structuredIngredients: structured,
       instructions: instructions,
+      instructionSections: RecipeCore.joinInstructionSections(
+        parts.map((p) => p.core),
+      ),
+      embeddedParts: RecipeCore.joinEmbeddedParts(parts.map((p) => p.core)),
       portions: _firstNonNull(parts.map((p) => p.portions)),
       timeMinutes: _firstNonNull(parts.map((p) => p.timeMinutes)),
       tagResult: null,

@@ -3,7 +3,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/realtime/realtime_menu_analytics.dart';
 import 'package:butlery/models/realtime/realtime_menu_data.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import 'helpers/model_test_base.dart';
 
@@ -338,6 +341,73 @@ void main() {
 
         expect(filtered1.keys.length, equals(filtered2.keys.length));
         expect(filtered2.keys.length, equals(filtered3.keys.length));
+      });
+    });
+
+    group('healthiness score and a missing baked-in part (BUT-2519)', () {
+      TagResult allFree() => TagResult(
+        tags: const {'a'},
+        allergenStatus: const {
+          'gluten': TriState.free,
+          'dairy': TriState.free,
+          'nuts': TriState.free,
+        },
+        dietaryStatus: const {
+          'vegetarisk': TriState.free,
+          'vegansk': TriState.free,
+        },
+        coverage: 1.0,
+        generatedAt: DateTime(2026),
+        generatorVersion: '9.9.9',
+      );
+
+      TagResult nothingFree() => TagResult(
+        tags: const {'a'},
+        allergenStatus: const {'gluten': TriState.unknown},
+        dietaryStatus: const {'vegetarisk': TriState.unknown},
+        coverage: 1.0,
+        generatedAt: DateTime(2026),
+        generatorVersion: '9.9.9',
+      );
+
+      double scoreOf(Recipe dish) => RealtimeMenuAnalytics.getHealthinessScore(
+        RealtimeMenuData(
+          menuTitle: 'Meny',
+          createdForDate: DateTime(2026, 1, 1),
+          menuSnapshot: {
+            'Middag': [dish],
+          },
+        ),
+      );
+
+      Recipe dish({List<EmbeddedPart>? parts, required TagResult tags}) =>
+          RecipeFactory.build(
+            id: 'dish',
+          ).copyWith(tagResult: tags, embeddedParts: parts);
+
+      const missing = EmbeddedPart(
+        heading: 'Sås',
+        sourceTitle: 'Sås',
+        status: EmbeddedPartStatus.missing,
+      );
+      const ready = EmbeddedPart(
+        heading: 'Sås',
+        sourceTitle: 'Sås',
+        status: EmbeddedPartStatus.ready,
+      );
+
+      test('FREE from a dish with a missing part earns no score', () {
+        final withMissing = scoreOf(dish(parts: [missing], tags: allFree()));
+        final nothingEarned = scoreOf(dish(tags: nothingFree()));
+
+        expect(withMissing, nothingEarned);
+      });
+
+      test('control: the same FREE dish with only a ready part does score', () {
+        final withReady = scoreOf(dish(parts: [ready], tags: allFree()));
+        final withMissing = scoreOf(dish(parts: [missing], tags: allFree()));
+
+        expect(withReady, greaterThan(withMissing));
       });
     });
   });
