@@ -6036,11 +6036,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeWriteNew => 'Write new recipe';
 
   @override
-  String recipeAddItem(String label) {
-    return 'Add $label';
-  }
-
-  @override
   String get recipeSave => 'Save recipe';
 
   @override

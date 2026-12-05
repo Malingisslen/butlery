@@ -4026,14 +4026,6 @@
   },
   "celebrationFirstRecipeContinue": "Continue",
   "recipeWriteNew": "Write new recipe",
-  "recipeAddItem": "Add {label}",
-  "@recipeAddItem": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "recipeSave": "Save recipe",
   "recipeSaving": "Saving recipe …",
   "searchFiltersActive": "{count, plural, =1{1 filter active} other{{count} filters active}}",

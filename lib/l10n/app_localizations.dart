@@ -9374,12 +9374,6 @@ abstract class AppLocalizations {
   /// **'Skriv nytt recept'**
   String get recipeWriteNew;
 
-  /// No description provided for @recipeAddItem.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägg till {label}'**
-  String recipeAddItem(String label);
-
   /// No description provided for @recipeSave.
   ///
   /// In sv, this message translates to:

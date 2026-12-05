@@ -4048,14 +4048,6 @@
   },
   "celebrationFirstRecipeContinue": "Fortsätt",
   "recipeWriteNew": "Skriv nytt recept",
-  "recipeAddItem": "Lägg till {label}",
-  "@recipeAddItem": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "recipeSave": "Spara recept",
   "recipeSaving": "Sparar recept …",
   "searchFiltersActive": "{count, plural, =1{1 filter aktivt} other{{count} filter aktiva}}",

@@ -5958,11 +5958,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeWriteNew => 'Skriv nytt recept';
 
   @override
-  String recipeAddItem(String label) {
-    return 'Lägg till $label';
-  }
-
-  @override
   String get recipeSave => 'Spara recept';
 
   @override
