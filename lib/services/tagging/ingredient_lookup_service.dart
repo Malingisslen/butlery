@@ -436,21 +436,16 @@ class IngredientLookupService extends BaseService {
 
     for (final raw in rawIngredients) {
       final names = [
-        for (final part in partsOf(raw, additionalKnown: enrichedKnown))
+        for (final part in IngredientLineParts.withAlternatives(
+          raw,
+          additionalKnown: enrichedKnown,
+        ))
           part.normalized,
       ];
       lineNames.add(names);
       for (final name in names) {
         if (seen.add(name)) normalized.add(name);
       }
-    }
-
-    // H2: Log if duplicates were found
-    if (normalized.length < rawIngredients.length) {
-      final duplicateCount = rawIngredients.length - normalized.length;
-      AppLogger.debug(
-        'H2: Deduplicated $duplicateCount duplicate ingredient(s) before lookup',
-      );
     }
 
     final result = await lookupIngredients(normalized, userId: userId);

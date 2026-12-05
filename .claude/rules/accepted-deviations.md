@@ -61,6 +61,7 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
 
 - A week-wide "utan X" in the wish (`globalAllergenAvoid`) lets a recipe with no `tagResult` through unless a manual override says CONTAINS; a per-dish demand ("5 nötfria middagar") still needs a trusted FREE. Do not harmonise (den smarta rutan del 1, Malin 2026-12-04)
 - SUPERSEDES "lets a recipe with no `tagResult` through" in the line above, for a dish with a missing baked-in part (`embeddedParts` status `missing`): `_passesGlobals` refuses it for any week-wide allergen or diet demand; an app from before this change drops the field on re-save (BUT-2519, 2026-12-05)
+- A line offering a choice ("smör eller margarin", "/", "alt.", "t.ex.", "(eller X)") reads CONTAINS when any alternative carries the allergen, and an unknown alternative keeps it UNKNOWN; tagging reads the rows, not `ingredientsNormalized`; shown as plain CONTAINS until Malin answers the display card; stored tags are not recomputed (BUT-2549, 2026-12-05, default taken, awaiting Malin)
 
 ## Engineering
 
