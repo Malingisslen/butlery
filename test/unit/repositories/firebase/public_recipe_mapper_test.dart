@@ -2,6 +2,7 @@ library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/public_recipe_mapper.dart';
 
@@ -99,5 +100,39 @@ void main() {
     expect(r.core.ingredients, ['mjölk']);
     expect(r.core.instructions, isEmpty);
     expect(r.core.portions, isNull);
+  });
+
+  test(
+    'reads step headings and baked-in parts, a missing part stays missing',
+    () {
+      final r = recipeFromPublicCopy('o', 'rid', {
+        ...fullCopy(),
+        'instructionSections': ['Sås', 3],
+        'embeddedParts': [
+          {'heading': 'Sås', 'sourceTitle': 'Dillsås', 'status': 'missing'},
+          {'heading': 'Pot', 'sourceTitle': 'Pot au feu', 'status': 'ready'},
+        ],
+      });
+
+      expect(r.core.instructionSections, ['Sås', '']);
+      expect(r.core.embeddedParts!.map((p) => p.status), [
+        EmbeddedPartStatus.missing,
+        EmbeddedPartStatus.ready,
+      ]);
+      expect(r.hasMissingParts, isTrue);
+    },
+  );
+
+  test('a malformed embeddedParts reads as missing; an absent one as none', () {
+    final bad = recipeFromPublicCopy('o', 'rid', {
+      ...fullCopy(),
+      'embeddedParts': 'garbage',
+    });
+    final none = recipeFromPublicCopy('o', 'rid', fullCopy());
+
+    expect(bad.hasMissingParts, isTrue);
+    expect(none.core.embeddedParts, isNull);
+    expect(none.core.instructionSections, isNull);
+    expect(none.hasMissingParts, isFalse);
   });
 }

@@ -4,6 +4,8 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
+import 'package:butlery/models/recipe/embedded_part.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/tagging/tag_override_log_entry.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -435,6 +437,127 @@ void main() {
 
         final status = service.getEffectiveAllergenStatus(recipe, 'gluten');
         expect(status, TriState.free);
+      });
+    });
+
+    group('with a missing baked-in part', () {
+      const missing = [
+        EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Sås',
+          status: EmbeddedPartStatus.missing,
+        ),
+      ];
+      const ready = [
+        EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Sås',
+          status: EmbeddedPartStatus.ready,
+        ),
+      ];
+
+      Recipe dish({TagOverrides? overrides, List<EmbeddedPart>? parts}) {
+        var builder = RecipeBuilder().withTagResult(
+          createTagResult(
+            allergenStatus: {
+              'gluten': TriState.free,
+              'dairy': TriState.contains,
+            },
+            dietaryStatus: {
+              'vegetarisk': TriState.free,
+              'vegansk': TriState.contains,
+            },
+          ),
+        );
+        if (overrides != null) builder = builder.withTagOverrides(overrides);
+        return builder.build().copyWith(embeddedParts: parts);
+      }
+
+      test('auto FREE allergen and diet read UNKNOWN, CONTAINS stays', () {
+        final recipe = dish(parts: missing);
+
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'gluten'),
+          TriState.unknown,
+        );
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'dairy'),
+          TriState.contains,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegetarisk'),
+          TriState.unknown,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegansk'),
+          TriState.contains,
+        );
+      });
+
+      test('the same dish with only a ready part keeps FREE', () {
+        final recipe = dish(parts: ready);
+
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'gluten'),
+          TriState.free,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegetarisk'),
+          TriState.free,
+        );
+      });
+
+      test('a manual FREE override does not win; a manual CONTAINS does', () {
+        final recipe = dish(
+          parts: missing,
+          overrides: const TagOverrides(
+            allergenOverrides: {
+              'dairy': TriState.free,
+              'gluten': TriState.contains,
+            },
+            dietaryOverrides: {
+              'vegansk': TriState.free,
+              'vegetarisk': TriState.contains,
+            },
+          ),
+        );
+
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'dairy'),
+          TriState.unknown,
+        );
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'gluten'),
+          TriState.contains,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegansk'),
+          TriState.unknown,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegetarisk'),
+          TriState.contains,
+        );
+      });
+
+      test('getEffectiveTagData holds no FREE, auto or overridden', () {
+        final data = service.getEffectiveTagData(
+          dish(
+            parts: missing,
+            overrides: const TagOverrides(
+              allergenOverrides: {'dairy': TriState.free},
+            ),
+          ),
+        );
+
+        expect(data.allergenStatus, {
+          'gluten': TriState.unknown,
+          'dairy': TriState.unknown,
+        });
+        expect(data.dietaryStatus, {
+          'vegetarisk': TriState.unknown,
+          'vegansk': TriState.contains,
+        });
       });
     });
 

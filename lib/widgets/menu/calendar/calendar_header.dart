@@ -22,9 +22,12 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 
 const double _kNavIconWidth = 48;
+
+enum _WeekAction { select, copy, clear }
 
 /// Measured text can come out a pixel or two narrower than it paints.
 const double _kLabelSlack = AppDimensions.space8;
@@ -76,6 +79,9 @@ class WeekNavHeader extends StatelessWidget {
   /// Key of the week label.
   static const Key labelKey = ValueKey('week-nav-label');
 
+  /// Key of the week's overflow menu.
+  static const Key weekActionsKey = ValueKey('week-nav-more');
+
   /// Key of the second row that holds the week actions when they do not fit
   /// beside the label.
   static const Key actionsRowKey = ValueKey('week-nav-actions-row');
@@ -89,27 +95,40 @@ class WeekNavHeader extends StatelessWidget {
     final rangeStyle = AppTextStyles.labelMedium.copyWith(
       color: cs.onSurfaceVariant,
     );
+    // What is done seldom shares one overflow menu, as in the root bar, so
+    // the label keeps its room.
     final actions = <Widget>[
-      if (onSelectMode != null)
-        _navIcon(
-          icon: ButleryIcons.listCheck,
-          color: cs.onSurface,
-          onPressed: onSelectMode,
-          tooltip: context.l10n.weeklyMenuSelectAction,
-        ),
-      if (onCopyWeek != null)
-        _navIcon(
-          icon: ButleryIcons.copy,
-          color: cs.onSurface,
-          onPressed: onCopyWeek,
-          tooltip: context.l10n.weeklyMenuCopyToNextAction,
-        ),
-      if (onClearWeek != null)
-        _navIcon(
-          icon: ButleryIcons.trash2,
-          color: cs.onSurface,
-          onPressed: onClearWeek,
-          tooltip: context.l10n.weeklyMenuClearWeekAction,
+      if (onSelectMode != null || onCopyWeek != null || onClearWeek != null)
+        ButleryMenu<_WeekAction>(
+          key: weekActionsKey,
+          semanticLabel: context.l10n.rootBarMoreActions,
+          onSelected: (action) => switch (action) {
+            _WeekAction.select => onSelectMode?.call(),
+            _WeekAction.copy => onCopyWeek?.call(),
+            _WeekAction.clear => onClearWeek?.call(),
+          },
+          choices: [
+            if (onSelectMode != null)
+              ButleryMenuChoice<_WeekAction>(
+                value: _WeekAction.select,
+                icon: ButleryIcons.listCheck,
+                label: context.l10n.weeklyMenuSelectAction,
+              ),
+            if (onCopyWeek != null)
+              ButleryMenuChoice<_WeekAction>(
+                value: _WeekAction.copy,
+                icon: ButleryIcons.copy,
+                label: context.l10n.weeklyMenuCopyToNextAction,
+              ),
+            if (onClearWeek != null)
+              ButleryMenuChoice<_WeekAction>(
+                value: _WeekAction.clear,
+                icon: ButleryIcons.trash2,
+                label: context.l10n.weeklyMenuClearWeekAction,
+                danger: true,
+                dividerBefore: true,
+              ),
+          ],
         ),
     ];
     return DecoratedBox(

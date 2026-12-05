@@ -44,6 +44,25 @@ void main() {
       expect(ing.amount, 1.5);
     });
 
+    test('reads a written-out half and mixed numbers, leaves "1/2" alone', () {
+      double? amountOf(String quantity) => RecipeIngredient.fromParsed(
+        ParsedIngredient.structured(
+          name: 'vaniljkräm',
+          originalLine: '$quantity sats vaniljkräm',
+          quantity: quantity,
+        ),
+      ).amount?.toDouble();
+
+      expect(amountOf('½'), 0.5);
+      expect(amountOf('2 ½'), 2.5);
+      expect(amountOf('1,5'), 1.5);
+      expect(amountOf('1/2'), isNull);
+      // A range has no single amount; before the glyph branch it was null.
+      expect(amountOf('½–1'), isNull);
+      expect(amountOf('1–1½'), isNull);
+      expect(amountOf('1-1 ½'), isNull);
+    });
+
     test('unparseable quantity (range) yields null amount but keeps raw', () {
       final ing = RecipeIngredient.fromParsed(
         ParsedIngredient.structured(

@@ -60,6 +60,7 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
 - SUPERSEDES "lists `users/{uid}/`" in the `storage_files` line: it lists `users/{uid}/` and `quarantine/users/{uid}/`, the two folders account deletion empties, quarantine rows prefixed `quarantine/` (BUT-818, 2026-11-09)
 
 - A week-wide "utan X" in the wish (`globalAllergenAvoid`) lets a recipe with no `tagResult` through unless a manual override says CONTAINS; a per-dish demand ("5 nötfria middagar") still needs a trusted FREE. Do not harmonise (den smarta rutan del 1, Malin 2026-12-04)
+- SUPERSEDES "lets a recipe with no `tagResult` through" in the line above, for a dish with a missing baked-in part (`embeddedParts` status `missing`): `_passesGlobals` refuses it for any week-wide allergen or diet demand; an app from before this change drops the field on re-save (BUT-2519, 2026-12-05)
 
 ## Engineering
 

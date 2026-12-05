@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -430,6 +431,152 @@ void main() {
           expect(ids, isNot(contains('untagged-contains')));
         },
       );
+    });
+
+    group('A missing baked-in part never passes a safety demand (BUT-2519)', () {
+      const missing = [
+        EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Sås',
+          status: EmbeddedPartStatus.missing,
+        ),
+      ];
+      const ready = [
+        EmbeddedPart(
+          heading: 'Sås',
+          sourceTitle: 'Sås',
+          status: EmbeddedPartStatus.ready,
+        ),
+      ];
+
+      Recipe dish(
+        String id, {
+        TagResult? tagResult,
+        TagOverrides? overrides,
+        List<EmbeddedPart>? parts,
+      }) {
+        final base = RecipeFactory.build(
+          id: id,
+          title: id,
+          mealType: 'middag',
+        );
+        return Recipe(
+          core: base.core.copyWith(tagResult: tagResult),
+          type: base.type,
+        ).copyWith(tagOverrides: overrides, embeddedParts: parts);
+      }
+
+      TagResult freeTag() => TagResult(
+        tags: const {},
+        allergenStatus: const {'gluten': TriState.free},
+        dietaryStatus: const {'vegetarisk': TriState.free},
+        coverage: 1.0,
+        generatedAt: DateTime(2026),
+        generatorVersion: kTagGeneratorVersion,
+      );
+
+      ParsedMenuRequest weekWide({
+        Set<String> avoid = const {},
+        Set<String> require = const {},
+        RecipeConstraint? sub,
+      }) => ParsedMenuRequest(
+        slotRequests: [
+          SlotRequest(
+            mealType: 'middag',
+            subRequests: [sub ?? RecipeConstraint(count: 5)],
+          ),
+        ],
+        globalAllergenAvoid: avoid,
+        globalDietaryRequire: require,
+        dayPins: const [],
+        trace: const ExtractionTrace(),
+        rawPrompt: 'test',
+      );
+
+      Future<Set<String>> pick(
+        ParsedMenuRequest request,
+        List<Recipe> pool,
+      ) async {
+        final menu = await menuService.generateMenuFromParsedRequest(
+          request,
+          pool,
+        );
+        return (menu['middag'] ?? const <Recipe>[]).map((r) => r.id).toSet();
+      }
+
+      test(
+        'a week-wide "utan gluten" drops it, tagged FREE or untagged',
+        () async {
+          final ids = await pick(weekWide(avoid: const {'gluten'}), [
+            dish('tagged-free-missing', tagResult: freeTag(), parts: missing),
+            dish('untagged-missing', parts: missing),
+            dish(
+              'override-free-missing',
+              tagResult: freeTag(),
+              overrides: const TagOverrides(
+                allergenOverrides: {'gluten': TriState.free},
+              ),
+              parts: missing,
+            ),
+            dish('tagged-free-ready', tagResult: freeTag(), parts: ready),
+            // Accepted deviation: an untagged dish with no missing part passes
+            // a week-wide demand.
+            dish('untagged'),
+          ]);
+
+          expect(ids, {'tagged-free-ready', 'untagged'});
+        },
+      );
+
+      test('a week-wide diet demand drops it the same way', () async {
+        final ids = await pick(weekWide(require: const {'vegetarisk'}), [
+          dish('tagged-free-missing', tagResult: freeTag(), parts: missing),
+          dish('untagged-missing', parts: missing),
+          dish('tagged-free-ready', tagResult: freeTag(), parts: ready),
+        ]);
+
+        expect(ids, {'tagged-free-ready'});
+      });
+
+      test('with no safety demand the dish is still plannable', () async {
+        final ids = await pick(weekWide(), [
+          dish('tagged-free-missing', tagResult: freeTag(), parts: missing),
+        ]);
+
+        expect(ids, {'tagged-free-missing'});
+      });
+
+      test('a per-dish allergenFree or dietaryFree constraint excludes it', () {
+        final glutenFree = RecipeConstraint(
+          count: 1,
+          allergenFree: const {'gluten'},
+        );
+        final vegetarian = RecipeConstraint(
+          count: 1,
+          dietaryFree: const {'vegetarisk'},
+        );
+        final withMissing = dish('m', tagResult: freeTag(), parts: missing);
+        final withReady = dish('r', tagResult: freeTag(), parts: ready);
+
+        expect(MenuService.matchesConstraint(withMissing, glutenFree), isFalse);
+        expect(MenuService.matchesConstraint(withMissing, vegetarian), isFalse);
+        expect(MenuService.matchesConstraint(withReady, glutenFree), isTrue);
+        expect(MenuService.matchesConstraint(withReady, vegetarian), isTrue);
+      });
+
+      test('a per-slot "utan gluten" excludes it in generation', () async {
+        final ids = await pick(
+          weekWide(
+            sub: RecipeConstraint(count: 5, allergenFree: const {'gluten'}),
+          ),
+          [
+            dish('missing', tagResult: freeTag(), parts: missing),
+            dish('ready', tagResult: freeTag(), parts: ready),
+          ],
+        );
+
+        expect(ids, {'ready'});
+      });
     });
 
     group('Meal-type fit uses the shared rule', () {

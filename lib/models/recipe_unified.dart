@@ -15,6 +15,7 @@ import 'package:butlery/core/utils/serialization_utils.dart' as utils;
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
@@ -198,6 +199,25 @@ class RecipeCore with JsonSerializableMixin {
   /// Nullable: recipes created before this field shipped will be null
   /// and simply won't show the re-extract affordance.
   SourceArtefact? sourceArtefact;
+
+  /// BUT-2518: a heading per step, parallel to [instructions] ('' = none).
+  /// Read it through [alignedInstructionSections]: a list whose length does
+  /// not match the steps is ignored, as with [structuredIngredients].
+  List<String>? instructionSections;
+
+  /// BUT-2519: recipes baked into this dish as their own sections. Their rows
+  /// are already in [ingredients]/[instructions]; see [EmbeddedPart].
+  List<EmbeddedPart>? embeddedParts;
+
+  List<String>? get alignedInstructionSections =>
+      instructionSections != null &&
+          instructionSections!.length == instructions.length
+      ? instructionSections
+      : null;
+
+  /// True while a baked-in part is still missing; no allergen or diet check
+  /// may then read the dish as safe (`MissingPartGuard`).
+  bool get hasMissingParts => embeddedParts?.any((p) => p.isMissing) ?? false;
 
   List<String> imageUrls;
 
@@ -392,6 +412,8 @@ class RecipeCore with JsonSerializableMixin {
     this.ratingPoolKey,
     this.relatedRecipeIds,
     this.sourceArtefact,
+    this.instructionSections,
+    this.embeddedParts,
     List<String>? imageUrls,
     this.thumbnailUrl,
     DateTime? createdAt,
@@ -465,6 +487,8 @@ class RecipeCore with JsonSerializableMixin {
     Object? ratingPoolKey = _sentinel,
     Object? relatedRecipeIds = _sentinel,
     Object? sourceArtefact = _sentinel,
+    Object? instructionSections = _sentinel,
+    Object? embeddedParts = _sentinel,
     List<String>? imageUrls,
     Object? thumbnailUrl = _sentinel,
     DateTime? updatedAt,
@@ -557,6 +581,12 @@ class RecipeCore with JsonSerializableMixin {
       sourceArtefact: sourceArtefact == _sentinel
           ? this.sourceArtefact
           : sourceArtefact as SourceArtefact?,
+      instructionSections: instructionSections == _sentinel
+          ? this.instructionSections
+          : (instructionSections as List?)?.cast<String>(),
+      embeddedParts: embeddedParts == _sentinel
+          ? this.embeddedParts
+          : (embeddedParts as List?)?.cast<EmbeddedPart>(),
       imageUrls: imageUrls ?? this.imageUrls,
       thumbnailUrl: thumbnailUrl == _sentinel
           ? this.thumbnailUrl
@@ -693,6 +723,9 @@ class RecipeCore with JsonSerializableMixin {
     'ratingPoolKey': ratingPoolKey,
     'relatedRecipeIds': relatedRecipeIds,
     'sourceArtefact': sourceArtefact?.toJson(),
+    if (instructionSections != null) 'instructionSections': instructionSections,
+    if (embeddedParts != null)
+      'embeddedParts': embeddedParts!.map((p) => p.toMap()).toList(),
     'imageUrls': imageUrls,
     'thumbnailUrl': thumbnailUrl,
     'createdAt': createdAt.toIso8601String(),
@@ -752,6 +785,9 @@ class RecipeCore with JsonSerializableMixin {
     'ratingPoolKey': ratingPoolKey,
     'relatedRecipeIds': relatedRecipeIds,
     'sourceArtefact': sourceArtefact?.toJson(),
+    if (instructionSections != null) 'instructionSections': instructionSections,
+    if (embeddedParts != null)
+      'embeddedParts': embeddedParts!.map((p) => p.toMap()).toList(),
     'imageUrls': imageUrls,
     'thumbnailUrl': thumbnailUrl,
     'createdAt': Timestamp.fromDate(createdAt),
@@ -894,6 +930,12 @@ class RecipeCore with JsonSerializableMixin {
               json['sourceArtefact'] as Map<String, dynamic>,
             )
           : null,
+      instructionSections: json['instructionSections'] is List
+          ? (json['instructionSections'] as List)
+                .map((h) => h is String ? h : '')
+                .toList()
+          : null,
+      embeddedParts: EmbeddedPart.listFromRaw(json['embeddedParts']),
       imageUrls: List<String>.from((json['imageUrls'] as List?).orEmpty()),
       thumbnailUrl: utils.SerializationUtils.safeNullableString(
         json,
@@ -1144,6 +1186,12 @@ class RecipeCore with JsonSerializableMixin {
               data['sourceArtefact'] as Map<String, dynamic>,
             )
           : null,
+      instructionSections: data['instructionSections'] is List
+          ? (data['instructionSections'] as List)
+                .map((h) => h is String ? h : '')
+                .toList()
+          : null,
+      embeddedParts: EmbeddedPart.listFromRaw(data['embeddedParts']),
       imageUrls: utils.SerializationUtils.safeStringList(data, 'imageUrls'),
       thumbnailUrl: utils.SerializationUtils.safeNullableString(
         data,
@@ -1609,6 +1657,7 @@ class Recipe {
   String? get lastCookedText => core.lastCookedText;
   TagResult? get tagResult => core.tagResult;
   TagOverrides? get tagOverrides => core.tagOverrides;
+  bool get hasMissingParts => core.hasMissingParts;
   HeirloomMetadata? get heirloom => core.heirloom;
   bool get hasHeirloom => core.heirloom != null;
 
@@ -1827,6 +1876,8 @@ class Recipe {
     bool? isOwnerCopy,
     Object? relatedRecipeIds = _sentinel,
     Object? sourceArtefact = _sentinel,
+    Object? instructionSections = _sentinel,
+    Object? embeddedParts = _sentinel,
     List<String>? imageUrls,
     Object? createdBy = _sentinel,
     bool? isPublic,
@@ -1872,6 +1923,8 @@ class Recipe {
         isOwnerCopy: isOwnerCopy,
         relatedRecipeIds: relatedRecipeIds,
         sourceArtefact: sourceArtefact,
+        instructionSections: instructionSections,
+        embeddedParts: embeddedParts,
         imageUrls: imageUrls,
         createdBy: createdBy,
         isPublic: isPublic,

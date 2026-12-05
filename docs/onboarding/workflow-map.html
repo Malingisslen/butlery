@@ -2835,7 +2835,7 @@
     {
       "id": "flow2",
       "label": "generera veckomeny",
-      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes.",
+      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes.",
       "steps": [
         {
           "from": "v-veckomeny",
@@ -4139,7 +4139,7 @@
         {
           "from": "vm-recipe-list",
           "to": "svc-tag-editing",
-          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik); recept med taggtäckning <100% eller needsRetagging exkluderas alltid",
+          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid",
           "transport": "method call",
           "verified": true
         },
@@ -4300,7 +4300,7 @@
         {
           "from": "svc-unified-recipe",
           "to": "svc-tagging",
-          "payload": "_applyTagging(recipe) — deterministisk fas-pipeline körs innan cache/Firestore-skrivning",
+          "payload": "_applyTagging(recipe) — deterministisk fas-pipeline körs innan cache/Firestore-skrivning; FREE skrivs som UNKNOWN medan ett inbakat delrecept saknas",
           "transport": "method call",
           "verified": true
         },
@@ -6116,7 +6116,7 @@
     {
       "id": "flow-soc-public-recipes",
       "label": "recept på profilen",
-      "description": "Steg 10E. Ägaren väljer \"Visa på min profil\" i receptets ⋯-meny (eller inställningen \"Nya recept är publika\" för recept hen skriver själv). Appen skriver bara flaggan core.showOnProfile på det egna receptet; reglerna låter bara en verifierad vuxen slå på den. Funktionen syncPublicRecipe läser om receptet, kontot och kopian i en transaktion och skriver en kopia med en vitlista av visningsfält i users/{uid}/public_recipes, med egna bildkopior i Storage, och flyttar public_profiles.publicRecipeCount med ±1. Andra inloggade läser bara kopian, 20 åt gången; själva receptet förblir stängt för dem.",
+      "description": "Steg 10E. Ägaren väljer \"Visa på min profil\" i receptets ⋯-meny (eller inställningen \"Nya recept är publika\" för recept hen skriver själv). Appen skriver bara flaggan core.showOnProfile på det egna receptet; reglerna låter bara en verifierad vuxen slå på den. Funktionen syncPublicRecipe läser om receptet, kontot och kopian i en transaktion och skriver en kopia med en vitlista av visningsfält (där ingår receptets instruktionssektioner och inbakade delrecept, de senare bara med rubrik, namn, mängd och status) i users/{uid}/public_recipes, med egna bildkopior i Storage, och flyttar public_profiles.publicRecipeCount med ±1. Andra inloggade läser bara kopian, 20 åt gången; själva receptet förblir stängt för dem.",
       "features": [
         "SOC-06",
         "SOC-21"
@@ -6146,7 +6146,7 @@
         {
           "from": "cf-sync-public-recipe",
           "to": "ds-public-recipes",
-          "payload": "skriv eller radera kopian; public_profiles.publicRecipeCount ±1 i samma transaktion",
+          "payload": "skriv eller radera kopian (vitlistade fält, inkl. instruktionssektioner och inbakade delrecept med bara rubrik, namn, mängd, status); public_profiles.publicRecipeCount ±1 i samma transaktion",
           "transport": "Firestore write (Admin SDK)",
           "verified": true
         },

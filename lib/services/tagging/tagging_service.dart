@@ -16,6 +16,7 @@ import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/tagging/tag_config_service.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
+import 'package:butlery/services/tagging/missing_part_guard.dart';
 import 'package:butlery/services/tagging/tagging_events_tracker.dart';
 import 'package:butlery/services/tagging/tagging_pipeline_runner.dart';
 
@@ -129,7 +130,12 @@ class TaggingService extends BaseService {
     );
 
     totalStopwatch.stop();
-    final tagResult = pipelineResult.tagResult;
+    // Whichever of the runner's paths returned, a dish with a missing
+    // baked-in part is never stored as FREE (BUT-2519).
+    final tagResult = MissingPartGuard.capResult(
+      recipe,
+      pipelineResult.tagResult,
+    );
     final lookupOutcome = pipelineResult.outcomes.firstWhere(
       (o) => o.phaseIndex == 0,
       orElse: () => const TaggingPhaseOutcome(
@@ -303,7 +309,7 @@ class TaggingService extends BaseService {
         '${(phase1Result.coverage * 100).toStringAsFixed(0)}% coverage',
       );
 
-      return phase1Result;
+      return MissingPartGuard.capResult(recipe, phase1Result);
     } on TimeoutException {
       AppLogger.debug('Phase 1 preview timed out, skipping preview');
       return null;

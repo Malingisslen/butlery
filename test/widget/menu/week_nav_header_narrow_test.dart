@@ -2,7 +2,7 @@
 ///
 /// The Linux golden of the week menu (360 x 800) showed the label
 /// "Vecka 39 · 21 sep–27 sep" broken one or two letters per line: the
-/// chevrons and the three week actions left it about 88 dp. The header now
+/// chevrons and the week actions left it about 88 dp. The header now
 /// moves the actions to a second row when the label does not fit beside
 /// them. This pumps [WeekNavHeader] with the real ButlerySans at 320 and
 /// 360 dp, at 100 % and 200 % text, and expects the title and the dates each
@@ -102,22 +102,56 @@ void main() {
 
         // Every button is a 48 dp tap target, and can be tapped.
         final buttons = find.byType(IconButton);
-        expect(buttons, findsNWidgets(5));
+        expect(buttons, findsNWidgets(3));
         for (final element in buttons.evaluate()) {
           final size = tester.getSize(find.byWidget(element.widget));
           expect(size.width, greaterThanOrEqualTo(48));
           expect(size.height, greaterThanOrEqualTo(48));
         }
-        for (final tip in [
-          'Välj flera att flytta',
-          'Kopiera denna vecka → nästa vecka',
-          'Rensa veckan',
-        ]) {
-          expect(find.byTooltip(tip).hitTestable(), findsOneWidget);
-        }
+        expect(find.byTooltip('Fler åtgärder').hitTestable(), findsOneWidget);
       });
     }
   }
+
+  testWidgets('the actions move to a second row when the label has no room', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.lightTheme,
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 800),
+            textScaler: TextScaler.linear(3),
+          ),
+          child: Scaffold(
+            body: Column(
+              children: [
+                WeekNavHeader(
+                  title: _title,
+                  range: _range,
+                  onPrev: () {},
+                  onNext: () {},
+                  onClearWeek: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(WeekNavHeader.actionsRowKey), findsOneWidget);
+    expect(find.byKey(WeekNavHeader.weekActionsKey), findsOneWidget);
+  });
 
   testWidgets('the actions stay on the label row when there is room', (
     tester,
