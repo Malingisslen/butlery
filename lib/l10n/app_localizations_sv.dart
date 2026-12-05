@@ -23664,4 +23664,75 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipePartDishHeadingFallback => 'Rätten';
+
+  @override
+  String missingPartBandFound(String title) {
+    return 'Receptet bygger på $title, som finns bland dina recept. Vill du baka in receptet?';
+  }
+
+  @override
+  String missingPartBandSeveral(String name) {
+    return '$name saknas. Flera av dina recept kan passa.';
+  }
+
+  @override
+  String missingPartBandNone(String name) {
+    return '$name saknas.';
+  }
+
+  @override
+  String missingPartBandNotFound(String name) {
+    return '$name saknas och finns inte bland dina recept.';
+  }
+
+  @override
+  String get missingPartChoose => 'Välj recept';
+
+  @override
+  String get missingPartPutIn => 'Lägg in';
+
+  @override
+  String get missingPartLater => 'Senare';
+
+  @override
+  String missingPartSheetTitle(String name) {
+    return '$name saknas';
+  }
+
+  @override
+  String missingPartSheetBody(String dish, String name) {
+    return '$dish behöver delen $name. Lägg in delen nu, så räknas den med i inköpslistan och allergikontrollen.';
+  }
+
+  @override
+  String get missingPartWriteIn => 'Skriv in själv';
+
+  @override
+  String get missingPartBuyReady => 'Jag köper den färdig';
+
+  @override
+  String get missingPartBuyReadyHint => 'Blir en vanlig ingrediens';
+
+  @override
+  String missingPartBoughtSnack(String name) {
+    return '$name blir en vanlig ingrediens';
+  }
+
+  @override
+  String missingPartBakeStruck(String phrase) {
+    return 'Bortvalt eftersom receptet säger ”$phrase”.';
+  }
+
+  @override
+  String missingPartReplacesRow(String line) {
+    return 'Raden ”$line” ersätts av delen, så delen räknas inte dubbelt i inköpslistan.';
+  }
+
+  @override
+  String missingPartViewBand(String name) {
+    return '$name saknas, så allergierna kan inte kontrolleras.';
+  }
+
+  @override
+  String get missingPartViewAction => 'Lägg in nu';
 }

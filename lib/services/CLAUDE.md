@@ -39,6 +39,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page
   references such as "se sidan 87" out of an imported recipe's rows and steps; no async,
   no Firebase)
+- `lib/services/import/page_reference_classifier.dart` and
+  `lib/services/import/missing_part_seeder.dart` (pure functions — which page references
+  name a part the dish needs or a side dish, and the missing part that goes on the
+  imported recipe for each; no async, no Firebase)
 - `lib/services/recipe/embedded_part_baker.dart` (pure functions — which rows a baked-in
   part brings, how its amounts scale, and the three-way update from a changed original;
   no async, no Firebase)

@@ -7,6 +7,7 @@
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/recipe/missing_part_view_band.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
@@ -205,6 +206,11 @@ abstract final class RecipeDetailSharedWidgets {
               );
             },
           ),
+          if (canAddPhoto && recipe.hasMissingParts)
+            MissingPartViewBand(
+              parts: recipe.core.embeddedParts ?? const [],
+              onAddNow: () => actions.editRecipe(context),
+            ),
           if (recipe.description.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: AppDimensions.space8),

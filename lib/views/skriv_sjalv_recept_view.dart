@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/recipe/recipe_form/missing_part_banners.dart';
 import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/views/skriv_sjalv_recept/unread_lines_dialog.dart';
@@ -447,6 +448,7 @@ class _SkrivSjalvReceptViewContentState
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       children: [
+                        MissingPartBanners(viewModel: viewModel),
                         // Parse quality warning for imported recipes
                         if (viewModel.needsReview && _showQualityWarning)
                           _buildQualityWarningBanner(context, viewModel),

@@ -9,16 +9,20 @@ enum PageReferenceKind { ingredient, step }
 /// ("1 sats vaniljkräm, sidan 90", "Pochera äggen (recept på sidan 87)").
 ///
 /// [index] is the row's position in the recipe AFTER cleaning, or null when
-/// the whole row was the reference and was dropped. [context] is the text
-/// that names what the page holds, for matching against the user's recipes.
+/// the whole row was the reference and was dropped. [sourceIndex] is its
+/// position BEFORE cleaning, so the row's unit and heading can still be read
+/// when the row itself is gone. [context] is the text that names what the
+/// page holds, for matching against the user's recipes.
 class PageReference {
   final PageReferenceKind kind;
   final int? index;
+  final int sourceIndex;
   final String context;
 
   const PageReference({
     required this.kind,
     required this.index,
+    required this.sourceIndex,
     required this.context,
   });
 
@@ -93,6 +97,11 @@ class PageReferenceCleaner {
     caseSensitive: false,
   );
 
+  static final _pictureOnly = RegExp(
+    r'^\W*(?:bild|foto)\W*$',
+    caseSensitive: false,
+  );
+
   /// A sentence ends at . ! or ?, but not at the abbreviation in "sid. 86"
   /// or "se s. 10", which would cut the reference in two.
   static final _sentenceEnd = RegExp(
@@ -118,6 +127,7 @@ class PageReferenceCleaner {
           PageReference(
             kind: PageReferenceKind.ingredient,
             index: cleaned.text.isEmpty ? null : ingredients.length,
+            sourceIndex: i,
             context: cleaned.text.isEmpty
                 ? cleaned.contexts.join(' ')
                 : cleaned.text,
@@ -148,6 +158,7 @@ class PageReferenceCleaner {
           PageReference(
             kind: PageReferenceKind.step,
             index: cleaned.text.isEmpty ? null : instructions.length,
+            sourceIndex: i,
             context: context,
           ),
         );
@@ -290,14 +301,9 @@ class PageReferenceCleaner {
       return '';
     });
 
-    return _Cleaned(
-      _tidy(working),
-      [
-        for (final c in contexts)
-          if (c.isNotEmpty) c,
-      ],
-      true,
-    );
+    // An empty context is handed on too: a reference that names nothing
+    // ("(se sidan 90)") still points at something the dish needs.
+    return _Cleaned(_tidy(working), contexts, true);
   }
 
   static bool _isKeptSentence(String sentence, List<String> contexts) {
@@ -310,7 +316,8 @@ class PageReferenceCleaner {
           .replaceAll(_commaTail, '')
           .replaceAll(_inlineTail, ''),
     );
-    if (named.isNotEmpty) contexts.add(named);
+    // "Bild på sidan 3" points at a picture, not at a recipe.
+    if (!_pictureOnly.hasMatch(named)) contexts.add(named);
     return false;
   }
 

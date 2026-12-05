@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
-import 'package:butlery/services/import/page_reference_cleaner.dart';
+import 'package:butlery/services/import/missing_part_seeder.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/input_detector.dart';
@@ -1182,12 +1182,9 @@ class ImportManager {
         }
       }
 
-      // A cookbook's "se sidan 87" means nothing in the app.
-      Recipe withoutPageReferences(Recipe recipe) =>
-          PageReferenceCleaner.clean(recipe).recipe;
-
+      final related = <String>[];
       final recipeWithPreview = await withPreview(
-        withoutPageReferences(importResult.recipe!),
+        MissingPartSeeder.fromImport(importResult.recipe!, related: related),
       );
       final ai = importResult.aiRecipes;
       final aiWithPreview = ai == null
@@ -1196,7 +1193,7 @@ class ImportManager {
               [
                 recipeWithPreview,
                 for (final r in ai.recipes.skip(1))
-                  await withPreview(withoutPageReferences(r)),
+                  await withPreview(MissingPartSeeder.fromImport(r)),
               ],
               firstContinuesFromPreviousPage: ai.firstContinuesFromPreviousPage,
               droppedRecipeCount: ai.droppedRecipeCount,
@@ -1207,7 +1204,9 @@ class ImportManager {
         recipeWithPreview,
         strategy: strategy.strategyName,
         warnings: importResult.warnings,
-        metadata: importResult.metadata,
+        metadata: related.isEmpty
+            ? importResult.metadata
+            : {...?importResult.metadata, 'relatedRecipeNames': related},
         aiRecipes: aiWithPreview,
       );
     } catch (e) {

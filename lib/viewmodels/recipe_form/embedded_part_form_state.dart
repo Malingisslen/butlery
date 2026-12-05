@@ -4,6 +4,7 @@ import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/recipe/embedded_part_baker.dart';
 import 'package:butlery/viewmodels/recipe_form/ingredient_section_state.dart';
+import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
 
 /// Why a part could not be baked in or changed. Nothing in the form changed.
 enum PartEditFailure {
@@ -34,9 +35,9 @@ class _Bound {
 ///
 /// The form's sections are positional, so a part is tied to its heading ROW
 /// (by id), not to the heading's text: renaming the heading keeps the part,
-/// removing the heading forgets it. A missing part has no rows in the dish;
-/// it is never tied to a row here and is saved exactly as it was loaded, so
-/// nothing in this editor can drop its "ej kontrollerat".
+/// removing the heading forgets it. A missing part has no rows in the dish
+/// and is never tied to a row here; [missing] holds it until the user
+/// resolves it, so only an explicit choice can drop its "ej kontrollerat".
 class EmbeddedPartFormState {
   EmbeddedPartFormState({
     required this.ingredients,
@@ -57,6 +58,14 @@ class EmbeddedPartFormState {
   final Map<String, _Bound> _bound = {};
   List<EmbeddedPart> _unbound = const [];
 
+  /// The parts still waiting to be put in, and how each is being resolved.
+  late final MissingParts missing = MissingParts(
+    ingredients: ingredients,
+    ingredientSections: ingredientSections,
+    insertAtTop: (title, lines, stepLines, dishHeading) =>
+        _insertAtTop(title, lines, stepLines, dishHeading),
+  );
+
   /// Ties [parts] to the headings the form was just seeded with. Call after
   /// every reseed of the two section lists.
   void load(List<EmbeddedPart>? parts) {
@@ -64,10 +73,17 @@ class EmbeddedPartFormState {
     final unbound = <EmbeddedPart>[];
     final usedIngredient = <String>{};
     final usedStep = <String>{};
+    final waiting = <EmbeddedPart>[];
     for (final part in parts ?? const <EmbeddedPart>[]) {
-      final ingredientId = part.isMissing
-          ? null
-          : _headingWithLabel(ingredientSections, part.heading, usedIngredient);
+      if (part.isMissing) {
+        waiting.add(part);
+        continue;
+      }
+      final ingredientId = _headingWithLabel(
+        ingredientSections,
+        part.heading,
+        usedIngredient,
+      );
       if (ingredientId == null) {
         unbound.add(part);
         continue;
@@ -78,6 +94,7 @@ class EmbeddedPartFormState {
       _bound[ingredientId] = _Bound(part, stepId);
     }
     _unbound = unbound;
+    missing.load(waiting);
   }
 
   /// The part whose ingredient heading is [headingId], if any.
@@ -93,9 +110,10 @@ class EmbeddedPartFormState {
   };
 
   /// The parts as a save would write them, without touching the form. A
-  /// part whose heading was removed or emptied is gone.
+  /// part whose heading was removed or emptied is gone; a written-in missing
+  /// part is a plain heading.
   List<EmbeddedPart>? get current {
-    final parts = <EmbeddedPart>[..._unbound];
+    final parts = <EmbeddedPart>[...missing.waiting, ..._unbound];
     for (final id in ingredientSections.headingIds) {
       final bound = _bound[id];
       if (bound == null) continue;
@@ -137,7 +155,38 @@ class EmbeddedPartFormState {
     );
     if (lines.isEmpty) return PartEditFailure.nothingSelected;
     final stepLines = EmbeddedPartBaker.sourceSteps(original);
+    final inserted = _insertAtTop(
+      original.title,
+      lines,
+      stepLines,
+      dishHeading,
+    );
+    if (inserted.failure != null) return inserted.failure;
+    _bound[inserted.ingredientId!] = _Bound(
+      EmbeddedPartBaker.partFor(
+        original,
+        heading: inserted.label,
+        scale: scale,
+      ),
+      inserted.stepId,
+    );
+    return null;
+  }
 
+  /// Puts a section named [title] with [lines] and [stepLines] first after
+  /// the parts already at the top of both lists, under a unique heading.
+  ({
+    PartEditFailure? failure,
+    String label,
+    String? ingredientId,
+    String? stepId,
+  })
+  _insertAtTop(
+    String title,
+    List<String> lines,
+    List<String> stepLines,
+    String dishHeading,
+  ) {
     final ingredientRow = _firstRowAfterParts(ingredientSections, false);
     final stepRow = _firstRowAfterParts(stepSections, true);
     final failure =
@@ -149,9 +198,10 @@ class EmbeddedPartFormState {
           maxIngredients,
         ) ??
         _capFailure(stepSections, steps, stepRow, stepLines, maxSteps);
-    if (failure != null) return failure;
-
-    final label = _uniqueLabel(_trim(original.title), {
+    if (failure != null) {
+      return (failure: failure, label: '', ingredientId: null, stepId: null);
+    }
+    final label = _uniqueLabel(_trim(title), {
       if (ingredientSections.isLineAt(ingredientRow) ||
           (stepLines.isNotEmpty && stepSections.isLineAt(stepRow)))
         _trim(dishHeading),
@@ -174,11 +224,12 @@ class EmbeddedPartFormState {
             stepLines,
             dishHeading,
           );
-    _bound[ingredientId] = _Bound(
-      EmbeddedPartBaker.partFor(original, heading: label, scale: scale),
-      stepId,
+    return (
+      failure: null,
+      label: label,
+      ingredientId: ingredientId,
+      stepId: stepId,
     );
-    return null;
   }
 
   /// Rescales the part's ingredient rows to [scale] batches.
@@ -311,6 +362,7 @@ class EmbeddedPartFormState {
   void clear() {
     _bound.clear();
     _unbound = const [];
+    missing.load(const []);
   }
 
   int _firstRowAfterParts(IngredientSectionState sections, bool isSteps) {

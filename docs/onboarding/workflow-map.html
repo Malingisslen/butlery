@@ -357,7 +357,7 @@
       "id": "svc-import-manager",
       "label": "ImportManager — 7-stegs vattenfall",
       "context": "service",
-      "path": "lib/services/import/import_manager.dart, url_import_strategy.dart, page_reference_cleaner.dart"
+      "path": "lib/services/import/import_manager.dart, url_import_strategy.dart, page_reference_cleaner.dart, page_reference_classifier.dart, missing_part_seeder.dart"
     },
     {
       "id": "svc-recipe-parser",
@@ -2708,7 +2708,7 @@
         {
           "from": "svc-import-manager",
           "to": "v-recipe-form",
-          "payload": "ParsedRecipe → Recipe som förifyllt formulär (granska före spar). Formuläret skriver sedan ingrediensradernas inledande mängd som vanligt bråk (1,5 dl → 1 ½ dl, ImportFractions), efter tolkningsgranskningen",
+          "payload": "ParsedRecipe → Recipe som förifyllt formulär (granska före spar). Importhanteraren städar först bort kokboksens sidhänvisningar (PageReferenceCleaner), klassar dem (PageReferenceClassifier) och lägger ett saknat delrecept på receptet (MissingPartSeeder.fromImport i _parseWithStrategy); formuläret visar det i MissingPartBanners. Formuläret skriver sedan ingrediensradernas inledande mängd som vanligt bråk (1,5 dl → 1 ½ dl, ImportFractions), efter tolkningsgranskningen",
           "transport": "return + Navigator",
           "verified": true
         },
@@ -4328,7 +4328,7 @@
         {
           "from": "v-edit-recipe",
           "to": "vm-recipe-form",
-          "payload": "saveRecipe() på befintligt recept — samma motor, updateUnifiedRecipe-gren eftersom id redan finns",
+          "payload": "saveRecipe() på befintligt recept — samma motor, updateUnifiedRecipe-gren eftersom id redan finns. Redigeraren monterar även MissingPartBanners, där ett saknat delrecept kan lösas",
           "transport": "method call",
           "verified": true
         }
