@@ -23922,32 +23922,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String missingPartSaveOwnTitle(String name) {
-    return 'Save $name as your own recipe?';
-  }
-
-  @override
-  String missingPartSaveOwnBody(String dish) {
-    return 'Then it is among your recipes and can be baked into more dishes. The part is already in $dish.';
-  }
-
-  @override
-  String missingPartOnlyHere(String dish) {
-    return 'Only in $dish';
-  }
-
-  @override
-  String missingPartRelatedBand(String name) {
-    return '$name is mentioned as a side dish.';
-  }
-
-  @override
-  String get missingPartRelatedAdd => 'Add under Related recipes';
-
-  @override
-  String get missingPartPill => 'Allergens not checked';
-
-  @override
   String missingPartViewBand(String name) {
     return '$name is missing, so the allergens cannot be checked.';
   }

@@ -23729,32 +23729,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String missingPartSaveOwnTitle(String name) {
-    return 'Spara $name som eget recept?';
-  }
-
-  @override
-  String missingPartSaveOwnBody(String dish) {
-    return 'Då finns receptet bland dina recept och kan bakas in i fler rätter. Delen ligger redan i $dish.';
-  }
-
-  @override
-  String missingPartOnlyHere(String dish) {
-    return 'Bara i $dish';
-  }
-
-  @override
-  String missingPartRelatedBand(String name) {
-    return '$name nämns som tillbehör.';
-  }
-
-  @override
-  String get missingPartRelatedAdd => 'Lägg under Relaterade recept';
-
-  @override
-  String get missingPartPill => 'Allergener ej kontrollerade';
-
-  @override
   String missingPartViewBand(String name) {
     return '$name saknas, så allergierna kan inte kontrolleras.';
   }

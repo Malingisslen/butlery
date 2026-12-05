@@ -36198,42 +36198,6 @@ abstract class AppLocalizations {
   /// **'Raden \"{line}\" ersätts av delen, så delen räknas inte dubbelt i inköpslistan.'**
   String missingPartReplacesRow(String line);
 
-  /// Dialog after a written-in part is filled.
-  ///
-  /// In sv, this message translates to:
-  /// **'Spara {name} som eget recept?'**
-  String missingPartSaveOwnTitle(String name);
-
-  /// Body of the save-as-own dialog.
-  ///
-  /// In sv, this message translates to:
-  /// **'Då finns receptet bland dina recept och kan bakas in i fler rätter. Delen ligger redan i {dish}.'**
-  String missingPartSaveOwnBody(String dish);
-
-  /// Dialog button: keep the part only in the dish.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bara i {dish}'**
-  String missingPartOnlyHere(String dish);
-
-  /// Band when an import names a side dish that matches an own recipe.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} nämns som tillbehör.'**
-  String missingPartRelatedBand(String name);
-
-  /// Button of the side-dish band.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägg under Relaterade recept'**
-  String get missingPartRelatedAdd;
-
-  /// Pill in the recipe view when a part is missing.
-  ///
-  /// In sv, this message translates to:
-  /// **'Allergener ej kontrollerade'**
-  String get missingPartPill;
-
   /// Band in the recipe view.
   ///
   /// In sv, this message translates to:

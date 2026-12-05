@@ -19681,50 +19681,6 @@
       }
     }
   },
-  "missingPartSaveOwnTitle": "Save {name} as your own recipe?",
-  "@missingPartSaveOwnTitle": {
-    "description": "Dialog after a written-in part is filled.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "missingPartSaveOwnBody": "Then it is among your recipes and can be baked into more dishes. The part is already in {dish}.",
-  "@missingPartSaveOwnBody": {
-    "description": "Body of the save-as-own dialog.",
-    "placeholders": {
-      "dish": {
-        "type": "String"
-      }
-    }
-  },
-  "missingPartOnlyHere": "Only in {dish}",
-  "@missingPartOnlyHere": {
-    "description": "Dialog button: keep the part only in the dish.",
-    "placeholders": {
-      "dish": {
-        "type": "String"
-      }
-    }
-  },
-  "missingPartRelatedBand": "{name} is mentioned as a side dish.",
-  "@missingPartRelatedBand": {
-    "description": "Band when an import names a side dish that matches an own recipe.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "missingPartRelatedAdd": "Add under Related recipes",
-  "@missingPartRelatedAdd": {
-    "description": "Button of the side-dish band."
-  },
-  "missingPartPill": "Allergens not checked",
-  "@missingPartPill": {
-    "description": "Pill in the recipe view when a part is missing."
-  },
   "missingPartViewBand": "{name} is missing, so the allergens cannot be checked.",
   "@missingPartViewBand": {
     "description": "Band in the recipe view.",

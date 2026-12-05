@@ -19695,50 +19695,6 @@
       }
     }
   },
-  "missingPartSaveOwnTitle": "Spara {name} som eget recept?",
-  "@missingPartSaveOwnTitle": {
-    "description": "Dialog after a written-in part is filled.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "missingPartSaveOwnBody": "Då finns receptet bland dina recept och kan bakas in i fler rätter. Delen ligger redan i {dish}.",
-  "@missingPartSaveOwnBody": {
-    "description": "Body of the save-as-own dialog.",
-    "placeholders": {
-      "dish": {
-        "type": "String"
-      }
-    }
-  },
-  "missingPartOnlyHere": "Bara i {dish}",
-  "@missingPartOnlyHere": {
-    "description": "Dialog button: keep the part only in the dish.",
-    "placeholders": {
-      "dish": {
-        "type": "String"
-      }
-    }
-  },
-  "missingPartRelatedBand": "{name} nämns som tillbehör.",
-  "@missingPartRelatedBand": {
-    "description": "Band when an import names a side dish that matches an own recipe.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "missingPartRelatedAdd": "Lägg under Relaterade recept",
-  "@missingPartRelatedAdd": {
-    "description": "Button of the side-dish band."
-  },
-  "missingPartPill": "Allergener ej kontrollerade",
-  "@missingPartPill": {
-    "description": "Pill in the recipe view when a part is missing."
-  },
   "missingPartViewBand": "{name} saknas, så allergierna kan inte kontrolleras.",
   "@missingPartViewBand": {
     "description": "Band in the recipe view.",
