@@ -112,12 +112,15 @@ class RecipeIngredient {
     if (quantity == null || quantity.isEmpty) return null;
     final plain = num.tryParse(quantity.replaceAll(',', '.'));
     if (plain != null) return plain;
-    // Unicode halves only: "1/2" keeps today's null amount.
+    // A lone glyph or a whole number before one ("½", "2 ½"); a range such
+    // as "½–1" and an ASCII "1/2" keep today's null amount.
     final q = quantity.trim();
-    return !q.contains('/') && QuantityParser.isFraction(q)
-        ? QuantityParser.parse(q)
-        : null;
+    return _glyphAmount.hasMatch(q) ? QuantityParser.parse(q) : null;
   }
+
+  static final _glyphAmount = RegExp(
+    r'^(\d+\s*)?[\u00BC-\u00BE\u2150-\u215E]$',
+  );
 
   /// Whether this entry carries usable quantity data (scaling/aggregation
   /// candidates). Raw-only fallbacks return false.

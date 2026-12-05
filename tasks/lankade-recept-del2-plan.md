@@ -40,12 +40,20 @@ Router: `single` (Data/ML, Product, Vendor), körd 5 dec på del 2:s filer.
 - Skjuts upp: enheten "sats" i tolken (rör korpusmätningen, hör till del 1/5) och fälten i
   förslag till delade recept (förslaget går via realtidsmodellen; ägarens delar behålls
   redan vid accept genom `copyWith`, så det är säkert). Tas i del 4.
-- Panel: router `single`. Data/ML (ägare av taggningen) satt; godkänd med villkor, alla
-  villkor ovan inlagda. Product, Vendor och övriga matchade bara på avvikelsefilen,
+- Panel: router `single`. Data/ML (ägare av taggningen) satt; godkänd med villkor.
+  Inlagda: vakten på varje väg runnern returnerar, manuell "fri från" vinner inte,
+  `getEffectiveTagData` och sökningens överstyrning, oläsbara delar blir "saknas",
+  `_passesGlobals` med SUPERSEDES-rad, testerna per läsväg. Avböjda: att alla läsare går via
+  `AllergenVerdict` (skulle också ändra listfiltrets hantering av gammal taggning, egen
+  fråga); ett arkitekturtest mot nya råläsare och ett omtaggningstest (hör till del 4/5 när
+  något skriver delar); att tagga en "klar" dels rader (raderna ligger i rättens egna listor
+  och taggas redan); att sänka en kopierad "klar" del utan rader (status är bara ursprung,
+  taggningen läser raderna). `tagcheck` kördes inte: inget recept har delar, och testerna
+  visar att recept utan saknade delar ger samma resultat som förut. Product, Vendor och övriga matchade bara på avvikelsefilen,
   menyfilen (en skärpning åt säkra hållet) och en allowlist i molnfunktionen; inga egna
   frågor kvar, därför inte sammankallade. Ingen säkerhetsträff från routern.
 
-## Måste göras innan del 5 skriver "saknas"
+## Måste göras innan del 3 och 4 skriver fälten
 
 Vägar som bygger ett recept utan `embeddedParts` och då tappar "saknas" (granskarens
 fynd, inte öppnade i del 2): `RecipeSerialization.fromSimpleImport`/`fromCompressed`,
@@ -53,7 +61,11 @@ fynd, inte öppnade i del 2): `RecipeSerialization.fromSimpleImport`/`fromCompre
 `RecipeFactory.createPersonalCopy` (utan anropare), utkastet i formuläret
 (`_serializeFormData`/`loadFromDraft`). Läsare som visar status utan vakten:
 `collection_insights_card.dart`, `realtime_menu_analytics.dart`, `tag_result_display.dart`
-utan `allergenStatusOf`. Del 5 bär fälten genom dem eller visar
+utan `allergenStatusOf`. Ej öppnade alls: `trash_restore`, `queued_recipe_copy`,
+`queued_recipe_conflicts`, `utils/recipe_merge`, `photo_recipe_merge`. Kontrollera också
+`hasOnly` i `firestore.rules` för varje samling som håller en receptkopia (papperskorgen,
+`overwritten_versions`, `shared_content`, `recipe_suggestions`, menyrätter via `toMenuDish`);
+bara `recipes` är kontrollerad. Del 3/4 bär fälten genom dem eller visar
 att de inte når en sparad rätt.
 
 ## Byggs inte här

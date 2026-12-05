@@ -57,6 +57,10 @@ void main() {
       expect(amountOf('2 ½'), 2.5);
       expect(amountOf('1,5'), 1.5);
       expect(amountOf('1/2'), isNull);
+      // A range has no single amount; before the glyph branch it was null.
+      expect(amountOf('½–1'), isNull);
+      expect(amountOf('1–1½'), isNull);
+      expect(amountOf('1-1 ½'), isNull);
     });
 
     test('unparseable quantity (range) yields null amount but keeps raw', () {

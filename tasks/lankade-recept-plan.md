@@ -53,7 +53,7 @@ Mängd: "sats" läggs in som enhet. `RecipeIngredient._parseAmount` lär sig "½
 
 - Receptvyn och matlagningsläget visar rubriker även för stegen, med samma rubriker som för ingredienserna.
 - En del visar "från Pot au feu" under rubriken. Ett tryck öppnar originalet om det finns.
-- Redigeringen får stegrubriker på samma sätt som ingrediensrubrikerna, med samma gränser som ingrediensrubrikerna. Ett längre receptnamn kortas till rubriken.
+- Redigeringen får stegrubriker på samma sätt som ingrediensrubrikerna, med samma gränser: 20 rubriker och 60 tecken. Ett längre receptnamn kortas till rubriken. <!-- claim-lint:ok beslutad gräns ur huvudplanen, inte en räkning -->
 
 ## Del 4. Baka in för hand (Sonnet)
 
