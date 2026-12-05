@@ -5,6 +5,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/edit_mode.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
+import 'package:butlery/viewmodels/recipe_form/embedded_part_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_image_manager.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_permission_manager.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_persistence_manager.dart';
@@ -194,6 +195,18 @@ mixin RecipeBackwardCompatibilityMixin on ChangeNotifier {
   void addIngredientHeading() {
     state.addIngredientHeading();
     notifyListeners();
+  }
+
+  /// The dish's baked-in parts (BUT-2518/2519 del 4).
+  EmbeddedPartFormState get parts => state.parts;
+
+  /// One change to the parts; a refused change leaves the form as it was.
+  PartEditFailure? editParts(
+    PartEditFailure? Function(EmbeddedPartFormState parts) edit,
+  ) {
+    final failure = state.editParts(edit);
+    if (failure == null) notifyListeners();
+    return failure;
   }
 
   /// Remove the component heading with [id]; its lines fall to the previous

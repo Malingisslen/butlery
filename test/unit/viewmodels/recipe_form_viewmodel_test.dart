@@ -240,6 +240,42 @@ void main() {
         editViewModel.dispose();
       });
 
+      test('making a baked-in part plain is an unsaved change', () {
+        final potAuFeu = RecipeBuilder()
+            .withId('pot')
+            .withTitle('Pot au feu')
+            .withIngredients(['800 g högrev', '2 morötter'])
+            .withInstructions(['Koka köttet'])
+            .build();
+        final draft = RecipeFormViewModel(
+          recipeService: mockRecipeService,
+          initialRecipe: testRecipe,
+        );
+        draft.editParts(
+          (p) => p.bakeIn(potAuFeu, scale: 1, dishHeading: 'Test Recipe'),
+        );
+        final saved = draft.state.createRecipe();
+        draft.dispose();
+        expect(saved.core.embeddedParts, hasLength(1));
+
+        final vm = RecipeFormViewModel(
+          recipeService: mockRecipeService,
+          initialRecipe: saved,
+        );
+        expect(vm.hasUnsavedChanges, isFalse);
+
+        final id = vm.state.ingredientSectionState.headingIds.firstWhere(
+          (id) => vm.parts.partAt(id) != null,
+        );
+        vm.editParts((p) {
+          p.makePlain(id);
+          return null;
+        });
+        expect(vm.hasUnsavedChanges, isTrue);
+
+        vm.dispose();
+      });
+
       test('a web import keeps the photo from the original page', () {
         const photo = 'https://cdn.example.com/pasta.jpg';
         final imported = RecipeBuilder()
