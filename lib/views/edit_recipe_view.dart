@@ -23,6 +23,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/recipe/recipe_form/missing_part_banners.dart';
+import 'package:butlery/widgets/recipe/recipe_form/save_part_as_own_prompt.dart';
+import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
@@ -695,7 +697,19 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
 
     AppLogger.info('Form validation passed, proceeding with recipe save');
     final viewModel = context.read<RecipeFormViewModel>();
+    final typedParts = viewModel.suggestsChange
+        ? const <TypedPartDraft>[]
+        : viewModel.typedPartDrafts();
     final savedRecipe = await viewModel.saveRecipe();
+
+    if (context.mounted && savedRecipe != null && typedParts.isNotEmpty) {
+      await SavePartAsOwnPrompt.ask(
+        context,
+        viewModel,
+        savedRecipe,
+        typedParts,
+      );
+    }
 
     if (context.mounted) {
       if (savedRecipe != null && viewModel.suggestsChange) {

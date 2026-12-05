@@ -19,6 +19,9 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
+import 'package:butlery/viewmodels/recipe_form/part_as_own_recipe.dart';
+import 'package:butlery/viewmodels/recipe_form/related_from_import.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/errors/unified_error_coordinator.dart';
 import 'package:butlery/core/form/form_fields_manager.dart';
@@ -94,6 +97,16 @@ class RecipeFormViewModel extends BaseViewModel
   /// waiting on the async Firestore listener would race the UI).
   final List<String> _relatedRecipeIds = [];
 
+  /// Parts typed in by hand that a save turns into plain headings; read
+  /// BEFORE saving, then offered as recipes of their own.
+  List<TypedPartDraft> typedPartDrafts() => parts.missing.typedDrafts();
+
+  Future<bool> savePartAsOwn(TypedPartDraft draft, Recipe dish) =>
+      PartAsOwnRecipe.save(_recipeService, draft, dish: dish);
+
+  /// Sides the import named, linked to the dish once it is saved.
+  final RelatedFromImport relatedFromImport;
+
   late final RecipeFormState _state;
   late final RecipeImageManager _imageManager;
   late final RecipePermissionManager _permissionManager;
@@ -120,7 +133,9 @@ class RecipeFormViewModel extends BaseViewModel
     UnifiedRecipeService? recipeService,
     Recipe? initialRecipe,
     bool isTemplate = false,
-  }) : _recipeService =
+    List<String> relatedNames = const [],
+  }) : relatedFromImport = RelatedFromImport(relatedNames),
+       _recipeService =
            recipeService ?? ServiceLocator.get<UnifiedRecipeService>() {
     _state = RecipeFormState(
       initialRecipe: initialRecipe,
@@ -554,6 +569,9 @@ class RecipeFormViewModel extends BaseViewModel
           : !_permissionManager.canEdit
           ? RecipeSaveFailure.noPermission
           : RecipeSaveFailure.failed;
+    }
+    if (saved != null) {
+      unawaited(relatedFromImport.link(saved.id, _recipeService.linkRecipes));
     }
     return saved;
   }

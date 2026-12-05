@@ -213,7 +213,11 @@ abstract final class ImportResultHandler {
   /// import — no new LLM/network call. Shown via the app-level
   /// ScaffoldMessenger so it survives the pushReplacement and never gates the
   /// import.
-  static void navigateToRecipeEditor(BuildContext context, Recipe recipe) {
+  static void navigateToRecipeEditor(
+    BuildContext context,
+    Recipe recipe, {
+    List<String> relatedNames = const [],
+  }) {
     final prefs = ServiceLocator.get<OwnProfileReader>().allergenPreferences;
     if (AllergenMismatch.unconfiguredContainedAllergens(
       recipe,
@@ -231,6 +235,7 @@ abstract final class ImportResultHandler {
         'isTemplate': true,
         ManualEntryRoute.importedWithoutIngredientsKey:
             ManualEntryRoute.hasNoIngredients(recipe),
+        ManualEntryRoute.relatedRecipeNamesKey: relatedNames,
       },
     );
   }

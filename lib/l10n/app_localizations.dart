@@ -36209,6 +36209,54 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lägg in nu'**
   String get missingPartViewAction;
+
+  /// Band in the recipe editor after an import: a side the import named matches one own recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} nämns som tillbehör. Vill du lägga {recipe} under Relaterade recept?'**
+  String relatedFromImportBand(String name, String recipe);
+
+  /// Button on the related-from-import band: link the recipe once the dish is saved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till'**
+  String get relatedFromImportAction;
+
+  /// Band after tapping: the link is written on save.
+  ///
+  /// In sv, this message translates to:
+  /// **'{recipe} läggs under Relaterade recept när du sparar.'**
+  String relatedFromImportChosen(String recipe);
+
+  /// Button on the related-from-import band: do not link after all.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ångra'**
+  String get relatedFromImportUndo;
+
+  /// Dialog when saving a dish that has a part the user typed in.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara {part} som eget recept?'**
+  String savePartAsOwnTitle(String part);
+
+  /// Body of the save-part-as-own-recipe dialog.
+  ///
+  /// In sv, this message translates to:
+  /// **'Då finns den bland dina recept och kan bakas in i fler rätter. Den ligger redan i {dish}.'**
+  String savePartAsOwnBody(String dish);
+
+  /// Dialog button: keep the part only inside the dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara i {dish}'**
+  String savePartAsOwnOnlyHere(String dish);
+
+  /// Dialog button: also save the part as an own recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara'**
+  String get savePartAsOwnSave;
 }
 
 class _AppLocalizationsDelegate

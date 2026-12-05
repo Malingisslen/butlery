@@ -23735,4 +23735,38 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get missingPartViewAction => 'Lägg in nu';
+
+  @override
+  String relatedFromImportBand(String name, String recipe) {
+    return '$name nämns som tillbehör. Vill du lägga $recipe under Relaterade recept?';
+  }
+
+  @override
+  String get relatedFromImportAction => 'Lägg till';
+
+  @override
+  String relatedFromImportChosen(String recipe) {
+    return '$recipe läggs under Relaterade recept när du sparar.';
+  }
+
+  @override
+  String get relatedFromImportUndo => 'Ångra';
+
+  @override
+  String savePartAsOwnTitle(String part) {
+    return 'Spara $part som eget recept?';
+  }
+
+  @override
+  String savePartAsOwnBody(String dish) {
+    return 'Då finns den bland dina recept och kan bakas in i fler rätter. Den ligger redan i $dish.';
+  }
+
+  @override
+  String savePartAsOwnOnlyHere(String dish) {
+    return 'Bara i $dish';
+  }
+
+  @override
+  String get savePartAsOwnSave => 'Spara';
 }

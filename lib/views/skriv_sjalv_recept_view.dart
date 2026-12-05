@@ -42,6 +42,8 @@ import 'package:butlery/widgets/recipe/recipe_image_picker.dart';
 import 'package:butlery/widgets/recipe/recipe_image_permission_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_form/sectioned_ingredient_list_builder.dart';
 import 'package:butlery/widgets/recipe/recipe_form/embedded_part_sheets.dart';
+import 'package:butlery/widgets/recipe/recipe_form/related_from_import_banners.dart';
+import 'package:butlery/widgets/recipe/recipe_form/save_part_as_own_prompt.dart';
 import 'package:butlery/widgets/tagging/personal_tag_selector.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -57,6 +59,9 @@ class SkrivSjalvReceptView extends StatelessWidget {
   /// The import found no ingredient lines; the form explains the empty list.
   final bool importedWithoutIngredients;
 
+  /// Sides and variants the import named; offered as links to own recipes.
+  final List<String> relatedRecipeNames;
+
   /// After a successful save, navigate to the new recipe's detail page (default)
   /// so the user sees what they created. Onboarding passes false to keep its own
   /// flow — see [RecipeSaveNavigation].
@@ -67,6 +72,7 @@ class SkrivSjalvReceptView extends StatelessWidget {
     this.initialRecipe,
     this.isTemplate = false,
     this.importedWithoutIngredients = false,
+    this.relatedRecipeNames = const [],
     this.navigateToDetailOnSave = true,
   });
 
@@ -77,6 +83,7 @@ class SkrivSjalvReceptView extends StatelessWidget {
         recipeService: ServiceLocator.get(),
         initialRecipe: initialRecipe,
         isTemplate: isTemplate,
+        relatedNames: relatedRecipeNames,
       ),
       child: _SkrivSjalvReceptViewContent(
         navigateToDetailOnSave: navigateToDetailOnSave,
@@ -266,6 +273,7 @@ class _SkrivSjalvReceptViewContentState
 
     try {
       final viewModel = context.read<RecipeFormViewModel>();
+      final typedParts = viewModel.typedPartDrafts();
       final savedRecipe = await viewModel.saveRecipe();
 
       if (mounted) {
@@ -295,6 +303,14 @@ class _SkrivSjalvReceptViewContentState
             } else {
               SnackBarUtils.showSuccess(context, context.l10n.recipeSaved);
             }
+          }
+          if (mounted && typedParts.isNotEmpty) {
+            await SavePartAsOwnPrompt.ask(
+              context,
+              viewModel,
+              savedRecipe,
+              typedParts,
+            );
           }
           if (mounted) {
             RecipeSaveNavigation.afterSuccessfulSave(
@@ -449,6 +465,7 @@ class _SkrivSjalvReceptViewContentState
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       children: [
                         MissingPartBanners(viewModel: viewModel),
+                        RelatedFromImportBanners(viewModel: viewModel),
                         // Parse quality warning for imported recipes
                         if (viewModel.needsReview && _showQualityWarning)
                           _buildQualityWarningBanner(context, viewModel),

@@ -71,4 +71,22 @@ void main() {
       expect(page.importedWithoutIngredients, isFalse);
     });
   });
+
+  group('related names from an import', () {
+    test('the route decodes the names the import handed over', () {
+      final page = ManualEntryRoute.page({
+        'initialRecipe': recipe(const ['1 dl mjölk']),
+        'isTemplate': true,
+        ManualEntryRoute.relatedRecipeNamesKey: ['Pressgurka', 3, 'Sås'],
+      });
+      expect(page.relatedRecipeNames, ['Pressgurka', 'Sås']);
+    });
+
+    test('no names key gives none', () {
+      expect(
+        ManualEntryRoute.page({'isTemplate': false}).relatedRecipeNames,
+        isEmpty,
+      );
+    });
+  });
 }

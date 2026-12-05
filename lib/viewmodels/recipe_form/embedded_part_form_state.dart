@@ -62,6 +62,8 @@ class EmbeddedPartFormState {
   late final MissingParts missing = MissingParts(
     ingredients: ingredients,
     ingredientSections: ingredientSections,
+    steps: steps,
+    stepSections: stepSections,
     insertAtTop: (title, lines, stepLines, dishHeading) =>
         _insertAtTop(title, lines, stepLines, dishHeading),
   );

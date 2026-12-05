@@ -341,6 +341,51 @@ void main() {
       expect(form.createRecipe().hasMissingParts, isTrue);
     });
 
+    test('a typed-in part is offered as a draft only once a row is filled', () {
+      form = RecipeFormState(initialRecipe: tarta());
+      final part = waiting();
+      parts().writeIn(part, dishHeading: 'Tårta');
+      expect(parts().typedDrafts(), isEmpty);
+
+      final id = form.ingredientSectionState.headingIds.firstWhere(
+        (id) =>
+            form.ingredientSectionState.headingController(id).text ==
+            'Vaniljkräm',
+      );
+      final range = form.ingredientSectionState.linesUnder(id)!;
+      form.parts.ingredients.replaceRange(range.start, 1, ['5 dl mjölk']);
+      final stepId = form.parts.stepSections.headingIds.firstWhere(
+        (id) =>
+            form.parts.stepSections.headingController(id).text == 'Vaniljkräm',
+      );
+      final stepRange = form.parts.stepSections.linesUnder(stepId)!;
+      form.parts.steps.replaceRange(stepRange.start, 1, ['Vispa ihop']);
+
+      final drafts = parts().typedDrafts();
+      expect(drafts, hasLength(1));
+      expect(drafts.single.heading, 'Vaniljkräm');
+      expect(drafts.single.ingredientLines, ['5 dl mjölk']);
+      expect(drafts.single.stepLines, ['Vispa ihop']);
+    });
+
+    test('a typed-in part bought ready afterwards is no longer a draft', () {
+      form = RecipeFormState(initialRecipe: tarta());
+      final part = waiting();
+      parts().writeIn(part, dishHeading: 'Tårta');
+      final id = form.ingredientSectionState.headingIds.firstWhere(
+        (id) =>
+            form.ingredientSectionState.headingController(id).text ==
+            'Vaniljkräm',
+      );
+      final range = form.ingredientSectionState.linesUnder(id)!;
+      form.parts.ingredients.replaceRange(range.start, 1, ['5 dl mjölk']);
+      expect(parts().typedDrafts(), hasLength(1));
+
+      form.parts.missing.buyReady(form.parts, part);
+
+      expect(parts().typedDrafts(), isEmpty);
+    });
+
     test('one filled row under the heading makes it a plain heading', () {
       form = RecipeFormState(initialRecipe: tarta());
       final part = waiting();

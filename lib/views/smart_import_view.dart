@@ -280,13 +280,17 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     if (!context.mounted) return;
 
     switch (result) {
-      case ImportSucceeded(:final recipe):
+      case ImportSucceeded(:final recipe, :final relatedNames):
         final proceed = await ImportResultHandler.checkForDuplicates(
           context,
           recipe,
         );
         if (proceed && context.mounted) {
-          ImportResultHandler.navigateToRecipeEditor(context, recipe);
+          ImportResultHandler.navigateToRecipeEditor(
+            context,
+            recipe,
+            relatedNames: relatedNames,
+          );
         }
 
       case ImportSucceededMultiple(:final recipes):
@@ -423,7 +427,11 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       case FallbackAction.skipLlm:
         final result = await viewModel.retryWithoutLlm();
         if (context.mounted && result is ImportSucceeded) {
-          ImportResultHandler.navigateToRecipeEditor(context, result.recipe);
+          ImportResultHandler.navigateToRecipeEditor(
+            context,
+            result.recipe,
+            relatedNames: result.relatedNames,
+          );
         }
 
       case FallbackAction.useUserAssisted:

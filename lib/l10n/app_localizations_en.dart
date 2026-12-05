@@ -23928,4 +23928,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get missingPartViewAction => 'Add now';
+
+  @override
+  String relatedFromImportBand(String name, String recipe) {
+    return '$name is mentioned as a side. Add $recipe under Related recipes?';
+  }
+
+  @override
+  String get relatedFromImportAction => 'Add';
+
+  @override
+  String relatedFromImportChosen(String recipe) {
+    return '$recipe will be added under Related recipes when you save.';
+  }
+
+  @override
+  String get relatedFromImportUndo => 'Undo';
+
+  @override
+  String savePartAsOwnTitle(String part) {
+    return 'Save $part as its own recipe?';
+  }
+
+  @override
+  String savePartAsOwnBody(String dish) {
+    return 'Then it is among your recipes and can be baked into more dishes. It is already in $dish.';
+  }
+
+  @override
+  String savePartAsOwnOnlyHere(String dish) {
+    return 'Only in $dish';
+  }
+
+  @override
+  String get savePartAsOwnSave => 'Save';
 }
