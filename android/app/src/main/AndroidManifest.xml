@@ -67,8 +67,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            
-
+        </activity>
+        <!-- Links tapped in another app land here and are handed on to
+             MainActivity, so the link opens the running app in its own task
+             instead of a second copy inside that app. See
+             LinkReceiverActivity.kt. -->
+        <activity
+            android:name=".LinkReceiverActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <!-- Deep Link Intent Filters -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
