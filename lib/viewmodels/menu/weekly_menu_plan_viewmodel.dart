@@ -964,7 +964,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       () async {
         final current = _withWishCounts(_plan, parsedRequest);
         final emptied = replaceExisting
-            ? current?.copyWith(entries: const [])
+            ? current?.withoutEntriesFromToday(now ?? clock.now())
             : current;
         final base = emptied == null || stock.boxes.isEmpty
             ? emptied
@@ -1119,7 +1119,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }) async {
     final week = _plan;
     if (days.isEmpty || week == null) return StockLunchFill.none;
-    final base = replaceExisting ? week.copyWith(entries: const []) : week;
+    final base = replaceExisting ? week.withoutEntriesFromToday(now) : week;
     try {
       final stock = await _stockLunchFill.plan(
         week: base,

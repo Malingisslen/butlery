@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
-    show mainTabSwitchRequest;
+    show mainTabSwitchRequest, weekShoppingRequest;
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart'
     show SnackBarConfig, SnackBarUtils;
@@ -246,12 +246,16 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
               label: context.l10n.shoppingFromWeekMenu,
               // Opens the Meny tab in the shell the user is already in (the
               // same bridge as Ctrl/Cmd+2, app_actions.dart), never a second
-              // shell on top. #tominkop draws only the label; sending the
-              // week's dishes to the list is done from Veckomeny's own
-              // "Till inköpslista".
+              // shell on top, then asks the week to run its own "Till
+              // inköpslistan". A week with no dishes just stays on Meny. The
+              // request waits a frame so the sheet is not popped with the
+              // route stack.
               onPressed: () {
                 mainTabSwitchRequest.value = 1;
                 Navigator.of(context).popUntil((route) => route.isFirst);
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => weekShoppingRequest.value++,
+                );
               },
             ),
             ActionButtons.outlinedButton(
