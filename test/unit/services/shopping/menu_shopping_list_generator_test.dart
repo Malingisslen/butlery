@@ -32,6 +32,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/account/user_consent.dart';
@@ -1151,17 +1152,19 @@ void main() {
 
       await generator.generateForWeek(_date);
 
+      // BUT-2485: the mark is its own field; the note is left to the user.
       final written = writtenByName();
       expect(written['grädde']!.amount, 2);
-      expect(written['grädde']!.note, 'Kanske hemma');
+      expect(written['grädde']!.pantryMark, ShoppingRowPantryMark.maybeAtHome);
       expect(written['smör']!.amount, 200);
       expect(
-        written['smör']!.note,
-        'Kanske hemma',
+        written['smör']!.pantryMark,
+        ShoppingRowPantryMark.maybeAtHome,
         reason: 'weight is never converted against volume',
       );
       expect(written['ägg']!.amount, 3);
-      expect(written['ägg']!.note, 'Kolla datum');
+      expect(written['ägg']!.pantryMark, ShoppingRowPantryMark.checkDate);
+      expect(written.values.map((i) => i.note), everyElement(isNull));
     });
 
     test('a failing pantry never blocks generation — the list is built '
@@ -2034,6 +2037,50 @@ void main() {
       expect(source.placements.single.factor, 0.5);
       expect(source.lunchboxPortions, 2);
       verify(() => menuService.readWeek(any())).called(1);
+    });
+
+    test('BUT-2485: each row names its dishes with their day and meal, a box '
+        'cooked as its own dish as a lunchbox', () async {
+      final plan =
+          _planWith([
+            _entry('r1', DayOfWeek.mon, MealSlot.middag),
+            _entry('r1', DayOfWeek.thu, MealSlot.lunch),
+          ]).withLunchbox(
+            DayOfWeek.wed,
+            const Lunchbox(
+              source: LunchboxSource.suggestion,
+              recipeId: 'boxrecipe',
+              portions: 2,
+            ),
+          );
+      when(
+        () => menuService.readWeek(any()),
+      ).thenAnswer((_) async => _read(plan));
+      recipeService.setRecipeState(
+        recipes: [
+          _recipeWithPortions('r1', 4, const [mjol]),
+          _recipeWithPortions('boxrecipe', 4, const [mjol]),
+        ],
+        isInitialized: true,
+      );
+
+      final source = await generator.sourceForWeek(_date);
+      final row = MenuShoppingListGenerator.preview(
+        source!,
+        const MenuShoppingPantry.read([]),
+        const MenuShoppingMergeOptions(),
+      ).lines.single.toWeekItem();
+
+      expect(
+        row.origins!.entries.map((o) => (o.recipeId, o.day, o.meal, o.amount)),
+        [
+          ('r1', DayOfWeek.mon, ShoppingOriginMeal.middag, 8.0),
+          ('r1', DayOfWeek.thu, ShoppingOriginMeal.lunch, 8.0),
+          ('boxrecipe', DayOfWeek.wed, ShoppingOriginMeal.lunchbox, 4.0),
+        ],
+      );
+      expect(row.origins!.dishCount, 2, reason: 'dishes, not placements');
+      expect(row.note, isNull);
     });
   });
 }

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
@@ -61,6 +62,7 @@ class MenuShoppingSource {
     this.unresolvedRecipes = 0,
     this.scaledMeals = 0,
     this.lunchboxPortions = 0,
+    this.slots,
   });
 
   /// A day in the week whose generated list receives the rows.
@@ -70,6 +72,9 @@ class MenuShoppingSource {
   /// on the list in step.
   final ShoppingRowOrigin origin;
   final List<ScaledRecipe> placements;
+
+  /// BUT-2485: each placement's day and meal, by index; null when not on days.
+  final List<ShoppingPlacementSlot>? slots;
 
   /// Distinct recipes ("5 rätter ger 24 rader").
   final int recipeCount;
@@ -119,6 +124,7 @@ class MenuShoppingMergeLine {
     this.mark = MenuShoppingPantryMark.none,
     this.extraAmounts = const [],
     this.ingredientId,
+    this.origins = const [],
   });
 
   final String name;
@@ -141,7 +147,24 @@ class MenuShoppingMergeLine {
   /// [AggregatedShoppingItem.ingredientId].
   final String? ingredientId;
 
-  /// The list row both the week and the recipe button write for this line.
+  final List<ShoppingItemOrigin> origins;
+
+  /// BUT-2485: the list row the week writes. The dishes, the amounts that
+  /// could not join [unit] and the pantry's mark have fields of their own;
+  /// the note is left to the user.
+  UnifiedShoppingItem toWeekItem() => UnifiedShoppingItem(
+    name: name,
+    amount: amount ?? 0,
+    unit: unit,
+    category: category,
+    ingredientId: ingredientId,
+    origins: ShoppingItemOrigins.of(origins, extraAmounts: extraAmounts),
+    pantryMark: mark == MenuShoppingPantryMark.none
+        ? null
+        : ShoppingRowPantryMark.values.byName(mark.name),
+  );
+
+  /// The list row the recipe button writes for this line.
   UnifiedShoppingItem toItem() => UnifiedShoppingItem(
     name: name,
     // The line states no amount, and 0 shows the name alone
@@ -304,6 +327,7 @@ class MenuShoppingMergePlanner {
       source.placements,
       mergeDuplicates: options.mergeDuplicates,
       convertUnits: options.convertUnits,
+      slots: source.slots,
     );
     final subtract = options.subtractPantry && !pantry.unavailable;
     // A staple stays off the list even with the pantry switch off (Malin
@@ -398,6 +422,7 @@ class MenuShoppingMergePlanner {
     mark: mark,
     extraAmounts: row.extraAmounts,
     ingredientId: row.ingredientId,
+    origins: row.origins,
   );
 
   static _Deduction _deduct(AggregatedShoppingItem row, List<PantryItem> at) {

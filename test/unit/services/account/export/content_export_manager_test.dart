@@ -34,6 +34,8 @@ import 'package:butlery/services/account/export/content_export_manager.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart';
 import 'package:butlery/services/account/export/shared_shopping_list_export.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/shopping/restorable_rows.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -1777,6 +1779,101 @@ void main() {
             'a shared token would make the bundle-level warning unable to say '
             'which read failed — the reason the codes are authored at all',
       );
+    });
+  });
+
+  // BUT-2485: a row's dishes are the requester's own list content, so both
+  // shopping sections export them whole, recipe names included.
+  group('a row\'s dishes in the Art. 15 export (BUT-2485)', () {
+    final row = UnifiedShoppingItem(
+      id: 'row',
+      name: 'Kycklingfilé',
+      amount: 600,
+      unit: 'g',
+      lastModifiedAt: DateTime.utc(2026, 12, 6),
+      origins: ShoppingItemOrigins.of(
+        const [
+          ShoppingItemOrigin(
+            recipeId: 'gryta',
+            recipeName: 'Mormors kycklinggryta',
+            day: DayOfWeek.mon,
+            meal: ShoppingOriginMeal.middag,
+            amount: 600,
+            unit: 'g',
+          ),
+        ],
+        extraAmounts: const [(amount: 2, unit: 'dl')],
+      ),
+      pantryMark: ShoppingRowPantryMark.checkDate,
+    );
+    const exportedOrigins = {
+      'entries': [
+        {
+          'recipeId': 'gryta',
+          'recipeName': 'Mormors kycklinggryta',
+          'day': 'mon',
+          'meal': 'middag',
+          'amount': 600.0,
+          'unit': 'g',
+        },
+      ],
+      'more': 0,
+      'dishes': 1,
+      'extraAmounts': [
+        {'amount': 2.0, 'unit': 'dl'},
+      ],
+    };
+
+    test('the personal lists section carries them', () async {
+      final manager = _manager(
+        exports: _FakeDataExportRepository(
+          shoppingLists: [
+            {
+              'id': 'week',
+              'data': {'name': 'Vecka 50'},
+              'items': [
+                {'id': 'row', 'data': row.toFirestore()},
+              ],
+            },
+          ],
+        ),
+      );
+
+      final result = await manager.exportShoppingLists('user-uid');
+
+      final list = (result['shopping_lists'] as List).single as Map;
+      final data = ((list['items'] as List).single as Map)['data'] as Map;
+      expect(data['origins'], exportedOrigins);
+      expect(data['pantryMark'], 'checkDate');
+      expect(() => jsonEncode(result), returnsNormally);
+    });
+
+    test('the shared lists section carries them, names included', () async {
+      final shared = UnifiedShoppingList.collaborative(
+        name: 'Veckans handla',
+        ownerId: 'alice',
+        ownerDisplayName: 'Alice A',
+        memberPermissions: const {
+          'alice': SharedListPermission.admin,
+          'bob': SharedListPermission.edit,
+        },
+        items: [row],
+      );
+      final manager = _manager(
+        exports: _FakeDataExportRepository(
+          sharedMember: [
+            {'id': 'l1', 'data': shared.toFirestore()},
+          ],
+        ),
+      );
+
+      final result = await manager.exportSharedShoppingLists('bob');
+
+      final list = (result['shared_shopping_lists'] as List).single as Map;
+      final data = ((list['items'] as List).single as Map)['data'] as Map;
+      expect(data['origins'], exportedOrigins);
+      expect(data['pantryMark'], 'checkDate');
+      expect(() => jsonEncode(result), returnsNormally);
     });
   });
 }

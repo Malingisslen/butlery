@@ -1,13 +1,18 @@
 // lib/services/shopping/menu_shopping_aggregator.dart
 
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/shopping/ingredient_categorizer.dart';
+import 'package:butlery/services/shopping/shopping_origin_parts.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 import 'package:butlery/utils/text/ingredient_quantity.dart';
 import 'package:butlery/utils/text/quantity_parser.dart';
 import 'package:butlery/utils/text/unit_converter.dart';
+
+export 'package:butlery/services/shopping/shopping_origin_parts.dart'
+    show ShoppingPlacementSlot;
 
 /// BUT-956: one aggregated shopping line produced from the week's recipes.
 class AggregatedShoppingItem {
@@ -38,6 +43,11 @@ class AggregatedShoppingItem {
   /// when none had one or two disagreed.
   final String? ingredientId;
 
+  /// BUT-2485: the dishes this line is for, one entry per placement and unit,
+  /// in placement order, unbounded. [ShoppingItemOrigins.of] bounds them when
+  /// a row is written.
+  final List<ShoppingItemOrigin> origins;
+
   const AggregatedShoppingItem({
     required this.name,
     this.amount,
@@ -47,6 +57,7 @@ class AggregatedShoppingItem {
     this.recipeCount = 1,
     this.extraAmounts = const [],
     this.ingredientId,
+    this.origins = const [],
   });
 }
 
@@ -88,11 +99,19 @@ class MenuShoppingAggregator {
   /// stays its own row, as written. Conversion only ever joins rows of the
   /// same ingredient, so with merging off it has nothing to join and does
   /// nothing (an interpretation: the drawing shows both switches on).
+  ///
+  /// [slots], when given, holds the day and meal of the placement at the same
+  /// index. A [slots] of another length is ignored, so the origins carry
+  /// recipes without days rather than the wrong days.
   static MenuShoppingAggregation aggregateForMerge(
     List<ScaledRecipe> placements, {
     bool mergeDuplicates = true,
     bool convertUnits = true,
+    List<ShoppingPlacementSlot>? slots,
   }) {
+    final slotOf = slots != null && slots.length == placements.length
+        ? slots
+        : null;
     // Keyed by "<normalizedName>|<normalizedUnit>"; amount-less entries use
     // the unit-less key.
     final byKey = <String, _Accumulator>{};
@@ -125,6 +144,7 @@ class MenuShoppingAggregator {
         );
         acc.sourceCount++;
         acc.placements.add(index);
+        acc.origins.add(index, hasAmount ? amount * factor : null, unit);
         if (entry.ingredientId case final id?) acc.ingredientIds.add(id);
         if (hasAmount) {
           // BUT-1613: scale the numeric amount by the placement factor. Never
@@ -165,6 +185,10 @@ class MenuShoppingAggregator {
                 recipeCount: acc.placements.length,
                 extraAmounts: acc.extraAmounts,
                 ingredientId: acc.ingredientId,
+                origins: acc.origins.build(
+                  (i) => placements[i].recipe,
+                  slotOf,
+                ),
               ),
             )
             .toList()
@@ -224,6 +248,7 @@ class MenuShoppingAggregator {
       ..hasAmount = primary.hasAmount
       ..sourceCount = group.fold(0, (n, r) => n + r.sourceCount)
       ..placements.addAll(group.expand((r) => r.placements))
+      ..origins.addAll(group.map((r) => r.origins))
       ..ingredientIds.addAll(group.expand((r) => r.ingredientIds))
       ..extraAmounts = [
         for (final r in withAmount.skip(1)) (amount: r.sum, unit: r.unit),
@@ -270,6 +295,7 @@ class MenuShoppingAggregator {
       );
       group.sourceCount += acc.sourceCount;
       group.placements.addAll(acc.placements);
+      group.origins.add(acc.origins);
       group.memberUnits.add(acc.unit);
       group.ingredientIds.addAll(acc.ingredientIds);
     }
@@ -340,6 +366,9 @@ class _Accumulator {
   /// The index of every placement a joined line came from.
   final Set<int> placements = {};
 
+  /// BUT-2485: what each placement asks of this line.
+  final ShoppingOriginParts origins = ShoppingOriginParts();
+
   String? get ingredientId =>
       ingredientIds.length == 1 ? ingredientIds.single : null;
 }
@@ -361,6 +390,7 @@ class _MergeGroup {
   final List<String> memberUnits = [];
   final Set<String> ingredientIds = {};
   final Set<int> placements = {};
+  final List<ShoppingOriginParts> origins = [];
 
   _Accumulator toAccumulator() {
     // Sum lives in the base unit; convert up to the most readable Swedish
@@ -378,6 +408,7 @@ class _MergeGroup {
       ..hasAmount = true
       ..sourceCount = sourceCount
       ..placements.addAll(placements)
+      ..origins.addAll(origins)
       ..ingredientIds.addAll(ingredientIds);
   }
 

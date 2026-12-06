@@ -11,12 +11,14 @@ class LunchboxShoppingPortions {
   const LunchboxShoppingPortions._({
     required this.extraMiddagPortions,
     required this.placements,
+    required this.placementDays,
     required this.portions,
   });
 
   static const empty = LunchboxShoppingPortions._(
     extraMiddagPortions: {},
     placements: [],
+    placementDays: [],
     portions: 0,
   );
 
@@ -27,6 +29,9 @@ class LunchboxShoppingPortions {
   /// Boxes cooked as their own dish (prep day, the app's suggestion), one
   /// placement per box.
   final List<ScaledRecipe> placements;
+
+  /// BUT-2485: the day of the box at the same index in [placements].
+  final List<DayOfWeek> placementDays;
 
   /// The portions this adds to the list, for "N extra portioner till lunch".
   /// A box that adds nothing is not counted.
@@ -48,8 +53,9 @@ class LunchboxShoppingPortions {
     if (plan.lunchboxes.isEmpty) return empty;
     final extra = <DayOfWeek, int>{};
     final placements = <ScaledRecipe>[];
+    final days = <DayOfWeek>[];
     var portions = 0;
-    for (final box in plan.lunchboxes.values) {
+    for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
       if (box.followsMiddag) {
         final middag = plan.entryAt(box.fromDay!, MealSlot.middag);
         final recipe = middag == null ? null : recipeFor(middag.recipeId);
@@ -66,6 +72,7 @@ class LunchboxShoppingPortions {
         final authored = _portionsOf(recipe);
         if (authored == null) continue;
         placements.add((recipe: recipe!, factor: box.portions / authored));
+        days.add(at.day);
         portions += box.portions;
       }
       // Leftovers from the previous week were cooked then: nothing to buy.
@@ -73,6 +80,7 @@ class LunchboxShoppingPortions {
     return LunchboxShoppingPortions._(
       extraMiddagPortions: Map.unmodifiable(extra),
       placements: List.unmodifiable(placements),
+      placementDays: List.unmodifiable(days),
       portions: portions,
     );
   }

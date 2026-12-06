@@ -10,6 +10,7 @@ import 'package:butlery/services/unified/operations/collaborative_shopping/list_
 import 'package:butlery/services/unified/operations/collaborative_shopping/list_activity_operations.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -21,6 +22,16 @@ import '../../../../infrastructure/mocks/production_mocks.dart';
 
 /// BUT-1665: mocktail fallback for the transactional mutator argument.
 UnifiedShoppingList _identityMutator(UnifiedShoppingList live) => live;
+
+final _breadOrigins = ShoppingItemOrigins.of(const [
+  ShoppingItemOrigin(
+    recipeId: 'recipe-toast',
+    recipeName: 'Toast Skagen',
+    meal: ShoppingOriginMeal.middag,
+    amount: 1,
+    unit: 'st',
+  ),
+]);
 
 void main() {
   group('CollaborativeShoppingOperations', () {
@@ -618,6 +629,8 @@ void main() {
           assignedToDisplayName: 'Erik Eriksson',
           assignedAt: DateTime(2026, 7, 3),
           ingredientId: 'bread',
+          origins: _breadOrigins,
+          pantryMark: ShoppingRowPantryMark.checkDate,
         );
         mockParentService.setShoppingState(
           collaborativeLists: [
@@ -660,6 +673,9 @@ void main() {
         expect(theirs.purchasedAt, equals(DateTime(2026, 7, 2)));
         // A registry id names a product, not a person.
         expect(theirs.ingredientId, 'bread');
+        // BUT-2485: neither do the row's dishes or the pantry's mark.
+        expect(theirs.origins, _breadOrigins);
+        expect(theirs.pantryMark, ShoppingRowPantryMark.checkDate);
 
         final mine = copied.firstWhere((i) => i.id == 'item_1');
         expect(mine.addedByUserId, equals('user_123'));

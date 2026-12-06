@@ -87,6 +87,8 @@ export const ITEM_EXPORT_KEYS: readonly string[] = [
   "ingredientId",
   "generatedFrom",
   "generatedAs",
+  "origins",
+  "pantryMark",
 ];
 
 type ItemUidField = (typeof ITEM_UID_FIELDS)[number];
@@ -384,7 +386,11 @@ export function projectItem(
   for (const key of ITEM_EXPORT_KEYS) {
     if (Object.prototype.hasOwnProperty.call(raw, key)) {
       const value =
-        key === "previous" ? exportSnapshot(raw[key]) : exportValue(raw[key]);
+        key === "previous"
+          ? exportSnapshot(raw[key])
+          : key === "origins"
+            ? exportOrigins(raw[key])
+            : exportValue(raw[key]);
       if (value !== undefined) out[key] = value;
     }
   }
@@ -430,8 +436,54 @@ export const SNAPSHOT_EXPORT_KEYS: readonly string[] = [
 
 function exportSnapshot(value: unknown): unknown {
   if (!isPlainObject(value)) return exportValue(value);
+  return pickScalars(value, SNAPSHOT_EXPORT_KEYS);
+}
+
+/**
+ * `ShoppingItemOrigins.toMap`'s keys (`lib/models/unified/shopping_item_origin.dart`):
+ * recipe ids, names, days, meals and amounts, no uid. The suite pins them
+ * through the fixture that Dart model's test writes.
+ */
+export const ORIGINS_EXPORT_KEYS: readonly string[] =
+  ["entries", "more", "dishes", "extraAmounts"];
+export const ORIGIN_ENTRY_EXPORT_KEYS: readonly string[] = [
+  "recipeId",
+  "recipeName",
+  "day",
+  "meal",
+  "amount",
+  "unit",
+];
+export const EXTRA_AMOUNT_EXPORT_KEYS: readonly string[] = ["amount", "unit"];
+
+function exportOrigins(value: unknown): unknown {
+  if (!isPlainObject(value)) return exportValue(value);
   const out: Record<string, unknown> = {};
-  for (const key of SNAPSHOT_EXPORT_KEYS) {
+  for (const key of ORIGINS_EXPORT_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
+    const exported =
+      key === "entries"
+        ? exportRows(value[key], ORIGIN_ENTRY_EXPORT_KEYS)
+        : key === "extraAmounts"
+          ? exportRows(value[key], EXTRA_AMOUNT_EXPORT_KEYS)
+          : exportValue(value[key]);
+    if (exported !== undefined) out[key] = exported;
+  }
+  return out;
+}
+
+/** A list of maps, each cut to [keys]; an element that is not a map is dropped. */
+function exportRows(value: unknown, keys: readonly string[]): unknown {
+  if (!Array.isArray(value)) return exportValue(value);
+  return value.filter(isPlainObject).map((row) => pickScalars(row, keys));
+}
+
+function pickScalars(
+  value: Record<string, unknown>,
+  keys: readonly string[],
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of keys) {
     if (Object.prototype.hasOwnProperty.call(value, key)) {
       const exported = exportValue(value[key]);
       if (exported !== undefined) out[key] = exported;

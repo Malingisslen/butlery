@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/services/unified/operations/personal_shopping_operations.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 
 import '../../../../test_support/base_unit_test.dart';
 import '../../../../infrastructure/di/test_service_locator.dart';
@@ -487,6 +488,53 @@ void main() {
           ).captured.cast<UnifiedShoppingList>();
           expect(saved.first.items.single.ingredientId, 'milk');
           expect(saved.last.items.single.ingredientId, isNull);
+        },
+      );
+
+      test(
+        'an edit keeps the row\'s dishes and pantry mark (BUT-2485)',
+        () async {
+          when(
+            () => mockParent.updateList(any()),
+          ).thenAnswer((_) async => true);
+          final origins = ShoppingItemOrigins.of(const [
+            ShoppingItemOrigin(
+              recipeId: 'recipe-pannkakor',
+              recipeName: 'Pannkakor',
+              meal: ShoppingOriginMeal.middag,
+              amount: 6,
+              unit: 'dl',
+            ),
+          ]);
+          final fromWeek = testItem.copyWith(
+            origins: origins,
+            pantryMark: ShoppingRowPantryMark.maybeAtHome,
+          );
+          mockParent.setShoppingState(
+            activeListId: 'test-list-1',
+            personalLists: [
+              testList.copyWith(items: [fromWeek]),
+            ],
+            lists: [
+              testList.copyWith(items: [fromWeek]),
+            ],
+          );
+
+          await operations.updateItem(
+            listId: 'test-list-1',
+            itemId: 'item-1',
+            amount: 3,
+          );
+
+          final saved =
+              verify(() => mockParent.updateList(captureAny())).captured.single
+                  as UnifiedShoppingList;
+          expect(saved.items.single.amount, 3);
+          expect(saved.items.single.origins, origins);
+          expect(
+            saved.items.single.pantryMark,
+            ShoppingRowPantryMark.maybeAtHome,
+          );
         },
       );
 

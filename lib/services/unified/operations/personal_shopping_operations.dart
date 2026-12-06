@@ -267,6 +267,8 @@ class PersonalShoppingOperations {
       ingredientId: name == null || name == item.name
           ? item.ingredientId
           : null,
+      origins: item.origins,
+      pantryMark: item.pantryMark,
     );
 
     // Update the list

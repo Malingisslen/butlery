@@ -1,0 +1,118 @@
+{
+  "id": "fixture-row",
+  "name": "Kycklingfilé",
+  "amount": 600.0,
+  "unit": "g",
+  "category": "meat",
+  "bought": false,
+  "addedByUserId": null,
+  "addedByDisplayName": null,
+  "addedAt": null,
+  "purchasedByUserId": null,
+  "purchasedByDisplayName": null,
+  "purchasedAt": null,
+  "lastModifiedByUserId": null,
+  "lastModifiedByDisplayName": null,
+  "lastModifiedAt": {
+    "__timestamp": "2026-12-06T12:00:00.000Z"
+  },
+  "note": null,
+  "estimatedPrice": null,
+  "priority": 3,
+  "assignedToUserId": null,
+  "assignedToDisplayName": null,
+  "assignedAt": null,
+  "previous": null,
+  "ingredientId": null,
+  "generatedFrom": "plan",
+  "generatedAs": "kycklingfilé|g|600|meat|",
+  "origins": {
+    "entries": [
+      {
+        "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr0",
+        "recipeName": "åååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååå",
+        "day": "mon",
+        "meal": "lunchbox",
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr1",
+        "recipeName": "åååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååå",
+        "day": "tue",
+        "meal": "lunchbox",
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr2",
+        "recipeName": "åååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååå",
+        "day": "wed",
+        "meal": "lunchbox",
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr3",
+        "recipeName": "åååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååå",
+        "day": "thu",
+        "meal": "lunchbox",
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr4",
+        "recipeName": "åååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååå",
+        "day": "fri",
+        "meal": "lunchbox",
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr5",
+        "recipeName": "åååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååå",
+        "day": "sat",
+        "meal": "lunchbox",
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr6",
+        "recipeName": "åååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååå",
+        "day": "sun",
+        "meal": "lunchbox",
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr7",
+        "recipeName": "åååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååååå",
+        "day": "mon",
+        "meal": "lunchbox",
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    ],
+    "more": 0,
+    "dishes": 8,
+    "extraAmounts": [
+      {
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "amount": 99999.123456789,
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    ]
+  },
+  "pantryMark": "maybeAtHome"
+}
