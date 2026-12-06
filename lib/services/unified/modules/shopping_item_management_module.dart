@@ -7,6 +7,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
@@ -269,6 +270,11 @@ class ShoppingItemManagementModule {
               existing.amount + newItem.amount,
               'shopping_item_management duplicate merge',
             ),
+            origins: ShoppingItemOrigins.join(
+              existing.origins,
+              newItem.origins,
+            ),
+            pantryMark: existing.pantryMark ?? newItem.pantryMark,
           );
           itemsToUpdate.add(merged);
         } else {

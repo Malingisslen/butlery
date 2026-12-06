@@ -16391,17 +16391,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingMergeUndoFailedKept => 'The items are still on the list.';
 
   @override
-  String shoppingMergeRowRecipes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes',
-      one: '1 recipe',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get shoppingMergeMarkMaybeHome => 'Maybe at home';
 
   @override

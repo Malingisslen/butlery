@@ -16279,11 +16279,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingMergeUndoFailedKept => 'Varorna finns kvar i listan.';
 
   @override
-  String shoppingMergeRowRecipes(int count) {
-    return '$count recept';
-  }
-
-  @override
   String get shoppingMergeMarkMaybeHome => 'Kanske hemma';
 
   @override

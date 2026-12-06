@@ -26,8 +26,7 @@ class RecipePantryResult {
     required this.lessened,
   });
 
-  /// The items to add. A row the pantry marked carries "Kanske hemma" or
-  /// "Kolla datum" in its note, as a week merge row does.
+  /// The items to add.
   final List<UnifiedShoppingItem> toBuy;
 
   /// Names left off because enough is at home ("raden

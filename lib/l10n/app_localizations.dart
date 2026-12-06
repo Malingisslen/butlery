@@ -25108,12 +25108,6 @@ abstract class AppLocalizations {
   /// **'Varorna finns kvar i listan.'**
   String get shoppingMergeUndoFailedKept;
 
-  /// P6-U02: row note, how many recipes a merged row came from.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count} recept'**
-  String shoppingMergeRowRecipes(int count);
-
   /// P6-U02: row mark.
   ///
   /// In sv, this message translates to:

@@ -179,6 +179,45 @@ class ShoppingItemOrigins {
     );
   }
 
+  /// The dishes of two rows summed into one, as when a recipe's item joins a
+  /// row already on the list. Bounded as [ShoppingItemOrigins.of] bounds;
+  /// entries either side had left out stay in [more], and a dish one side had
+  /// left out counts as a dish of its own, since its id is not kept.
+  /// [extraAmounts] in one unit are summed.
+  static ShoppingItemOrigins? join(
+    ShoppingItemOrigins? a,
+    ShoppingItemOrigins? b,
+  ) {
+    if (a == null) return b;
+    if (b == null) return a;
+    final extras = <String, double>{};
+    for (final extra in [...a.extraAmounts, ...b.extraAmounts]) {
+      extras.update(
+        extra.unit,
+        (sum) => sum + extra.amount,
+        ifAbsent: () => extra.amount,
+      );
+    }
+    final joined = ShoppingItemOrigins.of(
+      [...a.entries, ...b.entries],
+      extraAmounts: [
+        for (final MapEntry(key: unit, value: amount) in extras.entries)
+          (amount: amount, unit: unit),
+      ],
+    );
+    return ShoppingItemOrigins._(
+      entries: joined.entries,
+      more: _count(joined.more + a.more + b.more),
+      dishCount: _count(joined.dishCount + a._leftOutDishes + b._leftOutDishes),
+      extraAmounts: joined.extraAmounts,
+    );
+  }
+
+  int get _leftOutDishes {
+    final n = dishCount - {for (final e in entries) e.recipeId}.length;
+    return n < 0 ? 0 : n;
+  }
+
   Map<String, dynamic> toMap() => {
     'entries': [for (final origin in entries) origin.toMap()],
     'more': more,
