@@ -34,6 +34,24 @@ class FirebaseUserIngredientRepository
     ),
   );
 
+  // BUT-2483 0c: getById and create fill [_userCache] one entry at a time, so
+  // only a user listed here has the whole collection in memory. One instance
+  // lives per user session (user scope). Set only on an answer from the
+  // server: offline, get() answers from the device cache without an error,
+  // and a cached subset kept for the session would let a missing own entry
+  // fall through to the global allergen answer.
+  final Set<String> _fullyLoaded = {};
+
+  // A recipe's lookups run in parallel; they share the one read in flight.
+  final Map<String, Future<List<IngredientData>>> _loading = {};
+
+  // Bumped by every write and clear. A read that started before one may
+  // hold a snapshot without it, so it must not replace the map or latch.
+  final Map<String, int> _generation = {};
+
+  void _touched(String userId) =>
+      _generation[userId] = (_generation[userId] ?? 0) + 1;
+
   FirebaseUserIngredientRepository({
     FirebaseFirestore? firestore,
     required AuthRepository authRepository,
@@ -91,9 +109,25 @@ class FirebaseUserIngredientRepository
   }
 
   @override
-  Future<List<IngredientData>> getAll(String userId) async {
+  Future<List<IngredientData>> getAll(String userId) {
+    final cached = _userCache[userId];
+    if (cached != null && _fullyLoaded.contains(userId)) {
+      return Future.value(List.unmodifiable(cached.values));
+    }
+    final inFlight = _loading[userId];
+    if (inFlight != null) return inFlight;
+    late final Future<List<IngredientData>> load;
+    load = _loadAll(userId).whenComplete(() {
+      if (identical(_loading[userId], load)) _loading.remove(userId);
+    });
+    return _loading[userId] = load;
+  }
+
+  Future<List<IngredientData>> _loadAll(String userId) async {
+    final startedAt = _generation[userId] ?? 0;
     try {
       final ingredients = <IngredientData>[];
+      var fromServer = true;
       DocumentSnapshot? lastDoc;
       const batchSize = 500;
 
@@ -107,6 +141,7 @@ class FirebaseUserIngredientRepository
         }
 
         final snapshot = await query.get();
+        if (snapshot.metadata.isFromCache) fromServer = false;
         if (snapshot.docs.isEmpty) break;
 
         ingredients.addAll(
@@ -117,12 +152,12 @@ class FirebaseUserIngredientRepository
         if (snapshot.docs.length < batchSize) break;
       }
 
-      // Update cache
-      _userCache[userId] = {
-        for (final i in ingredients) i.id: i,
-      };
+      if ((_generation[userId] ?? 0) == startedAt) {
+        _userCache[userId] = {for (final i in ingredients) i.id: i};
+        if (fromServer) _fullyLoaded.add(userId);
+      }
 
-      return ingredients;
+      return List.unmodifiable(ingredients);
     } catch (e, stack) {
       AppLogger.error('Failed to get user ingredients: $e', stack);
       return [];
@@ -144,6 +179,7 @@ class FirebaseUserIngredientRepository
       );
 
       await doc.set(withTimestamps.toFirestore());
+      _touched(userId);
 
       // Update cache
       _userCache[userId] ??= {};
@@ -167,6 +203,7 @@ class FirebaseUserIngredientRepository
       );
 
       await doc.update(withTimestamp.toFirestore());
+      _touched(userId);
 
       // Update cache
       _userCache[userId] ??= {};
@@ -183,6 +220,7 @@ class FirebaseUserIngredientRepository
   Future<void> delete(String userId, String ingredientId) async {
     try {
       await _getUserCollection(userId).doc(ingredientId).delete();
+      _touched(userId);
 
       // Update cache
       _userCache[userId]?.remove(ingredientId);
@@ -201,10 +239,14 @@ class FirebaseUserIngredientRepository
           .map((doc) => IngredientData.fromFirestore(doc))
           .toList();
 
-      // Update cache
       _userCache[userId] = {
         for (final i in ingredients) i.id: i,
       };
+      if (snapshot.metadata.isFromCache) {
+        _fullyLoaded.remove(userId);
+      } else {
+        _fullyLoaded.add(userId);
+      }
 
       return ingredients;
     });
@@ -238,10 +280,18 @@ class FirebaseUserIngredientRepository
   /// Clears the cache for a user.
   void clearCache(String userId) {
     _userCache.remove(userId);
+    _fullyLoaded.remove(userId);
+    _loading.remove(userId);
+    _touched(userId);
   }
 
   /// Clears all caches.
   void clearAllCaches() {
     _userCache.clear();
+    _fullyLoaded.clear();
+    for (final userId in {..._generation.keys, ..._loading.keys}) {
+      _touched(userId);
+    }
+    _loading.clear();
   }
 }
