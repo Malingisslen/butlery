@@ -2,12 +2,10 @@
 library;
 
 import 'package:clock/clock.dart';
-import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
-import 'package:butlery/models/menu/slot_count_map.dart';
-import 'package:butlery/models/menu/slot_member_map.dart';
+import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:uuid/uuid.dart';
 
@@ -155,40 +153,10 @@ class WeeklyMenuPlanEntry {
     );
   }
 
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'day': day.name,
-      'slot': slot.name,
-      'recipeId': recipeId,
-      'recipeTitle': recipeTitle,
-      if (recipeImageUrl != null) 'recipeImageUrl': recipeImageUrl,
-      // Omitted when absent so a personal plan does not grow two dead fields
-      // per entry — the same shape `recipeImageUrl` already uses.
-      if (proposedBy != null) 'proposedBy': proposedBy,
-      if (votedInBy.isNotEmpty) 'votedInBy': votedInBy,
-    };
-  }
+  Map<String, dynamic> toMap() => weeklyMenuPlanEntryToMap(this);
 
-  factory WeeklyMenuPlanEntry.fromMap(Map<String, dynamic> data) {
-    return WeeklyMenuPlanEntry(
-      id: SerializationUtils.safeString(
-        data,
-        'id',
-        defaultValue: const Uuid().v4(),
-      ),
-      day: DayOfWeek.fromName(SerializationUtils.safeString(data, 'day')),
-      slot: MealSlot.fromName(SerializationUtils.safeString(data, 'slot')),
-      recipeId: SerializationUtils.safeString(data, 'recipeId'),
-      recipeTitle: SerializationUtils.safeString(data, 'recipeTitle'),
-      recipeImageUrl: SerializationUtils.safeNullableString(
-        data,
-        'recipeImageUrl',
-      ),
-      proposedBy: SerializationUtils.safeNullableString(data, 'proposedBy'),
-      votedInBy: SerializationUtils.safeStringList(data, 'votedInBy'),
-    );
-  }
+  factory WeeklyMenuPlanEntry.fromMap(Map<String, dynamic> data) =>
+      weeklyMenuPlanEntryFromMap(data);
 
   /// Every field is listed explicitly rather than spread from `this`, so a
   /// field added without a line here is dropped SILENTLY on every move. That is
@@ -461,52 +429,8 @@ class WeeklyMenuPlan {
     baseRevId: revId,
   );
 
-  Map<String, dynamic> toFirestore() {
-    return {
-      'userId': userId,
-      'weekStartDate': AppTimestamp.fromDateTime(weekStartDate).toFirestore(),
-      'entries': entries.map((e) => e.toMap()).toList(),
-      'createdAt': AppTimestamp.fromDateTime(createdAt).toFirestore(),
-      'updatedAt': AppTimestamp.fromDateTime(updatedAt).toFirestore(),
-      'schemaVersion': schemaVersion,
-      if (revId != null) 'revId': revId,
-      if (baseRevId != null) 'baseRevId': baseRevId,
-      if (presenceBySlot.isNotEmpty)
-        'presenceBySlot': serializeSlotMemberMap(presenceBySlot),
-      if (awayBySlot.isNotEmpty)
-        'awayBySlot': serializeSlotMemberMap(awayBySlot),
-      if (lunchboxes.isNotEmpty)
-        'lunchboxes': Lunchbox.serializeAll(lunchboxes),
-      if (eaterCounts.isNotEmpty)
-        'eaterCounts': serializeSlotCountMap(eaterCounts),
-    };
-  }
+  Map<String, dynamic> toFirestore() => weeklyMenuPlanToFirestore(this);
 
-  factory WeeklyMenuPlan.fromMap(String id, Map<String, dynamic> data) {
-    final userId = SerializationUtils.safeString(data, 'userId');
-    final weekStart = SerializationUtils.safeRequiredDateTime(
-      data,
-      'weekStartDate',
-      defaultValue: clock.now(),
-    );
-    return WeeklyMenuPlan(
-      id: id,
-      userId: userId,
-      weekStartDate: weekStart,
-      entries: SerializationUtils.safeObjectList<WeeklyMenuPlanEntry>(
-        data,
-        'entries',
-        WeeklyMenuPlanEntry.fromMap,
-      ),
-      createdAt: SerializationUtils.safeRequiredDateTime(data, 'createdAt'),
-      updatedAt: SerializationUtils.safeRequiredDateTime(data, 'updatedAt'),
-      schemaVersion: data['schemaVersion'] as int? ?? 1,
-      presenceBySlot: parseSlotMemberMap(data['presenceBySlot']),
-      awayBySlot: parseSlotMemberMap(data['awayBySlot']),
-      lunchboxes: Lunchbox.parseAll(data['lunchboxes']),
-      eaterCounts: parseSlotCountMap(data['eaterCounts']),
-      revId: SerializationUtils.safeNullableString(data, 'revId'),
-      baseRevId: SerializationUtils.safeNullableString(data, 'baseRevId'),
-    );
-  }
+  factory WeeklyMenuPlan.fromMap(String id, Map<String, dynamic> data) =>
+      weeklyMenuPlanFromMap(id, data);
 }

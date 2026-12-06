@@ -7545,7 +7545,7 @@
         {
           "from": "svc-checkoff-pantry",
           "to": "svc-pantry",
-          "payload": "addFromShoppingItem OR updateItem (dedup by name+unit)",
+          "payload": "watchAllWithSource(userId): en lyssnare per inköpsbesök (väntar högst 3 s på serverns kopia, stängs efter 10 min utan avbockning); dedup by name+unit → adjustQuantity / fillUnknownQuantity / addFromShoppingItem",
           "transport": "service-call",
           "verified": true,
           "status": "live"

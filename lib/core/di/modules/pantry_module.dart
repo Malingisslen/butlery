@@ -81,6 +81,7 @@ class PantryModule implements DIModule {
         pantryService: container<PantryService>(),
         userService: container<UserService>(),
       ),
+      dispose: (s) => s.dispose(),
     );
   }
 

@@ -37,6 +37,11 @@ abstract class PantryRepository {
 
   Stream<List<PantryItem>> watchAll(String userId);
 
+  /// [watchAll] with whether each snapshot came from the device's cache, so a
+  /// caller that must not miss a row added on another device can wait for the
+  /// server's copy. Also emits when only that flag changes.
+  Stream<PantrySnapshot> watchAllWithSource(String userId);
+
   /// Export every pantry item for [userId] for GDPR Article 20.
   /// Returns raw `{id, data}` shapes. Ownership is structural (subcollection
   /// under `users/{userId}`); the implementation must still verify the
@@ -46,3 +51,7 @@ abstract class PantryRepository {
     int maxDocuments = 1000,
   });
 }
+
+/// One delivery of the pantry listener: the rows, and whether they came from
+/// the device's cache rather than the server.
+typedef PantrySnapshot = ({List<PantryItem> items, bool fromCache});

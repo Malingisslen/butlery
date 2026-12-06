@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-06): Hushållet del 0a (BUT-2558 + veckans serialisering)
+
+Se `tasks/hushallet-del0-plan.md` (huvudplan /mnt/project-files/hushallet/plan.md). Malin godkände plan och skiss 6 dec ("kör"); koordinatorn startade bygget.
+
 # Aktiv plan (2026-12-05): inbakade delrecept, del 3 (BUT-2518/2519)
 
 Se `tasks/lankade-recept-del3-plan.md` (del 2: `tasks/lankade-recept-del2-plan.md`) (huvudplan `tasks/lankade-recept-plan.md`). Malin godkände mockupen 5 dec; koordinatorn gav klartecken för del 2.
