@@ -234,6 +234,7 @@ class ShoppingItemManagementModule {
       if (listIndex == -1) return false;
 
       final existingItems = lists[listIndex].items;
+      final weekRowIds = {...?lists[listIndex].menuItemIds};
       final itemsToAdd = <UnifiedShoppingItem>[];
       final itemsToUpdate = <UnifiedShoppingItem>[];
 
@@ -241,6 +242,12 @@ class ShoppingItemManagementModule {
       for (final newItem in items) {
         final normalizedName = IngredientIdentity.nameKey(newItem.name);
         final matchIndex = existingItems.indexWhere((existing) {
+          // A row the week wrote follows the week; summing a recipe's amount
+          // into it would read as the user's edit and freeze it (BUT-2531).
+          if (existing.generatedFrom != null ||
+              weekRowIds.contains(existing.id)) {
+            return false;
+          }
           final existingName = IngredientIdentity.nameKey(existing.name);
           if (existingName != normalizedName) return false;
           final unitsMatch =
