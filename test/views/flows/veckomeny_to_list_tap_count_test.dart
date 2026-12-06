@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -226,9 +227,21 @@ void main() {
   Future<void> shopFromSavedWeek(_Counted c) async {
     expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
     expect(find.text(_sv.weeklyMenuToggleCalendar), findsOneWidget);
-    await c.tap('Till inköpslista', find.text(_sv.menuToShoppingList));
+    await c.tap(
+      'Till inköpslista',
+      find.byKey(const ValueKey('veckomeny-cart')),
+    );
     await confirmMerge(c);
     await c.tester.pumpAndSettle();
+    expect(
+      c.tester
+          .widget<ButleryCartFab>(
+            find.byKey(const ValueKey('veckomeny-cart'), skipOffstage: false),
+          )
+          .mark,
+      CartMark.check,
+      reason: 'the week is on a list after the merge',
+    );
   }
 
   void expectSavedOnce() {
@@ -302,8 +315,11 @@ void main() {
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
-      expect(find.text(_sv.menuToShoppingList), findsOneWidget);
-      await c.tap('Till inköpslista', find.text(_sv.menuToShoppingList));
+      expect(find.byKey(const ValueKey('veckomeny-cart')), findsOneWidget);
+      await c.tap(
+        'Till inköpslista',
+        find.byKey(const ValueKey('veckomeny-cart')),
+      );
       await confirmMerge(c);
       await tester.pumpAndSettle();
       verifyEnd(c);
@@ -321,7 +337,10 @@ void main() {
       final c = await open(tester, mode: 'lista');
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
-      await c.tap('Till inköpslista', find.text(_sv.menuToShoppingList));
+      await c.tap(
+        'Till inköpslista',
+        find.byKey(const ValueKey('veckomeny-cart')),
+      );
       await tester.tap(find.byKey(ShoppingMergeSheet.detailsToggleKey));
       await tester.pump(const Duration(milliseconds: 300));
       for (final which in ShoppingMergeSwitch.values) {

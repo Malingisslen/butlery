@@ -16,6 +16,13 @@ import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/helpers/base_widget_test.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
+const _cartKey = ValueKey('test-cart');
+const _cart = ColoredBox(
+  key: _cartKey,
+  color: Colors.teal,
+  child: SizedBox.square(dimension: 48),
+);
+
 void main() {
   setUp(() async {
     await BaseWidgetTest.setupWidget();
@@ -33,6 +40,7 @@ void main() {
           isPlacing: isPlacing,
           onPlaceAuto: () => autoTaps++,
           onPlaceManual: () {},
+          cart: const SizedBox.shrink(),
         ),
       ),
     );
@@ -79,6 +87,7 @@ void main() {
                 child: MenuPlacementChoiceFooter(
                   onPlaceAuto: () {},
                   onPlaceManual: onManual ?? () {},
+                  cart: _cart,
                 ),
               ),
             ),
@@ -101,16 +110,30 @@ void main() {
     expect(manual, 1);
   });
 
-  // A list only ever comes from the saved week (Malin 2026-11-26), so a
-  // suggestion that is not in the week offers placing, never a list.
-  testWidgets('a suggestion that is not placed offers no way to the list', (
-    tester,
-  ) async {
+  // A list only ever comes from the saved week (Malin 2026-11-26): the cart
+  // the caller passes stands beside the two placement buttons, never over them.
+  testWidgets('the cart sits beside the placement buttons without covering '
+      'them', (tester) async {
     await pumpScaled(tester, textScale: 1.0);
 
     expect(find.text('Placera automatiskt i kalendern'), findsOneWidget);
     expect(find.text('Jag placerar själv'), findsOneWidget);
-    expect(find.text('Till inköpslista'), findsNothing);
+    expect(find.byKey(_cartKey), findsOneWidget);
+    expect(find.byKey(_cartKey).hitTestable(), findsOneWidget);
+    final cart = tester.getRect(find.byKey(_cartKey));
+    for (final label in [
+      'Placera automatiskt i kalendern',
+      'Jag placerar själv',
+    ]) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is ElevatedButton || w is OutlinedButton || w is FilledButton,
+        ),
+      );
+      expect(tester.getRect(button).overlaps(cart), isFalse, reason: label);
+    }
   });
 
   testWidgets('at a large text size the footer does not overflow', (
@@ -141,6 +164,7 @@ void main() {
                   isPlacing: false,
                   onPlaceAuto: () {},
                   onPlaceManual: () {},
+                  cart: _cart,
                 ),
               ),
             ),

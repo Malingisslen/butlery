@@ -32,6 +32,7 @@ import 'package:butlery/widgets/menu/veckomeny_quick_picks.dart'
     show MenuWishFill;
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 import 'package:butlery/widgets/menu/templates/week_template_actions.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_cart.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_placement_flow.dart';
@@ -443,11 +444,10 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     );
   }
 
-  /// "Till inköpslista" whenever the user's own week has dishes, in either
-  /// tab: the list always comes from the saved week. A suggestion in Lista
-  /// that is not in the week (stopped offline, a restored draft, a failed
-  /// save, a shared menu) gets the placement choice instead: the way on is to
-  /// place it first.
+  /// The cart, in the same corner on every week. A suggestion in Lista that is
+  /// not in the week (stopped offline, a restored draft, a failed save, a
+  /// shared menu) also gets the placement choice, since a list only comes from
+  /// the saved week.
   Widget? _buildFooter(BuildContext context, MenuViewModel viewModel) {
     // BUT-2275: the Scaffold lifts the body over the keyboard but not this
     // slot, so the buttons would sit unreachable under it.
@@ -455,31 +455,26 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       return null;
     }
     final planVm = context.watch<WeeklyMenuPlanViewModel>();
+    final cart = VeckomenyCart(
+      planVm: planVm,
+      isLiveMenu: widget.realtimeMenuId != null,
+      onOpenList: () => unawaited(openShoppingMerge()),
+    );
     if (widget.realtimeMenuId != null) {
       if (!viewModel.hasMenu || viewModel.hasError) return null;
-      return VeckomenyShoppingFooter(
-        isBusy: planVm.isShoppingFlowRunning,
-        onPressed: () => unawaited(openShoppingMerge()),
-      );
+      return VeckomenyShoppingFooter(cart: cart);
     }
     final unplaced =
         _viewMode == VeckomenyViewMode.lista &&
         viewModel.hasMenu &&
         !viewModel.hasError &&
         _signatureOf(viewModel.menu) != _placedSignature;
-    if (!unplaced) {
-      if (!planVm.hasEntries) return null;
-      return VeckomenyShoppingFooter(
-        isBusy: planVm.isShoppingFlowRunning,
-        onPressed: () => unawaited(openShoppingMerge()),
-      );
-    }
+    if (!unplaced) return VeckomenyShoppingFooter(cart: cart);
     return MenuPlacementChoiceFooter(
+      cart: cart,
       // BUT-1987: the placement state lives on the CALENDAR viewmodel, which
       // owns the write.
-      isPlacing: context
-          .watch<WeeklyMenuPlanViewModel>()
-          .isPlacingGeneratedMenu,
+      isPlacing: planVm.isPlacingGeneratedMenu,
       onPlaceAuto: () => unawaited(onPlaceAutomatically()),
       onPlaceManual: () => unawaited(openPlacement(redoAuto: false)),
     );

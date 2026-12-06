@@ -45,7 +45,11 @@ class _MockMenuService extends Mock implements MenuService {}
 
 class _MockPersistence extends Mock implements PersistenceService {}
 
-class _MockListGenerator extends Mock implements MenuShoppingListGenerator {}
+class _MockListGenerator extends Mock implements MenuShoppingListGenerator {
+  // The cart's mark asks for it on every build.
+  @override
+  bool weekHasList(DateTime week) => false;
+}
 
 class _MockAnalytics extends Mock implements AnalyticsService {}
 

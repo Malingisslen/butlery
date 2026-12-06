@@ -1575,6 +1575,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuToShoppingList => 'Till inköpslista';
 
   @override
+  String get menuToShoppingListOnList =>
+      'Till inköpslista, veckan finns redan på listan';
+
+  @override
   String menuGeneratedShoppingListName(int week) {
     return 'Inköpslista vecka $week';
   }

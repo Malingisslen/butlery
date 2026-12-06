@@ -1,8 +1,6 @@
-/// BUT-2275 finding 2: on the generated list, the "Till inköpslista" button
-/// covered "Jag placerar själv", the second placement button. Since Malin
-/// 2026-11-26 the placement choice has only its two buttons and "Till
-/// inköpslista" stands alone in the footer of a saved week, so the footer's
-/// buttons must stay reachable and never overlap.
+/// BUT-2275 finding 2: on the generated list, the shopping button covered
+/// "Jag placerar själv", the second placement button. The footer's buttons and
+/// the cart must stay reachable and never overlap.
 library;
 
 import 'dart:async';
@@ -23,6 +21,8 @@ class _Pantry extends Mock implements PantryService {
   Stream<List<PantryItem>> watchAll(String userId) =>
       Stream.value(const <PantryItem>[]);
 }
+
+final _cart = find.byKey(const ValueKey('veckomeny-cart'));
 
 void main() {
   late VeckomenyFlowHarness h;
@@ -46,7 +46,7 @@ void main() {
   );
 
   testWidgets('the two placement buttons of a suggestion stopped offline '
-      'sit clear of each other, with no shopping button beside them', (
+      'sit clear of each other and of the cart beside them', (
     tester,
   ) async {
     await withClock(Clock.fixed(flowMonday), () async {
@@ -62,7 +62,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
 
-      expect(find.text('Till inköpslista'), findsNothing);
+      expect(_cart, findsOneWidget, reason: 'premise: the cart is shown');
+      expect(_cart.hitTestable(), findsOneWidget);
       final rects = <Rect>[];
       for (final label in [
         'Placera automatiskt i kalendern',
@@ -74,10 +75,13 @@ void main() {
         rects.add(tester.getRect(button));
       }
       expect(rects[0].overlaps(rects[1]), isFalse);
+      final cartRect = tester.getRect(_cart);
+      expect(cartRect.overlaps(rects[0]), isFalse);
+      expect(cartRect.overlaps(rects[1]), isFalse);
     });
   });
 
-  testWidgets('"Till inköpslista" under a saved week is reachable', (
+  testWidgets('the cart under a saved week is reachable', (
     tester,
   ) async {
     await withClock(Clock.fixed(flowMonday), () async {
@@ -85,8 +89,8 @@ void main() {
       await h.generate(tester, 'två middagar');
       await tester.pumpAndSettle();
 
-      expect(buttonWith('Till inköpslista'), findsOneWidget);
-      expect(find.text('Till inköpslista').hitTestable(), findsOneWidget);
+      expect(_cart, findsOneWidget);
+      expect(_cart.hitTestable(), findsOneWidget);
       expect(find.text('Jag placerar själv'), findsNothing);
     });
   });

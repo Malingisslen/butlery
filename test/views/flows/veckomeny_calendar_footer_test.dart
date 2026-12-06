@@ -8,11 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/keyboard/app_actions.dart'
+    show mainTabSwitchRequest;
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/persistence_service.dart';
+import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import 'veckomeny_flow_harness.dart';
@@ -24,6 +28,7 @@ class _Pantry extends Mock implements PantryService {
 }
 
 final _sv = AppLocalizationsSv();
+final _cart = find.byKey(const ValueKey('veckomeny-cart'));
 const generateKey = ValueKey('test-veckomeny-generate');
 
 void main() {
@@ -51,22 +56,33 @@ void main() {
     h.seedWeek(3);
     await openOnMonday(tester);
 
-    expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+    expect(_cart, findsOneWidget);
+    expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.plus);
 
-    await tester.tap(find.text(_sv.menuToShoppingList));
+    await tester.tap(_cart);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text(_sv.menuShoppingListGenerationEmpty), findsOneWidget);
   });
 
-  testWidgets('an empty week offers no Till inköpslista', (tester) async {
+  testWidgets('an empty week has the cart without a mark, and it only opens '
+      'the Inköp tab', (tester) async {
     await PersistenceService().setVeckomenyViewMode('kalender');
     await openOnMonday(tester);
 
     // Premise: Kalender is the open view and shows its empty week.
     expect(find.text('Ingen planering än'), findsOneWidget);
-    expect(find.text(_sv.menuToShoppingList), findsNothing);
+    expect(_cart, findsOneWidget);
+    expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.none);
+
+    mainTabSwitchRequest.value = -1;
+    await tester.tap(_cart);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(mainTabSwitchRequest.value, LayoutScaffolds.shoppingTab);
+    expect(find.text(_sv.menuShoppingListGenerationEmpty), findsNothing);
   });
 
   testWidgets('over a planned week the prompt is the field alone until there '

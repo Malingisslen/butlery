@@ -33,6 +33,7 @@ import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/widgets/common/menu_persistence/menu_save_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/views/veckomeny_view.dart';
+import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/widgets/menu/menu_placement_footer.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
@@ -198,8 +199,6 @@ void main() {
     await openLive(tester);
 
     expect(find.text('Middag 1'), findsOneWidget);
-    // The user's own week is empty: in Kalender the shopping button would
-    // read it and hide, in Lista it reads the live menu and shows.
     expect(find.byIcon(ButleryIcons.shoppingCart), findsOneWidget);
   });
 
@@ -246,8 +245,8 @@ void main() {
     );
   });
 
-  testWidgets('a shared menu offers the placement choice and no Till '
-      'inköpslista, even when the own week has dishes', (tester) async {
+  testWidgets('a shared menu offers the placement choice, and the cart beside '
+      'it stands for the own week, not the shared menu', (tester) async {
     h.seedWeek(2);
     final shared = SharedMenu(
       id: 'menu-1',
@@ -266,7 +265,9 @@ void main() {
     expect(find.text('Middag 1'), findsOneWidget);
     expect(find.text('Placera automatiskt i kalendern'), findsOneWidget);
     expect(find.text('Jag placerar själv'), findsOneWidget);
-    expect(find.text('Till inköpslista'), findsNothing);
+    final cart = find.byKey(const ValueKey('veckomeny-cart'));
+    expect(cart, findsOneWidget);
+    expect(tester.widget<ButleryCartFab>(cart).mark, CartMark.plus);
   });
 
   group('the tab the personal week opens in', () {

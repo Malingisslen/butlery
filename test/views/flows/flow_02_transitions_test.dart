@@ -9,6 +9,7 @@
 library;
 
 import 'package:clock/clock.dart';
+import 'package:flutter/widgets.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -58,7 +59,7 @@ void main() {
         await h.generate(tester, 'två middagar');
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(_sv.menuToShoppingList));
+        await tester.tap(find.byKey(const ValueKey('veckomeny-cart')));
         // The FAB spins while the flow runs, so the tree never settles:
         // pump past the sheet's entry instead.
         for (var i = 0; i < 10; i++) {

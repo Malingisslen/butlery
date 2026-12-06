@@ -1391,6 +1391,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   bool shoppingListHasRowsFrom(MenuShoppingSource source) =>
       _shoppingListGenerator.weekListHasRowsFrom(source.week, source.origin);
 
+  /// Whether the visible week has been sent to a shopping list.
+  bool get weekIsOnShoppingList =>
+      _shoppingListGenerator.weekHasList(currentWeekStart);
+
   bool _mergeInFlight = false;
 
   /// Whether a confirmed merge is being written.
