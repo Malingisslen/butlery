@@ -390,6 +390,37 @@ void main() {
     });
   });
 
+  group('watchAllWithSource', () {
+    test('emits the current items together with a fromCache flag', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repo = _repo(firestore);
+      await repo.add(_alice, _item(id: 'i1', name: 'A'));
+
+      final first = await repo.watchAllWithSource(_alice).first;
+
+      expect(first.items.map((i) => i.id), ['i1']);
+      expect(first.fromCache, isA<bool>());
+    });
+
+    test('a row added later arrives in a later snapshot', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repo = _repo(firestore);
+      await repo.add(_alice, _item(id: 'i1', name: 'A'));
+
+      final seen = <Set<String>>[];
+      final sub = repo
+          .watchAllWithSource(_alice)
+          .listen((s) => seen.add(s.items.map((i) => i.id).toSet()));
+      await Future<void>.delayed(Duration.zero);
+      await repo.add(_alice, _item(id: 'i2', name: 'B'));
+      await Future<void>.delayed(Duration.zero);
+      await sub.cancel();
+
+      expect(seen.first, {'i1'});
+      expect(seen.last, {'i1', 'i2'});
+    });
+  });
+
   group('exportAllByUser', () {
     test('returns items as id+data maps', () async {
       final firestore = FakeFirebaseFirestore();

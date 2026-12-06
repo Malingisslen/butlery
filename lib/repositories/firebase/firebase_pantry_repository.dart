@@ -146,6 +146,18 @@ class FirebasePantryRepository
   }
 
   @override
+  Stream<PantrySnapshot> watchAllWithSource(String userId) {
+    return _col(userId)
+        .snapshots(includeMetadataChanges: true)
+        .map(
+          (snapshot) => (
+            items: snapshot.docs.map(PantryItem.fromFirestore).toList(),
+            fromCache: snapshot.metadata.isFromCache,
+          ),
+        );
+  }
+
+  @override
   Future<List<Map<String, dynamic>>> exportAllByUser(
     String userId, {
     int maxDocuments = 1000,
