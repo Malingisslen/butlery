@@ -28,6 +28,11 @@ import 'package:butlery/viewmodels/recipe_form/ingredient_section_state.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart';
+import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/unified/types/recipe_types.dart';
@@ -46,12 +51,30 @@ import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/service_mocks.dart';
 import '../../infrastructure/builders/recipe_builder.dart';
 import '../../infrastructure/factories/mock_factory.dart';
+import '../../infrastructure/helpers/tagging_test_helper.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as prod_locator;
 
 // Local mock: ImageUploadService has no centralized mock yet
 class MockImageUploadService extends Mock implements ImageUploadService {}
+
+/// Knows every row: an egg yolk is egg, anything else holds no allergen.
+class _RowLookup implements IngredientLookupService {
+  @override
+  Future<IngredientLookupResult> lookupFromRaw(
+    List<String> rawIngredients, {
+    String? userId,
+  }) async => TaggingTestHelper.createLookup([
+    for (final raw in rawIngredients)
+      raw.contains('äggul')
+          ? TaggingTestHelper.ingredient('äggula', 'protein/egg', {'egg'})
+          : TaggingTestHelper.ingredient(raw, 'vegetable/root', {}),
+  ]);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -835,6 +858,82 @@ void main() {
         // Assert - should not be saving after completion
         expect(viewModel.isSaving, isFalse);
       });
+    });
+
+    group('a missing part photographed in (BUT-2518/2519 del 5d)', () {
+      const missing = EmbeddedPart(
+        heading: 'Vaniljkräm',
+        sourceTitle: 'Vaniljkräm',
+        status: EmbeddedPartStatus.missing,
+      );
+      final page = RecipeBuilder()
+          .withId('photo-page')
+          .withTitle('Vaniljkräm')
+          .withIngredients(['5 dl mjölk', '4 äggulor'])
+          .withInstructions(['Värm mjölken'])
+          .build();
+      // The real phase 1 tagger over a lookup that knows every row, so the
+      // dish's own rows read egg FREE and only the part can bring egg in.
+      final tagging = TaggingService(
+        lookupService: _RowLookup(),
+        permissionService: FakePermissionService(),
+        tagGenerator: TagGenerator(),
+      );
+
+      Future<Recipe> save({required bool photographed}) async {
+        final vm = RecipeFormViewModel(
+          recipeService: mockRecipeService,
+          initialRecipe: testRecipe.copyWith(
+            ingredients: const ['1 sats vaniljkräm', '2 dl socker'],
+            structuredIngredients: null,
+            embeddedParts: const [missing],
+          ),
+        );
+        addTearDown(vm.dispose);
+        if (photographed) {
+          final failure = vm.editParts(
+            (p) => p.missing.photographed(
+              p,
+              p.missing.waiting.single,
+              page,
+              dishHeading: 'Test Recipe',
+            ),
+          );
+          expect(failure, isNull);
+        }
+        expect(await vm.saveRecipe(), isNotNull);
+        return verify(
+              () => mockPersonalOps.updateUnifiedRecipe(captureAny()),
+            ).captured.single
+            as Recipe;
+      }
+
+      test('the saved dish has no missing part and reads egg', () async {
+        final saved = await save(photographed: true);
+
+        expect(saved.hasMissingParts, isFalse);
+        expect(saved.core.ingredients, contains('4 äggulor'));
+        expect(saved.core.ingredients, isNot(contains('1 sats vaniljkräm')));
+        final tags = await tagging.generatePhase1Preview(saved);
+        expect(tags!.allergenStatus['ägg'], TriState.contains);
+      });
+
+      test(
+        'a cancelled photo saves the part missing and egg unchecked',
+        () async {
+          final saved = await save(photographed: false);
+
+          expect(saved.hasMissingParts, isTrue);
+          final tags = await tagging.generatePhase1Preview(saved);
+          expect(tags!.allergenStatus['ägg'], TriState.unknown);
+          // Without the missing part the same rows read FREE, so the part is
+          // what holds the dish at "ej kontrollerat".
+          final unguarded = await tagging.generatePhase1Preview(
+            saved.copyWith(embeddedParts: const []),
+          );
+          expect(unguarded!.allergenStatus['ägg'], TriState.free);
+        },
+      );
     });
 
     group('Fork Recipe', () {

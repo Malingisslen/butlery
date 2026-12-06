@@ -55,14 +55,8 @@ sealed class SmartImportResult {
 }
 
 /// The side/variant names `ImportManager` left in an import's metadata.
-List<String> relatedNamesOf(Map<String, dynamic>? metadata) {
-  final names = metadata?['relatedRecipeNames'];
-  if (names is! List) return const [];
-  return [
-    for (final n in names)
-      if (n is String && n.trim().isNotEmpty) n.trim(),
-  ];
-}
+List<String> relatedNamesOf(Map<String, dynamic>? metadata) =>
+    ImportManagerResult.relatedNamesIn(metadata);
 
 /// Import succeeded - navigate to recipe editor.
 class ImportSucceeded extends SmartImportResult {

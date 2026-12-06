@@ -23,6 +23,10 @@ enum PartEditFailure {
   /// The original itself waits on a missing part, so its rows would read as
   /// checked in the dish.
   sourceHasMissingPart,
+
+  /// The photographed page has an ingredient row the reader could not read,
+  /// so the part would count as put in without all of its rows.
+  sourceHasUnreadLine,
 }
 
 class _Bound {

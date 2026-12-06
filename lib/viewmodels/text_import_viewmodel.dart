@@ -106,6 +106,7 @@ class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
     }
 
     _parsedRecipes.clear();
+    clearRelatedRecipeNames();
 
     // BUT-960 + BUT-1040: drive isLoading/isParsing manually for the whole
     // parse — the social-media view binds its spinner and
@@ -159,7 +160,10 @@ class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
       // drives the single-recipe editor handoff and allergen banner unchanged.
       // Multiple → still seed parsedRecipe with the first so single-recipe
       // getters/consumers stay non-null, but the view routes to the picker.
-      setParsedRecipe(recipes.first);
+      setParsedRecipe(
+        recipes.first,
+        relatedNames: result.relatedRecipeNames,
+      );
       // BUT-2280, BUT-2286: a heirloom scan from the photo screen belongs to
       // the recipes parsed from it.
       ServiceLocator.tryGet<HeirloomBridge>()?.bindToAll(

@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/modules/extraction_deferred_module.dart';
+import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
+import 'package:butlery/views/photo_import_view.dart';
 import 'package:butlery/views/smart_import_view.dart';
 
 void main() {
@@ -40,5 +42,43 @@ void main() {
 
     expect(view.initialUrl, 'https://www.ica.se/recept/x/');
     expect(view.autoStart, isFalse);
+  });
+
+  group('photo import route', () {
+    PhotoImportView buildPhoto(Object? arguments) =>
+        module.buildRoute(
+              Routes.photoImport,
+              RouteSettings(name: Routes.photoImport, arguments: arguments),
+            )
+            as PhotoImportView;
+
+    test(
+      'PhotoPartRouteArgs reach the view as the part, the same instance',
+      () {
+        const args = PhotoPartRouteArgs(
+          name: 'Vaniljkräm',
+          dish: 'Prinsesstårta',
+        );
+
+        final view = buildPhoto(args);
+
+        expect(view.part, same(args));
+        expect(view.initialImagePaths, isNull);
+      },
+    );
+
+    test('shared photo paths seed the pages and are no part', () {
+      final view = buildPhoto(<String>['/tmp/a.jpg']);
+
+      expect(view.part, isNull);
+      expect(view.initialImagePaths, ['/tmp/a.jpg']);
+    });
+
+    test('no arguments give neither a part nor pages', () {
+      final view = buildPhoto(null);
+
+      expect(view.part, isNull);
+      expect(view.initialImagePaths, isNull);
+    });
   });
 }

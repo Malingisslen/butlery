@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as prod_locator;
+import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -50,6 +52,7 @@ void main() {
     List<Recipe> loaded = const [],
     double textScale = 1,
     List<String> steps = const ['Rör ihop'],
+    Route<dynamic>? Function(RouteSettings)? onGenerateRoute,
   }) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
@@ -70,6 +73,7 @@ void main() {
     vm = RecipeFormViewModel(recipeService: recipes, initialRecipe: dish);
     await tester.pumpWidget(
       createLocalizedTestApp(
+        onGenerateRoute: onGenerateRoute,
         child: Builder(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(
@@ -267,6 +271,175 @@ void main() {
     await tester.pumpAndSettle();
     expect(vm.parts.missing.waiting, hasLength(1));
     expect(vm.parts.missing.isWritingIn(missing), isTrue);
+  });
+
+  group('Fota sidan', () {
+    final page = RecipeBuilder()
+        .withId('photo-page')
+        .withTitle('Vaniljkräm')
+        .withIngredients(['5 dl mjölk', '4 äggulor'])
+        .withInstructions(['Värm mjölken'])
+        .build();
+    PhotoPartRouteArgs? opened;
+
+    /// Stands in for the photo screen: each button leaves it with one answer.
+    Route<dynamic>? photoScreen(RouteSettings settings) {
+      if (settings.name != Routes.photoImport) return null;
+      opened = settings.arguments as PhotoPartRouteArgs?;
+      return MaterialPageRoute<Object?>(
+        settings: settings,
+        builder: (context) => Scaffold(
+          body: Column(
+            children: [
+              for (final (label, answer) in <(String, Object?)>[
+                ('read', PhotoPartRead(page)),
+                (
+                  'read-missing',
+                  PhotoPartRead(
+                    page.copyWith(
+                      embeddedParts: const [
+                        EmbeddedPart(
+                          heading: 'Mördeg',
+                          sourceTitle: 'Mördeg',
+                          status: EmbeddedPartStatus.missing,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                (
+                  'read-unread',
+                  PhotoPartRead(
+                    page.copyWith(
+                      ingredients: const ['5 dl mjölk', '[oläsligt] smör'],
+                    ),
+                  ),
+                ),
+                ('write', const PhotoPartWriteIn()),
+                ('back', null),
+              ])
+                TextButton(
+                  onPressed: () => Navigator.pop(context, answer),
+                  child: Text(label),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    Future<void> answer(WidgetTester tester, String label) async {
+      opened = null;
+      await pump(tester, onGenerateRoute: photoScreen);
+      await tester.tap(find.text('Lägg in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fota sidan'));
+      await tester.pumpAndSettle();
+      expect(opened?.name, 'Vaniljkräm');
+      expect(opened?.dish, 'Prinsesstårta');
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    bandTest('comes first, with its hint', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Lägg in'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kameran öppnas direkt'), findsOneWidget);
+      final photo = tester.getTopLeft(find.text('Fota sidan')).dy;
+      expect(
+        photo,
+        lessThan(tester.getTopLeft(find.text('Skriv in själv')).dy),
+      );
+      expect(
+        photo,
+        lessThan(tester.getTopLeft(find.text('Jag köper den färdig')).dy),
+      );
+    });
+
+    bandTest('no answer keeps the band', (tester) async {
+      await answer(tester, 'back');
+
+      expect(vm.parts.missing.waiting, [missing]);
+      expect(vm.parts.missing.isWritingIn(missing), isFalse);
+      expect(find.textContaining('Vaniljkräm saknas'), findsOneWidget);
+    });
+
+    bandTest('a read page puts the rows in and takes the band away', (
+      tester,
+    ) async {
+      await answer(tester, 'read');
+
+      expect(vm.parts.missing.waiting, isEmpty);
+      expect(find.textContaining('Vaniljkräm saknas'), findsNothing);
+      final rows = vm.ingredientsManager.values;
+      expect(rows, containsAll(['5 dl mjölk', '4 äggulor']));
+      expect(rows, isNot(contains('1 sats vaniljkräm')));
+    });
+
+    bandTest('a page that misses a part itself says so and keeps the band', (
+      tester,
+    ) async {
+      await answer(tester, 'read-missing');
+
+      expect(vm.parts.missing.waiting, [missing]);
+      expect(find.text('Saknar en del. Lägg in den först.'), findsOneWidget);
+      expect(vm.ingredientsManager.values, isNot(contains('4 äggulor')));
+    });
+
+    bandTest('a page with an unread row says so and keeps the band', (
+      tester,
+    ) async {
+      await answer(tester, 'read-unread');
+
+      expect(vm.parts.missing.waiting, [missing]);
+      expect(vm.parts.missing.isWritingIn(missing), isFalse);
+      expect(
+        find.text(
+          'En rad på sidan kunde inte läsas. '
+          'Fota sidan igen eller skriv in delen själv.',
+        ),
+        findsOneWidget,
+      );
+      expect(vm.ingredientsManager.values, isNot(contains('5 dl mjölk')));
+      expect(find.textContaining('Vaniljkräm saknas'), findsOneWidget);
+    });
+
+    bandTest('writing it in from the photo screen adds the heading', (
+      tester,
+    ) async {
+      await answer(tester, 'write');
+
+      expect(vm.parts.missing.waiting, [missing]);
+      expect(vm.parts.missing.isWritingIn(missing), isTrue);
+    });
+
+    bandTest('the choice fits at text scale 2.0 as a 48 dp button', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final semantics = tester.ensureSemantics();
+      await pump(tester);
+      await tester.tap(find.text('Lägg in'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final title = find.text('Fota sidan');
+      expect(MediaQuery.textScalerOf(tester.element(title)).scale(10), 20);
+      final row = find.byKey(const ValueKey('missing_part_photo'));
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSemantics(row),
+        isSemantics(
+          label: 'Fota sidan\nKameran öppnas direkt',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      semantics.dispose();
+    });
   });
 
   bandTest('the band and its sheet fit at text scale 2.0', (tester) async {

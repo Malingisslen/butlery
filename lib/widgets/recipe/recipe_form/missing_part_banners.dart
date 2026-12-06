@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -16,6 +17,7 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/import/photo_part_handback.dart';
 import 'package:butlery/widgets/recipe/recipe_form/embedded_part_sheets.dart';
 
 /// One band per part the dish still misses, on top of both recipe editors
@@ -221,12 +223,10 @@ class _Band extends StatelessWidget {
     if (choice == null || !context.mounted) return;
     final missing = viewModel.parts.missing;
     switch (choice) {
+      case _Choice.photo:
+        await _photo(context);
       case _Choice.writeIn:
-        final dish = EmbeddedPartFlow.dishHeading(context, viewModel);
-        final failure = viewModel.editParts(
-          (_) => missing.writeIn(part, dishHeading: dish),
-        );
-        EmbeddedPartFlow.report(context, failure);
+        _writeIn(context);
       case _Choice.buyReady:
         final removed = viewModel.editParts((parts) {
           missing.buyReady(parts, part);
@@ -245,9 +245,42 @@ class _Band extends StatelessWidget {
         break;
     }
   }
+
+  void _writeIn(BuildContext context) {
+    final dish = EmbeddedPartFlow.dishHeading(context, viewModel);
+    final failure = viewModel.editParts(
+      (_) => viewModel.parts.missing.writeIn(part, dishHeading: dish),
+    );
+    EmbeddedPartFlow.report(context, failure);
+  }
+
+  /// "Fota sidan". Leaving the photo screen without an answer leaves the
+  /// part missing.
+  Future<void> _photo(BuildContext context) async {
+    final dish = EmbeddedPartFlow.dishHeading(context, viewModel);
+    final outcome = await PhotoPartHandback.open(
+      context,
+      PhotoPartRouteArgs(name: part.heading.trim(), dish: dish),
+    );
+    if (outcome == null || !context.mounted) return;
+    switch (outcome) {
+      case PhotoPartRead(:final recipe):
+        final failure = viewModel.editParts(
+          (parts) => parts.missing.photographed(
+            parts,
+            part,
+            recipe,
+            dishHeading: dish,
+          ),
+        );
+        EmbeddedPartFlow.report(context, failure);
+      case PhotoPartWriteIn():
+        _writeIn(context);
+    }
+  }
 }
 
-enum _Choice { writeIn, buyReady, later }
+enum _Choice { photo, writeIn, buyReady, later }
 
 class _ChoicesSheet extends StatelessWidget {
   const _ChoicesSheet({required this.name, required this.dish});
@@ -278,6 +311,15 @@ class _ChoicesSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppDimensions.space8),
+            ButleryItemRow(
+              key: const ValueKey('missing_part_photo'),
+              padded: false,
+              title: l10n.missingPartPhoto,
+              subtitle: l10n.missingPartPhotoHint,
+              leadingIcon: ButleryIcons.camera,
+              showChevron: true,
+              onTap: () => Navigator.pop(context, _Choice.photo),
+            ),
             ButleryItemRow(
               key: const ValueKey('missing_part_write_in'),
               padded: false,

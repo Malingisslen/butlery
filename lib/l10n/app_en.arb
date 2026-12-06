@@ -19451,6 +19451,10 @@
   "@recipePartSourceMissing": {
     "description": "Subtitle of a recipe that cannot be baked in because one of its own parts is missing."
   },
+  "recipePartPhotoUnreadLine": "A row on the page could not be read. Take the photo again or write the part in.",
+  "@recipePartPhotoUnreadLine": {
+    "description": "Snackbar when a photographed page for a missing part has an ingredient row that could not be read; nothing was added."
+  },
   "recipePartBakeTitle": "Bake in {title}",
   "@recipePartBakeTitle": {
     "description": "Title of the sheet that bakes recipe {title} into the dish being edited.",
@@ -19653,6 +19657,44 @@
   "missingPartBuyReadyHint": "Becomes an ordinary ingredient",
   "@missingPartBuyReadyHint": {
     "description": "Hint under the buy-ready choice."
+  },
+  "missingPartPhoto": "Photograph the page",
+  "@missingPartPhoto": {
+    "description": "Choice: read the missing part from a photo of its recipe page."
+  },
+  "missingPartPhotoHint": "The camera opens right away",
+  "@missingPartPhotoHint": {
+    "description": "Hint under the photograph choice."
+  },
+  "missingPartPhotoExplain": "{name} is put into {dish} once the text has been read.",
+  "@missingPartPhotoExplain": {
+    "description": "Line on the photo import screen when it reads a missing part for a dish.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartPhotoPutIn": "Put into {dish}",
+  "@missingPartPhotoPutIn": {
+    "description": "Button on the photo import screen that hands the read part back to the dish.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartPhotoWhich": "Which of the recipes is {name}?",
+  "@missingPartPhotoWhich": {
+    "description": "Title of the sheet asking which recipe on the photographed page is the missing part.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "missingPartBoughtSnack": "{name} becomes an ordinary ingredient",
   "@missingPartBoughtSnack": {

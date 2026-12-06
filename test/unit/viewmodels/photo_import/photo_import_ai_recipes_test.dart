@@ -168,6 +168,53 @@ void main() {
     expect(vm.parsedRecipe?.title, 'Ensam');
   });
 
+  ImportManagerResult withNames(ImportManagerResult r, List<String> names) =>
+      ImportManagerResult.success(
+        r.recipe,
+        aiRecipes: r.aiRecipes,
+        metadata: {'relatedRecipeNames': names},
+      );
+
+  test('one AI-read page carries its related names, and a new photo '
+      'clears them', () async {
+    visionAnswers([
+      withNames(answer([recipe('Kalops')]), ['Pressgurka']),
+    ]);
+
+    await readThroughOffer(1);
+
+    expect(vm.relatedRecipeNames, ['Pressgurka']);
+
+    vm.clearPhoto();
+
+    expect(vm.relatedRecipeNames, isEmpty);
+  });
+
+  test('pages joined into one recipe carry the union of their names '
+      'without duplicates', () async {
+    visionAnswers([
+      withNames(answer([recipe('Bröd')]), ['Smör', 'Ost']),
+      withNames(answer([recipe('')], continues: true), ['Ost', 'Sylt']),
+    ]);
+
+    await readThroughOffer(2);
+
+    expect(vm.parsedRecipes, hasLength(1));
+    expect(vm.relatedRecipeNames, ['Smör', 'Ost', 'Sylt']);
+  });
+
+  test('pages that make several recipes carry no names', () async {
+    visionAnswers([
+      withNames(answer([recipe('Ett')]), ['Smör']),
+      withNames(answer([recipe('Två')]), ['Ost']),
+    ]);
+
+    await readThroughOffer(2);
+
+    expect(vm.parsedRecipes, hasLength(2));
+    expect(vm.relatedRecipeNames, isEmpty);
+  });
+
   test('a lone continuation gets the placeholder title', () async {
     visionAnswers([
       answer([recipe('')], continues: true),

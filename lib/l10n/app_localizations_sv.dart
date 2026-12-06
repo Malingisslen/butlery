@@ -23577,6 +23577,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipePartSourceMissing => 'Saknar en del. Lägg in den först.';
 
   @override
+  String get recipePartPhotoUnreadLine =>
+      'En rad på sidan kunde inte läsas. Fota sidan igen eller skriv in delen själv.';
+
+  @override
   String recipePartBakeTitle(String title) {
     return 'Baka in $title';
   }
@@ -23712,6 +23716,27 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get missingPartBuyReadyHint => 'Blir en vanlig ingrediens';
+
+  @override
+  String get missingPartPhoto => 'Fota sidan';
+
+  @override
+  String get missingPartPhotoHint => 'Kameran öppnas direkt';
+
+  @override
+  String missingPartPhotoExplain(String name, String dish) {
+    return '$name läggs in i $dish när texten är läst.';
+  }
+
+  @override
+  String missingPartPhotoPutIn(String dish) {
+    return 'Lägg in i $dish';
+  }
+
+  @override
+  String missingPartPhotoWhich(String name) {
+    return 'Vilket av recepten är $name?';
+  }
 
   @override
   String missingPartBoughtSnack(String name) {

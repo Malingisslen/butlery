@@ -63,6 +63,7 @@ void main() {
     when(() => vm.isParsing).thenReturn(false);
     when(() => vm.hasMultipleParsedRecipes).thenReturn(false);
     when(() => vm.sourceUrl).thenReturn(null);
+    when(() => vm.relatedRecipeNames).thenReturn(const []);
     when(() => vm.updateInputText(any())).thenReturn(null);
     when(() => vm.setSourceUrl(any())).thenReturn(null);
     when(() => vm.parseText()).thenAnswer((_) async => true);
@@ -132,5 +133,16 @@ void main() {
     final args = await previewAndEdit(tester);
 
     expect(args[ManualEntryRoute.importedWithoutIngredientsKey], isFalse);
+  });
+
+  testWidgets('the sides the import found are handed to the editor', (
+    tester,
+  ) async {
+    when(() => vm.parsedRecipe).thenReturn(_recipe(const ['6 dl mjölk']));
+    when(() => vm.relatedRecipeNames).thenReturn(['Pressgurka', 'Sås']);
+
+    final args = await previewAndEdit(tester);
+
+    expect(args[ManualEntryRoute.relatedRecipeNamesKey], ['Pressgurka', 'Sås']);
   });
 }

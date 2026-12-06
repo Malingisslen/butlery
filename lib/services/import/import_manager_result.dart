@@ -171,6 +171,18 @@ class ImportManagerResult {
   bool get needsScreenshot => metadata?['needsScreenshot'] == true;
   bool get hasMetadata => metadata != null && metadata!.isNotEmpty;
 
+  /// The side/variant names `ImportManager` left in this import's metadata.
+  List<String> get relatedRecipeNames => relatedNamesIn(metadata);
+
+  static List<String> relatedNamesIn(Map<String, dynamic>? metadata) {
+    final names = metadata?['relatedRecipeNames'];
+    if (names is! List) return const [];
+    return [
+      for (final n in names)
+        if (n is String && n.trim().isNotEmpty) n.trim(),
+    ];
+  }
+
   // Compatibility getters for ViewModels
   List<Recipe> get importedRecipes => recipe != null ? [recipe!] : [];
   String? get error => errorMessage;
@@ -198,6 +210,15 @@ class BatchImportResult {
       totalProcessed > 0 ? successCount / totalProcessed : 0.0;
   bool get hasErrors => errors.isNotEmpty;
   bool get allSuccessful => successCount == totalProcessed;
+
+  /// Names belong to one recipe, so they are only handed on when the import
+  /// gave exactly one; several recipes open no editor to carry them.
+  List<String> get relatedRecipeNames {
+    final successes = results.where((r) => r.isSuccess).toList();
+    return successes.length == 1
+        ? successes.first.relatedRecipeNames
+        : const [];
+  }
 }
 
 /// What [ImportManager.importFile] gives the batch preview.

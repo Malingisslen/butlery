@@ -126,6 +126,8 @@ class EmbeddedPartFlow {
       PartEditFailure.lineCap => context.l10n.recipePartLineCap,
       PartEditFailure.sourceHasMissingPart =>
         context.l10n.recipePartSourceMissing,
+      PartEditFailure.sourceHasUnreadLine =>
+        context.l10n.recipePartPhotoUnreadLine,
       _ => null,
     };
     if (message != null) SnackBarUtils.showInfo(context, message);

@@ -155,6 +155,29 @@ Vispa ihop smeten och stek i smör.''';
       vm2.dispose();
     });
 
+    test('a VM with draft persistence off writes nothing and leaves an '
+        'ordinary import\'s draft untouched', () async {
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      final ordinary = makeVm();
+      await ordinary.persistPhotoDraft(imageBytes: bytes, ocrText: recipeText);
+      ordinary.dispose();
+
+      final part = makeVm()..disableDraftPersistence();
+      await part.persistPhotoDraft(
+        imageBytes: Uint8List.fromList([9, 9]),
+        ocrText: 'Vaniljkräm\n2 äggulor',
+      );
+      expect(await part.loadPersistedDraft(), isNull);
+      await part.discardPersistedDraft();
+      part.dispose();
+
+      final later = makeVm();
+      final draft = await later.loadPersistedDraft();
+      expect(draft?.ocrText, recipeText);
+      expect(File(draft!.imagePath!).existsSync(), isTrue);
+      later.dispose();
+    });
+
     test(
       'clearPhoto (explicit user clear) discards draft and staged image',
       () async {
