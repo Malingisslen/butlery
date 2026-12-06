@@ -10,17 +10,21 @@ import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/search/recipe_search_matcher.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 
 TagResult _tagResult({
   Set<String> tags = const {},
   Map<String, TriState> dietary = const {},
   Map<String, TriState> allergen = const {},
+  String version = kTagGeneratorVersion,
 }) => TagResult(
   tags: tags,
   allergenStatus: allergen,
   dietaryStatus: dietary,
   coverage: 1.0,
   generatedAt: DateTime(2026, 1, 1),
+  generatorVersion: version,
 );
 
 /// A recipe whose visible text is deliberately unrelated to every query used
@@ -267,6 +271,16 @@ void main() {
       expect(_finds(r, 'vegetarisk'), isTrue);
     });
 
+    test('an override counts on a recipe the tagger never analysed', () {
+      final r = _recipe(
+        tagOverrides: const TagOverrides(
+          dietaryOverrides: {'vegetarisk': TriState.free},
+        ),
+      );
+      expect(_finds(r, 'vegetarisk'), isTrue);
+      expect(_finds(_recipe(), 'vegetarisk'), isFalse);
+    });
+
     test('glutenfri matches only when gluten is free', () {
       expect(
         _finds(
@@ -284,6 +298,43 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('a stale FREE is not findable, a FREE override on it is', () {
+      final stale = _tagResult(
+        dietary: {'vegetarisk': TriState.free},
+        allergen: {'gluten': TriState.free},
+        version: '1.0.0',
+      );
+      final untouched = _recipe(tagResult: stale);
+      final corrected = _recipe(
+        tagResult: stale,
+        tagOverrides: const TagOverrides(
+          dietaryOverrides: {'vegetarisk': TriState.free},
+          allergenOverrides: {'gluten': TriState.free},
+        ),
+      );
+
+      expect(_finds(untouched, 'vegetarisk'), isFalse);
+      expect(_finds(untouched, 'glutenfri'), isFalse);
+      expect(_finds(corrected, 'vegetarisk'), isTrue);
+      expect(_finds(corrected, 'glutenfri'), isTrue);
+    });
+
+    test('a CONTAINS override on a fresh FREE is not findable', () {
+      final r = _recipe(
+        tagResult: _tagResult(
+          dietary: {'vegetarisk': TriState.free},
+          allergen: {'gluten': TriState.free},
+        ),
+        tagOverrides: const TagOverrides(
+          dietaryOverrides: {'vegetarisk': TriState.contains},
+          allergenOverrides: {'gluten': TriState.contains},
+        ),
+      );
+
+      expect(_finds(r, 'vegetarisk'), isFalse);
+      expect(_finds(r, 'glutenfri'), isFalse);
     });
 
     test('an allergen override flips it in both directions', () {

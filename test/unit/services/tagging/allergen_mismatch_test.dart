@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -67,6 +68,50 @@ void main() {
       );
 
       expect(result, isEmpty);
+    });
+
+    test('a user override to FREE silences an untracked CONTAINS', () {
+      final recipe =
+          _recipe({
+            'gluten': TriState.contains,
+          }).copyWith(
+            tagOverrides: const TagOverrides(
+              allergenOverrides: {'gluten': TriState.free},
+            ),
+          );
+
+      expect(
+        AllergenMismatch.unconfiguredContainedAllergens(recipe, _prefs({})),
+        isEmpty,
+      );
+      expect(
+        AllergenMismatch.unconfiguredContainedAllergens(
+          _recipe({'gluten': TriState.contains}),
+          _prefs({}),
+        ),
+        {'gluten'},
+      );
+    });
+
+    test('a user override to CONTAINS flags an allergen the tagger never '
+        'settled', () {
+      final recipe = _recipe(null).copyWith(
+        tagOverrides: const TagOverrides(
+          allergenOverrides: {'gluten': TriState.contains},
+        ),
+      );
+
+      expect(
+        AllergenMismatch.unconfiguredContainedAllergens(recipe, _prefs({})),
+        {'gluten'},
+      );
+      expect(
+        AllergenMismatch.unconfiguredContainedAllergens(
+          recipe,
+          _prefs({'gluten'}),
+        ),
+        isEmpty,
+      );
     });
 
     test('returns empty when the recipe carries no tag result', () {
