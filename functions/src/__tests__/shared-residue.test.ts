@@ -60,7 +60,27 @@ async function expectDecline(p: Promise<unknown>): Promise<void> {
   throw new Error("expected a decline, the export succeeded");
 }
 
-/** A row naming the requester as adder and two other people elsewhere. */
+function weekRowFixture(): Record<string, unknown> {
+  const raw = fs.readFileSync(
+    path.resolve(__dirname, "fixtures/shopping-week-row-with-origins.json"),
+    "utf8",
+  );
+  return JSON.parse(raw, (_key, value) =>
+    value && typeof value === "object" && typeof value.__timestamp === "string"
+      ? Timestamp.fromDate(new Date(value.__timestamp))
+      : value,
+  ) as Record<string, unknown>;
+}
+
+/** JSON with object keys sorted, so a comparison is blind to key order only. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v,
+  );
+}
+
 function mineRow(extra: FakeDoc = {}): FakeDoc {
   return {
     id: "mine",
@@ -315,6 +335,71 @@ const cases: UnitCase[] = [
       assertEqual(previous.name, "Filmjölk", "content kept");
       assertEqual(previous.at, T0_ISO, "Timestamp as ISO");
       assertEqual("editedByUserId" in previous, false, "unknown key dropped");
+      assertEqual(JSON.stringify(item).includes(OTHER), false, "no other uid leaks");
+    },
+  },
+  {
+    // The fixture is the row `UnifiedShoppingItem.toFirestore` writes today,
+    // pinned by test/unit/models/unified/shopping_item_origin_test.dart, so a
+    // key added to the Dart origins reaches this comparison through it.
+    name: "origins and pantryMark: the week row's dishes export whole (BUT-2485)",
+    fn: async () => {
+      const row = weekRowFixture();
+      const item = residue.projectItem({ ...row, addedByUserId: UID }, UID);
+      assertEqual(
+        canonical(item.origins),
+        canonical(row.origins),
+        "every origins key the Dart model writes is exported",
+      );
+      assertEqual(item.pantryMark, "maybeAtHome", "pantryMark exported");
+    },
+  },
+  {
+    name: "origins: keys outside the Dart shape and non-map elements are dropped",
+    fn: async () => {
+      const item = residue.projectItem(
+        mineRow({
+          origins: {
+            entries: [
+              {
+                recipeId: "r1",
+                recipeName: "Kycklinggryta",
+                day: "mon",
+                meal: "middag",
+                amount: 600,
+                unit: "g",
+                ownerId: OTHER,
+                nested: { who: OTHER },
+              },
+              OTHER,
+            ],
+            more: 0,
+            dishes: 1,
+            extraAmounts: [{ amount: 2, unit: "dl", by: OTHER }],
+            addedByUserId: OTHER,
+          },
+        }),
+        UID,
+      );
+      assertEqual(
+        canonical(item.origins),
+        canonical({
+          entries: [
+            {
+              recipeId: "r1",
+              recipeName: "Kycklinggryta",
+              day: "mon",
+              meal: "middag",
+              amount: 600,
+              unit: "g",
+            },
+          ],
+          more: 0,
+          dishes: 1,
+          extraAmounts: [{ amount: 2, unit: "dl" }],
+        }),
+        "only the allowlisted shape survives",
+      );
       assertEqual(JSON.stringify(item).includes(OTHER), false, "no other uid leaks");
     },
   },

@@ -392,7 +392,14 @@ void main() {
         containsAll(['earlier', ...receipt.addedItemIds]),
       );
       final lok = written.items.firstWhere((i) => i.name == 'gul lök');
-      expect(lok.note, '3 recept', reason: 'Raden visar "3 recept"');
+      // BUT-2485: the dishes replace "3 recept", and the note stays empty.
+      expect(lok.note, isNull);
+      expect(lok.origins!.dishCount, 3);
+      expect(lok.origins!.entries.map((o) => o.recipeName), [
+        'r1',
+        'r2',
+        'r3',
+      ]);
       verify(() => shopping.setActiveList('week-list')).called(1);
 
       final undone = await generator.undo(receipt);
@@ -477,8 +484,8 @@ void main() {
     );
   });
 
-  group('BUT-2304: the note of a folded row', () {
-    test('lists the extra amounts before the recipe count', () async {
+  group('BUT-2304: a folded row', () {
+    test('BUT-2485: keeps extras and dishes out of the note', () async {
       final list = _weekList(menuItemIds: const []);
       shopping.setShoppingState(lists: [list], personalLists: [list]);
       final source = MenuShoppingListGenerator.sourceForMenu({
@@ -506,12 +513,19 @@ void main() {
       final mjol = items.singleWhere((i) => i.name == 'vetemjöl');
       expect(mjol.amount, 350);
       expect(mjol.unit, 'g');
-      // r2 names vetemjöl on two lines but is one recipe.
-      expect(mjol.note, '+ 4,5 dl · 2 recept');
+      expect(mjol.note, isNull);
+      // r2 names vetemjöl on two lines in dl, which is one origin.
+      expect(mjol.origins!.dishCount, 2);
+      expect(mjol.origins!.extraAmounts, [(amount: 4.5, unit: 'dl')]);
+      expect(
+        mjol.origins!.entries.map((o) => (o.recipeId, o.amount, o.unit)),
+        [('r1', 350.0, 'g'), ('r2', 4.5, 'dl')],
+      );
       final ost = items.singleWhere(
         (i) => i.name.toLowerCase() == 'parmesanost',
       );
-      expect(ost.note, '+ 100 g · 2 recept');
+      expect(ost.note, isNull);
+      expect(ost.origins!.extraAmounts, [(amount: 100.0, unit: 'g')]);
     });
   });
 
