@@ -199,8 +199,7 @@ class _FeedbackFABState extends State<FeedbackFAB>
         final cs = Theme.of(context).colorScheme;
         // Positioned high enough to clear both standard Scaffold FABs
         // (bottom: 16, 56px tall) and extended FABs at the same slot (e.g.
-        // the shopping "Lägg till vara" and veckomeny "Till inköpslistan"
-        // buttons).
+        // the shopping "Lägg till vara" button).
         final dragLeft = _dragLeft;
         final maxBottom =
             MediaQuery.sizeOf(context).height - AppDimensions.minTouchTarget;

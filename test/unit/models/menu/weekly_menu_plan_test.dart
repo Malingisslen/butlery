@@ -199,6 +199,30 @@ void main() {
           updatedAt: DateTime.utc(2026, 1, 5),
         );
 
+    test('withoutEntriesFromToday keeps earlier days of the current week and '
+        'empties any other week (BUT-2532)', () {
+      final plan = planWith([
+        for (final d in DayOfWeek.values) entry(d, MealSlot.middag, d.name),
+      ]);
+      final thursdayThisWeek = DateTime(2026, 1, 8, 12);
+
+      expect(
+        plan
+            .withoutEntriesFromToday(thursdayThisWeek)
+            .entries
+            .map((e) => e.day),
+        [DayOfWeek.mon, DayOfWeek.tue, DayOfWeek.wed],
+      );
+      expect(
+        plan.withoutEntriesFromToday(DateTime(2025, 12, 31, 12)).entries,
+        isEmpty,
+      );
+      expect(
+        plan.withoutEntriesFromToday(DateTime(2026, 1, 15, 12)).entries,
+        isEmpty,
+      );
+    });
+
     test('empty starts on a Monday with no entries (clock-pinned)', () {
       // `expect(plan.createdAt, t)` below is a GUARD, not a detail, and
       // `weekly-menu-plans-rules.test.ts` names this test as what holds it:

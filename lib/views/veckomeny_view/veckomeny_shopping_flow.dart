@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/keyboard/app_actions.dart'
+    show weekShoppingRequest;
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -17,6 +19,21 @@ import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
 mixin VeckomenyShoppingFlow<T extends StatefulWidget> on State<T> {
   /// A live menu's dishes are not in the user's own week.
   bool get isLiveMenu;
+
+  void initShoppingRequest() =>
+      weekShoppingRequest.addListener(_onShoppingRequest);
+
+  void disposeShoppingRequest() =>
+      weekShoppingRequest.removeListener(_onShoppingRequest);
+
+  /// "Från veckomenyn" on an empty shopping list. Only a saved week with
+  /// dishes starts the flow; a week not read yet or an empty one leaves the
+  /// user on Meny, as before.
+  void _onShoppingRequest() {
+    if (!mounted || isLiveMenu) return;
+    final dishes = context.read<WeeklyMenuPlanViewModel>().plannedDishCount;
+    if (dishes != null && dishes > 0) unawaited(openShoppingMerge());
+  }
 
   /// P6-U02: flow 02. The user's own week always merges the SAVED week, in
   /// either tab, so a list never comes from a suggestion that was not saved
