@@ -1221,13 +1221,13 @@
       "id": "svc-menu-shopping-generator",
       "label": "Inköpslista från veckomeny",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_list_generator.dart"
+      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/shopping_origin_parts.dart"
     },
     {
       "id": "svc-menu-shopping-aggregator",
       "label": "Ingrediensaggregering",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_aggregator.dart"
+      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart"
     },
     {
       "id": "svc-unified-shopping",
@@ -5387,14 +5387,14 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror)",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-unified-shopping",
-          "payload": "skapa ny lista eller synka veckans redan genererade lista (markör generatedForWeek): orörda rader uppdateras, rader användaren ändrat eller bockat av och handskrivna rader lämnas, en rätt som tagits bort ur menyn tar sina orörda rader med sig (WeekListReconciler), och Ångra lägger tillbaka överskrivna rader. Därefter följer listan varje sparning av veckan, 2 s efter den sista (WeekListFollower), men bara en lista som redan har rader från veckoplanen",
+          "payload": "skapa ny lista eller synka veckans redan genererade lista (markör generatedForWeek): orörda rader uppdateras, rader användaren ändrat eller bockat av och handskrivna rader lämnas (origins och pantryMark jämförs separat från anteckningen, så en ändrad ursprungsrad räknas inte som användarens ändring), en rätt som tagits bort ur menyn tar sina orörda rader med sig (WeekListReconciler), och Ångra lägger tillbaka överskrivna rader. Därefter följer listan varje sparning av veckan, 2 s efter den sista (WeekListFollower), men bara en lista som redan har rader från veckoplanen",
           "transport": "method call",
           "verified": true
         },
