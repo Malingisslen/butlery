@@ -265,6 +265,7 @@ class ShoppingListOperations {
         context: context,
         builder: (context) => _ConvertToCollaborativeDialog(
           friends: availableFriends,
+          showsDishNames: list.items.any((item) => item.origins != null),
         ),
       );
 
@@ -376,7 +377,13 @@ class _ConvertToCollaborativeResult {
 class _ConvertToCollaborativeDialog extends StatefulWidget {
   final List<UserProfile> friends;
 
-  const _ConvertToCollaborativeDialog({required this.friends});
+  /// Dish names on the rows are read by every member, private recipes included.
+  final bool showsDishNames;
+
+  const _ConvertToCollaborativeDialog({
+    required this.friends,
+    required this.showsDishNames,
+  });
 
   @override
   State<_ConvertToCollaborativeDialog> createState() =>
@@ -411,6 +418,15 @@ class _ConvertToCollaborativeDialogState
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+            if (widget.showsDishNames) ...[
+              const SizedBox(height: AppDimensions.space8),
+              Text(
+                context.l10n.shoppingConvertDishNamesNote,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: AppDimensions.space8),
             // Friend list with checkboxes
             Flexible(

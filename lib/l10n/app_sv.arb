@@ -5565,6 +5565,10 @@
   "shoppingConvertToPersonal": "Gör personlig lista",
   "shoppingConvertToCollaborativeTitle": "Gör om till delad lista",
   "shoppingConvertToCollaborativeDescription": "Välj vänner att bjuda in till listan. De kommer med när de har tackat ja och kan sedan lägga till och bocka av varor i realtid.",
+  "shoppingConvertDishNamesNote": "Rätterna som står på varorna syns för alla på listan, även privata recept.",
+  "@shoppingConvertDishNamesNote": {
+    "description": "Note in the convert-to-shared-list dialog when rows carry dish names"
+  },
   "shoppingConvertToPersonalTitle": "Gör till personlig lista",
   "shoppingConvertToPersonalWarning": "Alla samarbetspartners förlorar åtkomst till listan. Varor behålls.",
   "shoppingConvertedToPersonal": "Listan omvandlad till personlig",

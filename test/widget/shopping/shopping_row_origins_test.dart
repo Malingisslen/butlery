@@ -194,6 +194,27 @@ void main() {
       expect(find.text('Till de här rätterna'), findsOneWidget);
     });
 
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('row 2 alone is a 48 px tall target at text x$scale, '
+          'and its lower edge still opens the sheet', (tester) async {
+        final log = <String>[];
+        await pump(
+          tester,
+          _item([_o('a', 'Tacos')]),
+          textScale: scale,
+          log: log,
+        );
+        final target = tester.getRect(find.byKey(ShoppingRow.detailsTapKey));
+        expect(target.height, greaterThanOrEqualTo(48));
+        // 46 below the top is inside a 48 tall target and past a ~28 tall
+        // one, so only a target that really is 48 tall catches the tap.
+        await tester.tapAt(Offset(target.center.dx, target.top + 46));
+        await tester.pumpAndSettle();
+        expect(log, isEmpty);
+        expect(find.text('Till de här rätterna'), findsOneWidget);
+      });
+    }
+
     testWidgets('the name ticks off and never opens the sheet', (tester) async {
       final log = <String>[];
       await pump(tester, _item([_o('a', 'Tacos')]), log: log);

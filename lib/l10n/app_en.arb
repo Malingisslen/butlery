@@ -5531,6 +5531,10 @@
   "shoppingConvertToPersonal": "Make personal",
   "shoppingConvertToCollaborativeTitle": "Convert to shared list",
   "shoppingConvertToCollaborativeDescription": "Select friends to invite to this list. They join once they accept, and can then add and check off items in real time.",
+  "shoppingConvertDishNamesNote": "The dishes shown on the items are visible to everyone on the list, private recipes included.",
+  "@shoppingConvertDishNamesNote": {
+    "description": "Note in the convert-to-shared-list dialog when rows carry dish names"
+  },
   "shoppingConvertToPersonalTitle": "Make personal list",
   "shoppingConvertToPersonalWarning": "All collaborators will lose access to this list. Items will be kept.",
   "shoppingConvertedToPersonal": "List converted to personal",
