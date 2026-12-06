@@ -105,6 +105,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   bool isAllergenUnsafe(String entryId) =>
       _allergenMarks?.isUnsafe(entryId) ?? false;
 
+  /// BUT-2550: whether [entryId]'s dish is kept out of its meal only because
+  /// an allergen could not be checked; shown in words, never as "contains".
+  bool isAllergenUnchecked(String entryId) =>
+      _allergenMarks?.isUnchecked(entryId) ?? false;
+
   @override
   void notifyListeners() {
     _allergenMarks?.refresh(_plan);

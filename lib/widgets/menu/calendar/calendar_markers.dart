@@ -90,8 +90,9 @@ class CalendarLunchboxMark extends StatelessWidget {
   }
 }
 
-/// A lunchbox whose dish could not be checked against the allergens of the
-/// people taking it (BUT-2486). Says so in words, never passes as safe.
+/// A dish or lunchbox whose allergens could not be checked against the
+/// people eating it (BUT-2486, BUT-2550). Says so in words, never passes as
+/// safe.
 class CalendarUnjudgedMark extends StatelessWidget {
   const CalendarUnjudgedMark({super.key});
 
