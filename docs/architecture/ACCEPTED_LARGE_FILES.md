@@ -120,7 +120,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `shared_shopping_viewmodel.dart` | 503 | Specialized sub-VM inheriting base; single domain (shopping collaboration) |
 | `notification_batch_manager.dart` | 512 | Single-concern module: batching + spam-prevention only |
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
-| `text_import_viewmodel.dart` | 501 | Thin VM extending base + mixin; actual logic is in ImportManager |
+| `text_import_viewmodel.dart` | 509 | Thin VM extending base + mixin; actual logic is in ImportManager |
 | `social_engagement_metrics.dart` | 509 | SRP module: engagement calculation only (explicit "does not contain" comment) |
 | `url_import_strategy.dart` | 619 | Single multi-tier URL extraction strategy; coherent pipeline |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
@@ -207,13 +207,13 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `tag_detail_view.dart` | 176 | Tag detail/editing screen |
 | `menu_viewmodel.dart` | 1155 | Weekly menu VM |
 | `shopping_member_management_dialog.dart` | 684 | Shopping list member management dialog |
-| `photo_import_view.dart` | 606 | Photo import screen |
+| `photo_import_view.dart` | 664 | Photo import screen |
 | `layout_components.dart` | 171 | Common layout component widgets |
 | `group_weekly_menu_widget.dart` | 347 | The group's weekly menu screen (BUT-1971). Row added 2026-08-30. Grew past 500 with the provenance row and the voter sheet, which the Art. 15 keep decision rests on. The day rows, the face row and the week arrows are already separate widgets; the next split is the sheet. |
 | `menu_preview_view.dart` | 326 | Shared menu preview screen |
 | `chat_action_handler.dart` | 756 | Chat action handling — extracted from messaging view; single handler class. The size guard matches on basename only, so a stale figure here reddens nothing; re-measure with `wc -l` in the same call that stages. |
 | `notification_preferences_view.dart` | 427 | Notification preferences settings screen — category toggles + quiet hours. Row refreshed 2026-08-14 (585 → 524 when BUT-1783 removed the sound/vibration section, → 527 when the digest dropdown became enum-driven). Still over 500, so the row stays. |
-| `smart_import_viewmodel.dart` | 733 | Smart import pipeline VM — delegates to ImportManager |
+| `smart_import_viewmodel.dart` | 752 | Smart import pipeline VM — delegates to ImportManager |
 | `shopping_list_content.dart` | 461 | Shopping list UI — drag/reorder, categories, collaborative |
 | `cooking_mode_view.dart` | 1451 | Full cooking mode screen — timer, steps, landscape layout (drifted +103 from 585 — BUT-550 reconciled 2026-05-28) |
 | `unified_shopping_viewmodel.dart` | 895 | Shopping list VM — personal + collaborative, sync |

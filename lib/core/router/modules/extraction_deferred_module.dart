@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/router/deferred_module_loader.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 
 // Deferred imports for extraction views
@@ -69,10 +70,10 @@ class ExtractionDeferredModule implements DeferredModule {
       case Routes.photoImport:
         // BUT-941: a List<String> argument is photo paths shared into the app
         // via the OS share sheet — seed them as import pages.
+        final photoArgs = settings.arguments;
         return photo_import.PhotoImportView(
-          initialImagePaths: settings.arguments is List<String>
-              ? settings.arguments as List<String>
-              : null,
+          initialImagePaths: photoArgs is List<String> ? photoArgs : null,
+          part: photoArgs is PhotoPartRouteArgs ? photoArgs : null,
         );
 
       case Routes.voiceImport:

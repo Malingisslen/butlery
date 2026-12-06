@@ -35970,6 +35970,12 @@ abstract class AppLocalizations {
   /// **'Saknar en del. Lägg in den först.'**
   String get recipePartSourceMissing;
 
+  /// Snackbar when a photographed page for a missing part has an ingredient row that could not be read; nothing was added.
+  ///
+  /// In sv, this message translates to:
+  /// **'En rad på sidan kunde inte läsas. Fota sidan igen eller skriv in delen själv.'**
+  String get recipePartPhotoUnreadLine;
+
   /// Title of the sheet that bakes recipe {title} into the dish being edited.
   ///
   /// In sv, this message translates to:
@@ -36179,6 +36185,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Blir en vanlig ingrediens'**
   String get missingPartBuyReadyHint;
+
+  /// Choice: read the missing part from a photo of its recipe page.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fota sidan'**
+  String get missingPartPhoto;
+
+  /// Hint under the photograph choice.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kameran öppnas direkt'**
+  String get missingPartPhotoHint;
+
+  /// Line on the photo import screen when it reads a missing part for a dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} läggs in i {dish} när texten är läst.'**
+  String missingPartPhotoExplain(String name, String dish);
+
+  /// Button on the photo import screen that hands the read part back to the dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg in i {dish}'**
+  String missingPartPhotoPutIn(String dish);
+
+  /// Title of the sheet asking which recipe on the photographed page is the missing part.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilket av recepten är {name}?'**
+  String missingPartPhotoWhich(String name);
 
   /// Snackbar after buy-ready; pairs with commonUndo.
   ///

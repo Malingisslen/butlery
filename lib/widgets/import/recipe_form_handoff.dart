@@ -13,12 +13,16 @@ import 'package:butlery/widgets/import/allergen_setup_banner.dart';
 /// [replace] drops the import screen from the back stack; the photo screen
 /// keeps it, so going back from the form returns to the reading.
 ///
+/// [relatedRecipeNames] are sides or variants the import found, offered in the
+/// form as links to the user's own recipes.
+///
 /// Shared by every import screen that ends in a single parsed recipe, so the
 /// allergen prompt and the form arguments cannot drift apart between them.
 void handOffRecipeToForm(
   BuildContext context,
   Recipe? recipe, {
   bool replace = true,
+  List<String> relatedRecipeNames = const [],
 }) {
   // Non-blocking: the app-level ScaffoldMessenger survives the push, and the
   // tags come from the parse, so no extra LLM or network call is made.
@@ -36,6 +40,7 @@ void handOffRecipeToForm(
     'isTemplate': true,
     ManualEntryRoute.importedWithoutIngredientsKey:
         recipe != null && ManualEntryRoute.hasNoIngredients(recipe),
+    ManualEntryRoute.relatedRecipeNamesKey: relatedRecipeNames,
   };
   // Replacing rather than pushing leaves no used-up import screen behind, so
   // saving lands on the new recipe with a clean back stack.

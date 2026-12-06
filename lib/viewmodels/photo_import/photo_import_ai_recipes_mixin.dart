@@ -36,7 +36,10 @@ mixin PhotoImportAiRecipesMixin on ImportBaseViewModel, PhotoImportStateMixin {
   /// Merged recipes of AI-read [pages] in page order, shown as the result.
   /// One recipe behaves as a single import; more open the picker.
   @protected
-  List<Recipe> showAiRecipes(List<PhotoAiRecipes> pages) {
+  List<Recipe> showAiRecipes(
+    List<PhotoAiRecipes> pages, {
+    List<String> relatedNames = const [],
+  }) {
     final recipes = mergePhotoRecipes(
       pages,
       untitled: AppLocale.current.llmUnknownRecipe,
@@ -50,8 +53,9 @@ mixin PhotoImportAiRecipesMixin on ImportBaseViewModel, PhotoImportStateMixin {
     _droppedRecipeCount = pages.fold(0, (n, p) => n + p.droppedRecipeCount);
     _captureSnapshots(recipes);
     if (recipes.length == 1) {
-      setParsedRecipe(recipes.first);
+      setParsedRecipe(recipes.first, relatedNames: relatedNames);
     } else {
+      clearRelatedRecipeNames();
       notifyListeners();
     }
     return recipes;
@@ -88,4 +92,22 @@ mixin PhotoImportAiRecipesMixin on ImportBaseViewModel, PhotoImportStateMixin {
     _droppedRecipeCount = dropped;
     notifyListeners();
   }
+}
+
+/// Renders a parsed recipe back to a plain-text block for the interpreted-text
+/// preview. The AI reading returns a structured recipe directly; this keeps the
+/// text-review UX identical to the char-OCR path.
+String recipeToReviewText(Recipe recipe) {
+  final buffer = StringBuffer()..writeln(recipe.title);
+  if (recipe.ingredients.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln(recipe.ingredients.join('\n'));
+  }
+  if (recipe.instructions.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln(recipe.instructions.join('\n'));
+  }
+  return buffer.toString().trim();
 }

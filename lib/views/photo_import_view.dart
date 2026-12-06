@@ -2,6 +2,8 @@
 
 // lib/views/photo_import_view.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/unsaved_changes_guard.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
@@ -28,6 +30,8 @@ import 'package:butlery/widgets/common/content_cards/text_display_card.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/router/photo_part_route.dart';
+import 'package:butlery/widgets/import/photo_part_handback.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -49,7 +53,11 @@ export 'package:butlery/views/photo_import/photo_permission_notice_card.dart';
 
 /// Photo import view with OCR processing for recipe extraction.
 class PhotoImportView extends StatefulWidget {
-  const PhotoImportView({super.key, this.initialImagePaths});
+  const PhotoImportView({super.key, this.initialImagePaths, this.part});
+
+  /// Set when the screen reads one missing part of a dish: the answer goes
+  /// back to the recipe form instead of opening the form with a new recipe.
+  final PhotoPartRouteArgs? part;
 
   /// BUT-941: photos shared into the app via the OS share sheet. When present,
   /// they seed the import pages on open (single- and multi-photo share reuse
@@ -72,13 +80,18 @@ class _PhotoImportViewState extends State<PhotoImportView> {
     super.initState();
     _viewModel = ServiceLocator.get<PhotoImportViewModel>();
     _viewModel.permissionResolver = _resolvePermission;
+    // The part's photo must not overwrite, or offer, a draft of an ordinary
+    // import.
+    if (widget.part != null) _viewModel.disableDraftPersistence();
     _viewModel.addListener(_announceOcrCompletion);
     final shared = widget.initialImagePaths;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // BUT-941: a share-launched open seeds the shared photos and skips the
       // draft-restore prompt (the share is the explicit intent this time).
-      if (shared != null && shared.isNotEmpty) {
+      if (widget.part != null) {
+        unawaited(_viewModel.pickImageFromCamera());
+      } else if (shared != null && shared.isNotEmpty) {
         _seedSharedImages(shared);
       } else {
         _maybeOfferDraftRestore();
@@ -209,20 +222,29 @@ class _PhotoImportViewState extends State<PhotoImportView> {
           isDirty: _viewModel.unreadPageCount > 0 || _viewModel.isProcessing,
           child: child!,
         ),
-        child: const GuestImportLimitListener(child: _PhotoImportViewContent()),
+        child: GuestImportLimitListener(
+          child: _PhotoImportViewContent(part: widget.part),
+        ),
       ),
     );
   }
 }
 
 class _PhotoImportViewContent extends StatelessWidget {
-  const _PhotoImportViewContent();
+  const _PhotoImportViewContent({this.part});
+
+  final PhotoPartRouteArgs? part;
 
   void _navigateToTextImport(
     BuildContext context,
     PhotoImportViewModel viewModel,
   ) {
     if (!viewModel.hasOcrResult) return;
+    final part = this.part;
+    if (part != null) {
+      unawaited(PhotoPartHandback.finish(context, viewModel, part));
+      return;
+    }
     _stashHeirloomDraftIfActive(viewModel);
     final recipes = viewModel.parsedRecipes;
     if (recipes.length == 1) {
@@ -230,7 +252,12 @@ class _PhotoImportViewContent extends StatelessWidget {
       // numbers handled; parsing its text again would lose both and count the
       // import twice.
       ServiceLocator.tryGet<HeirloomBridge>()?.bindToAll([recipes.first.id]);
-      handOffRecipeToForm(context, recipes.first, replace: false);
+      handOffRecipeToForm(
+        context,
+        recipes.first,
+        replace: false,
+        relatedRecipeNames: viewModel.relatedRecipeNames,
+      );
       return;
     }
     // Reading failed to give a recipe: let the user fix the text by hand.
@@ -324,6 +351,10 @@ class _PhotoImportViewContent extends StatelessWidget {
     BuildContext context,
     PhotoImportViewModel viewModel,
   ) {
+    if (part != null) {
+      PhotoPartHandback.writeIn(context);
+      return;
+    }
     _stashHeirloomDraftIfActive(viewModel);
     // Navigate even without OCR success - critical escape route
     Navigator.pushNamed(
@@ -366,7 +397,7 @@ class _PhotoImportViewContent extends StatelessWidget {
     final readPages = viewModel.unreadPageCount > 0 && !viewModel.hasError;
 
     return ButleryPage.undersida(
-      title: context.l10n.importFromPhoto,
+      title: part?.name ?? context.l10n.importFromPhoto,
       body: Column(
         children: [
           LayoutComponents.offlineIndicator(),
@@ -404,6 +435,10 @@ class _PhotoImportViewContent extends StatelessWidget {
                       onChooseFromGallery: viewModel.chooseFromGalleryInstead,
                       onWriteYourself: () {
                         viewModel.clearPermissionNotice();
+                        if (part != null) {
+                          PhotoPartHandback.writeIn(context);
+                          return;
+                        }
                         Navigator.pushNamed(context, Routes.manualEntry);
                       },
                     ),
@@ -474,7 +509,19 @@ class _PhotoImportViewContent extends StatelessWidget {
 
                   // BUT-410: heirloom toggle + form, only when an image
                   // exists, so the user sees it as a property of the photo.
-                  if (viewModel.hasImage)
+                  if (part != null)
+                    Text(
+                      context.l10n.missingPartPhotoExplain(
+                        part!.name,
+                        part!.dish,
+                      ),
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  else if (viewModel.hasImage)
                     HeirloomSection(viewModel: viewModel)
                   else
                     Text(
@@ -541,9 +588,11 @@ class _PhotoImportViewContent extends StatelessWidget {
                   if (viewModel.hasOcrResult) ...[
                     Row(
                       children: [
-                        Text(
-                          context.l10n.importInterpretedText,
-                          style: AppTextStyles.headlineSmall,
+                        Flexible(
+                          child: Text(
+                            context.l10n.importInterpretedText,
+                            style: AppTextStyles.headlineSmall,
+                          ),
                         ),
                         const SizedBox(width: AppDimensions.space8),
                         // Confidence indicator (Phase 2 Enhancement)
@@ -565,16 +614,24 @@ class _PhotoImportViewContent extends StatelessWidget {
                         icon: ButleryIcons.list,
                         onPressed: viewModel.isProcessing
                             ? null
-                            : () => _navigateToMultiRecipePicker(
-                                context,
-                                viewModel,
-                              ),
+                            : () => part != null
+                                  ? PhotoPartHandback.finish(
+                                      context,
+                                      viewModel,
+                                      part!,
+                                    )
+                                  : _navigateToMultiRecipePicker(
+                                      context,
+                                      viewModel,
+                                    ),
                         isExpanded: true,
                       )
                     else
                       UtilityComponents.primaryButton(
                         context,
-                        label: context.l10n.importProceedToEdit,
+                        label: part != null
+                            ? context.l10n.missingPartPhotoPutIn(part!.dish)
+                            : context.l10n.importProceedToEdit,
                         icon: ButleryIcons.arrowRight,
                         onPressed: viewModel.isProcessing
                             ? null

@@ -130,6 +130,24 @@ Stek små plättar i plättlagg.''';
       },
     );
 
+    test('a single recipe on the phone route carries the related names and a '
+        'page with several recipes carries none', () async {
+      await vm.parseOcrTextForTesting(r'''
+Pannkakor
+Ingredienser:
+3 dl vetemjöl
+2 ägg
+Gör så här:
+Vispa ihop smeten och stek i smör. Servera med ratatouille, se sidan 10.''');
+      expect(vm.hasMultipleRecipes, isFalse);
+      expect(vm.relatedRecipeNames, ['Ratatouille']);
+
+      await vm.parseOcrTextForTesting(threeRecipePage);
+
+      expect(vm.hasMultipleRecipes, isTrue);
+      expect(vm.relatedRecipeNames, isEmpty);
+    });
+
     test(
       'three-recipe page → hasMultipleRecipes true, picker list populated',
       () async {

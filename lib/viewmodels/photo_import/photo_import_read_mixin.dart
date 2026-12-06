@@ -129,6 +129,7 @@ mixin PhotoImportReadMixin
         return;
       }
       final aiPages = <int, PhotoAiRecipes>{};
+      final relatedNames = <String>{};
       for (var i = 0; i < photoPages.length; i++) {
         final page = photoPages[i];
         if (page.isRead && !(reason?.readsEveryPage ?? false)) continue;
@@ -144,7 +145,10 @@ mixin PhotoImportReadMixin
           return;
         }
         photoPages[i] = PhotoPage(bytes: page.bytes, text: text, isRead: true);
-        if (found != null) aiPages[i] = found;
+        if (found != null) {
+          aiPages[i] = found;
+          relatedNames.addAll(result.relatedRecipeNames);
+        }
       }
       // Pages the phone read, or the AI answered with text for, have no
       // recipes to merge, so one of them keeps the text route for all pages.
@@ -156,9 +160,8 @@ mixin PhotoImportReadMixin
         );
         // The phone's reading confidence says nothing about the AI's text.
         lastConfidence = null;
-        showAiRecipes([
-          for (var i = 0; i < photoPages.length; i++) aiPages[i]!,
-        ]);
+        final pages = [for (var i = 0; i < photoPages.length; i++) aiPages[i]!];
+        showAiRecipes(pages, relatedNames: relatedNames.toList());
         return;
       }
       await recombineAndParse();
@@ -288,7 +291,7 @@ mixin PhotoImportReadMixin
       photoPages
         ..clear()
         ..add(PhotoPage(bytes: bytes, text: photoOcrText, isRead: true));
-      showAiRecipes([found]);
+      showAiRecipes([found], relatedNames: result.relatedRecipeNames);
       unawaited(persistPhotoDraft(imageBytes: bytes, ocrText: photoOcrText));
       return;
     }
@@ -355,25 +358,6 @@ mixin PhotoImportReadMixin
 
   String _reviewTextOf(List<Recipe> recipes) =>
       recipes.map(recipeToReviewText).join('\n\n');
-
-  /// Render a parsed recipe back to a plain-text block for the interpreted-text
-  /// preview. The handwriting vision path returns a structured recipe directly;
-  /// this keeps the text-review UX identical to the char-OCR path.
-  @protected
-  String recipeToReviewText(Recipe recipe) {
-    final buffer = StringBuffer()..writeln(recipe.title);
-    if (recipe.ingredients.isNotEmpty) {
-      buffer
-        ..writeln()
-        ..writeln(recipe.ingredients.join('\n'));
-    }
-    if (recipe.instructions.isNotEmpty) {
-      buffer
-        ..writeln()
-        ..writeln(recipe.instructions.join('\n'));
-    }
-    return buffer.toString().trim();
-  }
 
   /// BUT-903: rebuild the combined OCR text from every page in order, keep the
   /// first page as the live preview/heirloom image, persist the draft, then run
@@ -453,9 +437,13 @@ mixin PhotoImportReadMixin
       if (recipes.length == 1) {
         // Single recipe → keep the existing single-recipe behaviour exactly:
         // setParsedRecipe drives every current getter/consumer unchanged.
-        setParsedRecipe(recipes.first);
-      } else if (recipes.length > 1) {
-        notifyListeners();
+        setParsedRecipe(
+          recipes.first,
+          relatedNames: result.relatedRecipeNames,
+        );
+      } else {
+        clearRelatedRecipeNames();
+        if (recipes.length > 1) notifyListeners();
       }
       // The text of pages the AI read is never counted: it is the AI's own
       // answer written out, not the phone's reading.

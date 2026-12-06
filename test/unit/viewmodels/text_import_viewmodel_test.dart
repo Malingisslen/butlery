@@ -474,6 +474,89 @@ void main() {
       });
     });
 
+    group('Related recipe names', () {
+      BatchImportResult batchOf(
+        List<Recipe> recipes,
+        List<List<String>> names,
+      ) => BatchImportResult(
+        results: [
+          for (var i = 0; i < recipes.length; i++)
+            ImportManagerResult.success(
+              recipes[i],
+              metadata: {'relatedRecipeNames': names[i]},
+            ),
+        ],
+        successfulRecipes: recipes,
+        errors: const [],
+        totalProcessed: recipes.length,
+        successCount: recipes.length,
+        failureCount: 0,
+      );
+
+      void answerWith(BatchImportResult batch) => when(
+        () => mockImportManager.autoParseMulti(
+          any(),
+          preferredStrategy: any(named: 'preferredStrategy'),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer((_) async => batch);
+
+      test('one recipe carries the names the import found', () async {
+        answerWith(
+          batchOf(
+            [RecipeFactory.build(title: 'Kalops')],
+            [
+              ['Pressgurka'],
+            ],
+          ),
+        );
+        viewModel.updateInputText('Kalops serveras med pressgurka');
+
+        await viewModel.parseText();
+
+        expect(viewModel.relatedRecipeNames, ['Pressgurka']);
+      });
+
+      test('several recipes carry no names', () async {
+        answerWith(
+          batchOf(
+            [
+              RecipeFactory.build(id: 'a', title: 'Kalops'),
+              RecipeFactory.build(id: 'b', title: 'Pannkakor'),
+            ],
+            [
+              ['Pressgurka'],
+              ['Sylt'],
+            ],
+          ),
+        );
+        viewModel.updateInputText('Två recept');
+
+        await viewModel.parseText();
+
+        expect(viewModel.relatedRecipeNames, isEmpty);
+      });
+
+      test('a new parse clears the names of the old one', () async {
+        answerWith(
+          batchOf(
+            [RecipeFactory.build(title: 'Kalops')],
+            [
+              ['Pressgurka'],
+            ],
+          ),
+        );
+        viewModel.updateInputText('Kalops');
+        await viewModel.parseText();
+        expect(viewModel.relatedRecipeNames, isNotEmpty);
+
+        answerWith(batchOf([RecipeFactory.build(title: 'Soppa')], [const []]));
+        await viewModel.parseText();
+
+        expect(viewModel.relatedRecipeNames, isEmpty);
+      });
+    });
+
     // BUT-1040: a cookbook-style paste with explicit separators yields N
     // recipes routed into the shared multi-recipe picker; a single-recipe
     // paste collapses to one and drives the existing single-recipe path.

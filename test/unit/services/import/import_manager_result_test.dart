@@ -109,4 +109,69 @@ void main() {
       expect(batch(total: 3, success: 2).allSuccessful, isFalse);
     });
   });
+
+  group('relatedRecipeNames', () {
+    ImportManagerResult ok(Object? names) => ImportManagerResult.success(
+      RecipeFactory.build(),
+      metadata: {'relatedRecipeNames': names},
+    );
+
+    BatchImportResult batchOf(List<ImportManagerResult> results) =>
+        BatchImportResult(
+          results: results,
+          successfulRecipes: [
+            for (final r in results)
+              if (r.recipe != null && r.isSuccess) r.recipe!,
+          ],
+          errors: const [],
+          totalProcessed: results.length,
+          successCount: results.where((r) => r.isSuccess).length,
+          failureCount: results.where((r) => !r.isSuccess).length,
+        );
+
+    test('a successful result gives its trimmed names', () {
+      expect(ok(['Pressgurka', '  Potatissallad ']).relatedRecipeNames, [
+        'Pressgurka',
+        'Potatissallad',
+      ]);
+    });
+
+    test('junk values give no names', () {
+      expect(ok('Pressgurka').relatedRecipeNames, isEmpty);
+      expect(ok([1, null, '  ']).relatedRecipeNames, isEmpty);
+      expect(
+        ImportManagerResult.success(RecipeFactory.build()).relatedRecipeNames,
+        isEmpty,
+      );
+    });
+
+    test('one successful result in a batch hands its names on', () {
+      expect(
+        batchOf([
+          ok(['Pressgurka']),
+        ]).relatedRecipeNames,
+        ['Pressgurka'],
+      );
+    });
+
+    test('two successful results hand on none', () {
+      expect(
+        batchOf([
+          ok(['A']),
+          ok(['B']),
+        ]).relatedRecipeNames,
+        isEmpty,
+      );
+    });
+
+    test('a successful and a failed result hand on the successful names', () {
+      expect(
+        batchOf([
+          ImportManagerResult.failure('boom'),
+          ok(['Pressgurka']),
+        ]).relatedRecipeNames,
+        ['Pressgurka'],
+      );
+    });
+  });
 }

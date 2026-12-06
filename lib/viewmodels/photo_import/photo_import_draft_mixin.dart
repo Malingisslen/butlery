@@ -20,11 +20,22 @@ mixin PhotoImportDraftMixin {
   static const String _storageKey = LocalUserDataRegistry.photoImportDraftKey;
 
   AutoSaveManager<PhotoImportDraft>? _draftManager;
+  bool _draftOff = false;
+
+  /// For a photo that is not a recipe import of its own (a part of a dish):
+  /// nothing is saved, and the draft of an ordinary import is neither read nor
+  /// overwritten nor discarded.
+  void disableDraftPersistence() {
+    _draftOff = true;
+    _draftManager?.dispose();
+    _draftManager = null;
+  }
 
   /// Called once from the ViewModel constructor. [manager] is a test seam —
   /// production passes nothing and gets the standard SharedPreferences-backed
   /// manager under the stable `photo_import_draft_v1` key.
   void initDraftPersistence({AutoSaveManager<PhotoImportDraft>? manager}) {
+    if (_draftOff) return;
     _draftManager =
         manager ??
         AutoSaveManager<PhotoImportDraft>(

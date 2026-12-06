@@ -114,6 +114,23 @@ void main() {
       expect(viewModel.sourceUrl, isNull);
     });
 
+    test('related names belong to the recipe they were set with', () {
+      final recipe = RecipeFactory.build();
+      viewModel.setParsedRecipe(recipe, relatedNames: const ['Pressgurka']);
+      expect(viewModel.relatedRecipeNames, ['Pressgurka']);
+
+      // An edit of the same recipe keeps them; a different recipe set
+      // without names drops them.
+      viewModel.updateParsedRecipe(title: 'Nytt namn');
+      expect(viewModel.relatedRecipeNames, ['Pressgurka']);
+      viewModel.setParsedRecipe(RecipeFactory.build());
+      expect(viewModel.relatedRecipeNames, isEmpty);
+
+      viewModel.setParsedRecipe(recipe, relatedNames: const ['Pressgurka']);
+      viewModel.clearAll();
+      expect(viewModel.relatedRecipeNames, isEmpty);
+    });
+
     test('should clear all import data', () {
       final recipe = RecipeFactory.build();
       viewModel.setParsedRecipe(recipe);

@@ -23769,6 +23769,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipePartSourceMissing => 'Missing a part. Add it first.';
 
   @override
+  String get recipePartPhotoUnreadLine =>
+      'A row on the page could not be read. Take the photo again or write the part in.';
+
+  @override
   String recipePartBakeTitle(String title) {
     return 'Bake in $title';
   }
@@ -23905,6 +23909,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get missingPartBuyReadyHint => 'Becomes an ordinary ingredient';
+
+  @override
+  String get missingPartPhoto => 'Photograph the page';
+
+  @override
+  String get missingPartPhotoHint => 'The camera opens right away';
+
+  @override
+  String missingPartPhotoExplain(String name, String dish) {
+    return '$name is put into $dish once the text has been read.';
+  }
+
+  @override
+  String missingPartPhotoPutIn(String dish) {
+    return 'Put into $dish';
+  }
+
+  @override
+  String missingPartPhotoWhich(String name) {
+    return 'Which of the recipes is $name?';
+  }
 
   @override
   String missingPartBoughtSnack(String name) {

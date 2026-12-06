@@ -4562,8 +4562,22 @@
         {
           "from": "v-photo-import",
           "to": "v-recipe-form",
-          "payload": "“Fortsätt” med exakt ett tolkat recept → receptet går direkt till formuläret (handOffRecipeToForm i recipe_form_handoff.dart, samma överlämning som textimporten), utan att texten tolkas en gång till. Foto-/sociala-överlämningen skickar ännu inte med relatedNames till formuläret",
+          "payload": "“Fortsätt” med exakt ett tolkat recept → receptet går direkt till formuläret (handOffRecipeToForm i recipe_form_handoff.dart, samma överlämning som textimporten), utan att texten tolkas en gång till. Foto- och textimporten skickar med tillbehörs-/variantnamnen (relatedRecipeNames, relatedRecipeNames-parametern i handOffRecipeToForm) till formuläret, som erbjuder dem som länk till egna recept",
           "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-form",
+          "to": "v-photo-import",
+          "payload": "“Fota sidan” på ett saknat delrecept (MissingPartBanners → PhotoPartHandback.open, PhotoPartRouteArgs: delens namn + rätten): fotoskärmen öppnas i delrecept-läge, startar kameran och sparar inget utkast",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-photo-import",
+          "to": "v-recipe-form",
+          "payload": "I delrecept-läge går inte receptet till ett nytt formulär: PhotoPartHandback.finish ger tillbaka PhotoPartRead (receptet; vid flera väljs det som heter som delen, annars frågar appen) eller PhotoPartWriteIn (sidan gick inte att läsa). MissingParts.photographed lägger rader och steg under en rubrik med delens namn; delen räknas som ifylld först när en rad under rubriken är ifylld",
+          "transport": "navigation (pop med resultat)",
           "verified": true
         },
         {
@@ -4729,6 +4743,13 @@
           "to": "v-fran-sociala-medier",
           "payload": "Ett recept eller flerreceptsväljare",
           "transport": "notify",
+          "verified": true
+        },
+        {
+          "from": "v-fran-sociala-medier",
+          "to": "v-recipe-form",
+          "payload": "Exakt ett tolkat recept → formuläret via handOffRecipeToForm, med tillbehörs-/variantnamnen (relatedRecipeNames) från TextImportViewModel",
+          "transport": "navigation",
           "verified": true
         },
         {

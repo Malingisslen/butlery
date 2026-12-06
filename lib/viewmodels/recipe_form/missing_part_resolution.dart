@@ -2,6 +2,8 @@ import 'package:butlery/core/form/form_fields_manager.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/page_reference_classifier.dart';
+import 'package:butlery/services/import/parsers/unread_line_detector.dart';
+import 'package:butlery/services/recipe/embedded_part_baker.dart';
 import 'package:butlery/viewmodels/recipe_form/embedded_part_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/ingredient_section_state.dart';
 
@@ -19,9 +21,9 @@ typedef InsertAtTop =
       String dishHeading,
     );
 
-/// The missing parts of the dish in the recipe form, and the three ways the
-/// user resolves one (BUT-2518/2519 del 5): bake a recipe in, buy it ready,
-/// or write it in. Saying no, or "Senare", leaves the part missing, so the
+/// The missing parts of the dish in the recipe form, and the ways the user
+/// resolves one (BUT-2518/2519 del 5): bake a recipe in, buy it ready, write
+/// it in, or photograph its page. Saying no, or "Senare", leaves the part missing, so the
 /// dish keeps reading "ej kontrollerat".
 class MissingParts {
   MissingParts({
@@ -40,10 +42,11 @@ class MissingParts {
 
   List<EmbeddedPart> _parts = const [];
 
-  /// Parts the user chose to write in, by the heading added for each.
+  /// Parts the user chose to write in or photograph, by the heading added
+  /// for each.
   final Map<EmbeddedPart, String> _typed = {};
 
-  /// The step heading [writeIn] added beside each typed-in part's heading.
+  /// The step heading added beside each of those headings.
   final Map<EmbeddedPart, String?> _typedSteps = {};
 
   /// The row [buyReady] added for a part no row named, so Ångra can take it
@@ -57,8 +60,9 @@ class MissingParts {
     _added.clear();
   }
 
-  /// The parts the user typed in that now hold a row, as they read right
-  /// now. A save turns each into a plain heading, so ask before saving.
+  /// The parts the user typed in or photographed that now hold a row, as
+  /// they read right now. A save turns each into a plain heading, so ask
+  /// before saving.
   List<TypedPartDraft> typedDrafts() {
     final drafts = <TypedPartDraft>[];
     for (final part in _parts) {
@@ -102,12 +106,12 @@ class MissingParts {
       if (!isFilledIn(p)) p,
   ];
 
-  /// Whether [part] got a heading through [writeIn].
+  /// Whether [part] got a heading through [writeIn] or [photographed].
   bool isWritingIn(EmbeddedPart part) => _typed.containsKey(part);
 
-  /// Whether the user has written at least one ingredient row under the
-  /// heading [writeIn] added for [part], and the heading still has a name.
-  /// Until then it stays missing.
+  /// Whether at least one ingredient row is filled under the heading
+  /// [writeIn] or [photographed] added for [part], and the heading still has
+  /// a name. Until then it stays missing.
   bool isFilledIn(EmbeddedPart part) {
     final id = _typed[part];
     final range = id == null ? null : ingredientSections.linesUnder(id);
@@ -203,6 +207,88 @@ class MissingParts {
     _typed[part] = inserted.ingredientId!;
     _typedSteps[part] = inserted.stepId;
     return null;
+  }
+
+  /// "Fota sidan": the photographed [recipe]'s rows and steps go in under a
+  /// heading named after [part], where [writeIn] puts one, and the row that
+  /// named the part goes as on [bakeIn]. The heading is a written-in one, so
+  /// the part counts as put in only while a row under it is filled: a page
+  /// with steps and no ingredients gets two empty rows, keeps the row that
+  /// named the part, and leaves the part missing. Nothing changes on failure.
+  PartEditFailure? photographed(
+    EmbeddedPartFormState parts,
+    EmbeddedPart part,
+    Recipe recipe, {
+    required String dishHeading,
+  }) {
+    if (!_parts.any((p) => identical(p, part)) || isFilledIn(part)) {
+      return PartEditFailure.notFound;
+    }
+    if (recipe.hasMissingParts) return PartEditFailure.sourceHasMissingPart;
+    if (recipe.ingredients.any(UnreadLineDetector.isUnread)) {
+      return PartEditFailure.sourceHasUnreadLine;
+    }
+    final lines = EmbeddedPartBaker.ingredientLines(recipe, scale: 1);
+    final inserted = _insertAtTop(
+      part.heading,
+      lines.isEmpty ? const ['', ''] : lines,
+      EmbeddedPartBaker.sourceSteps(recipe),
+      dishHeading,
+    );
+    if (inserted.failure != null) return inserted.failure;
+    final earlier = _typed[part];
+    final earlierSteps = _typedSteps[part];
+    _typed[part] = inserted.ingredientId!;
+    _typedSteps[part] = inserted.stepId;
+    _dropBlankSection(
+      earlier,
+      earlierSteps,
+      into: inserted.ingredientId!,
+      intoSteps: inserted.stepId,
+    );
+    if (lines.isEmpty) return null;
+    final row = _replacedRow(parts, part);
+    if (row != null) _removeRow(row);
+    return null;
+  }
+
+  /// Takes out the section an earlier [writeIn] added for the part when
+  /// nothing was typed in it, and gives its name to the section that
+  /// replaces it, so the part keeps one heading. A section with text in it
+  /// stays as a plain heading.
+  void _dropBlankSection(
+    String? id,
+    String? stepId, {
+    required String into,
+    String? intoSteps,
+  }) {
+    if (id == null || !ingredientSections.hasHeading(id)) return;
+    final hasSteps = stepId != null && stepSections.hasHeading(stepId);
+    if (_rowsUnder(ingredientSections, ingredients, id).isNotEmpty ||
+        (hasSteps && _rowsUnder(stepSections, steps, stepId).isNotEmpty)) {
+      return;
+    }
+    final names = [
+      ingredientSections.headingController(id).text.trim(),
+      if (hasSteps) stepSections.headingController(stepId).text.trim(),
+    ].where((n) => n.isNotEmpty);
+    final name = names.isEmpty ? null : names.first;
+    _removeSection(ingredientSections, ingredients, id);
+    if (hasSteps) _removeSection(stepSections, steps, stepId);
+    if (name == null) return;
+    ingredientSections.headingController(into).text = name;
+    if (intoSteps != null) {
+      stepSections.headingController(intoSteps).text = name;
+    }
+  }
+
+  static void _removeSection(
+    IngredientSectionState sections,
+    FormFieldsManager rows,
+    String id,
+  ) {
+    final range = sections.removeSection(id);
+    if (range != null) rows.replaceRange(range.start, range.count, const []);
   }
 
   /// Bakes [original] in for [part] and takes away the row that named it, so

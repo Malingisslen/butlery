@@ -19465,6 +19465,10 @@
   "@recipePartSourceMissing": {
     "description": "Subtitle of a recipe that cannot be baked in because one of its own parts is missing."
   },
+  "recipePartPhotoUnreadLine": "En rad på sidan kunde inte läsas. Fota sidan igen eller skriv in delen själv.",
+  "@recipePartPhotoUnreadLine": {
+    "description": "Snackbar when a photographed page for a missing part has an ingredient row that could not be read; nothing was added."
+  },
   "recipePartBakeTitle": "Baka in {title}",
   "@recipePartBakeTitle": {
     "description": "Title of the sheet that bakes recipe {title} into the dish being edited.",
@@ -19667,6 +19671,44 @@
   "missingPartBuyReadyHint": "Blir en vanlig ingrediens",
   "@missingPartBuyReadyHint": {
     "description": "Hint under the buy-ready choice."
+  },
+  "missingPartPhoto": "Fota sidan",
+  "@missingPartPhoto": {
+    "description": "Choice: read the missing part from a photo of its recipe page."
+  },
+  "missingPartPhotoHint": "Kameran öppnas direkt",
+  "@missingPartPhotoHint": {
+    "description": "Hint under the photograph choice."
+  },
+  "missingPartPhotoExplain": "{name} läggs in i {dish} när texten är läst.",
+  "@missingPartPhotoExplain": {
+    "description": "Line on the photo import screen when it reads a missing part for a dish.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartPhotoPutIn": "Lägg in i {dish}",
+  "@missingPartPhotoPutIn": {
+    "description": "Button on the photo import screen that hands the read part back to the dish.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "missingPartPhotoWhich": "Vilket av recepten är {name}?",
+  "@missingPartPhotoWhich": {
+    "description": "Title of the sheet asking which recipe on the photographed page is the missing part.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "missingPartBoughtSnack": "{name} blir en vanlig ingrediens",
   "@missingPartBoughtSnack": {

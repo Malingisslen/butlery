@@ -9,6 +9,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/router/manual_entry_route.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -45,9 +46,12 @@ class _ReadFakeViewModel extends ChangeNotifier
   @override
   Future<void> askAiToRead() async {}
 
-  _ReadFakeViewModel(this.recipes);
+  _ReadFakeViewModel(this.recipes, {this.relatedRecipeNames = const []});
 
   final List<Recipe> recipes;
+
+  @override
+  final List<String> relatedRecipeNames;
 
   @override
   PhotoPermissionResolver? permissionResolver;
@@ -172,10 +176,11 @@ void main() {
 
   Future<void> pressProceed(
     WidgetTester tester,
-    List<Recipe> recipes,
-  ) async {
+    List<Recipe> recipes, {
+    List<String> relatedNames = const [],
+  }) async {
     TestServiceLocator.registerMock<PhotoImportViewModel>(
-      _ReadFakeViewModel(recipes),
+      _ReadFakeViewModel(recipes, relatedRecipeNames: relatedNames),
     );
     tester.view.physicalSize = const Size(900, 4000);
     tester.view.devicePixelRatio = 1.0;
@@ -219,6 +224,7 @@ void main() {
     final args = pushed.single.arguments! as Map<String, Object?>;
     expect(args['initialRecipe'], same(recipe));
     expect(args['isTemplate'], isTrue);
+    expect(args[ManualEntryRoute.relatedRecipeNamesKey], isEmpty);
     verify(() => bridge.bindToAll(['r1'])).called(1);
     verifyNever(() => textVm.parseText());
     // Pushed, not replaced: back from the form returns to the reading.
@@ -226,6 +232,15 @@ void main() {
       find.byType(PhotoImportView, skipOffstage: false),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the names the reading found go to the form with the recipe', (
+    tester,
+  ) async {
+    await pressProceed(tester, [_recipe('r1')], relatedNames: ['Pressgurka']);
+
+    final args = pushed.single.arguments! as Map<String, Object?>;
+    expect(args[ManualEntryRoute.relatedRecipeNamesKey], ['Pressgurka']);
   });
 
   testWidgets('no parsed recipe falls back to the text screen with the text', (

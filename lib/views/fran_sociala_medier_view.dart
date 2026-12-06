@@ -246,7 +246,11 @@ class _FranSocialaMedierViewContentState
       if (!context.mounted) return;
       // BUT-1208, BUT-900: the allergen prompt and the form handoff are
       // shared with the photo import.
-      handOffRecipeToForm(context, viewModel.parsedRecipe);
+      handOffRecipeToForm(
+        context,
+        viewModel.parsedRecipe,
+        relatedRecipeNames: viewModel.relatedRecipeNames,
+      );
     } else if (context.mounted && viewModel.hasError) {
       SnackBarUtils.showFailure(context, what: viewModel.error!);
     }

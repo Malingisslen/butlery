@@ -15,6 +15,7 @@ abstract class ImportBaseViewModel extends BaseViewModel
   final ConnectivityMonitoringService? _connectivity;
 
   Recipe? _parsedRecipe;
+  List<String> _relatedRecipeNames = const [];
   String? _sourceUrl;
 
   ImportBaseViewModel({
@@ -35,6 +36,10 @@ abstract class ImportBaseViewModel extends BaseViewModel
   Recipe? get parsedRecipe => _parsedRecipe;
   bool get hasParsedRecipe => _parsedRecipe != null;
   String? get sourceUrl => _sourceUrl;
+
+  /// Sides or variants the import found beside [parsedRecipe]; empty whenever
+  /// the recipe was set without them, so they never outlive their recipe.
+  List<String> get relatedRecipeNames => _relatedRecipeNames;
   bool get canImport => true;
   bool get isParsing => isLoading;
   bool get canParse => true;
@@ -43,11 +48,19 @@ abstract class ImportBaseViewModel extends BaseViewModel
   ImportManager get importManager => _importManager;
 
   @protected
-  void setParsedRecipe(Recipe? recipe) {
+  void setParsedRecipe(
+    Recipe? recipe, {
+    List<String> relatedNames = const [],
+  }) {
     if (isDisposed) return;
     _parsedRecipe = recipe;
+    _relatedRecipeNames = relatedNames;
     notifyListeners();
   }
+
+  /// For a parse that ends without one recipe to carry the names.
+  @protected
+  void clearRelatedRecipeNames() => _relatedRecipeNames = const [];
 
   void setSourceUrl(String? url) {
     if (isDisposed) return;
@@ -59,6 +72,7 @@ abstract class ImportBaseViewModel extends BaseViewModel
   void clearImportData() {
     if (isDisposed) return;
     _parsedRecipe = null;
+    _relatedRecipeNames = const [];
     _sourceUrl = null;
     clearState();
   }
@@ -91,13 +105,14 @@ abstract class ImportBaseViewModel extends BaseViewModel
       imageUrls: imageUrls,
     );
 
-    setParsedRecipe(updatedRecipe);
+    setParsedRecipe(updatedRecipe, relatedNames: _relatedRecipeNames);
   }
 
   void clearAll() {
     if (isDisposed) return;
 
     _parsedRecipe = null;
+    _relatedRecipeNames = const [];
     _sourceUrl = null;
     clearError();
     notifyListeners();
