@@ -194,6 +194,8 @@ abstract final class RecipeDetailSharedWidgets {
                   userDietaryPrefs: allergenPrefs.trackedDietary,
                   allergenStatusOf: (key) =>
                       AllergenVerdict.forAllergen(recipe, key).effective,
+                  dietaryStatusOf: (key) =>
+                      AllergenVerdict.forDietary(recipe, key).effective,
                   tagOverrides: recipe.tagOverrides,
                   onResetAllergenOverride: (key) =>
                       viewModel.resetAllergenOverride(key),

@@ -24,7 +24,7 @@ final _defaultDietaryOrder = DietaryConfig.allKeys;
 
 /// Resolves the status a screen should show for an allergen, so the badges
 /// agree with the menu and sharing (see `AllergenVerdict`) rather than reading
-/// the tagger's raw answer. Null means the raw answer.
+/// the tagger's raw answer.
 typedef AllergenStatusOf = TriState Function(String allergenKey);
 
 /// The tracked allergens the tagger has not settled.
@@ -34,7 +34,7 @@ typedef AllergenStatusOf = TriState Function(String allergenKey);
 bool hasUncheckedAllergens(
   TagResult? tagResult,
   Set<String>? prefs, {
-  AllergenStatusOf? statusOf,
+  required AllergenStatusOf statusOf,
 }) {
   if (tagResult == null) return true;
   final keys = prefs != null && prefs.isNotEmpty
@@ -42,8 +42,7 @@ bool hasUncheckedAllergens(
       : tagResult.allergenStatus.keys.toSet();
   // A result that settled no allergen at all has checked nothing.
   if (keys.isEmpty) return true;
-  final status = statusOf ?? tagResult.getAllergenStatus;
-  return keys.any((a) => status(a) == TriState.unknown);
+  return keys.any((a) => statusOf(a) == TriState.unknown);
 }
 
 /// Displays the full tag result from the tagging system.
@@ -78,8 +77,11 @@ class TagResultDisplay extends StatelessWidget {
   /// Whether the tagging system is in degraded mode (config validation failed).
   final bool isDegraded;
 
-  /// Status to show per allergen. Null shows the tagger's raw answer.
-  final AllergenStatusOf? allergenStatusOf;
+  /// Status to show per allergen; on a recipe, `AllergenVerdict.effective`.
+  final AllergenStatusOf allergenStatusOf;
+
+  /// Status to show per diet; on a recipe, `AllergenVerdict.effective`.
+  final AllergenStatusOf dietaryStatusOf;
 
   /// The user's manual corrections. Each one that changes the tagger's answer
   /// gets a line saying so, so a correction is never invisible.
@@ -98,13 +100,13 @@ class TagResultDisplay extends StatelessWidget {
     this.onRetagRequested,
     this.compact = false,
     this.isDegraded = false,
-    this.allergenStatusOf,
+    required this.allergenStatusOf,
+    required this.dietaryStatusOf,
     this.tagOverrides,
     this.onResetAllergenOverride,
   });
 
-  TriState _allergenStatus(String allergen) =>
-      (allergenStatusOf ?? tagResult.getAllergenStatus)(allergen);
+  TriState _allergenStatus(String allergen) => allergenStatusOf(allergen);
 
   bool get _hasUnchecked => hasUncheckedAllergens(
     tagResult,
@@ -247,7 +249,7 @@ class TagResultDisplay extends StatelessWidget {
         }),
         // Dietary badges
         ...diets.map((diet) {
-          final status = tagResult.getDietaryStatus(diet);
+          final status = dietaryStatusOf(diet);
           final decision = tagResult.getDietaryDecision(diet);
           return DietaryStatusBadge(
             diet: diet,
@@ -393,8 +395,7 @@ class TagResultDisplay extends StatelessWidget {
     }
 
     return _defaultDietaryOrder.where((diet) {
-      final status = tagResult.getDietaryStatus(diet);
-      return status == TriState.free;
+      return dietaryStatusOf(diet) == TriState.free;
     }).toList();
   }
 }
