@@ -150,7 +150,7 @@ void main() {
 
     expect(find.text('Ta bort mjölk och selleri?'), findsOneWidget);
     expect(
-      find.textContaining('Appen hittade selleri i "hönsbuljongtärning".'),
+      find.textContaining('Appen hittade selleri i ”hönsbuljongtärning”.'),
       findsOneWidget,
     );
     expect(

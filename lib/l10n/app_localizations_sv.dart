@@ -21307,7 +21307,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String tagAllergenRemoveFoundIn(String allergen, String ingredient) {
-    return 'Appen hittade $allergen i \"$ingredient\".';
+    return 'Appen hittade $allergen i ”$ingredient”.';
   }
 
   @override

@@ -17795,7 +17795,7 @@
     "description": "Title of the confirmation shown when the person takes away allergens the app found in a recipe. {allergens} is one or more allergen names joined with 'och'.",
     "placeholders": {"allergens": {"type": "String"}}
   },
-  "tagAllergenRemoveFoundIn": "Appen hittade {allergen} i \"{ingredient}\".",
+  "tagAllergenRemoveFoundIn": "Appen hittade {allergen} i ”{ingredient}”.",
   "@tagAllergenRemoveFoundIn": {
     "description": "One line per removed allergen: which ingredient the app found it in.",
     "placeholders": {"allergen": {"type": "String"}, "ingredient": {"type": "String"}}

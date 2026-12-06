@@ -32743,7 +32743,7 @@ abstract class AppLocalizations {
   /// One line per removed allergen: which ingredient the app found it in.
   ///
   /// In sv, this message translates to:
-  /// **'Appen hittade {allergen} i \"{ingredient}\".'**
+  /// **'Appen hittade {allergen} i ”{ingredient}”.'**
   String tagAllergenRemoveFoundIn(String allergen, String ingredient);
 
   /// One line per removed allergen when the app recorded no ingredient for it.
