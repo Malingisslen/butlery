@@ -187,8 +187,6 @@ abstract final class RecipeDetailSharedWidgets {
               return Padding(
                 padding: const EdgeInsets.only(top: AppDimensions.space8),
                 child: TagResultDisplay(
-                  // The diet rows read the result directly; a missing
-                  // baked-in part must not leave a diet standing (BUT-2519).
                   tagResult: MissingPartGuard.capResult(recipe, tagResult),
                   userAllergenPrefs: allergenPrefs.trackedAllergens,
                   userDietaryPrefs: allergenPrefs.trackedDietary,
