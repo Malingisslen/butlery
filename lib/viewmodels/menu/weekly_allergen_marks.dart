@@ -56,11 +56,15 @@ class WeeklyAllergenMarks {
   String? _pendingKey;
   int _loads = 0;
   Set<String> _unsafe = const {};
+  Set<String> _unchecked = const {};
   Set<BoxSlot> _unsafeBoxes = const {};
   Set<BoxSlot> _unjudgedBoxes = const {};
   bool _disposed = false;
 
   bool isUnsafe(String entryId) => _unsafe.contains(entryId);
+
+  /// Kept out of the meal only because an allergen could not be checked.
+  bool isUnchecked(String entryId) => _unchecked.contains(entryId);
 
   /// The verdict on [day]'s lunchbox, or null when the day has none.
   LunchboxVerdict? lunchboxVerdict(WeeklyMenuPlan? plan, DayOfWeek day) =>
@@ -92,6 +96,7 @@ class WeeklyAllergenMarks {
     if (_disposed) return;
     if (plan == null) {
       _unsafe = const {};
+      _unchecked = const {};
       _unsafeBoxes = const {};
       _unjudgedBoxes = const {};
       return;
@@ -108,7 +113,9 @@ class WeeklyAllergenMarks {
       }
       unawaited(_load(plan, key, ++_loads));
     }
-    _unsafe = _scope?.unsafeEntryIds(plan, _recipeFor) ?? const {};
+    final entries = _scope?.entryVerdicts(plan, _recipeFor);
+    _unsafe = entries?.unsafe ?? const {};
+    _unchecked = entries?.unchecked ?? const {};
     final scope = _scope;
     if (scope != null && _resolvedKey == key) {
       final verdicts = scope.lunchboxVerdicts(plan, _recipeFor);
