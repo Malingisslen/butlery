@@ -345,6 +345,9 @@ class PantryService extends BaseService {
     return _pantryRepository.watchAll(userId);
   }
 
+  Stream<PantrySnapshot> watchAllWithSource(String userId) =>
+      _pantryRepository.watchAllWithSource(userId);
+
   /// Scores [recipes] by pantry ingredient coverage. Recipes without
   /// `ingredientsNormalized` are skipped (pre-MODUL1 legacy). Callers
   /// holding a fresh pantry snapshot can pass it via [pantryItems] to

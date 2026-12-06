@@ -1,9 +1,14 @@
+// claude:large-file-ok — one suite for ShoppingCheckoffPantryService: the dedup rules and the per-visit listener share the serve() harness (BUT-2558).
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/shopping/shopping_checkoff_pantry_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -48,6 +53,21 @@ void main() {
   late MockPantryService pantry;
   late MockUserService users;
   late ShoppingCheckoffPantryService service;
+  late List<StreamController<PantrySnapshot>> controllers;
+
+  StreamController<PantrySnapshot> serve(
+    List<PantryItem> items, {
+    String userId = 'u1',
+    bool fromCache = false,
+  }) {
+    final c = StreamController<PantrySnapshot>();
+    controllers.add(c);
+    c.add((items: items, fromCache: fromCache));
+    when(
+      () => pantry.watchAllWithSource(userId),
+    ).thenAnswer((_) => c.stream);
+    return c;
+  }
 
   setUpAll(() {
     registerFallbackValue(_pantryItem(name: 'fallback', qty: 1));
@@ -55,6 +75,7 @@ void main() {
   });
 
   setUp(() {
+    controllers = [];
     pantry = MockPantryService();
     users = MockUserService();
     service = ShoppingCheckoffPantryService(
@@ -72,15 +93,20 @@ void main() {
     ).thenAnswer((_) async => _pantryItem(name: 'added', qty: 1));
   });
 
+  tearDown(() async {
+    await service.dispose();
+    for (final c in controllers) {
+      unawaited(c.close());
+    }
+  });
+
   group('ShoppingCheckoffPantryService.onItemCheckedOff (BUT-1050)', () {
     test('aggregates quantity into a matching pantry item instead of adding a '
         'duplicate (dedup)', () async {
       // Intent: checking off an item already in the pantry (same name + unit)
       // must NOT create a second entry — it grows the existing one's quantity.
       when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
-      when(() => pantry.getAll('u1')).thenAnswer(
-        (_) async => [_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')],
-      );
+      serve([_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')]);
 
       await service.onItemCheckedOff(
         'u1',
@@ -103,9 +129,7 @@ void main() {
 
     test('a bought plain name grows the prepared pantry row', () async {
       when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
-      when(() => pantry.getAll('u1')).thenAnswer(
-        (_) async => [_pantryItem(name: 'hackad lök', qty: 2)],
-      );
+      serve([_pantryItem(name: 'hackad lök', qty: 2)]);
 
       await service.onItemCheckedOff(
         'u1',
@@ -120,9 +144,7 @@ void main() {
     test('a bought row grows the pantry row of the same registry entry, '
         'whatever its name', () async {
       when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
-      when(() => pantry.getAll('u1')).thenAnswer(
-        (_) async => [_pantryItem(name: 'lök', qty: 2, ingredientId: 'onion')],
-      );
+      serve([_pantryItem(name: 'lök', qty: 2, ingredientId: 'onion')]);
 
       await service.onItemCheckedOff(
         'u1',
@@ -142,7 +164,7 @@ void main() {
 
     test('adds a new pantry item when no matching entry exists', () async {
       when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
-      when(() => pantry.getAll('u1')).thenAnswer((_) async => []);
+      serve([]);
 
       final item = _shoppingItem(name: 'Bröd', amount: 1);
       await service.onItemCheckedOff('u1', item, wasBought: false);
@@ -162,7 +184,7 @@ void main() {
       );
 
       // Gated off before any pantry I/O — proves the toggle actually gates.
-      verifyNever(() => pantry.getAll(any()));
+      verifyNever(() => pantry.watchAllWithSource(any()));
       verifyNever(() => pantry.addFromShoppingItem(any(), any()));
       verifyNever(() => pantry.updateItem(any(), any()));
       verifyNever(() => pantry.adjustQuantity(any(), any(), any()));
@@ -182,7 +204,7 @@ void main() {
         );
 
         // Only a genuine false→true checkoff may fire — a re-toggle is a no-op.
-        verifyNever(() => pantry.getAll(any()));
+        verifyNever(() => pantry.watchAllWithSource(any()));
         verifyNever(() => pantry.addFromShoppingItem(any(), any()));
       },
     );
@@ -194,9 +216,7 @@ void main() {
       // "Mjölk dl") must route to addFromShoppingItem, not updateItem.
       // Dropping the unit check from the predicate would make this fail.
       when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
-      when(() => pantry.getAll('u1')).thenAnswer(
-        (_) async => [_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')],
-      );
+      serve([_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')]);
 
       final item = _shoppingItem(name: 'Mjölk', amount: 1, unit: 'dl');
       await service.onItemCheckedOff('u1', item, wasBought: false);
@@ -212,9 +232,7 @@ void main() {
       // rows keep what the user typed ("matsked"). They are one unit, so the
       // purchase grows the existing row instead of creating a second one.
       when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
-      when(() => pantry.getAll('u1')).thenAnswer(
-        (_) async => [_pantryItem(name: 'Salt', qty: 4, unit: 'matsked')],
-      );
+      serve([_pantryItem(name: 'Salt', qty: 4, unit: 'matsked')]);
 
       await service.onItemCheckedOff(
         'u1',
@@ -243,7 +261,7 @@ void main() {
         wasBought: false,
       );
 
-      verifyNever(() => pantry.getAll(any()));
+      verifyNever(() => pantry.watchAllWithSource(any()));
       verifyNever(() => pantry.addFromShoppingItem(any(), any()));
       verifyNever(() => pantry.updateItem(any(), any()));
       verifyNever(() => pantry.adjustQuantity(any(), any(), any()));
@@ -276,7 +294,7 @@ void main() {
     // "har hemma" row at once add up, none overwrites the other.
     test('takes the bought amount', () async {
       final row = atHome();
-      when(() => pantry.getAll('u1')).thenAnswer((_) async => [row]);
+      serve([row]);
 
       await service.onItemCheckedOff(
         'u1',
@@ -294,7 +312,7 @@ void main() {
 
     test('takes the bought unit when the row had another one', () async {
       final row = atHome(unit: '');
-      when(() => pantry.getAll('u1')).thenAnswer((_) async => [row]);
+      serve([row]);
 
       await service.onItemCheckedOff(
         'u1',
@@ -309,7 +327,7 @@ void main() {
     test(
       'a bought item without an amount leaves "har hemma" as it is',
       () async {
-        when(() => pantry.getAll('u1')).thenAnswer((_) async => [atHome()]);
+        serve([atHome()]);
 
         await service.onItemCheckedOff(
           'u1',
@@ -329,12 +347,12 @@ void main() {
       },
     );
 
-    test('a pantry that cannot be read adds nothing: the throw reaches the '
-        'caller and no duplicate row is written', () async {
-      when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
-      when(
-        () => pantry.getAll('u1'),
-      ).thenAnswer((_) => Future<List<PantryItem>>.error(StateError('read')));
+    test('a pantry listener that fails before its first snapshot adds '
+        'nothing: the throw reaches the caller and no duplicate row is '
+        'written', () async {
+      when(() => pantry.watchAllWithSource('u1')).thenAnswer(
+        (_) => Stream<PantrySnapshot>.error(StateError('read')),
+      );
 
       await expectLater(
         service.onItemCheckedOff(
@@ -342,7 +360,9 @@ void main() {
           _shoppingItem(name: 'Mjölk'),
           wasBought: false,
         ),
-        throwsA(isA<StateError>()),
+        throwsA(
+          isA<StateError>().having((e) => e.message, 'message', 'read'),
+        ),
       );
 
       verifyNever(() => pantry.addFromShoppingItem(any(), any()));
@@ -350,6 +370,301 @@ void main() {
       verifyNever(
         () => pantry.fillUnknownQuantity(any(), any(), any(), any()),
       );
+    });
+  });
+
+  // BUT-2558: a shopping trip reads the pantry once, through a listener.
+  group('one pantry listener per shopping visit (BUT-2558)', () {
+    setUp(() {
+      when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
+      when(
+        () => pantry.fillUnknownQuantity(any(), any(), any(), any()),
+      ).thenAnswer((_) async => true);
+      when(() => pantry.addFromShoppingItem(any(), any())).thenAnswer((
+        inv,
+      ) async {
+        final item = inv.positionalArguments[1] as UnifiedShoppingItem;
+        return _pantryItem(name: item.name, qty: item.amount, unit: item.unit);
+      });
+    });
+
+    test('ten check-offs open one listener and never call getAll', () async {
+      serve([]);
+
+      for (var i = 0; i < 10; i++) {
+        await service.onItemCheckedOff(
+          'u1',
+          _shoppingItem(name: 'Vara$i'),
+          wasBought: false,
+        );
+      }
+
+      verify(() => pantry.watchAllWithSource('u1')).called(1);
+      verifyNever(() => pantry.getAll(any()));
+      verify(() => pantry.addFromShoppingItem('u1', any())).called(10);
+    });
+
+    test('a cache snapshot is followed by the server one: the server copy '
+        'decides', () {
+      fakeAsync((async) {
+        // Built inside the fake zone: its check-off queue must schedule its
+        // microtasks there.
+        service = ShoppingCheckoffPantryService(
+          pantryService: pantry,
+          userService: users,
+        );
+        final c = serve([], fromCache: true);
+
+        service.onItemCheckedOff(
+          'u1',
+          _shoppingItem(name: 'Mjölk', amount: 3, unit: 'l'),
+          wasBought: false,
+        );
+        async.flushMicrotasks();
+        // Waiting: the cache lacks the row another device added.
+        verifyNever(() => pantry.addFromShoppingItem(any(), any()));
+
+        c.add((
+          items: [_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')],
+          fromCache: false,
+        ));
+        async.flushMicrotasks();
+
+        verify(() => pantry.adjustQuantity('u1', any(), 3)).called(1);
+        verifyNever(() => pantry.addFromShoppingItem(any(), any()));
+      });
+    });
+
+    test('only a cache snapshot is used once the server wait is over', () {
+      fakeAsync((async) {
+        // Built inside the fake zone: its check-off queue must schedule its
+        // microtasks there.
+        service = ShoppingCheckoffPantryService(
+          pantryService: pantry,
+          userService: users,
+        );
+        serve([_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')], fromCache: true);
+
+        service.onItemCheckedOff(
+          'u1',
+          _shoppingItem(name: 'Mjölk', amount: 3, unit: 'l'),
+          wasBought: false,
+        );
+        async.elapse(
+          ShoppingCheckoffPantryService.serverWait -
+              const Duration(milliseconds: 1),
+        );
+        verifyNever(() => pantry.adjustQuantity(any(), any(), any()));
+
+        async.elapse(const Duration(milliseconds: 1));
+        async.flushMicrotasks();
+
+        verify(() => pantry.adjustQuantity('u1', any(), 3)).called(1);
+        verifyNever(() => pantry.addFromShoppingItem(any(), any()));
+      });
+    });
+
+    test('two quick check-offs of the same new item add one row and then '
+        'grow it', () async {
+      serve([]);
+      final item = _shoppingItem(name: 'Bröd');
+
+      // Neither is awaited before the other starts.
+      final first = service.onItemCheckedOff('u1', item, wasBought: false);
+      final second = service.onItemCheckedOff('u1', item, wasBought: false);
+      await Future.wait([first, second]);
+
+      verify(() => pantry.addFromShoppingItem('u1', any())).called(1);
+      verify(() => pantry.adjustQuantity('u1', any(), 1)).called(1);
+    });
+
+    test('a refused quantity write leaves the copy unknown: the next '
+        'check-off opens a new listener', () async {
+      when(
+        () => pantry.adjustQuantity(any(), any(), any()),
+      ).thenAnswer((_) async => false);
+      final snapshot = (
+        items: [_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')],
+        fromCache: false,
+      );
+      when(
+        () => pantry.watchAllWithSource('u1'),
+      ).thenAnswer((_) => Stream.value(snapshot));
+      final item = _shoppingItem(name: 'Mjölk', unit: 'l');
+
+      await service.onItemCheckedOff('u1', item, wasBought: false);
+      await service.onItemCheckedOff('u1', item, wasBought: false);
+
+      verify(() => pantry.watchAllWithSource('u1')).called(2);
+    });
+
+    test('a successful write grows the local copy, so the next check-off '
+        'keeps adding to the same row', () async {
+      serve([_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')]);
+      final item = _shoppingItem(name: 'Mjölk', unit: 'l');
+
+      await service.onItemCheckedOff('u1', item, wasBought: false);
+      await service.onItemCheckedOff('u1', item, wasBought: false);
+
+      verify(() => pantry.adjustQuantity('u1', any(), 1)).called(2);
+      verifyNever(() => pantry.addFromShoppingItem(any(), any()));
+    });
+
+    test('a row a later snapshot removed is not matched', () async {
+      final c = serve([_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')]);
+      await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Bröd'),
+        wasBought: false,
+      );
+      c.add((items: <PantryItem>[], fromCache: false));
+      await pumpEventQueue();
+
+      await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Mjölk', unit: 'l'),
+        wasBought: false,
+      );
+
+      verifyNever(() => pantry.adjustQuantity(any(), any(), any()));
+      verify(
+        () => pantry.addFromShoppingItem(
+          'u1',
+          any(
+            that: isA<UnifiedShoppingItem>().having(
+              (i) => i.name,
+              'name',
+              'Mjölk',
+            ),
+          ),
+        ),
+      ).called(1);
+    });
+
+    test('another user gets a listener of their own', () async {
+      final first = serve([], userId: 'u1');
+      serve([], userId: 'u2');
+
+      await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Bröd'),
+        wasBought: false,
+      );
+      await service.onItemCheckedOff(
+        'u2',
+        _shoppingItem(name: 'Bröd'),
+        wasBought: false,
+      );
+
+      verify(() => pantry.watchAllWithSource('u1')).called(1);
+      verify(() => pantry.watchAllWithSource('u2')).called(1);
+      expect(first.hasListener, isFalse);
+    });
+
+    test('the listener closes after ten minutes without a check-off', () {
+      fakeAsync((async) {
+        // Built inside the fake zone: its check-off queue must schedule its
+        // microtasks there.
+        service = ShoppingCheckoffPantryService(
+          pantryService: pantry,
+          userService: users,
+        );
+        final c = serve([]);
+        service.onItemCheckedOff(
+          'u1',
+          _shoppingItem(name: 'Bröd'),
+          wasBought: false,
+        );
+        async.flushMicrotasks();
+        expect(c.hasListener, isTrue);
+
+        async.elapse(
+          ShoppingCheckoffPantryService.visitIdle - const Duration(seconds: 1),
+        );
+        async.flushMicrotasks();
+        expect(c.hasListener, isTrue);
+
+        async.elapse(const Duration(seconds: 1));
+        async.flushMicrotasks();
+        expect(c.hasListener, isFalse);
+      });
+    });
+
+    test('dispose closes the listener', () async {
+      final c = serve([]);
+      await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Bröd'),
+        wasBought: false,
+      );
+      expect(c.hasListener, isTrue);
+
+      await service.dispose();
+
+      expect(c.hasListener, isFalse);
+    });
+
+    test(
+      'dispose fails a check-off still waiting for the first copy',
+      () async {
+        final silent = StreamController<PantrySnapshot>();
+        controllers.add(silent);
+        when(
+          () => pantry.watchAllWithSource('u1'),
+        ).thenAnswer((_) => silent.stream);
+
+        final pending = service.onItemCheckedOff(
+          'u1',
+          _shoppingItem(name: 'Bröd'),
+          wasBought: false,
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(silent.hasListener, isTrue);
+
+        await service.dispose();
+
+        await expectLater(
+          pending,
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              'Pantry listener closed',
+            ),
+          ),
+        );
+        verifyNever(() => pantry.addFromShoppingItem(any(), any()));
+      },
+    );
+
+    test('a failed add reaches the caller, and the next check-off opens a new '
+        'listener and still runs', () async {
+      serve([]);
+      when(
+        () => pantry.addFromShoppingItem(any(), any()),
+      ).thenThrow(StateError('write'));
+
+      await expectLater(
+        service.onItemCheckedOff(
+          'u1',
+          _shoppingItem(name: 'Bröd'),
+          wasBought: false,
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      serve([]);
+      when(
+        () => pantry.addFromShoppingItem(any(), any()),
+      ).thenAnswer((_) async => _pantryItem(name: 'Ost', qty: 1));
+      await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Ost'),
+        wasBought: false,
+      );
+
+      verify(() => pantry.watchAllWithSource('u1')).called(2);
+      verify(() => pantry.addFromShoppingItem(any(), any())).called(2);
     });
   });
 }

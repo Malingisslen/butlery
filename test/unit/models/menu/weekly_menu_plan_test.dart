@@ -11,6 +11,7 @@ library;
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
@@ -570,6 +571,71 @@ void main() {
         week.awayBySlot,
       );
       expect(week.nextRevision().awayBySlot, week.awayBySlot);
+    });
+  });
+
+  group('WeeklyMenuPlan full serialization round-trip', () {
+    test('every field a week can carry survives toFirestore and fromMap', () {
+      // Intent: the week's save format is read back whole: presence, away
+      // lists, lunchboxes, eater counts, lineage and per-dish provenance.
+      final entry = WeeklyMenuPlanEntry.create(
+        day: DayOfWeek.wed,
+        slot: MealSlot.middag,
+        recipeId: 'r9',
+        recipeTitle: 'Gryta',
+        proposedBy: 'user-alice',
+        votedInBy: const ['user-alice', 'user-bob'],
+      );
+      final plan = WeeklyMenuPlan(
+        id: 'u1_2026-W02',
+        userId: 'u1',
+        weekStartDate: DateTime.utc(2026, 1, 5),
+        entries: [entry],
+        createdAt: DateTime.utc(2026, 1, 5),
+        updatedAt: DateTime.utc(2026, 1, 6),
+        presenceBySlot: {
+          DayOfWeek.mon: {
+            MealSlot.middag: ['m1', 'm2'],
+          },
+        },
+        awayBySlot: {
+          DayOfWeek.tue: {
+            MealSlot.lunch: ['m3'],
+          },
+        },
+        lunchboxes: {
+          (day: DayOfWeek.thu, slot: MealSlot.lunch): const Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.wed,
+            portions: 2,
+            takerIds: ['m1'],
+          ),
+        },
+        eaterCounts: {
+          DayOfWeek.fri: {MealSlot.middag: 6},
+        },
+      ).nextRevision().nextRevision();
+
+      final restored = WeeklyMenuPlan.fromMap(plan.id, plan.toFirestore());
+
+      expect(restored.presentMemberIdsFor(DayOfWeek.mon, MealSlot.middag), [
+        'm1',
+        'm2',
+      ]);
+      expect(restored.awayBySlot[DayOfWeek.tue]?[MealSlot.lunch], ['m3']);
+      final box =
+          restored.lunchboxes[(day: DayOfWeek.thu, slot: MealSlot.lunch)];
+      expect(box?.source, LunchboxSource.leftovers);
+      expect(box?.fromDay, DayOfWeek.wed);
+      expect(box?.portions, 2);
+      expect(box?.takerIds, ['m1']);
+      expect(restored.eaterCountFor(DayOfWeek.fri, MealSlot.middag), 6);
+      expect(restored.revId, plan.revId);
+      expect(restored.baseRevId, plan.baseRevId);
+      expect(restored.revId, isNotNull);
+      expect(restored.entries.single.proposedBy, 'user-alice');
+      expect(restored.entries.single.votedInBy, ['user-alice', 'user-bob']);
+      expect(restored.schemaVersion, plan.schemaVersion);
     });
   });
 }
