@@ -345,6 +345,9 @@ class ListLifecycleOperations {
       // BUT-2140: a snapshot holds no name or uid, so the strip keeps it.
       previous: item.previous,
       ingredientId: item.ingredientId,
+      // BUT-2485: a dish entry holds no name or uid of a person.
+      origins: item.origins,
+      pantryMark: item.pantryMark,
     );
   }
 }

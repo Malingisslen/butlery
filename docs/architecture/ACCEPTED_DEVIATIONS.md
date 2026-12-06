@@ -7272,3 +7272,26 @@ Tagging reads `core.ingredients`, not `ingredientsNormalized`, which keeps one n
 `kTagGeneratorVersion` is `2.4.2`. Every stored `tagResult` with an older version needs
 retagging, so its FREE reads UNKNOWN until the phone retags the recipe. Retires: "Stored
 `tagResult`s are not re-computed by this change; `kTagGeneratorVersion` is unchanged."
+
+## A shopping row's dishes: names every member reads, bounds in the app only, kept after erasure (BUT-2485, 2026-12-06)
+
+- A row the week menu writes carries `origins`: recipe id, recipe name, day, meal, amount and
+  unit per dish. "Gör om till delad lista" copies the rows into
+  `unified_shared_shopping_lists/{id}.items`, and a one-off share copies the list into
+  `shared_content.listData`, so every member or recipient reads the recipe names, a private
+  recipe's included. **Malin 2026-12-06** ("Ja, visa namnet"). The name is chosen in one place,
+  `ShoppingOriginParts.nameOf`.
+- The bounds are applied by `ShoppingItemOrigins` when the origins are built and when they are
+  read: at most 8 entries plus a count of the rest (`more`) and of the dishes (`dishes`), names
+  cut at 80 UTF-16 code units, recipe ids up to 128 and units up to 24 characters, amounts
+  finite from 0 to 100 000, at most 4 extra amounts; an entry outside them is dropped. Rules
+  cannot iterate a list of maps, and `firestore.rules` checks no item field, so a hand-rolled
+  client can write larger origins, as it can write any note today. The server's bound is
+  Firestore's 1 MiB document limit. Measured 2026-12-06 by `shopping_item_origin_test.dart`:
+  a shared list of 200 rows with 8 dishes each at every bound is 759 497 B, 586 697 B with
+  20-character recipe ids, and 120 297 B for the same rows without dishes; on the emulator 400
+  such rows are refused with `invalid-argument` (`shared-shopping-lists-rules.test.ts`, SSL99).
+- Account erasure leaves `origins` on the rows of a shared list other members keep: the cascade
+  anonymises `addedByUserId` and clears the names beside the uids, and leaves row content, and a
+  week row carries no `addedByUserId` to find it by. A recipe name stays until the row is
+  removed. Default taken, awaiting Malin.

@@ -27,6 +27,11 @@ enum ShoppingRowOrigin {
 abstract final class WeekListReconciler {
   /// The values a user can see and change on a row. A row whose fingerprint
   /// no longer equals its `generatedAs` was changed after the sync wrote it.
+  ///
+  /// BUT-2485: a row's `origins` and `pantryMark` are not in it. The user
+  /// cannot change either, and a dish moved to another day changes the
+  /// origins, which must not read as the user's edit. [reconcile] compares
+  /// them on their own.
   static String fingerprint(UnifiedShoppingItem item) => [
     _key(item),
     _amount(item.amount),
@@ -148,7 +153,9 @@ abstract final class WeekListReconciler {
       row.generatedAs != next.generatedAs ||
       row.name != next.name ||
       row.unit != next.unit ||
-      row.ingredientId != next.ingredientId;
+      row.ingredientId != next.ingredientId ||
+      row.origins != next.origins ||
+      row.pantryMark != next.pantryMark;
 
   /// [row] with [next]'s values, keeping its id, tick and history.
   static UnifiedShoppingItem _overwrite(
@@ -164,5 +171,9 @@ abstract final class WeekListReconciler {
     ingredientId: next.ingredientId,
     generatedFrom: next.generatedFrom,
     generatedAs: next.generatedAs,
+    origins: next.origins,
+    clearOrigins: next.origins == null,
+    pantryMark: next.pantryMark,
+    clearPantryMark: next.pantryMark == null,
   );
 }

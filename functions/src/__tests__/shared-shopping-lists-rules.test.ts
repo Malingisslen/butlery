@@ -54,7 +54,12 @@ import {
 // Client-SDK sentinels only — `ctx.firestore()` is the CLIENT SDK, and an
 // admin sentinel throws `invalid-argument` before any rule is evaluated (which
 // would also make an assertFails deny test pass for the wrong reason).
-import { arrayUnion, arrayRemove, deleteField } from "firebase/firestore";
+import {
+  arrayUnion,
+  arrayRemove,
+  deleteField,
+  Timestamp,
+} from "firebase/firestore";
 
 const PROJECT_ID = "butlery-shared-shopping-lists-test";
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
@@ -1585,6 +1590,85 @@ test("shared lists: the owner CANNOT hand the list to a stranger and seat them i
       .doc(`${COL}/inv-owner-handover-seat`)
       .update({ ownerId: STRANGER, [`memberPermissions.${STRANGER}`]: "admin" })
   );
+});
+
+// BUT-2485: a week row carries its dishes (`origins`) into a shared list when
+// the list is converted, and the rules check no item field. These send the
+// row exactly as the app writes it: the fixture is pinned to
+// `UnifiedShoppingItem.toFirestore` by
+// test/unit/models/unified/shopping_item_origin_test.dart, at every bound the
+// model allows (eight dishes, 80-character names, the longest ids and units).
+function weekRowWithOrigins(id: string): Record<string, unknown> {
+  const raw = fs.readFileSync(
+    path.resolve(__dirname, "fixtures/shopping-week-row-with-origins.json"),
+    "utf8"
+  );
+  const row = JSON.parse(raw, (_key, value) =>
+    value && typeof value === "object" && typeof value.__timestamp === "string"
+      ? Timestamp.fromDate(new Date(value.__timestamp))
+      : value
+  ) as Record<string, unknown>;
+  return { ...row, id };
+}
+
+// SSL96: "Gör om till delad lista" creates the list with the week rows in
+// `items`. SSL1 (no items) is the control.
+test("shared lists: owner CAN create a list whose rows carry their dishes (BUT-2485)", async () => {
+  await assertSucceeds(
+    env.authenticatedContext(OWNER).firestore()
+      .doc(`${COL}/origins-create-${RUN}`)
+      .set(createBody({
+        contributorUserIds: [OWNER],
+        items: [weekRowWithOrigins("row-1"), weekRowWithOrigins("row-2")],
+      }))
+  );
+});
+
+// SSL97: an edit member ticks a row that carries dishes; the client rewrites
+// the whole `items` array.
+test("shared lists: an edit member CAN tick a row that carries its dishes (BUT-2485)", async () => {
+  await seedList("origins-tick", { items: [weekRowWithOrigins("row-1")] });
+  await assertSucceeds(
+    env.authenticatedContext(EDITOR).firestore()
+      .doc(`${COL}/origins-tick`)
+      .update({
+        items: [{ ...weekRowWithOrigins("row-1"), bought: true }],
+        updatedAt: new Date("2026-12-06T12:00:00.000Z"),
+      })
+  );
+});
+
+// SSL98: the size the model bounds a row to, 200 times over, is still one
+// writable document (Firestore refuses a document over 1 MiB).
+test("shared lists: 200 rows with eight dishes each at every bound CAN be created (BUT-2485)", async () => {
+  const items = Array.from({ length: 200 }, (_, i) =>
+    weekRowWithOrigins(`row-${i}`)
+  );
+  await assertSucceeds(
+    env.authenticatedContext(OWNER).firestore()
+      .doc(`${COL}/origins-200-${RUN}`)
+      .set(createBody({ contributorUserIds: [OWNER], items }))
+  );
+});
+
+// SSL99: SSL98's control. Twice the rows is past 1 MiB, and what refuses it
+// is the document limit (`invalid-argument`), not a rule: the server's only
+// bound on how large rows with dishes make a list.
+test("shared lists: 400 rows with eight dishes each at every bound are refused as too large (BUT-2485)", async () => {
+  const items = Array.from({ length: 400 }, (_, i) =>
+    weekRowWithOrigins(`row-${i}`)
+  );
+  let code: string | undefined;
+  try {
+    await env.authenticatedContext(OWNER).firestore()
+      .doc(`${COL}/origins-400-${RUN}`)
+      .set(createBody({ contributorUserIds: [OWNER], items }));
+  } catch (err) {
+    code = (err as { code?: string }).code;
+  }
+  if (code !== "invalid-argument") {
+    throw new Error(`expected invalid-argument (document too large), got ${code}`);
+  }
 });
 
 async function run(): Promise<void> {

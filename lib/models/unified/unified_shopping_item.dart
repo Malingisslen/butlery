@@ -62,6 +62,7 @@ import 'package:uuid/uuid.dart';
 import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/shopping_row_snapshot.dart';
 
 /// Language-neutral shopping category constants for Firestore storage.
@@ -291,6 +292,14 @@ class UnifiedShoppingItem {
   /// changed by the user, and the sync leaves it as they wrote it.
   final String? generatedAs;
 
+  /// The dishes the week menu wrote this row for (BUT-2485). Null for a row
+  /// typed by hand and for every row written before rows carried it.
+  final ShoppingItemOrigins? origins;
+
+  /// The pantry's mark on a row the week menu wrote (BUT-2485); null when
+  /// there is none.
+  final ShoppingRowPantryMark? pantryMark;
+
   /// Creates a new unified shopping item with comprehensive metadata and automatic ID generation.
   /// This constructor provides complete shopping item initialization with support for both basic
   /// personal shopping and collaborative shared shopping experiences. All collaborative metadata
@@ -339,6 +348,8 @@ class UnifiedShoppingItem {
     this.ingredientId,
     this.generatedFrom,
     this.generatedAs,
+    this.origins,
+    this.pantryMark,
   }) : id = id ?? const Uuid().v4();
 
   /// Factory constructors for simplified shopping item creation with specific use cases.
@@ -548,6 +559,10 @@ class UnifiedShoppingItem {
     String? ingredientId,
     String? generatedFrom,
     String? generatedAs,
+    ShoppingItemOrigins? origins,
+    bool clearOrigins = false,
+    ShoppingRowPantryMark? pantryMark,
+    bool clearPantryMark = false,
   }) {
     // Effective bought state — copyWith callers editing an already-bought
     // item's name/amount don't pass `bought`, so keying purchase attribution
@@ -596,6 +611,8 @@ class UnifiedShoppingItem {
           (name == null || name == this.name ? this.ingredientId : null),
       generatedFrom: generatedFrom ?? this.generatedFrom,
       generatedAs: generatedAs ?? this.generatedAs,
+      origins: clearOrigins ? null : (origins ?? this.origins),
+      pantryMark: clearPantryMark ? null : (pantryMark ?? this.pantryMark),
     );
   }
 
@@ -629,6 +646,8 @@ class UnifiedShoppingItem {
       ingredientId: ingredientId,
       generatedFrom: generatedFrom,
       generatedAs: generatedAs,
+      origins: origins,
+      pantryMark: pantryMark,
     );
   }
 
@@ -668,6 +687,8 @@ class UnifiedShoppingItem {
       ingredientId: ingredientId,
       generatedFrom: generatedFrom,
       generatedAs: generatedAs,
+      origins: origins,
+      pantryMark: pantryMark,
     );
   }
 
@@ -706,6 +727,8 @@ class UnifiedShoppingItem {
       ingredientId: ingredientId,
       generatedFrom: generatedFrom,
       generatedAs: generatedAs,
+      origins: origins,
+      pantryMark: pantryMark,
     );
   }
 
@@ -751,6 +774,8 @@ class UnifiedShoppingItem {
       ingredientId: ingredientId,
       generatedFrom: generatedFrom,
       generatedAs: generatedAs,
+      origins: origins,
+      pantryMark: pantryMark,
     );
   }
 
@@ -787,6 +812,8 @@ class UnifiedShoppingItem {
       'ingredientId': ingredientId,
       'generatedFrom': generatedFrom,
       'generatedAs': generatedAs,
+      'origins': origins?.toMap(),
+      'pantryMark': pantryMark?.name,
     };
   }
 
@@ -825,6 +852,8 @@ class UnifiedShoppingItem {
       'ingredientId': ingredientId,
       'generatedFrom': generatedFrom,
       'generatedAs': generatedAs,
+      'origins': origins?.toMap(),
+      'pantryMark': pantryMark?.name,
     };
   }
 
@@ -898,6 +927,8 @@ class UnifiedShoppingItem {
         'generatedFrom',
       ),
       generatedAs: SerializationUtils.safeNullableString(json, 'generatedAs'),
+      origins: ShoppingItemOrigins.fromMap(json['origins']),
+      pantryMark: _pantryMarkOf(json['pantryMark']),
     );
   }
 
@@ -972,8 +1003,14 @@ class UnifiedShoppingItem {
         'generatedFrom',
       ),
       generatedAs: SerializationUtils.safeNullableString(data, 'generatedAs'),
+      origins: ShoppingItemOrigins.fromMap(data['origins']),
+      pantryMark: _pantryMarkOf(data['pantryMark']),
     );
   }
+
+  /// An unknown value reads as no mark rather than failing the row.
+  static ShoppingRowPantryMark? _pantryMarkOf(Object? raw) =>
+      ShoppingRowPantryMark.values.where((m) => m.name == raw).firstOrNull;
 
   /// Standard object methods for debugging, comparison, and identity management.
 

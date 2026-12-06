@@ -10,6 +10,7 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart'
     show PersonalMergeRequest;
@@ -141,6 +142,7 @@ class MenuShoppingListGenerator extends BaseService {
       final boxes = LunchboxShoppingPortions.of(plan, (id) => recipeById[id]);
       var scaledMeals = 0;
       final placements = <ScaledRecipe>[];
+      final slots = <ShoppingPlacementSlot>[];
       for (final entry in plan.entries) {
         final recipe = recipeById[entry.recipeId];
         if (recipe == null) continue; // unresolved — already counted above
@@ -150,11 +152,17 @@ class MenuShoppingListGenerator extends BaseService {
           recipe: recipe,
           factor: factor + _lunchboxFactor(entry, recipe, boxes),
         ));
+        slots.add((day: entry.day, meal: _mealOf(entry.slot)));
       }
       placements.addAll(boxes.placements);
+      slots.addAll([
+        for (final day in boxes.placementDays)
+          (day: day, meal: ShoppingOriginMeal.lunchbox),
+      ]);
       return MenuShoppingSource(
         week: date,
         placements: List.unmodifiable(placements),
+        slots: List.unmodifiable(slots),
         recipeCount: recipeById.length,
         unresolvedRecipes: unresolved,
         scaledMeals: scaledMeals,
@@ -283,7 +291,9 @@ class MenuShoppingListGenerator extends BaseService {
       final origin = merge.source.origin;
       final fresh = WeekListReconciler.stamp([
         for (final line in merge.lines)
-          shoppingService.categoryPreferences.withUserCategory(line.toItem()),
+          shoppingService.categoryPreferences.withUserCategory(
+            line.toWeekItem(),
+          ),
       ], origin);
       final result = await shoppingService.applyPersonalMerge(
         listId,
@@ -462,6 +472,12 @@ class MenuShoppingListGenerator extends BaseService {
     );
     return servings / portions;
   }
+
+  static ShoppingOriginMeal _mealOf(MealSlot slot) => switch (slot) {
+    MealSlot.lunch => ShoppingOriginMeal.lunch,
+    MealSlot.middag => ShoppingOriginMeal.middag,
+    MealSlot.ovrigt => ShoppingOriginMeal.ovrigt,
+  };
 
   /// BUT-2486: what leftovers boxes add to a middag's factor, kept apart from
   /// presence so "Mängderna följer vilka som är hemma" stays about presence.
