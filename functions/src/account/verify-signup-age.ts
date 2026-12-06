@@ -187,13 +187,12 @@ export async function runVerifySignupAgeWithDeps(
   mode: VerifySignupAgeMode,
 ): Promise<VerifySignupAgeResponse> {
   const { db: database, auth } = deps;
-  const currentYear = new Date().getFullYear();
-  const age = currentYear - birthYear;
-  const compliant = age >= MIN_AGE_YEARS;
-  // BUT-674: a compliant 15–17-year-old. Derived from the same self-declared
-  // year the CF already trusts for the gate; conservative (Jan-1 cutoff, so a
-  // borderline year is treated as the lower age).
-  const isMinor = compliant && age < AGE_OF_MAJORITY_YEARS;
+  // A year already stored decides, never the one in this call: firestore.rules
+  // reads users/{uid}.isMinor, so a second call must not be able to change it. Correcting a
+  // wrong stored year is an admin action, not this callable.
+  const storedYear = await readStoredBirthYear(database, uid);
+  const effectiveYear = storedYear ?? birthYear;
+  const { compliant } = ageVerdict(effectiveYear);
 
   if (!compliant) {
     // Non-identifying record ONLY (Legal): never link a real identity to the
@@ -229,11 +228,11 @@ export async function runVerifySignupAgeWithDeps(
     // the claim then stays closed to a guest with no list of exceptions. This
     // branch returns above the retry branch, so a guest's retry never reaches
     // a claim write either.
-    await writeComplianceArtifacts(database, uid, birthYear, isMinor);
+    const settled = await writeComplianceArtifacts(database, uid, effectiveYear);
     logger.info("[verifySignupAge] admitted ≥15 guest, claim deferred", {
       uid_prefix: hashUid(uid),
     });
-    return { compliant: true, isMinor };
+    return { compliant: true, isMinor: settled.isMinor };
   }
 
   // Idempotency: if the claim is already set, this is a retry.
@@ -246,11 +245,11 @@ export async function runVerifySignupAgeWithDeps(
     // birthYear / consent-audit row. Re-assert the artifacts idempotently
     // (merge-sets + a deterministic-id audit → no duplicates) so a
     // partial-failure retry converges, then return success.
-    await writeComplianceArtifacts(database, uid, birthYear, isMinor);
+    const settled = await writeComplianceArtifacts(database, uid, effectiveYear);
     logger.info("[verifySignupAge] idempotent retry — artifacts re-ensured", {
       uid_prefix: hashUid(uid),
     });
-    return { compliant: true, isMinor };
+    return { compliant: true, isMinor: settled.isMinor };
   }
 
   // First successful pass. Claim first (the gate) so that if anything fails the
@@ -258,12 +257,33 @@ export async function runVerifySignupAgeWithDeps(
   // idempotent compliance artifacts (a partial failure here is recovered by the
   // retry branch above).
   await auth.setCustomUserClaims(uid, { ...existingClaims, ageCompliant: true });
-  await writeComplianceArtifacts(database, uid, birthYear, isMinor);
+  const settled = await writeComplianceArtifacts(database, uid, effectiveYear);
 
   logger.info("[verifySignupAge] admitted ≥15 + claim set", {
     uid_prefix: hashUid(uid),
   });
-  return { compliant: true, isMinor };
+  return { compliant: true, isMinor: settled.isMinor };
+}
+
+/** Jan-1 cutoff on a self-declared year: a borderline year counts as the
+ *  lower age for the 15 gate. */
+function ageVerdict(birthYear: number): { compliant: boolean; isMinor: boolean } {
+  const age = new Date().getFullYear() - birthYear;
+  const compliant = age >= MIN_AGE_YEARS;
+  return { compliant, isMinor: compliant && age < AGE_OF_MAJORITY_YEARS };
+}
+
+function storedYearOf(data: Record<string, unknown> | undefined): number | null {
+  const value = data?.birthYear;
+  return isValidBirthYear(value) ? (value as number) : null;
+}
+
+async function readStoredBirthYear(
+  database: Firestore,
+  uid: string,
+): Promise<number | null> {
+  const snap = await database.doc(`users/${uid}`).get();
+  return storedYearOf(snap.data());
 }
 
 /**
@@ -301,16 +321,28 @@ async function writeComplianceArtifacts(
   database: Firestore,
   uid: string,
   birthYear: number,
-  isMinor: boolean,
-): Promise<void> {
-  await Promise.all([
-    database.doc(`users/${uid}`).set({ birthYear, isMinor }, { merge: true }),
-    database
-      .doc(`users/${uid}/settings/preferences`)
-      .set({ birthYear, isMinor }, { merge: true }),
-  ]);
+): Promise<{ birthYear: number; isMinor: boolean }> {
+  // Write-once in a transaction: two first calls racing with different years
+  // settle on whichever landed first.
+  const userRef = database.doc(`users/${uid}`);
+  const settledYear = await database.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    const data = snap.data();
+    const year = storedYearOf(data) ?? birthYear;
+    const { isMinor } = ageVerdict(year);
+    if (storedYearOf(data) === null || data?.isMinor !== isMinor) {
+      tx.set(userRef, { birthYear: year, isMinor }, { merge: true });
+    }
+    return year;
+  });
+  const { isMinor } = ageVerdict(settledYear);
 
-  await writeComplianceAudit(database, uid, birthYear);
+  await database
+    .doc(`users/${uid}/settings/preferences`)
+    .set({ birthYear: settledYear, isMinor }, { merge: true });
+
+  await writeComplianceAudit(database, uid, settledYear);
+  return { birthYear: settledYear, isMinor };
 }
 
 /** Production entry point — wraps the live Firestore + Auth. */

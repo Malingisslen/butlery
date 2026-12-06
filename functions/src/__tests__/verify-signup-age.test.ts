@@ -71,19 +71,48 @@ interface FakeDbState {
   setWrites: MergeWrite[];
   /** Doc ids of audit rows written with set(), when a case records them. */
   auditIds?: string[];
+  /** Stored documents by path; a merge-set merges into them. */
+  docs?: Record<string, Record<string, unknown>>;
+  /** Documents that land just before a transaction starts: another call
+   *  writing between this call's first read and its transaction. */
+  landBeforeTransaction?: Record<string, Record<string, unknown>>;
 }
 
 /** Minimal Firestore fake recording `add` to audit_logs and `doc().set()`
- *  merge writes — enough to assert the function's documented side effects. */
+ *  merge writes — enough to assert the function's documented side effects.
+ *  A transaction runs its handler once against the same store. */
 function makeFakeDb(state: FakeDbState): Firestore {
+  const docs = (state.docs ??= {});
+  function record(path: string, data: Record<string, unknown>, merge: boolean): void {
+    state.setWrites.push({ path, data, merge });
+    docs[path] = merge ? { ...(docs[path] ?? {}), ...data } : { ...data };
+  }
   function makeDocRef(path: string): unknown {
     return {
+      path,
+      async get() {
+        const data = docs[path];
+        return { exists: data !== undefined, data: () => data };
+      },
       async set(data: Record<string, unknown>, opts?: { merge?: boolean }) {
-        state.setWrites.push({ path, data, merge: opts?.merge === true });
+        record(path, data, opts?.merge === true);
       },
     };
   }
   return {
+    async runTransaction<T>(
+      handler: (tx: unknown) => Promise<T>,
+    ): Promise<T> {
+      Object.assign(docs, state.landBeforeTransaction ?? {});
+      return handler({
+        get: (ref: { get: () => Promise<unknown> }) => ref.get(),
+        set: (
+          ref: { path: string },
+          data: Record<string, unknown>,
+          opts?: { merge?: boolean },
+        ) => record(ref.path, data, opts?.merge === true),
+      });
+    },
     collection(name: string) {
       return {
         // Rejection audit uses add() (non-dedup, auto-id).
@@ -677,6 +706,140 @@ test("enforceIpAuditCap: transaction error fails closed (throws, not resolve)", 
     code === "resource-exhausted" || code === "functions/resource-exhausted",
     `fail-closed should surface resource-exhausted, got: ${code}`,
   );
+});
+
+/**
+ * A stored year decides every later call: firestore.rules reads
+ * users/{uid}.isMinor, so a
+ * second call with another year must change nothing and answer from the
+ * stored year. One case per branch that writes the artefacts.
+ */
+const MINOR_YEAR = CURRENT_YEAR - 16;
+const ADULT_YEAR = 1990;
+
+function storedMinorDb(uid: string): FakeDbState {
+  return {
+    auditRows: [],
+    setWrites: [],
+    docs: { [`users/${uid}`]: { birthYear: MINOR_YEAR, isMinor: true } },
+  };
+}
+
+function assertStillMinor(
+  state: FakeDbState,
+  uid: string,
+  result: { compliant: boolean; isMinor: boolean },
+): void {
+  assert(result.compliant === true, "a stored compliant year must stay compliant");
+  assert(result.isMinor === true, "the answer must come from the stored minor year");
+  const root = state.docs?.[`users/${uid}`];
+  assert(root?.birthYear === MINOR_YEAR, `stored birthYear changed to ${root?.birthYear}`);
+  assert(root?.isMinor === true, "stored isMinor must stay true");
+  assert(
+    !state.setWrites.some((w) => w.data.birthYear === ADULT_YEAR),
+    "the new adult year must not be written anywhere",
+  );
+}
+
+test("stored minor year: retry with an adult year changes nothing (claim set)", async () => {
+  const uid = "uid-teen-retry";
+  const dbState = storedMinorDb(uid);
+  const authState = freshAuthState({ ageCompliant: true });
+  const result = await runVerifySignupAgeWithDeps(
+    { db: makeFakeDb(dbState), auth: makeFakeAuth(authState) },
+    uid,
+    ADULT_YEAR,
+    { guest: false },
+  );
+  assertStillMinor(dbState, uid, result);
+});
+
+test("stored minor year: guest call with an adult year changes nothing", async () => {
+  const uid = "uid-teen-guest";
+  const dbState = storedMinorDb(uid);
+  const authState = freshAuthState(undefined);
+  const result = await runVerifySignupAgeWithDeps(
+    { db: makeFakeDb(dbState), auth: makeFakeAuth(authState) },
+    uid,
+    ADULT_YEAR,
+    { guest: true },
+  );
+  assertStillMinor(dbState, uid, result);
+  assert(authState.setClaimsCallCount === 0, "a guest still gets no claim");
+});
+
+test("stored minor year: former guest (no claim yet) with an adult year changes nothing", async () => {
+  const uid = "uid-teen-former-guest";
+  const dbState = storedMinorDb(uid);
+  const authState = freshAuthState(undefined);
+  const result = await runVerifySignupAgeWithDeps(
+    { db: makeFakeDb(dbState), auth: makeFakeAuth(authState) },
+    uid,
+    ADULT_YEAR,
+    { guest: false },
+  );
+  assertStillMinor(dbState, uid, result);
+  assert(authState.setClaimsArg?.ageCompliant === true, "the first pass still sets the claim");
+});
+
+test("stored adult year: a later under-15 year neither deletes the account nor changes the year", async () => {
+  const uid = "uid-adult-under15-retry";
+  const dbState: FakeDbState = {
+    auditRows: [],
+    setWrites: [],
+    docs: { [`users/${uid}`]: { birthYear: ADULT_YEAR, isMinor: false } },
+  };
+  const authState = freshAuthState({ ageCompliant: true });
+  const result = await runVerifySignupAgeWithDeps(
+    { db: makeFakeDb(dbState), auth: makeFakeAuth(authState) },
+    uid,
+    CURRENT_YEAR - 10,
+    { guest: false },
+  );
+  assert(result.compliant === true && result.isMinor === false, "answer from the stored adult year");
+  assert(authState.deleteUserCallCount === 0, "a stored adult must never be deleted by a new year");
+  assert(
+    dbState.docs?.[`users/${uid}`]?.birthYear === ADULT_YEAR,
+    "the stored adult year must stay",
+  );
+});
+
+test("stored year without isMinor (pre-BUT-674 account): isMinor is filled in, year kept", async () => {
+  const uid = "uid-legacy";
+  const dbState: FakeDbState = {
+    auditRows: [],
+    setWrites: [],
+    docs: { [`users/${uid}`]: { birthYear: MINOR_YEAR } },
+  };
+  const result = await runVerifySignupAgeWithDeps(
+    { db: makeFakeDb(dbState), auth: makeFakeAuth(freshAuthState({ ageCompliant: true })) },
+    uid,
+    ADULT_YEAR,
+    { guest: false },
+  );
+  const root = dbState.docs?.[`users/${uid}`];
+  assert(result.isMinor === true, "answer from the stored year");
+  assert(root?.birthYear === MINOR_YEAR && root?.isMinor === true, "isMinor added, year kept");
+  assert(
+    dbState.docs?.[`users/${uid}/settings/preferences`]?.birthYear === MINOR_YEAR,
+    "the settings copy follows the stored year",
+  );
+});
+
+test("race: a year stored by another call after the first read wins inside the transaction", async () => {
+  const uid = "uid-race";
+  const dbState: FakeDbState = {
+    auditRows: [],
+    setWrites: [],
+    landBeforeTransaction: { [`users/${uid}`]: { birthYear: MINOR_YEAR, isMinor: true } },
+  };
+  const result = await runVerifySignupAgeWithDeps(
+    { db: makeFakeDb(dbState), auth: makeFakeAuth(freshAuthState(undefined)) },
+    uid,
+    ADULT_YEAR,
+    { guest: false },
+  );
+  assertStillMinor(dbState, uid, result);
 });
 
 async function run(): Promise<void> {

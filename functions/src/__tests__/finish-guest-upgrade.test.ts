@@ -53,13 +53,27 @@ interface Store {
 }
 
 function makeDb(store: Store): Firestore {
-  return {
+  const db = {
+    async runTransaction<T>(handler: (tx: unknown) => Promise<T>): Promise<T> {
+      return handler({
+        get: (ref: { get: () => Promise<unknown> }) => ref.get(),
+        set: (
+          ref: { set: (d: Record<string, unknown>, o?: { merge?: boolean }) => Promise<void> },
+          data: Record<string, unknown>,
+          opts?: { merge?: boolean },
+        ) => ref.set(data, opts),
+      });
+    },
     doc(p: string) {
       return {
         async get() {
           store.reads.push(p);
           const data = store.docs.get(p);
-          return { exists: data !== undefined, get: (f: string) => data?.[f] };
+          return {
+            exists: data !== undefined,
+            get: (f: string) => data?.[f],
+            data: () => data,
+          };
         },
         async set(data: Record<string, unknown>, opts?: { merge?: boolean }) {
           if (opts?.merge !== true) throw new Error(`non-merge set on ${p}`);
@@ -83,7 +97,8 @@ function makeDb(store: Store): Firestore {
         },
       };
     },
-  } as unknown as Firestore;
+  };
+  return db as unknown as Firestore;
 }
 
 interface AuthState {
