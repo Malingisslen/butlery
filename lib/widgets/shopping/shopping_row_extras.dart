@@ -142,7 +142,6 @@ class ShoppingRowDetailLines extends StatelessWidget {
                     badge.label,
                     style: style.copyWith(
                       color: badgeColor,
-                      fontWeight: FontWeight.w600,
                       decoration: TextDecoration.none,
                     ),
                   ),

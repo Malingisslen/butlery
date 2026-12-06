@@ -114,6 +114,9 @@ class _ShoppingRowState extends State<ShoppingRow>
   // name's first line, whatever the text scale.
   static const double _nameTop = AppDimensions.space12;
 
+  static double _centreOffset(double firstLine) =>
+      (firstLine - ButleryCheckbox.boxSize) / 2;
+
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: AppMotion.micro,
@@ -391,9 +394,7 @@ class _ShoppingRowState extends State<ShoppingRow>
                           alignment: AlignmentDirectional.topStart,
                           child: Padding(
                             padding: EdgeInsetsDirectional.only(
-                              top:
-                                  _nameTop +
-                                  (firstLine - ButleryCheckbox.boxSize) / 2,
+                              top: _nameTop + _centreOffset(firstLine),
                             ),
                             child: _box(context, cs),
                           ),
