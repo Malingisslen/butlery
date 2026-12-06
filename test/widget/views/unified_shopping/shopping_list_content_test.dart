@@ -8,6 +8,8 @@
 // normal snackbar time. Under assistive navigation it stays until Stäng: the
 // action is a real focusable target.
 
+import 'package:butlery/core/keyboard/app_actions.dart'
+    show mainTabSwitchRequest, weekShoppingRequest;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -247,6 +249,47 @@ void main() {
       await tester.pump();
 
       expect(added, 1);
+    });
+
+    testWidgets('"Från veckomenyn" opens Meny and then asks the week for its '
+        'shopping flow (BUT-2535)', (tester) async {
+      final vm = _MockVm();
+      when(() => vm.isLoading).thenReturn(false);
+      when(() => vm.hasError).thenReturn(false);
+      when(() => vm.activeList).thenReturn(
+        ShoppingListFactory.build(
+          id: 'list',
+          items: const [],
+          createdAt: DateTime(2026, 10, 5),
+          updatedAt: DateTime(2026, 10, 5),
+        ),
+      );
+      when(() => vm.hasItems).thenReturn(false);
+      mainTabSwitchRequest.value = 2;
+      final requestsBefore = weekShoppingRequest.value;
+      addTearDown(() => mainTabSwitchRequest.value = 0);
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: ShoppingListContentWidget(
+            viewModel: vm,
+            onItemTap: (_) {},
+            onEditItem: (_) {},
+            onDeleteItem: (_) {},
+            onCreateList: () {},
+            onAddItem: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('shopping-empty-from-week-menu')),
+      );
+      expect(mainTabSwitchRequest.value, 1);
+      expect(weekShoppingRequest.value, requestsBefore);
+      await tester.pump();
+
+      expect(weekShoppingRequest.value, requestsBefore + 1);
     });
   });
 

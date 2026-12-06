@@ -31,6 +31,11 @@ import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
 /// (e.g. Cmd+1 pressed twice) are short-circuited by the notifier itself.
 final ValueNotifier<int> mainTabSwitchRequest = ValueNotifier<int>(0);
 
+/// Asks the week menu, kept alive in its tab, to start its "Till
+/// inköpslistan" flow. The shopping tab has no access to the week, so
+/// "Från veckomenyn" on an empty list bumps this after switching tab.
+final ValueNotifier<int> weekShoppingRequest = ValueNotifier<int>(0);
+
 /// Maps every `Intent` in `app_shortcuts.dart` to a callable action.
 /// Bound inside `MaterialApp.builder` (`lib/app/butlery_app.dart`), which is
 /// below the framework's own text-editing shortcuts — see `_NavigateBackAction`.

@@ -1989,6 +1989,56 @@ void main() {
         expect(captured!.entries, isEmpty);
       });
 
+      test('replaceExisting on Thursday keeps Mon-Wed and clears Thu-Sun '
+          '(BUT-2532)', () async {
+        final initial = _plan(
+          entries: [
+            for (final d in DayOfWeek.values)
+              _entry(day: d, slot: MealSlot.middag, id: 'pre-${d.name}'),
+          ],
+        );
+        when(() => mockService.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(plan: initial, readFailed: false),
+        );
+        await viewModel.loadWeek(DateTime(2026, 4, 16));
+        when(
+          () => mockService.distributeFromGeneratedMenu(
+            generated: any(named: 'generated'),
+            weekStart: any(named: 'weekStart'),
+            existing: any(named: 'existing'),
+            now: any(named: 'now'),
+            dayPins: any(named: 'dayPins'),
+          ),
+        ).thenReturn(
+          WeeklyMenuDistributionResult(plan: initial, overflow: const []),
+        );
+
+        await viewModel.applyGeneratedMenu(
+          {
+            'middag': [_recipe(id: 'r')],
+          },
+          replaceExisting: true,
+          now: DateTime(2026, 4, 16, 12),
+        );
+
+        final captured =
+            verify(
+                  () => mockService.distributeFromGeneratedMenu(
+                    generated: any(named: 'generated'),
+                    weekStart: any(named: 'weekStart'),
+                    existing: captureAny(named: 'existing'),
+                    now: any(named: 'now'),
+                    dayPins: any(named: 'dayPins'),
+                  ),
+                ).captured.single
+                as WeeklyMenuPlan?;
+        expect(captured!.entries.map((e) => e.day).toSet(), {
+          DayOfWeek.mon,
+          DayOfWeek.tue,
+          DayOfWeek.wed,
+        });
+      });
+
       test(
         'persists the parsed request on the view model for UI chips',
         () async {

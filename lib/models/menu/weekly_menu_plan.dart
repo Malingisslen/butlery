@@ -402,6 +402,21 @@ class WeeklyMenuPlan {
     return ids.length;
   }
 
+  /// The plan as it stands once a new suggestion replaces the rest of the
+  /// week: dishes on days that have already passed in the current week stay,
+  /// because they were cooked and belong to the week's history. A future or
+  /// past week has no such days and is emptied whole.
+  WeeklyMenuPlan withoutEntriesFromToday(DateTime now) {
+    if (IsoWeekUtils.weekStartOf(now) !=
+        IsoWeekUtils.weekStartOf(weekStartDate)) {
+      return copyWith(entries: const []);
+    }
+    final today = DayOfWeek.fromDateTime(now).index;
+    return copyWith(
+      entries: entries.where((e) => e.day.index < today).toList(),
+    );
+  }
+
   WeeklyMenuPlan copyWith({
     List<WeeklyMenuPlanEntry>? entries,
     DateTime? updatedAt,

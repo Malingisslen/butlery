@@ -149,6 +149,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     super.initState();
     _promptController.addListener(_onPromptChanged);
     _loadViewModePreference();
+    initShoppingRequest();
     if (widget.realtimeMenuId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -182,6 +183,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   @override
   void dispose() {
     disposeWishFlow();
+    disposeShoppingRequest();
     _promptController.removeListener(_onPromptChanged);
     _promptController.dispose();
     _promptFocusNode.dispose();
