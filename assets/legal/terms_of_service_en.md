@@ -1,7 +1,7 @@
 # TERMS OF SERVICE FOR BUTLERY
 
-Version: 1.4
-Last updated: 2026-10-31
+Version: 1.5
+Last updated: 2026-12-06
 
 ---
 
@@ -74,6 +74,8 @@ The Service is provided "as is" without warranties of any kind. We are not liabl
 - Loss of data (beyond what is required by law)
 - Indirect or consequential damages
 - Service interruptions
+
+The allergen and dietary labels in Butlery are calculated automatically from the recipe's ingredients and are for guidance only. They may be wrong or incomplete. Always read the recipe and the packaging, especially if you have a severe allergy. Butlery does not replace medical advice.
 
 ## 8. CHANGES
 
