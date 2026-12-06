@@ -361,15 +361,20 @@ class _ShoppingRowState extends State<ShoppingRow>
                           child: InkWell(
                             key: ShoppingRow.detailsTapKey,
                             onTap: widget.onShowDetails,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppDimensions.space8,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minHeight: AppDimensions.minTouchTarget,
                               ),
-                              child: ShoppingRowDetailLines(
-                                extras: extras,
-                                decoration: widget.checked
-                                    ? TextDecoration.lineThrough
-                                    : TextDecoration.none,
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppDimensions.space8,
+                                ),
+                                child: ShoppingRowDetailLines(
+                                  extras: extras,
+                                  decoration: widget.checked
+                                      ? TextDecoration.lineThrough
+                                      : TextDecoration.none,
+                                ),
                               ),
                             ),
                           ),

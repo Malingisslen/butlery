@@ -8157,6 +8157,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Select friends to invite to this list. They join once they accept, and can then add and check off items in real time.';
 
   @override
+  String get shoppingConvertDishNamesNote =>
+      'The dishes shown on the items are visible to everyone on the list, private recipes included.';
+
+  @override
   String get shoppingConvertToPersonalTitle => 'Make personal list';
 
   @override

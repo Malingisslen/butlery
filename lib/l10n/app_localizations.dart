@@ -12554,6 +12554,12 @@ abstract class AppLocalizations {
   /// **'Välj vänner att bjuda in till listan. De kommer med när de har tackat ja och kan sedan lägga till och bocka av varor i realtid.'**
   String get shoppingConvertToCollaborativeDescription;
 
+  /// Note in the convert-to-shared-list dialog when rows carry dish names
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätterna som står på varorna syns för alla på listan, även privata recept.'**
+  String get shoppingConvertDishNamesNote;
+
   /// No description provided for @shoppingConvertToPersonalTitle.
   ///
   /// In sv, this message translates to:

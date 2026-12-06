@@ -28,6 +28,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/unified/operations/collaborative_shopping_operations.dart';
@@ -332,6 +333,70 @@ void main() {
         await tester.tap(find.text(l10n.shoppingConvertToCollaborative).last);
         await tester.pumpAndSettle();
       }
+
+      Future<void> openDialogFor(
+        WidgetTester tester,
+        UnifiedShoppingList list,
+      ) async {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: Builder(
+              builder: (context) {
+                l10n = context.l10n;
+                return TextButton(
+                  onPressed: () =>
+                      ShoppingListOperations.showConvertToCollaborativeDialog(
+                        context,
+                        list,
+                        successes.add,
+                        errors.add,
+                      ),
+                  child: const Text('convert'),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.tap(find.text('convert'));
+        await tester.pumpAndSettle();
+        expect(find.text('Anna'), findsOneWidget);
+      }
+
+      testWidgets('warns that dish names are shown to everyone when a row '
+          'carries dishes', (tester) async {
+        final list = UnifiedShoppingList(
+          id: 'personal-1',
+          name: 'Veckan',
+          ownerId: 'owner-uid',
+          ownerDisplayName: 'Malin',
+          type: ListType.personal,
+          items: [
+            UnifiedShoppingItem(
+              id: 'i1',
+              name: 'Grädde',
+              amount: 3,
+              unit: 'dl',
+              origins: ShoppingItemOrigins.of(const [
+                ShoppingItemOrigin(
+                  recipeId: 'r1',
+                  recipeName: 'Tacos',
+                  amount: 3,
+                  unit: 'dl',
+                ),
+              ]),
+            ),
+          ],
+        );
+        await openDialogFor(tester, list);
+        expect(find.text(l10n.shoppingConvertDishNamesNote), findsOneWidget);
+      });
+
+      testWidgets('says nothing about dish names when no row carries dishes', (
+        tester,
+      ) async {
+        await openDialogFor(tester, _collaborativeList());
+        expect(find.text(l10n.shoppingConvertDishNamesNote), findsNothing);
+      });
 
       testWidgets('hands the chosen friends over to be invited and says they '
           'have to accept', (tester) async {

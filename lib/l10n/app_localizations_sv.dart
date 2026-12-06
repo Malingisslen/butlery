@@ -8079,6 +8079,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Välj vänner att bjuda in till listan. De kommer med när de har tackat ja och kan sedan lägga till och bocka av varor i realtid.';
 
   @override
+  String get shoppingConvertDishNamesNote =>
+      'Rätterna som står på varorna syns för alla på listan, även privata recept.';
+
+  @override
   String get shoppingConvertToPersonalTitle => 'Gör till personlig lista';
 
   @override
