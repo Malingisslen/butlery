@@ -19809,5 +19809,79 @@
   "savePartAsOwnSave": "Spara",
   "@savePartAsOwnSave": {
     "description": "Dialog button: also save the part as an own recipe."
+  },
+  "shoppingShowOrigins": "Visa rätterna",
+  "@shoppingShowOrigins": {
+    "description": "BUT-2485: row menu entry and screen reader action that opens the sheet of the dishes a row is for."
+  },
+  "shoppingOriginsSheetTitle": "Till de här rätterna",
+  "@shoppingOriginsSheetTitle": {
+    "description": "BUT-2485: title of the sheet listing the dishes a shopping row is for."
+  },
+  "shoppingOriginsSheetSubtitle": "{name} · {count, plural, =1{1 rätt} other{{count} rätter}}",
+  "@shoppingOriginsSheetSubtitle": {
+    "description": "BUT-2485: sheet subtitle, the row name and how many dishes it is for (a dish on two days counts once).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingOriginsNoDay": "Från receptet, utan dag",
+  "@shoppingOriginsNoDay": {
+    "description": "BUT-2485: sheet line for a dish that is not placed on a day."
+  },
+  "shoppingOriginsDayMeal": "{day} · {meal}",
+  "@shoppingOriginsDayMeal": {
+    "description": "BUT-2485: sheet line, the day and the meal a dish is planned for.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingOriginsDayLunchbox": "{day}, matlåda",
+  "@shoppingOriginsDayLunchbox": {
+    "description": "BUT-2485: sheet line, a lunchbox cooked as its own dish on a day.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingOriginsMealOther": "Övrigt",
+  "@shoppingOriginsMealOther": {
+    "description": "BUT-2485: sheet line, the meal of a dish planned as neither lunch nor dinner."
+  },
+  "shoppingOriginsExtraAmount": "Går inte att räkna ihop med mängden",
+  "@shoppingOriginsExtraAmount": {
+    "description": "BUT-2485: sheet line for an amount in another unit than the row's."
+  },
+  "shoppingOriginsMore": "+ {count} fler",
+  "@shoppingOriginsMore": {
+    "description": "BUT-2485: sheet line, how many entries the row did not have room to keep.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingRowDishesMore": "{names} + {count} till",
+  "@shoppingRowDishesMore": {
+    "description": "BUT-2485: row line, the first dish names and how many more dishes there are.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

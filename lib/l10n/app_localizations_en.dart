@@ -23987,4 +23987,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savePartAsOwnSave => 'Save';
+
+  @override
+  String get shoppingShowOrigins => 'Show the dishes';
+
+  @override
+  String get shoppingOriginsSheetTitle => 'For these dishes';
+
+  @override
+  String shoppingOriginsSheetSubtitle(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return '$name · $_temp0';
+  }
+
+  @override
+  String get shoppingOriginsNoDay => 'From the recipe, no day';
+
+  @override
+  String shoppingOriginsDayMeal(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String shoppingOriginsDayLunchbox(String day) {
+    return '$day, lunchbox';
+  }
+
+  @override
+  String get shoppingOriginsMealOther => 'Other';
+
+  @override
+  String get shoppingOriginsExtraAmount => 'Cannot be added to the amount';
+
+  @override
+  String shoppingOriginsMore(int count) {
+    return '+ $count more';
+  }
+
+  @override
+  String shoppingRowDishesMore(String names, int count) {
+    return '$names + $count more';
+  }
 }

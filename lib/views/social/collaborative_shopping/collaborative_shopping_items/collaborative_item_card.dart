@@ -12,7 +12,9 @@ import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
+import 'package:butlery/widgets/shopping/shopping_origins_sheet.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
+import 'package:butlery/widgets/shopping/shopping_row_extras.dart';
 import 'package:flutter/material.dart';
 
 class CollaborativeItemCard extends StatelessWidget {
@@ -41,6 +43,7 @@ class CollaborativeItemCard extends StatelessWidget {
     final isClaimableByMe =
         !isCompleted && item.assignedToUserId == null && viewModel.canEdit;
     final canRelease = isMine && viewModel.canEdit;
+    final extras = ShoppingRowExtras.of(context, item);
 
     return KeyedSubtree(
       key: ValueKey('collab-item-${item.id}'),
@@ -49,6 +52,10 @@ class CollaborativeItemCard extends StatelessWidget {
         isClaimableByMe: isClaimableByMe,
         canRelease: canRelease,
         child: ShoppingRow(
+          extras: extras,
+          onShowDetails: extras == null
+              ? null
+              : () => showShoppingOriginsSheet(context, item),
           name: item.name,
           amount: item.quantityText,
           note: item.note,

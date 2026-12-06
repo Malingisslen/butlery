@@ -1,0 +1,355 @@
+import 'dart:ui' show CheckedState;
+import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
+import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart';
+import 'package:butlery/widgets/shopping/shopping_row.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import '../../infrastructure/helpers/widget_test_app.dart';
+
+ShoppingItemOrigin _o(
+  String id,
+  String name, {
+  DayOfWeek? day = DayOfWeek.mon,
+  ShoppingOriginMeal? meal = ShoppingOriginMeal.middag,
+  double? amount = 1,
+  String unit = 'dl',
+}) => ShoppingItemOrigin(
+  recipeId: id,
+  recipeName: name,
+  day: day,
+  meal: meal,
+  amount: amount,
+  unit: unit,
+);
+
+UnifiedShoppingItem _item(
+  List<ShoppingItemOrigin> origins, {
+  ShoppingRowPantryMark? mark,
+  List<({double amount, String unit})> extras = const [],
+  double amount = 3,
+  String unit = 'dl',
+  String? note,
+}) => UnifiedShoppingItem(
+  id: 'i1',
+  name: 'Grädde',
+  amount: amount,
+  unit: unit,
+  category: 'Mejeri',
+  note: note,
+  origins: ShoppingItemOrigins.of(origins, extraAmounts: extras),
+  pantryMark: mark,
+);
+
+void main() {
+  setUpAll(() => initializeDateFormatting('sv'));
+
+  Future<void> pump(
+    WidgetTester tester,
+    UnifiedShoppingItem item, {
+    VoidCallback? onTap,
+    ThemeData? theme,
+    double width = 360,
+    double textScale = 1,
+    List<String>? log,
+  }) async {
+    tester.view.physicalSize = Size(width, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(
+          size: Size(width, 800),
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: createLocalizedTestApp(
+          child: ShoppingItemTile(
+            item: item,
+            isCompleted: false,
+            onItemTap: (_) => log?.add('tick'),
+            onEditItem: (_) {},
+            onDeleteItem: (_) {},
+            visualIndex: 0,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder row2(String text) => find.text(text);
+
+  group('row 2', () {
+    testWidgets('one dish: amount · dish', (tester) async {
+      await pump(tester, _item([_o('a', 'Kycklinggryta')]));
+      expect(row2('3 dl · Kycklinggryta'), findsOneWidget);
+    });
+
+    testWidgets('two dishes are both named', (tester) async {
+      await pump(tester, _item([_o('a', 'Kycklinggryta'), _o('b', 'Tacos')]));
+      expect(row2('3 dl · Kycklinggryta, Tacos'), findsOneWidget);
+    });
+
+    testWidgets('three dishes: two names and how many more', (tester) async {
+      await pump(
+        tester,
+        _item([_o('a', 'Kycklinggryta'), _o('b', 'Tacos'), _o('c', 'Pasta')]),
+      );
+      expect(row2('3 dl · Kycklinggryta, Tacos + 1 till'), findsOneWidget);
+      expect(find.textContaining('recept'), findsNothing);
+    });
+
+    testWidgets('a dish on two days counts once', (tester) async {
+      await pump(
+        tester,
+        _item([_o('a', 'Tacos'), _o('a', 'Tacos', day: DayOfWeek.wed)]),
+      );
+      expect(row2('3 dl · Tacos'), findsOneWidget);
+    });
+
+    testWidgets('dishes left out by the cap count in "till"', (tester) async {
+      final origins = [for (var i = 0; i < 12; i++) _o('r$i', 'Rätt $i')];
+      await pump(tester, _item(origins));
+      expect(row2('3 dl · Rätt 0, Rätt 1 + 10 till'), findsOneWidget);
+    });
+
+    testWidgets('the amount moves off the name line', (tester) async {
+      await pump(tester, _item([_o('a', 'Tacos')]));
+      expect(find.text('Grädde'), findsOneWidget);
+      expect(find.text('Grädde 3 dl'), findsNothing);
+    });
+  });
+
+  group('row 3', () {
+    testWidgets('maybeAtHome', (tester) async {
+      await pump(
+        tester,
+        _item([_o('a', 'Tacos')], mark: ShoppingRowPantryMark.maybeAtHome),
+      );
+      expect(find.text('Kanske hemma'), findsOneWidget);
+    });
+
+    testWidgets('checkDate', (tester) async {
+      await pump(
+        tester,
+        _item([_o('a', 'Tacos')], mark: ShoppingRowPantryMark.checkDate),
+      );
+      expect(find.text('Kolla datum'), findsOneWidget);
+    });
+
+    testWidgets('no mark, no badge row', (tester) async {
+      await pump(tester, _item([_o('a', 'Tacos')]));
+      expect(find.text('Kanske hemma'), findsNothing);
+      expect(find.text('Kolla datum'), findsNothing);
+    });
+  });
+
+  group('no origins', () {
+    testWidgets('renders as before: amount after the name, note kept', (
+      tester,
+    ) async {
+      final item = UnifiedShoppingItem(
+        id: 'x',
+        name: 'Mjölk',
+        amount: 1,
+        unit: 'l',
+        category: 'Mejeri',
+        note: 'Ekologisk',
+      );
+      await pump(tester, item);
+      expect(find.text('Mjölk 1 l'), findsOneWidget);
+      expect(find.text('Ekologisk'), findsOneWidget);
+      expect(find.byKey(ShoppingRow.detailsTapKey), findsNothing);
+      expect(find.byKey(ShoppingRow.boxTapKey), findsNothing);
+    });
+  });
+
+  group('taps', () {
+    testWidgets('row 2 opens the sheet and never ticks off', (tester) async {
+      final log = <String>[];
+      await pump(tester, _item([_o('a', 'Tacos')]), log: log);
+      await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+      await tester.pumpAndSettle();
+      expect(log, isEmpty);
+      expect(find.text('Till de här rätterna'), findsOneWidget);
+    });
+
+    testWidgets('the badge row is the same target', (tester) async {
+      final log = <String>[];
+      await pump(
+        tester,
+        _item([_o('a', 'Tacos')], mark: ShoppingRowPantryMark.maybeAtHome),
+        log: log,
+      );
+      await tester.tap(find.text('Kanske hemma'));
+      await tester.pumpAndSettle();
+      expect(log, isEmpty);
+      expect(find.text('Till de här rätterna'), findsOneWidget);
+    });
+
+    testWidgets('the name ticks off and never opens the sheet', (tester) async {
+      final log = <String>[];
+      await pump(tester, _item([_o('a', 'Tacos')]), log: log);
+      await tester.tap(find.text('Grädde'));
+      await tester.pumpAndSettle();
+      expect(log, ['tick']);
+      expect(find.text('Till de här rätterna'), findsNothing);
+    });
+
+    testWidgets('the box is 48 wide, as tall as the row, and ticks off', (
+      tester,
+    ) async {
+      final log = <String>[];
+      await pump(
+        tester,
+        _item([_o('a', 'Tacos')], mark: ShoppingRowPantryMark.checkDate),
+        log: log,
+      );
+      final box = tester.getRect(find.byKey(ShoppingRow.boxTapKey));
+      final row = tester.getRect(find.byType(ShoppingRow));
+      expect(box.width, 48);
+      expect(box.height, closeTo(row.height - 1, 1.5));
+      // Low in the target, level with row 2.
+      await tester.tapAt(Offset(box.center.dx, box.bottom - 4));
+      await tester.pumpAndSettle();
+      expect(log, ['tick']);
+      expect(find.text('Till de här rätterna'), findsNothing);
+    });
+
+    testWidgets('the menu has "Visa rätterna"', (tester) async {
+      await pump(tester, _item([_o('a', 'Tacos')]));
+      await tester.tap(find.byType(ShoppingRowMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Visa rätterna').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Till de här rätterna'), findsOneWidget);
+    });
+
+    testWidgets('semantics: two distinct tap nodes', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await pump(tester, _item([_o('a', 'Tacos')]));
+        final tick = tester.getSemantics(
+          find.bySemanticsLabel(RegExp('^Bocka av')),
+        );
+        final show = tester.getSemantics(
+          find.bySemanticsLabel(RegExp('^Visa rätterna')),
+        );
+        expect(tick.id, isNot(show.id));
+        for (final node in [tick, show]) {
+          expect(node.getSemanticsData().hasAction(SemanticsAction.tap), true);
+        }
+        expect(
+          show.getSemanticsData().flagsCollection.isButton,
+          true,
+          reason: '"Visa rätterna" is a button',
+        );
+        expect(
+          tick.getSemanticsData().flagsCollection.isChecked,
+          CheckedState.isFalse,
+        );
+      } finally {
+        handle.dispose();
+      }
+    });
+  });
+
+  group('sheet', () {
+    testWidgets('lists entries, extras, more; a dish counts once', (
+      tester,
+    ) async {
+      final origins = [
+        _o('a', 'Tacos', amount: 2),
+        _o('a', 'Tacos', day: DayOfWeek.wed, meal: ShoppingOriginMeal.lunchbox),
+        _o('b', 'Lasagne', day: null, meal: null),
+        _o('c', 'Pasta'),
+      ];
+      await pump(
+        tester,
+        _item(origins, extras: [(amount: 2, unit: 'msk')]),
+      );
+      await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Grädde · 3 rätter'), findsOneWidget);
+      expect(find.text('Måndag · Middag'), findsWidgets);
+      expect(find.text('Onsdag, matlåda'), findsOneWidget);
+      expect(find.text('Från receptet, utan dag'), findsOneWidget);
+      expect(find.text('Går inte att räkna ihop med mängden'), findsOneWidget);
+      expect(find.text('2 msk'), findsOneWidget);
+    });
+
+    testWidgets('+ N fler when entries were left out', (tester) async {
+      final origins = [for (var i = 0; i < 10; i++) _o('r$i', 'Rätt $i')];
+      await pump(tester, _item(origins));
+      await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+      await tester.pumpAndSettle();
+      expect(find.text('+ 2 fler'), findsOneWidget);
+    });
+  });
+
+  group('layout', () {
+    final long = _item(
+      [
+        _o('a', 'Långsamkokt kycklinggryta med kokosmjölk'),
+        _o('b', 'Ugnsbakade rotfrukter med timjan'),
+        _o('c', 'Pasta'),
+      ],
+      mark: ShoppingRowPantryMark.checkDate,
+      note: 'Ekologisk',
+    );
+
+    for (final scale in [1.0, 2.0]) {
+      for (final dark in [false, true]) {
+        testWidgets('360 px, text x$scale, ${dark ? 'dark' : 'light'}', (
+          tester,
+        ) async {
+          tester.view.physicalSize = const Size(360, 900);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(
+                size: const Size(360, 900),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: MaterialApp(
+                locale: const Locale('sv'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+                home: Scaffold(
+                  body: ShoppingItemTile(
+                    item: long,
+                    isCompleted: false,
+                    onItemTap: (_) {},
+                    onEditItem: (_) {},
+                    onDeleteItem: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            Theme.of(tester.element(find.byType(ShoppingRow))).brightness,
+            dark ? Brightness.dark : Brightness.light,
+          );
+          expect(tester.takeException(), isNull);
+          expect(find.textContaining('Kolla datum'), findsOneWidget);
+        });
+      }
+    }
+  });
+}
