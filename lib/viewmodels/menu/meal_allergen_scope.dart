@@ -60,16 +60,45 @@ class MealAllergenScope {
     return false;
   }
 
-  /// Ids of the entries in [plan] that someone eating that meal cannot eat.
-  /// An entry whose recipe [recipeFor] cannot find is not judged.
-  Set<String> unsafeEntryIds(
+  /// The entries in [plan] the meal's filter keeps out: [unsafe] when
+  /// someone eating it avoids an allergen the dish contains, [unchecked] when
+  /// only an allergen nobody could check keeps it out (the user's choice to
+  /// leave unknown dishes out of the menu). Unknown is never called contains
+  /// (B-160, BUT-2550). An entry whose recipe [recipeFor] cannot find is not
+  /// judged.
+  ({Set<String> unsafe, Set<String> unchecked}) entryVerdicts(
     WeeklyMenuPlan plan,
     Recipe? Function(String recipeId) recipeFor,
-  ) => {
-    for (final entry in plan.entries)
-      if (recipeFor(entry.recipeId) case final recipe?)
-        if (!safeAt(recipe, entry.day, entry.slot)) entry.id,
-  };
+  ) {
+    final unsafe = <String>{};
+    final unchecked = <String>{};
+    for (final entry in plan.entries) {
+      final recipe = recipeFor(entry.recipeId);
+      if (recipe == null || safeAt(recipe, entry.day, entry.slot)) continue;
+      if (_unknownPasses.safeAt(recipe, entry.day, entry.slot)) {
+        unchecked.add(entry.id);
+      } else {
+        unsafe.add(entry.id);
+      }
+    }
+    return (unsafe: unsafe, unchecked: unchecked);
+  }
+
+  /// This scope with every unknown allergen let through, so that what it
+  /// still refuses is a dish that contains something.
+  late final MealAllergenScope _unknownPasses = MealAllergenScope(
+    household: _lettingUnknown(household),
+    byMeal: _byMeal.map((k, v) => MapEntry(k, _lettingUnknown(v))),
+    byLunchbox: _byLunchbox.map(
+      (k, v) => MapEntry(
+        k,
+        LunchboxTakerPrefs(_lettingUnknown(v.prefs), alone: v.alone),
+      ),
+    ),
+  );
+
+  static UserAllergenPreferences _lettingUnknown(UserAllergenPreferences p) =>
+      p.copyWith(includeUnknownInMenu: true);
 
   /// BUT-2486: whether everyone taking [day]'s lunchbox can eat [recipe],
   /// whichever source the box has and whether or not they ate the middag it
@@ -94,8 +123,7 @@ class MealAllergenScope {
   }
 
   /// The boxes of [plan] someone eating them cannot eat, and the boxes whose
-  /// dish could not be judged (no dish, or a recipe [recipeFor] cannot
-  /// find). An unjudged box is never reported as safe.
+  /// dish could not be judged. An unjudged box is never reported as safe.
   ({Set<BoxSlot> unsafe, Set<BoxSlot> unjudged}) lunchboxVerdicts(
     WeeklyMenuPlan plan,
     Recipe? Function(String recipeId) recipeFor,
@@ -108,7 +136,11 @@ class MealAllergenScope {
       if (recipe == null) {
         unjudged.add(at);
       } else if (!safeForBox(recipe, at)) {
-        unsafe.add(at);
+        if (_unknownPasses.safeForBox(recipe, at)) {
+          unjudged.add(at);
+        } else {
+          unsafe.add(at);
+        }
       }
     }
     return (unsafe: unsafe, unjudged: unjudged);

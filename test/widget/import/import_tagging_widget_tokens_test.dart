@@ -462,6 +462,12 @@ void main() {
             tagResult: TaggingTestHelper.createTagResult(
               generatorVersion: '0.0.1',
             ),
+            allergenStatusOf: TaggingTestHelper.createTagResult(
+              generatorVersion: '0.0.1',
+            ).getAllergenStatus,
+            dietaryStatusOf: TaggingTestHelper.createTagResult(
+              generatorVersion: '0.0.1',
+            ).getDietaryStatus,
             onRetagRequested: () {},
           ),
         );

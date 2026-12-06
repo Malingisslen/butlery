@@ -98,6 +98,57 @@ void main() {
     expect(marks.isUnsafe(entry.id), isTrue);
   });
 
+  test('a dish whose allergen is unknown is unchecked, not unsafe, while '
+      'unknown dishes are left out', () async {
+    final unknownEntry = WeeklyMenuPlanEntry.create(
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: 'unknown',
+      recipeTitle: 'unknown',
+    );
+    final unknownWeek = week.copyWith(entries: [unknownEntry]);
+    final base = RecipeFactory.build(id: 'unknown', title: 'unknown');
+    final unknownDish = Recipe(
+      core: base.core.copyWith(
+        tagResult: TagResult(
+          tags: const {},
+          allergenStatus: const {'nötter': TriState.unknown},
+          dietaryStatus: const {},
+          coverage: 1.0,
+          generatedAt: DateTime(2026),
+          generatorVersion: kTagGeneratorVersion,
+        ),
+      ),
+      type: base.type,
+    );
+    final unknownMarks = WeeklyAllergenMarks(
+      resolve: (_) async => MealAllergenScope(
+        household: const UserAllergenPreferences(
+          trackedAllergens: {'nötter'},
+          trackedDietary: {},
+          includeUnknownInMenu: false,
+        ),
+      ),
+      recipeFor: (id) => id == 'unknown' ? unknownDish : null,
+      onChanged: () {},
+      scopeOn: () => true,
+    );
+
+    unknownMarks.refresh(unknownWeek);
+    await pumpEventQueue();
+    unknownMarks.refresh(unknownWeek);
+
+    expect(unknownMarks.isUnchecked(unknownEntry.id), isTrue);
+    expect(unknownMarks.isUnsafe(unknownEntry.id), isFalse);
+    // A dish that contains the allergen is the other way round.
+    marks.refresh(week);
+    reads.single.complete(MealAllergenScope(household: _nuts));
+    await pumpEventQueue();
+    marks.refresh(week);
+    expect(marks.isUnsafe(entry.id), isTrue);
+    expect(marks.isUnchecked(entry.id), isFalse);
+  });
+
   test('a dish is unmarked while the one who reacts is away', () async {
     marks.refresh(kidAway);
     reads.single.complete(kidAwayScope());

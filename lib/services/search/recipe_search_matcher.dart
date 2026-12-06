@@ -2,7 +2,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
-import 'package:butlery/services/tagging/missing_part_guard.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/tag_display_utils.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 
@@ -123,28 +123,20 @@ class RecipeSearchMatcher {
       yield tag;
       yield TagDisplayUtils.getDisplayName(tag);
     }
-    if (result == null) return;
 
     for (final diet in DietaryConfig.all) {
-      final status =
-          overrides?.dietaryOverrides[diet.key] ??
-          result.dietaryStatus[diet.key];
-      // A dish with a missing baked-in part is never found as "vegetarisk"
-      // or "glutenfri" (BUT-2519).
-      if (_isFree(recipe, status)) yield diet.tagSv;
+      // The shared verdict: a stale FREE, a missing baked-in part (BUT-2519)
+      // and the user's own correction count here as on the recipe page.
+      final verdict = AllergenVerdict.forDietary(recipe, diet.key);
+      if (verdict.effective == TriState.free) yield diet.tagSv;
     }
     for (final allergen in AllergenConfig.all) {
       final freeTag = allergen.freeTag;
       if (freeTag == null) continue;
-      final status =
-          overrides?.allergenOverrides[allergen.key] ??
-          result.allergenStatus[allergen.key];
-      if (_isFree(recipe, status)) yield freeTag;
+      final verdict = AllergenVerdict.forAllergen(recipe, allergen.key);
+      if (verdict.effective == TriState.free) yield freeTag;
     }
   }
-
-  static bool _isFree(Recipe recipe, TriState? status) =>
-      status != null && MissingPartGuard.cap(recipe, status) == TriState.free;
 
   static bool _matchesNumber(Recipe recipe, String word) {
     if (double.tryParse(word) == null) return false;

@@ -13,6 +13,8 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/tag_overrides_log_repository.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 
@@ -40,6 +42,8 @@ void main() {
     Map<String, TriState>? allergenStatus,
     Map<String, TriState>? dietaryStatus,
     Set<String>? tags,
+    double coverage = 1.0,
+    String version = kTagGeneratorVersion,
   }) {
     return TagResult(
       tags: tags ?? {'test-tag'},
@@ -56,9 +60,9 @@ void main() {
             'vegetarisk': TriState.free,
             'vegansk': TriState.contains,
           },
-      coverage: 0.85,
+      coverage: coverage,
       unknownIngredients: [],
-      generatorVersion: '3.0.0',
+      generatorVersion: version,
       generatedAt: DateTime.now(),
     );
   }
@@ -437,6 +441,84 @@ void main() {
 
         final status = service.getEffectiveAllergenStatus(recipe, 'gluten');
         expect(status, TriState.free);
+      });
+    });
+
+    group('a FREE that is not trusted', () {
+      Recipe withTags({
+        double coverage = 1.0,
+        String version = kTagGeneratorVersion,
+        TagOverrides? overrides,
+      }) {
+        var builder = RecipeBuilder().withTagResult(
+          createTagResult(
+            allergenStatus: {'gluten': TriState.free},
+            dietaryStatus: {'vegetarisk': TriState.free},
+            coverage: coverage,
+            version: version,
+          ),
+        );
+        if (overrides != null) builder = builder.withTagOverrides(overrides);
+        return builder.build();
+      }
+
+      test('a fresh, fully covered FREE stays FREE', () {
+        final recipe = withTags();
+
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'gluten'),
+          TriState.free,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegetarisk'),
+          TriState.free,
+        );
+      });
+
+      test('a stale FREE reads UNKNOWN', () {
+        final recipe = withTags(version: '1.0.0');
+
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'gluten'),
+          TriState.unknown,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegetarisk'),
+          TriState.unknown,
+        );
+      });
+
+      test('a FREE below full coverage reads UNKNOWN', () {
+        final recipe = withTags(coverage: 0.85);
+
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'gluten'),
+          TriState.unknown,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegetarisk'),
+          TriState.unknown,
+        );
+      });
+
+      test('a manual FREE override wins even on a stale result', () {
+        final recipe = withTags(
+          version: '1.0.0',
+          coverage: 0.5,
+          overrides: const TagOverrides(
+            allergenOverrides: {'gluten': TriState.free},
+            dietaryOverrides: {'vegetarisk': TriState.free},
+          ),
+        );
+
+        expect(
+          service.getEffectiveAllergenStatus(recipe, 'gluten'),
+          TriState.free,
+        );
+        expect(
+          service.getEffectiveDietaryStatus(recipe, 'vegetarisk'),
+          TriState.free,
+        );
       });
     });
 

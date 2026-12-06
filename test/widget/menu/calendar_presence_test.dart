@@ -99,6 +99,7 @@ void main() {
     when(() => vm.isRecentlyPlaced(any())).thenReturn(false);
     when(() => vm.isSelected(any())).thenReturn(false);
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
+    when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
     when(() => vm.placementOrderOf(any())).thenReturn(null);
     when(() => vm.entryTitle(any())).thenAnswer(
       (i) => (i.positionalArguments.first as WeeklyMenuPlanEntry).recipeTitle,

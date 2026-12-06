@@ -456,4 +456,40 @@ void main() {
 
     expect(vm.isAllergenUnsafe(entryId), isTrue);
   });
+
+  test('a dish refused only because a nut line is unknown is marked '
+      'unchecked, not unsafe, and a nut dish the other way round', () async {
+    final unknownDish = _dish('unknowndish', nuts: TriState.unknown);
+    final recipes = _MockRecipes();
+    when(() => recipes.stateStream).thenAnswer((_) => const Stream.empty());
+    when(() => recipes.getRecipeById(any())).thenAnswer(
+      (i) => {
+        'unknowndish': unknownDish,
+        'nutdish': nutDish,
+      }[i.positionalArguments.first],
+    );
+    final vm = WeeklyMenuPlanViewModel(
+      service: service,
+      recipeService: recipes,
+      shoppingListGenerator: _MockShopping(),
+      readDislikes: () async => const {},
+      allergenScope: (_) async => MealAllergenScope(
+        household: _tracksNuts.copyWith(includeUnknownInMenu: false),
+      ),
+      allergenScopeOn: () => false,
+    );
+    addTearDown(vm.dispose);
+    await vm.loadWeek(mon);
+    await vm.applyGeneratedMenu({
+      'middag': [unknownDish, nutDish],
+    }, now: mon);
+    await pumpEventQueue();
+    final ids = {for (final e in vm.plan!.entries) e.recipeId: e.id};
+    expect(ids.keys, containsAll(['unknowndish', 'nutdish']));
+
+    expect(vm.isAllergenUnchecked(ids['unknowndish']!), isTrue);
+    expect(vm.isAllergenUnsafe(ids['unknowndish']!), isFalse);
+    expect(vm.isAllergenUnchecked(ids['nutdish']!), isFalse);
+    expect(vm.isAllergenUnsafe(ids['nutdish']!), isTrue);
+  });
 }

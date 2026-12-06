@@ -9,6 +9,7 @@ import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/tagging/condition_type.dart';
 import 'package:butlery/models/tagging/condition_operator.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
 
 /// A single condition within a PersonalTagRule.
 ///
@@ -196,21 +197,19 @@ class RuleCondition {
   }
 
   bool _evaluateDietary(Recipe recipe) {
-    final tagResult = recipe.core.tagResult;
-    if (tagResult == null) return false;
-
     final dietaryKey = stringValue.toLowerCase().trim();
-    final status = tagResult.dietaryStatus[dietaryKey];
+    // The shared verdict, so a rule sees the same diet the recipe page shows.
+    final holds = AllergenVerdict.forDietary(
+      recipe,
+      dietaryKey,
+    ).effective.isFree;
 
     switch (operator) {
-      case ConditionOperator.equals:
-        // Check if dietary status is explicitly FREE
-        return status?.isFree ?? false;
       case ConditionOperator.notEquals:
-        // Check if dietary status is NOT free (contains or unknown)
-        return !(status?.isFree ?? false);
+        // Not free: contains or unknown
+        return !holds;
       default:
-        return status?.isFree ?? false;
+        return holds;
     }
   }
 

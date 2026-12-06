@@ -769,14 +769,13 @@ class MenuService extends BaseService {
         // untagged recipe and must still exclude it (BUT-1464 review M1) —
         // or when a baked-in part is missing (BUT-2519).
         if (r.hasMissingParts) return false;
-        final ov = r.tagOverrides;
-        if (ov != null) {
-          for (final a in p.globalAllergenAvoid) {
-            if (ov.allergenOverrides[a] == TriState.contains) return false;
-          }
-          for (final d in p.globalDietaryRequire) {
-            if (ov.dietaryOverrides[d] == TriState.contains) return false;
-          }
+        for (final a in p.globalAllergenAvoid) {
+          final status = MenuAllergenTrust.effectiveAllergenStatus(r, a);
+          if (status == TriState.contains) return false;
+        }
+        for (final d in p.globalDietaryRequire) {
+          final status = MenuAllergenTrust.effectiveDietaryStatus(r, d);
+          if (status == TriState.contains) return false;
         }
         return true;
       }
