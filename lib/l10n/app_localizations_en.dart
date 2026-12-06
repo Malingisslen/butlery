@@ -21469,6 +21469,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagAllergenAutoUnknown => 'App: not checked';
 
   @override
+  String tagAllergenRemoveTitle(String allergens) {
+    return 'Remove $allergens?';
+  }
+
+  @override
+  String tagAllergenRemoveFoundIn(String allergen, String ingredient) {
+    return 'The app found $allergen in “$ingredient”.';
+  }
+
+  @override
+  String tagAllergenRemoveFound(String allergen) {
+    return 'The app found $allergen in the recipe.';
+  }
+
+  @override
+  String tagAllergenRemoveConsequence(int count, String allergens) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'them',
+      one: 'it',
+    );
+    return 'If you remove $_temp0, the recipe is included in menus for anyone who avoids $allergens.';
+  }
+
+  @override
+  String get tagAllergenRemoveConfirm => 'Remove';
+
+  @override
   String get llmAiConsentRequired =>
       'AI reading needs your consent. You can give it under Privacy in settings.';
 

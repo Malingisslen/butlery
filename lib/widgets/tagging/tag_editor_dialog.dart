@@ -10,7 +10,11 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/tagging/tag_editor_allergen_section.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/tagging/tag_display_utils.dart';
+import 'package:butlery/services/tagging/tag_editing_service.dart';
+import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
+import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -137,7 +141,25 @@ class _TagEditorDialogState extends State<TagEditorDialog> {
     _newTagController.clear();
   }
 
-  void _save() {
+  Future<void> _save() async {
+    final before = widget.recipe.tagOverrides?.allergenOverrides ?? const {};
+    final changed = {
+      for (final e in _allergenOverrides.entries)
+        if (before[e.key] != e.value) e.key: e.value,
+    };
+    final removed = [
+      for (final e in changed.entries)
+        if (TagEditingService.removesFoundAllergen(
+          widget.recipe,
+          e.key,
+          e.value,
+        ))
+          e.key,
+    ]..sort();
+    if (removed.isNotEmpty && !await _confirmRemoval(removed)) return;
+    if (!mounted) return;
+    _logAllergenChanges(changed);
+
     final overrides = TagOverrides(
       addedTags: _addedTags,
       removedTags: _removedTags,
@@ -147,6 +169,46 @@ class _TagEditorDialogState extends State<TagEditorDialog> {
       lastEditedAt: clock.now(),
     );
     Navigator.of(context).pop(overrides);
+  }
+
+  /// One question for every allergen the app found that this save takes away.
+  Future<bool> _confirmRemoval(List<String> removed) {
+    final l10n = context.l10n;
+    final names = PartialOutcome.joinNames(removed, l10n.partialOutcomeListAnd);
+    final lines = [
+      for (final key in removed)
+        switch (TagEditingService.triggeringIngredients(widget.recipe, key)) {
+          [final ingredient, ...] => l10n.tagAllergenRemoveFoundIn(
+            key,
+            ingredient,
+          ),
+          _ => l10n.tagAllergenRemoveFound(key),
+        },
+      l10n.tagAllergenRemoveConsequence(removed.length, names),
+    ];
+    return ConfirmationDialogs.showDestructiveConfirmationDialog(
+      context,
+      title: l10n.tagAllergenRemoveTitle(names),
+      message: lines.join(' '),
+      confirmText: l10n.tagAllergenRemoveConfirm,
+    );
+  }
+
+  /// Records each changed allergen choice through the editing service, which
+  /// keeps the correction log; signed out, nothing is recorded.
+  void _logAllergenChanges(Map<String, TriState> changed) {
+    final service = ServiceLocator.tryGet<TagEditingService>();
+    final uid = ServiceLocator.tryGet<PermissionService>()?.currentUserId;
+    if (service == null || uid == null) return;
+    for (final e in changed.entries) {
+      service.applyAllergenOverride(
+        recipe: widget.recipe,
+        allergenKey: e.key,
+        newStatus: e.value,
+        editedBy: uid,
+        userConfirmed: true,
+      );
+    }
   }
 
   @override

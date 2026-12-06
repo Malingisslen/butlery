@@ -32740,6 +32740,36 @@ abstract class AppLocalizations {
   /// **'Appen: ej kontrollerat'**
   String get tagAllergenAutoUnknown;
 
+  /// Title of the confirmation shown when the person takes away allergens the app found in a recipe. {allergens} is one or more allergen names joined with 'och'.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort {allergens}?'**
+  String tagAllergenRemoveTitle(String allergens);
+
+  /// One line per removed allergen: which ingredient the app found it in.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen hittade {allergen} i ”{ingredient}”.'**
+  String tagAllergenRemoveFoundIn(String allergen, String ingredient);
+
+  /// One line per removed allergen when the app recorded no ingredient for it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen hittade {allergen} i receptet.'**
+  String tagAllergenRemoveFound(String allergen);
+
+  /// What removing the allergens means. {count} is how many allergens; {allergens} their names joined with 'och'.
+  ///
+  /// In sv, this message translates to:
+  /// **'Om du tar bort {count, plural, =1{det} other{dem}} tas receptet med i menyer för den som undviker {allergens}.'**
+  String tagAllergenRemoveConsequence(int count, String allergens);
+
+  /// Confirm button: remove the allergens the app found.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort'**
+  String get tagAllergenRemoveConfirm;
+
   /// LLM error: the server refused because the user has not consented to AI processing
   ///
   /// In sv, this message translates to:

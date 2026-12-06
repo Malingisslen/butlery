@@ -28,6 +28,35 @@ class TagEditingService extends BaseService {
   @override
   String get serviceName => 'TagEditingService';
 
+  /// True when [newStatus] takes away an allergen the app found in the
+  /// recipe's ingredients: the person must confirm that before it is saved.
+  static bool removesFoundAllergen(
+    Recipe recipe,
+    String allergenKey,
+    TriState newStatus,
+  ) =>
+      newStatus != TriState.contains &&
+      AllergenVerdict.forAllergen(recipe, allergenKey).auto ==
+          TriState.contains;
+
+  /// The ingredients the tagger cited when it found [allergenKey].
+  static List<String> triggeringIngredients(
+    Recipe recipe,
+    String allergenKey,
+  ) =>
+      recipe.tagResult?.decisions
+          ?.firstWhere(
+            (d) => d.type == 'allergen' && d.key == allergenKey,
+            orElse: () => const TagDecision(
+              type: 'allergen',
+              key: '',
+              result: TriState.unknown,
+              reason: '',
+            ),
+          )
+          .triggeringIngredients ??
+      const <String>[];
+
   /// Applies an allergen override to a recipe.
   ///
   /// If [newStatus] is not CONTAINS and the current auto-generated
@@ -47,9 +76,7 @@ class TagEditingService extends BaseService {
 
     final autoStatus = AllergenVerdict.forAllergen(recipe, allergenKey).auto;
 
-    // Safety check: removing CONTAINS status requires confirmation
-    if (autoStatus == TriState.contains &&
-        newStatus != TriState.contains &&
+    if (removesFoundAllergen(recipe, allergenKey, newStatus) &&
         !userConfirmed) {
       AppLogger.warning(
         '⚠️ Allergen override requires confirmation: '
@@ -102,19 +129,7 @@ class TagEditingService extends BaseService {
     final repository = _overridesLog();
     if (repository == null) return;
 
-    final triggering =
-        recipe.tagResult?.decisions
-            ?.firstWhere(
-              (d) => d.type == 'allergen' && d.key == allergenKey,
-              orElse: () => const TagDecision(
-                type: 'allergen',
-                key: '',
-                result: TriState.unknown,
-                reason: '',
-              ),
-            )
-            .triggeringIngredients ??
-        const <String>[];
+    final triggering = triggeringIngredients(recipe, allergenKey);
 
     final now = clock.now();
     final entry = TagOverrideLogEntry(

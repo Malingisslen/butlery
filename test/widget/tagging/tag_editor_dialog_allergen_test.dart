@@ -114,6 +114,9 @@ void main() {
     await tester.tap(find.text('Innehåller inte'));
     await tester.pumpAndSettle();
     await save(tester);
+    // Taking away an allergen the app found asks first.
+    await tester.tap(find.text('Ta bort'));
+    await tester.pumpAndSettle();
 
     expect(result!.allergenOverrides, {'gluten': TriState.free});
   });
