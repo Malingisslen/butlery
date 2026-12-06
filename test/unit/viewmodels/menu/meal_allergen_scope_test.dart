@@ -211,7 +211,7 @@ void main() {
       },
     );
 
-    test('unsafeEntryIds marks the entries someone at that meal cannot eat, '
+    test('entryVerdicts marks the entries someone at that meal cannot eat, '
         'and leaves out a recipe it cannot find', () {
       final week = WeeklyMenuPlan.empty(
         userId: 'u1',
@@ -237,12 +237,97 @@ void main() {
       );
       final plan = week.copyWith(entries: [onTue, onMon, gone]);
 
-      final unsafe = scope.unsafeEntryIds(
+      final verdicts = scope.entryVerdicts(
         plan,
         (id) => id == 'nuts' ? _nutDish : null,
       );
 
-      expect(unsafe, {onMon.id});
+      expect(verdicts.unsafe, {onMon.id});
+      expect(verdicts.unchecked, isEmpty);
+    });
+
+    group('a dish whose allergen is unknown', () {
+      final unknownDish = _dish(
+        'unknown',
+        allergen: {'nötter': TriState.unknown},
+      );
+      final monEntry = WeeklyMenuPlanEntry.create(
+        day: DayOfWeek.mon,
+        slot: MealSlot.middag,
+        recipeId: 'unknown',
+        recipeTitle: 'unknown',
+      );
+      final plan = WeeklyMenuPlan.empty(
+        userId: 'u1',
+        date: DateTime(2026, 3, 2),
+      ).copyWith(entries: [monEntry]);
+
+      MealAllergenScope scopeWith({required bool includeUnknown}) =>
+          MealAllergenScope(
+            household: UserAllergenPreferences(
+              trackedAllergens: const {'nötter'},
+              trackedDietary: const {},
+              includeUnknownInMenu: includeUnknown,
+            ),
+          );
+
+      test('is unchecked, not unsafe, when unknown dishes are left out', () {
+        final verdicts = scopeWith(
+          includeUnknown: false,
+        ).entryVerdicts(plan, (_) => unknownDish);
+
+        expect(verdicts.unchecked, {monEntry.id});
+        expect(verdicts.unsafe, isEmpty);
+      });
+
+      test('is in neither set when unknown dishes are let through', () {
+        final verdicts = scopeWith(
+          includeUnknown: true,
+        ).entryVerdicts(plan, (_) => unknownDish);
+
+        expect(verdicts.unchecked, isEmpty);
+        expect(verdicts.unsafe, isEmpty);
+      });
+
+      test(
+        'is still refused by placement when unknown dishes are left out',
+        () {
+          expect(
+            scopeWith(
+              includeUnknown: false,
+            ).safeAt(unknownDish, DayOfWeek.mon, MealSlot.middag),
+            isFalse,
+          );
+          expect(
+            scopeWith(
+              includeUnknown: true,
+            ).safeAt(unknownDish, DayOfWeek.mon, MealSlot.middag),
+            isTrue,
+          );
+        },
+      );
+
+      test(
+        'a contains dish stays unsafe whatever the unknown setting says',
+        () {
+          final nutEntry = WeeklyMenuPlanEntry.create(
+            day: DayOfWeek.mon,
+            slot: MealSlot.middag,
+            recipeId: 'nuts',
+            recipeTitle: 'nuts',
+          );
+          final nutPlan = plan.copyWith(entries: [nutEntry]);
+
+          for (final includeUnknown in [false, true]) {
+            final verdicts = scopeWith(
+              includeUnknown: includeUnknown,
+            ).entryVerdicts(nutPlan, (_) => _nutDish);
+
+            expect(verdicts.unsafe, {nutEntry.id});
+            expect(verdicts.unchecked, isEmpty);
+          }
+        },
+      );
     });
   });
 
@@ -319,6 +404,32 @@ void main() {
       userId: 'u1',
       date: DateTime(2026, 3, 2),
     ).copyWith(entries: entries, lunchboxes: boxes);
+
+    test('a dish a scoped meal\'s own eater cannot eat is unsafe, not '
+        'unchecked, when unknown dishes are left out', () {
+      // The household tracks nuts only; the Monday middag's eaters track
+      // milk. Only the meal's own prefs see the milk.
+      final strictMilk = milk.copyWith(includeUnknownInMenu: false);
+      final strictNuts = _nuts.copyWith(includeUnknownInMenu: false);
+      final entry = WeeklyMenuPlanEntry.create(
+        day: DayOfWeek.mon,
+        slot: MealSlot.middag,
+        recipeId: 'milk',
+        recipeTitle: 'milk',
+      );
+      final scope = MealAllergenScope(
+        household: strictNuts,
+        byMeal: {(DayOfWeek.mon, MealSlot.middag): strictMilk},
+      );
+
+      final verdicts = scope.entryVerdicts(
+        week(entries: [entry]),
+        (_) => milkDish,
+      );
+
+      expect(verdicts.unsafe, {entry.id});
+      expect(verdicts.unchecked, isEmpty);
+    });
 
     test('a box with no takers entry follows the household', () {
       final scope = MealAllergenScope(household: _nuts);
@@ -454,6 +565,62 @@ void main() {
         BoxSlots.lunch(DayOfWeek.tue),
         BoxSlots.lunch(DayOfWeek.wed),
         BoxSlots.lunch(DayOfWeek.thu),
+      });
+    });
+
+    group('lunchboxVerdicts with an unknown allergen', () {
+      final unknownDish = _dish(
+        'unknown',
+        allergen: {'nötter': TriState.unknown},
+      );
+      final plan =
+          WeeklyMenuPlan.empty(
+            userId: 'u1',
+            date: DateTime(2026, 3, 2),
+          ).copyWith(
+            lunchboxes: {
+              BoxSlots.lunch(DayOfWeek.mon): const Lunchbox(
+                source: LunchboxSource.prepDay,
+                recipeId: 'unknown',
+              ),
+              BoxSlots.lunch(DayOfWeek.tue): const Lunchbox(
+                source: LunchboxSource.prepDay,
+                recipeId: 'nuts',
+              ),
+            },
+          );
+      Recipe? recipeFor(String id) => switch (id) {
+        'unknown' => unknownDish,
+        'nuts' => _nutDish,
+        _ => null,
+      };
+
+      test('a box that is only unchecked is unjudged, and a contains box '
+          'stays unsafe', () {
+        final verdicts = MealAllergenScope(
+          household: const UserAllergenPreferences(
+            trackedAllergens: {'nötter'},
+            trackedDietary: {},
+            includeUnknownInMenu: false,
+          ),
+        ).lunchboxVerdicts(plan, recipeFor);
+
+        expect(verdicts.unjudged, {BoxSlots.lunch(DayOfWeek.mon)});
+        expect(verdicts.unsafe, {BoxSlots.lunch(DayOfWeek.tue)});
+      });
+
+      test('with unknown dishes let through the unknown box is in neither '
+          'set', () {
+        final verdicts = MealAllergenScope(
+          household: const UserAllergenPreferences(
+            trackedAllergens: {'nötter'},
+            trackedDietary: {},
+            includeUnknownInMenu: true,
+          ),
+        ).lunchboxVerdicts(plan, recipeFor);
+
+        expect(verdicts.unjudged, isEmpty);
+        expect(verdicts.unsafe, {BoxSlots.lunch(DayOfWeek.tue)});
       });
     });
   });

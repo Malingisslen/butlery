@@ -40,6 +40,7 @@ void main() {
     when(() => vm.isRecentlyPlaced(any())).thenReturn(false);
     when(() => vm.isSelected(any())).thenReturn(false);
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
+    when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
     when(() => vm.placementOrderOf(any())).thenReturn(null);
     when(() => vm.isLunchboxRecentlyPlaced(any())).thenReturn(false);
     when(() => vm.boxVerdict(any(), any())).thenReturn(LunchboxVerdict.safe);
@@ -58,6 +59,7 @@ void main() {
     Map<DayOfWeek, Map<MealSlot, List<String>>>? presence,
     Map<BoxSlot, Lunchbox> lunchboxes = const {},
     Map<DayOfWeek, Map<MealSlot, int>> eaterCounts = const {},
+    List<WeeklyMenuPlanEntry> extra = const [],
   }) => WeeklyMenuPlan(
     id: 'u1_2026-W16',
     userId: 'u1',
@@ -69,6 +71,7 @@ void main() {
         recipeId: 'r1',
         recipeTitle: 'Köttbullar',
       ),
+      ...extra,
     ],
     createdAt: DateTime.utc(2026, 4, 13),
     updatedAt: DateTime.utc(2026, 4, 13),
@@ -130,6 +133,46 @@ void main() {
     expect(find.text(_sv.weeklyMenuLegendAllergen), findsOneWidget);
     expect(find.text(_sv.weeklyMenuLegendNew), findsNothing);
     expect(find.text(_sv.weeklyMenuLegendPresence), findsNothing);
+  });
+
+  testWidgets('a dish kept out only because an allergen is unchecked shows '
+      'the unjudged mark and not the allergen warning', (tester) async {
+    final handle = tester.ensureSemantics();
+    when(() => vm.isAllergenUnchecked(any())).thenReturn(true);
+    await pump(tester, plan());
+
+    expect(find.byKey(CalendarUnjudgedMark.markKey), findsOneWidget);
+    expect(find.byKey(CalendarAllergenMark.markKey), findsNothing);
+    expect(find.bySemanticsLabel(_sv.menuAllergenUnsafeAtMeal), findsNothing);
+    // The legend explains the mark.
+    expect(find.text(_sv.lunchboxUnjudgedMark), findsOneWidget);
+    expect(find.text(_sv.weeklyMenuLegendAllergen), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('an Övrigt dish kept out only because an allergen is unchecked '
+      'shows the unjudged mark in its own cell', (tester) async {
+    final snack = WeeklyMenuPlanEntry.create(
+      day: DayOfWeek.tue,
+      slot: MealSlot.ovrigt,
+      recipeId: 'r2',
+      recipeTitle: 'Nötmix',
+    );
+    when(() => vm.isAllergenUnchecked(snack.id)).thenReturn(true);
+    await pump(tester, plan(extra: [snack]));
+
+    expect(find.text('Nötmix'), findsOneWidget);
+    expect(find.byKey(CalendarUnjudgedMark.markKey), findsOneWidget);
+    expect(find.text(_sv.lunchboxUnjudgedMark), findsOneWidget);
+  });
+
+  testWidgets('a dish that contains the allergen shows the warning and not '
+      'the unjudged mark', (tester) async {
+    when(() => vm.isAllergenUnsafe(any())).thenReturn(true);
+    await pump(tester, plan());
+
+    expect(find.byKey(CalendarAllergenMark.markKey), findsOneWidget);
+    expect(find.byKey(CalendarUnjudgedMark.markKey), findsNothing);
   });
 
   testWidgets('a meal with only some home says so in its cell, not in the '

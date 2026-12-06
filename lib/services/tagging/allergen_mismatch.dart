@@ -3,6 +3,7 @@
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
 
 /// BUT-1198: pure check for allergens a recipe CONTAINS that the user has not
 /// configured to track. Reuses the deterministic Phase-1 allergen tags
@@ -18,13 +19,18 @@ class AllergenMismatch {
     Recipe recipe,
     UserAllergenPreferences prefs,
   ) {
-    final status = recipe.tagResult?.allergenStatus;
-    if (status == null || status.isEmpty) return const {};
+    // The shared verdict, so the user's own "Innehåller inte" silences the
+    // banner and their own "Innehåller" raises it (BUT-2550).
+    final keys = {
+      ...?recipe.tagResult?.allergenStatus.keys,
+      ...?recipe.tagOverrides?.allergenOverrides.keys,
+    };
     return {
-      for (final entry in status.entries)
-        if (entry.value == TriState.contains &&
-            !prefs.trackedAllergens.contains(entry.key))
-          entry.key,
+      for (final key in keys)
+        if (!prefs.trackedAllergens.contains(key) &&
+            AllergenVerdict.forAllergen(recipe, key).effective ==
+                TriState.contains)
+          key,
     };
   }
 

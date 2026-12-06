@@ -12,7 +12,7 @@ import 'package:butlery/core/base/base_service.dart' show StringExtensions;
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
-import 'package:butlery/services/tagging/missing_part_guard.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 
@@ -124,17 +124,15 @@ class CollectionInsightsCard extends StatelessWidget {
   List<_DietaryStat> _computeDietaryStats(BuildContext context) {
     final total = recipes.length;
     final entries = [
-      ('vegetarian', context.l10n.collectionInsightsDietaryVegetarian),
-      ('vegan', context.l10n.collectionInsightsDietaryVegan),
+      ('vegetarisk', context.l10n.collectionInsightsDietaryVegetarian),
+      ('vegansk', context.l10n.collectionInsightsDietaryVegan),
       ('pescetarian', context.l10n.collectionInsightsDietaryPescetarian),
     ];
 
     final stats = <_DietaryStat>[];
     for (final (key, label) in entries) {
       final count = recipes.where((r) {
-        final status = r.tagResult?.dietaryStatus[key] ?? TriState.unknown;
-        // A dish with a missing baked-in part holds no diet (BUT-2519).
-        return MissingPartGuard.cap(r, status) == TriState.free;
+        return AllergenVerdict.forDietary(r, key).effective == TriState.free;
       }).length;
 
       if (count > 0) {

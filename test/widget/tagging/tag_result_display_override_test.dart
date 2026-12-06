@@ -32,6 +32,8 @@ Future<void> _pump(
   createLocalizedTestApp(
     child: TagResultDisplay(
       tagResult: tagResult,
+      allergenStatusOf: tagResult.getAllergenStatus,
+      dietaryStatusOf: tagResult.getDietaryStatus,
       tagOverrides: overrides,
       onResetAllergenOverride: onReset,
       showCoverage: false,

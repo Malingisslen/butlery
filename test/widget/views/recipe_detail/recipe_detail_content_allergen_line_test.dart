@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
@@ -29,6 +30,7 @@ Future<void> _pump(
   WidgetTester tester, {
   required Set<String>? userPrefs,
   required Map<String, TriState> status,
+  Map<String, TriState> overrides = const {},
 }) async {
   tester.view.physicalSize = const Size(420, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -50,6 +52,7 @@ Future<void> _pump(
           coverage: 1,
           generatedAt: DateTime(2026, 1, 1),
         ),
+        tagOverrides: TagOverrides(allergenOverrides: overrides),
       );
   final service = MockUnifiedRecipeService();
   service.setRecipeState(recipes: [recipe], isInitialized: true);
@@ -146,5 +149,17 @@ void main() {
     );
 
     expect(find.textContaining('innehåller'), findsNothing);
+  });
+
+  testWidgets('a person who marked the allergen as contained gets the line '
+      'although the tagger said free', (tester) async {
+    await _pump(
+      tester,
+      userPrefs: {'mjölk'},
+      status: const {'mjölk': TriState.free},
+      overrides: const {'mjölk': TriState.contains},
+    );
+
+    expect(find.text('innehåller mjölk'), findsOneWidget);
   });
 }

@@ -60,7 +60,7 @@ class DietaryConfig {
       tagSv: 'vegansk',
       // 'animal-product' is the primary marker; the specific properties are
       // belt-and-braces so one forgotten animal-product on an AI-draft row
-      // (54% of the register) can't silently make a recipe vegan.
+      // can't silently make a recipe vegan.
       excludedProperties: [
         'animal-product',
         'meat',

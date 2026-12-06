@@ -7,7 +7,7 @@ import 'package:butlery/models/tagging/tag_override_log_entry.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/tag_overrides_log_repository.dart';
-import 'package:butlery/services/tagging/missing_part_guard.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
 
 /// Service for user-driven tag editing with safety controls.
 ///
@@ -45,7 +45,7 @@ class TagEditingService extends BaseService {
       );
     }
 
-    final autoStatus = recipe.tagResult?.allergenStatus[allergenKey];
+    final autoStatus = AllergenVerdict.forAllergen(recipe, allergenKey).auto;
 
     // Safety check: removing CONTAINS status requires confirmation
     if (autoStatus == TriState.contains &&
@@ -57,7 +57,7 @@ class TagEditingService extends BaseService {
       );
       return TagEditResult.requiresConfirmation(
         allergenKey: allergenKey,
-        currentStatus: autoStatus!,
+        currentStatus: autoStatus,
         requestedStatus: newStatus,
       );
     }
@@ -216,33 +216,14 @@ class TagEditingService extends BaseService {
     return TagEditResult.success(updatedRecipe);
   }
 
-  /// Gets the effective allergen status, applying overrides. Never FREE
-  /// while a baked-in part is missing ([MissingPartGuard]).
-  TriState getEffectiveAllergenStatus(Recipe recipe, String allergenKey) {
-    final autoStatus =
-        recipe.tagResult?.allergenStatus[allergenKey] ?? TriState.unknown;
-    final overrides = recipe.tagOverrides;
+  /// The effective allergen status: [AllergenVerdict.effective], so the
+  /// recipe list filters on exactly what the menu and the recipe page show.
+  TriState getEffectiveAllergenStatus(Recipe recipe, String allergenKey) =>
+      AllergenVerdict.forAllergen(recipe, allergenKey).effective;
 
-    return MissingPartGuard.cap(
-      recipe,
-      overrides?.getEffectiveAllergenStatus(allergenKey, autoStatus) ??
-          autoStatus,
-    );
-  }
-
-  /// Gets the effective dietary status, applying overrides. Never FREE
-  /// while a baked-in part is missing ([MissingPartGuard]).
-  TriState getEffectiveDietaryStatus(Recipe recipe, String dietaryKey) {
-    final autoStatus =
-        recipe.tagResult?.dietaryStatus[dietaryKey] ?? TriState.unknown;
-    final overrides = recipe.tagOverrides;
-
-    return MissingPartGuard.cap(
-      recipe,
-      overrides?.getEffectiveDietaryStatus(dietaryKey, autoStatus) ??
-          autoStatus,
-    );
-  }
+  /// The effective dietary status: [AllergenVerdict.effective] for the diet.
+  TriState getEffectiveDietaryStatus(Recipe recipe, String dietaryKey) =>
+      AllergenVerdict.forDietary(recipe, dietaryKey).effective;
 
   /// Gets effective tags, merging auto-generated with user additions/removals.
   Set<String> getEffectiveTags(Recipe recipe) {
@@ -278,25 +259,14 @@ class TagEditingService extends BaseService {
       return EffectiveTagData.empty();
     }
 
-    // Merge allergen statuses
-    final effectiveAllergens = <String, TriState>{};
-    for (final entry in tagResult.allergenStatus.entries) {
-      effectiveAllergens[entry.key] = MissingPartGuard.cap(
-        recipe,
-        overrides?.getEffectiveAllergenStatus(entry.key, entry.value) ??
-            entry.value,
-      );
-    }
-
-    // Merge dietary statuses
-    final effectiveDietary = <String, TriState>{};
-    for (final entry in tagResult.dietaryStatus.entries) {
-      effectiveDietary[entry.key] = MissingPartGuard.cap(
-        recipe,
-        overrides?.getEffectiveDietaryStatus(entry.key, entry.value) ??
-            entry.value,
-      );
-    }
+    final effectiveAllergens = {
+      for (final key in tagResult.allergenStatus.keys)
+        key: AllergenVerdict.forAllergen(recipe, key).effective,
+    };
+    final effectiveDietary = {
+      for (final key in tagResult.dietaryStatus.keys)
+        key: AllergenVerdict.forDietary(recipe, key).effective,
+    };
 
     // Merge tags
     final effectiveTags =

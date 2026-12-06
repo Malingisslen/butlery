@@ -35,6 +35,7 @@ import 'package:butlery/widgets/recipe/ingredient_substitution_sheet.dart';
 import 'package:butlery/widgets/tagging/uncertain_tags_line.dart';
 import 'package:butlery/services/tagging/tag_display_utils.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -617,17 +618,19 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   /// known to contain it. The match is on the name, so it is a hint, and the
   /// row says it in words rather than leaving a bare icon.
   String? _matchedAllergen(String ingredientName) {
-    if (userAllergenPrefs == null || userAllergenPrefs!.isEmpty) return null;
-    final allergenStatus = viewModel.recipe.tagResult?.allergenStatus;
-    if (allergenStatus == null) return null;
+    final tracked = userAllergenPrefs;
+    if (tracked == null || tracked.isEmpty) return null;
+    final recipe = viewModel.recipe;
 
     // Normalize both sides to ASCII for case-insensitive Swedish matching
     final nameNormalized = SwedishCharacterNormalizer.normalize(ingredientName);
-    for (final entry in allergenStatus.entries) {
-      if (entry.value != TriState.contains) continue;
-      if (!userAllergenPrefs!.contains(entry.key)) continue;
-      final keyNormalized = SwedishCharacterNormalizer.normalize(entry.key);
-      if (nameNormalized.contains(keyNormalized)) return entry.key;
+    for (final key in tracked) {
+      if (AllergenVerdict.forAllergen(recipe, key).effective !=
+          TriState.contains) {
+        continue;
+      }
+      final keyNormalized = SwedishCharacterNormalizer.normalize(key);
+      if (nameNormalized.contains(keyNormalized)) return key;
     }
     return null;
   }

@@ -81,6 +81,14 @@ void main() {
               'gluten': TriState.free,
               'mjölk': TriState.unknown,
             }),
+            allergenStatusOf: _tagResult({
+              'gluten': TriState.free,
+              'mjölk': TriState.unknown,
+            }).getAllergenStatus,
+            dietaryStatusOf: _tagResult({
+              'gluten': TriState.free,
+              'mjölk': TriState.unknown,
+            }).getDietaryStatus,
             userAllergenPrefs: const {'gluten', 'mjölk'},
           ),
         ),
@@ -101,6 +109,9 @@ void main() {
         createLocalizedTestApp(
           child: TagResultDisplay(
             tagResult: _tagResult({'gluten': TriState.free}),
+            dietaryStatusOf: _tagResult({
+              'gluten': TriState.free,
+            }).getDietaryStatus,
             userAllergenPrefs: const {'gluten'},
             // What AllergenVerdict says about a FREE from an older tagger.
             allergenStatusOf: (_) => TriState.unknown,
@@ -117,7 +128,11 @@ void main() {
     ) async {
       await tester.pumpWidget(
         createLocalizedTestApp(
-          child: TagResultDisplay(tagResult: _tagResult(const {})),
+          child: TagResultDisplay(
+            tagResult: _tagResult(const {}),
+            allergenStatusOf: _tagResult(const {}).getAllergenStatus,
+            dietaryStatusOf: _tagResult(const {}).getDietaryStatus,
+          ),
         ),
       );
 

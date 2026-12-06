@@ -1379,7 +1379,7 @@ void main() {
       );
 
       test('a manual FREE override shows a recipe the tagger called CONTAINS '
-          '(human wins), but only if the gates pass', () {
+          '(human wins), also when coverage is below 1.0', () {
         final corrected = recipeWith(
           'corrected',
           tagged(allergen: {'gluten': TriState.contains}),
@@ -1387,8 +1387,8 @@ void main() {
             allergenOverrides: {'gluten': TriState.free},
           ),
         );
-        // Same override, but 60 % coverage: the gate runs BEFORE overrides
-        // are consulted, so the human correction cannot rescue it.
+        // The override is the user's own answer to what the tagger could not
+        // settle, so partial coverage no longer hides it (BUT-2550).
         final correctedPartial = recipeWith(
           'corrected_partial',
           tagged(allergen: {'gluten': TriState.contains}, coverage: 0.6),
@@ -1402,7 +1402,80 @@ void main() {
 
         viewModel.toggleAllergenFilter('gluten-free');
 
-        expect(ids(), ['corrected']);
+        expect(ids(), unorderedEquals(['corrected', 'corrected_partial']));
+      });
+
+      test('a partly covered auto FREE is excluded, and included once the '
+          'user overrides it to FREE', () {
+        mockRecipeService.setRecipeState(
+          recipes: [
+            recipeWith(
+              'auto',
+              tagged(allergen: {'gluten': TriState.free}, coverage: 0.6),
+            ),
+            recipeWith(
+              'overridden',
+              tagged(allergen: {'gluten': TriState.free}, coverage: 0.6),
+              overrides: const TagOverrides(
+                allergenOverrides: {'gluten': TriState.free},
+              ),
+            ),
+          ],
+        );
+
+        viewModel.toggleAllergenFilter('gluten-free');
+
+        expect(ids(), ['overridden']);
+        // Only the uncorrected recipe is hidden for an unchecked answer.
+        expect(viewModel.untaggedRecipeCount, 1);
+      });
+
+      test('a recipe hidden because it CONTAINS the allergen is not counted as '
+          'still being analysed', () {
+        mockRecipeService.setRecipeState(
+          recipes: [
+            recipeWith(
+              'contains',
+              tagged(
+                allergen: {
+                  'gluten': TriState.contains,
+                  'nötter': TriState.unknown,
+                },
+                coverage: 0.6,
+              ),
+            ),
+          ],
+        );
+
+        viewModel.toggleAllergenFilter('gluten-free');
+        viewModel.toggleAllergenFilter('nut-free');
+
+        expect(ids(), isEmpty);
+        // Nuts are unchecked, but gluten alone already hides it.
+        expect(viewModel.untaggedRecipeCount, 0);
+      });
+
+      test('a partly covered diet FREE is excluded, and included once the '
+          'user overrides it to FREE', () {
+        mockRecipeService.setRecipeState(
+          recipes: [
+            recipeWith(
+              'auto',
+              tagged(dietary: {'vegetarisk': TriState.free}, coverage: 0.6),
+            ),
+            recipeWith(
+              'overridden',
+              tagged(dietary: {'vegetarisk': TriState.free}, coverage: 0.6),
+              overrides: const TagOverrides(
+                dietaryOverrides: {'vegetarisk': TriState.free},
+              ),
+            ),
+          ],
+        );
+
+        viewModel.toggleDietaryFilter('vegetarian');
+
+        expect(ids(), ['overridden']);
       });
 
       test('coverage 0.99 is excluded, 1.0 is kept (the gate is exact)', () {

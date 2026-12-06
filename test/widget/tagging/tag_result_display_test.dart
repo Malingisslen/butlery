@@ -5,6 +5,7 @@ import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
+import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
 import '../../infrastructure/helpers/tagging_test_helper.dart';
@@ -23,7 +24,11 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -40,7 +45,12 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result, isDegraded: true),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+            isDegraded: true,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -61,6 +71,8 @@ void main() {
             wrapInScrollView: true,
             child: TagResultDisplay(
               tagResult: result,
+              allergenStatusOf: result.getAllergenStatus,
+              dietaryStatusOf: result.getDietaryStatus,
               onRetagRequested: () => retagCalled = true,
             ),
           ),
@@ -86,7 +98,11 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -105,7 +121,12 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result, showCoverage: false),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+            showCoverage: false,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -126,7 +147,12 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result, showCoverage: true),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+            showCoverage: true,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -150,6 +176,8 @@ void main() {
           wrapInScrollView: true,
           child: TagResultDisplay(
             tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
             onUnknownIngredientsTap: () => tapped = true,
           ),
         ),
@@ -180,6 +208,8 @@ void main() {
               wrapInScrollView: true,
               child: TagResultDisplay(
                 tagResult: result,
+                allergenStatusOf: result.getAllergenStatus,
+                dietaryStatusOf: result.getDietaryStatus,
                 onUnknownIngredientsTap: onTap,
               ),
             ),
@@ -221,6 +251,8 @@ void main() {
           wrapInScrollView: true,
           child: TagResultDisplay(
             tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
             userAllergenPrefs: const {'gluten'},
           ),
         ),
@@ -252,6 +284,8 @@ void main() {
           wrapInScrollView: true,
           child: TagResultDisplay(
             tagResult: unknown,
+            allergenStatusOf: unknown.getAllergenStatus,
+            dietaryStatusOf: unknown.getDietaryStatus,
             userAllergenPrefs: const {'gluten'},
           ),
         ),
@@ -277,6 +311,8 @@ void main() {
           wrapInScrollView: true,
           child: TagResultDisplay(
             tagResult: settled,
+            allergenStatusOf: settled.getAllergenStatus,
+            dietaryStatusOf: settled.getDietaryStatus,
             userAllergenPrefs: const {'gluten'},
           ),
         ),
@@ -293,6 +329,65 @@ void main() {
       expect(find.byIcon(ButleryIcons.circleCheck), findsOneWidget);
     });
 
+    testWidgets('a diet the verdict reads UNKNOWN is not shown as held, '
+        'although the raw result says FREE', (tester) async {
+      final result = TaggingTestHelper.createTagResult(
+        dietaryStatus: {'vegetarisk': TriState.free},
+        generatorVersion: '2.0.0',
+      );
+      Future<void> pump(TriState Function(String) dietaryStatusOf) async {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            wrapInScrollView: true,
+            child: TagResultDisplay(
+              tagResult: result,
+              allergenStatusOf: result.getAllergenStatus,
+              dietaryStatusOf: dietaryStatusOf,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      List<String> shownDiets() => tester
+          .widgetList<DietaryStatusBadge>(find.byType(DietaryStatusBadge))
+          .map((b) => b.diet)
+          .toList();
+
+      await pump((_) => TriState.free);
+      expect(shownDiets(), contains('vegetarisk'));
+
+      await pump(
+        (key) => key == 'vegetarisk' ? TriState.unknown : TriState.free,
+      );
+      expect(shownDiets(), isNot(contains('vegetarisk')));
+    });
+
+    testWidgets('a diet the person follows is badged with the verdict\'s '
+        'status, not the raw one', (tester) async {
+      final result = TaggingTestHelper.createTagResult(
+        dietaryStatus: {'vegetarisk': TriState.free},
+        generatorVersion: '2.0.0',
+      );
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScrollView: true,
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: (_) => TriState.unknown,
+            userDietaryPrefs: const {'vegetarisk'},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final badge = tester
+          .widgetList<DietaryStatusBadge>(find.byType(DietaryStatusBadge))
+          .singleWhere((b) => b.diet == 'vegetarisk');
+      expect(badge.status, TriState.unknown);
+    });
+
     testWidgets('AllergenDisclaimer always renders', (tester) async {
       final result = TaggingTestHelper.createTagResult(
         generatorVersion: '2.0.0',
@@ -300,7 +395,11 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -322,7 +421,11 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -346,7 +449,12 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result, showCoverage: true),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+            showCoverage: true,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -365,7 +473,11 @@ void main() {
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScrollView: true,
-          child: TagResultDisplay(tagResult: result),
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+          ),
         ),
       );
       await tester.pumpAndSettle();

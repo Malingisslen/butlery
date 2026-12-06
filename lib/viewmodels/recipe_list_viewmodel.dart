@@ -383,19 +383,27 @@ class RecipeListViewModel extends BaseViewModel {
         (id) => !RecipeFilters.tagBackedDietaryFilterIds.contains(id),
       );
 
-  /// Count of recipes that are excluded from filter results due to missing tags.
-  /// Used to inform users that some recipes are still being analyzed.
+  /// Count of recipes the allergen and diet filters keep out only because an
+  /// answer is UNKNOWN (no CONTAINS), judged by the same verdict the filters
+  /// use, so a recipe the user corrected is not counted.
   int get untaggedRecipeCount {
     if (!hasTagBasedFilters) return 0;
-    return _recipeService.recipes
-        .where(
-          (r) =>
-              r.tagResult == null ||
-              r.tagResult!.hasFailed ||
-              r.tagResult!.needsRetagging ||
-              r.tagResult!.coverage < 1.0,
-        )
-        .length;
+    final statusDiets = _activeDietaryFilters.where(
+      (id) => !RecipeFilters.tagBackedDietaryFilterIds.contains(id),
+    );
+    return _recipeService.recipes.where((r) {
+      if (r.tagResult == null && _isSeedRecipe(r)) return false;
+      final statuses = [
+        for (final id in _activeAllergenFilters)
+          if (RecipeFilters.allergenFilterValue(id) case final key?)
+            _tagEditingService.getEffectiveAllergenStatus(r, key),
+        for (final id in statusDiets)
+          if (RecipeFilters.dietaryFilterValue(id) case final key?)
+            _tagEditingService.getEffectiveDietaryStatus(r, key),
+      ];
+      return !statuses.contains(TriState.contains) &&
+          statuses.contains(TriState.unknown);
+    }).length;
   }
 
   /// Message to show when untagged recipes are excluded from filter results.
@@ -1126,10 +1134,10 @@ class RecipeListViewModel extends BaseViewModel {
     }).toList();
   }
 
-  /// Applies allergen-free filters using effective tag status (with user overrides).
-  /// Returns recipes that are proven free from ALL selected allergens (AND logic).
-  /// SAFETY: Excludes recipes with coverage < 100% because unknown ingredients
-  /// could contain allergens. Only recipes with full coverage can be trusted.
+  /// Applies allergen-free filters on the shared verdict (`AllergenVerdict`):
+  /// a recipe must be FREE from ALL selected allergens (AND logic). A stale or
+  /// not fully known FREE reads UNKNOWN there and is excluded; the user's own
+  /// correction wins, as in the menu.
   List<Recipe> _applyAllergenFilters(List<Recipe> recipes) {
     return recipes.where((recipe) {
       final tagResult = recipe.tagResult;
@@ -1137,16 +1145,8 @@ class RecipeListViewModel extends BaseViewModel {
       // unknown status as "show" so default/persisted filters don't hide the
       // very first content a new user sees. This does NOT claim allergen-free
       // — it only declines to exclude system seeds for missing analysis.
-      if (tagResult == null) return _isSeedRecipe(recipe);
+      if (tagResult == null && _isSeedRecipe(recipe)) return true;
 
-      // CRIT-9: Don't trust allergen status if tagging needs to be redone
-      if (tagResult.needsRetagging) return false;
-
-      // SAFETY: Don't trust allergen status if coverage < 100%
-      if (tagResult.coverage < 1.0) return false;
-
-      // Recipe must be free from ALL selected allergens (AND logic)
-      // Uses effective status which respects user overrides
       for (final filterId in _activeAllergenFilters) {
         final filterValue = RecipeFilters.allergenFilterValue(filterId);
         if (filterValue != null) {
@@ -1163,10 +1163,9 @@ class RecipeListViewModel extends BaseViewModel {
     }).toList();
   }
 
-  /// Applies dietary filters using effective tag status (with user overrides).
-  /// Returns recipes that are safe for ALL selected diets (AND logic).
-  /// SAFETY: Excludes recipes with coverage < 100% because unknown ingredients
-  /// could violate dietary restrictions. Only recipes with full coverage can be trusted.
+  /// Applies dietary filters on the shared verdict (`AllergenVerdict`): a
+  /// recipe must hold ALL selected diets (AND logic), judged as
+  /// [_applyAllergenFilters] judges allergens.
   List<Recipe> _applyDietaryFilters(List<Recipe> recipes) {
     final tagValues = {
       for (final id in _activeDietaryFilters)
@@ -1187,16 +1186,8 @@ class RecipeListViewModel extends BaseViewModel {
       final tagResult = recipe.tagResult;
       // See _applyAllergenFilters: keep seeded starter recipes visible under
       // dietary filters rather than excluding them for missing tag analysis.
-      if (tagResult == null) return _isSeedRecipe(recipe);
+      if (tagResult == null && _isSeedRecipe(recipe)) return true;
 
-      // CRIT-9: Don't trust dietary status if tagging needs to be redone
-      if (tagResult.needsRetagging) return false;
-
-      // SAFETY: Don't trust dietary status if coverage < 100%
-      if (tagResult.coverage < 1.0) return false;
-
-      // Recipe must be safe for ALL selected diets (AND logic)
-      // Uses effective status which respects user overrides
       for (final filterId in statusFilters) {
         final filterValue = RecipeFilters.dietaryFilterValue(filterId);
         if (filterValue != null) {

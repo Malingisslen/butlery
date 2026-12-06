@@ -4,7 +4,10 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/personal_tag_rule.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 
 import '../../../infrastructure/builders/personal_tag_builder.dart';
 import '../../../infrastructure/builders/recipe_builder.dart';
@@ -298,6 +301,7 @@ void main() {
                 dietaryStatus: {'vegetarian': TriState.free},
                 coverage: 1.0,
                 generatedAt: DateTime.now(),
+                generatorVersion: kTagGeneratorVersion,
               ),
             )
             .build();
@@ -334,11 +338,84 @@ void main() {
                 dietaryStatus: {'vegan': TriState.free},
                 coverage: 1.0,
                 generatedAt: DateTime.now(),
+                generatorVersion: kTagGeneratorVersion,
               ),
             )
             .build();
 
         expect(condition.evaluate(veganRecipe, null), isTrue);
+      });
+
+      group('on the shared verdict', () {
+        const equalsVeg = RuleCondition(
+          type: ConditionType.dietary,
+          operator: ConditionOperator.equals,
+          value: 'vegetarian',
+        );
+        const notEqualsVeg = RuleCondition(
+          type: ConditionType.dietary,
+          operator: ConditionOperator.notEquals,
+          value: 'vegetarian',
+        );
+
+        Recipe vegRecipe({String? version, TagOverrides? overrides}) {
+          var builder = RecipeBuilder().withTagResult(
+            TagResult(
+              tags: {},
+              allergenStatus: {},
+              dietaryStatus: {'vegetarian': TriState.free},
+              coverage: 1.0,
+              generatedAt: DateTime.now(),
+              generatorVersion: version,
+            ),
+          );
+          if (overrides != null) builder = builder.withTagOverrides(overrides);
+          return builder.build();
+        }
+
+        test('a recipe the tagger never analysed is not vegetarian', () {
+          final r = RecipeBuilder().build();
+
+          expect(r.tagResult, isNull);
+          expect(equalsVeg.evaluate(r, null), isFalse);
+          expect(notEqualsVeg.evaluate(r, null), isTrue);
+        });
+
+        test('a fresh FREE equals vegetarian', () {
+          final r = vegRecipe(version: kTagGeneratorVersion);
+
+          expect(equalsVeg.evaluate(r, null), isTrue);
+          expect(notEqualsVeg.evaluate(r, null), isFalse);
+        });
+
+        test('a stale FREE is not vegetarian', () {
+          final r = vegRecipe(version: '1.0.0');
+
+          expect(equalsVeg.evaluate(r, null), isFalse);
+          expect(notEqualsVeg.evaluate(r, null), isTrue);
+        });
+
+        test('a FREE override makes a stale result vegetarian', () {
+          final r = vegRecipe(
+            version: '1.0.0',
+            overrides: const TagOverrides(
+              dietaryOverrides: {'vegetarian': TriState.free},
+            ),
+          );
+
+          expect(equalsVeg.evaluate(r, null), isTrue);
+        });
+
+        test('a CONTAINS override removes a fresh FREE', () {
+          final r = vegRecipe(
+            version: kTagGeneratorVersion,
+            overrides: const TagOverrides(
+              dietaryOverrides: {'vegetarian': TriState.contains},
+            ),
+          );
+
+          expect(equalsVeg.evaluate(r, null), isFalse);
+        });
       });
 
       test('returns false when dietary key not present', () {
