@@ -23794,4 +23794,51 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get savePartAsOwnSave => 'Spara';
+
+  @override
+  String get shoppingShowOrigins => 'Visa rätterna';
+
+  @override
+  String get shoppingOriginsSheetTitle => 'Till de här rätterna';
+
+  @override
+  String shoppingOriginsSheetSubtitle(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return '$name · $_temp0';
+  }
+
+  @override
+  String get shoppingOriginsNoDay => 'Från receptet, utan dag';
+
+  @override
+  String shoppingOriginsDayMeal(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String shoppingOriginsDayLunchbox(String day) {
+    return '$day, matlåda';
+  }
+
+  @override
+  String get shoppingOriginsMealOther => 'Övrigt';
+
+  @override
+  String get shoppingOriginsExtraAmount =>
+      'Går inte att räkna ihop med mängden';
+
+  @override
+  String shoppingOriginsMore(int count) {
+    return '+ $count fler';
+  }
+
+  @override
+  String shoppingRowDishesMore(String names, int count) {
+    return '$names + $count till';
+  }
 }

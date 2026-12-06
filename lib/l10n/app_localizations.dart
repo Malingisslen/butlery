@@ -36293,6 +36293,66 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Spara'**
   String get savePartAsOwnSave;
+
+  /// BUT-2485: row menu entry and screen reader action that opens the sheet of the dishes a row is for.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa rätterna'**
+  String get shoppingShowOrigins;
+
+  /// BUT-2485: title of the sheet listing the dishes a shopping row is for.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till de här rätterna'**
+  String get shoppingOriginsSheetTitle;
+
+  /// BUT-2485: sheet subtitle, the row name and how many dishes it is for (a dish on two days counts once).
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} · {count, plural, =1{1 rätt} other{{count} rätter}}'**
+  String shoppingOriginsSheetSubtitle(String name, int count);
+
+  /// BUT-2485: sheet line for a dish that is not placed on a day.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från receptet, utan dag'**
+  String get shoppingOriginsNoDay;
+
+  /// BUT-2485: sheet line, the day and the meal a dish is planned for.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal}'**
+  String shoppingOriginsDayMeal(String day, String meal);
+
+  /// BUT-2485: sheet line, a lunchbox cooked as its own dish on a day.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day}, matlåda'**
+  String shoppingOriginsDayLunchbox(String day);
+
+  /// BUT-2485: sheet line, the meal of a dish planned as neither lunch nor dinner.
+  ///
+  /// In sv, this message translates to:
+  /// **'Övrigt'**
+  String get shoppingOriginsMealOther;
+
+  /// BUT-2485: sheet line for an amount in another unit than the row's.
+  ///
+  /// In sv, this message translates to:
+  /// **'Går inte att räkna ihop med mängden'**
+  String get shoppingOriginsExtraAmount;
+
+  /// BUT-2485: sheet line, how many entries the row did not have room to keep.
+  ///
+  /// In sv, this message translates to:
+  /// **'+ {count} fler'**
+  String shoppingOriginsMore(int count);
+
+  /// BUT-2485: row line, the first dish names and how many more dishes there are.
+  ///
+  /// In sv, this message translates to:
+  /// **'{names} + {count} till'**
+  String shoppingRowDishesMore(String names, int count);
 }
 
 class _AppLocalizationsDelegate

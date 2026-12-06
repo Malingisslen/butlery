@@ -12,7 +12,9 @@ import 'package:butlery/viewmodels/shopping/shopping_selection_manager.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
+import 'package:butlery/widgets/shopping/shopping_origins_sheet.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
+import 'package:butlery/widgets/shopping/shopping_row_extras.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 
 /// Static API surface for shopping item tiles.
@@ -118,8 +120,13 @@ class ShoppingItemTile extends StatelessWidget {
     final selectionMode = selection?.isSelectionMode ?? false;
     final selected = selection?.isSelected(item.id) ?? false;
     final l10n = context.l10n;
+    final extras = ShoppingRowExtras.of(context, item);
 
     return ShoppingRow(
+      extras: extras,
+      onShowDetails: extras == null
+          ? null
+          : () => showShoppingOriginsSheet(context, item),
       name: item.name,
       amount: item.quantityText,
       note: item.note,
@@ -150,6 +157,13 @@ class ShoppingItemTile extends StatelessWidget {
                 ShoppingRowMenu(
                   itemName: item.name,
                   actions: [
+                    if (extras != null)
+                      ShoppingRowAction(
+                        label: l10n.shoppingShowOrigins,
+                        icon: ButleryIcons.list,
+                        onSelected: () =>
+                            showShoppingOriginsSheet(context, item),
+                      ),
                     ShoppingRowAction(
                       label: l10n.commonEdit,
                       icon: ButleryIcons.pencil,

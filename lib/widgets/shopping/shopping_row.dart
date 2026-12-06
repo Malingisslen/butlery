@@ -20,20 +20,9 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
-import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/widgets/shopping/shopping_row_extras.dart';
 
-/// One entry of [ShoppingRowMenu].
-class ShoppingRowAction {
-  const ShoppingRowAction({
-    required this.label,
-    required this.icon,
-    required this.onSelected,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onSelected;
-}
+export 'package:butlery/widgets/shopping/shopping_row_menu.dart';
 
 class ShoppingRow extends StatefulWidget {
   const ShoppingRow({
@@ -51,6 +40,8 @@ class ShoppingRow extends StatefulWidget {
     this.semanticLabel,
     this.tapKey,
     this.below,
+    this.extras,
+    this.onShowDetails,
     super.key,
   });
 
@@ -91,9 +82,24 @@ class ShoppingRow extends StatefulWidget {
   /// Key of the tappable area, for tests.
   final Key? tapKey;
 
+  /// Keys of the two other targets of a row with a sheet, for tests.
+  static const Key boxTapKey = ValueKey('shopping-row-box-tap');
+  static const Key detailsTapKey = ValueKey('shopping-row-details-tap');
+
   /// Drawn under the row, outside its tap area and its semantics node, so a
   /// control in it is its own target (the allergy reminder, BUT-2494).
   final Widget? below;
+
+  /// Row 2 (amount and dishes) and row 3 (the badge) under the name, for a
+  /// row that knows what it is for (BUT-2485). The amount then moves from the
+  /// name line to row 2, so [amount] is not drawn. Null draws the row as it
+  /// always was.
+  final ShoppingRowExtras? extras;
+
+  /// Opens the sheet of the dishes. Row 2 and row 3 are one tap target that
+  /// calls it, apart from the name and the box, which still tick off. Null,
+  /// or a row in selection mode, leaves them as plain text.
+  final VoidCallback? onShowDetails;
 
   @override
   State<ShoppingRow> createState() => _ShoppingRowState();
@@ -103,6 +109,13 @@ class _ShoppingRowState extends State<ShoppingRow>
     with SingleTickerProviderStateMixin {
   static const double _boxSize = ButleryCheckbox.boxSize;
   static const double _pulseScale = 1.2;
+
+  // The name's top inset in a row with a sheet. The box is centred on the
+  // name's first line, whatever the text scale.
+  static const double _nameTop = AppDimensions.space12;
+
+  static double _centreOffset(double firstLine) =>
+      (firstLine - ButleryCheckbox.boxSize) / 2;
 
   late final AnimationController _pulse = AnimationController(
     vsync: this,
@@ -149,8 +162,45 @@ class _ShoppingRowState extends State<ShoppingRow>
     final decoration = widget.checked
         ? TextDecoration.lineThrough
         : TextDecoration.none;
-    final amount = widget.amount;
+    final extras = widget.extras;
+    final amount = extras == null ? widget.amount : null;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1;
+    final split =
+        extras != null && widget.onShowDetails != null && !widget.selectionMode;
+
+    final nameLine = WholeWordText.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: _startWithCapital(widget.name)),
+          if (amount != null && amount.isNotEmpty)
+            TextSpan(
+              text: ' $amount',
+              style: SpanStyles.colour(cs.onSurfaceVariant),
+            ),
+        ],
+      ),
+      style: AppTextStyles.contentTitle.copyWith(
+        color: nameColor,
+        decoration: decoration,
+      ),
+      // BUT-2193 (Malin, 2026-10-03): a row may cut a long name at the normal
+      // text size.
+      maxLines: largeText ? null : 2,
+    );
+    final noteLine = widget.note?.isNotEmpty == true
+        ? Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space4),
+            child: Text(
+              widget.note!,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: cs.onSurfaceVariant,
+                decoration: decoration,
+              ),
+              maxLines: largeText ? null : 1,
+              overflow: largeText ? null : TextOverflow.ellipsis,
+            ),
+          )
+        : null;
 
     return RepaintBoundary(
       child: DecoratedBox(
@@ -167,96 +217,77 @@ class _ShoppingRowState extends State<ShoppingRow>
               : Border(bottom: BorderSide(color: cs.outlineVariant)),
         ),
         child: _withBelow(
-          Semantics(
-            identifier: widget.semanticIdentifier,
-            label:
-                widget.semanticLabel ??
-                (widget.selectionMode
-                    ? context.l10n.a11yShoppingSelectItem
-                    : (widget.checked
-                          ? context.l10n.a11yShoppingItemChecked
-                          : context.l10n.a11yShoppingItemUnchecked)),
-            button: true,
-            checked: widget.selectionMode ? null : widget.checked,
-            selected: widget.selectionMode ? selected : null,
-            enabled: widget.onTap != null,
-            child: Material(
-              type: MaterialType.transparency,
-              child: PressFill(
-                surface: PressSurface.base,
-                child: InkWell(
-                  key: widget.tapKey,
-                  onTap: widget.onTap,
-                  onLongPress: widget.onLongPress,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppDimensions.minTouchTarget,
-                    ),
-                    child: Row(
-                      children: [
-                        if (widget.selectionMode) ...[
-                          ButleryIcon(
-                            selected
-                                ? ButleryIcons.circleCheck
-                                : ButleryIcons.circle,
-                            color: selected
-                                ? cs.onSurface
-                                : cs.onSurfaceVariant,
-                            size: AppDimensions.iconSizeM,
-                          ),
-                          const SizedBox(width: AppDimensions.space12),
-                        ],
-                        _box(context, cs),
-                        const SizedBox(width: AppDimensions.space12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              WholeWordText.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: _startWithCapital(widget.name),
-                                    ),
-                                    if (amount != null && amount.isNotEmpty)
-                                      TextSpan(
-                                        text: ' $amount',
-                                        style: SpanStyles.colour(
-                                          cs.onSurfaceVariant,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                style: AppTextStyles.contentTitle.copyWith(
-                                  color: nameColor,
-                                  decoration: decoration,
-                                ),
-                                // BUT-2193 (Malin, 2026-10-03): a row may cut a
-                                // long name at the normal text size.
-                                maxLines: largeText ? null : 2,
-                              ),
-                              if (widget.note?.isNotEmpty == true) ...[
-                                const SizedBox(height: AppDimensions.space4),
-                                Text(
-                                  widget.note!,
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    color: cs.onSurfaceVariant,
-                                    decoration: decoration,
-                                  ),
-                                  maxLines: largeText ? null : 1,
-                                  overflow: largeText
-                                      ? null
-                                      : TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ],
-                          ),
+          split
+              ? _splitRow(context, cs, nameLine, noteLine, extras)
+              : _wholeRow(
+                  context,
+                  cs,
+                  nameLine,
+                  noteLine,
+                  extras == null
+                      ? null
+                      : ShoppingRowDetailLines(
+                          extras: extras,
+                          decoration: decoration,
                         ),
-                        if (widget.trailing != null) widget.trailing!,
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// The row as one tap target: how every row was drawn before BUT-2485, and
+  /// still how a row in selection mode or without a sheet is.
+  Widget _wholeRow(
+    BuildContext context,
+    ColorScheme cs,
+    Widget nameLine,
+    Widget? noteLine,
+    Widget? detailLines,
+  ) {
+    final selected = widget.selected;
+    return Semantics(
+      identifier: widget.semanticIdentifier,
+      label: _tapLabel(context),
+      button: true,
+      checked: widget.selectionMode ? null : widget.checked,
+      selected: widget.selectionMode ? selected : null,
+      enabled: widget.onTap != null,
+      child: Material(
+        type: MaterialType.transparency,
+        child: PressFill(
+          surface: PressSurface.base,
+          child: InkWell(
+            key: widget.tapKey,
+            onTap: widget.onTap,
+            onLongPress: widget.onLongPress,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppDimensions.minTouchTarget,
+              ),
+              child: Row(
+                children: [
+                  if (widget.selectionMode) ..._selectionMark(cs),
+                  _box(context, cs),
+                  const SizedBox(width: AppDimensions.space12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        nameLine,
+                        ?noteLine,
+                        if (detailLines != null)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: AppDimensions.space4,
+                            ),
+                            child: detailLines,
+                          ),
                       ],
                     ),
                   ),
-                ),
+                  if (widget.trailing != null) widget.trailing!,
+                ],
               ),
             ),
           ),
@@ -264,6 +295,139 @@ class _ShoppingRowState extends State<ShoppingRow>
       ),
     );
   }
+
+  /// The box and the name tick off; the lines under the name open the sheet.
+  /// The box's target is as wide as the minimum target and as tall as the
+  /// row, reaching [ShoppingRow.textInset] and past it under the name, which
+  /// ticks off too.
+  Widget _splitRow(
+    BuildContext context,
+    ColorScheme cs,
+    Widget nameLine,
+    Widget? noteLine,
+    ShoppingRowExtras extras,
+  ) {
+    final checkLabel = _tapLabel(context);
+    final nameStyle = AppTextStyles.contentTitle;
+    final firstLine = MediaQuery.textScalerOf(
+      context,
+    ).scale(nameStyle.fontSize! * nameStyle.height!);
+    return Row(
+      children: [
+        Expanded(
+          child: Material(
+            type: MaterialType.transparency,
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: ShoppingRow.textInset,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        identifier: widget.semanticIdentifier,
+                        label: checkLabel,
+                        button: true,
+                        checked: widget.checked,
+                        enabled: widget.onTap != null,
+                        child: PressFill(
+                          surface: PressSurface.base,
+                          child: InkWell(
+                            key: widget.tapKey,
+                            onTap: widget.onTap,
+                            onLongPress: widget.onLongPress,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                top: _nameTop,
+                                bottom: AppDimensions.space4,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [nameLine, ?noteLine],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Semantics(
+                        container: true,
+                        button: true,
+                        label: context.l10n.shoppingShowOrigins,
+                        child: PressFill(
+                          surface: PressSurface.base,
+                          child: InkWell(
+                            key: ShoppingRow.detailsTapKey,
+                            onTap: widget.onShowDetails,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppDimensions.space8,
+                              ),
+                              child: ShoppingRowDetailLines(
+                                extras: extras,
+                                decoration: widget.checked
+                                    ? TextDecoration.lineThrough
+                                    : TextDecoration.none,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PositionedDirectional(
+                  start: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: AppDimensions.minTouchTarget,
+                  child: ExcludeSemantics(
+                    child: PressFill(
+                      surface: PressSurface.base,
+                      child: InkWell(
+                        key: ShoppingRow.boxTapKey,
+                        onTap: widget.onTap,
+                        onLongPress: widget.onLongPress,
+                        child: Align(
+                          alignment: AlignmentDirectional.topStart,
+                          child: Padding(
+                            padding: EdgeInsetsDirectional.only(
+                              top: _nameTop + _centreOffset(firstLine),
+                            ),
+                            child: _box(context, cs),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (widget.trailing != null) widget.trailing!,
+      ],
+    );
+  }
+
+  String _tapLabel(BuildContext context) =>
+      widget.semanticLabel ??
+      (widget.selectionMode
+          ? context.l10n.a11yShoppingSelectItem
+          : (widget.checked
+                ? context.l10n.a11yShoppingItemChecked
+                : context.l10n.a11yShoppingItemUnchecked));
+
+  List<Widget> _selectionMark(ColorScheme cs) => [
+    ButleryIcon(
+      widget.selected ? ButleryIcons.circleCheck : ButleryIcons.circle,
+      color: widget.selected ? cs.onSurface : cs.onSurfaceVariant,
+      size: AppDimensions.iconSizeM,
+    ),
+    const SizedBox(width: AppDimensions.space12),
+  ];
 
   Widget _withBelow(Widget row) {
     final below = widget.below;
@@ -304,35 +468,6 @@ class _ShoppingRowState extends State<ShoppingRow>
               : const SizedBox.shrink(key: ValueKey('empty-icon')),
         ),
       ),
-    );
-  }
-}
-
-/// The row's ⋮ menu: what the old row showed as three icon buttons.
-class ShoppingRowMenu extends StatelessWidget {
-  const ShoppingRowMenu({
-    required this.itemName,
-    required this.actions,
-    super.key,
-  });
-
-  final String itemName;
-  final List<ShoppingRowAction> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    return ButleryMenu<int>(
-      iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
-      semanticLabel: context.l10n.a11yShoppingItemMoreOptions(itemName),
-      onSelected: (i) => actions[i].onSelected(),
-      choices: [
-        for (final (i, action) in actions.indexed)
-          ButleryMenuChoice<int>(
-            value: i,
-            label: action.label,
-            icon: action.icon,
-          ),
-      ],
     );
   }
 }

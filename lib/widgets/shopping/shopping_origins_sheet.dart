@@ -1,0 +1,138 @@
+// lib/widgets/shopping/shopping_origins_sheet.dart
+//
+// "Till de här rätterna" (BUT-2485): the dishes a shopping row is for, one
+// line per placement. The recipe name is text only: no access-checked way to
+// open a recipe from a list row exists yet, and on a shared list the recipe
+// may be someone else's.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
+import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
+
+/// Opens the sheet for [item]; does nothing for a row without dishes.
+Future<void> showShoppingOriginsSheet(
+  BuildContext context,
+  UnifiedShoppingItem item,
+) {
+  final origins = item.origins;
+  if (origins == null || origins.entries.isEmpty) return Future.value();
+  return showButlerySheet<void>(
+    context: context,
+    builder: (_) => ShoppingOriginsSheet(name: item.name, origins: origins),
+  );
+}
+
+class ShoppingOriginsSheet extends StatelessWidget {
+  const ShoppingOriginsSheet({
+    required this.name,
+    required this.origins,
+    super.key,
+  });
+
+  final String name;
+  final ShoppingItemOrigins origins;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ButlerySheetHeader(
+            title: l10n.shoppingOriginsSheetTitle,
+            subtitle: l10n.shoppingOriginsSheetSubtitle(
+              name,
+              origins.dishCount,
+            ),
+            closeLabel: l10n.commonClose,
+          ),
+          const SizedBox(height: AppDimensions.space8),
+          for (final entry in origins.entries)
+            ButleryItemRow(
+              title: entry.recipeName,
+              subtitle: _when(context, l10n, entry),
+              trailing: _amount(entry.amount, entry.unit),
+            ),
+          for (final extra in origins.extraAmounts)
+            ButleryItemRow(
+              title: l10n.shoppingOriginsExtraAmount,
+              trailing: _amount(extra.amount, extra.unit),
+            ),
+          if (origins.more > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.space16,
+                vertical: AppDimensions.space12,
+              ),
+              child: Text(
+                l10n.shoppingOriginsMore(origins.more),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+          const SizedBox(height: AppDimensions.space16),
+        ],
+      ),
+    );
+  }
+
+  static Widget? _amount(double? amount, String unit) {
+    if (amount == null) return null;
+    final text = UnifiedShoppingItem(
+      name: '',
+      amount: amount,
+      unit: unit,
+      category: '',
+    ).quantityText;
+    return text.isEmpty ? null : Text(text);
+  }
+
+  static String _when(
+    BuildContext context,
+    AppLocalizations l10n,
+    ShoppingItemOrigin entry,
+  ) {
+    final day = entry.day;
+    if (day == null) return l10n.shoppingOriginsNoDay;
+    final dayName = _dayName(day, l10n.localeName);
+    return switch (entry.meal) {
+      ShoppingOriginMeal.lunchbox => l10n.shoppingOriginsDayLunchbox(dayName),
+      ShoppingOriginMeal.lunch => l10n.shoppingOriginsDayMeal(
+        dayName,
+        l10n.weeklyMenuListMealLunch,
+      ),
+      ShoppingOriginMeal.middag => l10n.shoppingOriginsDayMeal(
+        dayName,
+        l10n.weeklyMenuListMealMiddag,
+      ),
+      ShoppingOriginMeal.ovrigt => l10n.shoppingOriginsDayMeal(
+        dayName,
+        l10n.shoppingOriginsMealOther,
+      ),
+      null => dayName,
+    };
+  }
+
+  // 2024-01-01 was a Monday.
+  static String _dayName(DayOfWeek day, String locale) {
+    final name = DateFormat.EEEE(
+      locale,
+    ).format(DateTime(2024, 1, 1 + day.index));
+    return name.isEmpty ? name : name[0].toUpperCase() + name.substring(1);
+  }
+}
