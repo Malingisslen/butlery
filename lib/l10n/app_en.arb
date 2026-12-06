@@ -11613,7 +11613,6 @@
   },
   "shoppingMergeUndoFailed": "The undo could not be completed",
   "shoppingMergeUndoFailedKept": "The items are still on the list.",
-  "shoppingMergeRowRecipes": "{count, plural, =1{1 recipe} other{{count} recipes}}",
   "shoppingMergeMarkMaybeHome": "Maybe at home",
   "shoppingMergeMarkCheckDate": "Check the date",
   "signOutPendingTitle": "{count, plural, =1{1 change has not been saved} other{{count} changes have not been saved}}",
@@ -17183,14 +17182,6 @@
   },
   "@shoppingMergeUndoFailedKept": {
     "description": "P6-U02: failure, what is kept."
-  },
-  "@shoppingMergeRowRecipes": {
-    "description": "P6-U02: row note, how many recipes a merged row came from.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "@shoppingMergeMarkMaybeHome": {
     "description": "P6-U02: row mark."

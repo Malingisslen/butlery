@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
@@ -129,6 +130,29 @@ void main() {
 
     expect(_names(items), {'ägg', 'mjölk', 'vetemjöl', 'salt'});
     expect(items.every((i) => i.note == null), isTrue);
+    expect(items.every((i) => i.pantryMark == null), isTrue);
+  });
+
+  test('every row carries the recipe as its dish, with no day, and no note '
+      '(BUT-2485)', () {
+    final items = _toBuy(pancakes, portions: 8);
+
+    final eggs = _named(items, 'ägg');
+    expect(eggs.amount, closeTo(8, 1e-9));
+    expect(eggs.origins!.entries, [
+      ShoppingItemOrigin(
+        recipeId: pancakes.id,
+        recipeName: 'Test',
+        amount: 8,
+        unit: 'st',
+      ),
+    ]);
+    expect(eggs.origins!.dishCount, 1);
+    expect(eggs.origins!.more, 0);
+    expect(
+      items.map((i) => i.origins?.entries.single.recipeId),
+      everyElement(pancakes.id),
+    );
   });
 
   test('a pantry row in another spelling of the unit is subtracted', () {
@@ -164,8 +188,9 @@ void main() {
     expect(left, hasLength(4));
     final salt = _named(left, 'salt');
     expect(salt.amount, 1);
-    expect(salt.note, 'Kanske hemma');
-    expect(_named(left, 'ägg').note, isNot('Kanske hemma'));
+    expect(salt.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+    expect(salt.note, isNull);
+    expect(_named(left, 'ägg').pantryMark, isNull);
   });
 
   test('a row without an amount is covered by any stock in date '
@@ -186,7 +211,7 @@ void main() {
       saltOnly,
       pantry: [_pantry('Salt', quantity: 1, expiry: DateTime(2020, 1, 1))],
     );
-    expect(expired.single.note, 'Kolla datum');
+    expect(expired.single.pantryMark, ShoppingRowPantryMark.checkDate);
   });
 
   test('a row past its date subtracts nothing and marks Kolla datum', () {
@@ -198,7 +223,7 @@ void main() {
     expect(left, hasLength(4));
     final egg = _named(left, 'ägg');
     expect(egg.amount, 4);
-    expect(egg.note, 'Kolla datum');
+    expect(egg.pantryMark, ShoppingRowPantryMark.checkDate);
   });
 
   test('another unit family subtracts nothing and marks Kanske hemma', () {
@@ -208,7 +233,10 @@ void main() {
     );
 
     expect(left, hasLength(4));
-    expect(_named(left, 'vetemjöl').note, 'Kanske hemma');
+    expect(
+      _named(left, 'vetemjöl').pantryMark,
+      ShoppingRowPantryMark.maybeAtHome,
+    );
   });
 
   test('names what is covered and what is lessened', () {
@@ -265,7 +293,9 @@ void main() {
     final butter = left.single;
     expect(butter.amount, 100);
     expect(butter.unit, 'g');
-    expect(butter.note, '+ 2 msk · Kanske hemma');
+    expect(butter.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+    expect(butter.origins!.extraAmounts, [(amount: 2.0, unit: 'msk')]);
+    expect(butter.note, isNull);
   });
 
   test('a prepared pantry row covers the plain ingredient', () {
@@ -292,15 +322,16 @@ void main() {
     );
 
     expect(left, hasLength(1));
-    expect(left.single.note, contains('Kanske hemma'));
-    expect(left.single.note, contains('+ '));
+    expect(left.single.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+    expect(left.single.origins!.extraAmounts, isNotEmpty);
   });
 
   test('one recipe naming an ingredient twice is not "2 recept"', () {
     final left = _toBuy(_recipe(['2 dl mjölk', '1 dl mjölk']));
 
     expect(left.single.amount, closeTo(3, 1e-9));
-    expect(left.single.note, isNull);
+    expect(left.single.origins!.dishCount, 1);
+    expect(left.single.origins!.entries.single.amount, closeTo(3, 1e-9));
   });
 
   test('every row carries the aisle the week list would put it in', () {
@@ -459,7 +490,7 @@ void main() {
         );
 
         expect(left.single.amount, closeTo(3, 1e-9));
-        expect(left.single.note, 'Kolla datum');
+        expect(left.single.pantryMark, ShoppingRowPantryMark.checkDate);
       },
     );
 
@@ -470,7 +501,7 @@ void main() {
       );
 
       expect(left.single.amount, 5);
-      expect(left.single.note, 'Kolla datum');
+      expect(left.single.pantryMark, ShoppingRowPantryMark.checkDate);
     });
 
     test('two units that do not convert, with expired stock beside fresh: '
@@ -484,7 +515,8 @@ void main() {
       );
 
       expect(left.single.amount, 100);
-      expect(left.single.note, '+ 2 msk · Kolla datum');
+      expect(left.single.pantryMark, ShoppingRowPantryMark.checkDate);
+      expect(left.single.origins!.extraAmounts, [(amount: 2.0, unit: 'msk')]);
     });
 
     test('expired, partial and uncounted together: Kolla datum wins', () {
@@ -498,7 +530,7 @@ void main() {
       );
 
       expect(left.single.amount, closeTo(3, 1e-9));
-      expect(left.single.note, 'Kolla datum');
+      expect(left.single.pantryMark, ShoppingRowPantryMark.checkDate);
     });
   });
 
@@ -529,7 +561,7 @@ void main() {
       );
 
       expect(left.single.amount, closeTo(3, 1e-9));
-      expect(left.single.note, 'Kanske hemma');
+      expect(left.single.pantryMark, ShoppingRowPantryMark.maybeAtHome);
     });
 
     test('an unconvertible unit beside a partial row: remaining, Kanske '
@@ -543,7 +575,7 @@ void main() {
       );
 
       expect(left.single.amount, closeTo(3, 1e-9));
-      expect(left.single.note, 'Kanske hemma');
+      expect(left.single.pantryMark, ShoppingRowPantryMark.maybeAtHome);
     });
 
     test('an unconvertible unit beside a covering row: covered', () {
@@ -579,7 +611,7 @@ void main() {
       );
 
       expect(left.single.amount, closeTo(1, 1e-9));
-      expect(left.single.note, isNull);
+      expect(left.single.pantryMark, isNull);
     });
 
     test('a unit-less pantry row covers a recipe line in st', () {
@@ -720,8 +752,14 @@ void main() {
       expect(result.coveredAtHome, isNotEmpty);
       expect(result.lessened, isNotEmpty);
       expect(
-        result.toBuy.map((i) => i.note),
-        contains('+ 2 msk · Kanske hemma'),
+        result.toBuy,
+        contains(
+          predicate<UnifiedShoppingItem>(
+            (i) =>
+                i.pantryMark == ShoppingRowPantryMark.maybeAtHome &&
+                i.origins!.extraAmounts.contains((amount: 2.0, unit: 'msk')),
+          ),
+        ),
       );
     });
 
@@ -743,11 +781,18 @@ void main() {
             const MenuShoppingMergeOptions(),
           );
 
-          List<(String, double, String, String, String?, String?)> fields(
-            Iterable<UnifiedShoppingItem> items,
-          ) => [
+          List<Object?> fields(Iterable<UnifiedShoppingItem> items) => [
             for (final i in items)
-              (i.name, i.amount, i.unit, i.category, i.note, i.ingredientId),
+              (
+                i.name,
+                i.amount,
+                i.unit,
+                i.category,
+                i.note,
+                i.ingredientId,
+                i.origins,
+                i.pantryMark,
+              ),
           ];
 
           expect(

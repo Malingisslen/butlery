@@ -80,6 +80,7 @@ import 'package:butlery/models/category_preferences.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
@@ -779,6 +780,169 @@ void main() {
       expect(fakeRepo.batchedItems.single.single.unit, 'ml');
       expect(fakeRepo.updatedItems, isEmpty);
       expect(lists.first.items, hasLength(2));
+    });
+
+    group('a merge keeps the dishes and the pantry mark (BUT-2485)', () {
+      ShoppingItemOrigin dish(String id, {double amount = 1}) =>
+          ShoppingItemOrigin(
+            recipeId: id,
+            recipeName: 'Rätt $id',
+            amount: amount,
+            unit: 'dl',
+          );
+
+      Future<UnifiedShoppingItem> merge(
+        UnifiedShoppingItem existing,
+        UnifiedShoppingItem incoming,
+      ) async {
+        lists.add(_seedList(id: 'L', items: [existing]));
+        activeListId = 'L';
+        final ok = await buildModule().addItemsBatchToActiveList([incoming]);
+        expect(ok, isTrue);
+        expect(fakeRepo.batchedItems, isEmpty);
+        expect(lists.first.items.single, fakeRepo.updatedItems.single);
+        return fakeRepo.updatedItems.single;
+      }
+
+      test('joins both rows\' dishes and takes the incoming mark', () async {
+        final merged = await merge(
+          UnifiedShoppingItem(
+            name: 'Mjölk',
+            amount: 1,
+            unit: 'dl',
+            origins: ShoppingItemOrigins.of([dish('a')]),
+          ),
+          UnifiedShoppingItem(
+            name: 'Mjölk',
+            amount: 2,
+            unit: 'dl',
+            origins: ShoppingItemOrigins.of(
+              [dish('b', amount: 2)],
+              extraAmounts: const [(amount: 2, unit: 'msk')],
+            ),
+            pantryMark: ShoppingRowPantryMark.maybeAtHome,
+          ),
+        );
+
+        expect(merged.amount, 3);
+        expect(merged.origins!.entries, [dish('a'), dish('b', amount: 2)]);
+        expect(merged.origins!.dishCount, 2);
+        expect(merged.origins!.extraAmounts, [(amount: 2.0, unit: 'msk')]);
+        expect(merged.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+      });
+
+      test('the row\'s own mark stays', () async {
+        final merged = await merge(
+          UnifiedShoppingItem(
+            name: 'Mjölk',
+            amount: 1,
+            unit: 'dl',
+            pantryMark: ShoppingRowPantryMark.checkDate,
+          ),
+          UnifiedShoppingItem(
+            name: 'Mjölk',
+            amount: 2,
+            unit: 'dl',
+            pantryMark: ShoppingRowPantryMark.maybeAtHome,
+          ),
+        );
+
+        expect(merged.pantryMark, ShoppingRowPantryMark.checkDate);
+      });
+
+      test('a row typed by hand takes the recipe\'s dishes', () async {
+        final merged = await merge(
+          UnifiedShoppingItem(name: 'Mjölk', amount: 1, unit: 'dl'),
+          UnifiedShoppingItem(
+            name: 'Mjölk',
+            amount: 2,
+            unit: 'dl',
+            origins: ShoppingItemOrigins.of([dish('a', amount: 2)]),
+          ),
+        );
+
+        expect(merged.origins!.entries, [dish('a', amount: 2)]);
+        expect(merged.pantryMark, isNull);
+      });
+
+      test('the same recipe added twice is one dish, and amounts in one unit '
+          'are summed', () async {
+        final merged = await merge(
+          UnifiedShoppingItem(
+            name: 'Mjölk',
+            amount: 2,
+            unit: 'dl',
+            origins: ShoppingItemOrigins.of(
+              [dish('a', amount: 2)],
+              extraAmounts: const [(amount: 1, unit: 'msk')],
+            ),
+          ),
+          UnifiedShoppingItem(
+            name: 'Mjölk',
+            amount: 2,
+            unit: 'dl',
+            origins: ShoppingItemOrigins.of(
+              [dish('a', amount: 2)],
+              extraAmounts: const [(amount: 2, unit: 'msk')],
+            ),
+          ),
+        );
+
+        expect(merged.origins!.dishCount, 1);
+        expect(merged.origins!.entries, hasLength(2));
+        expect(merged.origins!.more, 0);
+        expect(merged.origins!.extraAmounts, [(amount: 3.0, unit: 'msk')]);
+      });
+
+      test(
+        'the caps hold and what a full row left out stays counted',
+        () async {
+          final full = ShoppingItemOrigins.of(
+            [for (var i = 0; i < 10; i++) dish('r$i')],
+            extraAmounts: const [
+              (amount: 1, unit: 'msk'),
+              (amount: 1, unit: 'tsk'),
+              (amount: 1, unit: 'krm'),
+              (amount: 1, unit: 'g'),
+            ],
+          );
+          expect(full.entries, hasLength(ShoppingItemOrigins.maxEntries));
+          expect(full.more, 2);
+          expect(full.dishCount, 10);
+
+          final merged = await merge(
+            UnifiedShoppingItem(
+              name: 'Mjölk',
+              amount: 10,
+              unit: 'dl',
+              origins: full,
+            ),
+            UnifiedShoppingItem(
+              name: 'Mjölk',
+              amount: 1,
+              unit: 'dl',
+              origins: ShoppingItemOrigins.of(
+                [dish('new')],
+                extraAmounts: const [(amount: 1, unit: 'kg')],
+              ),
+            ),
+          );
+
+          final origins = merged.origins!;
+          expect(origins.entries, hasLength(ShoppingItemOrigins.maxEntries));
+          expect(origins.entries, full.entries);
+          expect(origins.more, 3);
+          expect(origins.dishCount, 11);
+          expect(
+            origins.extraAmounts,
+            hasLength(ShoppingItemOrigins.maxExtraAmounts),
+          );
+          expect(
+            origins.extraAmounts.map((e) => e.unit),
+            isNot(contains('kg')),
+          );
+        },
+      );
     });
   });
 

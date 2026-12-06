@@ -11913,15 +11913,6 @@
   "@shoppingMergeUndoFailedKept": {
     "description": "P6-U02: failure, what is kept."
   },
-  "shoppingMergeRowRecipes": "{count} recept",
-  "@shoppingMergeRowRecipes": {
-    "description": "P6-U02: row note, how many recipes a merged row came from.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "shoppingMergeMarkMaybeHome": "Kanske hemma",
   "@shoppingMergeMarkMaybeHome": {
     "description": "P6-U02: row mark."

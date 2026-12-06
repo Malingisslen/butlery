@@ -256,15 +256,17 @@ void main() {
       }
     });
 
-    test('the recipe button\'s row keeps its note as before (part 3 moves '
-        'it)', () {
+    test('the recipe button\'s row carries the mark and the dishes as fields '
+        '(part 3)', () {
       final line = preview(
         [pantry('grädde')],
         recipes: [_gryta],
       ).lines.singleWhere((l) => l.name == 'grädde');
 
-      expect(line.toItem().note, 'Kanske hemma');
-      expect(line.toItem().origins, isNull);
+      final item = line.toItem();
+      expect(item.note, isNull);
+      expect(item.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+      expect(item.origins!.entries.single.recipeId, _gryta.id);
     });
   });
 }

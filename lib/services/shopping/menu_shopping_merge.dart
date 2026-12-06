@@ -5,7 +5,6 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -120,7 +119,6 @@ class MenuShoppingMergeLine {
     required this.unit,
     required this.category,
     required this.sourceCount,
-    this.recipeCount = 1,
     this.mark = MenuShoppingPantryMark.none,
     this.extraAmounts = const [],
     this.ingredientId,
@@ -137,8 +135,6 @@ class MenuShoppingMergeLine {
   /// How many recipe lines went into the row.
   final int sourceCount;
 
-  /// [AggregatedShoppingItem.recipeCount].
-  final int recipeCount;
   final MenuShoppingPantryMark mark;
 
   /// BUT-2304: amounts in units that could not join [unit].
@@ -154,6 +150,8 @@ class MenuShoppingMergeLine {
   /// the note is left to the user.
   UnifiedShoppingItem toWeekItem() => UnifiedShoppingItem(
     name: name,
+    // The line states no amount, and 0 shows the name alone
+    // ([UnifiedShoppingItem.quantityText]).
     amount: amount ?? 0,
     unit: unit,
     category: category,
@@ -164,46 +162,9 @@ class MenuShoppingMergeLine {
         : ShoppingRowPantryMark.values.byName(mark.name),
   );
 
-  /// The list row the recipe button writes for this line.
-  UnifiedShoppingItem toItem() => UnifiedShoppingItem(
-    name: name,
-    // The line states no amount, and 0 shows the name alone
-    // ([UnifiedShoppingItem.quantityText]).
-    amount: amount ?? 0,
-    unit: unit,
-    category: category,
-    note: _note,
-    ingredientId: ingredientId,
-  );
-
-  /// The amounts that could not join [unit], how many recipes the row came
-  /// from ("Raden visar '3 recept'", #inkopmergeoppen) and the pantry's mark
-  /// (§ 4.2).
-  String? get _note {
-    final l = AppLocale.current;
-    final parts = [
-      // BUT-2304: amounts that could not join the row's own unit.
-      for (final extra in extraAmounts) '+ ${_formatExtra(extra)}',
-      if (recipeCount > 1) l.shoppingMergeRowRecipes(recipeCount),
-      if (mark == MenuShoppingPantryMark.maybeAtHome)
-        l.shoppingMergeMarkMaybeHome,
-      if (mark == MenuShoppingPantryMark.checkDate)
-        l.shoppingMergeMarkCheckDate,
-    ];
-    return parts.isEmpty ? null : parts.join(' · ');
-  }
-
-  static String _formatExtra(({double amount, String unit}) extra) {
-    final item = UnifiedShoppingItem(
-      name: '',
-      amount: extra.amount,
-      unit: extra.unit,
-    );
-    return [
-      item.formattedAmount,
-      item.formattedUnit,
-    ].where((p) => p.isNotEmpty).join(' ');
-  }
+  /// The list row the recipe button writes for this line: the row the week
+  /// writes.
+  UnifiedShoppingItem toItem() => toWeekItem();
 }
 
 /// What the pantry leaves of a set of rows ([MenuShoppingMergePlanner.againstPantry]).
@@ -418,7 +379,6 @@ class MenuShoppingMergePlanner {
     unit: row.unit,
     category: row.category,
     sourceCount: row.sourceCount,
-    recipeCount: row.recipeCount,
     mark: mark,
     extraAmounts: row.extraAmounts,
     ingredientId: row.ingredientId,
