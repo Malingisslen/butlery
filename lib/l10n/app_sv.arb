@@ -17790,6 +17790,30 @@
   "@tagAllergenAutoUnknown": {
     "description": "Secondary line: the app has not settled this allergen."
   },
+  "tagAllergenRemoveTitle": "Ta bort {allergens}?",
+  "@tagAllergenRemoveTitle": {
+    "description": "Title of the confirmation shown when the person takes away allergens the app found in a recipe. {allergens} is one or more allergen names joined with 'och'.",
+    "placeholders": {"allergens": {"type": "String"}}
+  },
+  "tagAllergenRemoveFoundIn": "Appen hittade {allergen} i \"{ingredient}\".",
+  "@tagAllergenRemoveFoundIn": {
+    "description": "One line per removed allergen: which ingredient the app found it in.",
+    "placeholders": {"allergen": {"type": "String"}, "ingredient": {"type": "String"}}
+  },
+  "tagAllergenRemoveFound": "Appen hittade {allergen} i receptet.",
+  "@tagAllergenRemoveFound": {
+    "description": "One line per removed allergen when the app recorded no ingredient for it.",
+    "placeholders": {"allergen": {"type": "String"}}
+  },
+  "tagAllergenRemoveConsequence": "Om du tar bort {count, plural, =1{det} other{dem}} tas receptet med i menyer för den som undviker {allergens}.",
+  "@tagAllergenRemoveConsequence": {
+    "description": "What removing the allergens means. {count} is how many allergens; {allergens} their names joined with 'och'.",
+    "placeholders": {"count": {"type": "int"}, "allergens": {"type": "String"}}
+  },
+  "tagAllergenRemoveConfirm": "Ta bort",
+  "@tagAllergenRemoveConfirm": {
+    "description": "Confirm button: remove the allergens the app found."
+  },
   "llmAiConsentRequired": "AI-tolkning kräver ditt samtycke. Du kan ge det under Integritet i inställningarna.",
   "@llmAiConsentRequired": {
     "description": "LLM error: the server refused because the user has not consented to AI processing"

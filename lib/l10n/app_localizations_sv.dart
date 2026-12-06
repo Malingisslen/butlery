@@ -21301,6 +21301,35 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tagAllergenAutoUnknown => 'Appen: ej kontrollerat';
 
   @override
+  String tagAllergenRemoveTitle(String allergens) {
+    return 'Ta bort $allergens?';
+  }
+
+  @override
+  String tagAllergenRemoveFoundIn(String allergen, String ingredient) {
+    return 'Appen hittade $allergen i \"$ingredient\".';
+  }
+
+  @override
+  String tagAllergenRemoveFound(String allergen) {
+    return 'Appen hittade $allergen i receptet.';
+  }
+
+  @override
+  String tagAllergenRemoveConsequence(int count, String allergens) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dem',
+      one: 'det',
+    );
+    return 'Om du tar bort $_temp0 tas receptet med i menyer för den som undviker $allergens.';
+  }
+
+  @override
+  String get tagAllergenRemoveConfirm => 'Ta bort';
+
+  @override
   String get llmAiConsentRequired =>
       'AI-tolkning kräver ditt samtycke. Du kan ge det under Integritet i inställningarna.';
 
