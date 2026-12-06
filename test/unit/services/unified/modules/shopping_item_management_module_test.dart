@@ -578,6 +578,47 @@ void main() {
       expect(notifyCalls, 1);
     });
 
+    /// BUT-2531: a recipe's amount must not be summed into a row the week
+    /// wrote, or the row reads as the user's edit and stops following the week.
+    /// Each case leaves ONE of the two ways to recognise a week row true.
+    for (final byStamp in [true, false]) {
+      test(
+        'adds a recipe item beside a week row recognised by '
+        '${byStamp ? 'generatedFrom' : 'menuItemIds'}, not into it',
+        () async {
+          final weekRow = UnifiedShoppingItem(
+            id: 'w1',
+            name: 'Mjölk',
+            amount: 1,
+            unit: 'dl',
+            generatedFrom: byStamp ? 'plan' : null,
+            generatedAs: byStamp ? 'fp' : null,
+          );
+          lists.add(
+            UnifiedShoppingList(
+              id: 'L',
+              name: 'L',
+              ownerId: 'owner',
+              ownerDisplayName: 'O',
+              items: [weekRow],
+              menuItemIds: byStamp ? null : const ['w1'],
+            ),
+          );
+          activeListId = 'L';
+
+          final ok = await buildModule().addItemsBatchToActiveList([
+            UnifiedShoppingItem(name: 'mjölk', amount: 2, unit: 'dl'),
+          ]);
+
+          expect(ok, isTrue);
+          expect(fakeRepo.updatedItems, isEmpty);
+          expect(fakeRepo.batchedItems.expand((b) => b).single.amount, 2);
+          expect(lists.first.items, hasLength(2));
+          expect(lists.first.items.firstWhere((i) => i.id == 'w1').amount, 1);
+        },
+      );
+    }
+
     test('merges a prepared name into the plain one', () async {
       lists.add(
         _seedList(
