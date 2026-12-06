@@ -6,6 +6,8 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
 import 'package:butlery/services/tagging/tag_resolution_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 
 void main() {
   late TagResolutionService service;
@@ -42,6 +44,7 @@ void main() {
               coverage: coverage,
               unknownIngredients: [],
               generatedAt: DateTime.now(),
+              generatorVersion: kTagGeneratorVersion,
             )
           : null,
       tagOverrides: overrides,
