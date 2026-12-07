@@ -13,7 +13,7 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
-import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 
 abstract final class WeekPlanRegistrations {
   /// Concrete types for the two stores; only the router is registered under
@@ -41,9 +41,11 @@ abstract final class WeekPlanRegistrations {
               .householdWeekOwner,
           start: container<FirebaseHouseholdWeekPlanRepository>()
               .startHouseholdWeek,
-          // UserService registers after this module, lazily; read at call time.
+          // The profile role registers after this module; read at call time.
           isAdult: () =>
-              container<UserService>().currentUserProfile?.isAccountAdult ??
+              container<OwnProfileReader>()
+                  .currentUserProfile
+                  ?.isAccountAdult ??
               false,
         ).call,
       ),

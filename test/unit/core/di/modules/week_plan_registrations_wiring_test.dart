@@ -10,6 +10,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/modules/week_plan_registrations.dart';
+import 'package:butlery/core/di/service_roles_registration.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
@@ -55,6 +56,9 @@ void main() {
     container
       ..registerSingleton<FeatureFlagService>(flags)
       ..registerSingleton<UserService>(users);
+    // The production role binding, so the scope reads the profile the way
+    // the app does.
+    registerUserServiceRoles(container);
     // The real stores need Firebase; the scope only needs the household one.
     WeekPlanRegistrations.register(container);
   });
