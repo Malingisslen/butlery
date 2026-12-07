@@ -22,6 +22,7 @@ Conversation _conv({
   bool isGroup = false,
   String? title,
   Map<String, DateTime>? lastReads,
+  String? householdId,
 }) {
   return Conversation(
     id: id,
@@ -32,6 +33,7 @@ Conversation _conv({
     },
     lastReadTimestamps: lastReads ?? const {},
     isGroup: isGroup,
+    householdId: householdId,
     title: title,
     lastMessage: lastMessage,
     createdAt: DateTime.utc(2026, 1, 1),
@@ -284,6 +286,43 @@ void main() {
         expect(restored.isGroup, isTrue); // positive control
       },
     );
+  });
+
+  group('householdId is read but never written (BUT-2561)', () {
+    test('fromFirestore reads the server\'s household link', () async {
+      final doc = await _writeAndRead(FakeFirebaseFirestore(), {
+        'participantIds': ['alice', 'bob'],
+        'isGroup': true,
+        'householdId': 'hh1',
+      });
+
+      expect(ConversationDto.fromFirestore(doc).householdId, 'hh1');
+    });
+
+    test('a conversation without the link reads as null', () async {
+      final doc = await _writeAndRead(FakeFirebaseFirestore(), {
+        'participantIds': ['alice', 'bob'],
+        'isGroup': true,
+      });
+
+      expect(ConversationDto.fromFirestore(doc).householdId, isNull);
+    });
+
+    test('toFirestore omits the KEY even when the model carries a link', () {
+      final conversation = _conv(
+        isGroup: true,
+        title: 'Hemma',
+        householdId: 'hh1',
+      );
+      // Premise: the model holds it, so absence below is the serializer's
+      // doing and not an empty fixture.
+      expect(conversation.householdId, 'hh1');
+
+      expect(
+        ConversationDto.toFirestore(conversation).containsKey('householdId'),
+        isFalse,
+      );
+    });
   });
 
   group('perUserSettings extraction', () {

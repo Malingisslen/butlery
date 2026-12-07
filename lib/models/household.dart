@@ -125,6 +125,11 @@ class Household {
   /// Read-only here for the same reason as [nutritionFoodChoices].
   final Map<String, NutritionAmountChoice> nutritionAmountChoices;
 
+  /// When `startHouseholdWeek` moved the group's coming weeks into the
+  /// household's week (BUT-2561), or null before it has. Written only by that
+  /// callable; read here, never written by [toFirestore].
+  final DateTime? householdWeekStartedAt;
+
   const Household({
     required this.id,
     required this.name,
@@ -137,6 +142,7 @@ class Household {
     this.sourceGroupOwnerId,
     this.nutritionFoodChoices = const {},
     this.nutritionAmountChoices = const {},
+    this.householdWeekStartedAt,
   });
 
   /// Linked to a group by its owner. Only a household the group's owner
@@ -288,6 +294,7 @@ class Household {
       sourceGroupOwnerId: sourceGroupOwnerId,
       nutritionFoodChoices: nutritionFoodChoices,
       nutritionAmountChoices: nutritionAmountChoices,
+      householdWeekStartedAt: householdWeekStartedAt,
     );
   }
 
@@ -336,6 +343,10 @@ class Household {
       ),
       nutritionFoodChoices: _readChoices(data['nutritionFoodChoices']),
       nutritionAmountChoices: _readAmounts(data['nutritionAmountChoices']),
+      householdWeekStartedAt: SerializationUtils.safeDateTime(
+        data,
+        'householdWeekStartedAt',
+      ),
     );
   }
 

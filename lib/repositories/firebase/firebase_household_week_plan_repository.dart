@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:meta/meta.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
@@ -13,7 +14,12 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
+import 'package:butlery/repositories/household_week_scope.dart'
+    show HouseholdWeekScopeUnknownException;
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
+
+export 'package:butlery/repositories/household_week_scope.dart'
+    show HouseholdWeekScopeUnknownException;
 
 /// The model id of a household week, `{hid}_{YYYY-Www}`, and the document id
 /// it is stored under in `households/{hid}/weeks`, the bare week key.
@@ -35,6 +41,10 @@ abstract final class HouseholdWeekId {
   );
 }
 
+/// The household whose week someone plans in, and whether the group's coming
+/// weeks have been moved into it yet (`startHouseholdWeek`).
+typedef HouseholdWeekOwner = ({String householdId, bool started});
+
 /// `households/{hid}/weeks/{YYYY-Www}`: the week a household with two or more
 /// members plans together (BUT-2561). Every adult member writes it;
 /// `firestore.rules` decides who is an adult member, so the check here is
@@ -50,7 +60,16 @@ class FirebaseHouseholdWeekPlanRepository
     required super.authRepository,
     super.auditRepository,
     super.timestampProvider,
-  });
+    FirebaseFunctions? functions,
+  }) : _injectedFunctions = functions;
+
+  // Resolved lazily, as in `FirebaseHouseholdRepository`, so unit tests that
+  // never call [startHouseholdWeek] need no Firebase app.
+  final FirebaseFunctions? _injectedFunctions;
+  FirebaseFunctions? _functionsCache;
+  FirebaseFunctions get _functions => _functionsCache ??=
+      (_injectedFunctions ??
+      FirebaseFunctions.instanceFor(region: 'europe-west1'));
 
   /// The rules refuse a list longer than this.
   static const int maxContributors = 200;
@@ -189,7 +208,12 @@ class FirebaseHouseholdWeekPlanRepository
   /// on-device cache that holds no household, because offline "none" cannot
   /// be told from "never fetched", and a wrong "none" would plan in the
   /// person's own week instead (BUT-2561).
-  Future<String?> householdWeekOwnerFor(String userId) async {
+  Future<String?> householdWeekOwnerFor(String userId) async =>
+      (await householdWeekOwner(userId))?.householdId;
+
+  /// [householdWeekOwnerFor] together with whether `startHouseholdWeek` has
+  /// run for that household, from the same query.
+  Future<HouseholdWeekOwner?> householdWeekOwner(String userId) async {
     if (requireCurrentUserId() != userId) {
       throw PermissionDeniedException(
         'Household week scope asked for another account',
@@ -213,7 +237,38 @@ class FirebaseHouseholdWeekPlanRepository
       userId,
     );
     if (active == null || !active.isLinkedToGroup) return null;
-    return active.members.length >= 2 ? active.id : null;
+    if (active.members.length < 2) return null;
+    return (
+      householdId: active.id,
+      started: active.householdWeekStartedAt != null,
+    );
+  }
+
+  /// Moves the household group's coming weeks into the household's week, once
+  /// (`startHouseholdWeek`; the server stamps the household when done).
+  Future<void> startHouseholdWeek(String householdId) async {
+    try {
+      await _functions
+          .httpsCallable(
+            'startHouseholdWeek',
+            // A failed start is retried next session, so the first week read
+            // should not wait long on it.
+            options: HttpsCallableOptions(timeout: const Duration(seconds: 15)),
+          )
+          .call<Object?>({'householdId': householdId});
+    } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'permission-denied') {
+        logPermissionCheck(
+          userId: requireCurrentUserId(),
+          resource: 'households/$householdId',
+          operation: 'startHouseholdWeek',
+          granted: false,
+          details: e.message,
+          auditRepository: auditRepository,
+        );
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -422,13 +477,4 @@ class FirebaseHouseholdWeekPlanRepository
       }
     }
   }
-}
-
-/// The household a week belongs to could not be established: the device is
-/// offline and has never fetched the person's households.
-class HouseholdWeekScopeUnknownException implements Exception {
-  const HouseholdWeekScopeUnknownException();
-
-  @override
-  String toString() => 'HouseholdWeekScopeUnknownException';
 }

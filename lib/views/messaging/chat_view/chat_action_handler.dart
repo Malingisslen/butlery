@@ -25,6 +25,12 @@ import 'package:butlery/widgets/common/dialogs/share_selection/menu_week_selecti
 import 'package:butlery/widgets/common/dialogs/share_selection/shopping_list_selection_dialog.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/views/group_weekly_menu_view.dart';
+import 'package:butlery/core/keyboard/app_actions.dart'
+    show mainTabSwitchRequest;
+import 'package:butlery/models/messaging/conversation.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/widgets/common/layout/layout_scaffolds.dart'
+    show LayoutScaffolds;
 import 'package:butlery/views/messaging/conversation_group_detail_view.dart';
 import 'package:butlery/views/messaging/chat_view/chat_message_menu.dart';
 import 'package:butlery/repositories/interfaces/chat_group_repository.dart';
@@ -372,6 +378,16 @@ class ChatActionHandler {
       conversationId,
     );
     if (!context.mounted) return;
+    if (await _isOwnHouseholdChat(conversation, userId)) {
+      if (!context.mounted) return;
+      // A household's chat plans in the household's week, which is the week
+      // the menu tab shows (BUT-2561): open that tab in the shell the user is
+      // already in rather than the group week, which no poll here writes.
+      mainTabSwitchRequest.value = LayoutScaffolds.menuTab;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return;
+    }
+    if (!context.mounted) return;
 
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -387,6 +403,28 @@ class ChatActionHandler {
         ),
       ),
     );
+  }
+
+  /// Whether [conversation] is the chat of the household whose week [userId]
+  /// plans in. A scope that cannot answer (offline with no cached household)
+  /// also opens the menu tab, which shows the week's own read failure, rather
+  /// than a group week the household no longer uses. Any other failure opens
+  /// the group week, as before the household week existed.
+  Future<bool> _isOwnHouseholdChat(
+    Conversation? conversation,
+    String userId,
+  ) async {
+    final householdId = conversation?.householdId;
+    final scope = ServiceLocator.tryGet<HouseholdWeekScope>();
+    if (householdId == null || scope == null) return false;
+    try {
+      return await scope.householdIdFor(userId) == householdId;
+    } on HouseholdWeekScopeUnknownException {
+      return true;
+    } catch (e) {
+      AppLogger.warning('Household week scope unreadable from chat: $e');
+      return false;
+    }
   }
 
   Future<void> _leaveConversation() async {

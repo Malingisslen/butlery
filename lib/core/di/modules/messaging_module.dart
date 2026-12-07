@@ -9,6 +9,7 @@
 library;
 
 import 'package:get_it/get_it.dart';
+import 'package:meta/meta.dart';
 
 // Core interfaces
 import 'package:butlery/core/di/attribution_from_locator.dart';
@@ -38,6 +39,9 @@ import 'package:butlery/repositories/interfaces/chat_group_repository.dart';
 
 // Messaging services
 import 'package:butlery/services/messaging_service.dart';
+import 'package:butlery/services/messaging/household_poll_resolution.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/messaging/message_reactions_service.dart';
 import 'package:butlery/services/presence_service.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -102,6 +106,20 @@ class MessagingModule implements DIModule {
   @override
   int get priority => 30; // After Core (1), Content (10), and Social (20)
 
+  /// Where a menu poll in a household's chat lands (BUT-2561); null when the
+  /// week scope or the household store is not registered.
+  @visibleForTesting
+  static HouseholdPollTarget? householdPollTarget() {
+    final scope = ServiceLocator.tryGet<HouseholdWeekScope>();
+    final households = ServiceLocator.tryGet<HouseholdRepository>();
+    if (scope == null || households == null) return null;
+    return HouseholdPollTarget(
+      householdIdFor: scope.householdIdFor,
+      membersOf: (householdId) async =>
+          (await households.read(householdId))?.memberUserIds.toSet(),
+    );
+  }
+
   @override
   Future<void> configureUserScope(GetIt container) async {
     final appScope = GetIt.instance;
@@ -118,6 +136,7 @@ class MessagingModule implements DIModule {
         groupPlanService: ServiceLocator.tryGet<GroupWeeklyMenuPlanService>,
         recipeService: ServiceLocator.tryGet<UnifiedRecipeService>,
         attribution: attributionSourceFromLocator(),
+        householdTarget: householdPollTarget,
       ),
     );
 

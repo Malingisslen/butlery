@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/household.dart';
 import 'helpers/model_test_base.dart';
@@ -197,6 +198,44 @@ void main() {
         final restored = Household.fromJson(hh.toJson());
         expect(restored.members, hasLength(2));
         expect(restored.canEdit('johan'), isTrue);
+      });
+    });
+
+    group('householdWeekStartedAt (BUT-2561)', () {
+      final startedAt = DateTime.utc(2026, 12, 1, 8, 30);
+      final base = Household.create(creatorId: 'malin').addMember('johan');
+
+      test('is read from the stored document, not-started when absent', () {
+        final stored = base.toFirestore()
+          ..['householdWeekStartedAt'] = Timestamp.fromDate(startedAt);
+
+        expect(
+          Household.fromMap(base.id, stored).householdWeekStartedAt?.toUtc(),
+          startedAt,
+        );
+        expect(
+          Household.fromMap(base.id, base.toFirestore()).householdWeekStartedAt,
+          isNull,
+        );
+      });
+
+      test('is never written by the client, and survives copyWith', () {
+        final started = Household.fromMap(
+          base.id,
+          base.toFirestore()
+            ..['householdWeekStartedAt'] = Timestamp.fromDate(startedAt),
+        );
+
+        // The callable owns the stamp; a client write of it would be refused
+        // by the rules and fail every household save.
+        expect(
+          started.toFirestore().containsKey('householdWeekStartedAt'),
+          isFalse,
+        );
+        expect(
+          started.copyWith(name: 'Nytt').householdWeekStartedAt?.toUtc(),
+          startedAt,
+        );
       });
     });
 

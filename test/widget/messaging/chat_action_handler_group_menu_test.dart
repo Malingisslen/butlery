@@ -23,10 +23,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/keyboard/app_actions.dart'
+    show mainTabSwitchRequest;
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/profile_lookup.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
 import 'package:butlery/services/messaging_service.dart';
@@ -38,6 +41,7 @@ import 'package:butlery/views/messaging/chat_view/chat_action_handler.dart';
 import 'package:butlery/views/messaging/conversation_group_detail_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
+import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 import 'package:butlery/widgets/messaging/chat_menu_button.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -60,18 +64,20 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 const _me = 'user-me';
 const _conversationId = 'conv-1';
 
-Conversation _conversation({String? groupId}) => Conversation(
-  id: _conversationId,
-  participantIds: const [_me],
-  participantDisplayNames: const {_me: 'Malin'},
-  participantAvatarUrls: const {},
-  lastReadTimestamps: const {},
-  createdAt: DateTime.utc(2026, 1, 1),
-  updatedAt: DateTime.utc(2026, 1, 1),
-  isGroup: groupId != null,
-  groupId: groupId,
-  title: 'Torsdagsklubben',
-);
+Conversation _conversation({String? groupId, String? householdId}) =>
+    Conversation(
+      id: _conversationId,
+      participantIds: const [_me],
+      participantDisplayNames: const {_me: 'Malin'},
+      participantAvatarUrls: const {},
+      lastReadTimestamps: const {},
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+      isGroup: groupId != null,
+      groupId: groupId,
+      householdId: householdId,
+      title: 'Torsdagsklubben',
+    );
 
 void main() {
   late _MockMessagingService messaging;
@@ -131,6 +137,7 @@ void main() {
   });
 
   tearDown(() async {
+    mainTabSwitchRequest.value = 0;
     await TestServiceLocator.reset();
   });
 
@@ -234,5 +241,112 @@ void main() {
           'closePoll writes `groupId: conversation.id`, so the chat-group id '
           'would open a document nobody writes',
     );
+  });
+  // BUT-2561: a household's chat plans in the household's week, which is the
+  // menu tab, so "Veckans meny" jumps there instead of opening the group week
+  // that no poll in that chat writes.
+  group('a household chat', () {
+    Conversation householdChat() =>
+        _conversation(groupId: 'chat-group-1', householdId: 'hh1');
+
+    void scopeAnswers(Future<String?> Function(String uid) resolve) =>
+        TestServiceLocator.registerSingleton<HouseholdWeekScope>(
+          HouseholdWeekScope(enabled: () => true, resolve: resolve),
+        );
+
+    Future<void> tapWeekMenu(WidgetTester tester) async {
+      await tester.tap(find.text('Veckans meny'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('of the user\'s own household jumps to the menu tab', (
+      tester,
+    ) async {
+      scopeAnswers((_) async => 'hh1');
+      await openMenu(tester, householdChat());
+      expect(mainTabSwitchRequest.value, isNot(LayoutScaffolds.menuTab));
+
+      await tapWeekMenu(tester);
+
+      expect(mainTabSwitchRequest.value, LayoutScaffolds.menuTab);
+      expect(find.byType(GroupWeeklyMenuView), findsNothing);
+    });
+
+    testWidgets('the scope asked is the signed-in user\'s', (tester) async {
+      final asked = <String>[];
+      scopeAnswers((uid) async {
+        asked.add(uid);
+        return 'hh1';
+      });
+      await openMenu(tester, householdChat());
+
+      await tapWeekMenu(tester);
+
+      expect(asked, [_me]);
+    });
+
+    testWidgets('of another household still opens the group week', (
+      tester,
+    ) async {
+      scopeAnswers((_) async => 'hh-other');
+      await openMenu(tester, householdChat());
+
+      await tapWeekMenu(tester);
+
+      expect(find.byType(GroupWeeklyMenuView), findsOneWidget);
+      expect(mainTabSwitchRequest.value, isNot(LayoutScaffolds.menuTab));
+    });
+
+    testWidgets('of a user with no household week still opens the group '
+        'week', (tester) async {
+      scopeAnswers((_) async => null);
+      await openMenu(tester, householdChat());
+
+      await tapWeekMenu(tester);
+
+      expect(find.byType(GroupWeeklyMenuView), findsOneWidget);
+      expect(mainTabSwitchRequest.value, isNot(LayoutScaffolds.menuTab));
+    });
+
+    testWidgets('with a scope that cannot answer (offline) goes to the menu '
+        'tab, not a week the household no longer uses', (tester) async {
+      scopeAnswers(
+        (_) async => throw const HouseholdWeekScopeUnknownException(),
+      );
+      await openMenu(tester, householdChat());
+
+      await tapWeekMenu(tester);
+
+      expect(mainTabSwitchRequest.value, LayoutScaffolds.menuTab);
+      expect(find.byType(GroupWeeklyMenuView), findsNothing);
+    });
+
+    testWidgets('with a scope that fails some other way opens the group week', (
+      tester,
+    ) async {
+      scopeAnswers((_) async => throw StateError('household query failed'));
+      await openMenu(tester, householdChat());
+
+      await tapWeekMenu(tester);
+
+      expect(find.byType(GroupWeeklyMenuView), findsOneWidget);
+      expect(mainTabSwitchRequest.value, isNot(LayoutScaffolds.menuTab));
+    });
+
+    testWidgets('a group chat without a household link opens the group week '
+        'without asking the scope', (tester) async {
+      var asked = 0;
+      scopeAnswers((_) async {
+        asked++;
+        return 'hh1';
+      });
+      await openMenu(tester, _conversation(groupId: 'chat-group-1'));
+
+      await tapWeekMenu(tester);
+
+      expect(find.byType(GroupWeeklyMenuView), findsOneWidget);
+      expect(mainTabSwitchRequest.value, isNot(LayoutScaffolds.menuTab));
+      expect(asked, 0);
+    });
   });
 }

@@ -102,15 +102,14 @@ class WeeklyMenuPlanEntry {
 
   /// Who put this dish on the ballot, for a dish a group poll voted in.
   ///
-  /// Written ONLY by the group poll-close path (BUT-1971). A personal plan
-  /// never fills it — but nothing in the type stops one, so that is a fact
-  /// about today's callers rather than a guarantee. What holds it today is the
-  /// personal service's signature: `WeeklyMenuPlanService.addEntry` has no such
-  /// parameter.
+  /// Written ONLY by the poll-close paths, into a group's week (BUT-1971) or a
+  /// household's week (BUT-2561). A personal plan never fills it — but nothing
+  /// in the type stops one, so that is a fact about today's callers rather
+  /// than a guarantee.
   final String? proposedBy;
 
   /// Who voted for this dish in the poll that put it here. Same provenance as
-  /// [proposedBy]: group poll-close only, empty everywhere else.
+  /// [proposedBy]: poll-close only, empty everywhere else.
   final List<String> votedInBy;
 
   const WeeklyMenuPlanEntry({

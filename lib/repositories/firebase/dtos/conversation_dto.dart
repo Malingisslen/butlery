@@ -102,6 +102,7 @@ class ConversationDto {
       isGroup: data['isGroup'] as bool? ?? false,
       metadata: data['metadata'] as Map<String, dynamic>?,
       groupId: data['groupId'] as String?,
+      householdId: data['householdId'] as String?,
       memberSince: (data['memberSince'] as Map<String, dynamic>? ?? const {})
           .map(
             (key, value) => MapEntry(
@@ -167,8 +168,8 @@ class ConversationDto {
       // sat inside.
       'metadata': conversation.metadata,
       // NOT written here, and that is deliberate: `groupId` and `memberSince`
-      // are server-owned (BUT-1838), and the conversations UPDATE rule denies
-      // any client diff that touches either. Adding them to this map would make
+      // (BUT-1838) and `householdId` (BUT-2561) are server-owned, and the
+      // conversations UPDATE rule denies any client diff that touches them. Adding them to this map would make
       // every ordinary conversation write — a read-receipt stamp, a pin — fail
       // the diff check, silently, in the way only a rules test can see
       // (BUT-1482). They are read above and never written.

@@ -33,3 +33,12 @@ class HouseholdWeekScope {
 
   void invalidate() => _known.clear();
 }
+
+/// The household a week belongs to could not be established: the device is
+/// offline and has never fetched the person's households.
+class HouseholdWeekScopeUnknownException implements Exception {
+  const HouseholdWeekScopeUnknownException();
+
+  @override
+  String toString() => 'HouseholdWeekScopeUnknownException';
+}
