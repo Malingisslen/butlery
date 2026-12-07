@@ -38,6 +38,7 @@ import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_placement_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_root_actions.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_share_image_sheet.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_shopping_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_wish_flow.dart';
 
@@ -342,6 +343,10 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     MenuViewModel viewModel,
     WeeklyMenuPlanViewModel planVm,
   ) {
+    final ownWeekWithDishes =
+        widget.realtimeMenuId == null &&
+        planVm.hasEntries &&
+        !planVm.selectionMode;
     return ButleryPage.rot(
       title: context.l10n.menuWeek,
       secondaryLine: _weekLine(context, planVm),
@@ -357,11 +362,11 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
           ),
         ),
         onClear: _clearMenu,
-        canSaveWeek:
-            widget.realtimeMenuId == null &&
-            planVm.hasEntries &&
-            !planVm.selectionMode,
+        canSaveWeek: ownWeekWithDishes,
         onSaveWeek: () => showSaveWeekTemplateDialog(context, planVm),
+        canShareImage: ownWeekWithDishes,
+        onShareImage: () =>
+            unawaited(showVeckomenyShareImageSheet(context, planVm)),
       ),
       width: PageWidth.wide,
       body: VeckomenyBody(
