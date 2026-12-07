@@ -1,7 +1,7 @@
 # ANVÄNDARVILLKOR FÖR BUTLERY
 
-Version: 1.4
-Senast uppdaterad: 2026-10-31
+Version: 1.5
+Senast uppdaterad: 2026-12-06
 
 ---
 
@@ -74,6 +74,8 @@ Tjänsten tillhandahålls ”i befintligt skick” utan garantier av något slag
 - Förlust av data (utöver vad som krävs enligt lag)
 - Indirekta skador eller följdskador
 - Avbrott i Tjänsten
+
+Allergen- och kostmärkningen i Butlery räknas fram automatiskt från receptets ingredienser och är vägledande. Den kan vara fel eller ofullständig. Läs alltid receptet och förpackningarna, särskilt vid allvarlig allergi. Butlery ersätter inte medicinsk rådgivning.
 
 ## 8. ÄNDRINGAR
 

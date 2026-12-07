@@ -335,6 +335,9 @@ only:
   and the menu's common-allergen floor is deliberately not applied to the list.
 - **Residual:** accepted by the controller (§9, decision 6). Proposed follow-up:
   an allergen disclaimer in the terms of service.
+- **Follow-up done 2026-12-06 (BUT-2551):** `assets/legal/terms_of_service_sv.md`
+  §7, version 1.5, carries the allergen disclaimer in the wording Malin approved
+  on 2026-12-06; `terms_of_service_en.md` carries its translation.
 
 ---
 
