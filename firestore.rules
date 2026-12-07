@@ -1683,6 +1683,7 @@ service cloud.firestore {
         && !('sourceGroupId' in request.resource.data)
         && !('sourceGroupOwnerId' in request.resource.data)
         && !('conversationId' in request.resource.data)
+        && !('householdWeekStartedAt' in request.resource.data)
         && !('nutritionFoodChoices' in request.resource.data)
         && !('nutritionChoiceKey' in request.resource.data)
         && !('nutritionAmountChoices' in request.resource.data)
@@ -1691,13 +1692,14 @@ service cloud.firestore {
              'memberPermissions', 'createdBy', 'createdAt', 'updatedAt']);
 
       // Admin-only update of the household itself (its name); membership,
-      // createdBy/createdAt and the group link are immutable to clients.
+      // createdBy/createdAt, the group link and the stamp `startHouseholdWeek`
+      // writes are immutable to clients.
       allow update: if isAuthenticated()
         && request.auth.uid in resource.data.memberUserIds
         && resource.data.memberPermissions[request.auth.uid] == 'admin'
         && cannotModify(['createdBy', 'createdAt', 'members', 'memberUserIds',
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
-             'conversationId'])
+             'conversationId', 'householdWeekStartedAt'])
         && (!nutritionChoicesTouched() || nutritionChoiceWriteValid())
         && (!nutritionAmountsTouched() || nutritionAmountWriteValid());
 

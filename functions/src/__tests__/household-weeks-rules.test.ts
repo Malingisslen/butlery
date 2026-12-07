@@ -4,7 +4,7 @@
  *    non-guest, age-compliant member writes; `revId` required and chained
  *    through `baseRevId`; `contributorUserIds` holds the writer, only grows,
  *    at most 200; no `variants`; `userId`/`householdId` pinned; no delete.
- *  - `households/{hid}`: no client delete; `conversationId` is server-only.
+ *  - `households/{hid}`: no client delete; `conversationId`, `householdWeekStartedAt` server-only.
  *  - `conversations/{cid}`: `householdId` is server-only.
  *
  * The week body mirrors `weeklyMenuPlanToFirestore`'s keys by hand.
@@ -385,7 +385,7 @@ test("households: the sole admin member cannot delete the household (control: ma
   await assertSucceeds(doc.update({ name: "Nytt namn" }));
 });
 
-test("households: a client create carrying conversationId is denied (control: without)", async () => {
+test("households: a client create carrying a server-only field is denied (control: without)", async () => {
   await env.clearFirestore();
   const db = env.authenticatedContext(OWNER, AGE_OK).firestore();
   const solo = {
@@ -399,19 +399,25 @@ test("households: a client create carrying conversationId is denied (control: wi
     schemaVersion: 1,
   };
   await assertFails(db.doc(`households/hw-new-${RUN}`).set({ ...solo, conversationId: "c1" }));
+  await assertFails(db.doc(`households/hw-new-${RUN}`).set({ ...solo, householdWeekStartedAt: new Date() }));
   await assertSucceeds(db.doc(`households/hw-new-${RUN}`).set(solo));
 });
 
-test("households: an admin cannot set or change conversationId (control: rename)", async () => {
-  await seed({ week: null });
-  const doc = env.authenticatedContext(OWNER, AGE_OK).firestore().doc(`households/${HID}`);
-  await assertFails(doc.update({ conversationId: "c1" }));
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().doc(`households/${HID}`).update({ conversationId: "c1" });
-  });
-  await assertFails(doc.update({ conversationId: "c2" }));
-  await assertFails(doc.update({ conversationId: firebase.firestore.FieldValue.delete() }));
-  await assertSucceeds(doc.update({ name: "Nytt namn" }));
+test("households: an admin cannot set, change or remove a server-only field (control: rename)", async () => {
+  for (const [field, first, second] of [
+    ["conversationId", "c1", "c2"],
+    ["householdWeekStartedAt", ts("2026-12-07T10:00:00Z"), ts("2026-12-08T10:00:00Z")],
+  ] as const) {
+    await seed({ week: null });
+    const doc = env.authenticatedContext(OWNER, AGE_OK).firestore().doc(`households/${HID}`);
+    await assertFails(doc.update({ [field]: first }));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`households/${HID}`).update({ [field]: first });
+    });
+    await assertFails(doc.update({ [field]: second }));
+    await assertFails(doc.update({ [field]: firebase.firestore.FieldValue.delete() }));
+    await assertSucceeds(doc.update({ name: "Nytt namn" }));
+  }
 });
 
 // --- conversations ---------------------------------------------------------
