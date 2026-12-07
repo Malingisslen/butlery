@@ -1,0 +1,378 @@
+/**
+ * Hushållet del 1 — `onHouseholdWritten` (`family/on-household-written.ts`).
+ *
+ * - The planner takes departed members out of the week's role fields
+ *   (`presenceBySlot`, `awayBySlot`, the lunchboxes' `takerIds`) in the shape
+ *   `weeklyMenuPlanToFirestore` writes, and leaves the dishes' names,
+ *   `contributorUserIds`, `createdAt` and `updatedAt` alone.
+ * - A household write that removes nobody reads nothing.
+ * - Departed members are scrubbed from every week across pages, only changed
+ *   weeks get a new `revId`, and a repeat changes nothing.
+ * - Past the scan cap the newest weeks are the ones scrubbed.
+ * - The transaction plans from its own read, so a client edit that lands
+ *   after the page read is kept.
+ * - A deleted household's weeks are deleted and its chat link removed,
+ *   unless the household exists again when the event runs.
+ *
+ * The store double below is local: it models only the verbs this trigger
+ * calls and counts reads. It has no isolation.
+ *
+ * Run with: npx ts-node src/__tests__/on-household-written.test.ts
+ */
+
+import { FieldValue, Firestore } from "firebase-admin/firestore";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { runTests, assertEqual, UnitCase } from "./_unit-runner";
+import {
+  WEEK_PAGE_SIZE,
+  WEEK_SCAN_CAP,
+  departedMembers,
+  handleHouseholdWritten,
+  onHouseholdWritten,
+  planDepartedWeekScrub,
+} from "../family/on-household-written";
+
+if (!getApps().length) {
+  initializeApp({ projectId: "butlery-test-on-household-written" });
+}
+
+type Doc = Record<string, unknown>;
+
+function json(v: unknown): string {
+  return JSON.stringify(v);
+}
+
+const HID = "hh-1";
+const A = "adult-a";
+const B = "leaver-b";
+const C = "teen-c";
+
+/** A week as `weeklyMenuPlanToFirestore` writes it, plus the household fields. */
+function week(over: Doc = {}): Doc {
+  return {
+    userId: HID,
+    householdId: HID,
+    weekStartDate: "2026-12-07T00:00:00.000Z",
+    entries: [
+      { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", proposedBy: B, votedInBy: [B, A] },
+    ],
+    createdAt: "created-stamp",
+    updatedAt: "updated-stamp",
+    schemaVersion: 1,
+    revId: "rev-old",
+    baseRevId: "rev-older",
+    presenceBySlot: { mon: { middag: [A, B, C], lunch: [B] } },
+    awayBySlot: { tue: { middag: [B] } },
+    lunchboxes: {
+      mon: { source: "leftover", portions: 2, takerIds: [A, B], fromDay: "sun" },
+      tue_middag: { source: "recipe", recipeId: "r2", portions: 1, takerIds: [C] },
+    },
+    contributorUserIds: [A, B],
+    ...over,
+  };
+}
+
+class WeeksStore {
+  readonly docs = new Map<string, Doc>();
+  reads = 0;
+  updates: { path: string; data: Doc }[] = [];
+  /** Runs as a transaction starts: a client write that lands after the page read. */
+  beforeTx: (() => void) | undefined;
+
+  seed(path: string, data: Doc): void {
+    this.docs.set(path, JSON.parse(JSON.stringify(data)));
+  }
+
+  private snap(path: string) {
+    // Frozen at read time, as a real snapshot is.
+    const stored = this.docs.get(path);
+    const data = stored === undefined ? undefined : (JSON.parse(JSON.stringify(stored)) as Doc);
+    return {
+      id: path.split("/").pop() as string,
+      exists: data !== undefined,
+      ref: this.doc(path),
+      data: () => (data === undefined ? undefined : JSON.parse(JSON.stringify(data))),
+      get: (f: string) => data?.[f],
+    };
+  }
+
+  private applyUpdate(path: string, data: Doc): void {
+    const current = this.docs.get(path);
+    if (current === undefined) throw new Error(`update on missing ${path}`);
+    for (const [k, v] of Object.entries(data)) {
+      if (v instanceof FieldValue && v.isEqual(FieldValue.delete())) delete current[k];
+      else if (v instanceof FieldValue) throw new Error(`unmodelled sentinel at ${k}`);
+      else current[k] = JSON.parse(JSON.stringify(v));
+    }
+    this.updates.push({ path, data });
+  }
+
+  doc(path: string): any { // eslint-disable-line @typescript-eslint/no-explicit-any
+    return {
+      path,
+      id: path.split("/").pop(),
+      collection: (name: string) => this.collection(`${path}/${name}`),
+      get: async () => {
+        this.reads++;
+        return this.snap(path);
+      },
+    };
+  }
+
+  collection(path: string): any { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const children = () =>
+      [...this.docs.keys()]
+        .filter((p) => p.startsWith(`${path}/`) && p.split("/").length === path.split("/").length + 1)
+        .sort();
+    const query = (limit: number | null, after: string | null, desc: boolean): unknown => ({
+      limit: (n: number) => query(n, after, desc),
+      startAfter: (s: { ref: { path: string } }) => query(limit, s.ref.path, desc),
+      get: async () => {
+        let paths = children();
+        if (desc) paths.reverse();
+        if (after !== null) paths = paths.filter((p) => (desc ? p < after : p > after));
+        if (limit !== null) paths = paths.slice(0, limit);
+        this.reads += Math.max(1, paths.length);
+        const docs = paths.map((p) => this.snap(p));
+        return { size: docs.length, empty: docs.length === 0, docs };
+      },
+    });
+    return {
+      path,
+      doc: (id: string) => this.doc(`${path}/${id}`),
+      orderBy: (_field: unknown, dir?: string) => query(null, null, dir === "desc"),
+    };
+  }
+
+  async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
+    const pending: { path: string; data: Doc }[] = [];
+    const tx = {
+      get: async (ref: { path: string }) => {
+        this.reads++;
+        return this.snap(ref.path);
+      },
+      update: (ref: { path: string }, data: Doc) => void pending.push({ path: ref.path, data }),
+    };
+    this.beforeTx?.();
+    const result = await fn(tx);
+    for (const w of pending) this.applyUpdate(w.path, w.data);
+    return result;
+  }
+
+  async recursiveDelete(ref: { path: string }): Promise<void> {
+    for (const p of [...this.docs.keys()]) {
+      if (p.startsWith(`${ref.path}/`)) this.docs.delete(p);
+    }
+  }
+
+  get db(): Firestore {
+    return this as unknown as Firestore;
+  }
+}
+
+/** A Firestore that fails the test on any use at all. */
+const untouchable = new Proxy({}, {
+  get: (_t, prop) => {
+    throw new Error(`Firestore touched: ${String(prop)}`);
+  },
+}) as unknown as Firestore;
+
+function household(members: string[], extra: Doc = {}): Doc {
+  return { name: "Vårt hushåll", memberUserIds: members, createdBy: A, ...extra };
+}
+
+const cases: UnitCase[] = [
+  {
+    name: "trigger: declares the timeout the scan cap is sized for",
+    fn: () => {
+      const endpoint = (onHouseholdWritten as unknown as { __endpoint: { timeoutSeconds?: unknown } }).__endpoint;
+      assertEqual(endpoint.timeoutSeconds, 300, "timeoutSeconds");
+    },
+  },
+  {
+    name: "departedMembers: only uids the after-state no longer holds",
+    fn: () => {
+      assertEqual(json(departedMembers(household([A, B, C]), household([A, C]))), json([B]), "one left");
+      assertEqual(json(departedMembers(household([A]), household([A, B]))), json([]), "a join departs nobody");
+      assertEqual(json(departedMembers(undefined, household([A]))), json([]), "a create departs nobody");
+    },
+  },
+  {
+    name: "plan: departed uid leaves presence, away and takers; names, contributors and stamps stay",
+    fn: () => {
+      const patch = planDepartedWeekScrub(week(), new Set([B]), () => "rev-new");
+      if (patch === null) throw new Error("expected a patch");
+      assertEqual(json(patch.presenceBySlot), json({ mon: { middag: [A, C], lunch: [] } }), "presenceBySlot");
+      assertEqual(json(patch.awayBySlot), json({ tue: { middag: [] } }), "awayBySlot");
+      assertEqual(
+        json(patch.lunchboxes),
+        json({
+          mon: { source: "leftover", portions: 2, takerIds: [A], fromDay: "sun" },
+          tue_middag: { source: "recipe", recipeId: "r2", portions: 1, takerIds: [C] },
+        }),
+        "lunchboxes",
+      );
+      assertEqual(patch.revId, "rev-new", "new revId");
+      assertEqual(patch.baseRevId, "rev-old", "baseRevId is the stored revId");
+      assertEqual(
+        json(Object.keys(patch).sort()),
+        json(["awayBySlot", "baseRevId", "lunchboxes", "presenceBySlot", "revId"]),
+        "no other field is written",
+      );
+    },
+  },
+  {
+    name: "plan: a week that does not name the departed uid in a role field is left alone",
+    fn: () => {
+      const untouched = week({
+        presenceBySlot: { mon: { middag: [A] } },
+        awayBySlot: {},
+        lunchboxes: { mon: { takerIds: [A] } },
+      });
+      // B is still on the dish and in contributorUserIds: neither is a role.
+      assertEqual(planDepartedWeekScrub(untouched, new Set([B])), null, "no patch");
+    },
+  },
+  {
+    name: "plan: only the field that named the uid is written",
+    fn: () => {
+      const patch = planDepartedWeekScrub(
+        week({ presenceBySlot: { mon: { middag: [A] } }, awayBySlot: { tue: { middag: [B] } }, lunchboxes: {} }),
+        new Set([B]),
+        () => "rev-new",
+      );
+      assertEqual(json(Object.keys(patch ?? {}).sort()), json(["awayBySlot", "baseRevId", "revId"]), "keys");
+    },
+  },
+  {
+    name: "plan: a week without a revId gets one, with no base",
+    fn: () => {
+      const stored = week();
+      delete stored.revId;
+      const patch = planDepartedWeekScrub(stored, new Set([B]), () => "rev-new");
+      assertEqual(patch?.baseRevId, null, "baseRevId");
+      assertEqual(patch?.revId, "rev-new", "revId");
+    },
+  },
+  {
+    name: "trigger: a write that removes nobody reads nothing",
+    fn: async () => {
+      await handleHouseholdWritten(untouchable, HID, household([A, B]), household([A, B], { name: "Nytt namn" }));
+      await handleHouseholdWritten(untouchable, HID, household([A]), household([A, B]));
+      await handleHouseholdWritten(untouchable, HID, undefined, household([A]));
+      await handleHouseholdWritten(untouchable, HID, household([A, B], { conversationId: "c1" }), household([A, B]));
+    },
+  },
+  {
+    name: "trigger: a departed member is scrubbed from every week across pages, changed weeks only",
+    fn: async () => {
+      const store = new WeeksStore();
+      const total = WEEK_PAGE_SIZE * 2 + 7;
+      const named: string[] = [];
+      for (let i = 0; i < total; i++) {
+        const key = `2026-W${String(i).padStart(3, "0")}`;
+        const namesB = i % 10 === 0 || i === total - 1;
+        if (namesB) named.push(key);
+        store.seed(`households/${HID}/weeks/${key}`, namesB ? week() : week({
+          presenceBySlot: { mon: { middag: [A] } },
+          awayBySlot: {},
+          lunchboxes: {},
+        }));
+      }
+      store.seed(`households/${HID}/weeks/zz-untouched-other`, week({ presenceBySlot: {}, awayBySlot: {}, lunchboxes: {} }));
+
+      await handleHouseholdWritten(store.db, HID, household([A, B, C]), household([A, C]));
+
+      assertEqual(store.updates.length, named.length, "one write per week that named B");
+      for (const key of named) {
+        const stored = store.docs.get(`households/${HID}/weeks/${key}`) as Doc;
+        assertEqual(json(stored.presenceBySlot), json({ mon: { middag: [A, C], lunch: [] } }), `${key} presence`);
+        assertEqual(stored.baseRevId, "rev-old", `${key} baseRevId`);
+        assertEqual(stored.revId !== "rev-old" && typeof stored.revId === "string", true, `${key} new revId`);
+        assertEqual(stored.createdAt, "created-stamp", `${key} createdAt`);
+        assertEqual(stored.updatedAt, "updated-stamp", `${key} updatedAt`);
+        assertEqual(json(stored.contributorUserIds), json([A, B]), `${key} contributors kept`);
+        assertEqual((stored.entries as Doc[])[0].proposedBy, B, `${key} proposedBy kept`);
+      }
+      const last = store.docs.get(`households/${HID}/weeks/${named[named.length - 1]}`) as Doc;
+      assertEqual(json((last.lunchboxes as Doc).mon), json({ source: "leftover", portions: 2, takerIds: [A], fromDay: "sun" }), "takers on the last page");
+
+      const writes = store.updates.length;
+      await handleHouseholdWritten(store.db, HID, household([A, B, C]), household([A, C]));
+      assertEqual(store.updates.length, writes, "a retry of the same event writes nothing");
+    },
+  },
+  {
+    name: "trigger: a deleted household's weeks are deleted and its chat unlinked",
+    fn: async () => {
+      const store = new WeeksStore();
+      store.seed(`households/${HID}/weeks/2026-W50`, week());
+      store.seed(`households/${HID}/weeks/2026-W51`, week());
+      store.seed("households/other/weeks/2026-W50", week());
+      store.seed("conversations/c1", { participantIds: [A, B], householdId: HID });
+
+      await handleHouseholdWritten(store.db, HID, household([A, B], { conversationId: "c1" }), undefined);
+
+      assertEqual(store.docs.has(`households/${HID}/weeks/2026-W50`), false, "W50 deleted");
+      assertEqual(store.docs.has(`households/${HID}/weeks/2026-W51`), false, "W51 deleted");
+      assertEqual(store.docs.has("households/other/weeks/2026-W50"), true, "another household's week kept");
+      const convo = store.docs.get("conversations/c1") as Doc;
+      assertEqual("householdId" in convo, false, "conversation link removed");
+      assertEqual(json(convo.participantIds), json([A, B]), "participants untouched");
+    },
+  },
+  {
+    name: "trigger: past the scan cap the newest weeks are scrubbed and the oldest left",
+    fn: async () => {
+      const store = new WeeksStore();
+      const extra = 5;
+      for (let i = 0; i < WEEK_SCAN_CAP + extra; i++) {
+        store.seed(`households/${HID}/weeks/k${String(i).padStart(5, "0")}`, week());
+      }
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), household([A]));
+
+      assertEqual(store.updates.length, WEEK_SCAN_CAP, "one write per week inside the cap");
+      const newest = store.docs.get(`households/${HID}/weeks/k${String(WEEK_SCAN_CAP + extra - 1).padStart(5, "0")}`) as Doc;
+      assertEqual(json(newest.awayBySlot), json({ tue: { middag: [] } }), "newest week scrubbed");
+      const oldest = store.docs.get(`households/${HID}/weeks/k00000`) as Doc;
+      assertEqual(json(oldest.awayBySlot), json({ tue: { middag: [B] } }), "oldest week past the cap untouched");
+    },
+  },
+  {
+    name: "trigger: a client edit landing between the page read and the transaction is kept",
+    fn: async () => {
+      const store = new WeeksStore();
+      const path = `households/${HID}/weeks/2026-W50`;
+      store.seed(path, week());
+      store.beforeTx = () => {
+        const doc = store.docs.get(path) as Doc;
+        (doc.presenceBySlot as Record<string, Doc>).tue = { lunch: [A] };
+        doc.revId = "rev-client";
+        store.beforeTx = undefined;
+      };
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), household([A]));
+
+      const stored = store.docs.get(path) as Doc;
+      assertEqual(json(stored.presenceBySlot), json({ mon: { middag: [A, C], lunch: [] }, tue: { lunch: [A] } }), "client edit kept");
+      assertEqual(stored.baseRevId, "rev-client", "baseRevId is the revId the transaction read");
+    },
+  },
+  {
+    name: "trigger: a delete that runs after the household was re-created leaves its weeks",
+    fn: async () => {
+      const store = new WeeksStore();
+      store.seed(`households/${HID}`, household([A]));
+      store.seed(`households/${HID}/weeks/2026-W50`, week());
+      store.seed("conversations/c1", { participantIds: [A, B], householdId: HID });
+
+      await handleHouseholdWritten(store.db, HID, household([A, B], { conversationId: "c1" }), undefined);
+
+      assertEqual(store.docs.has(`households/${HID}/weeks/2026-W50`), true, "the new household's week kept");
+      assertEqual((store.docs.get("conversations/c1") as Doc).householdId, HID, "chat link kept");
+    },
+  },
+];
+
+runTests("Hushållet del 1 — onHouseholdWritten", cases);

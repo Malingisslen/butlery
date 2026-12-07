@@ -7295,3 +7295,75 @@ retagging, so its FREE reads UNKNOWN until the phone retags the recipe. Retires:
   anonymises `addedByUserId` and clears the names beside the uids, and leaves row content, and a
   week row carries no `addedByUserId` to find it by. A recipe name stays until the row is
   removed. Default taken, awaiting Malin.
+
+## Household weeks: who writes (BUT-2561, 2026-12-07)
+
+- `households/{hid}/weeks/{YYYY-Www}` is written only by an adult member: `isAgeCompliant()`,
+  `!isGuest()`, membership and `isAccountAdult()`. Adult is read from `users/{uid}.birthYear` by
+  the year count `verifySignupAge` uses (`request.time.year() - birthYear >= 18`), so a teen
+  becomes an adult on New Year's Day of the year they turn 18, up to 11 months before the
+  birthday. Without a `birthYear`, `isMinor == false` decides; with neither, the write is
+  refused. The year count is a default taken, awaiting Malin's card.
+- A teen member reads every week and writes none.
+- Any adult member writes, a `view` member included: `memberPermissions` is not consulted,
+  because everyone who joins through a group gets `view` and Malin decided 2026-12-06 that all
+  adults in a household are equal.
+- **SUPERSEDES the default above (2026-12-07): Malin's call** on the card "När ska en tonåring
+  räknas som vuxen i hushållets vecka?", answer "Från nyåret det år hen fyller 18". The code keeps
+  the year count above unchanged. Retired verbatim: "The year count is a default taken, awaiting
+  Malin's card."
+- Each save costs two rule `get()`s, the household and the writer's `users` document.
+- `contributorUserIds` is client-written: the rules require the writer in it and that it only
+  grows, so a hand-rolled client can leave out another person's uid and make it unfindable for
+  erasure, as on the group's weeks (BUT-1971). `proposedBy` and `votedInBy` are forgeable by any
+  adult member. `revId` is required, and it is a conflict check, not a security control.
+- No block gate and no content filter or report path on dish names, as on the group's weeks.
+- `variants` is refused until the health-data review of the row under the dish.
+
+## Household weeks: leaving and erasure (BUT-2561, 2026-12-07)
+
+SUPERSEDES, for household weeks only, "another household member's id in `takerIds` stays in the
+owner's weeks after that member's erasure, as in `presenceBySlot`" in the BUT-2486 lunchboxes
+entry.
+
+- A member who leaves is taken out of `presenceBySlot`, `awayBySlot` and the lunchboxes'
+  `takerIds` in every week of the household by `onHouseholdWritten`. Their `proposedBy`,
+  `votedInBy` and `contributorUserIds` stay until their account is erased (BUT-1971).
+- Account erasure: a household the user still belongs to is scrubbed of the uid in every week
+  and every person field before the membership update; a torn-down household loses its weeks
+  before the household document is deleted; a household the user left is found through
+  `contributorUserIds` across the `weeks` collection group. A uid only in a role field of a week
+  of a household the user left, that `onHouseholdWritten` did not remove, is not found, and the
+  probe does not count it.
+- Every server rewrite of a week mints a new `revId` with the old one as `baseRevId` and leaves
+  `createdAt` and `updatedAt` alone, so an app holding the week from before is refused rather
+  than writing the uid back. There is no BUT-1971 re-write.
+- The probe counts weeks whose `contributorUserIds` still names the uid. The collection-group
+  query needs the `weeks`/`contributorUserIds` field override in `firestore.indexes.json`,
+  deployed before the functions.
+
+## Household weeks: Art. 15 and the leaver (BUT-2561, 2026-12-07)
+
+- The family export carries every week of every household the requester is a member of
+  (`weeks`), read in pages of 100 and never capped. Other members' `proposedBy`, `votedInBy`,
+  `presenceBySlot`, `awayBySlot` and `takerIds` are kept, as the household sees them in the app;
+  `contributorUserIds` is withheld, as on the group's weeks (ADR-0021). A week of a household
+  the requester left is not exported: the BUT-1971 gap. Default taken, awaiting Malin.
+- **SUPERSEDES the default above (2026-12-07): Malin's call** on the card "Ska din dataexport
+  visa vilka andra i hushållet som åt och var borta varje vecka?", answer "Ja, som i appen". The
+  code exports the fields listed above unchanged. Retired verbatim: "Default taken, awaiting Malin."
+
+## Household weeks: two years (BUT-2561, 2026-12-07)
+
+- **Malin's call** on the card "Hur länge ska hushållets gamla veckor sparas?", answer "Två år".
+  `purgeOldHouseholdWeeks`, called for every household by the weekly `purgeDormantFamilyData`
+  pass, deletes each week whose ISO week key sorts below the week holding `now` minus 730 days.
+  The cut is on the document id, never on a client-written field. A failed deletion fails the
+  run (`weeksFailed`).
+- A household whose only activity in 730 days is an edit to a week older than that loses its
+  dormancy signal when the week is deleted, so the warning and the purge of its diner profiles
+  and ratings can come earlier. Accepted: it moves only towards deleting data, and the 30-day
+  grace still applies.
+- An app holding a deleted week in memory can save it again, since create needs only
+  `householdWeekWriteValid()`; the next pass deletes it again.
+- The deletion reaches the live database; backups follow their own schedule.

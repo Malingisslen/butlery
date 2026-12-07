@@ -280,6 +280,13 @@ async function main(): Promise<void> {
   await seedEmptyAccountHalfHousehold(emptyAcctHalf);
   const untyped = `hh-untyped-${RUN}`;
   await seedUnknownTypeHousehold(untyped, `m-untyped-${RUN}`);
+  // Hushållet del 1: dormant by every other signal, but its weeks are in use.
+  const planning = `hh-planning-${RUN}`;
+  await seedHousehold(planning, { activity: dormant, member: `m-planning-${RUN}` });
+  // The fresh week is neither the lowest nor the highest id.
+  await db.doc(`households/${planning}/weeks/2024-W01`).set({ updatedAt: dormant });
+  await db.doc(`households/${planning}/weeks/2026-W49`).set({ updatedAt: recent });
+  await db.doc(`households/${planning}/weeks/2027-W02`).set({ updatedAt: dormant });
 
   const firstRun = await runDormantFamilyPurge(db, NOW);
   assert(
@@ -293,6 +300,13 @@ async function main(): Promise<void> {
     (await exists("family_ratings", `${active}|fr`)) &&
       activeHh?.familyDataPurgeScheduledAt === undefined,
     "active household: data kept, no purge scheduled"
+  );
+
+  const planningHh = (await db.collection("households").doc(planning).get()).data();
+  assert(
+    (await exists("family_ratings", `${planning}|fr`)) &&
+      planningHh?.familyDataPurgeScheduledAt === undefined,
+    "household planning its weeks: data kept, no purge scheduled"
   );
 
   // Fresh-dormant → warned (scheduled + notified), data kept this pass.

@@ -562,6 +562,14 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "weeks",
+      "fieldPath": "contributorUserIds",
+      "indexes": [
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" },
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "canonical_rating_events",
       "fieldPath": "createdAt",
       "indexes": [

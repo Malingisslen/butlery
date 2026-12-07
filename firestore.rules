@@ -479,6 +479,22 @@ service cloud.firestore {
         && request.auth.uid in doc.data.memberUserIds;
     }
 
+    // Hushållet del 1: is the caller's account 18 or older? Read from
+    // `users/{uid}`, whose `birthYear` and `isMinor` only `verifySignupAge`
+    // writes (the users block refuses a client write that sets or changes
+    // either). The same year count as the server, so a teen becomes an adult
+    // on New Year's Day of the year they turn 18 without any writer. Without
+    // a birth year, `isMinor == false` decides; with neither, the answer is
+    // no. One `get()`.
+    function isAccountAdult() {
+      let u = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      let birthYear = u == null ? null : u.data.get('birthYear', null);
+      let isMinor = u == null ? null : u.data.get('isMinor', null);
+      return birthYear is int
+        ? request.time.year() - birthYear >= 18
+        : isMinor == false;
+    }
+
     // BUT-643: a household's food choices for nutrition values,
     // `nutritionFoodChoices` = {ingredient key: Livsmedelsverket food id}.
     // Rules cannot check every key of a map, so each write names the ONE key it
@@ -588,7 +604,10 @@ service cloud.firestore {
            == resource.data.get('isMinor', null)
         && request.resource.data.get('sessionsRevokedAt', null)
            == resource.data.get('sessionsRevokedAt', null);
-      allow delete: if isOwner(userId);
+      // A stored birthYear decides adult or minor, so only the server's
+      // erasure may remove it with the doc.
+      allow delete: if isOwner(userId)
+        && !('birthYear' in resource.data);
 
       // User's recipes
       match /recipes/{recipeId} {
@@ -1642,7 +1661,7 @@ service cloud.firestore {
     // memberUserIds/memberPermissions, so both are kept consistent on write.
 
     match /households/{householdId} {
-      // Any member reads; only an admin deletes.
+      // Any member reads.
       allow read: if isAuthenticated()
         && request.auth.uid in resource.data.memberUserIds;
 
@@ -1663,6 +1682,7 @@ service cloud.firestore {
              == request.resource.data.memberPermissions.keys().toSet()
         && !('sourceGroupId' in request.resource.data)
         && !('sourceGroupOwnerId' in request.resource.data)
+        && !('conversationId' in request.resource.data)
         && !('nutritionFoodChoices' in request.resource.data)
         && !('nutritionChoiceKey' in request.resource.data)
         && !('nutritionAmountChoices' in request.resource.data)
@@ -1676,7 +1696,8 @@ service cloud.firestore {
         && request.auth.uid in resource.data.memberUserIds
         && resource.data.memberPermissions[request.auth.uid] == 'admin'
         && cannotModify(['createdBy', 'createdAt', 'members', 'memberUserIds',
-             'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId'])
+             'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
+             'conversationId'])
         && (!nutritionChoicesTouched() || nutritionChoiceWriteValid())
         && (!nutritionAmountsTouched() || nutritionAmountWriteValid());
 
@@ -1697,12 +1718,52 @@ service cloud.firestore {
              ['nutritionAmountChoices', 'nutritionAmountKey', 'updatedAt'])
         && nutritionAmountWriteValid();
 
-      // Admin-only delete, and only of a household nobody else is in: the
-      // other members' allergen shares are deleted by the server, which a
-      // client delete would skip.
-      allow delete: if isAuthenticated()
-        && resource.data.memberUserIds == [request.auth.uid]
-        && resource.data.memberPermissions[request.auth.uid] == 'admin';
+      // No client delete: the other members' allergen shares are deleted by
+      // the server, which a client delete would skip.
+
+      // Hushållet del 1: the household's shared week, doc id `YYYY-Www`, the
+      // same document shape as `weekly_menu_plans` with `userId` set to the
+      // household id. Every member reads, a teen included. Only an adult
+      // member writes, and any adult member: `memberPermissions` is not
+      // consulted, because everyone who joins through a group gets `view` and
+      // Malin decided all adults in a household are equal. Every save mints a
+      // new `revId` and names the stored one in `baseRevId`, as
+      // `weekSaveBuiltOnStored` does, except that here `revId` is required.
+      // `contributorUserIds` only grows, so a save cannot drop a uid already
+      // recorded there. `variants` stays out until the health-data review.
+      // Two `get()`s per save: the household and the caller's `users` doc.
+      match /weeks/{weekKey} {
+        function householdWeekWriteValid() {
+          let d = request.resource.data;
+          return isAuthenticated() && !isGuest() && isAgeCompliant()
+            && weekKey.matches('^20[2-9][0-9]-W(0[1-9]|[1-4][0-9]|5[0-3])$')
+            && d.get('userId', null) == householdId
+            && d.get('householdId', null) == householdId
+            && d.get('revId', null) is string
+            && d.revId.size() > 0
+            && !('variants' in d)
+            && d.get('contributorUserIds', null) is list
+            && d.contributorUserIds.size() <= 200
+            && request.auth.uid in d.contributorUserIds
+            && weekLunchboxesBounded()
+            && isHouseholdMember(householdId)
+            && isAccountAdult();
+        }
+
+        allow read: if isHouseholdMember(householdId);
+
+        allow create: if householdWeekWriteValid();
+
+        allow update: if householdWeekWriteValid()
+          && cannotModify(['userId', 'householdId', 'createdAt'])
+          && request.resource.data.revId != resource.data.get('revId', null)
+          && request.resource.data.get('baseRevId', null)
+               == resource.data.get('revId', null)
+          && request.resource.data.contributorUserIds
+               .hasAll(resource.data.get('contributorUserIds', []));
+
+        allow delete: if false;
+      }
     }
 
     match /diner_profiles/{profileId} {
@@ -2504,6 +2565,8 @@ service cloud.firestore {
         && request.auth.uid in request.resource.data.participantIds
         && directIdBinds(request.resource.data.participantIds)
         && hasRequiredFields(['participantIds', 'createdAt'])
+        // Hushållet del 1: the household link is written by the server only.
+        && !('householdId' in request.resource.data)
         && passesMinorDmGate(request.resource.data.participantIds)
         // BUT-1626/BUT-1830: the recorded creator must be PRESENT and must be
         // the caller. Neither reader is left: the safety backstop reads
@@ -2573,8 +2636,10 @@ service cloud.firestore {
         // backlog from before they joined, or raise someone else's to hide
         // history from them. `groupId` is denied for the same reason one step
         // removed — it is what selects the history rule at all.
+        // `householdId` is the server-written household link (hushållet del 1).
         && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['participantIds', 'createdAt', 'memberSince', 'groupId'])
+            .hasAny(['participantIds', 'createdAt', 'memberSince', 'groupId',
+                     'householdId'])
         //
         // The `is map` ternary is load-bearing, not defensive noise. In rules CEL
         // `.get(k, default)` returns the default only when the key is ABSENT; a key

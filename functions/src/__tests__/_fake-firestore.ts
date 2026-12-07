@@ -362,7 +362,9 @@ export class FakeFirestore {
       const buffer: Pending[] = [];
       pending = buffer;
       const tx = {
-        get: async (ref: FakeDocRef) => this.snapshot(ref.path),
+        // A query as well as a document, as the real `Transaction.get` takes.
+        get: async (ref: FakeDocRef | FakeQuery) =>
+          "where" in ref ? ref.get() : this.snapshot(ref.path),
         set: (ref: FakeDocRef, data: FakeDoc, options?: unknown) => {
           rejectSetOptions(options);
           buffer.push({ op: "set", path: ref.path, data });

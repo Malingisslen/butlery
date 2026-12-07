@@ -765,7 +765,6 @@ test(
 // ============================================================================
 // ============================================================================
 // PROFILE DOC — users/{uid} birthYear immutability
-// (6 assertions across 6 tests)
 //
 // Same CF-only-birthYear split as settings, on the profile doc itself.
 // delete stays owner-only.
@@ -841,14 +840,37 @@ test(
   }
 );
 
-// P5: owner can delete their own profile doc (delete stays owner-only).
+// P5: owner can delete their own profile doc when it stores no birthYear.
 test(
-  "profile: owner can delete their own profile doc",
+  "profile: owner can delete their own profile doc without a birthYear",
   async () => {
     const uid = `prof-del-${RUN}`;
-    await seedDoc(`users/${uid}`, { uid, displayName: "Anna", birthYear: 1990 });
+    await seedDoc(`users/${uid}`, { uid, displayName: "Anna" });
     const ctx = env.authenticatedContext(uid);
     await assertSucceeds(ctx.firestore().doc(`users/${uid}`).delete());
+  }
+);
+
+// P5b: the same delete is denied once the doc stores a birthYear, so the
+// stored year cannot be cleared and declared again (hushållet del 1).
+test(
+  "profile: owner cannot delete their own profile doc that stores a birthYear",
+  async () => {
+    const uid = `prof-del-year-${RUN}`;
+    await seedDoc(`users/${uid}`, { uid, displayName: "Anna", birthYear: 1990 });
+    const ctx = env.authenticatedContext(uid);
+    await assertFails(ctx.firestore().doc(`users/${uid}`).delete());
+  }
+);
+
+// P5c: another user cannot delete the profile doc P5's owner may delete.
+test(
+  "profile: another user cannot delete a profile doc without a birthYear",
+  async () => {
+    const uid = `prof-del-other-${RUN}`;
+    await seedDoc(`users/${uid}`, { uid, displayName: "Anna" });
+    const ctx = env.authenticatedContext(OTHER_UID);
+    await assertFails(ctx.firestore().doc(`users/${uid}`).delete());
   }
 );
 

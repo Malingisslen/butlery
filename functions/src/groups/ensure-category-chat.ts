@@ -71,6 +71,7 @@ import {
   writeGroupSystemMessage,
   SystemGroupEvent,
 } from "./group-system-message";
+import { linkGroupHouseholdChat } from "../family/household-chat-link";
 
 const getDb = () => getFirestore();
 
@@ -259,14 +260,17 @@ export async function ensureCategoryChatWithDeps(
         .doc(categoryChatId(ownerId, categoryId))
         .get();
       if (!raced.exists) throw e;
-      return reconcile(
+      const racedResult = await reconcile(
         db,
         callerUid,
         ownerId,
         categoryRef,
         raced as QueryDocumentSnapshot,
       );
+      if (categoryData.isHousehold === true) await linkGroupHouseholdChat(db, { ownerId, groupId: categoryId });
+      return racedResult;
     }
+    if (categoryData.isHousehold === true) await linkGroupHouseholdChat(db, { ownerId, groupId: categoryId });
     return {
       groupId: created.groupId,
       conversationId: created.conversationId,
@@ -277,7 +281,9 @@ export async function ensureCategoryChatWithDeps(
     };
   }
 
-  return reconcile(db, callerUid, ownerId, categoryRef, existing.docs[0]);
+  const result = await reconcile(db, callerUid, ownerId, categoryRef, existing.docs[0]);
+  if (categoryData.isHousehold === true) await linkGroupHouseholdChat(db, { ownerId, groupId: categoryId });
+  return result;
 }
 
 /**

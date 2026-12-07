@@ -5,6 +5,11 @@ import {
 } from "firebase-admin/firestore";
 import { commitInChunks } from "../../shared/batch-update";
 import { batchDeleteAll, logLegFailure } from "./core";
+import {
+  deleteHouseholdWeeks,
+  eraseUidFromFormerHouseholdWeeks,
+  eraseUidFromHouseholdWeeks,
+} from "./household-weeks";
 
 /**
  * BUT family Phase 5 item 15 — family-rating data, with the §5b edge cases.
@@ -48,6 +53,9 @@ export async function deleteFamilyData(
       logLegFailure("family_data household", uid, err);
     }
   }
+  // Households the user already left, where their name stays on the dishes
+  // (BUT-1971) until now.
+  if (!(await eraseUidFromFormerHouseholdWeeks(db, uid))) complete = false;
   return complete;
 }
 
@@ -99,6 +107,9 @@ async function eraseFromHousehold(
         { label: "deleteFamilyHousehold", strict: true },
       );
     }
+    // Weeks before the household: once it is gone, nothing points the retry
+    // at them.
+    await deleteHouseholdWeeks(db, hid);
     await hhDoc.ref.delete();
     return;
   }
@@ -151,7 +162,11 @@ async function eraseFromHousehold(
     );
   }
 
-  // 4. LAST: remove them from the household; re-point createdBy if theirs.
+  // 4. The uid out of every week of the household, all person fields. Throws
+  // on failure, so the membership update below does not run.
+  await eraseUidFromHouseholdWeeks(db, hid, uid);
+
+  // 5. LAST: remove them from the household; re-point createdBy if theirs.
   // This is the only mutation that changes the re-entry query, so it runs claim-lint:ok moved unchanged, BUT-2113
   // after all child cleanup — a transient failure above leaves uid in
   // memberUserIds and the retry re-discovers everything.

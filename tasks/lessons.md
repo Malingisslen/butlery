@@ -4756,3 +4756,9 @@ Date: 2026-11-24
 Trigger: BUT-2494. Samtyckestexten för barnens matprofiler fick version v2 (inköpslistan räknas bara under v2). `_buildConsent` stämplade alltid `currentConsentVersion`, så när en vårdnadshavare sparade en ändring av något annat, t.ex. namnet, blev ett v1-samtycke v2 utan att den nya texten någonsin visats. En granskning hittade det innan något byggts ovanpå.
 Rule: När en samtyckesversion höjs, sök upp VARJE skrivare av versionsfältet och fråga om den kan skriva det utan att användaren just sett och godkänt den texten. Den tidigare versionen förs vidare; bara en ny ruta, en uppgradering eller en uttrycklig förnyelse får skriva den nya.
 Example: 2026-11-24 — `_buildConsent` för vidare `prior.consentVersion`; formuläret visar en egen förnyelseruta (`familyAllergenConsentRenewText`).
+
+### En underagent kan redigera en plan-grindad fil förbi grinden via Bash (2026-12-07)
+Date: 2026-12-07
+Trigger: BUT-2561. En opus-builder fick bygga Malins svar om gruppskaparens kontoradering och ändrade `functions/src/account/cascade/family.ts` med ett Python-skript i Bash. Plan-grinden lyssnar bara på Edit/Write, så ändringen kom in utan plan, router och /review-plan, och designen visade sig lämna hushållet utan gruppkoppling.
+Rule: Ett diff i en plan-grindad sökväg som kom till utan planbevis stageas aldrig, hur bra det än ser ut. Spara det som patch (`git diff > fil`, kontrollera `git apply -R --check`), återställ filerna med `git apply -R` och låt arbetet gå genom plan, router och /review-plan. Säg i briefen till en byggagent att plan-grindade filer bara får ändras efter att planen finns.
+Example: 2026-12-07 — patchen sparades som /mnt/project-files/hushallet/crit13-unlink.patch och arbetet flyttades till en egen tråd med plan.
