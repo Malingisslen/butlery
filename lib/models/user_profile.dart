@@ -146,6 +146,17 @@ class UserProfile with JsonSerializableMixin {
   // Default false so legacy accounts and adults are not treated as minors.
   final bool isMinor;
 
+  /// Whether `firestore.rules` `isAccountAdult()` counts this account as an
+  /// adult (BUT-2561): by the year count on [birthYear] when it is known, else
+  /// by [isMinor]. Only the UI reads it, to hide what the server would refuse;
+  /// an account missing both fields reads as an adult here and is refused by
+  /// the server, because a missing [isMinor] cannot be told from `false`.
+  bool get isAccountAdult {
+    final year = birthYear;
+    if (year != null) return clock.now().year - year >= 18;
+    return !isMinor;
+  }
+
   // Moderation hide flag. Admin-only writeable (rules-enforced). When true,
   // the profile is excluded from search and rendered as a placeholder in
   // friend/group/comment surfaces. Existing data is preserved so a

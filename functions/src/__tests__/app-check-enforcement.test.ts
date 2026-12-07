@@ -78,6 +78,7 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "acceptListInvitation", // social/accept-list-invitation.ts — BUT-2089 take a shared-list seat (enforceAppCheck: true)
   "findUserByEmail", // social/find-user-by-email.ts — BUT-2264 friend search by exact address (enforceAppCheck: true)
   "joinGroupHousehold", // family/join-group-household.ts — BUT-2267 join a group's household (enforceAppCheck: true)
+  "startHouseholdWeek", // family/start-household-week.ts — BUT-2561 move the group's coming weeks into the household's week (enforceAppCheck: true)
   "handOverGroup", // groups/hand-over-group.ts — BUT-2321 owner hands a group to a member (enforceAppCheck: true)
   "setProfileSearchability", // social/set-profile-searchability.ts — minor search opt-in (enforceAppCheck: true)
   // BUT-1838: the chat-group membership callables. They replaced

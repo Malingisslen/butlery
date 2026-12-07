@@ -19,6 +19,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/mixins/stream_management_mixin.dart';
+import 'package:butlery/services/messaging/household_poll_resolution.dart';
 import 'package:butlery/services/messaging/message_sending_operations.dart';
 import 'package:butlery/services/messaging/conversation_action_operations.dart';
 import 'package:butlery/services/messaging/message_management_operations.dart';
@@ -75,6 +76,7 @@ class MessagingService extends BaseService with StreamManagementMixin {
     required GroupWeeklyMenuPlanService? Function() groupPlanService,
     required UnifiedRecipeService? Function() recipeService,
     required AttributionSource attribution,
+    HouseholdPollTarget? Function()? householdTarget,
   }) : _messagingRepository = messagingRepository,
        _blockFilter = blockFilter,
        _weeklyPlanService = weeklyPlanService,
@@ -105,6 +107,7 @@ class MessagingService extends BaseService with StreamManagementMixin {
       weeklyPlanService: _weeklyPlanService,
       groupPlanService: _groupPlanService,
       recipeService: _recipeService,
+      householdTarget: householdTarget ?? () => null,
     );
   }
 

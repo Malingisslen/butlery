@@ -10,6 +10,7 @@
 /// - Edge cases and validation
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/core/types/app_timestamp.dart';
@@ -1561,6 +1562,49 @@ void main() {
               .settingsMerged,
           isTrue,
         );
+      });
+    });
+
+    group('isAccountAdult (BUT-2561)', () {
+      UserProfile profile({int? birthYear, bool isMinor = false}) =>
+          UserProfile(
+            uid: 'u',
+            displayName: 'Anna',
+            email: 'a@example.com',
+            joinedAt: DateTime(2020),
+            lastActiveAt: DateTime(2020),
+            birthYear: birthYear,
+            isMinor: isMinor,
+          );
+
+      T inYear2026<T>(T Function() body) =>
+          withClock(Clock.fixed(DateTime(2026, 12, 7)), body);
+
+      test('the year count decides: 18 years back is an adult, 17 is not', () {
+        inYear2026(() {
+          expect(profile(birthYear: 2008).isAccountAdult, isTrue);
+          expect(profile(birthYear: 2009).isAccountAdult, isFalse);
+        });
+      });
+
+      test('a birth year wins over a contradicting isMinor flag', () {
+        inYear2026(() {
+          expect(
+            profile(birthYear: 2000, isMinor: true).isAccountAdult,
+            isTrue,
+          );
+          expect(
+            profile(birthYear: 2010, isMinor: false).isAccountAdult,
+            isFalse,
+          );
+        });
+      });
+
+      test('without a birth year the isMinor flag decides', () {
+        inYear2026(() {
+          expect(profile().isAccountAdult, isTrue);
+          expect(profile(isMinor: true).isAccountAdult, isFalse);
+        });
       });
     });
   });

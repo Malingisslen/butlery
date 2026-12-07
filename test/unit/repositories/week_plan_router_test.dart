@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';

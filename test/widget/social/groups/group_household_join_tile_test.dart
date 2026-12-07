@@ -15,6 +15,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/household.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -266,6 +267,68 @@ void main() {
     );
     await pump(tester, _group());
     expect(find.text(sv.householdJoinTitle), findsOneWidget);
+  });
+
+  // BUT-2561: the week menu keeps the household answer for the session, so a
+  // join that did not drop it would leave the new member planning alone.
+  group('the household week scope after a join', () {
+    late List<String> resolved;
+    late HouseholdWeekScope scope;
+
+    Future<void> wireScope() async {
+      resolved = [];
+      scope = HouseholdWeekScope(
+        enabled: () => true,
+        resolve: (uid) async {
+          resolved.add(uid);
+          return null;
+        },
+      );
+      GetIt.instance.registerSingleton<HouseholdWeekScope>(scope);
+      // The answer the week menu already holds: "no household week".
+      await scope.householdIdFor(_me);
+      expect(resolved, [_me]);
+    }
+
+    Future<void> confirmJoin(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(TextButton, sv.householdJoinAction));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text(sv.householdJoinAction),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a successful join makes the scope ask again', (tester) async {
+      wire();
+      await wireScope();
+      await pump(tester, _group());
+
+      await confirmJoin(tester);
+      await scope.householdIdFor(_me);
+
+      expect(resolved, [_me, _me]);
+    });
+
+    testWidgets('a failed join keeps the scope\'s answer', (tester) async {
+      wire();
+      when(
+        () => households.joinGroupHousehold(
+          ownerId: any(named: 'ownerId'),
+          groupId: any(named: 'groupId'),
+        ),
+      ).thenThrow(StateError('refused'));
+      await wireScope();
+      await pump(tester, _group());
+
+      await confirmJoin(tester);
+      await scope.householdIdFor(_me);
+
+      expect(resolved, [_me]);
+    });
   });
 
   testWidgets('the group page header carries the row', (tester) async {

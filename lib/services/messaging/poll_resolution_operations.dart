@@ -13,6 +13,7 @@ import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
+import 'package:butlery/services/messaging/household_poll_resolution.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -36,6 +37,7 @@ class PollResolutionOperations {
   final WeeklyMenuPlanService? Function() _weeklyPlanService;
   final GroupWeeklyMenuPlanService? Function() _groupPlanService;
   final UnifiedRecipeService? Function() _recipeService;
+  final HouseholdPollTarget? Function() _householdTarget;
 
   PollResolutionOperations({
     required MessagingRepository messagingRepository,
@@ -44,12 +46,16 @@ class PollResolutionOperations {
     required WeeklyMenuPlanService? Function() weeklyPlanService,
     required GroupWeeklyMenuPlanService? Function() groupPlanService,
     required UnifiedRecipeService? Function() recipeService,
+    HouseholdPollTarget? Function() householdTarget = _noHouseholdTarget,
   }) : _messagingRepository = messagingRepository,
        _authRepository = authRepository,
        _blockFilter = blockFilter,
        _weeklyPlanService = weeklyPlanService,
        _groupPlanService = groupPlanService,
-       _recipeService = recipeService;
+       _recipeService = recipeService,
+       _householdTarget = householdTarget;
+
+  static HouseholdPollTarget? _noHouseholdTarget() => null;
 
   /// Single-message strip of blocked ballots. Fails OPEN toward the stored
   /// message (see [metadataWithoutVoters]); the display path and `closePoll`
@@ -188,7 +194,18 @@ class PollResolutionOperations {
           );
           final isGroup = conversation?.isGroup ?? false;
 
-          if (isGroup && conversation != null) {
+          final household = isGroup && conversation != null
+              ? await _prepareWinnerForHouseholdWeek(
+                  winnerRecipeId: winner!.recipeId!,
+                  conversation: conversation,
+                  creatorId: currentUserId,
+                  proposedBy: resolvablePoll.creatorId,
+                  votedInBy: winner.voterIds,
+                )
+              : notHouseholdWeek;
+          if (household.applies) {
+            commitPlan = household.commit;
+          } else if (isGroup && conversation != null) {
             commitPlan = await _prepareWinnerForGroupPlan(
               winnerRecipeId: winner!.recipeId!,
               conversation: conversation,
@@ -349,6 +366,38 @@ class PollResolutionOperations {
       recipe: winnerRecipe,
     );
     return () => planService.save(updatedPlan);
+  }
+
+  /// The household-week path (BUT-2561), for a group chat that is a
+  /// household's chat; see [prepareWinnerForHouseholdWeek].
+  Future<HouseholdPollPlan> _prepareWinnerForHouseholdWeek({
+    required String winnerRecipeId,
+    required Conversation conversation,
+    required String creatorId,
+    required String proposedBy,
+    required List<String> votedInBy,
+  }) async {
+    final target = _householdTarget();
+    final planService = _weeklyPlanService();
+    final recipeService = _recipeService();
+    if (target == null ||
+        planService == null ||
+        recipeService == null ||
+        conversation.householdId == null) {
+      return notHouseholdWeek;
+    }
+    final winnerRecipe = _findWinnerRecipe(recipeService, winnerRecipeId);
+    if (winnerRecipe == null) return notHouseholdWeek;
+    return prepareWinnerForHouseholdWeek(
+      target: target,
+      conversation: conversation,
+      creatorId: creatorId,
+      planService: planService,
+      winnerRecipe: winnerRecipe,
+      proposedBy: proposedBy,
+      votedInBy: votedInBy,
+      pickSlot: _nextAvailableMiddagSlot,
+    );
   }
 
   /// Group-plan auto-resolution path. Reads what the append needs and returns

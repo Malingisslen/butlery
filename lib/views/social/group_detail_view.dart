@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'dart:async';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/models/friend_category.dart';
@@ -360,6 +361,21 @@ class _GroupDetailViewState extends State<GroupDetailView>
     }
   }
 
+  /// A teen in a household group does not get the meal vote (BUT-2561): its
+  /// winner would land in the household's week, which a teen cannot change, so
+  /// the close would be refused after the vote.
+  bool _mayStartMealVote(FriendCategory group) {
+    if (!group.isHousehold) return true;
+    final flags = ServiceLocator.tryGet<FeatureFlagService>();
+    if (flags == null || !flags.isEnabled(FeatureFlags.enableHouseholdWeek)) {
+      return true;
+    }
+    return ServiceLocator.get<UserService>()
+            .currentUserProfile
+            ?.isAccountAdult ??
+        false;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Show loading state while initial data loads
@@ -414,13 +430,15 @@ class _GroupDetailViewState extends State<GroupDetailView>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            FormButton(
-              key: const ValueKey('groupDetail.whatToEat'),
-              label: context.l10n.askWhatToEat,
-              onPressed: () => startMealVotePoll(group),
-              expand: true,
-            ),
-            const SizedBox(height: AppDimensions.space12),
+            if (_mayStartMealVote(group)) ...[
+              FormButton(
+                key: const ValueKey('groupDetail.whatToEat'),
+                label: context.l10n.askWhatToEat,
+                onPressed: () => startMealVotePoll(group),
+                expand: true,
+              ),
+              const SizedBox(height: AppDimensions.space12),
+            ],
             ActionButtons.outlinedButton(
               context,
               key: const ValueKey('groupDetail.share'),

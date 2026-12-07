@@ -159,6 +159,12 @@ class Conversation {
   /// update rule denies any client diff that touches it.
   final Map<String, DateTime> memberSince;
 
+  /// The household whose group this chat is, or null (BUT-2561). Written only
+  /// by the server, and only when every participant is a member of that
+  /// household; the conversations rules refuse any client write of it. A menu
+  /// poll in such a chat lands in the household's week.
+  final String? householdId;
+
   /// Creates a new conversation with comprehensive participant and metadata configuration.
   /// This constructor provides complete conversation initialization with support for both
   /// direct and group conversations. All participant information is cached for UI performance,
@@ -193,6 +199,7 @@ class Conversation {
     this.archivedAt,
     this.groupId,
     this.memberSince = const {},
+    this.householdId,
   });
 
   /// The cut-off the MESSAGE QUERY must carry: the caller's own `memberSince`
@@ -370,6 +377,7 @@ class Conversation {
       // cut-off in the client's own query.
       groupId: groupId,
       memberSince: memberSince,
+      householdId: householdId,
     );
   }
 

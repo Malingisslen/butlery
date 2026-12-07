@@ -236,6 +236,7 @@
     "test:verify-signup-age": "ts-node src/__tests__/verify-signup-age.test.ts",
     "test:household-chat-link": "ts-node src/__tests__/household-chat-link.test.ts",
     "test:on-household-written": "ts-node src/__tests__/on-household-written.test.ts",
+    "test:start-household-week": "ts-node src/__tests__/start-household-week.test.ts",
     "test:signup-allowlist": "ts-node src/__tests__/signup-allowlist.test.ts",
     "test:finish-guest-upgrade": "ts-node src/__tests__/finish-guest-upgrade.test.ts",
     "test:caller-eligibility-guest": "ts-node src/__tests__/caller-eligibility-guest.test.ts",
