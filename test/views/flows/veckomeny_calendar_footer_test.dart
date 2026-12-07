@@ -51,62 +51,132 @@ void main() {
   // The saved dishes name recipes the generator cannot resolve, so the flow
   // ends in its "nothing to generate" notice: what this pins is that the
   // calendar's button starts the flow, not the sheet's own content.
-  testWidgets('a planned week offers Till inköpslista, and it starts the '
-      'shopping flow', (tester) async {
-    h.seedWeek(3);
-    await openOnMonday(tester);
+  testWidgetsOnMonday(
+    'a planned week offers Till inköpslista, and it starts the '
+    'shopping flow',
+    (tester) async {
+      h.seedWeek(3);
+      await openOnMonday(tester);
 
-    expect(_cart, findsOneWidget);
-    expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.plus);
+      expect(_cart, findsOneWidget);
+      expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.plus);
 
-    await tester.tap(_cart);
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.text(_sv.menuShoppingListGenerationEmpty), findsOneWidget);
-  });
+      await tester.tap(_cart);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(_sv.menuShoppingListGenerationEmpty), findsOneWidget);
+    },
+  );
 
-  testWidgets('an empty week has the cart without a mark, and it only opens '
-      'the Inköp tab', (tester) async {
-    await PersistenceService().setVeckomenyViewMode('kalender');
-    await openOnMonday(tester);
+  testWidgetsOnMonday(
+    'an empty week has the cart without a mark, and it only opens '
+    'the Inköp tab',
+    (tester) async {
+      await PersistenceService().setVeckomenyViewMode('kalender');
+      await openOnMonday(tester);
 
-    // Premise: Kalender is the open view and shows its empty week.
-    expect(find.text('Ingen planering än'), findsOneWidget);
-    expect(_cart, findsOneWidget);
-    expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.none);
+      // Premise: Kalender is the open view and shows its empty week.
+      expect(find.text('Ingen planering än'), findsOneWidget);
+      expect(_cart, findsOneWidget);
+      expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.none);
 
-    mainTabSwitchRequest.value = -1;
-    await tester.tap(_cart);
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(mainTabSwitchRequest.value, LayoutScaffolds.shoppingTab);
-    expect(find.text(_sv.menuShoppingListGenerationEmpty), findsNothing);
-  });
+      mainTabSwitchRequest.value = -1;
+      await tester.tap(_cart);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(mainTabSwitchRequest.value, LayoutScaffolds.shoppingTab);
+      expect(find.text(_sv.menuShoppingListGenerationEmpty), findsNothing);
+    },
+  );
 
-  testWidgets('over a planned week the prompt is the field alone until there '
-      'is text', (tester) async {
-    h.seedWeek(3);
-    await openOnMonday(tester);
+  testWidgetsOnMonday(
+    'over a partly filled week the prompt is the field alone, and '
+    'the bottom row has Fyll i resten beside the cart',
+    (tester) async {
+      h.seedWeek(3);
+      await openOnMonday(tester);
 
-    expect(find.byType(StyledInput), findsOneWidget);
-    expect(find.byKey(generateKey), findsNothing);
+      expect(find.byType(StyledInput), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(generateKey),
+          matching: find.text(_sv.menuFillRestButton),
+        ),
+        findsOneWidget,
+      );
+      expect(_cart, findsOneWidget);
 
-    await tester.enterText(find.byType(StyledInput), 'pasta');
-    await tester.pump();
+      // An empty field is a wish too: the button stays as it is.
+      await tester.enterText(find.byType(StyledInput), 'pasta');
+      await tester.pump();
 
-    expect(find.byKey(generateKey), findsOneWidget);
-  });
+      expect(find.byKey(generateKey), findsOneWidget);
+    },
+  );
 
-  testWidgets('over an empty week the prompt has its button from the start', (
-    tester,
-  ) async {
-    await PersistenceService().setVeckomenyViewMode('kalender');
-    await openOnMonday(tester);
+  testWidgetsOnMonday(
+    'the prompt is compact only in Kalender, over dishes, with an empty field',
+    (tester) async {
+      h.seedWeek(3);
+      await openOnMonday(tester);
 
-    expect(find.text('Ingen planering än'), findsOneWidget);
+      // Compact: the question is the placeholder, the example hint is gone.
+      expect(find.text(_sv.menuPromptHint), findsNothing);
+      expect(find.text(_sv.menuPromptQuestion), findsOneWidget);
 
-    expect(find.byKey(generateKey), findsOneWidget);
-  });
+      // Typed text ends the compact form: the label returns above the field.
+      await tester.enterText(find.byType(StyledInput), 'pasta');
+      await tester.pump();
+      expect(find.text(_sv.menuPromptQuestion), findsOneWidget);
+      expect(find.text(_sv.menuPromptHint), findsOneWidget);
+
+      // Emptied again: compact again.
+      await tester.enterText(find.byType(StyledInput), '');
+      await tester.pump();
+      expect(find.text(_sv.menuPromptHint), findsNothing);
+      expect(find.text(_sv.menuPromptQuestion), findsOneWidget);
+    },
+  );
+
+  testWidgetsOnMonday(
+    'over the same dishes in Lista the prompt is the full form',
+    (tester) async {
+      h.seedWeek(3);
+      await PersistenceService().setVeckomenyViewMode('lista');
+      await openOnMonday(tester);
+
+      expect(find.text(_sv.menuPromptHint), findsOneWidget);
+      expect(find.text(_sv.menuPromptQuestion), findsOneWidget);
+    },
+  );
+
+  testWidgetsOnMonday(
+    'over a full week only the cart is left in the bottom row',
+    (
+      tester,
+    ) async {
+      h.seedWeek(7);
+      await openOnMonday(tester);
+
+      expect(find.byKey(generateKey), findsNothing);
+      expect(_cart, findsOneWidget);
+      expect(find.text(_sv.menuReplanButton), findsOneWidget);
+    },
+  );
+
+  testWidgetsOnMonday(
+    'over an empty week the prompt has its button from the start',
+    (
+      tester,
+    ) async {
+      await PersistenceService().setVeckomenyViewMode('kalender');
+      await openOnMonday(tester);
+
+      expect(find.text('Ingen planering än'), findsOneWidget);
+
+      expect(find.byKey(generateKey), findsOneWidget);
+    },
+  );
 }

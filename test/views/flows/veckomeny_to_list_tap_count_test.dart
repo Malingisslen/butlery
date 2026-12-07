@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations.dart';
@@ -73,6 +74,7 @@ class _RecordingMenu extends HeldMenuService {
     List<Recipe> allRecipes, {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
+    MenuWeekScope? scope,
   }) {
     prompts.add(input);
     return super.generateMenuFromPrompt(
@@ -80,6 +82,7 @@ class _RecordingMenu extends HeldMenuService {
       allRecipes,
       recentlyUsedRecipeIds: recentlyUsedRecipeIds,
       scoringContext: scoringContext,
+      scope: scope,
     );
   }
 }

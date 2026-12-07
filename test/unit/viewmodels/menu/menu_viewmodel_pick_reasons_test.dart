@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
@@ -41,13 +42,17 @@ class _FakeMenuService extends Fake implements MenuService {
     List<Recipe> allRecipes, {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
+    MenuWeekScope? scope,
   }) async {
     lastSoftFallbackCount = softFallbacks;
     return next;
   }
 
   @override
-  Future<ParsedMenuRequest?> parsePrompt(String input) async => null;
+  Future<ParsedMenuRequest?> parsePrompt(
+    String input, {
+    MenuWeekScope? scope,
+  }) async => null;
 }
 
 class _FakeAnalytics extends Fake implements AnalyticsService {

@@ -3536,7 +3536,7 @@ void main() {
         // closure and the save never issues.
         await viewModel.applyGeneratedMenu(
           const {'middag': <Recipe>[]},
-          onPublished: (_) => throw StateError('ui'),
+          onPublished: (_, _) => throw StateError('ui'),
         );
 
         verify(
@@ -3580,10 +3580,14 @@ void main() {
           ).thenAnswer((_) => unacked.future);
 
           int? announced;
+          WeeklyMenuPlan? builtOn;
           unawaited(
             viewModel.applyGeneratedMenu(
               const {'middag': <Recipe>[]},
-              onPublished: (placed) => announced = placed,
+              onPublished: (placed, base) {
+                announced = placed;
+                builtOn = base;
+              },
             ),
           );
           await Future<void>.delayed(Duration.zero);
@@ -3592,6 +3596,11 @@ void main() {
             announced,
             1,
             reason: 'offline this is the only signal the caller ever gets',
+          );
+          expect(
+            builtOn,
+            same(initial),
+            reason: 'BUT-2530: Ångra brings back the week it was built on',
           );
           unacked.complete();
         },

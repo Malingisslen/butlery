@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
@@ -15,13 +16,14 @@ import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
 import 'package:butlery/viewmodels/menu/menu_placement_viewmodel.dart'
     show PlacementSaveResult;
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/menu_placement_view.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
-/// The generate, place and reveal steps of the week menu screen.
+/// The suggest, fill-in, replan, place and reveal steps of the week menu screen.
 mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
   TextEditingController get promptController;
   FocusNode get promptFocusNode;
@@ -49,10 +51,27 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     required bool pantryFocus,
   });
 
+  /// The usual week's middag days: what a suggestion may fill.
+  Set<DayOfWeek> get usualDinnerDays;
+
+  /// What the suggestion on screen was made for, so placing it again later
+  /// (from Lista) keeps the same rules. Null for a suggestion that was loaded
+  /// (saved week, shared menu, draft) rather than made here.
+  WeekAction? lastWeekAction;
+
+  /// The receipt for a suggestion that went into the week.
+  void showWeekReceipt({
+    required WeekAction action,
+    required int placed,
+    required WeeklyMenuPlan? base,
+    bool short = false,
+  });
+
   /// The one place that decides the pantry flag: an explicit argument wins,
-  /// otherwise the wish chip that filled the field, so the prompt row's
-  /// Generera carries it too.
-  Future<void> generateMenu({bool? pantryFocus}) async {
+  /// otherwise the wish chip that filled the field.
+  ///
+  /// An empty field is a wish too: the open middagar of the week on screen.
+  Future<void> runWeekAction(WeekAction action, {bool? pantryFocus}) async {
     final wantPantry = pantryFocus ?? fillPantryFocus;
     final menuVm = context.read<MenuViewModel>();
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
@@ -62,7 +81,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     // starting anything.
     if (!VeckomenyConnectivity.isOnlineNow()) return;
 
-    final answeredDoubts = await answerAllergyDoubts(menuVm);
+    final answeredDoubts = promptController.text.trim().isEmpty
+        ? const <String>{}
+        : await answerAllergyDoubts(menuVm);
     if (answeredDoubts == null || !mounted) return;
 
     // The suggestion is cut to the usual week's middag days, so it waits
@@ -70,26 +91,55 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     await ServiceLocator.get<UsualWeekDays>().ensureLoaded();
     if (!mounted) return;
 
-    // The menu is placed in the current week, so its who's-home weighs the
-    // dishes, not that of a week the user browsed to.
-    await calendarVm.loadWeek(clock.now());
-    if (!mounted) return;
+    // The suggestion goes into the week on screen, so its who's-home weighs
+    // the dishes of that week.
+    await calendarVm.loadWeek(
+      WeekFillRest.targetWeek(calendarVm.currentWeekStart, clock.now()),
+    );
+    final plan = calendarVm.plan;
+    if (!mounted || plan == null) return;
 
-    // Every suggestion goes into the week (Malin 2026-11-26), so a week that
-    // already has dishes asks first, in either tab, before anything runs.
-    if (calendarVm.hasEntries) {
-      final confirmed = await confirmOverwrite();
-      if (!confirmed || !mounted) return;
+    // A week that got dishes meanwhile is filled, never overwritten.
+    final effective = action == WeekAction.suggest && plan.isNotEmpty
+        ? WeekAction.fillRest
+        : action;
+    final scope = WeekFillRest.scopeFor(
+      effective,
+      plan,
+      now: clock.now(),
+      dinnerDays: usualDinnerDays,
+    );
+    final previousAction = lastWeekAction;
+    lastWeekAction = effective;
+
+    // Only lunchboxes are open: nothing to suggest, so the boxes alone go in.
+    if (scope.dinnerDays.isEmpty && effective != WeekAction.suggest) {
+      await applyGeneratedToCalendar(
+        skipConfirm: true,
+        action: effective,
+        boxesOnly: true,
+        onPublished: _publishedHandler(effective),
+      );
+      return;
     }
 
-    final promptText = promptController.text;
+    final typed = promptController.text;
+    final promptText = typed.trim().isEmpty
+        ? WeekFillRest.defaultWish(math.max(1, scope.dinnerDays.length))
+        : typed;
     // BUT-2157: a cancelled run places nothing, so the week stays as it was.
     final end = await menuVm.generateMenu(
       promptText,
       pantryFocus: wantPantry,
       answeredDoubts: answeredDoubts,
+      scope: scope,
     );
-    if (!mounted || end != MenuGenerationEnd.completed) return;
+    if (!mounted) return;
+    if (end != MenuGenerationEnd.completed) {
+      // The suggestion still on screen was made for the earlier action.
+      lastWeekAction = previousAction;
+      return;
+    }
     markSuggestionPlaced(false);
 
     // P6-U01: "Inga recept matchar" is drawn in Lista, so a generation that
@@ -136,32 +186,52 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     }
 
     if (menuVm.hasMenu) {
-      // Overwrite was already confirmed above.
-      //
       // BUT-2129: announced at the publish, not at the ack. Reading the return
       // value left this path silent offline — the save never acks, so the
       // confirmation never arrived over a week the user could already see.
       await applyGeneratedToCalendar(
         skipConfirm: true,
-        onPublished: (placed) {
-          // BUT-2157: once the suggestion is in the week it is no longer a
-          // draft.
-          unawaited(menuVm.markDraftSaved());
-          if (!mounted) return;
-          markSuggestionPlaced(true);
-          // The saved week is drawn in Kalender, where Till inköpslista is.
-          unawaited(setViewMode(VeckomenyViewMode.kalender));
-          showAutoPlacedToast(placed);
-          if (unmatchedNotice != null) {
-            _showUnmatchedNotice(unmatchedNotice);
-          }
-        },
+        action: effective,
+        onPublished: _publishedHandler(
+          effective,
+          unmatchedNotice: unmatchedNotice,
+        ),
       );
     }
 
-    if (produced && mounted) {
+    // An empty field is no wish to remember.
+    if (produced && mounted && typed.trim().isNotEmpty) {
       await afterMenuGenerated(text: promptText, pantryFocus: wantPantry);
     }
+  }
+
+  /// What happens the moment the suggestion is in the week on screen.
+  void Function(int, WeeklyMenuPlan?) _publishedHandler(
+    WeekAction? action, {
+    String? unmatchedNotice,
+  }) {
+    final menuVm = context.read<MenuViewModel>();
+    final calendarVm = context.read<WeeklyMenuPlanViewModel>();
+    return (placed, base) {
+      // BUT-2157: once the suggestion is in the week it is no longer a draft.
+      unawaited(menuVm.markDraftSaved());
+      if (!mounted) return;
+      markSuggestionPlaced(true);
+      // The saved week is drawn in Kalender, where Till inköpslista is.
+      unawaited(setViewMode(VeckomenyViewMode.kalender));
+      if (action == WeekAction.fillRest) calendarVm.discardOverflow();
+      if (action == null || action == WeekAction.suggest) {
+        showAutoPlacedToast(placed);
+      } else {
+        showWeekReceipt(
+          action: action,
+          placed: placed,
+          base: base,
+          short: menuVm.partialOutcome != null,
+        );
+      }
+      if (unmatchedNotice != null) _showUnmatchedNotice(unmatchedNotice);
+    };
   }
 
   void _showUnmatchedNotice(String message) {
@@ -188,29 +258,52 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// BUT-1241: auto-distribute the generated menu onto the CURRENT week —
-  /// the same week the calendar opens on. Confirms overwrite when the week already has
-  /// entries, threads the parsed day pins, and surfaces failures here
-  /// (lista mode never renders the calendar VM's error state). Returns the
-  /// placed count, or null when cancelled / failed / nothing to place.
+  /// BUT-1241: auto-distribute the generated menu onto the week on screen —
+  /// the same week the calendar opens on. Confirms overwrite when a loaded
+  /// suggestion goes over a week that already has entries, threads the parsed
+  /// day pins, and surfaces failures here (lista mode never renders the
+  /// calendar VM's error state). Returns the placed count, or null when
+  /// cancelled / failed / nothing to place.
+  ///
+  /// [action] is what the suggestion was made for; null is a loaded one.
+  /// [boxesOnly] places the week's lunchboxes without any generated dish.
   Future<int?> applyGeneratedToCalendar({
     bool skipConfirm = false,
-    void Function(int placed)? onPublished,
+    WeekAction? action,
+    bool boxesOnly = false,
+    void Function(int placed, WeeklyMenuPlan? base)? onPublished,
   }) async {
     final menuVm = context.read<MenuViewModel>();
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
-    if (!menuVm.hasMenu) return null;
-    await calendarVm.loadWeek(clock.now());
+    if (!menuVm.hasMenu && !boxesOnly) return null;
+    await calendarVm.loadWeek(
+      WeekFillRest.targetWeek(calendarVm.currentWeekStart, clock.now()),
+    );
     if (!mounted) return null;
-    if (!skipConfirm && calendarVm.hasEntries) {
+    final what = action ?? lastWeekAction;
+    if (!skipConfirm && calendarVm.hasEntries && what != WeekAction.fillRest) {
       final confirmed = await confirmOverwrite();
       if (!confirmed || !mounted) return null;
     }
-    final parsed = await menuVm.parsedRequestForLastPrompt();
+    var parsed = boxesOnly ? null : await menuVm.parsedRequestForLastPrompt();
     if (!mounted) return null;
+    final plan = calendarVm.plan;
+    if (parsed != null && what != null && plan != null) {
+      final now = clock.now();
+      parsed = WeekFillRest.narrow(
+        parsed,
+        WeekFillRest.baseFor(what, plan, now),
+        WeekFillRest.scopeFor(
+          what,
+          plan,
+          now: now,
+          dinnerDays: usualDinnerDays,
+        ),
+      );
+    }
     final placed = await calendarVm.applyGeneratedMenu(
-      menuVm.menu,
-      replaceExisting: true,
+      boxesOnly ? const {} : menuVm.menu,
+      replaceExisting: what != WeekAction.fillRest,
       parsedRequest: parsed,
       lunchboxDays: lunchboxDaysFor(parsed),
       onPublished: onPublished,
@@ -222,13 +315,16 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
           context,
           what: error,
           weekUnchanged: calendarVm.lastApplyLeftWeekUnchanged,
-          // The retry asks again whenever the week holds entries. The first
-          // confirmation covered the week as it was then; by now the user may
-          // have changed it (the rollback is skipped when they moved on), or
-          // an empty week may have been filled. Overwriting always asks
-          // (content-style-guide.md, "Behåll min vecka / Skriv över").
+          // The retry asks again whenever a week with entries is to be
+          // replaced. The first confirmation covered the week as it was then;
+          // by now the user may have changed it (the rollback is skipped when
+          // they moved on), or an empty week may have been filled.
           onRetry: () => unawaited(
-            applyGeneratedToCalendar(onPublished: onPublished),
+            applyGeneratedToCalendar(
+              action: what,
+              boxesOnly: boxesOnly,
+              onPublished: onPublished,
+            ),
           ),
         );
       }
@@ -242,15 +338,8 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
   /// never comes, so the old order left the user in list mode watching a
   /// spinner while the week sat finished underneath it.
   Future<void> onPlaceAutomatically() async {
-    final menuVm = context.read<MenuViewModel>();
     await applyGeneratedToCalendar(
-      onPublished: (placed) {
-        unawaited(menuVm.markDraftSaved());
-        if (!mounted) return;
-        markSuggestionPlaced(true);
-        unawaited(setViewMode(VeckomenyViewMode.kalender));
-        showAutoPlacedToast(placed);
-      },
+      onPublished: _publishedHandler(lastWeekAction),
     );
   }
 

@@ -7,6 +7,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/services/menu/usual_week.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 
@@ -50,6 +51,7 @@ class VeckomenyQuickPicks extends StatelessWidget {
     this.savedWishes = const [],
     this.onOpenAll,
     this.dinnerDays,
+    this.dinnerCount,
   });
 
   static const String fastSourceId = 'builtin-fast';
@@ -72,6 +74,10 @@ class VeckomenyQuickPicks extends StatelessWidget {
   /// The usual week's middag days (meny-inkop 3d); null means every day.
   final Set<DayOfWeek>? dinnerDays;
 
+  /// The middagar still open in the week on screen; "Snabb vecka" asks for
+  /// that many. Null counts what is left of this week.
+  final int? dinnerCount;
+
   /// One dinner for each middag day left of the ISO week, today included;
   /// with none left, one for each day left, which the suggestion then cuts
   /// to the usual week.
@@ -89,8 +95,8 @@ class VeckomenyQuickPicks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final dinners = dinnersLeftThisWeek(null, dinnerDays);
-    final prompt = dinners == 1 ? '1 middag' : '$dinners middagar';
+    final dinners = dinnerCount ?? dinnersLeftThisWeek(null, dinnerDays);
+    final prompt = WeekFillRest.defaultWish(dinners);
     final fills = [
       (
         label: l10n.menuQuickFastTitle,
@@ -131,25 +137,29 @@ class VeckomenyQuickPicks extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeading(l10n.menuQuickPicksTitle),
-        Wrap(
-          spacing: AppDimensions.space8,
-          runSpacing: AppDimensions.space8,
-          children: [
-            for (final pick in fills)
-              ButleryFilterChip(
-                key: ValueKey('wish-chip-${pick.fill.sourceId}'),
-                label: pick.label,
-                selected: activeSourceId == pick.fill.sourceId,
-                onSelected: (_) => onPick(pick.fill),
-              ),
-            if (onOpenAll != null)
-              ButleryFilterChip(
-                key: const ValueKey('wish-chip-all'),
-                label: l10n.menuWishAllChip,
-                selected: false,
-                onSelected: (_) => onOpenAll!(),
-              ),
-          ],
+        // One row that scrolls: the cut-off last chip says it goes on.
+        SingleChildScrollView(
+          key: const ValueKey('wish-chips-scroll'),
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            spacing: AppDimensions.space8,
+            children: [
+              for (final pick in fills)
+                ButleryFilterChip(
+                  key: ValueKey('wish-chip-${pick.fill.sourceId}'),
+                  label: pick.label,
+                  selected: activeSourceId == pick.fill.sourceId,
+                  onSelected: (_) => onPick(pick.fill),
+                ),
+              if (onOpenAll != null)
+                ButleryFilterChip(
+                  key: const ValueKey('wish-chip-all'),
+                  label: l10n.menuWishAllChip,
+                  selected: false,
+                  onSelected: (_) => onOpenAll!(),
+                ),
+            ],
+          ),
         ),
       ],
     );
