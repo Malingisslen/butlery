@@ -104,6 +104,12 @@
   front of it, the Admin SDK bypasses it entirely (so server-written moderator fields
   belong OUTSIDE the list, not inside), and a client denial is loud and immediate. Check
   which limb carries the conjunct before transferring that entry's warning.
+- **A payload sent VERBATIM from a writer fixture carries its own actor lists**
+  (`contributorUserIds`, `memberIds`), so a stranger control on it differs from the allow in
+  EVERY conjunct that checks the caller against such a list, not only the one the test names.
+  Measured on the BUT-2561 household-week Dart-payload suite: dropping `isHouseholdMember`
+  alone, or the contributor conjunct alone, left it green; only both together killed it. Put
+  the stranger into the payload's list for that control so one difference remains.
 - A collection with no root `keys().hasOnly()` validator silently accepts new top-level
   fields — pin a regression test that fails the day a `hasOnly([...])` is added without
   the new field, rather than trusting the absence of a validator to stay noticed.

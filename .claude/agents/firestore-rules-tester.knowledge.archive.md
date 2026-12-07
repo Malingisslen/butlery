@@ -6437,3 +6437,15 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
   send `updatedAt: serverTimestamp()`; the suite's maps match.
 - Core card was at 14,998 chars; the CEL `.get`/`in` line moved to the vacuity chapter to fit
   the map row.
+
+## 2026-12-07 — BUT-2561 household-week Dart-payload suite (gate review)
+- Suite `household-week-dart-payload-rules.test.ts` sends the Dart-pinned fixture
+  (`test/fixtures/household_week/serialized_week.json`) to `households/{hid}/weeks/{weekKey}`.
+- Mutants over the `match /weeks/{weekKey}` slice (count-asserted, one per run, probe copy of
+  the suite with RULES_PATH/PROJECT_ID substituted): drop `isHouseholdMember(householdId)` ->
+  3/3 GREEN; drop `request.auth.uid in d.contributorUserIds` -> 3/3 GREEN; drop both -> the
+  create test dies; drop the `baseRevId == stored revId` conjunct -> the update test dies;
+  `return false && …` on `householdWeekWriteValid` -> both write tests die.
+- So the "refused from a non-member" control is over-determined: the outsider is neither a
+  member nor in the fixture's `contributorUserIds`. A payload carried VERBATIM from a writer
+  fixture fixes every actor list inside it.
