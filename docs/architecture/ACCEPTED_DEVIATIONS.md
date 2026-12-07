@@ -7345,3 +7345,6 @@ entry.
   `presenceBySlot`, `awayBySlot` and `takerIds` are kept, as the household sees them in the app;
   `contributorUserIds` is withheld, as on the group's weeks (ADR-0021). A week of a household
   the requester left is not exported: the BUT-1971 gap. Default taken, awaiting Malin.
+- **SUPERSEDES the default above (2026-12-07): Malin's call** on the card "Ska din dataexport
+  visa vilka andra i hushållet som åt och var borta varje vecka?", answer "Ja, som i appen". The
+  code exports the fields listed above unchanged. Retired verbatim: "Default taken, awaiting Malin."
