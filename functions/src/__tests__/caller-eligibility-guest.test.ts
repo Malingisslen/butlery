@@ -18,6 +18,7 @@ import {
   CallerAuth,
 } from "../shared/caller-eligibility";
 import { joinGroupHousehold } from "../family/join-group-household";
+import { startHouseholdWeek } from "../family/start-household-week";
 import * as rateLimiter from "../middleware/rate_limiter";
 
 /**
@@ -28,12 +29,18 @@ function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 }
 
+type GatedCallable = typeof joinGroupHousehold | typeof startHouseholdWeek;
+
 /**
- * Runs joinGroupHousehold's callable body with `enforceRateLimit` swapped for a
- * recorder that throws, so a caller that got past the eligibility gate shows up
- * as the sentinel and never reaches Firestore.
+ * Runs a callable's body with `enforceRateLimit` swapped for a recorder that
+ * throws, so a caller that got past the eligibility gate shows up as the
+ * sentinel and never reaches Firestore.
  */
-async function runJoin(auth: CallerAuth): Promise<{
+async function runGated(
+  callable: GatedCallable,
+  auth: CallerAuth,
+  data: Record<string, unknown>,
+): Promise<{
   err: { code?: string; message?: string } | null;
   limiterCalls: number;
 }> {
@@ -45,10 +52,7 @@ async function runJoin(auth: CallerAuth): Promise<{
     throw new Error("sentinel: reached the rate limiter");
   };
   try {
-    await joinGroupHousehold.run({
-      auth,
-      data: { ownerId: "owner", groupId: "group" },
-    } as unknown as Parameters<typeof joinGroupHousehold.run>[0]);
+    await (callable.run as (req: unknown) => Promise<unknown>)({ auth, data });
     return { err: null, limiterCalls };
   } catch (err) {
     return { err: err as { code?: string; message?: string }, limiterCalls };
@@ -56,6 +60,11 @@ async function runJoin(auth: CallerAuth): Promise<{
     mutable.enforceRateLimit = real;
   }
 }
+
+const runJoin = (auth: CallerAuth) =>
+  runGated(joinGroupHousehold, auth, { ownerId: "owner", groupId: "group" });
+const runStart = (auth: CallerAuth) =>
+  runGated(startHouseholdWeek, auth, { householdId: "household" });
 
 function refusal(fn: () => void): { code?: string; message?: string } | null {
   try {
@@ -136,6 +145,34 @@ const cases: UnitCase[] = [
     name: "control: joinGroupHousehold lets a password caller with the claim through to the rate limiter",
     fn: async () => {
       const { err, limiterCalls } = await runJoin(passwordWithClaim);
+      assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
+      assertEqual(limiterCalls, 1, "limiter calls");
+    },
+  },
+  {
+    name: "startHouseholdWeek refuses a guest holding ageCompliant:true before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runStart(anonymousWithClaim);
+      assertEqual(err?.code, "permission-denied", "code");
+      assertEqual(err?.message, "guest-not-allowed", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "startHouseholdWeek refuses a non-guest without ageCompliant before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runStart({
+        uid: "u",
+        token: { firebase: { sign_in_provider: "password" } },
+      });
+      assertEqual(err?.message, "Account is not age-verified for social features.", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "control: startHouseholdWeek lets a password caller with the claim through to the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runStart(passwordWithClaim);
       assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
       assertEqual(limiterCalls, 1, "limiter calls");
     },
