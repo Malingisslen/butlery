@@ -39,6 +39,7 @@ class _ScopedMenuService extends Mock implements MenuService {
   Completer<void>? hold;
   final List<MenuWeekScope?> generatedWith = [];
   final List<MenuWeekScope?> parsedWith = [];
+  bool pickFirstOfPool = false;
 
   @override
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
@@ -49,7 +50,11 @@ class _ScopedMenuService extends Mock implements MenuService {
     MenuWeekScope? scope,
   }) async {
     generatedWith.add(scope);
-    final answer = next;
+    final answer = pickFirstOfPool
+        ? {
+            'Middag': [allRecipes.first],
+          }
+        : next;
     final gate = hold;
     if (gate != null) await gate.future;
     return answer;
@@ -206,6 +211,73 @@ void main() {
     await vm.parsedRequestForLastPrompt();
     expect(menuService.parsedWith.last, same(_fill));
     menuService.hold!.complete();
+  });
+
+  group('re-roll and swap keep the own dishes of the week out', () {
+    final cooked = _dinner('cooked');
+
+    void stockRecipes(List<Recipe> all) => recipes.setRecipeState(
+      recipes: all,
+      currentUserId: 'u1',
+      currentUserDisplayName: 'T',
+      isInitialized: true,
+      isLoading: false,
+      error: null,
+    );
+
+    Future<String?> reroll() async {
+      menuService.pickFirstOfPool = true;
+      await vm.regenerateSection('Middag');
+      return vm.menu['Middag']?.single.id;
+    }
+
+    test(
+      'a scoped re-roll never draws a dish the week already holds',
+      () async {
+        stockRecipes([cooked, soup, stew]);
+        await generate(_fill, [soup]);
+
+        expect(await reroll(), isNot('cooked'));
+      },
+    );
+
+    test('a re-roll without a scope still draws from the whole pool', () async {
+      stockRecipes([cooked, soup, stew]);
+      await generate(null, [soup]);
+
+      expect(await reroll(), 'cooked');
+    });
+
+    test('a scoped swap never returns a dish the week already holds', () async {
+      stockRecipes([soup, cooked, stew]);
+      await generate(_fill, [soup]);
+
+      for (var i = 0; i < 8; i++) {
+        final result = await vm.swapRecipe(vm.menu['Middag']!.single, 'Middag');
+        expect(result.recipe?.id, 'stew');
+        await generate(_fill, [soup]);
+      }
+    });
+
+    test('a scoped swap with only the held dish left is exhausted', () async {
+      stockRecipes([soup, cooked]);
+      await generate(_fill, [soup]);
+
+      final result = await vm.swapRecipe(soup, 'Middag');
+
+      expect(result.recipe, isNull);
+      expect(result.exhaustedMessage, isNotNull);
+      expect(vm.menu['Middag']!.single.id, 'soup');
+    });
+
+    test('a swap without a scope may return that dish', () async {
+      stockRecipes([soup, cooked]);
+      await generate(null, [soup]);
+
+      final result = await vm.swapRecipe(soup, 'Middag');
+
+      expect(result.recipe?.id, 'cooked');
+    });
   });
 
   test('a loaded shared menu has no scope', () async {
