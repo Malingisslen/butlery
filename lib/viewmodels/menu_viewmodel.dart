@@ -743,7 +743,6 @@ class MenuViewModel extends BaseViewModel {
           requestedByMealType: _requestedByMealType,
         );
 
-  /// Regenerates specific menu section with AI-powered recipe replacement and state coordination.
   /// Re-rolls one section using the original prompt constraints.
   Future<void> regenerateSection(String section) async {
     if (!hasMenu || !canEditMenu) return;
@@ -761,6 +760,7 @@ class MenuViewModel extends BaseViewModel {
               : null,
           isCancelled: run.isCancelled,
           applyRecurringRules: !isLiveMenu,
+          scope: _scope,
         ),
       );
 
@@ -787,10 +787,8 @@ class MenuViewModel extends BaseViewModel {
     }
   }
 
-  /// Swaps a single recipe with the best-scoring alternative.
-  /// Returns a [SwapResult] with the replacement and alternatives count.
-  /// When no replacement is found, [SwapResult.recipe] is null and
-  /// [SwapResult.exhaustedMessage] contains an informative message.
+  /// Swaps a recipe with the best-scoring alternative. When none is found,
+  /// [SwapResult.recipe] is null and [SwapResult.exhaustedMessage] is set.
   Future<SwapResult> swapRecipe(Recipe recipe, String category) async {
     if (!hasMenu || !canEditMenu) {
       return SwapResult(
@@ -800,8 +798,12 @@ class MenuViewModel extends BaseViewModel {
       );
     }
 
-    // BUT-1464: async — the swap pool is the allergen-safe household pool.
-    final result = await _generator.swapSingleRecipe(recipe, category, menu);
+    final result = await _generator.swapSingleRecipe(
+      recipe,
+      category,
+      menu,
+      scope: _scope,
+    );
     if (result.recipe == null) {
       _stateManager.setError(
         result.exhaustedMessage ?? AppLocale.current.errorNoMoreRecipesForSwap,
@@ -863,15 +865,13 @@ class MenuViewModel extends BaseViewModel {
 
   @override
   void clearError() {
-    // dispose() disposes _stateManager, so an unguarded call after disposal
-    // notifies a dead ChangeNotifier and throws.
+    // dispose() disposes _stateManager; a call after it would throw.
     if (isDisposed) return;
 
     _stateManager.clearError();
   }
 
   /// Loads menu content from a SharedMenu for viewing/editing.
-  /// Used when navigating to VeckomenyView with a shared menu from social features.
   void loadFromSharedMenu(SharedMenu sharedMenu) {
     _leaveLiveMenu();
     _requestedByMealType = const {};

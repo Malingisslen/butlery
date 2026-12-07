@@ -419,6 +419,7 @@ class MenuGenerator {
     String? originalPrompt,
     bool Function()? isCancelled,
     bool applyRecurringRules = true,
+    MenuWeekScope? scope,
   }) async {
     _stopIfCancelled(isCancelled);
 
@@ -426,20 +427,18 @@ class MenuGenerator {
     // Preserve original constraints (e.g. "utan linser") on refresh
     final prompt = originalPrompt ?? '$currentCount $section';
 
-    // BUT-1329: a single-slot re-roll must get the same cross-week freshness
-    // down-weighting as a full generation, so last-week recipes are deprioritised
-    // here too. Empty set / no plan service → behaves exactly as before.
+    // BUT-1329: a re-roll gets the same cross-week freshness down-weighting.
     final recent = await recentlyUsedRecipeIds(_weeklyMenuPlanService);
     _stopIfCancelled(isCancelled);
     if (recent.readFailed) lastRecencyReadFailed = true;
     final recentIds = recent.ids;
-    // BUT-1464: re-rolls draw from the same allergen-safe async pool as full
-    // generation — a refresh must not reintroduce a filtered-out recipe.
+    // BUT-1464: re-rolls draw from the same allergen-safe pool as generation.
     final available = await getAvailableRecipesAsync(isCancelled: isCancelled);
     _stopIfCancelled(isCancelled);
-    // The menu came from a "favoriter"/"senaste" prompt; a re-roll that left
-    // the keyword out of the pool would bring back dishes the prompt excluded.
-    final pool = PromptKeywordFilter.apply(prompt, available);
+    // A re-roll that dropped a "favoriter"/"senaste" keyword would bring back
+    // dishes the prompt excluded; the scope keeps out dishes already in the week.
+    final keyworded = PromptKeywordFilter.apply(prompt, available);
+    final pool = scope?.poolOf(keyworded) ?? keyworded;
     // A re-roll rebuilds the scoring context from scratch so it scores against
     // the LIVE pantry + pooled stats (founder decision 2026-07-12, reverting the
     // BUT-1455 within-session cache): if the cook marked ingredients used since
@@ -487,14 +486,13 @@ class MenuGenerator {
   Future<SwapResult> swapSingleRecipe(
     Recipe currentRecipe,
     String category,
-    Map<String, List<Recipe>> currentMenu,
-  ) async {
-    final currentMenuRecipeIds = <String>{};
-    for (final recipes in currentMenu.values) {
-      for (final recipe in recipes) {
-        currentMenuRecipeIds.add(recipe.id);
-      }
-    }
+    Map<String, List<Recipe>> currentMenu, {
+    MenuWeekScope? scope,
+  }) async {
+    final currentMenuRecipeIds = <String>{
+      for (final recipes in currentMenu.values) ...recipes.map((r) => r.id),
+      ...?scope?.excludeRecipeIds,
+    };
 
     final allEligible = SwapCandidates.filterEligible(
       await getAvailableRecipesAsync(),
