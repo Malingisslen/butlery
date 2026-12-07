@@ -12912,30 +12912,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareShoppingListTitleSimple => 'Shopping list';
 
   @override
-  String get shareWeekMenuTitle => 'Week menu';
+  String get menuShareAsImage => 'Share as image';
 
   @override
-  String get shareWeekMenuTitleEmoji => 'WEEK MENU';
+  String get menuShareAsImageHint => 'For the family chat or to print';
 
   @override
-  String get shareSummaryLabel => 'Summary:';
+  String get menuShareWithFriendsHint => 'With friends in Butlery';
 
   @override
-  String shareSummaryRecipesInCategories(int recipeCount, int categoryCount) {
-    String _temp0 = intl.Intl.pluralLogic(
-      recipeCount,
-      locale: localeName,
-      other: '$recipeCount recipes',
-      one: '1 recipe',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      categoryCount,
-      locale: localeName,
-      other: '$categoryCount categories',
-      one: '1 category',
-    );
-    return '$_temp0 in $_temp1';
+  String get menuShareImageBody =>
+      'The image opens in your phone\'s share menu. It is always light, so it can be printed.';
+
+  @override
+  String get menuShareImageBodyWeb =>
+      'The image downloads or opens in the browser\'s share menu. It is always light, so it can be printed.';
+
+  @override
+  String menuShareImageTitle(int week, String range) {
+    return 'Week $week · $range';
   }
+
+  @override
+  String menuShareImageDay(String day, int date) {
+    String _temp0 = intl.Intl.selectLogic(
+      day,
+      {
+        'mon': 'Mon',
+        'tue': 'Tue',
+        'wed': 'Wed',
+        'thu': 'Thu',
+        'fri': 'Fri',
+        'sat': 'Sat',
+        'sun': 'Sun',
+        'other': '-',
+      },
+    );
+    return '$_temp0 $date';
+  }
+
+  @override
+  String get menuShareImageNothingPlanned => 'Nothing planned';
+
+  @override
+  String get menuShareImageLeftovers => 'leftovers';
+
+  @override
+  String menuShareImageLunch(String dish) {
+    return 'Lunch: $dish';
+  }
+
+  @override
+  String menuShareImageOther(String dishes) {
+    return 'Other: $dishes';
+  }
+
+  @override
+  String menuShareImageFileName(int week) {
+    return 'week-$week.png';
+  }
+
+  @override
+  String get menuShareImageFailed => 'The image could not be made.';
 
   @override
   String get unsavedChangesTitle => 'Unsaved changes';
