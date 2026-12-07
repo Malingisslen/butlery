@@ -201,6 +201,13 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillRate: 5,
     refillIntervalMs: 60000,
   },
+  // Hushållet del 1c. Runs once per household (it stamps the household), so
+  // a burst bucket without a daily cap, like joinGroupHousehold.
+  startHouseholdWeek: {
+    maxTokens: 5,
+    refillRate: 5,
+    refillIntervalMs: 60000,
+  },
   // BUT-2321. A handover moves one group.
   handOverGroup: {
     maxTokens: 5,

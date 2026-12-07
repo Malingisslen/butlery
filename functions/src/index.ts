@@ -243,6 +243,9 @@ export { findUserByEmail } from "./social/find-user-by-email";
 // household, and the trigger removes anyone the group no longer holds, with
 // their allergen share. Household membership is written only here.
 export { joinGroupHousehold } from "./family/join-group-household";
+// Hushållet del 1c: an adult member's app moves the group's coming weeks into
+// the household's week, once.
+export { startHouseholdWeek } from "./family/start-household-week";
 export { handOverGroup } from "./groups/hand-over-group";
 export { onHouseholdGroupWritten } from "./family/on-household-group-written";
 // Hushållet del 1: a household's weeks follow the household document; a
