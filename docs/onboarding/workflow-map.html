@@ -198,6 +198,12 @@
       "path": "lib/views/veckomeny_view.dart"
     },
     {
+      "id": "v-week-share-image",
+      "label": "Dela som bild (veckan som PNG)",
+      "context": "view",
+      "path": "lib/views/veckomeny_view/veckomeny_share_image_sheet.dart, lib/widgets/menu/week_share_image.dart"
+    },
+    {
       "id": "v-recurring-day-rules",
       "label": "Fasta dagar (lista + redigerare)",
       "context": "view",
@@ -8390,6 +8396,31 @@
         }
       ],
       "area": "matlagning & skafferi"
+    },
+    {
+      "id": "flow-menu-share-image",
+      "label": "Dela veckan som bild",
+      "description": "BUT-2543 del 3: i ⋮-menyn på en egen vecka med rätter finns Dela som bild. Ett tryck öppnar ett ark med förhandsbilden: veckan som en A4-sida (1200 × 1698 px), alltid ljus och utan textstorlek, med rätternas namn ur minnet (ingen läsning, ingen skrivning, ingen AI). Dela fångar förhandsbilden som PNG och lämnar den till share_plus; på webben öppnas webbläsarens delning eller så laddas bilden ned. Bilden har aldrig namn, hur många som äter, vem som valt vad eller säkerhetsraden. Avbryter användaren delningsmenyn står arket kvar; ett fel visar Bilden kunde inte skapas.",
+      "steps": [
+        {
+          "from": "v-veckomeny",
+          "to": "v-week-share-image",
+          "payload": "⋮ Dela som bild: arket med förhandsbilden; rätternas namn ur minnet, inga läsningar",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-week-share-image",
+          "to": "ext-device",
+          "payload": "PNG 1200 × 1698 via share_plus; webben: webbläsarens delning eller nedladdning",
+          "transport": "platform channel",
+          "verified": true
+        }
+      ],
+      "features": [
+        "MENU-10"
+      ],
+      "area": "meny & inköp"
     }
   ]
 }</script>
