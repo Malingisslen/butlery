@@ -7,7 +7,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/menu/group_menu_entry_button.dart';
 
-enum _RootAction { fixedDays, saveWeek, save, clear }
+enum _RootAction { fixedDays, saveWeek, shareImage, save, clear }
 
 /// The week menu's root-bar actions: the group week keeps its icon (it is
 /// reached from here and from the group chat, BUT-1971); what is done seldom
@@ -20,6 +20,8 @@ List<Widget> buildVeckomenyRootActions(
   required VoidCallback onClear,
   required bool canSaveWeek,
   required VoidCallback onSaveWeek,
+  required bool canShareImage,
+  required VoidCallback onShareImage,
 }) {
   return [
     const GroupMenuEntryButton(),
@@ -34,6 +36,8 @@ List<Widget> buildVeckomenyRootActions(
             );
           case _RootAction.saveWeek:
             onSaveWeek();
+          case _RootAction.shareImage:
+            onShareImage();
           case _RootAction.save:
             onSave();
           case _RootAction.clear:
@@ -60,6 +64,14 @@ List<Widget> buildVeckomenyRootActions(
             value: _RootAction.save,
             icon: ButleryIcons.save,
             label: context.l10n.menuSave,
+            subtitle: context.l10n.menuShareWithFriendsHint,
+          ),
+        if (canShareImage)
+          ButleryMenuChoice<_RootAction>(
+            value: _RootAction.shareImage,
+            icon: ButleryIcons.image,
+            label: context.l10n.menuShareAsImage,
+            subtitle: context.l10n.menuShareAsImageHint,
           ),
         // A clear would empty the menu for everyone it is shared with.
         if (viewModel.hasMenu && !isLiveMenu)

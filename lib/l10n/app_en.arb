@@ -8595,19 +8595,88 @@
   "shareTagsLabel": "Tags",
   "shareInstructionsLabelCompact": "Instructions:",
   "shareShoppingListTitleSimple": "Shopping list",
-  "shareWeekMenuTitle": "Week menu",
-  "shareWeekMenuTitleEmoji": "WEEK MENU",
-  "shareSummaryLabel": "Summary:",
-  "shareSummaryRecipesInCategories": "{recipeCount, plural, =1{1 recipe} other{{recipeCount} recipes}} in {categoryCount, plural, =1{1 category} other{{categoryCount} categories}}",
-  "@shareSummaryRecipesInCategories": {
+  "menuShareAsImage": "Share as image",
+  "@menuShareAsImage": {
+    "description": "Menu entry in the week menu overflow: opens the share-as-image sheet."
+  },
+  "menuShareAsImageHint": "For the family chat or to print",
+  "@menuShareAsImageHint": {
+    "description": "Second line under the share-as-image menu entry."
+  },
+  "menuShareWithFriendsHint": "With friends in Butlery",
+  "@menuShareWithFriendsHint": {
+    "description": "Second line under the share-the-week menu entry."
+  },
+  "menuShareImageBody": "The image opens in your phone's share menu. It is always light, so it can be printed.",
+  "@menuShareImageBody": {
+    "description": "Sentence in the share-as-image sheet (mobile)."
+  },
+  "menuShareImageBodyWeb": "The image downloads or opens in the browser's share menu. It is always light, so it can be printed.",
+  "@menuShareImageBodyWeb": {
+    "description": "Sentence in the share-as-image sheet (web)."
+  },
+  "menuShareImageTitle": "Week {week} · {range}",
+  "@menuShareImageTitle": {
+    "description": "Heading on the week image; range is a short date span like 7–13 dec.",
     "placeholders": {
-      "recipeCount": {
+      "week": {
         "type": "int"
       },
-      "categoryCount": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "menuShareImageDay": "{day, select, mon{Mon} tue{Tue} wed{Wed} thu{Thu} fri{Fri} sat{Sat} sun{Sun} other{-}} {date}",
+  "@menuShareImageDay": {
+    "description": "Day label on the week image; day is mon..sun, date is the day of month.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "date": {
         "type": "int"
       }
     }
+  },
+  "menuShareImageNothingPlanned": "Nothing planned",
+  "@menuShareImageNothingPlanned": {
+    "description": "Shown on the week image for a day with nothing planned."
+  },
+  "menuShareImageLeftovers": "leftovers",
+  "@menuShareImageLeftovers": {
+    "description": "Marker after a dinner that comes from a lunchbox, on the week image."
+  },
+  "menuShareImageLunch": "Lunch: {dish}",
+  "@menuShareImageLunch": {
+    "description": "Lunch line under a dinner on the week image.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "menuShareImageOther": "Other: {dishes}",
+  "@menuShareImageOther": {
+    "description": "Other-meals line on the week image; dishes are joined with commas.",
+    "placeholders": {
+      "dishes": {
+        "type": "String"
+      }
+    }
+  },
+  "menuShareImageFileName": "week-{week}.png",
+  "@menuShareImageFileName": {
+    "description": "File name of the shared week image.",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "menuShareImageFailed": "The image could not be made.",
+  "@menuShareImageFailed": {
+    "description": "Snackbar when the week image could not be made or shared."
   },
   "unsavedChangesTitle": "Unsaved changes",
   "unsavedChangesMessage": "You have unsaved changes. Do you really want to cancel?",

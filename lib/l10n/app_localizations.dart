@@ -19697,29 +19697,83 @@ abstract class AppLocalizations {
   /// **'Inköpslista'**
   String get shareShoppingListTitleSimple;
 
-  /// No description provided for @shareWeekMenuTitle.
+  /// Menu entry in the week menu overflow: opens the share-as-image sheet.
   ///
   /// In sv, this message translates to:
-  /// **'Veckomeny'**
-  String get shareWeekMenuTitle;
+  /// **'Dela som bild'**
+  String get menuShareAsImage;
 
-  /// No description provided for @shareWeekMenuTitleEmoji.
+  /// Second line under the share-as-image menu entry.
   ///
   /// In sv, this message translates to:
-  /// **'VECKOMENY'**
-  String get shareWeekMenuTitleEmoji;
+  /// **'Till familjechatten eller för utskrift'**
+  String get menuShareAsImageHint;
 
-  /// No description provided for @shareSummaryLabel.
+  /// Second line under the share-the-week menu entry.
   ///
   /// In sv, this message translates to:
-  /// **'Sammanfattning:'**
-  String get shareSummaryLabel;
+  /// **'Med vänner i Butlery'**
+  String get menuShareWithFriendsHint;
 
-  /// No description provided for @shareSummaryRecipesInCategories.
+  /// Sentence in the share-as-image sheet (mobile).
   ///
   /// In sv, this message translates to:
-  /// **'{recipeCount} recept i {categoryCount, plural, =1{1 kategori} other{{categoryCount} kategorier}}'**
-  String shareSummaryRecipesInCategories(int recipeCount, int categoryCount);
+  /// **'Bilden öppnas i telefonens delningsmeny. Den är alltid ljus, så den går att skriva ut.'**
+  String get menuShareImageBody;
+
+  /// Sentence in the share-as-image sheet (web).
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden laddas ned eller öppnas i webbläsarens delningsmeny. Den är alltid ljus, så den går att skriva ut.'**
+  String get menuShareImageBodyWeb;
+
+  /// Heading on the week image; range is a short date span like 7–13 dec.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week} · {range}'**
+  String menuShareImageTitle(int week, String range);
+
+  /// Day label on the week image; day is mon..sun, date is the day of month.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day, select, mon{Mån} tue{Tis} wed{Ons} thu{Tors} fri{Fre} sat{Lör} sun{Sön} other{-}} {date}'**
+  String menuShareImageDay(String day, int date);
+
+  /// Shown on the week image for a day with nothing planned.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget planerat'**
+  String get menuShareImageNothingPlanned;
+
+  /// Marker after a dinner that comes from a lunchbox, on the week image.
+  ///
+  /// In sv, this message translates to:
+  /// **'rester'**
+  String get menuShareImageLeftovers;
+
+  /// Lunch line under a dinner on the week image.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lunch: {dish}'**
+  String menuShareImageLunch(String dish);
+
+  /// Other-meals line on the week image; dishes are joined with commas.
+  ///
+  /// In sv, this message translates to:
+  /// **'Övrigt: {dishes}'**
+  String menuShareImageOther(String dishes);
+
+  /// File name of the shared week image.
+  ///
+  /// In sv, this message translates to:
+  /// **'vecka-{week}.png'**
+  String menuShareImageFileName(int week);
+
+  /// Snackbar when the week image could not be made or shared.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden kunde inte skapas.'**
+  String get menuShareImageFailed;
 
   /// No description provided for @unsavedChangesTitle.
   ///
