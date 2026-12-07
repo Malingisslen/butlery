@@ -117,8 +117,8 @@ void main() {
     expect(h.menu.lastScoringContext!.dislikedRecipeIds, isEmpty);
   });
 
-  testWidgets('browsing to another week does not move the weight off the '
-      'week the menu is placed in', (tester) async {
+  testWidgets('browsing to another week moves the weight with the menu: it is '
+      'placed in the week on screen', (tester) async {
     await setUpWith();
     seedWeekWithoutKid();
     await openAndGenerate(
@@ -133,8 +133,9 @@ void main() {
       },
     );
 
+    // Next week has nobody marked away, so the kid is home there.
     expect(h.menu.generations, 1);
-    expect(h.menu.lastScoringContext!.dislikedRecipeIds, isEmpty);
+    expect(h.menu.lastScoringContext!.dislikedRecipeIds, {'dinner-onion'});
   });
 
   test('a week adopted while the dislikes are being read is the one a '

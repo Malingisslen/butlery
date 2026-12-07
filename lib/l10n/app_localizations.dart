@@ -2348,11 +2348,17 @@ abstract class AppLocalizations {
   /// **'Mikrofon för köksbutlern'**
   String get voiceAssistMicRationaleTitle;
 
-  /// No description provided for @menuGenerateNew.
+  /// BUT-2530: bottom-bar main button on a partly filled week; fills only the open meals.
   ///
   /// In sv, this message translates to:
-  /// **'Generera ny meny'**
-  String get menuGenerateNew;
+  /// **'Fyll i resten av veckan'**
+  String get menuFillRestButton;
+
+  /// BUT-2530: text button under the week; replaces the dishes from today on and suggests new ones.
+  ///
+  /// In sv, this message translates to:
+  /// **'Börja planera om'**
+  String get menuReplanButton;
 
   /// No description provided for @menuGenerate.
   ///
@@ -19691,29 +19697,83 @@ abstract class AppLocalizations {
   /// **'Inköpslista'**
   String get shareShoppingListTitleSimple;
 
-  /// No description provided for @shareWeekMenuTitle.
+  /// Menu entry in the week menu overflow: opens the share-as-image sheet.
   ///
   /// In sv, this message translates to:
-  /// **'Veckomeny'**
-  String get shareWeekMenuTitle;
+  /// **'Dela som bild'**
+  String get menuShareAsImage;
 
-  /// No description provided for @shareWeekMenuTitleEmoji.
+  /// Second line under the share-as-image menu entry.
   ///
   /// In sv, this message translates to:
-  /// **'VECKOMENY'**
-  String get shareWeekMenuTitleEmoji;
+  /// **'Till familjechatten eller för utskrift'**
+  String get menuShareAsImageHint;
 
-  /// No description provided for @shareSummaryLabel.
+  /// Second line under the share-the-week menu entry.
   ///
   /// In sv, this message translates to:
-  /// **'Sammanfattning:'**
-  String get shareSummaryLabel;
+  /// **'Med vänner i Butlery'**
+  String get menuShareWithFriendsHint;
 
-  /// No description provided for @shareSummaryRecipesInCategories.
+  /// Sentence in the share-as-image sheet (mobile).
   ///
   /// In sv, this message translates to:
-  /// **'{recipeCount} recept i {categoryCount, plural, =1{1 kategori} other{{categoryCount} kategorier}}'**
-  String shareSummaryRecipesInCategories(int recipeCount, int categoryCount);
+  /// **'Bilden öppnas i telefonens delningsmeny. Den är alltid ljus, så den går att skriva ut.'**
+  String get menuShareImageBody;
+
+  /// Sentence in the share-as-image sheet (web).
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden laddas ned eller öppnas i webbläsarens delningsmeny. Den är alltid ljus, så den går att skriva ut.'**
+  String get menuShareImageBodyWeb;
+
+  /// Heading on the week image; range is a short date span like 7–13 dec.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week} · {range}'**
+  String menuShareImageTitle(int week, String range);
+
+  /// Day label on the week image; day is mon..sun, date is the day of month.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day, select, mon{Mån} tue{Tis} wed{Ons} thu{Tors} fri{Fre} sat{Lör} sun{Sön} other{-}} {date}'**
+  String menuShareImageDay(String day, int date);
+
+  /// Shown on the week image for a day with nothing planned.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget planerat'**
+  String get menuShareImageNothingPlanned;
+
+  /// Marker after a dinner that comes from a lunchbox, on the week image.
+  ///
+  /// In sv, this message translates to:
+  /// **'rester'**
+  String get menuShareImageLeftovers;
+
+  /// Lunch line under a dinner on the week image.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lunch: {dish}'**
+  String menuShareImageLunch(String dish);
+
+  /// Other-meals line on the week image; dishes are joined with commas.
+  ///
+  /// In sv, this message translates to:
+  /// **'Övrigt: {dishes}'**
+  String menuShareImageOther(String dishes);
+
+  /// File name of the shared week image.
+  ///
+  /// In sv, this message translates to:
+  /// **'vecka-{week}.png'**
+  String menuShareImageFileName(int week);
+
+  /// Snackbar when the week image could not be made or shared.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden kunde inte skapas.'**
+  String get menuShareImageFailed;
 
   /// No description provided for @unsavedChangesTitle.
   ///
@@ -35771,6 +35831,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kyl och frys kunde inte läsas, så inga matlådor lades in.'**
   String get menuStockLunchesUnreadable;
+
+  /// BUT-2530: receipt after Fyll i resten av veckan; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt lades till} other{{count} rätter lades till}}. Det som stod finns kvar.'**
+  String menuFillRestAdded(int count);
+
+  /// BUT-2530: receipt after Fyll i resten when fewer dishes fit than there were open days; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hittade {count, plural, =1{1 rätt} other{{count} rätter}} som passar. Det som stod finns kvar.'**
+  String menuFillRestShort(int count);
+
+  /// BUT-2530: receipt after Fyll i resten when only lunchboxes were added; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 matlåda lades till} other{{count} matlådor lades till}}. Det som stod finns kvar.'**
+  String menuFillRestBoxesOnly(int count);
+
+  /// BUT-2530: notice after Fyll i resten when nothing was added; no Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hittade inga rätter som passar. Veckan är som förut.'**
+  String get menuFillRestNothing;
+
+  /// BUT-2530: receipt after Börja planera om in a later week; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}.'**
+  String menuReplanDone(int count);
+
+  /// BUT-2530: receipt after Börja planera om in this week, where the days that have passed keep their dishes; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}. Dagarna som varit står kvar.'**
+  String menuReplanDoneKeptPast(int count);
+
+  /// BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan hade ändrats, så Ångra gick inte.'**
+  String get menuUndoWeekChanged;
 
   /// Week list (Lista): weeklyMenuListMealLunch
   ///

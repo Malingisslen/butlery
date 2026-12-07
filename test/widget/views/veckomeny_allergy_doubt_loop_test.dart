@@ -23,6 +23,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_placement_flow.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,7 +77,8 @@ class _Host extends StatefulWidget {
   State<_Host> createState() => _HostState();
 }
 
-class _HostState extends State<_Host> with VeckomenyPlacementFlow<_Host> {
+class _HostState extends State<_Host>
+    with VeckomenyRewindFlow<_Host>, VeckomenyPlacementFlow<_Host> {
   @override
   late final TextEditingController promptController = TextEditingController(
     text: widget.wish,
@@ -95,6 +97,8 @@ class _HostState extends State<_Host> with VeckomenyPlacementFlow<_Host> {
   void markSuggestionPlaced(bool placed) {}
   @override
   bool get fillPantryFocus => false;
+  @override
+  Set<DayOfWeek> get usualDinnerDays => const {};
   @override
   Set<DayOfWeek> lunchboxDaysFor(ParsedMenuRequest? parsed) => const {};
   @override

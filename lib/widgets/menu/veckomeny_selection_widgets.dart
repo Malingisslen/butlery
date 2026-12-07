@@ -204,7 +204,8 @@ class _VeckomenyGeneratingOverlayState
   }
 }
 
-/// P6-U01: the week menu's Generera, switched off offline with the reason
+/// P6-U01: the week menu's main button (Föreslå veckomeny, Fyll i resten av
+/// veckan), the view's one saffron action, switched off offline with the reason
 /// in text.
 ///
 /// While the week is planned it keeps its shape and gets the plate line along
@@ -224,7 +225,6 @@ class VeckomenyGenerateButton extends StatelessWidget {
   final bool busy;
   final String busyLabel;
 
-  /// Null while there is no prompt to generate from.
   final VoidCallback? onGenerate;
 
   /// Whether the offline reason stands under the button. A button that sits
@@ -232,7 +232,7 @@ class VeckomenyGenerateButton extends StatelessWidget {
   /// width ([VeckomenyOfflineReason]).
   final bool reasonBelow;
 
-  /// The button takes the full width, under a field that has no room for it.
+  /// The button takes the width it is given, beside the cart.
   final bool expand;
 
   /// The reason line under the switched-off button, for tests.
@@ -244,7 +244,7 @@ class VeckomenyGenerateButton extends StatelessWidget {
       builder: (context, isOnline) {
         final button = Semantics(
           identifier: 'btn-generate-menu',
-          child: FormButton(
+          child: HeroButton(
             label: label,
             busy: busy,
             busyLabel: busyLabel,

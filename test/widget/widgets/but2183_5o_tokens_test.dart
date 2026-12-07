@@ -46,11 +46,9 @@ void main() {
               builder: (context) => VeckomenyPromptRow(
                 controller: controller,
                 isGenerating: false,
-                hasMenu: false,
                 compact: false,
                 onClear: () {},
                 onChanged: () {},
-                onGenerate: () {},
               ),
             ),
           ),

@@ -198,6 +198,12 @@
       "path": "lib/views/veckomeny_view.dart"
     },
     {
+      "id": "v-week-share-image",
+      "label": "Dela som bild (veckan som PNG)",
+      "context": "view",
+      "path": "lib/views/veckomeny_view/veckomeny_share_image_sheet.dart, lib/widgets/menu/week_share_image.dart"
+    },
+    {
       "id": "v-recurring-day-rules",
       "label": "Fasta dagar (lista + redigerare)",
       "context": "view",
@@ -2835,7 +2841,7 @@
     {
       "id": "flow2",
       "label": "generera veckomeny",
-      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes. BUT-2532: en ny meny i innevarande vecka ersätter bara dagar från i dag (WeeklyMenuPlan.withoutEntriesFromToday), dagar som varit står kvar; kommande veckor ersätts hela.",
+      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes. BUT-2532: en ny meny i innevarande vecka ersätter bara dagar från i dag (WeeklyMenuPlan.withoutEntriesFromToday), dagar som varit står kvar; kommande veckor ersätts hela. BUT-2530: ”Föreslå veckomeny” fyller veckan på skärmen direkt, utan bekräftelsedialog, och bara på en tom vecka; på en delvis fylld vecka heter huvudknappen i bottenraden (VeckomenyFooterRow, bredvid den runda varukorgen) ”Fyll i resten av veckan” och fyller bara tomma platser från i dag (WeekFillRest.scopeFor), och ”Börja planera om” (ersätter ”Generera ny meny” och dess dialog) tar bort rätterna från i dag och föreslår nya. Båda ger ett kvitto med Ångra som lämnar veckan som den var (WeeklyMenuPlanViewModel.rewindWeek; gör inget om veckan hunnit ändras).",
       "steps": [
         {
           "from": "v-veckomeny",
@@ -2966,7 +2972,7 @@
         {
           "from": "vm-menu",
           "to": "vm-weekly-plan",
-          "payload": "genererad menykarta (ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten), placeras i innevarande vecka från båda flikarna",
+          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten), placeras i innevarande vecka från båda flikarna",
           "transport": "method call (applyGeneratedMenu)",
           "verified": true
         },
@@ -5334,7 +5340,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-week-template",
-          "payload": "BUT-2522 veckomall: knappen ”Spara veckan” under kalendern, och raden ”Börja från en sparad vecka” på en tom vecka → Använd: förhandsvisning på vald vecka med samma allergikontroll som manuell placering, per dag och pass (ManualAddCheck.findingAt + MealAllergenScope.prefsAt; ett oläsbart recept eller okänt allergen visas ”Ej kontrollerat”, aldrig som säkert), sedan ”Fyll tomma platser” eller ”Ersätt allt” (bara platserna mallen täcker) med Ångra",
+          "payload": "BUT-2522 veckomall: ”Spara veckan” i ⋮-menyn (veckomeny_root_actions.dart; visas bara med rätter i veckan, inte i en delad meny eller markeringsläge), och raden ”Börja från en sparad vecka” på en tom vecka → Använd: förhandsvisning på vald vecka med samma allergikontroll som manuell placering, per dag och pass (ManualAddCheck.findingAt + MealAllergenScope.prefsAt; ett oläsbart recept eller okänt allergen visas ”Ej kontrollerat”, aldrig som säkert), sedan ”Fyll tomma platser” eller ”Ersätt allt” (bara platserna mallen täcker) med Ångra",
           "transport": "method call",
           "verified": true
         },
@@ -5366,7 +5372,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-weekly-plan",
-          "payload": "\"Till inköpslista\"-knappen (sidfoten, båda flikarna; veckan utan rätter öppnar fliken Inköp); BUT-2535: även Från veckomenyn på en tom inköpslista (öppnar Meny och startar samma flöde via weekShoppingRequest när veckan har rätter)",
+          "payload": "\"Till inköpslista\"-knappen (den runda varukorgen i bottenraden, bredvid huvudknappen, samma hörn i båda flikarna; veckan utan rätter öppnar fliken Inköp); BUT-2535: även Från veckomenyn på en tom inköpslista (öppnar Meny och startar samma flöde via weekShoppingRequest när veckan har rätter)",
           "transport": "method call",
           "verified": true
         },
@@ -8390,6 +8396,31 @@
         }
       ],
       "area": "matlagning & skafferi"
+    },
+    {
+      "id": "flow-menu-share-image",
+      "label": "Dela veckan som bild",
+      "description": "BUT-2543 del 3: i ⋮-menyn på en egen vecka med rätter finns Dela som bild. Ett tryck öppnar ett ark med förhandsbilden: veckan som en A4-sida (1200 × 1698 px), alltid ljus och utan textstorlek, med rätternas namn ur minnet (ingen läsning, ingen skrivning, ingen AI). Dela fångar förhandsbilden som PNG och lämnar den till share_plus; på webben öppnas webbläsarens delning eller så laddas bilden ned. Bilden har aldrig namn, hur många som äter, vem som valt vad eller säkerhetsraden. Avbryter användaren delningsmenyn står arket kvar; ett fel visar Bilden kunde inte skapas.",
+      "steps": [
+        {
+          "from": "v-veckomeny",
+          "to": "v-week-share-image",
+          "payload": "⋮ Dela som bild: arket med förhandsbilden; rätternas namn ur minnet, inga läsningar",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-week-share-image",
+          "to": "ext-device",
+          "payload": "PNG 1200 × 1698 via share_plus; webben: webbläsarens delning eller nedladdning",
+          "transport": "platform channel",
+          "verified": true
+        }
+      ],
+      "features": [
+        "MENU-10"
+      ],
+      "area": "meny & inköp"
     }
   ]
 }</script>

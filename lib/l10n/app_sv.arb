@@ -1087,7 +1087,10 @@
   "voiceAssistMuteTooltip": "Tysta uppläsningen",
   "voiceAssistUnmuteTooltip": "Slå på uppläsningen",
   "voiceAssistMicRationaleTitle": "Mikrofon för köksbutlern",
-  "menuGenerateNew": "Generera ny meny",
+  "menuFillRestButton": "Fyll i resten av veckan",
+  "@menuFillRestButton": {"description": "BUT-2530: bottom-bar main button on a partly filled week; fills only the open meals."},
+  "menuReplanButton": "Börja planera om",
+  "@menuReplanButton": {"description": "BUT-2530: text button under the week; replaces the dishes from today on and suggests new ones."},
   "menuGenerate": "Föreslå veckomeny",
   "menuYourWeeklyMenu": "Din veckomeny",
   "menuRecipeCount": "{count, plural, =0{Inga recept} =1{1 recept} other{{count} recept}}",
@@ -8647,19 +8650,88 @@
   "shareTagsLabel": "Taggar",
   "shareInstructionsLabelCompact": "Instruktioner:",
   "shareShoppingListTitleSimple": "Inköpslista",
-  "shareWeekMenuTitle": "Veckomeny",
-  "shareWeekMenuTitleEmoji": "VECKOMENY",
-  "shareSummaryLabel": "Sammanfattning:",
-  "shareSummaryRecipesInCategories": "{recipeCount} recept i {categoryCount, plural, =1{1 kategori} other{{categoryCount} kategorier}}",
-  "@shareSummaryRecipesInCategories": {
+  "menuShareAsImage": "Dela som bild",
+  "@menuShareAsImage": {
+    "description": "Menu entry in the week menu overflow: opens the share-as-image sheet."
+  },
+  "menuShareAsImageHint": "Till familjechatten eller för utskrift",
+  "@menuShareAsImageHint": {
+    "description": "Second line under the share-as-image menu entry."
+  },
+  "menuShareWithFriendsHint": "Med vänner i Butlery",
+  "@menuShareWithFriendsHint": {
+    "description": "Second line under the share-the-week menu entry."
+  },
+  "menuShareImageBody": "Bilden öppnas i telefonens delningsmeny. Den är alltid ljus, så den går att skriva ut.",
+  "@menuShareImageBody": {
+    "description": "Sentence in the share-as-image sheet (mobile)."
+  },
+  "menuShareImageBodyWeb": "Bilden laddas ned eller öppnas i webbläsarens delningsmeny. Den är alltid ljus, så den går att skriva ut.",
+  "@menuShareImageBodyWeb": {
+    "description": "Sentence in the share-as-image sheet (web)."
+  },
+  "menuShareImageTitle": "Vecka {week} · {range}",
+  "@menuShareImageTitle": {
+    "description": "Heading on the week image; range is a short date span like 7–13 dec.",
     "placeholders": {
-      "recipeCount": {
+      "week": {
         "type": "int"
       },
-      "categoryCount": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "menuShareImageDay": "{day, select, mon{Mån} tue{Tis} wed{Ons} thu{Tors} fri{Fre} sat{Lör} sun{Sön} other{-}} {date}",
+  "@menuShareImageDay": {
+    "description": "Day label on the week image; day is mon..sun, date is the day of month.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "date": {
         "type": "int"
       }
     }
+  },
+  "menuShareImageNothingPlanned": "Inget planerat",
+  "@menuShareImageNothingPlanned": {
+    "description": "Shown on the week image for a day with nothing planned."
+  },
+  "menuShareImageLeftovers": "rester",
+  "@menuShareImageLeftovers": {
+    "description": "Marker after a dinner that comes from a lunchbox, on the week image."
+  },
+  "menuShareImageLunch": "Lunch: {dish}",
+  "@menuShareImageLunch": {
+    "description": "Lunch line under a dinner on the week image.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "menuShareImageOther": "Övrigt: {dishes}",
+  "@menuShareImageOther": {
+    "description": "Other-meals line on the week image; dishes are joined with commas.",
+    "placeholders": {
+      "dishes": {
+        "type": "String"
+      }
+    }
+  },
+  "menuShareImageFileName": "vecka-{week}.png",
+  "@menuShareImageFileName": {
+    "description": "File name of the shared week image.",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "menuShareImageFailed": "Bilden kunde inte skapas.",
+  "@menuShareImageFailed": {
+    "description": "Snackbar when the week image could not be made or shared."
   },
   "unsavedChangesTitle": "Osparade ändringar",
   "unsavedChangesMessage": "Du har osparade ändringar. Vill du verkligen avbryta?",
@@ -19345,6 +19417,59 @@
   "menuStockLunchesUnreadable": "Kyl och frys kunde inte läsas, så inga matlådor lades in.",
   "@menuStockLunchesUnreadable": {
     "description": "BUT-2486 part 6: info line when the boxes could not be read for a suggestion."
+  },
+  "menuFillRestAdded": "{count, plural, =1{1 rätt lades till} other{{count} rätter lades till}}. Det som stod finns kvar.",
+  "@menuFillRestAdded": {
+    "description": "BUT-2530: receipt after Fyll i resten av veckan; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuFillRestShort": "Hittade {count, plural, =1{1 rätt} other{{count} rätter}} som passar. Det som stod finns kvar.",
+  "@menuFillRestShort": {
+    "description": "BUT-2530: receipt after Fyll i resten when fewer dishes fit than there were open days; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuFillRestBoxesOnly": "{count, plural, =1{1 matlåda lades till} other{{count} matlådor lades till}}. Det som stod finns kvar.",
+  "@menuFillRestBoxesOnly": {
+    "description": "BUT-2530: receipt after Fyll i resten when only lunchboxes were added; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuFillRestNothing": "Hittade inga rätter som passar. Veckan är som förut.",
+  "@menuFillRestNothing": {
+    "description": "BUT-2530: notice after Fyll i resten when nothing was added; no Ångra."
+  },
+  "menuReplanDone": "Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}.",
+  "@menuReplanDone": {
+    "description": "BUT-2530: receipt after Börja planera om in a later week; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuReplanDoneKeptPast": "Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}. Dagarna som varit står kvar.",
+  "@menuReplanDoneKeptPast": {
+    "description": "BUT-2530: receipt after Börja planera om in this week, where the days that have passed keep their dishes; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuUndoWeekChanged": "Veckan hade ändrats, så Ångra gick inte.",
+  "@menuUndoWeekChanged": {
+    "description": "BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved."
   },
   "weeklyMenuListMealLunch": "Lunch",
   "@weeklyMenuListMealLunch": {"description": "Week list (Lista): weeklyMenuListMealLunch"},

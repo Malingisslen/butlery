@@ -113,7 +113,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `search_service.dart` | 538 | Recipe/content search service |
 | `social_recipe_operations.dart` | 512 | Social recipe sharing/rating ops |
 | `notification_service.dart` | 773 | Push notification dispatch |
-| `share_service.dart` | 575 | Multi-content type sharing — recipes, menus, shopping lists |
+| `share_service.dart` | 575 | Multi-content type sharing — recipes, shopping lists |
 | `base_social_coordinator.dart` | 543 | Abstract base coordinator using Template Method pattern; no mixed concerns |
 | `tiktok_pipeline.dart` | 461 | Single 4-tier import pipeline for one platform; coherent extraction strategy |
 | `recipe_persistence_manager.dart` | 629 | Focused manager for atomic save/fork/delete delegated from form VM |

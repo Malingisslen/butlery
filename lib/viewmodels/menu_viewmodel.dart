@@ -8,6 +8,7 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:clock/clock.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -53,6 +54,7 @@ typedef _MenuScreen = ({
   MenuNoMatchOutcome? noMatch,
   MenuPoolStats? poolStats,
   bool recencyReadFailed,
+  MenuWeekScope? scope,
 });
 
 /// P5-U25: one meal type the generation could not fill.
@@ -138,6 +140,10 @@ class MenuViewModel extends BaseViewModel {
 
   /// P6-U01: set when the last generation matched nothing.
   MenuNoMatchOutcome? _noMatch;
+
+  // BUT-2530: the part of the week the prompt on screen was generated for.
+  // Placing it reads the prompt again, and must read it the same way.
+  MenuWeekScope? _scope;
 
   // Modules
   late final MenuStateManager _stateManager;
@@ -274,7 +280,7 @@ class MenuViewModel extends BaseViewModel {
   /// prompt cannot be parsed, so a failed parse never invents a gap.
   Future<Map<String, int>> _requestedCountsFor(String prompt) async {
     try {
-      final parsed = await _menuService.parsePrompt(prompt);
+      final parsed = await _menuService.parsePrompt(prompt, scope: _scope);
       if (parsed == null) return const {};
       final counts = <String, int>{};
       for (final pin in parsed.dayPins) {
@@ -499,17 +505,9 @@ class MenuViewModel extends BaseViewModel {
     _generator.lastPickSignals = null;
     _generator.drawnRecipeIds.clear();
     _generator.lastUnmetSoftWishCount = 0;
+    _scope = null;
   }
 
-  /// Generates menu from AI prompt
-  /// - Menu state update with generated content
-  /// **Usage Example:**
-  /// ```dart
-  /// await menuViewModel.generateMenu(
-  ///   'Vegetarisk veckomeny för familj med barn som gillar pasta',
-  /// );
-  /// ```
-  ///
   /// A prompt with an allergy word the parser could not read is not used
   /// until the user has answered for it: each such phrase must be in
   /// [answeredDoubts], or the call ends [MenuGenerationEnd.needsAllergyAnswer]
@@ -518,6 +516,7 @@ class MenuViewModel extends BaseViewModel {
     String prompt, {
     bool pantryFocus = false,
     Set<String> answeredDoubts = const {},
+    MenuWeekScope? scope,
   }) async {
     _leaveLiveMenu();
     // BUT-2362: someone's allergens may have changed since the last read.
@@ -538,11 +537,11 @@ class MenuViewModel extends BaseViewModel {
         return MenuGenerationEnd.needsAllergyAnswer;
       }
       _stateManager.setLastPrompt(prompt.trim());
+      _scope = scope;
       _pantryFocusPrompt = pantryFocus ? prompt.trim() : null;
       _requestedByMealType = const {};
       _noMatch = null;
 
-      // Track menu generation started
       await _analyticsService.logMenuGenerationStarted(
         promptLength: prompt.trim().length,
       );
@@ -554,6 +553,7 @@ class MenuViewModel extends BaseViewModel {
           prompt.trim(),
           isCancelled: run.isCancelled,
           pantryFocus: pantryFocus,
+          scope: scope,
         ),
       );
       if (generatedMenu.isEmpty) {
@@ -582,16 +582,13 @@ class MenuViewModel extends BaseViewModel {
       _stateManager.setMenu(generatedMenu);
       _stateManager.clearErrorAfterSuccess();
 
-      // Track menu generation success
       final generationTime = clock.now().difference(startTime).inMilliseconds;
       await _analyticsService.logMenuGenerated(
         recipeCount: totalRecipeCount,
         method: 'ai_prompt',
       );
 
-      // Also log the time taken if it was slow
       if (generationTime > 10000) {
-        // More than 10 seconds
         await _analyticsService.logSlowOperation(
           operationName: 'menu_generation',
           durationMs: generationTime,
@@ -652,6 +649,7 @@ class MenuViewModel extends BaseViewModel {
     if (before == null) return;
     _requestedByMealType = before.requested;
     _noMatch = before.noMatch;
+    _scope = before.scope;
     _generator.lastPoolStats = before.poolStats;
     _generator.lastRecencyReadFailed = before.recencyReadFailed;
     _stateManager.loadMenuFromData(
@@ -678,6 +676,7 @@ class MenuViewModel extends BaseViewModel {
     noMatch: _noMatch,
     poolStats: _generator.lastPoolStats,
     recencyReadFailed: _generator.lastRecencyReadFailed,
+    scope: _scope,
   );
 
   /// BUT-2157: the kept draft found by [checkForDraft], until it is restored
@@ -706,6 +705,7 @@ class MenuViewModel extends BaseViewModel {
         ? const {}
         : restored.requestedByMealType;
     _noMatch = null;
+    _scope = null;
     _stateManager.loadMenuFromData(
       menu: restored.menu,
       lastPrompt: restored.prompt,
@@ -743,7 +743,6 @@ class MenuViewModel extends BaseViewModel {
           requestedByMealType: _requestedByMealType,
         );
 
-  /// Regenerates specific menu section with AI-powered recipe replacement and state coordination.
   /// Re-rolls one section using the original prompt constraints.
   Future<void> regenerateSection(String section) async {
     if (!hasMenu || !canEditMenu) return;
@@ -761,6 +760,7 @@ class MenuViewModel extends BaseViewModel {
               : null,
           isCancelled: run.isCancelled,
           applyRecurringRules: !isLiveMenu,
+          scope: _scope,
         ),
       );
 
@@ -787,10 +787,8 @@ class MenuViewModel extends BaseViewModel {
     }
   }
 
-  /// Swaps a single recipe with the best-scoring alternative.
-  /// Returns a [SwapResult] with the replacement and alternatives count.
-  /// When no replacement is found, [SwapResult.recipe] is null and
-  /// [SwapResult.exhaustedMessage] contains an informative message.
+  /// Swaps a recipe with the best-scoring alternative. When none is found,
+  /// [SwapResult.recipe] is null and [SwapResult.exhaustedMessage] is set.
   Future<SwapResult> swapRecipe(Recipe recipe, String category) async {
     if (!hasMenu || !canEditMenu) {
       return SwapResult(
@@ -800,8 +798,12 @@ class MenuViewModel extends BaseViewModel {
       );
     }
 
-    // BUT-1464: async — the swap pool is the allergen-safe household pool.
-    final result = await _generator.swapSingleRecipe(recipe, category, menu);
+    final result = await _generator.swapSingleRecipe(
+      recipe,
+      category,
+      menu,
+      scope: _scope,
+    );
     if (result.recipe == null) {
       _stateManager.setError(
         result.exhaustedMessage ?? AppLocale.current.errorNoMoreRecipesForSwap,
@@ -845,16 +847,13 @@ class MenuViewModel extends BaseViewModel {
     final prompt = lastPrompt;
     if (prompt.isEmpty) return null;
     try {
-      return await _menuService.parsePrompt(prompt);
+      return await _menuService.parsePrompt(prompt, scope: _scope);
     } catch (e) {
       AppLogger.error('Could not re-parse menu prompt', e);
       return null;
     }
   }
 
-  /// Clears current menu state for new generation or menu reset operations.
-  /// Delegates to MenuStateManager for complete menu state cleanup
-  /// enabling fresh menu generation and state reset functionality.
   void clearMenu() {
     _leaveLiveMenu();
     _requestedByMealType = const {};
@@ -864,20 +863,15 @@ class MenuViewModel extends BaseViewModel {
     unawaited(_drafts.discard());
   }
 
-  /// Clears current error state for error recovery and clean state management.
-  /// Delegates to MenuStateManager for error state cleanup enabling
-  /// error recovery and clean user experience after error resolution.
   @override
   void clearError() {
-    // dispose() disposes _stateManager, so an unguarded call after disposal
-    // notifies a dead ChangeNotifier and throws.
+    // dispose() disposes _stateManager; a call after it would throw.
     if (isDisposed) return;
 
     _stateManager.clearError();
   }
 
   /// Loads menu content from a SharedMenu for viewing/editing.
-  /// Used when navigating to VeckomenyView with a shared menu from social features.
   void loadFromSharedMenu(SharedMenu sharedMenu) {
     _leaveLiveMenu();
     _requestedByMealType = const {};

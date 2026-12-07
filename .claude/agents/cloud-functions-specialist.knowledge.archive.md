@@ -21631,3 +21631,17 @@ Also flagged: duplicate-only skip logged `none` with no call. Coordinator fixed 
 (`isUrl: !imageBase64`, free-slot merge, `skipped_cap`, `skipped_duplicate_titles`, original title
 restored, `<`/`>` stripped) with mutation probes; re-review re-ran the probe: `calls=1` for both
 URL shapes, `titles=R0,R1,R3,R4,R5,R6 dropped=1`. 24/24, other OCR suites green, tsc clean.
+
+### 2026-12-07 — old household weeks purge: catch-and-count wiring unpinned [review][BUT-2561]
+Commit-gate review of `purgeOldHouseholdWeeks` + its call in `runDormantFamilyPurge`.
+Boundary (`documentId() < isoWeekLabel(now − 730 d)`), documentId paging with a string
+`startAfter`, pattern skip, and the emulator fixtures (2028-12-26 → 2026-12-27 Sunday in a
+53-week 2026; 2028-01-01 → 2026-W01) checked by hand and correct. Blocking finding: the
+suite's "old weeks could not be deleted fails the run" check passes `purgeRunFailure` a
+synthetic `weeksFailed: 1`; no fixture makes the weeks step throw, so deleting the
+`catch`'s `result.weeksFailed++` (or the whole try) stays green, and DPO condition 2 /
+plan criterion 1's last bullet is unmet. Remedy: `failFirstBatchCommit`-style Proxy db.
+Folded into the gdpr-erasure chapter's failFirstBatchCommit bullet.
+Retired verbatim from the gdpr-erasure chapter (cap 20,000) in the same edit:
+- **`additionalUserInfo.isNewUser` is false in EVERY `beforeSignIn`** (set only
+  for `beforeCreate`); find the sign-up on `event.data.metadata`, pinned via `.run`.

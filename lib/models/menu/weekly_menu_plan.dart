@@ -412,6 +412,37 @@ class WeeklyMenuPlan {
     );
   }
 
+  /// The dish a two-pane Meny shows before anything is picked: today's
+  /// (lunch, then middag, then övrigt) when this week holds [now], else the
+  /// week's first dish in calendar order.
+  WeeklyMenuPlanEntry? firstDish(DateTime now) {
+    if (IsoWeekUtils.weekStartOf(now) == weekStartDate) {
+      final today = DayOfWeek.fromDateTime(now);
+      for (final slot in MealSlot.values) {
+        final found = entriesAt(today, slot);
+        if (found.isNotEmpty) return found.first;
+      }
+    }
+    for (final day in DayOfWeek.values) {
+      for (final slot in MealSlot.values) {
+        final found = entriesAt(day, slot);
+        if (found.isNotEmpty) return found.first;
+      }
+    }
+    return null;
+  }
+
+  /// This plan, as the revision it is, holding [other]'s dishes, boxes, who
+  /// is home and how many eat: "Behåll min" and Ångra write one week's
+  /// content over the revision on screen, so the save builds on that one.
+  WeeklyMenuPlan withContentOf(WeeklyMenuPlan other) => copyWith(
+    entries: other.entries,
+    presenceBySlot: other.presenceBySlot,
+    awayBySlot: other.awayBySlot,
+    lunchboxes: other.lunchboxes,
+    eaterCounts: other.eaterCounts,
+  );
+
   WeeklyMenuPlan copyWith({
     List<WeeklyMenuPlanEntry>? entries,
     DateTime? updatedAt,

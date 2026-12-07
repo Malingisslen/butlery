@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
@@ -65,6 +66,7 @@ class _HeldMenuService extends Mock implements MenuService {
     List<Recipe> allRecipes, {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
+    MenuWeekScope? scope,
   }) async {
     calls++;
     final gate = hold;
@@ -77,7 +79,10 @@ class _HeldMenuService extends Mock implements MenuService {
   ParsedMenuRequest? parsed;
 
   @override
-  Future<ParsedMenuRequest?> parsePrompt(String input) async => parsed;
+  Future<ParsedMenuRequest?> parsePrompt(
+    String input, {
+    MenuWeekScope? scope,
+  }) async => parsed;
 }
 
 class _MockPlanService extends Mock implements WeeklyMenuPlanService {}

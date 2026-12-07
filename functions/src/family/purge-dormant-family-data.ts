@@ -23,6 +23,9 @@
  * profiles' `updatedAt`, its family ratings' `lastUpdatedAt` and its weeks'
  * `updatedAt`.
  *
+ * BUT-2561: each household visited also loses its weeks older than two years
+ * (`purgeOldHouseholdWeeks`), after its dormancy is judged.
+ *
  * BUT-1600 — orphan reconciliation (runs first, every household, every sweep,
  * regardless of dormancy): a `family_ratings` doc whose `memberId` is no longer
  * in the household roster (a deleted diner profile, or a departed account
@@ -42,6 +45,7 @@ import { FieldPath, FieldValue, Firestore, QueryDocumentSnapshot, QuerySnapshot,
 import { commitInChunks } from "../shared/batch-update";
 import { Collections } from "../shared/collections";
 import { recomputeDenormalisedAverages } from "./family-card-averages";
+import { purgeOldHouseholdWeeks } from "./purge-old-household-weeks";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DORMANCY_DAYS = 730; // 24 months (DPO-confirmed)
@@ -77,6 +81,10 @@ export interface PurgeRunResult {
   orphansReconciled: number;
   /** Households whose processing threw; the pass moved past each of them. */
   failed: number;
+  /** BUT-2561: household weeks deleted for being older than two years. */
+  weeksDeleted: number;
+  /** Households whose old-weeks deletion threw. */
+  weeksFailed: number;
   /** True when this run reached the end of the collection. */
   passComplete: boolean;
   /** Whole days since the current pass started. */
@@ -331,6 +339,8 @@ export async function runDormantFamilyPurge(
     reactivated: 0,
     orphansReconciled: 0,
     failed: 0,
+    weeksDeleted: 0,
+    weeksFailed: 0,
     passComplete: false,
     passAgeDays: 0,
     overdue: false,
@@ -383,6 +393,17 @@ export async function runDormantFamilyPurge(
           errCode: (err as { code?: number | string })?.code,
         });
       }
+      try {
+        result.weeksDeleted += await purgeOldHouseholdWeeks(db, hh.ref, now);
+      } catch (err) {
+        result.weeksFailed++;
+        logger.error("family-retention.weeks_failed", {
+          event: "family-retention.weeks_failed",
+          householdId: hh.id,
+          errName: err instanceof Error ? err.name : typeof err,
+          errCode: (err as { code?: number | string })?.code,
+        });
+      }
       lastHouseholdId = hh.id;
     }
     if (deferred) break;
@@ -419,9 +440,14 @@ export async function runDormantFamilyPurge(
 
 /** Why the run must be recorded as failed, or null when it need not be. */
 export function purgeRunFailure(result: PurgeRunResult): string | null {
-  if (result.failed === 0 && !result.overdue) return null;
+  if (result.failed === 0 && result.weeksFailed === 0 && !result.overdue) {
+    return null;
+  }
   return (
     `purgeDormantFamilyData: ${result.failed} household(s) failed` +
+    (result.weeksFailed > 0
+      ? `, old weeks of ${result.weeksFailed} not deleted`
+      : "") +
     (result.overdue ? `, pass is ${result.passAgeDays} days old` : "")
   );
 }

@@ -137,8 +137,8 @@ void main() {
   });
 
   group('TR::FLOW::01::vecka-med-rätter::generera', () {
-    testWidgets('a week with dishes asks before anything is computed; '
-        'Avbryt leaves the week, Fortsätt plans', (tester) async {
+    testWidgets('a partly filled week is filled without asking: what stood '
+        'stays, the receipt has Ångra', (tester) async {
       await runOnMonday(() async {
         h.seedWeek(2);
         await h.pump(tester);
@@ -146,21 +146,18 @@ void main() {
         await h.generate(tester, 'tre middagar');
         await tester.pumpAndSettle();
 
-        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsOneWidget);
-        expect(h.menu.generations, 0, reason: 'asked BEFORE the computation');
-
-        await tester.tap(find.text(_sv.commonCancel));
-        await tester.pumpAndSettle();
-        expect(h.menu.generations, 0);
-        expect(h.repository.saves, isEmpty);
-
-        await h.generate(tester, 'tre middagar');
-        await tester.pumpAndSettle();
-        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsOneWidget);
-        await tester.tap(find.text(_sv.commonContinue));
-        await tester.pumpAndSettle();
-
+        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsNothing);
         expect(h.menu.generations, 1);
+        final saved = h.repository.saves.single.entries;
+        expect(saved.map((e) => e.recipeId).toSet(), {
+          'saved-recipe-0',
+          'saved-recipe-1',
+          'dinner-1',
+          'dinner-2',
+          'dinner-3',
+        });
+        expect(find.text(_sv.menuFillRestAdded(3)), findsOneWidget);
+        expect(find.text('Ångra'), findsOneWidget);
       });
     });
   });
@@ -178,9 +175,6 @@ void main() {
         h.menu.hold = Completer<void>();
 
         await h.generate(tester, 'tre middagar');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(_sv.commonContinue));
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.byType(VeckomenyGeneratingOverlay), findsOneWidget);
 
@@ -256,9 +250,6 @@ void main() {
         h.menu.hold = Completer<void>();
 
         await h.generate(tester, 'tre middagar');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(_sv.commonContinue));
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         h.connectivity.set(online: false);
         h.menu.hold!.complete();
@@ -277,14 +268,15 @@ void main() {
         h.connectivity.set(online: true);
         await tester.pump();
         await tester.tap(find.text(_sv.menuPlaceAutoButton));
-        await tester.pumpAndSettle();
-        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsOneWidget);
-        await tester.tap(find.text(_sv.commonContinue));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pumpAndSettle();
 
+        // The suggestion was made to fill the rest, so placing it asks
+        // nothing and leaves what stood.
+        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsNothing);
         expect(h.repository.saves, hasLength(1));
+        expect(h.repository.saves.single.entries, hasLength(5));
         expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
         expect(_cart, findsOneWidget);
         expect(find.text('Middag 1'), findsOneWidget);
@@ -333,8 +325,8 @@ void main() {
       });
     });
 
-    testWidgets('generating from Lista over a week with dishes asks first; '
-        'Avbryt changes nothing', (tester) async {
+    testWidgets('generating from Lista over a partly filled week fills the '
+        'rest without asking', (tester) async {
       await runOnMonday(() async {
         h.seedWeek(2);
         await h.pump(tester);
@@ -344,15 +336,9 @@ void main() {
         await h.generate(tester, 'tre middagar');
         await tester.pumpAndSettle();
 
-        expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsOneWidget);
-        expect(h.menu.generations, 0, reason: 'asked BEFORE the computation');
-
-        await tester.tap(find.text(_sv.commonCancel));
-        await tester.pumpAndSettle();
-
-        expect(h.menu.generations, 0);
-        expect(h.repository.saves, isEmpty);
         expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsNothing);
+        expect(h.menu.generations, 1);
+        expect(h.repository.saves.single.entries, hasLength(5));
       });
     });
   });
@@ -613,10 +599,6 @@ void main() {
 
         await h.generate(tester, 'tre middagar');
         await tester.pumpAndSettle();
-        // In the calendar, the confirmed generation places the week at once
-        // (veckomeny_view.dart _generateMenu).
-        await tester.tap(find.text(_sv.commonContinue));
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(h.repository.saves, isEmpty, reason: 'the server kept its week');
@@ -638,6 +620,8 @@ void main() {
         expect(kept.revId, isNot(other.revId));
         expect(kept.createdAt, other.createdAt);
         expect(kept.entries.map((e) => e.recipeId).toSet(), {
+          'saved-recipe-0',
+          'saved-recipe-1',
           'dinner-1',
           'dinner-2',
           'dinner-3',
@@ -664,9 +648,6 @@ void main() {
 
         await h.generate(tester, 'tre middagar');
         await tester.pumpAndSettle();
-        await tester.tap(find.text(_sv.commonContinue));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
 
         expect(find.text(_sv.conflictWeekSavedElsewhere), findsNothing);
         final saved = h.repository.saves.single;
@@ -698,9 +679,6 @@ void main() {
         // while it was planned, so it waits in Lista.
         h.menu.hold = Completer<void>();
         await h.generate(tester, 'tre middagar');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(_sv.commonContinue));
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         h.connectivity.set(online: false);
         h.menu.hold!.complete();
@@ -721,9 +699,6 @@ void main() {
           }
           ..hold = Completer<void>();
         await h.generate(tester, 'två andra middagar');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(_sv.commonContinue));
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.byType(VeckomenyGeneratingOverlay), findsOneWidget);
         expect(find.text(_sv.weekMenuPlanningCancelNote), findsOneWidget);

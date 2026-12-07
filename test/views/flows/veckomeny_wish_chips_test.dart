@@ -46,7 +46,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('test-veckomeny-generate')),
-        matching: find.byType(FormButton),
+        matching: find.byType(HeroButton),
       ),
     );
     await tester.pumpAndSettle();
@@ -56,18 +56,23 @@ void main() {
       .widget<ButleryFilterChip>(find.widgetWithText(ButleryFilterChip, label))
       .selected;
 
-  testWidgets('an empty week shows the wish chips and the saved-weeks row', (
+  testWidgetsOnMonday(
+    'an empty week shows the wish chips and the saved-weeks row',
+    (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(find.text('FÄRDIGA ÖNSKEMÅL'), findsOneWidget);
+      expect(find.text('Snabb vecka'), findsOneWidget);
+      expect(find.text('Börja från en sparad vecka'), findsOneWidget);
+      expect(find.text('Fasta dagar'), findsOneWidget);
+    },
+  );
+
+  testWidgetsOnMonday('the chips stay visible once the field has text', (
     tester,
   ) async {
-    await open(tester);
-
-    expect(find.text('FÄRDIGA ÖNSKEMÅL'), findsOneWidget);
-    expect(find.text('Snabb vecka'), findsOneWidget);
-    expect(find.text('Börja från en sparad vecka'), findsOneWidget);
-    expect(find.text('Fasta dagar'), findsOneWidget);
-  });
-
-  testWidgets('the chips stay visible once the field has text', (tester) async {
     await open(tester);
     await tester.enterText(find.byType(TextField).first, '3 middagar');
     await tester.pump();
@@ -76,31 +81,40 @@ void main() {
     expect(find.text('Börja från en sparad vecka'), findsOneWidget);
   });
 
-  testWidgets('a week with dishes shows no chips, saved-weeks row or band', (
+  testWidgetsOnMonday(
+    'a partly filled week keeps the chips but not the saved-weeks row or band',
+    (
+      tester,
+    ) async {
+      h.seedWeek(2);
+      await open(tester);
+
+      expect(find.text('FÄRDIGA ÖNSKEMÅL'), findsOneWidget);
+      expect(find.text('Snabb vecka'), findsOneWidget);
+      expect(find.text('Börja från en sparad vecka'), findsNothing);
+      expect(find.text('Fasta dagar'), findsNothing);
+    },
+  );
+
+  testWidgetsOnMonday(
+    'a chip fills the field, shows selected and does not generate',
+    (
+      tester,
+    ) async {
+      await open(tester);
+      await h.tapChip(tester, find.text('Snabb vecka'));
+      await tester.pumpAndSettle();
+
+      expect(fieldText(tester), '7 middagar snabba');
+      expect(h.menu.generations, 0);
+      expect(chipSelected(tester, 'Snabb vecka'), isTrue);
+      expect(chipSelected(tester, 'Använd det jag har hemma'), isFalse);
+    },
+  );
+
+  testWidgetsOnMonday('a chip has a tap target of at least 48 dp', (
     tester,
   ) async {
-    h.seedWeek(2);
-    await open(tester);
-
-    expect(find.text('FÄRDIGA ÖNSKEMÅL'), findsNothing);
-    expect(find.text('Börja från en sparad vecka'), findsNothing);
-    expect(find.text('Fasta dagar'), findsNothing);
-  });
-
-  testWidgets('a chip fills the field, shows selected and does not generate', (
-    tester,
-  ) async {
-    await open(tester);
-    await tester.tap(find.text('Snabb vecka'));
-    await tester.pumpAndSettle();
-
-    expect(fieldText(tester), '7 middagar snabba');
-    expect(h.menu.generations, 0);
-    expect(chipSelected(tester, 'Snabb vecka'), isTrue);
-    expect(chipSelected(tester, 'Använd det jag har hemma'), isFalse);
-  });
-
-  testWidgets('a chip has a tap target of at least 48 dp', (tester) async {
     await open(tester);
 
     final box = tester.getSize(
@@ -109,12 +123,14 @@ void main() {
     expect(box.height, greaterThanOrEqualTo(48));
   });
 
-  testWidgets('the pantry chip carries its flag into Generera', (tester) async {
+  testWidgetsOnMonday('the pantry chip carries its flag into Generera', (
+    tester,
+  ) async {
     h.menu.next = {
       'Middag': [flowDinner(1)],
     };
     await open(tester);
-    await tester.tap(find.text('Använd det jag har hemma'));
+    await h.tapChip(tester, find.text('Använd det jag har hemma'));
     await tester.pumpAndSettle();
     await tapGenerate(tester);
 
@@ -122,14 +138,14 @@ void main() {
     expect(menuVm(tester).pantryFocusFor('7 middagar'), isTrue);
   });
 
-  testWidgets('editing the text after the pantry chip drops the flag', (
+  testWidgetsOnMonday('editing the text after the pantry chip drops the flag', (
     tester,
   ) async {
     h.menu.next = {
       'Middag': [flowDinner(1)],
     };
     await open(tester);
-    await tester.tap(find.text('Använd det jag har hemma'));
+    await h.tapChip(tester, find.text('Använd det jag har hemma'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
@@ -144,19 +160,21 @@ void main() {
     expect(menuVm(tester).pantryFocusFor('7 middagar vegetariskt'), isFalse);
   });
 
-  testWidgets('the fast chip generates without pantry focus', (tester) async {
+  testWidgetsOnMonday('the fast chip generates without pantry focus', (
+    tester,
+  ) async {
     h.menu.next = {
       'Middag': [flowDinner(1)],
     };
     await open(tester);
-    await tester.tap(find.text('Snabb vecka'));
+    await h.tapChip(tester, find.text('Snabb vecka'));
     await tester.pumpAndSettle();
     await tapGenerate(tester);
 
     expect(menuVm(tester).pantryFocusFor('7 middagar snabba'), isFalse);
   });
 
-  testWidgets('the saved-weeks row opens the saved weeks sheet', (
+  testWidgetsOnMonday('the saved-weeks row opens the saved weeks sheet', (
     tester,
   ) async {
     await open(tester);
@@ -168,11 +186,15 @@ void main() {
     expect(find.byType(LoadMenuBottomSheet), findsOneWidget);
   });
 
-  testWidgets('"Spara veckan" opens the save-week dialog', (tester) async {
+  testWidgetsOnMonday('"Spara veckan" opens the save-week dialog', (
+    tester,
+  ) async {
     h.seedWeek(2);
     await open(tester);
     expect(find.byType(WeekTemplateSaveDialog), findsNothing);
 
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Spara veckan'));
     await tester.pumpAndSettle();
 

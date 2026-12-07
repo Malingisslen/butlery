@@ -29,7 +29,10 @@
   `Proxy` whose first `batch().commit()` throws (`failFirstBatchCommit`): assert
   the branch-unique throw text, one item kept WHOLE (parent too), one swept, and
   the leg below still ran. `commitInChunks` does not retry, so one injection is
-  one failed chunk.
+  one failed chunk. A counter the run-failure verdict reads (`weeksFailed` →
+  `purgeRunFailure`) is pinned only by such an injection through the real loop;
+  a synthetic `{...run, weeksFailed: 1}` pins only the arithmetic, and deleting
+  the loop's `catch`/`++` stays green.
 - **Delete-then-decrement a PARENT counter in two passes** when the child can
   outlive its parent (`recipe_comments/{id}/likes`): strict deletes first, then
   `get()` each parent and `increment(-1)` only where it exists with count > 0.
@@ -242,8 +245,6 @@
   EXEMPTS the field — check exemptions, not `indexes`.
 
 ### Verify-signup-age, account callables & minor-safety triggers
-- **`additionalUserInfo.isNewUser` is false in EVERY `beforeSignIn`** (set only
-  for `beforeCreate`); find the sign-up on `event.data.metadata`, pinned via `.run`.
 - **A cleanup helper writing an ATTRIBUTION row takes the ACTOR as an argument,
   and a no-tombstone rule binds every CONSTANT it writes.** Deriving the actor
   from the SUBJECT misnames an eviction; a SENTINEL marks that eviction as well

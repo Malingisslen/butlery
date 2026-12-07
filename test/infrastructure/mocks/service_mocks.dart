@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:flutter/foundation.dart';
 
 // Production imports for proper mocking
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/services/menu_service.dart';
@@ -125,6 +126,7 @@ class MockMenuService extends Mock with ChangeNotifier implements MenuService {
     List<Recipe> allRecipes, {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
+    MenuWeekScope? scope,
   }) async {
     if (_shouldThrowError) {
       throw Exception('Mock configured to throw error');
