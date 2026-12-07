@@ -135,10 +135,20 @@ void main() {
     );
     expect(
       _squash(namedArgument(calls.single, 'isPlacing') ?? ''),
-      'context.watch<WeeklyMenuPlanViewModel>().isPlacingGeneratedMenu',
+      'planVm.isPlacingGeneratedMenu',
       reason:
           'without this argument the button never shows a placement in '
           'flight, and every existing test stays green',
+    );
+    expect(
+      _squash(source),
+      contains('planVm=context.watch<WeeklyMenuPlanViewModel>();'),
+      reason: 'planVm has to be the calendar viewmodel, not another source',
+    );
+    expect(
+      namedArgument(calls.single, 'cart'),
+      'cart',
+      reason: 'the cart is the one way to the list from the placement choice',
     );
   });
 

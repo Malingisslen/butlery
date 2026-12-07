@@ -2420,6 +2420,12 @@ abstract class AppLocalizations {
   /// **'Till inköpslista'**
   String get menuToShoppingList;
 
+  /// No description provided for @menuToShoppingListOnList.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till inköpslista, veckan finns redan på listan'**
+  String get menuToShoppingListOnList;
+
   /// BUT-1234: default name for the shopping list generated from the weekly menu. {week} is the ISO week number, e.g. 24.
   ///
   /// In sv, this message translates to:

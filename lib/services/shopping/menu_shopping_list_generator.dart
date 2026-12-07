@@ -229,6 +229,10 @@ class MenuShoppingListGenerator extends BaseService {
         WeekListReconciler.holdsRowsFrom(list, origin, orLegacy: true);
   }
 
+  /// Whether the week already has its generated list. Read from the lists in
+  /// memory, so the cart's mark costs no read.
+  bool weekHasList(DateTime week) => _weekList(week) != null;
+
   UnifiedShoppingList? _weekList(DateTime week) {
     final weekKey = IsoWeekUtils.weekKeyOf(week);
     return _links

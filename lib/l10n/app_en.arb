@@ -1129,6 +1129,7 @@
     }
   },
   "menuToShoppingList": "To shopping list",
+  "menuToShoppingListOnList": "To shopping list, the week is already on the list",
   "menuGeneratedShoppingListName": "Shopping list week {week}",
   "@menuGeneratedShoppingListName": {
     "description": "BUT-1234: default name for the shopping list generated from the weekly menu. {week} is the ISO week number, e.g. 24.",
