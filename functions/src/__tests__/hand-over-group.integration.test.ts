@@ -331,6 +331,30 @@ async function run_(): Promise<void> {
       "new-owner-not-in-household");
   }
 
+  {
+    // Hushållet (villkor 13): the account deletion hands the group over with
+    // the server-only option, and the chat is told nothing.
+    const s = await seed("erasure");
+    const chatId = `chat${s.groupId}`;
+    await db.doc(`chat_groups/${chatId}`).set({
+      memberIds: [s.owner, s.next, s.other],
+      adminIds: [s.owner],
+      createdBy: s.owner,
+      conversationId: `conv${s.groupId}`,
+      sourceCategoryId: s.groupId,
+      sourceCategoryOwnerId: s.owner,
+    });
+    await handOverGroupWithDeps(
+      db, s.owner, { groupId: s.groupId, newOwnerId: s.next }, eligible,
+      { writeSystemMessage: false });
+    const rows = (await db.collection("messages")
+      .where("conversationId", "==", `conv${s.groupId}`).get()).docs;
+    check("erasure handover: the group moved, no chat line written",
+      (await data(`users/${s.next}/friend_categories/${s.groupId}`))?.ownerId === s.next &&
+        rows.length === 0,
+      `rows=${rows.length}`);
+  }
+
   console.log(`\n${run - failed}/${run} passed` +
     (failed ? `, ${failed} failed` : ""));
   if (failed > 0) process.exit(1);

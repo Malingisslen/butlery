@@ -31,3 +31,14 @@ order: user safety and trust, then legal and privacy, over completeness of the m
 - **Legal Counsel:** either mirror or document; do not claim "everything the erasure deletes".
 - **Security Architect:** handing other adults' private data to one adult must fail closed.
 - **Software Architect:** one named predicate, cited against `family.ts`, with a test per branch.
+
+## Superseded in part, 2026-12-07 (villkor 13)
+
+Retires: "`deleteFamilyData` tears a household down in two cases: no member remains, or the
+erased user created it from their own group (`ownsGroupLink`) while joiners remain." and "The
+joiners' verdicts, which the teardown deletes, are not exported to the owner". `deleteFamilyData`
+tears a household down only when no member remains. When a household group's owner erases their
+account, the household stays with its other members and its verdicts: the adult who has been a
+member longest takes the group over, or the household is kept without its group. The export is
+unchanged: a creator gets every diner profile and the verdicts that are theirs or that they
+entered (`FamilyExportManager`).

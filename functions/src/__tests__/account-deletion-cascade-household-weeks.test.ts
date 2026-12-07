@@ -42,6 +42,13 @@ const {
 
 type Doc = Record<string, unknown>;
 
+/** An Auth with no accounts. */
+const noAccounts = {
+  getUser: async () => {
+    throw Object.assign(new Error("no user"), { code: "auth/user-not-found" });
+  },
+};
+
 function json(v: unknown): string {
   return JSON.stringify(v);
 }
@@ -146,7 +153,7 @@ async function scenario_teardownDeletesWeeks(): Promise<void> {
   db.set("households/solo/weeks/2026-W50", week("solo"));
   db.set("households/solo/weeks/2026-W51", week("solo"));
 
-  const ok = await deleteFamilyData(asDb(db), UID);
+  const ok = await deleteFamilyData(asDb(db), UID, noAccounts);
 
   check(
     "teardown: the household and every week are gone",
@@ -177,7 +184,7 @@ async function scenario_stayingHouseholdIsScrubbedBeforeMembership(): Promise<vo
     contributorUserIds: [OTHER],
   }));
 
-  const ok = await deleteFamilyData(asDb(db), UID);
+  const ok = await deleteFamilyData(asDb(db), UID, noAccounts);
 
   const weeks = db.pathsUnder("households/shared/weeks");
   const stillNaming = weeks.filter((p) => names(db.get(p), UID));
@@ -218,7 +225,7 @@ async function scenario_formerHouseholdFoundThroughContributors(): Promise<void>
   // A `weeks` collection somewhere else is not the household's.
   db.set("elsewhere/x/weeks/2026-W40", { contributorUserIds: [UID], entries: [] });
 
-  const ok = await deleteFamilyData(asDb(db), UID);
+  const ok = await deleteFamilyData(asDb(db), UID, noAccounts);
 
   const left = db.get("households/left/weeks/2026-W40") as Doc;
   check(
@@ -263,7 +270,7 @@ async function scenario_failedWeekScrubKeepsMembership(): Promise<void> {
   db.set("households/shared/weeks/2026-W02", presenceOnlyWeek("shared", UID));
   db.readFailures.add("households/shared/weeks/2026-W02");
 
-  const ok = await deleteFamilyData(asDb(db), UID);
+  const ok = await deleteFamilyData(asDb(db), UID, noAccounts);
 
   check("failed week scrub: the run is reported incomplete", ok === false);
   check(
@@ -290,7 +297,7 @@ async function scenario_failedFormerWeekMakesRunIncomplete(): Promise<void> {
   readFails.set(path, week("left"));
   readFails.readFailures.add(path);
 
-  const okAfterRead = await deleteFamilyData(asDb(readFails), UID);
+  const okAfterRead = await deleteFamilyData(asDb(readFails), UID, noAccounts);
 
   check(
     "former household: a failed week read reports the run incomplete",
@@ -306,7 +313,7 @@ async function scenario_failedFormerWeekMakesRunIncomplete(): Promise<void> {
   writeFails.set(path, week("left"));
   writeFails.updateFailures.set(path, 14);
 
-  const okAfterWrite = await deleteFamilyData(asDb(writeFails), UID);
+  const okAfterWrite = await deleteFamilyData(asDb(writeFails), UID, noAccounts);
 
   check(
     "former household: a failed week write reports the run incomplete",
@@ -325,7 +332,7 @@ async function scenario_weekLeftAfterTeardownKeepsHousehold(): Promise<void> {
   db.set("households/solo/weeks/2026-W51", week("solo"));
   db.recursiveDeleteSkips.add("households/solo/weeks/2026-W51");
 
-  const ok = await deleteFamilyData(asDb(db), UID);
+  const ok = await deleteFamilyData(asDb(db), UID, noAccounts);
 
   check("teardown: a week the delete left behind reports the run incomplete",
     ok === false);

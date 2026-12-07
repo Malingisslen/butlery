@@ -40,6 +40,7 @@ const COVERAGE: Record<string, Coverage[]> = {
   shared_content_block_held_after_tier1: [
     { decided: "A held person's Art. 15 bundle" },
   ],
+  household_group_handover: [{ client: "family" }, { client: "messages" }],
   recipes: [{ client: "recipes" }, { residue: ["legacy_recipes"] }],
   menus: [{ client: "menus" }, { residue: ["legacy_menus_received"] }],
   shopping_lists: [

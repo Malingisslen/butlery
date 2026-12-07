@@ -100,6 +100,7 @@ import { applyErasureHold } from "../moderation/erasure-hold";
 import { frozenEvidenceRetained } from "../moderation/freeze-report-evidence";
 import { deleteAppealsByAppellant } from "../moderation/appeal-erasure";
 import { cleanUserFromLearnedAliases } from "./cascade/learned-aliases";
+import { handOverErasedOwnersHouseholdGroups } from "./cascade/group-handover";
 import { scrubIngredientChangeRequestAuthors } from "./cascade/ingredient-change-requests";
 import { Collections } from "../shared/collections";
 import { reportOnDemandOutcome } from "./erasure-alert-log";
@@ -365,6 +366,10 @@ export async function runAccountDeletionWithDeps(
   await runStep("shared_content_block_held", result, () =>
     scrubBlockHeldShares(database, uid),
   );
+  // Hushållet: before tier 1 (`group-handover.ts`). Not a collection name,
+  // for the reason given on `erasure_hold_evaluated`.
+  await runStep("household_group_handover", result, () =>
+    handOverErasedOwnersHouseholdGroups(database, uid, { auth }));
 
   // Tier 1 (parallel): own content + own writes on cross-user surfaces.
   const tier1: Array<[string, () => Promise<boolean>]> = [
@@ -421,7 +426,7 @@ export async function runAccountDeletionWithDeps(
     ["retention_analytics", () => deleteRetentionAnalytics(database, uid)],
     ["weekly_menu_plans", () => deleteWeeklyMenuPlans(database, uid)],
     ["pantry_items", () => deletePantryItems(database, uid)],
-    ["family_data", () => deleteFamilyData(database, uid)],
+    ["family_data", () => deleteFamilyData(database, uid, auth)],
     // BUT-1838: chat-group membership. MUST exist alongside `messages`, which
     // deliberately skips any conversation carrying a `groupId` — this leg owns
     // both halves of a group membership so the two copies cannot disagree.

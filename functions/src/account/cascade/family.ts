@@ -4,7 +4,21 @@ import {
   QueryDocumentSnapshot,
 } from "firebase-admin/firestore";
 import { commitInChunks } from "../../shared/batch-update";
+import { Collections } from "../../shared/collections";
+import { memberIdsOf } from "../../family/group-household";
+import {
+  linkConversationSide,
+  linkHouseholdSide,
+  planHouseholdChatLink,
+  stageHouseholdChatLink,
+} from "../../family/household-chat-link";
 import { batchDeleteAll, logLegFailure } from "./core";
+import {
+  AuthLookup,
+  NO_HOUSEHOLD_OWNER,
+  Successor,
+  householdSuccessor,
+} from "./household-successor";
 import {
   deleteHouseholdWeeks,
   eraseUidFromFormerHouseholdWeeks,
@@ -20,7 +34,7 @@ import {
  *    doc. Nothing is left orphaned.
  *  - **Other members remain:** remove the departing user from the household
  *    membership, delete only THEIR own verdicts (`memberId == uid`), **re-home**
- *    any diner profiles they created to a remaining member (never orphan a
+ *    any diner profiles they created (never orphan a
  *    child profile — §5b), reassign `createdBy` if it was theirs, and scrub the
  *    proxy attribution (`enteredByUid`) on verdicts they entered for others so
  *    no rating points at a deleted user.
@@ -31,11 +45,12 @@ import {
  *
  * Idempotent: re-running deletes the same own-verdicts, re-applies the same
  * membership scrub (arrayRemove/field delete), and re-homes already-re-homed
- * profiles to the same remaining member.
+ * profiles.
  */
 export async function deleteFamilyData(
   db: Firestore,
   uid: string,
+  auth: AuthLookup,
 ): Promise<boolean> {
   const households = await db
     .collection("households")
@@ -47,7 +62,7 @@ export async function deleteFamilyData(
   let complete = true;
   for (const hhDoc of households.docs) {
     try {
-      await eraseFromHousehold(db, uid, hhDoc);
+      await eraseFromHousehold(db, uid, hhDoc, auth);
     } catch (err) {
       complete = false;
       logLegFailure("family_data household", uid, err);
@@ -63,6 +78,7 @@ async function eraseFromHousehold(
   db: Firestore,
   uid: string,
   hhDoc: QueryDocumentSnapshot,
+  auth: AuthLookup,
 ): Promise<void> {
   const data = hhDoc.data();
   const hid = hhDoc.id;
@@ -70,25 +86,8 @@ async function eraseFromHousehold(
     ? (data.memberUserIds as unknown[]).filter((id) => typeof id === "string")
     : [];
   const remaining = (memberUserIds as string[]).filter((id) => id !== uid);
-  // BUT-2267: a household linked to the erased user's own group ends the way
-  // `onHouseholdGroupWritten` ends it when that group is deleted — the
-  // others removed, their shares deleted — and the erased owner was its
-  // last member, so it is torn down. Same end state whichever runs first;
-  // never re-pointed to a joined `view` member.
-  const ownsGroupLink = data.createdBy === uid &&
-    data.sourceGroupOwnerId === uid;
 
-  if (remaining.length === 0 || ownsGroupLink) {
-    // Shares first, and awaited: once the household doc is gone a retry
-    // cannot find these rows again.
-    for (let i = 0; ownsGroupLink && i < remaining.length; i += 400) {
-      const batch = db.batch();
-      for (const id of remaining.slice(i, i + 400)) {
-        batch.delete(db.collection("household_allergen_shares")
-          .doc(`${hid}_${id}`));
-      }
-      await batch.commit();
-    }
+  if (remaining.length === 0) {
     // Sole member → tear the whole household down. Delete children with
     // strict:true so a failed chunk THROWS (→ family_data marked failed →
     // household doc NOT deleted → uid stays in memberUserIds → the retry
@@ -119,7 +118,111 @@ async function eraseFromHousehold(
   // so it re-runs cleanly on retry — AS LONG AS the household membership scrub
   // (which removes uid from the re-entry query) is the LAST mutation. Do not
   // reorder the household update above the child cleanup.
+  // The erased user's group goes with them, so the household's link to it
+  // and to its chat goes first, without waiting on Auth.
+  if (data.sourceGroupOwnerId === uid) await dropOwnGroupLink(db, hhDoc, uid);
 
+  let successor: Successor | undefined;
+  const heir = async () =>
+    successor ??= await householdSuccessor(db, auth, data, uid);
+  const newCreatedBy = async () =>
+    data.createdBy === uid ? (await heir()).uid : data.createdBy;
+  // Diner profiles follow the household's owner, so the export gives them to
+  // the same person; a `createdBy` that is no longer a member does not count.
+  const rehomeTo = async () => {
+    const owner = await newCreatedBy();
+    return remaining.includes(owner) || owner === NO_HOUSEHOLD_OWNER ?
+      owner as string :
+      (await heir()).uid;
+  };
+
+  // 1-4. Throw on any failure, so the membership update below does not run.
+  await scrubErasedUidFromHousehold(db, hid, uid, rehomeTo);
+
+  // 5. LAST: remove them from the household; re-point createdBy if theirs.
+  // This is the only mutation that changes the re-entry query, so it runs claim-lint:ok moved unchanged, BUT-2113
+  // after all child cleanup — a transient failure above leaves uid in
+  // memberUserIds and the retry re-discovers everything.
+  const chosen = data.createdBy === uid ? await heir() : undefined;
+  await db.runTransaction(async (tx) => {
+    const fresh = await tx.get(hhDoc.ref);
+    if (!fresh.exists) return;
+    const current = fresh.data();
+    const stillMember = chosen !== undefined && chosen.uid !== uid &&
+      memberIdsOf(current).includes(chosen.uid);
+    const owner: Successor | undefined = current?.createdBy !== uid ?
+      undefined :
+      stillMember ? chosen : { uid: NO_HOUSEHOLD_OWNER, adult: false };
+    const admin = owner?.adult === true;
+    const members = Array.isArray(current?.members)
+      ? (current?.members as unknown[])
+          .filter((m) => m && typeof m === "object")
+          .map((m) => ({ ...(m as Record<string, unknown>) }))
+          .filter((m) => m.userId !== uid)
+          .map((m) => admin && m.userId === owner.uid ?
+            { ...m, permission: "admin" } : m)
+      : [];
+    tx.update(hhDoc.ref, {
+      members,
+      memberUserIds: FieldValue.arrayRemove(uid),
+      [`memberPermissions.${uid}`]: FieldValue.delete(),
+      ...(owner !== undefined ? { createdBy: owner.uid } : {}),
+      ...(admin ? { [`memberPermissions.${owner.uid}`]: "admin" } : {}),
+    });
+  });
+}
+
+/**
+ * Drops [uid]'s group link and the chat link of the household in one
+ * transaction, leaving its owner and members as they are. Skips a household
+ * no longer linked to [uid]'s group.
+ */
+async function dropOwnGroupLink(
+  db: Firestore,
+  hhDoc: QueryDocumentSnapshot,
+  uid: string,
+): Promise<void> {
+  await db.runTransaction(async (tx) => {
+    const fresh = await tx.get(hhDoc.ref);
+    const current = fresh.data();
+    if (!fresh.exists || current?.sourceGroupOwnerId !== uid) return;
+    const side = linkHouseholdSide(current, memberIdsOf(current), false);
+    const conversation = side.conversationId === null ? null :
+      await tx.get(db.collection(Collections.conversations)
+        .doc(side.conversationId));
+    const plan = planHouseholdChatLink({
+      householdId: hhDoc.id,
+      household: side,
+      chat: null,
+      previous: conversation?.exists ?
+        linkConversationSide(side.conversationId as string,
+          conversation.data()) :
+        null,
+    });
+    stageHouseholdChatLink(tx, db, hhDoc.id, plan,
+      new Set(conversation?.exists ? [side.conversationId as string] : []),
+      true);
+    tx.update(hhDoc.ref, {
+      sourceGroupId: FieldValue.delete(),
+      sourceGroupOwnerId: FieldValue.delete(),
+    });
+  });
+}
+
+/**
+ * [uid]'s traces in one household they are leaving while others stay: their
+ * own verdicts, the diner profiles they created (handed to [rehomeTo]), their
+ * name on verdicts they entered for others, and every week. Keyed on the
+ * household id and field equality, so a re-run finds what is left. Every
+ * write is attempted and any failed one THROWS: the caller removes the
+ * membership, or hands the group over, only after this returns.
+ */
+export async function scrubErasedUidFromHousehold(
+  db: Firestore,
+  hid: string,
+  uid: string,
+  rehomeTo: () => Promise<string>,
+): Promise<void> {
   // 1. Delete only the departing user's own verdicts.
   const ownRatings = await db
     .collection("family_ratings")
@@ -135,11 +238,12 @@ async function eraseFromHousehold(
     .where("createdBy", "==", uid)
     .get();
   if (myDiners.docs.length > 0) {
+    const target = await rehomeTo();
     await commitInChunks(
       db,
       myDiners.docs,
-      (batch, doc) => batch.update(doc.ref, { createdBy: remaining[0] }),
-      { label: "rehomeDinerProfiles", strict: false },
+      (batch, doc) => batch.update(doc.ref, { createdBy: target }),
+      { label: "rehomeDinerProfiles", strict: "attempt-all" },
     );
   }
 
@@ -158,36 +262,10 @@ async function eraseFromHousehold(
       db,
       proxyForOthers,
       (batch, doc) => batch.update(doc.ref, { enteredByUid: "deleted" }),
-      { label: "scrubProxyAttribution", strict: false },
+      { label: "scrubProxyAttribution", strict: "attempt-all" },
     );
   }
 
-  // 4. The uid out of every week of the household, all person fields. Throws
-  // on failure, so the membership update below does not run.
+  // 4. The uid out of every week of the household, all person fields.
   await eraseUidFromHouseholdWeeks(db, hid, uid);
-
-  // 5. LAST: remove them from the household; re-point createdBy if theirs.
-  // This is the only mutation that changes the re-entry query, so it runs claim-lint:ok moved unchanged, BUT-2113
-  // after all child cleanup — a transient failure above leaves uid in
-  // memberUserIds and the retry re-discovers everything.
-  const members = Array.isArray(data.members)
-    ? (data.members as unknown[])
-        .filter((m) => m && typeof m === "object")
-        .map((m) => ({ ...(m as Record<string, unknown>) }))
-        .filter((m) => m.userId !== uid)
-    : [];
-  const newCreatedBy = data.createdBy === uid ? remaining[0] : data.createdBy;
-  // BUT-2267: a household linked to the erased user's group names them in
-  // `sourceGroupOwnerId`. The group goes with them, so the link does too.
-  const ownGroupLink = data.sourceGroupOwnerId === uid ? {
-    sourceGroupId: FieldValue.delete(),
-    sourceGroupOwnerId: FieldValue.delete(),
-  } : {};
-  await hhDoc.ref.update({
-    members,
-    memberUserIds: FieldValue.arrayRemove(uid),
-    [`memberPermissions.${uid}`]: FieldValue.delete(),
-    createdBy: newCreatedBy,
-    ...ownGroupLink,
-  });
 }

@@ -114,12 +114,22 @@ function stringList(value: unknown): string[] {
     : [];
 }
 
+/** Internal to the server; the callable never sets it. */
+export interface HandOverGroupOptions {
+  /**
+   * False when the account deletion hands the group over: the chat is then
+   * told nothing about the erased owner.
+   */
+  writeSystemMessage?: boolean;
+}
+
 /** Dependency-injected core, exposed for the emulator integration test. */
 export async function handOverGroupWithDeps(
   db: Firestore,
   callerUid: string,
   request: HandOverGroupRequest,
   deps: HandOverGroupDeps,
+  options: HandOverGroupOptions = {},
 ): Promise<HandOverGroupResponse> {
   const { groupId, newOwnerId } = request;
   if (newOwnerId === callerUid) {
@@ -242,7 +252,7 @@ export async function handOverGroupWithDeps(
     return { conversationId };
   });
 
-  if (result.conversationId) {
+  if (result.conversationId && options.writeSystemMessage !== false) {
     // The message the new owner gets. Best effort: the handover has
     // committed, and a missing chat row must not report it as failed.
     try {

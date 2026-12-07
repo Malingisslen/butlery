@@ -90,6 +90,11 @@ function fakeAuth(): Auth {
     async deleteUser(_uid: string) {
       // no-op: auth deletion is covered by the contract test.
     },
+    // Hushållet (villkor 13): a household's successor must carry the age
+    // claim; every account here does.
+    async getUser(uid: string) {
+      return { uid, disabled: false, customClaims: { ageCompliant: true } };
+    },
   } as unknown as Auth;
 }
 
@@ -759,7 +764,10 @@ async function seedFixtures(): Promise<void> {
     stars: 4,
   });
 
-  // Shared household: TARGET + OTHER → household survives, re-homed to OTHER.
+  // Shared household: TARGET + OTHER → household survives, re-homed to OTHER,
+  // who is an adult.
+  await db.collection("users").doc(OTHER).set(
+    { birthYear: new Date().getUTCFullYear() - 40 }, { merge: true });
   await db.collection("households").doc(`hh-shared-${RUN}`).set({
     name: "Delat hushåll",
     members: [
@@ -1793,7 +1801,7 @@ test("family: a household naming the erased user as group owner loses the link",
     sourceGroupId: `g2-${RUN}`,
   });
 
-  await deleteFamilyData(db, u);
+  await deleteFamilyData(db, u, fakeAuth());
 
   const data = await dataAt(`households/${hh}`);
   assert(!("sourceGroupOwnerId" in data) && !("sourceGroupId" in data),
@@ -1834,8 +1842,10 @@ test("family: deleteFamilyData is idempotent on re-run (retry-safe)", async () =
     stars: 4,
   });
 
-  await deleteFamilyData(db, u);
-  await deleteFamilyData(db, u); // second run must be a safe no-op
+  await db.collection("users").doc(other).set(
+    { birthYear: new Date().getUTCFullYear() - 40 });
+  await deleteFamilyData(db, u, fakeAuth());
+  await deleteFamilyData(db, u, fakeAuth()); // second run must be a safe no-op
 
   const data = await dataAt(`households/${hh}`);
   const ids = Array.isArray(data.memberUserIds) ? data.memberUserIds : [];

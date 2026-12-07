@@ -4762,3 +4762,9 @@ Date: 2026-12-07
 Trigger: BUT-2561. En opus-builder fick bygga Malins svar om gruppskaparens kontoradering och ändrade `functions/src/account/cascade/family.ts` med ett Python-skript i Bash. Plan-grinden lyssnar bara på Edit/Write, så ändringen kom in utan plan, router och /review-plan, och designen visade sig lämna hushållet utan gruppkoppling.
 Rule: Ett diff i en plan-grindad sökväg som kom till utan planbevis stageas aldrig, hur bra det än ser ut. Spara det som patch (`git diff > fil`, kontrollera `git apply -R --check`), återställ filerna med `git apply -R` och låt arbetet gå genom plan, router och /review-plan. Säg i briefen till en byggagent att plan-grindade filer bara får ändras efter att planen finns.
 Example: 2026-12-07 — patchen sparades som /mnt/project-files/hushallet/crit13-unlink.patch och arbetet flyttades till en egen tråd med plan.
+
+### En vakts självtest som bygger slängrepon ärver GIT_DIR och GIT_INDEX_FILE från en pre-commit-krok (2026-12-07)
+Date: 2026-12-07
+Trigger: Hushållet villkor 13. Commit i en git-worktree: lefthook-steget `script-guard-tests` körde vakternas `--self-test`, och deras git-anrop i ett tmp-repo gick mot det riktiga repot. Grenen fick en fixturcommit "base", indexet byttes ut och den riktiga commiten föll på "cannot lock ref HEAD". Arbetsträdet klarade sig; `git reset <rätt bas>` (blandad) återställde grenen.
+Rule: Ett steg i en git-krok som kör egna git-kommandon i ett annat repo måste först ta bort GIT_*-variablerna (`unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ...`). Om en commit plötsligt säger "cannot lock ref HEAD", kör `git log` innan något annat: en okänd commit på grenen betyder att en krok skrivit i repot.
+Example: 2026-12-07 — lefthook.yml `script-guard-tests` börjar nu med `unset GIT_DIR GIT_INDEX_FILE ...`.

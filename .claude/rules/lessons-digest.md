@@ -71,6 +71,7 @@ that only bind in app, Cloud Functions or Firestore code.
 - En spärr i en `cancel-in-progress`-grupp med varje merge körs nästan aldrig klart — läs senaste FÄRDIGA körning och räkna avbrotten innan du säger att den håller (2026-10-10)
 - Hämta main före mätning, och en ny host körs av varje svit som loopar över `reviewHosts` — kör textskaletestet före push (BUT-2395, 2026-10-17)
 - Säg aldrig hur en funktion använder AI utan att ha öppnat strategin för VARJE indatatyp — "AI bara som reserv" gällde webbrecept, inte inlägg och videor (2026-10-31)
+- En vakts självtest i en git-krok ärver GIT_DIR/GIT_INDEX_FILE och skriver i det riktiga repot (i en worktree: fixturcommit på grenen, "cannot lock ref HEAD") — ta bort GIT_* först (2026-12-07)
 
 ## UI/UX
 

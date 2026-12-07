@@ -27,6 +27,7 @@ import {
 } from "./residual-probe-owner-keyed";
 import { probeUserSubcollections } from "./residual-probe-user-subcollections";
 import { probeHouseholdWeeks } from "./household-weeks";
+import { probeFamilyData } from "./residual-probe-family";
 import {
   probeNotificationEffectiveness,
   probeFeatureRetention,
@@ -102,6 +103,7 @@ export async function probeResidualData(
   residual += await probeFeatureRetention(db, uid);
   residual += await probeRetentionAnalytics(db, uid);
   residual += await probeHouseholdWeeks(db, uid);
+  residual += await probeFamilyData(db, uid);
 
   if (
     residual > 0 &&
