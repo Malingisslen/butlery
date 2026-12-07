@@ -70,6 +70,7 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
 - Household weeks (`households/{hid}/weeks`): only an adult member writes, adult by the year count on `users/{uid}.birthYear` (up to 11 months early), else `isMinor == false`, neither refused; a teen reads, a `view` adult writes; two rule `get()`s per save; `contributorUserIds` client-written and `proposedBy`/`votedInBy` forgeable as on the group's weeks; no block gate or content filter; `variants` refused; the year count a default awaiting Malin (BUT-2561, 2026-12-07)
 - SUPERSEDES, for household weeks, the `takerIds`-after-erasure half of the BUT-2486 lunchboxes line: a leaver loses presence, away and takers in every week (`onHouseholdWritten`) and keeps dish names and `contributorUserIds` until erasure, which scrubs current households' weeks, deletes a torn-down one's, and finds left ones through `contributorUserIds` (a role field the trigger missed there is not found); server rewrites mint `revId`, leave `updatedAt` (BUT-2561, 2026-12-07)
 - Art. 15 export of household weeks: every week of every household the requester is in, paged, never capped; other members' dish names, presence, away and takers kept, `contributorUserIds` withheld; a left household's weeks not exported (BUT-1971 gap); default awaiting Malin (BUT-2561, 2026-12-07)
+- SUPERSEDES the "default awaiting Malin" in the line above: Malin chose "Ja, som i appen" for the household-weeks export fields (BUT-2561, 2026-12-07)
 
 ## Engineering
 
