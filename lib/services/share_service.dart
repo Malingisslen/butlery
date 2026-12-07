@@ -3,7 +3,6 @@
 /// final ss = ShareService(); await ss.shareRecipe(recipe);
 
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -395,36 +394,6 @@ class ShareService extends BaseService {
     return buffer.toString();
   }
 
-  String formatWeekMenu(Map<String, Recipe?> weekMenu) {
-    final buffer = StringBuffer();
-
-    buffer.writeln(AppLocale.current.shareWeekMenuTitle);
-    buffer.writeln('=========');
-    buffer.writeln();
-
-    // Iterate Monday(1) through Sunday(7)
-    // Jan 1 2024 is a Monday
-    for (int i = 1; i <= 7; i++) {
-      final date = DateTime(2024, 1, i);
-      final localizedDay = DateFormat.EEEE(
-        AppLocale.current.localeName,
-      ).format(date);
-      final displayDay =
-          localizedDay[0].toUpperCase() + localizedDay.substring(1);
-      // Map keys are Swedish weekday names
-      final svDay = DateFormat.EEEE('sv').format(date);
-      final svDisplayDay = svDay[0].toUpperCase() + svDay.substring(1);
-      final recipe = weekMenu[svDisplayDay];
-      if (recipe != null) {
-        buffer.writeln('$displayDay: ${recipe.title}');
-      } else {
-        buffer.writeln('$displayDay: -');
-      }
-    }
-
-    return buffer.toString();
-  }
-
   String getSmartFormat(Recipe recipe) {
     return formatRecipeComplete(recipe);
   }
@@ -538,18 +507,6 @@ class ShareService extends BaseService {
     );
   }
 
-  Future<void> shareWeekMenuFromCategories(
-    Map<String, List<Recipe>> menu,
-  ) async {
-    final text = formatWeekMenuFromCategories(menu);
-    await SharePlus.instance.share(
-      ShareParams(
-        text: text,
-        subject: AppLocale.current.shareWeekMenuTitle,
-      ),
-    );
-  }
-
   String getFormattedRecipe(Recipe recipe, {RecipeShareFormat? format}) {
     return format != null
         ? switch (format) {
@@ -562,67 +519,6 @@ class ShareService extends BaseService {
 
   String getFormattedShoppingList(List<UnifiedShoppingItem> items) {
     return formatShoppingList(items);
-  }
-
-  String getFormattedWeekMenuFromCategories(Map<String, List<Recipe>> menu) {
-    return formatWeekMenuFromCategories(menu);
-  }
-
-  String formatWeekMenuFromCategories(Map<String, List<Recipe>> menu) {
-    final buffer = StringBuffer();
-
-    buffer.writeln(AppLocale.current.shareWeekMenuTitleEmoji);
-    buffer.writeln('===========');
-    buffer.writeln();
-
-    // Iterate through each category
-    for (final entry in menu.entries) {
-      if (entry.value.isNotEmpty) {
-        buffer.writeln('【${entry.key.toUpperCase()}】');
-
-        for (final recipe in entry.value) {
-          buffer.writeln('• ${recipe.title}');
-
-          // Add metadata
-          final meta = <String>[];
-          if (recipe.timeMinutes != null) {
-            meta.add(
-              '${recipe.timeMinutes} ${AppLocale.current.shareMinutesAbbrev}',
-            );
-          }
-          if (recipe.portions != null) {
-            meta.add(
-              '${recipe.portions} ${AppLocale.current.sharePortionsAbbrev}',
-            );
-          }
-          if (recipe.rating != null && recipe.rating! > 0) {
-            final stars = _star * recipe.rating!.round();
-            meta.add(stars);
-          }
-
-          if (meta.isNotEmpty) {
-            buffer.writeln('  ${meta.join(' | ')}');
-          }
-        }
-        buffer.writeln();
-      }
-    }
-
-    // Summary
-    final totalRecipes = menu.values.fold(0, (sum, list) => sum + list.length);
-    final totalCategories = menu.keys
-        .where((key) => menu[key]!.isNotEmpty)
-        .length;
-
-    buffer.writeln(AppLocale.current.shareSummaryLabel);
-    buffer.writeln(
-      AppLocale.current.shareSummaryRecipesInCategories(
-        totalRecipes,
-        totalCategories,
-      ),
-    );
-
-    return buffer.toString();
   }
 
   Future<void> copyToClipboard(String text) async {

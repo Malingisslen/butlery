@@ -4757,11 +4757,11 @@ Trigger: BUT-2494. Samtyckestexten för barnens matprofiler fick version v2 (ink
 Rule: När en samtyckesversion höjs, sök upp VARJE skrivare av versionsfältet och fråga om den kan skriva det utan att användaren just sett och godkänt den texten. Den tidigare versionen förs vidare; bara en ny ruta, en uppgradering eller en uttrycklig förnyelse får skriva den nya.
 Example: 2026-11-24 — `_buildConsent` för vidare `prior.consentVersion`; formuläret visar en egen förnyelseruta (`familyAllergenConsentRenewText`).
 
-### En underagent kan redigera en plangrindad fil förbi plangrinden via Bash eller Python (2026-12-07)
+### En underagent kan redigera en plan-grindad fil förbi grinden via Bash (2026-12-07)
 Date: 2026-12-07
-Trigger: Hushållet villkor 13. En underagent som fick en plangrindad fil i uppdrag kunde ändra den via Bash eller Python, och då stoppade plangrinden ingenting. Samma dag i bygget mätt: mina Python-ändringar i `request-account-deletion.ts`, en sökväg som arbetsflödeskartan pekar på, tände ingen `workflow-map.stale`; en ändring med Edit i `family_export_manager.dart` tände den direkt. Kartstämpeln körs av `post-edit-dispatch.sh`, som `.claude/settings.json` bara kopplar till `Write|Edit`.
-Rule: En diff som kom till förbi en grind är inte godkänd för att den finns. Staga den aldrig: spara den som patch (`git diff > tasks/<namn>.patch`), återställ filerna, och kör planen genom grinden. En underagent som redigerar via Bash eller Python säger det i sin rapport och räknar inte med att Edit-krokarna (kartstämpeln, storleksvakten) har körts.
-Example: 2026-12-07 — kartans raderingsflöde uppdaterades för hand och `check_workflow_map.py` kördes, eftersom stämpeln aldrig tändes för de Python-ändrade filerna.
+Trigger: BUT-2561. En opus-builder fick bygga Malins svar om gruppskaparens kontoradering och ändrade `functions/src/account/cascade/family.ts` med ett Python-skript i Bash. Plan-grinden lyssnar bara på Edit/Write, så ändringen kom in utan plan, router och /review-plan, och designen visade sig lämna hushållet utan gruppkoppling.
+Rule: Ett diff i en plan-grindad sökväg som kom till utan planbevis stageas aldrig, hur bra det än ser ut. Spara det som patch (`git diff > fil`, kontrollera `git apply -R --check`), återställ filerna med `git apply -R` och låt arbetet gå genom plan, router och /review-plan. Säg i briefen till en byggagent att plan-grindade filer bara får ändras efter att planen finns.
+Example: 2026-12-07 — patchen sparades som /mnt/project-files/hushallet/crit13-unlink.patch och arbetet flyttades till en egen tråd med plan.
 
 ### En vakts självtest som bygger slängrepon ärver GIT_DIR och GIT_INDEX_FILE från en pre-commit-krok (2026-12-07)
 Date: 2026-12-07

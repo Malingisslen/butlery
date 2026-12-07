@@ -71,7 +71,6 @@ that only bind in app, Cloud Functions or Firestore code.
 - En spärr i en `cancel-in-progress`-grupp med varje merge körs nästan aldrig klart — läs senaste FÄRDIGA körning och räkna avbrotten innan du säger att den håller (2026-10-10)
 - Hämta main före mätning, och en ny host körs av varje svit som loopar över `reviewHosts` — kör textskaletestet före push (BUT-2395, 2026-10-17)
 - Säg aldrig hur en funktion använder AI utan att ha öppnat strategin för VARJE indatatyp — "AI bara som reserv" gällde webbrecept, inte inlägg och videor (2026-10-31)
-- En underagent kan redigera en plangrindad fil via Bash eller Python förbi plangrinden, och Edit-krokarna (kartstämpeln) körs inte då — staga aldrig en sådan diff: spara den som patch och kör planen (2026-12-07)
 - En vakts självtest i en git-krok ärver GIT_DIR/GIT_INDEX_FILE och skriver i det riktiga repot (i en worktree: fixturcommit på grenen, "cannot lock ref HEAD") — ta bort GIT_* först (2026-12-07)
 
 ## UI/UX
@@ -114,3 +113,4 @@ that only bind in app, Cloud Functions or Firestore code.
 - En strykning måste mäta BÅDA satserna i meningen den skär i — den flaggade satsen är inte automatiskt den falska, och sessionens egen utdata har ofta redan mätt det; samma mening fel två gånger = radera hela påståendet (BUT-1890, 2026-09-20)
 - Backticks (och `$(…)`, `&&`, `;`) i en heredoc-KROPP parsas av commit-grinden som ett muterande steg före commiten, oavsett om anropet är en riktig commit — skriv texten till en fil och kör med `-F <fil>` som ensamt anrop (2026-09-20)
 - En RÄTTELSE mäts om innan den medges: den ärver auktoritet av att komma sist och kullkastade här något tre granskare bekräftat, fast det var rättelsen som var fel — en förekomstkontroll är ordningsblind, så ett avgränsarPAR kräver att stängaren söks FRÅN öppnarens position; och granskare som ärvt samma brief mäter briefen, inte koden (BUT-2033, 2026-09-21)
+- En underagent kan ändra en plan-grindad fil via Bash förbi grinden (den lyssnar bara på Edit/Write): stagea aldrig ett sådant diff, spara som patch, återställ och kör planen (BUT-2561, 2026-12-07)

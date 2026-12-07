@@ -1506,7 +1506,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get voiceAssistMicRationaleTitle => 'Mikrofon för köksbutlern';
 
   @override
-  String get menuGenerateNew => 'Generera ny meny';
+  String get menuFillRestButton => 'Fyll i resten av veckan';
+
+  @override
+  String get menuReplanButton => 'Börja planera om';
 
   @override
   String get menuGenerate => 'Föreslå veckomeny';
@@ -12830,24 +12833,68 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shareShoppingListTitleSimple => 'Inköpslista';
 
   @override
-  String get shareWeekMenuTitle => 'Veckomeny';
+  String get menuShareAsImage => 'Dela som bild';
 
   @override
-  String get shareWeekMenuTitleEmoji => 'VECKOMENY';
+  String get menuShareAsImageHint => 'Till familjechatten eller för utskrift';
 
   @override
-  String get shareSummaryLabel => 'Sammanfattning:';
+  String get menuShareWithFriendsHint => 'Med vänner i Butlery';
 
   @override
-  String shareSummaryRecipesInCategories(int recipeCount, int categoryCount) {
-    String _temp0 = intl.Intl.pluralLogic(
-      categoryCount,
-      locale: localeName,
-      other: '$categoryCount kategorier',
-      one: '1 kategori',
-    );
-    return '$recipeCount recept i $_temp0';
+  String get menuShareImageBody =>
+      'Bilden öppnas i telefonens delningsmeny. Den är alltid ljus, så den går att skriva ut.';
+
+  @override
+  String get menuShareImageBodyWeb =>
+      'Bilden laddas ned eller öppnas i webbläsarens delningsmeny. Den är alltid ljus, så den går att skriva ut.';
+
+  @override
+  String menuShareImageTitle(int week, String range) {
+    return 'Vecka $week · $range';
   }
+
+  @override
+  String menuShareImageDay(String day, int date) {
+    String _temp0 = intl.Intl.selectLogic(
+      day,
+      {
+        'mon': 'Mån',
+        'tue': 'Tis',
+        'wed': 'Ons',
+        'thu': 'Tors',
+        'fri': 'Fre',
+        'sat': 'Lör',
+        'sun': 'Sön',
+        'other': '-',
+      },
+    );
+    return '$_temp0 $date';
+  }
+
+  @override
+  String get menuShareImageNothingPlanned => 'Inget planerat';
+
+  @override
+  String get menuShareImageLeftovers => 'rester';
+
+  @override
+  String menuShareImageLunch(String dish) {
+    return 'Lunch: $dish';
+  }
+
+  @override
+  String menuShareImageOther(String dishes) {
+    return 'Övrigt: $dishes';
+  }
+
+  @override
+  String menuShareImageFileName(int week) {
+    return 'vecka-$week.png';
+  }
+
+  @override
+  String get menuShareImageFailed => 'Bilden kunde inte skapas.';
 
   @override
   String get unsavedChangesTitle => 'Osparade ändringar';
@@ -23452,6 +23499,68 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get menuStockLunchesUnreadable =>
       'Kyl och frys kunde inte läsas, så inga matlådor lades in.';
+
+  @override
+  String menuFillRestAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter lades till',
+      one: '1 rätt lades till',
+    );
+    return '$_temp0. Det som stod finns kvar.';
+  }
+
+  @override
+  String menuFillRestShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return 'Hittade $_temp0 som passar. Det som stod finns kvar.';
+  }
+
+  @override
+  String menuFillRestBoxesOnly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matlådor lades till',
+      one: '1 matlåda lades till',
+    );
+    return '$_temp0. Det som stod finns kvar.';
+  }
+
+  @override
+  String get menuFillRestNothing =>
+      'Hittade inga rätter som passar. Veckan är som förut.';
+
+  @override
+  String menuReplanDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return 'Planerat om med $_temp0.';
+  }
+
+  @override
+  String menuReplanDoneKeptPast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return 'Planerat om med $_temp0. Dagarna som varit står kvar.';
+  }
+
+  @override
+  String get menuUndoWeekChanged => 'Veckan hade ändrats, så Ångra gick inte.';
 
   @override
   String get weeklyMenuListMealLunch => 'Lunch';

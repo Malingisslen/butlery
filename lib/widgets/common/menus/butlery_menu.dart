@@ -63,7 +63,7 @@ class ButleryMenuChoice<T> {
   /// a report choice; [danger] colours the words too.
   final Color? iconColor;
 
-  /// A second line under the label, to say why a disabled choice is disabled.
+  /// A second line under the label.
   final String? subtitle;
 }
 

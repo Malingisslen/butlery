@@ -92,6 +92,13 @@
   loaded ?? requested ?? default. Check it cannot disagree with the screen: it must be
   consulted only while the loaded entity is null, and that is exactly the state the
   error branch renders (error-first precedence, no header) — verify the branch, don't assume.
+- A memoised SCOPE (which household/group a read routes to) that is dropped "on refusal"
+  catches a TYPED exception: check that every leg the wrapper covers converts the RULES
+  refusal (`FirebaseException('permission-denied')`) into that type, not only the client
+  pre-check. A cache-first membership pre-check answers a stale YES exactly when membership
+  is gone, so the server read throws the raw code, the scope survives (app-scope singletons
+  outlive sign-out), and the view fails until restart. A fake throwing the typed exception
+  stages the reachable-only-from-the-pre-check branch.
 - A write-coalescing guard ("once per day") keyed off a stored timestamp is inert for a doc
   whose PARSER defaults that field to `now()` on absence — check what an absent field
   parses to before trusting the guard.

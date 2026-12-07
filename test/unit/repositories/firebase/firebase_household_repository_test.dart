@@ -116,13 +116,13 @@ void main() {
       expect(await repo.validateUpdatePermission(_johan, hh.id, hh), isFalse);
     });
 
-    test('admin can delete, an editor cannot', () async {
+    test('no client deletes a household, not even its admin', () async {
       final fs = FakeFirebaseFirestore();
       final hh = _twoParent();
       await _seed(fs, hh);
 
       final repo = _repo(fs);
-      expect(await repo.validateDeletePermission(_malin, hh.id), isTrue);
+      expect(await repo.validateDeletePermission(_malin, hh.id), isFalse);
       expect(await repo.validateDeletePermission(_johan, hh.id), isFalse);
     });
 

@@ -7308,6 +7308,10 @@ retagging, so its FREE reads UNKNOWN until the phone retags the recipe. Retires:
 - Any adult member writes, a `view` member included: `memberPermissions` is not consulted,
   because everyone who joins through a group gets `view` and Malin decided 2026-12-06 that all
   adults in a household are equal.
+- **SUPERSEDES the default above (2026-12-07): Malin's call** on the card "När ska en tonåring
+  räknas som vuxen i hushållets vecka?", answer "Från nyåret det år hen fyller 18". The code keeps
+  the year count above unchanged. Retired verbatim: "The year count is a default taken, awaiting
+  Malin's card."
 - Each save costs two rule `get()`s, the household and the writer's `users` document.
 - `contributorUserIds` is client-written: the rules require the writer in it and that it only
   grows, so a hand-rolled client can leave out another person's uid and make it unfindable for
@@ -7348,6 +7352,21 @@ entry.
 - **SUPERSEDES the default above (2026-12-07): Malin's call** on the card "Ska din dataexport
   visa vilka andra i hushållet som åt och var borta varje vecka?", answer "Ja, som i appen". The
   code exports the fields listed above unchanged. Retired verbatim: "Default taken, awaiting Malin."
+
+## Household weeks: two years (BUT-2561, 2026-12-07)
+
+- **Malin's call** on the card "Hur länge ska hushållets gamla veckor sparas?", answer "Två år".
+  `purgeOldHouseholdWeeks`, called for every household by the weekly `purgeDormantFamilyData`
+  pass, deletes each week whose ISO week key sorts below the week holding `now` minus 730 days.
+  The cut is on the document id, never on a client-written field. A failed deletion fails the
+  run (`weeksFailed`).
+- A household whose only activity in 730 days is an edit to a week older than that loses its
+  dormancy signal when the week is deleted, so the warning and the purge of its diner profiles
+  and ratings can come earlier. Accepted: it moves only towards deleting data, and the 30-day
+  grace still applies.
+- An app holding a deleted week in memory can save it again, since create needs only
+  `householdWeekWriteValid()`; the next pass deletes it again.
+- The deletion reaches the live database; backups follow their own schedule.
 
 ## The household lives on when its group's owner erases their account (villkor 13, 2026-12-07)
 

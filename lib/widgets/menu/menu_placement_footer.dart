@@ -4,8 +4,6 @@
 // the two placement paths — auto-distribute onto the calendar, or open the
 // manual placement mode. Replaces the
 // old silent distribute-on-mode-toggle bridge with an explicit choice.
-//
-// The cart footer is the same strip without the frame.
 
 import 'package:flutter/material.dart';
 
@@ -37,37 +35,6 @@ class VeckomenyFooterFrame extends StatelessWidget {
       ),
       // BUT-2275: the bottom slot runs under the home indicator.
       child: SafeArea(top: false, child: child),
-    );
-  }
-}
-
-/// The strip under the week with the cart in its corner. No surface of its
-/// own: the cart sits on the paper and the body ends above it, so it never
-/// covers anything.
-class VeckomenyShoppingFooter extends StatelessWidget {
-  const VeckomenyShoppingFooter({super.key, required this.cart});
-
-  final Widget cart;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppDimensions.space16,
-          AppDimensions.space8,
-          AppDimensions.space16,
-          AppDimensions.space12,
-        ),
-        child: Align(
-          alignment: AlignmentDirectional.centerEnd,
-          // The footer slot gives unbounded height; without this the strip
-          // would fill the screen and swallow taps on the body.
-          heightFactor: 1,
-          child: cart,
-        ),
-      ),
     );
   }
 }

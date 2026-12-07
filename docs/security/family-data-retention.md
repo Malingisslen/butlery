@@ -76,6 +76,21 @@ signal + notice lead-time are part of what the DPO confirms.
 | `enteredByUid` | Who physically entered the verdict ("inmatat av {name}") | Art. 6(1)(f) | No |
 | `createdAt` / `lastUpdatedAt` | Lifecycle; `lastUpdatedAt` contributes to the dormancy signal | Art. 6(1)(c) | N/A |
 
+## Per-field record (Art. 30) — `households/{hid}/weeks/{YYYY-Www}` (BUT-2561)
+
+Retention: two years after the week (Malin, 2026-12-07, "Två år"), deleted by
+`purgeOldHouseholdWeeks` in the weekly family sweep, keyed on the document id; all
+weeks go when the household is deleted (`onHouseholdWritten`). Backups keep their
+own schedule.
+
+| Field | Purpose | Lawful basis | Special category? |
+|---|---|---|---|
+| `entries` (dishes, `proposedBy`, `votedInBy`) | The household's planned meals and who proposed or voted for them | Art. 6(1)(b) — contract | No |
+| `presenceBySlot` / `awayBySlot` / `eaterCounts` | Who eats and who is away per meal, teens included (Art. 8 context) | Art. 6(1)(b) | No |
+| `lunchboxes` (`takerIds`) | Who takes a lunch box | Art. 6(1)(b) | No |
+| `contributorUserIds` | Finds the week again for a member's erasure after they leave | Art. 6(1)(c) | No (uids) |
+| `userId` / `householdId` / `revId` / `baseRevId` / `createdAt` / `updatedAt` | Scope, save conflicts, lifecycle; `updatedAt` contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
+
 ## Disclosure / portability note
 
 Per Art. 15/20, the data export (`FamilyExportManager`, Phase 5 item 14) gives a
@@ -94,7 +109,8 @@ never purged the instant it becomes eligible:
 1. **Dormancy signal** = newest of the household's `updatedAt`, its diner
    profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, and its weeks'
    `updatedAt` (`households/{hid}/weeks`, read only when the others are older
-   than the line). The household's weeks are not purged by this job.
+   than the line). Each household visited also loses its weeks older than two
+   years (`purgeOldHouseholdWeeks`, below).
 2. **Warn pass** — a household crossing the 24-month line gets an in-app
    notification to each member and a `familyDataPurgeScheduledAt = now + 30d`
    stamp. (In-app is the recorded warning; email is a stronger channel for

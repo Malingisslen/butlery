@@ -239,6 +239,15 @@ class WeeklyMenuPlan {
   /// differs from the ticked members. Docs without it parse to an empty map.
   final Map<DayOfWeek, Map<MealSlot, int>> eaterCounts;
 
+  /// BUT-2561: the household this week belongs to, or null for a person's
+  /// own week. A household week is stored under `households/{hid}/weeks`
+  /// with [userId] set to the same id, and every save routes on this field.
+  final String? householdId;
+
+  /// BUT-2561: on a household week, every uid that left a trace on it (saved,
+  /// proposed, voted). Only grows; the erasure cascade finds weeks through it.
+  final List<String> contributorUserIds;
+
   const WeeklyMenuPlan({
     required this.id,
     required this.userId,
@@ -253,6 +262,8 @@ class WeeklyMenuPlan {
     this.baseRevId,
     this.lunchboxes = const {},
     this.eaterCounts = const {},
+    this.householdId,
+    this.contributorUserIds = const [],
   });
 
   /// Creates an empty plan for the ISO week containing [date].
@@ -269,6 +280,23 @@ class WeeklyMenuPlan {
       entries: const [],
       createdAt: now,
       updatedAt: now,
+    );
+  }
+
+  /// An empty week of household [householdId] for the ISO week of [date].
+  factory WeeklyMenuPlan.emptyHousehold({
+    required String householdId,
+    required DateTime date,
+  }) {
+    final empty = WeeklyMenuPlan.empty(userId: householdId, date: date);
+    return WeeklyMenuPlan(
+      id: empty.id,
+      userId: householdId,
+      weekStartDate: empty.weekStartDate,
+      entries: const [],
+      createdAt: empty.createdAt,
+      updatedAt: empty.updatedAt,
+      householdId: householdId,
     );
   }
 
@@ -385,6 +413,37 @@ class WeeklyMenuPlan {
     );
   }
 
+  /// The dish a two-pane Meny shows before anything is picked: today's
+  /// (lunch, then middag, then övrigt) when this week holds [now], else the
+  /// week's first dish in calendar order.
+  WeeklyMenuPlanEntry? firstDish(DateTime now) {
+    if (IsoWeekUtils.weekStartOf(now) == weekStartDate) {
+      final today = DayOfWeek.fromDateTime(now);
+      for (final slot in MealSlot.values) {
+        final found = entriesAt(today, slot);
+        if (found.isNotEmpty) return found.first;
+      }
+    }
+    for (final day in DayOfWeek.values) {
+      for (final slot in MealSlot.values) {
+        final found = entriesAt(day, slot);
+        if (found.isNotEmpty) return found.first;
+      }
+    }
+    return null;
+  }
+
+  /// This plan, as the revision it is, holding [other]'s dishes, boxes, who
+  /// is home and how many eat: "Behåll min" and Ångra write one week's
+  /// content over the revision on screen, so the save builds on that one.
+  WeeklyMenuPlan withContentOf(WeeklyMenuPlan other) => copyWith(
+    entries: other.entries,
+    presenceBySlot: other.presenceBySlot,
+    awayBySlot: other.awayBySlot,
+    lunchboxes: other.lunchboxes,
+    eaterCounts: other.eaterCounts,
+  );
+
   WeeklyMenuPlan copyWith({
     List<WeeklyMenuPlanEntry>? entries,
     DateTime? updatedAt,
@@ -393,6 +452,7 @@ class WeeklyMenuPlan {
     Map<DayOfWeek, Map<MealSlot, List<String>>>? awayBySlot,
     Map<BoxSlot, Lunchbox>? lunchboxes,
     Map<DayOfWeek, Map<MealSlot, int>>? eaterCounts,
+    List<String>? contributorUserIds,
   }) {
     return WeeklyMenuPlan(
       id: id,
@@ -408,6 +468,8 @@ class WeeklyMenuPlan {
       eaterCounts: eaterCounts ?? this.eaterCounts,
       revId: revId,
       baseRevId: baseRevId,
+      householdId: householdId,
+      contributorUserIds: contributorUserIds ?? this.contributorUserIds,
     );
   }
 
@@ -427,6 +489,8 @@ class WeeklyMenuPlan {
     eaterCounts: eaterCounts,
     revId: const Uuid().v4(),
     baseRevId: revId,
+    householdId: householdId,
+    contributorUserIds: contributorUserIds,
   );
 
   Map<String, dynamic> toFirestore() => weeklyMenuPlanToFirestore(this);

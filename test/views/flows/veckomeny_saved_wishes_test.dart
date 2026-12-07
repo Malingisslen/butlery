@@ -62,14 +62,14 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('test-veckomeny-generate')),
-        matching: find.byType(FormButton),
+        matching: find.byType(HeroButton),
       ),
     );
     await pastReceipt(tester);
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('wish-chip-all')));
+    await h.tapChip(tester, find.byKey(const ValueKey('wish-chip-all')));
     await tester.pumpAndSettle();
   }
 
@@ -78,7 +78,7 @@ void main() {
   const savePrompt = 'Spara önskemålet till nästa vecka?';
 
   group('chip row', () {
-    testWidgets('no "Som förra veckan" chip without a last wish', (
+    testWidgetsOnMonday('no "Som förra veckan" chip without a last wish', (
       tester,
     ) async {
       await open(tester);
@@ -87,76 +87,85 @@ void main() {
       expect(find.text('Alla …'), findsOneWidget);
     });
 
-    testWidgets('"Som förra veckan" sits after the built-ins and fills text '
-        'and pantry flag', (tester) async {
-      h.wishProfile.seed(
-        wishes: const [_kids],
-        lastWish: const LastMenuWish(
-          text: '4 middagar vegetariskt',
-          pantryFocus: true,
-        ),
-      );
-      await open(tester);
-
-      final labels = [
-        for (final chip in tester.widgetList<ButleryFilterChip>(
-          find.byType(ButleryFilterChip),
-        ))
-          chip.label,
-      ];
-      expect(labels, [
-        'Snabb vecka',
-        'Använd det jag har hemma',
-        'Som förra veckan',
-        'Barnvänligt',
-        'Alla …',
-      ]);
-
-      expect(find.text('Som förra veckan'), findsOneWidget);
-
-      await tester.tap(find.text('Som förra veckan'));
-      await tester.pumpAndSettle();
-      expect(fieldText(tester), '4 middagar vegetariskt');
-      expect(
-        tester.getSemantics(
-          find.widgetWithText(ButleryFilterChip, 'Som förra veckan'),
-        ),
-        isSemantics(isSelected: true),
-      );
-
-      await tapGenerate(tester);
-      expect(menuVm(tester).pantryFocusFor('4 middagar vegetariskt'), isTrue);
-    });
-
-    testWidgets('a saved wish chip fills its text without pantry focus', (
-      tester,
-    ) async {
-      h.wishProfile.seed(wishes: const [_kids]);
-      await open(tester);
-
-      await tester.tap(find.text('Barnvänligt'));
-      await tester.pumpAndSettle();
-      expect(fieldText(tester), '5 barnvänliga');
-      await tapGenerate(tester);
-
-      expect(menuVm(tester).pantryFocusFor('5 barnvänliga'), isFalse);
-    });
-
-    testWidgets('a saved wish chip has a tap target of at least 48 dp', (
-      tester,
-    ) async {
-      h.wishProfile.seed(wishes: const [_kids]);
-      await open(tester);
-
-      for (final label in ['Barnvänligt', 'Alla …']) {
-        final box = tester.getSize(
-          find.widgetWithText(ButleryFilterChip, label),
+    testWidgetsOnMonday(
+      '"Som förra veckan" sits after the built-ins and fills text '
+      'and pantry flag',
+      (tester) async {
+        h.wishProfile.seed(
+          wishes: const [_kids],
+          lastWish: const LastMenuWish(
+            text: '4 middagar vegetariskt',
+            pantryFocus: true,
+          ),
         );
-        expect(box.height, greaterThanOrEqualTo(48), reason: label);
-      }
-    });
+        await open(tester);
 
-    testWidgets('"Alla …" opens the sheet', (tester) async {
+        final labels = [
+          for (final chip in tester.widgetList<ButleryFilterChip>(
+            find.byType(ButleryFilterChip),
+          ))
+            chip.label,
+        ];
+        expect(labels, [
+          'Snabb vecka',
+          'Använd det jag har hemma',
+          'Som förra veckan',
+          'Barnvänligt',
+          'Alla …',
+        ]);
+
+        expect(find.text('Som förra veckan'), findsOneWidget);
+
+        await h.tapChip(tester, find.text('Som förra veckan'));
+        await tester.pumpAndSettle();
+        expect(fieldText(tester), '4 middagar vegetariskt');
+        expect(
+          tester.getSemantics(
+            find.widgetWithText(ButleryFilterChip, 'Som förra veckan'),
+          ),
+          isSemantics(isSelected: true),
+        );
+
+        await tapGenerate(tester);
+        expect(menuVm(tester).pantryFocusFor('4 middagar vegetariskt'), isTrue);
+      },
+    );
+
+    testWidgetsOnMonday(
+      'a saved wish chip fills its text without pantry focus',
+      (
+        tester,
+      ) async {
+        h.wishProfile.seed(wishes: const [_kids]);
+        await open(tester);
+
+        await h.tapChip(tester, find.text('Barnvänligt'));
+        await tester.pumpAndSettle();
+        expect(fieldText(tester), '5 barnvänliga');
+        await tapGenerate(tester);
+
+        expect(menuVm(tester).pantryFocusFor('5 barnvänliga'), isFalse);
+      },
+    );
+
+    testWidgetsOnMonday(
+      'a saved wish chip has a tap target of at least 48 dp',
+      (
+        tester,
+      ) async {
+        h.wishProfile.seed(wishes: const [_kids]);
+        await open(tester);
+
+        for (final label in ['Barnvänligt', 'Alla …']) {
+          final box = tester.getSize(
+            find.widgetWithText(ButleryFilterChip, label),
+          );
+          expect(box.height, greaterThanOrEqualTo(48), reason: label);
+        }
+      },
+    );
+
+    testWidgetsOnMonday('"Alla …" opens the sheet', (tester) async {
       await open(tester);
       expect(find.byType(MenuWishesSheet), findsNothing);
 
@@ -168,27 +177,30 @@ void main() {
   });
 
   group('sheet', () {
-    testWidgets('an empty list says a wish can be saved after generating', (
-      tester,
-    ) async {
-      await open(tester);
-      await openSheet(tester);
+    testWidgetsOnMonday(
+      'an empty list says a wish can be saved after generating',
+      (
+        tester,
+      ) async {
+        await open(tester);
+        await openSheet(tester);
 
-      expect(find.byKey(const ValueKey('menu-wishes-empty')), findsOneWidget);
-      expect(find.text('INBYGGDA'), findsOneWidget);
-      Finder inSheet(String text) => find.descendant(
-        of: find.byType(MenuWishesSheet),
-        matching: find.text(text),
-      );
-      expect(inSheet('Snabb vecka'), findsOneWidget);
-      expect(inSheet('Använd det jag har hemma'), findsOneWidget);
-      expect(
-        inSheet('Räknas fram för veckans återstående dagar varje gång.'),
-        findsOneWidget,
-      );
-    });
+        expect(find.byKey(const ValueKey('menu-wishes-empty')), findsOneWidget);
+        expect(find.text('INBYGGDA'), findsOneWidget);
+        Finder inSheet(String text) => find.descendant(
+          of: find.byType(MenuWishesSheet),
+          matching: find.text(text),
+        );
+        expect(inSheet('Snabb vecka'), findsOneWidget);
+        expect(inSheet('Använd det jag har hemma'), findsOneWidget);
+        expect(
+          inSheet('Räknas fram för veckans återstående dagar varje gång.'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('tapping a wish fills the field and closes the sheet', (
+    testWidgetsOnMonday('tapping a wish fills the field and closes the sheet', (
       tester,
     ) async {
       h.wishProfile.seed(wishes: const [_kids]);
@@ -210,7 +222,7 @@ void main() {
       );
     });
 
-    testWidgets('"Som förra veckan" in the sheet fills text and flag', (
+    testWidgetsOnMonday('"Som förra veckan" in the sheet fills text and flag', (
       tester,
     ) async {
       h.wishProfile.seed(
@@ -227,7 +239,9 @@ void main() {
       expect(menuVm(tester).pantryFocusFor('2 middagar'), isTrue);
     });
 
-    testWidgets('Döp om changes the stored name and the chip', (tester) async {
+    testWidgetsOnMonday('Döp om changes the stored name and the chip', (
+      tester,
+    ) async {
       h.wishProfile.seed(wishes: const [_kids, _fish]);
       await open(tester);
       await openSheet(tester);
@@ -247,7 +261,9 @@ void main() {
       expect(find.text('Lätt'), findsWidgets);
     });
 
-    testWidgets('the rename field stops at 40 characters', (tester) async {
+    testWidgetsOnMonday('the rename field stops at 40 characters', (
+      tester,
+    ) async {
       h.wishProfile.seed(wishes: const [_kids]);
       await open(tester);
       await openSheet(tester);
@@ -265,7 +281,7 @@ void main() {
       expect(stored().single.name.length, MenuWishes.maxNameLength);
     });
 
-    testWidgets('an empty name cannot be saved', (tester) async {
+    testWidgetsOnMonday('an empty name cannot be saved', (tester) async {
       h.wishProfile.seed(wishes: const [_kids]);
       await open(tester);
       await openSheet(tester);
@@ -284,29 +300,32 @@ void main() {
       expect(find.byKey(const ValueKey('menu-wish-name')), findsOneWidget);
     });
 
-    testWidgets('Ta bort removes at once and Ångra puts it back in place', (
-      tester,
-    ) async {
-      h.wishProfile.seed(wishes: const [_kids, _fish, _veg]);
-      await open(tester);
-      await openSheet(tester);
+    testWidgetsOnMonday(
+      'Ta bort removes at once and Ångra puts it back in place',
+      (
+        tester,
+      ) async {
+        h.wishProfile.seed(wishes: const [_kids, _fish, _veg]);
+        await open(tester);
+        await openSheet(tester);
 
-      await tester.tap(find.text('Ta bort').at(1));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Ta bort').at(1));
+        await tester.pumpAndSettle();
 
-      expect(stored().map((w) => w.id), ['a', 'c']);
-      expect(find.byType(MenuWishesSheet), findsNothing);
-      expect(find.text('Önskemålet togs bort'), findsOneWidget);
-      expect(find.text('Fisk'), findsNothing);
+        expect(stored().map((w) => w.id), ['a', 'c']);
+        expect(find.byType(MenuWishesSheet), findsNothing);
+        expect(find.text('Önskemålet togs bort'), findsOneWidget);
+        expect(find.text('Fisk'), findsNothing);
 
-      await tester.tap(find.text('Ångra'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Ångra'));
+        await tester.pumpAndSettle();
 
-      expect(stored().map((w) => w.id), ['a', 'b', 'c']);
-      expect(find.text('Fisk'), findsOneWidget);
-    });
+        expect(stored().map((w) => w.id), ['a', 'b', 'c']);
+        expect(find.text('Fisk'), findsOneWidget);
+      },
+    );
 
-    testWidgets('a refused remove puts the wish back and says so', (
+    testWidgetsOnMonday('a refused remove puts the wish back and says so', (
       tester,
     ) async {
       h.wishProfile.seed(wishes: const [_kids]);
@@ -323,7 +342,7 @@ void main() {
       expect(find.text('Önskemålet kunde inte sparas'), findsOneWidget);
     });
 
-    testWidgets('a refused rename keeps the dialog open and says why', (
+    testWidgetsOnMonday('a refused rename keeps the dialog open and says why', (
       tester,
     ) async {
       h.wishProfile.seed(wishes: const [_kids]);
@@ -348,25 +367,30 @@ void main() {
   });
 
   group('after a generation', () {
-    testWidgets('typed text is remembered and offered for saving; Spara '
-        'stores it', (tester) async {
-      await open(tester);
-      await h.generate(tester, '3 middagar med kyckling');
-      await pastReceipt(tester);
+    testWidgetsOnMonday(
+      'typed text is remembered and offered for saving; Spara '
+      'stores it',
+      (tester) async {
+        await open(tester);
+        await h.generate(tester, '3 middagar med kyckling');
+        await pastReceipt(tester);
 
-      expect(h.wishProfile.lastWrites.single.text, '3 middagar med kyckling');
-      expect(h.wishProfile.lastWrites.single.pantryFocus, isFalse);
-      expect(find.text(savePrompt), findsOneWidget);
-      expect(stored(), isEmpty);
+        expect(h.wishProfile.lastWrites.single.text, '3 middagar med kyckling');
+        expect(h.wishProfile.lastWrites.single.pantryFocus, isFalse);
+        expect(find.text(savePrompt), findsOneWidget);
+        expect(stored(), isEmpty);
 
-      await tester.tap(find.text('Spara'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Spara'));
+        await tester.pumpAndSettle();
 
-      expect(stored().single.text, '3 middagar med kyckling');
-      expect(find.text('Önskemålet sparat'), findsOneWidget);
-    });
+        expect(stored().single.text, '3 middagar med kyckling');
+        expect(find.text('Önskemålet sparat'), findsOneWidget);
+      },
+    );
 
-    testWidgets('a refused save shows the model\'s message', (tester) async {
+    testWidgetsOnMonday('a refused save shows the model\'s message', (
+      tester,
+    ) async {
       await open(tester);
       await h.generate(tester, '3 middagar med kyckling');
       await pastReceipt(tester);
@@ -379,34 +403,42 @@ void main() {
       expect(find.text('Önskemålet kunde inte sparas'), findsOneWidget);
     });
 
-    testWidgets('an unedited built-in is neither remembered nor offered', (
+    testWidgetsOnMonday(
+      'an unedited built-in is neither remembered nor offered',
+      (
+        tester,
+      ) async {
+        await open(tester);
+        await h.tapChip(tester, find.text('Snabb vecka'));
+        await tester.pumpAndSettle();
+        await tapGenerate(tester);
+
+        expect(h.menu.generations, 1);
+        expect(h.wishProfile.lastWrites, isEmpty);
+        expect(find.text(savePrompt), findsNothing);
+      },
+    );
+
+    testWidgetsOnMonday(
+      'an unedited pantry fill is neither remembered nor offered',
+      (
+        tester,
+      ) async {
+        await open(tester);
+        await h.tapChip(tester, find.text('Använd det jag har hemma'));
+        await tester.pumpAndSettle();
+        await tapGenerate(tester);
+
+        expect(h.wishProfile.lastWrites, isEmpty);
+        expect(find.text(savePrompt), findsNothing);
+      },
+    );
+
+    testWidgetsOnMonday('an edited built-in is remembered and offered', (
       tester,
     ) async {
       await open(tester);
-      await tester.tap(find.text('Snabb vecka'));
-      await tester.pumpAndSettle();
-      await tapGenerate(tester);
-
-      expect(h.menu.generations, 1);
-      expect(h.wishProfile.lastWrites, isEmpty);
-      expect(find.text(savePrompt), findsNothing);
-    });
-
-    testWidgets('an unedited pantry fill is neither remembered nor offered', (
-      tester,
-    ) async {
-      await open(tester);
-      await tester.tap(find.text('Använd det jag har hemma'));
-      await tester.pumpAndSettle();
-      await tapGenerate(tester);
-
-      expect(h.wishProfile.lastWrites, isEmpty);
-      expect(find.text(savePrompt), findsNothing);
-    });
-
-    testWidgets('an edited built-in is remembered and offered', (tester) async {
-      await open(tester);
-      await tester.tap(find.text('Snabb vecka'));
+      await h.tapChip(tester, find.text('Snabb vecka'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, '7 middagar snabbt');
       await tester.pump();
@@ -416,20 +448,23 @@ void main() {
       expect(find.text(savePrompt), findsOneWidget);
     });
 
-    testWidgets('a saved wish generated unedited is remembered, not offered', (
-      tester,
-    ) async {
-      h.wishProfile.seed(wishes: const [_kids]);
-      await open(tester);
-      await tester.tap(find.text('Barnvänligt'));
-      await tester.pumpAndSettle();
-      await tapGenerate(tester);
+    testWidgetsOnMonday(
+      'a saved wish generated unedited is remembered, not offered',
+      (
+        tester,
+      ) async {
+        h.wishProfile.seed(wishes: const [_kids]);
+        await open(tester);
+        await h.tapChip(tester, find.text('Barnvänligt'));
+        await tester.pumpAndSettle();
+        await tapGenerate(tester);
 
-      expect(h.wishProfile.lastWrites.single.text, '5 barnvänliga');
-      expect(find.text(savePrompt), findsNothing);
-    });
+        expect(h.wishProfile.lastWrites.single.text, '5 barnvänliga');
+        expect(find.text(savePrompt), findsNothing);
+      },
+    );
 
-    testWidgets('the same wish as last time is not written again', (
+    testWidgetsOnMonday('the same wish as last time is not written again', (
       tester,
     ) async {
       h.wishProfile.seed(
@@ -442,7 +477,7 @@ void main() {
       expect(h.wishProfile.lastWrites, isEmpty);
     });
 
-    testWidgets('a full list is not offered more', (tester) async {
+    testWidgetsOnMonday('a full list is not offered more', (tester) async {
       h.wishProfile.seed(
         wishes: [
           for (var i = 0; i < MenuWishes.maxWishes; i++)
@@ -457,17 +492,20 @@ void main() {
       expect(find.text(savePrompt), findsNothing);
     });
 
-    testWidgets('a generation that matched nothing remembers and offers '
-        'nothing', (tester) async {
-      h.menu.next = const {};
-      await open(tester);
-      await h.generate(tester, '3 middagar med kyckling');
-      await pastReceipt(tester);
+    testWidgetsOnMonday(
+      'a generation that matched nothing remembers and offers '
+      'nothing',
+      (tester) async {
+        h.menu.next = const {};
+        await open(tester);
+        await h.generate(tester, '3 middagar med kyckling');
+        await pastReceipt(tester);
 
-      expect(h.menu.generations, 1);
-      expect(menuVm(tester).hasMenu, isFalse);
-      expect(h.wishProfile.lastWrites, isEmpty);
-      expect(find.text(savePrompt), findsNothing);
-    });
+        expect(h.menu.generations, 1);
+        expect(menuVm(tester).hasMenu, isFalse);
+        expect(h.wishProfile.lastWrites, isEmpty);
+        expect(find.text(savePrompt), findsNothing);
+      },
+    );
   });
 }
