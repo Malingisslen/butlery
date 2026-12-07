@@ -229,4 +229,41 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
     final household = await _loadRaw(householdId);
     return household?.isMember(userId) ?? false;
   }
+
+  static const int _weekExportPage = 100;
+
+  @override
+  Future<List<({String weekKey, Map<String, dynamic> data})>> exportWeeks(
+    String householdId,
+  ) async {
+    final userId = requireCurrentUserId();
+    final household = await _loadRaw(householdId);
+    final allowed = household?.isMember(userId) ?? false;
+    logPermissionCheck(
+      userId: userId,
+      resource: 'Household/$householdId/weeks',
+      operation: 'read',
+      granted: allowed,
+      auditRepository: auditRepository,
+    );
+    if (!allowed) return const [];
+    final weeks = collection
+        .doc(householdId)
+        .collection(FirestoreCollections.householdWeeks)
+        .orderBy(FieldPath.documentId);
+    final rows = <({String weekKey, Map<String, dynamic> data})>[];
+    DocumentSnapshot<Map<String, dynamic>>? last;
+    while (true) {
+      // The cursor before the limit: fake_cloud_firestore applies them in
+      // call order, Firestore in either.
+      final page = await (last == null ? weeks : weeks.startAfterDocument(last))
+          .limit(_weekExportPage)
+          .get();
+      rows.addAll([
+        for (final d in page.docs) (weekKey: d.id, data: d.data()),
+      ]);
+      if (page.docs.length < _weekExportPage) return rows;
+      last = page.docs.last;
+    }
+  }
 }

@@ -956,6 +956,20 @@ void main() {
               ),
             ],
           );
+          // Hushållet del 1: a week is a raw document, so its stamps arrive
+          // as Firestore Timestamps rather than model DateTimes.
+          when(() => householdRepo.exportWeeks(any())).thenAnswer(
+            (_) async => [
+              (
+                weekKey: '2026-W02',
+                data: <String, dynamic>{
+                  'weekStartDate': Timestamp.fromDate(DateTime(2026, 1, 5)),
+                  'createdAt': Timestamp.fromDate(DateTime(2026, 1, 6, 8)),
+                  'updatedAt': Timestamp.fromDate(DateTime(2026, 1, 7, 9)),
+                },
+              ),
+            ],
+          );
           final dinerRepo = _MockDinerProfileRepository();
           when(() => dinerRepo.getByHousehold(any())).thenAnswer(
             (_) async => [
@@ -1064,6 +1078,9 @@ void main() {
               '/family/diner_profiles[0]/guardianConsent/at',
               '/family/family_ratings[0]/createdAt',
               '/family/family_ratings[0]/lastUpdatedAt',
+              '/family/weeks[0]/weekStartDate',
+              '/family/weeks[0]/createdAt',
+              '/family/weeks[0]/updatedAt',
               '$ownSettingsPath/pinnedAt',
               '$ownSettingsPath/archivedAt',
               '/recipes/recipes[0]/data/core/sourceArtefact/fetchedAt',

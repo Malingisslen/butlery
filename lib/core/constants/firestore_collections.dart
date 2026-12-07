@@ -44,6 +44,8 @@ abstract final class FirestoreCollections {
   static const String canonicalRecipeStats = 'canonical_recipe_stats';
   // Family-rating feature (household-scoped, shared across household members).
   static const String households = 'households';
+  // `households/{hid}/weeks/{YYYY-Www}`: the household's shared week.
+  static const String householdWeeks = 'weeks';
   static const String dinerProfiles = 'diner_profiles';
 
   /// One household member's own allergen list, shared with their household by

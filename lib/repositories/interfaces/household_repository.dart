@@ -32,6 +32,13 @@ abstract class HouseholdRepository extends Repository<Household> {
   /// diner-profile / family-rating repositories to gate access.
   Future<bool> isMember(String householdId, String userId);
 
+  /// Every stored week of [householdId] as written, keyed by week
+  /// (`YYYY-Www`), for the Art. 15 export. Only a member may read them; for
+  /// anyone else the list is empty. Read in pages, never capped.
+  Future<List<({String weekKey, Map<String, dynamic> data})>> exportWeeks(
+    String householdId,
+  );
+
   /// Saves the household's nutrition food choice for one ingredient [key]
   /// (`NutritionKey.storageKey`), or clears it when [foodId] is null
   /// (BUT-643). Allowed for an admin or edit member.

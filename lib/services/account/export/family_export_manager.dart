@@ -204,6 +204,20 @@ class FamilyExportManager {
         for (final e in household.nutritionAmountChoices.entries)
           e.key: e.value.toMap(),
       },
+      // Hushållet del 1: the household's shared weeks, every one. Other
+      // members' names on dishes, who eats and who is away stay, as the
+      // household sees them in the app; `contributorUserIds` is withheld as
+      // on the group's weeks (BUT-1971, ADR-0021).
+      'weeks': [
+        for (final w in await _households.exportWeeks(householdId))
+          {
+            'week_key': w.weekKey,
+            ..._utcStamps(
+              Map.of(w.data)..remove('contributorUserIds'),
+              const ['weekStartDate', 'createdAt', 'updatedAt'],
+            ),
+          },
+      ],
     };
   }
 
@@ -232,5 +246,6 @@ class FamilyExportManager {
     'family_ratings_count': 0,
     'diner_profiles': const [],
     'family_ratings': const [],
+    'weeks': const [],
   };
 }
