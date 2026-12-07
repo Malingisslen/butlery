@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -115,14 +116,25 @@ void main() {
   });
 
   testWidgets('is inert while the shopping flow runs', (tester) async {
+    final handle = tester.ensureSemantics();
     final opened = await _pump(tester, hasEntries: true, running: true);
 
     await tester.tap(_cart, warnIfMissed: false);
     await tester.pump();
 
-    expect(tester.widget<ButleryCartFab>(_cart).onPressed, isNull);
+    expect(
+      tester
+          .getSemantics(_cart)
+          .getSemanticsData()
+          .hasAction(
+            SemanticsAction.tap,
+          ),
+      isFalse,
+      reason: 'a screen reader is not offered a tap while the flow runs',
+    );
     expect(opened.count, 0);
     expect(mainTabSwitchRequest.value, -1);
+    handle.dispose();
   });
 
   testWidgets('an empty week is inert too while the flow runs', (tester) async {
