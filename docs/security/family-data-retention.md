@@ -92,7 +92,9 @@ already-consented stored data; it introduces no new consent collection).
 Weekly `onSchedule` Cloud Function (region `europe-west1`), two-pass so data is
 never purged the instant it becomes eligible:
 1. **Dormancy signal** = newest of the household's `updatedAt`, its diner
-   profiles' `updatedAt`, and its family ratings' `lastUpdatedAt`.
+   profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, and its weeks'
+   `updatedAt` (`households/{hid}/weeks`, read only when the others are older
+   than the line). The household's weeks are not purged by this job.
 2. **Warn pass** — a household crossing the 24-month line gets an in-app
    notification to each member and a `familyDataPurgeScheduledAt = now + 30d`
    stamp. (In-app is the recorded warning; email is a stronger channel for
