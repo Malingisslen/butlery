@@ -128,6 +128,18 @@ void main() {
       ]);
     });
 
+    testWidgets('Snabb vecka counts the open middagar it is told, not the '
+        'days left', (tester) async {
+      final picks = <MenuWishFill>[];
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: VeckomenyQuickPicks(onPick: picks.add, dinnerCount: 3),
+        ),
+      );
+      await tester.tap(find.text('Snabb vecka'));
+      expect(picks.single.text, '3 middagar snabba');
+    });
+
     testWidgets('the pantry chip sets the pantry focus', (tester) async {
       final picks = await pump(tester);
       await tester.tap(find.text('Använd det jag har hemma'));

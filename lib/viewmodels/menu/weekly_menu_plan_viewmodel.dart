@@ -22,6 +22,7 @@ import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
@@ -389,28 +390,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   bool get hasOverflow => _overflow.isNotEmpty;
   bool get hasEntries => _plan?.isNotEmpty ?? false;
 
-  /// The dish a two-pane Meny shows before anything is picked: today's
-  /// (lunch, then middag, then övrigt) when the week on screen holds today,
-  /// else the week's first dish in calendar order.
-  WeeklyMenuPlanEntry? get dishToOffer {
-    final plan = _plan;
-    if (plan == null) return null;
-    final now = clock.now();
-    if (IsoWeekUtils.weekStartOf(now) == plan.weekStartDate) {
-      final today = DayOfWeek.fromDateTime(now);
-      for (final slot in MealSlot.values) {
-        final entries = plan.entriesAt(today, slot);
-        if (entries.isNotEmpty) return entries.first;
-      }
-    }
-    for (final day in DayOfWeek.values) {
-      for (final slot in MealSlot.values) {
-        final entries = plan.entriesAt(day, slot);
-        if (entries.isNotEmpty) return entries.first;
-      }
-    }
-    return null;
-  }
+  WeeklyMenuPlanEntry? get dishToOffer => _plan?.firstDish(clock.now());
 
   /// Dishes saved in the week on screen, or null while that week has not been
   /// read or its read failed, so a caller cannot mistake "unknown" for empty.
@@ -715,13 +695,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final shown = _plan;
     final onScreen = shown != null && shown.id == conflict.remote.id;
     final base = onScreen ? shown : conflict.remote;
-    final mine = base.copyWith(
-      entries: conflict.local.entries,
-      presenceBySlot: conflict.local.presenceBySlot,
-      awayBySlot: conflict.local.awayBySlot,
-      lunchboxes: conflict.local.lunchboxes,
-      eaterCounts: conflict.local.eaterCounts,
-    );
+    final mine = base.withContentOf(conflict.local);
     if (!onScreen) {
       // Nothing on screen to update or to report a new conflict on, so any
       // failure here, a conflict included, is the snackbar's to report.
@@ -735,6 +709,24 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     } on WeekPlanConflictException {
       return false;
     }
+  }
+
+  /// Ångra after Fyll i resten or Börja planera om (BUT-2530): [rewind]'s
+  /// week comes back whole, saved once against the week on screen so a box
+  /// taken from the fridge or freezer is given back in the same batch. Once
+  /// the week has changed (`WeekRewind.armedOn`) nothing is done or saved.
+  Future<bool> rewindWeek(WeekRewind rewind) async {
+    final current = _plan;
+    if (_readFailed || current == null || !rewind.armedOn(current)) {
+      return false;
+    }
+    return _executeWrite(() async {
+      if (isDisposed) return;
+      _setTray(_OverflowTray.empty);
+      _recentlyPlacedEntryIds = const {};
+      _recentlyPlacedLunchboxDays = const {};
+      await _publishThenSave(rewind.restoredOn(current), current);
+    }, errorPrefix: AppLocale.current.weeklyMenuSaveFailed);
   }
 
   /// BUT-2289: a save another caller left queued was refused as a conflict.
@@ -888,7 +880,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// "N recept placerade" toast. Newly placed entry ids are tracked for the
   /// "NY" badge via [isRecentlyPlaced].
   /// [onPublished] fires the moment the distributed week is on screen, with
-  /// the number of entries placed — BEFORE the save is awaited. Offline the
+  /// the number of entries placed and the week it was built on, which
+  /// [rewindWeek] can bring back — BEFORE the save is awaited. Offline the
   /// save never acks, so a caller that waits for the return value shows the
   /// user nothing at all (BUT-2124). It is the same publish-first contract
   /// BUT-1975 gave the plan itself. A later refusal rolls the week back and
@@ -899,7 +892,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     ParsedMenuRequest? parsedRequest,
     bool replaceExisting = false,
     Set<DayOfWeek> lunchboxDays = const {},
-    void Function(int placed)? onPublished,
+    void Function(int placed, WeeklyMenuPlan? base)? onPublished,
   }) async {
     // A refused second tap returns null WITHOUT setting an error: on this
     // surface `LoadingStateBuilder` ranks error above data, so a message here
@@ -1043,7 +1036,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         // A caller's callback does UI work, and it sits inside the write
         // closure: letting it throw would skip the save entirely.
         try {
-          onPublished?.call(newIds.length);
+          onPublished?.call(newIds.length, previousPlan);
         } catch (e) {
           AppLogger.error('applyGeneratedMenu: onPublished threw', e);
         }

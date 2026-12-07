@@ -1506,7 +1506,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get voiceAssistMicRationaleTitle => 'Mikrofon för köksbutlern';
 
   @override
-  String get menuGenerateNew => 'Generera ny meny';
+  String get menuFillRestButton => 'Fyll i resten av veckan';
+
+  @override
+  String get menuReplanButton => 'Börja planera om';
 
   @override
   String get menuGenerate => 'Föreslå veckomeny';
@@ -23452,6 +23455,68 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get menuStockLunchesUnreadable =>
       'Kyl och frys kunde inte läsas, så inga matlådor lades in.';
+
+  @override
+  String menuFillRestAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter lades till',
+      one: '1 rätt lades till',
+    );
+    return '$_temp0. Det som stod finns kvar.';
+  }
+
+  @override
+  String menuFillRestShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return 'Hittade $_temp0 som passar. Det som stod finns kvar.';
+  }
+
+  @override
+  String menuFillRestBoxesOnly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matlådor lades till',
+      one: '1 matlåda lades till',
+    );
+    return '$_temp0. Det som stod finns kvar.';
+  }
+
+  @override
+  String get menuFillRestNothing =>
+      'Hittade inga rätter som passar. Veckan är som förut.';
+
+  @override
+  String menuReplanDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return 'Planerat om med $_temp0.';
+  }
+
+  @override
+  String menuReplanDoneKeptPast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return 'Planerat om med $_temp0. Dagarna som varit står kvar.';
+  }
+
+  @override
+  String get menuUndoWeekChanged => 'Veckan hade ändrats, så Ångra gick inte.';
 
   @override
   String get weeklyMenuListMealLunch => 'Lunch';

@@ -1,0 +1,78 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+
+/// BUT-2530: the receipt after Fyll i resten av veckan and Börja planera om,
+/// and the Ångra on it.
+mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
+  void showWeekReceipt({
+    required WeekAction action,
+    required int placed,
+    required WeeklyMenuPlan? base,
+    bool short = false,
+  }) {
+    final planVm = context.read<WeeklyMenuPlanViewModel>();
+    final plan = planVm.plan;
+    final l10n = context.l10n;
+    final counts = base == null || plan == null
+        ? ReceiptCounts(dishes: placed, boxes: planVm.lastStockLunchCount)
+        : ReceiptCounts.between(base, plan);
+    final replan = action == WeekAction.replan;
+    final message = replan
+        ? (plan != null &&
+                  IsoWeekUtils.weekStartOf(clock.now()) ==
+                      IsoWeekUtils.weekStartOf(plan.weekStartDate)
+              ? l10n.menuReplanDoneKeptPast(counts.dishes)
+              : l10n.menuReplanDone(counts.dishes))
+        : counts.dishes > 0
+        ? (short
+              ? l10n.menuFillRestShort(counts.dishes)
+              : l10n.menuFillRestAdded(counts.dishes))
+        : counts.boxes > 0
+        ? l10n.menuFillRestBoxesOnly(counts.boxes)
+        : l10n.menuFillRestNothing;
+    final nothingAdded = !replan && counts.dishes == 0 && counts.boxes == 0;
+    if (base == null || plan == null || nothingAdded) {
+      SnackBarUtils.showInfo(context, message);
+    } else {
+      final rewind = WeekRewind(before: base, publishedRevId: plan.revId);
+      UndoSnackBar.capture(
+        context,
+      ).show(message, onUndo: () => unawaited(_rewind(rewind, planVm, l10n)));
+    }
+    // The receipt clears the snackbars, so this line queues behind it.
+    if (planVm.lastStockLunchReadFailed) {
+      SnackBarUtils.showInfo(context, l10n.menuStockLunchesUnreadable);
+    }
+  }
+
+  // The snackbar outlives this view, so everything the callback needs is
+  // captured before it can fire.
+  Future<void> _rewind(
+    WeekRewind rewind,
+    WeeklyMenuPlanViewModel planVm,
+    AppLocalizations l10n,
+  ) async {
+    if (!rewind.armedOn(planVm.plan)) {
+      if (mounted) SnackBarUtils.showInfo(context, l10n.menuUndoWeekChanged);
+      return;
+    }
+    if (await planVm.rewindWeek(rewind)) return;
+    final error = planVm.error;
+    if (error == null) return;
+    // The week is as it was before Ångra, so there is nothing to show but
+    // the message.
+    planVm.clearError();
+    if (mounted) SnackBarUtils.showFailure(context, what: error);
+  }
+}

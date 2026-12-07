@@ -8,6 +8,7 @@ library;
 import 'package:clock/clock.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -26,9 +27,6 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/tagging/config/cuisine_config.dart';
 
-/// Generates menus by parsing Swedish meal requests and randomly selecting recipes.
-///
-/// Example: "tre frukoster och två middagar" → 3 breakfast + 2 dinner recipes
 class MenuService extends BaseService {
   MenuService({
     LexiconProvider? lexiconProvider,
@@ -72,12 +70,12 @@ class MenuService extends BaseService {
 
   // The usual week goes first: a fixed middag day on a day without middag
   // this week gets no pin.
-  ParsedMenuRequest _withRules(ParsedMenuRequest parsed) =>
+  ParsedMenuRequest _withRules(ParsedMenuRequest parsed, MenuWeekScope? s) =>
       RecurringRulePins.merge(
         UsualWeek.apply(
           parsed,
-          _dinnerDaysNow(),
-          todayWeekday: clock.now().weekday,
+          s?.dinnerDays ?? _dinnerDaysNow(),
+          todayWeekday: s?.fromWeekday ?? clock.now().weekday,
         ),
         _rulesNow(),
       );
@@ -107,8 +105,6 @@ class MenuService extends BaseService {
   /// filled from the unconstrained pool instead (BUT-2523).
   int? lastSoftFallbackCount = 0;
 
-  /// Parses Swedish meal request and returns randomly selected recipes.
-  ///
   /// The prompt goes through the deterministic constraint parser (BUT-359).
   /// Returns empty map if no lexicon is available or the parser finds nothing.
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
@@ -116,13 +112,15 @@ class MenuService extends BaseService {
     List<Recipe> allRecipes, {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
+    MenuWeekScope? scope,
   }) async {
     final outcome = await _generateFromPrompt(
       input,
-      allRecipes,
+      scope?.poolOf(allRecipes) ?? allRecipes,
       recentlyUsedRecipeIds,
       scoringContext,
       applyRules: true,
+      scope: scope,
     );
     _lastUnmatchedRuleIds = outcome.unmatchedRuleIds;
     return outcome.menu;
@@ -155,6 +153,7 @@ class MenuService extends BaseService {
     Set<String> recentlyUsedRecipeIds,
     MenuScoringContext scoringContext, {
     required bool applyRules,
+    MenuWeekScope? scope,
   }) async {
     lastSoftFallbackCount = 0;
     final lexicon = await _loadLexicon();
@@ -162,11 +161,12 @@ class MenuService extends BaseService {
     final parsed = _withDinnersIfNoneAsked(
       MenuConstraintParser.parse(input, lexicon),
       usualWeek: applyRules,
+      scope: scope,
     );
     if (parsed.isEmpty) return MenuGenerationOutcome.empty;
     final unmatched = <String>[];
     final menu = await _generateGuarded(
-      applyRules ? _withRules(parsed) : parsed,
+      applyRules ? _withRules(parsed, scope) : parsed,
       allRecipes,
       recentlyUsedRecipeIds,
       scoringContext,
@@ -182,14 +182,19 @@ class MenuService extends BaseService {
   /// lexicon is available. Used by the ViewModel to expose the extraction
   /// trace to the chip strip UI, and to place the generated week: it carries
   /// the saved rules' pins as generation did, so the two agree.
-  Future<ParsedMenuRequest?> parsePrompt(String input) async {
+  Future<ParsedMenuRequest?> parsePrompt(
+    String input, {
+    MenuWeekScope? scope,
+  }) async {
     final lexicon = await _loadLexicon();
     if (lexicon == null) return null;
     return _withRules(
       _withDinnersIfNoneAsked(
         MenuConstraintParser.parse(input, lexicon),
         usualWeek: true,
+        scope: scope,
       ),
+      scope,
     );
   }
 
@@ -199,10 +204,11 @@ class MenuService extends BaseService {
   ParsedMenuRequest _withDinnersIfNoneAsked(
     ParsedMenuRequest parsed, {
     required bool usualWeek,
+    MenuWeekScope? scope,
   }) => UsualWeek.withDinnersIfNoneAsked(
     parsed,
-    usualWeek ? _dinnerDaysNow() : _everyDay,
-    todayWeekday: clock.now().weekday,
+    scope?.dinnerDays ?? (usualWeek ? _dinnerDaysNow() : _everyDay),
+    todayWeekday: scope?.fromWeekday ?? clock.now().weekday,
   );
 
   /// Modest rating boost ceiling. A 5★ recipe gets at most this multiplier;
@@ -249,7 +255,6 @@ class MenuService extends BaseService {
     double weight = daysSince.toDouble();
     if (weight < 1) weight = 1; // Minimum weight to participate
 
-    // Season boost: 1.5x for seasonal recipes
     final tags = recipe.tagResult?.tags;
     if (tags != null && tags.contains(seasonTag)) {
       weight *= 1.5;
@@ -336,7 +341,6 @@ class MenuService extends BaseService {
       final totalWeight = weights.fold(0.0, (sum, w) => sum + w);
 
       if (totalWeight <= 0) {
-        // Fallback: pick random
         selected.add(available.removeAt(rand.nextInt(available.length)));
         continue;
       }
@@ -459,7 +463,6 @@ class MenuService extends BaseService {
       if (!hasViolation) break;
 
       for (var i = 0; i < result.length; i++) {
-        // Only touch recipes sitting in an over-full category in some dimension.
         var overfull = false;
         for (var d = 0; d < dimensions.length; d++) {
           final key = dimensions[d](result[i]);
@@ -663,7 +666,6 @@ class MenuService extends BaseService {
       }
     }
 
-    // Slot requests.
     for (final slot in parsed.slotRequests) {
       final slotPool = globallyOk
           .where(
@@ -674,7 +676,6 @@ class MenuService extends BaseService {
           .toList();
 
       if (slotPool.length < slot.totalCount) {
-        // Build mealType distribution for diagnostics
         final mealDist = <String, int>{};
         for (final r in globallyOk) {
           final mt = menuMealKey(r.mealType);
@@ -761,7 +762,6 @@ class MenuService extends BaseService {
       return true;
     }
     final tr = r.tagResult;
-    // Allergen/dietary checks need tagResult
     if (p.globalAllergenAvoid.isNotEmpty || p.globalDietaryRequire.isNotEmpty) {
       if (tr == null) {
         // No tag data = include (can't determine) — EXCEPT when a manual

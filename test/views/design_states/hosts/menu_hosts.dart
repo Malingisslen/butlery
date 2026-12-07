@@ -81,6 +81,31 @@ WeeklyMenuPlan _week({required bool filled}) {
   );
 }
 
+/// Monday, Tuesday and Thursday keep the dishes of [_week], so the dish the
+/// detail pane offers on Thursday is the same in both.
+WeeklyMenuPlan _fullWeek() {
+  const dishes = [
+    ('r1', 'Linsgryta med kokos'),
+    ('r2', 'Ugnsbakad lax med dill'),
+    ('r1', 'Linsgryta med kokos'),
+    ('r3', 'Krämig svamppasta'),
+    ('r2', 'Ugnsbakad lax med dill'),
+    ('r1', 'Linsgryta med kokos'),
+    ('r3', 'Krämig svamppasta'),
+  ];
+  return _week(filled: false).copyWith(
+    entries: [
+      for (final day in DayOfWeek.values)
+        WeeklyMenuPlanEntry.create(
+          day: day,
+          slot: MealSlot.middag,
+          recipeId: dishes[day.index].$1,
+          recipeTitle: dishes[day.index].$2,
+        ),
+    ],
+  );
+}
+
 /// The week menu in [mode] ('kalender' or 'lista'), reading [week].
 ///
 /// With [libraryLoading] the recipe library has not finished loading, so a
@@ -120,9 +145,12 @@ Widget _veckomeny(
       any(),
       recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
       scoringContext: any(named: 'scoringContext'),
+      scope: any(named: 'scope'),
     ),
   ).thenAnswer((_) async => const {});
-  when(() => menus.parsePrompt(any())).thenAnswer((_) async => null);
+  when(
+    () => menus.parsePrompt(any(), scope: any(named: 'scope')),
+  ).thenAnswer((_) async => null);
   TestServiceLocator.registerMock<MenuService>(menus);
   final analytics = _MockAnalytics();
   when(
@@ -153,9 +181,21 @@ Future<void> _describeWeek(WidgetTester tester, HostContext ctx) async {
   await tester.pump();
 }
 
+/// A partly filled week: "Fyll i resten av veckan" beside the cart and the
+/// ready-made wishes in a row that scrolls. A key-screen host only, so it
+/// has no row in the state fixture.
+final veckomenyPartialHost = StateHost(
+  build: (ctx) async => _veckomeny('kalender'),
+);
+
 final menuHosts = <String, StateHost>{
+  // A full week: the cart stands alone and "Börja planera om" is under it.
   'veckomeny::DEFAULT': StateHost(
-    build: (ctx) async => _veckomeny('kalender'),
+    build: (ctx) async => _veckomeny(
+      'kalender',
+      week: () async =>
+          WeeklyMenuPlanRead(plan: _fullWeek(), readFailed: false),
+    ),
   ),
   'veckomeny::EMPTY': StateHost(
     build: (ctx) async => _veckomeny(
@@ -187,12 +227,10 @@ final menuHosts = <String, StateHost>{
       await tester.tap(
         find.descendant(of: generate, matching: find.byType(InkWell)).first,
       );
-      // The week already has dishes, and a suggestion always goes into the
-      // week (Malin 2026-11-26), so Generera asks before it plans.
+      // The week is only partly filled, so the bottom row fills the rest
+      // without asking.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Fortsätt'));
-      await tester.pump();
     },
   ),
   'veckogenerering::OFFLINE': StateHost(

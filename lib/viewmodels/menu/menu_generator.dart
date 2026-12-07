@@ -1,5 +1,6 @@
 // lib/viewmodels/menu/menu_generator.dart
 
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
@@ -200,8 +201,6 @@ class MenuGenerator {
   /// as if it had been drawn.
   final Set<String> drawnRecipeIds = {};
 
-  /// Async version of availableRecipes that supports household allergen aggregation.
-  ///
   /// A run cancelled while the preferences are read leaves [lastPoolStats]
   /// alone, since the screen has gone back to the suggestion they describe.
   Future<List<Recipe>> getAvailableRecipesAsync({
@@ -281,8 +280,6 @@ class MenuGenerator {
     }
   }
 
-  /// Generate complete menu from prompt.
-  ///
   /// Supports keyword filtering:
   /// - "favoriter" / "favourites" -> prefer favorites
   /// - "senaste" / "recent" -> prefer recently cooked (last 30 days)
@@ -297,6 +294,7 @@ class MenuGenerator {
     String prompt, {
     bool Function()? isCancelled,
     bool pantryFocus = false,
+    MenuWeekScope? scope,
   }) async {
     // A failed or cancelled run must not repeat the last run's misses.
     lastUnmatchedRules = const [];
@@ -333,6 +331,7 @@ class MenuGenerator {
       pool,
       recentlyUsedRecipeIds: recentIds,
       scoringContext: scoringContext,
+      scope: scope,
     );
     final rules = _activeRules;
     lastUnmatchedRules = rules.isEmpty

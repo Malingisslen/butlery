@@ -2348,11 +2348,17 @@ abstract class AppLocalizations {
   /// **'Mikrofon för köksbutlern'**
   String get voiceAssistMicRationaleTitle;
 
-  /// No description provided for @menuGenerateNew.
+  /// BUT-2530: bottom-bar main button on a partly filled week; fills only the open meals.
   ///
   /// In sv, this message translates to:
-  /// **'Generera ny meny'**
-  String get menuGenerateNew;
+  /// **'Fyll i resten av veckan'**
+  String get menuFillRestButton;
+
+  /// BUT-2530: text button under the week; replaces the dishes from today on and suggests new ones.
+  ///
+  /// In sv, this message translates to:
+  /// **'Börja planera om'**
+  String get menuReplanButton;
 
   /// No description provided for @menuGenerate.
   ///
@@ -35771,6 +35777,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kyl och frys kunde inte läsas, så inga matlådor lades in.'**
   String get menuStockLunchesUnreadable;
+
+  /// BUT-2530: receipt after Fyll i resten av veckan; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt lades till} other{{count} rätter lades till}}. Det som stod finns kvar.'**
+  String menuFillRestAdded(int count);
+
+  /// BUT-2530: receipt after Fyll i resten when fewer dishes fit than there were open days; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hittade {count, plural, =1{1 rätt} other{{count} rätter}} som passar. Det som stod finns kvar.'**
+  String menuFillRestShort(int count);
+
+  /// BUT-2530: receipt after Fyll i resten when only lunchboxes were added; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 matlåda lades till} other{{count} matlådor lades till}}. Det som stod finns kvar.'**
+  String menuFillRestBoxesOnly(int count);
+
+  /// BUT-2530: notice after Fyll i resten when nothing was added; no Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hittade inga rätter som passar. Veckan är som förut.'**
+  String get menuFillRestNothing;
+
+  /// BUT-2530: receipt after Börja planera om in a later week; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}.'**
+  String menuReplanDone(int count);
+
+  /// BUT-2530: receipt after Börja planera om in this week, where the days that have passed keep their dishes; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}. Dagarna som varit står kvar.'**
+  String menuReplanDoneKeptPast(int count);
+
+  /// BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan hade ändrats, så Ångra gick inte.'**
+  String get menuUndoWeekChanged;
 
   /// Week list (Lista): weeklyMenuListMealLunch
   ///

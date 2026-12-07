@@ -7,8 +7,10 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
@@ -22,7 +24,6 @@ import 'package:butlery/widgets/voice/voice_prompt_button.dart';
 import 'package:butlery/widgets/menu/veckomeny_prompt_row.dart';
 import 'package:butlery/viewmodels/menu_wishes_viewmodel.dart';
 import 'package:butlery/widgets/menu/veckomeny_quick_picks.dart';
-import 'package:butlery/widgets/menu/veckomeny_save_week_button.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 import 'package:butlery/widgets/social/family_presence_bar.dart';
 
@@ -47,6 +48,9 @@ class VeckomenyBody extends StatelessWidget {
     this.wishes,
     this.onOpenAllWishes,
     required this.onOpenSavedWeeks,
+    required this.weekState,
+    required this.onReplan,
+    this.openDinners,
     this.activeWishSourceId,
   });
 
@@ -69,6 +73,14 @@ class VeckomenyBody extends StatelessWidget {
   final MenuWishesViewModel? wishes;
   final VoidCallback? onOpenAllWishes;
   final VoidCallback onOpenSavedWeeks;
+
+  /// The week on screen: decides whether the ready-made wishes and "Börja
+  /// planera om" are offered.
+  final WeekFillState weekState;
+  final VoidCallback onReplan;
+
+  /// The middagar still open in the week on screen; null when not known.
+  final int? openDinners;
 
   /// The wish chip whose fill is still in the prompt field.
   final String? activeWishSourceId;
@@ -119,7 +131,6 @@ class VeckomenyBody extends StatelessWidget {
                             controller: promptController,
                             focusNode: promptFocusNode,
                             isGenerating: viewModel.isGenerating,
-                            hasMenu: viewModel.hasMenu,
                             // A planned week asks its question in the field
                             // alone; the label and button come back once
                             // there is text or no week yet.
@@ -134,7 +145,6 @@ class VeckomenyBody extends StatelessWidget {
                               onPromptChanged();
                             },
                             onChanged: onPromptChanged,
-                            onGenerate: () => unawaited(onGenerate()),
                             // Voice prompt (kb-whisper plan): transcript lands
                             // EDITABLE here — the user reviews before generating.
                             voiceButton: VoicePromptButton(
@@ -152,9 +162,8 @@ class VeckomenyBody extends StatelessWidget {
                           ),
                           if (!viewModel.hasMenu &&
                               !viewModel.isGenerating &&
-                              !context
-                                  .watch<WeeklyMenuPlanViewModel>()
-                                  .hasEntries) ...[
+                              (weekState == WeekFillState.empty ||
+                                  weekState == WeekFillState.partial)) ...[
                             // Shown with text in the field too, so the chip
                             // that made the fill stays visible as selected.
                             if (wishes case final wishes?)
@@ -167,19 +176,23 @@ class VeckomenyBody extends StatelessWidget {
                                   savedWishes: wishes.wishes,
                                   onOpenAll: onOpenAllWishes,
                                   dinnerDays: wishes.dinnerDays,
+                                  dinnerCount: openDinners,
                                 ),
                               )
                             else
                               VeckomenyQuickPicks(
                                 activeSourceId: activeWishSourceId,
                                 onPick: onPickWish,
+                                dinnerCount: openDinners,
                               ),
-                            ButleryListRow(
-                              label: context.l10n.menuSavedWeeksRow,
-                              leading: ButleryIcons.folder,
-                              onTap: onOpenSavedWeeks,
-                            ),
-                            const RecurringRulesEntryBand(),
+                            if (weekState == WeekFillState.empty) ...[
+                              ButleryListRow(
+                                label: context.l10n.menuSavedWeeksRow,
+                                leading: ButleryIcons.folder,
+                                onTap: onOpenSavedWeeks,
+                              ),
+                              const RecurringRulesEntryBand(),
+                            ],
                           ],
                         ],
                       ),
@@ -224,8 +237,34 @@ class VeckomenyBody extends StatelessWidget {
                                   onRefinePrompt: promptFocusNode.requestFocus,
                                   asList: viewMode == VeckomenyViewMode.lista,
                                 ),
-                                if (viewMode == VeckomenyViewMode.kalender)
-                                  const VeckomenySaveWeekButton(),
+                                if ((weekState == WeekFillState.partial ||
+                                        weekState == WeekFillState.full) &&
+                                    !context
+                                        .watch<WeeklyMenuPlanViewModel>()
+                                        .selectionMode)
+                                  Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: VeckomenyConnectivity(
+                                      builder: (context, isOnline) =>
+                                          ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              minHeight:
+                                                  AppDimensions.minTouchTarget,
+                                            ),
+                                            child: ActionButtons.textButton(
+                                              context,
+                                              key: const ValueKey(
+                                                'veckomeny-replan',
+                                              ),
+                                              label:
+                                                  context.l10n.menuReplanButton,
+                                              onPressed: isOnline
+                                                  ? onReplan
+                                                  : null,
+                                            ),
+                                          ),
+                                    ),
+                                  ),
                               ],
                             ),
                           )

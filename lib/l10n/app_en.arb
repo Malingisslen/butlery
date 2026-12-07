@@ -1081,7 +1081,10 @@
   "voiceAssistMuteTooltip": "Mute readouts",
   "voiceAssistUnmuteTooltip": "Unmute readouts",
   "voiceAssistMicRationaleTitle": "Microphone for the kitchen butler",
-  "menuGenerateNew": "Generate new menu",
+  "menuFillRestButton": "Fill in the rest of the week",
+  "@menuFillRestButton": {"description": "BUT-2530: bottom-bar main button on a partly filled week; fills only the open meals."},
+  "menuReplanButton": "Start planning again",
+  "@menuReplanButton": {"description": "BUT-2530: text button under the week; replaces the dishes from today on and suggests new ones."},
   "menuGenerate": "Suggest week menu",
   "menuYourWeeklyMenu": "Your weekly menu",
   "menuRecipeCount": "{count, plural, =0{No recipes} =1{1 recipe} other{{count} recipes}}",
@@ -19331,6 +19334,59 @@
   "menuStockLunchesUnreadable": "The fridge and freezer could not be read, so no lunchboxes were added.",
   "@menuStockLunchesUnreadable": {
     "description": "BUT-2486 part 6: info line when the boxes could not be read for a suggestion."
+  },
+  "menuFillRestAdded": "{count, plural, =1{1 dish} other{{count} dishes}} added. What was there stays.",
+  "@menuFillRestAdded": {
+    "description": "BUT-2530: receipt after Fyll i resten av veckan; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuFillRestShort": "Found {count, plural, =1{1 dish} other{{count} dishes}} that fit. What was there stays.",
+  "@menuFillRestShort": {
+    "description": "BUT-2530: receipt after Fyll i resten when fewer dishes fit than there were open days; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuFillRestBoxesOnly": "{count, plural, =1{1 lunchbox} other{{count} lunchboxes}} added. What was there stays.",
+  "@menuFillRestBoxesOnly": {
+    "description": "BUT-2530: receipt after Fyll i resten when only lunchboxes were added; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuFillRestNothing": "Found no dishes that fit. The week is unchanged.",
+  "@menuFillRestNothing": {
+    "description": "BUT-2530: notice after Fyll i resten when nothing was added; no Ångra."
+  },
+  "menuReplanDone": "Planned again with {count, plural, =1{1 dish} other{{count} dishes}}.",
+  "@menuReplanDone": {
+    "description": "BUT-2530: receipt after Börja planera om in a later week; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuReplanDoneKeptPast": "Planned again with {count, plural, =1{1 dish} other{{count} dishes}}. Past days stay.",
+  "@menuReplanDoneKeptPast": {
+    "description": "BUT-2530: receipt after Börja planera om in this week, where the days that have passed keep their dishes; carries Ångra.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuUndoWeekChanged": "The week had changed, so Undo did not run.",
+  "@menuUndoWeekChanged": {
+    "description": "BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved."
   },
   "weeklyMenuListMealLunch": "Lunch",
   "@weeklyMenuListMealLunch": {"description": "Week list (Lista): weeklyMenuListMealLunch"},

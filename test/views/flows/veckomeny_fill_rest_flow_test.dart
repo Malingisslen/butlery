@@ -1,0 +1,282 @@
+/// BUT-2530: Fyll i resten av veckan and Börja planera om, through the real
+/// week menu view (veckomeny_flow_harness.dart), on a fixed Monday.
+///
+/// What is proved: the main button follows the week on screen; neither
+/// action asks anything first; each has a receipt with Ångra that puts the
+/// week back exactly, and Ångra does nothing once the week has changed.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/services/unified/unified_shopping_service.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
+import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
+import 'package:butlery/widgets/common/buttons/hero_button.dart';
+
+import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/mocks/production_mocks.dart';
+import 'veckomeny_flow_harness.dart';
+
+final _sv = AppLocalizationsSv();
+const _generateKey = ValueKey('test-veckomeny-generate');
+const _replanKey = ValueKey('veckomeny-replan');
+final _cart = find.byKey(const ValueKey('veckomeny-cart'));
+final _undo = find.text('Ångra');
+
+void main() {
+  late VeckomenyFlowHarness h;
+
+  setUp(() async {
+    h = VeckomenyFlowHarness();
+    await h.setUp();
+    h.menu.next = {
+      'Middag': [flowDinner(1), flowDinner(2), flowDinner(3)],
+    };
+  });
+
+  tearDown(() => h.tearDown());
+
+  String weekId() => IsoWeekUtils.weekIdFor(
+    flowUserId,
+    IsoWeekUtils.weekStartOf(flowMonday),
+  );
+
+  Set<String> savedIds() =>
+      h.repository.plans[weekId()]!.entries.map((e) => e.recipeId).toSet();
+
+  WeeklyMenuPlanViewModel planVm(WidgetTester tester) =>
+      Provider.of<WeeklyMenuPlanViewModel>(
+        tester.element(find.byType(VeckomenyBody)),
+        listen: false,
+      );
+
+  Future<void> open(WidgetTester tester) async {
+    await h.pump(tester);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapMain(WidgetTester tester) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(_generateKey),
+        matching: find.byType(HeroButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapUndo(WidgetTester tester) async {
+    await tester.tap(_undo);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> markWeekOnList() async {
+    final shopping = MockUnifiedShoppingService();
+    TestServiceLocator.registerMock<UnifiedShoppingService>(shopping);
+    final list = UnifiedShoppingList(
+      name: 'Veckan',
+      ownerId: flowUserId,
+      ownerDisplayName: 'Test',
+      generatedForWeek: IsoWeekUtils.weekKeyOf(flowMonday),
+    );
+    shopping.setShoppingState(lists: [list], personalLists: [list]);
+  }
+
+  group('Fyll i resten av veckan', () {
+    testWidgetsOnMonday('fills the open days, keeps what stood, and Ångra '
+        'gives back exactly the week before', (tester) async {
+      h.seedWeek(3);
+      await open(tester);
+      final before = h.repository.plans[weekId()]!;
+      expect(find.text(_sv.menuFillRestButton), findsOneWidget);
+
+      await tapMain(tester);
+
+      expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsNothing);
+      expect(h.menu.generations, 1);
+      expect(savedIds(), {
+        'saved-recipe-0',
+        'saved-recipe-1',
+        'saved-recipe-2',
+        'dinner-1',
+        'dinner-2',
+        'dinner-3',
+      });
+      expect(find.text(_sv.menuFillRestAdded(3)), findsOneWidget);
+      expect(planVm(tester).hasOverflow, isFalse);
+
+      await tapUndo(tester);
+
+      final after = h.repository.plans[weekId()]!;
+      expect(after.entries.map((e) => e.id), before.entries.map((e) => e.id));
+      expect(h.repository.saves, hasLength(2), reason: 'one per action');
+    });
+
+    testWidgetsOnMonday('a recipe list too short for the open days says how '
+        'many were found', (tester) async {
+      h.seedWeek(3);
+      h.menu.next = {
+        'Middag': [flowDinner(1)],
+      };
+      await open(tester);
+
+      await tapMain(tester);
+
+      expect(find.text(_sv.menuFillRestAdded(1)), findsOneWidget);
+    });
+
+    testWidgetsOnMonday('hands the open dinner days, the anchor day and the '
+        'dishes already in the week to the generator, with the default wish '
+        'for an empty field', (tester) async {
+      h.seedWeek(3);
+      await open(tester);
+
+      await tapMain(tester);
+
+      final scope = h.menu.lastScope!;
+      expect(scope.dinnerDays, {
+        DateTime.thursday,
+        DateTime.friday,
+        DateTime.saturday,
+        DateTime.sunday,
+      });
+      expect(scope.fromWeekday, DateTime.monday);
+      expect(scope.excludeRecipeIds, {
+        'saved-recipe-0',
+        'saved-recipe-1',
+        'saved-recipe-2',
+      });
+      expect(h.menu.lastInput, '4 middagar');
+    });
+
+    testWidgetsOnMonday('a typed wish is sent as typed', (tester) async {
+      h.seedWeek(3);
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, '2 vegetariska');
+      await tester.pump();
+
+      await tapMain(tester);
+
+      expect(h.menu.lastInput, '2 vegetariska');
+    });
+
+    testWidgetsOnMonday('the fast chip asks for the open dinners, not the '
+        'days left', (tester) async {
+      h.seedWeek(3);
+      await open(tester);
+
+      await h.tapChip(tester, find.text('Snabb vecka'));
+      await tester.pumpAndSettle();
+
+      final field = tester.widget<TextField>(find.byType(TextField).first);
+      expect(field.controller!.text, '4 middagar snabba');
+    });
+
+    testWidgetsOnMonday('an empty week still gets Föreslå veckomeny', (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(find.text(_sv.menuGenerate), findsOneWidget);
+      expect(find.byKey(_replanKey), findsNothing);
+    });
+  });
+
+  group('a full week', () {
+    testWidgetsOnMonday('has no main button but Börja planera om, with a '
+        '48 dp target', (tester) async {
+      h.seedWeek(7);
+      await open(tester);
+
+      expect(find.byKey(_generateKey), findsNothing);
+      expect(_cart, findsOneWidget);
+      expect(find.text(_sv.menuReplanButton), findsOneWidget);
+      expect(find.text('FÄRDIGA ÖNSKEMÅL'), findsNothing);
+      expect(find.text('Snabb vecka'), findsNothing);
+      expect(
+        tester.getSize(find.byKey(_replanKey)).height,
+        greaterThanOrEqualTo(48),
+      );
+    });
+  });
+
+  group('Börja planera om', () {
+    testWidgetsOnMonday('replaces the dishes without asking and Ångra puts '
+        'them back', (tester) async {
+      h.seedWeek(7);
+      await open(tester);
+
+      await tester.tap(find.byKey(_replanKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsNothing);
+      expect(
+        savedIds().intersection({'dinner-1', 'dinner-2', 'dinner-3'}),
+        hasLength(3),
+      );
+      expect(savedIds().where((id) => id.startsWith('saved-')), isEmpty);
+      expect(find.text(_sv.menuReplanDoneKeptPast(3)), findsOneWidget);
+
+      await tapUndo(tester);
+
+      expect(savedIds(), {for (var i = 0; i < 7; i++) 'saved-recipe-$i'});
+    });
+
+    testWidgetsOnMonday('Ångra after an edit of the week touches nothing and '
+        'says why', (tester) async {
+      h.seedWeek(3);
+      await open(tester);
+      await tapMain(tester);
+      final saves = h.repository.saves.length;
+
+      final vm = planVm(tester);
+      expect(await vm.removeEntry(vm.plan!.entries.first.id), isTrue);
+      await tester.pumpAndSettle();
+      final saved = h.repository.saves.length;
+      expect(saved, greaterThan(saves));
+
+      expect(_undo, findsOneWidget, reason: 'the receipt is still up');
+      await tapUndo(tester);
+
+      expect(h.repository.saves, hasLength(saved), reason: 'nothing saved');
+      expect(find.text(_sv.menuUndoWeekChanged), findsOneWidget);
+    });
+  });
+
+  group('the cart', () {
+    testWidgetsOnMonday('keeps its plus before and after Ångra', (
+      tester,
+    ) async {
+      h.seedWeek(3);
+      await open(tester);
+      expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.plus);
+
+      await tapMain(tester);
+      expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.plus);
+      await tapUndo(tester);
+
+      expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.plus);
+    });
+
+    testWidgetsOnMonday('keeps its check before and after Ångra', (
+      tester,
+    ) async {
+      h.seedWeek(3);
+      await markWeekOnList();
+      await open(tester);
+      expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.check);
+
+      await tapMain(tester);
+      expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.check);
+      await tapUndo(tester);
+
+      expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.check);
+    });
+  });
+}
