@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
@@ -66,12 +67,30 @@ void main() {
     );
   }
 
+  final generateButton = find.descendant(
+    of: find.byKey(_generateKey),
+    matching: find.byType(FilledButton),
+  );
+
   group('which button the week gets', () {
     testWidgets('an empty week: Föreslå veckomeny and the cart', (
       tester,
     ) async {
+      final handle = tester.ensureSemantics();
       var taps = 0;
       await pump(tester, WeekFillState.empty, onMain: () => taps++);
+      try {
+        expect(
+          tester
+              .getSemantics(generateButton)
+              .getSemanticsData()
+              .hasAction(SemanticsAction.tap),
+          isTrue,
+          reason: 'online the button is offered as tappable',
+        );
+      } finally {
+        handle.dispose();
+      }
 
       expect(find.text('Föreslå veckomeny'), findsOneWidget);
       expect(find.byType(HeroButton), findsOneWidget);
@@ -170,13 +189,22 @@ void main() {
     testWidgets('the main button is off and a tap starts nothing', (
       tester,
     ) async {
+      final handle = tester.ensureSemantics();
       var taps = 0;
       await pump(tester, WeekFillState.partial, onMain: () => taps++);
 
-      expect(
-        tester.widget<HeroButton>(find.byType(HeroButton)).onPressed,
-        isNull,
-      );
+      try {
+        expect(
+          tester
+              .getSemantics(generateButton)
+              .getSemanticsData()
+              .hasAction(SemanticsAction.tap),
+          isFalse,
+          reason: 'a screen reader is not offered a tap while offline',
+        );
+      } finally {
+        handle.dispose();
+      }
       await tester.tap(find.byKey(_generateKey), warnIfMissed: false);
       expect(taps, 0);
     });
