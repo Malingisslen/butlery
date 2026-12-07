@@ -222,10 +222,7 @@ class FamilyExportManager {
   }
 
   /// The condition `deleteFamilyData` (`functions/src/account/cascade/
-  /// family.ts`) tears a household down on when no one else remains. Its
-  /// other teardown case, the creator of a group-linked household with
-  /// joiners left, is deliberately not mirrored: those verdicts are the
-  /// joiners' (ADR-0030).
+  /// family.ts`) tears a household down on when no one else remains.
   static bool isSoleMember(Household household, String userId) {
     final ids = household.memberUserIds;
     return ids.length == 1 && ids.single == userId;
