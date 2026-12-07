@@ -722,6 +722,19 @@ void main() {
       );
     });
 
+    test('weekHasList: false without the week\'s list, true once it exists, '
+        'whatever rows it holds (BUT-2533)', () {
+      expect(generator.weekHasList(_date), isFalse);
+      seedEmptyWeekList(
+        items: [UnifiedShoppingItem(id: 'own', name: 'kaffe', amount: 1)],
+      );
+      expect(generator.weekHasList(_date), isTrue);
+      expect(
+        generator.weekHasList(_date.add(const Duration(days: 7))),
+        isFalse,
+      );
+    });
+
     test('weekListHasRowsFrom: false for a missing list, your own rows and '
         'the other source\'s rows, true for this source\'s', () async {
       expect(

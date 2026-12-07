@@ -5,7 +5,7 @@
 // manual placement mode. Replaces the
 // old silent distribute-on-mode-toggle bridge with an explicit choice.
 //
-// The "Till inköpslista" footer shares the frame.
+// The cart footer is the same strip without the frame.
 
 import 'package:flutter/material.dart';
 
@@ -41,27 +41,32 @@ class VeckomenyFooterFrame extends StatelessWidget {
   }
 }
 
-/// The footer: the one way from the week to the shopping list
+/// The strip under the week with the cart in its corner. No surface of its
+/// own: the cart sits on the paper and the body ends above it, so it never
+/// covers anything.
 class VeckomenyShoppingFooter extends StatelessWidget {
-  const VeckomenyShoppingFooter({
-    super.key,
-    required this.onPressed,
-    this.isBusy = false,
-  });
+  const VeckomenyShoppingFooter({super.key, required this.cart});
 
-  final VoidCallback onPressed;
-  final bool isBusy;
+  final Widget cart;
 
   @override
   Widget build(BuildContext context) {
-    return VeckomenyFooterFrame(
-      child: ActionButtons.primaryButton(
-        context,
-        label: context.l10n.menuToShoppingList,
-        icon: ButleryIcons.shoppingCart,
-        onPressed: onPressed,
-        isLoading: isBusy,
-        isExpanded: true,
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppDimensions.space16,
+          AppDimensions.space8,
+          AppDimensions.space16,
+          AppDimensions.space12,
+        ),
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          // The footer slot gives unbounded height; without this the strip
+          // would fill the screen and swallow taps on the body.
+          heightFactor: 1,
+          child: cart,
+        ),
       ),
     );
   }
@@ -81,10 +86,14 @@ class MenuPlacementChoiceFooter extends StatelessWidget {
   /// spinner, which a bare disabled control would not.
   final bool isPlacing;
 
+  /// The cart, in its usual corner beside the two buttons.
+  final Widget cart;
+
   const MenuPlacementChoiceFooter({
     super.key,
     required this.onPlaceAuto,
     required this.onPlaceManual,
+    required this.cart,
     this.isPlacing = false,
   });
 
@@ -99,19 +108,28 @@ class MenuPlacementChoiceFooter extends StatelessWidget {
       isExpanded: true,
     );
     return VeckomenyFooterFrame(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          ActionButtons.primaryButton(
-            context,
-            label: l10n.menuPlaceAutoButton,
-            icon: ButleryIcons.calendar,
-            onPressed: onPlaceAuto,
-            isLoading: isPlacing,
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ActionButtons.primaryButton(
+                  context,
+                  label: l10n.menuPlaceAutoButton,
+                  icon: ButleryIcons.calendar,
+                  onPressed: onPlaceAuto,
+                  isLoading: isPlacing,
+                ),
+                const SizedBox(height: AppDimensions.space8),
+                manual,
+              ],
+            ),
           ),
-          const SizedBox(height: AppDimensions.space8),
-          manual,
+          const SizedBox(width: AppDimensions.space12),
+          cart,
         ],
       ),
     );

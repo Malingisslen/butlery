@@ -31,6 +31,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/core/keyboard/app_actions.dart'
+    show mainTabSwitchRequest;
 import 'package:butlery/core/utils/snackbar_utils.dart' show InkSnackBarAction;
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
@@ -42,6 +44,7 @@ import 'package:butlery/services/unified/operations/social_menu_operations.dart'
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/menu_placement_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 import 'package:butlery/widgets/common/brand/butlery_cloche_lift.dart';
 import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
@@ -50,6 +53,7 @@ import '../../infrastructure/di/test_service_locator.dart';
 import 'veckomeny_flow_harness.dart';
 
 final _sv = AppLocalizationsSv();
+final _cart = find.byKey(const ValueKey('veckomeny-cart'));
 
 void main() {
   late VeckomenyFlowHarness h;
@@ -217,7 +221,14 @@ void main() {
         expect(find.text('Middag 1'), findsOneWidget);
         expect(find.text(_sv.menuPlaceAutoButton), findsOneWidget);
         expect(find.text(_sv.menuPlaceManualButton), findsOneWidget);
-        expect(find.text(_sv.menuToShoppingList), findsNothing);
+        // The cart sits beside the placement buttons, but the week is empty:
+        // it only leads to the Inköp tab and starts no list.
+        expect(_cart, findsOneWidget);
+        mainTabSwitchRequest.value = -1;
+        await tester.tap(_cart);
+        await tester.pump();
+        expect(mainTabSwitchRequest.value, LayoutScaffolds.shoppingTab);
+        expect(find.text(_sv.menuShoppingListGenerationEmpty), findsNothing);
 
         h.connectivity.set(online: true);
         await tester.pump();
@@ -228,7 +239,7 @@ void main() {
 
         expect(h.repository.saves, hasLength(1));
         expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
-        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(_cart, findsOneWidget);
       });
     });
   });
@@ -259,7 +270,9 @@ void main() {
         expect(find.text('Middag 1'), findsOneWidget);
         expect(find.text(_sv.menuPlaceAutoButton), findsOneWidget);
         expect(find.text(_sv.menuPlaceManualButton), findsOneWidget);
-        expect(find.text(_sv.menuToShoppingList), findsNothing);
+        // The cart is there too: the list comes from the saved week, not
+        // from the unplaced suggestion shown above it.
+        expect(_cart, findsOneWidget);
 
         h.connectivity.set(online: true);
         await tester.pump();
@@ -273,7 +286,7 @@ void main() {
 
         expect(h.repository.saves, hasLength(1));
         expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
-        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(_cart, findsOneWidget);
         expect(find.text('Middag 1'), findsOneWidget);
       });
     });
@@ -301,7 +314,7 @@ void main() {
           'dinner-3',
         });
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
-        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(_cart, findsOneWidget);
         expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
         // D-04: no undo on the result, and the receipt's way back is Ändra.
         expect(find.text('Ångra'), findsNothing);
@@ -357,7 +370,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Middag 1'), findsOneWidget, reason: 'Lista shows it');
-        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(_cart, findsOneWidget);
         expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
         expect(find.text(_sv.menuPlaceManualButton), findsNothing);
       });
@@ -399,12 +412,12 @@ void main() {
         expect(find.byType(MenuPlacementView), findsNothing);
         expect(h.repository.saves, hasLength(1));
         expect(find.text(_sv.menuPlacementSaved(3)), findsOneWidget);
-        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(_cart, findsOneWidget);
 
         await tester.tap(find.text(_sv.weeklyMenuToggleList));
         await tester.pumpAndSettle();
 
-        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(_cart, findsOneWidget);
         expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
         expect(find.text(_sv.menuPlaceManualButton), findsNothing);
       });
@@ -444,13 +457,13 @@ void main() {
       await h.generate(tester, 'tre middagar');
       await tester.pumpAndSettle();
       expect(h.repository.saves, hasLength(1), reason: 'premise: placed');
-      expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+      expect(_cart, findsOneWidget);
     }
 
     void expectPlacementChoiceOnly() {
       expect(find.text(_sv.menuPlaceAutoButton), findsOneWidget);
       expect(find.text(_sv.menuPlaceManualButton), findsOneWidget);
-      expect(find.text(_sv.menuToShoppingList), findsNothing);
+      expect(_cart, findsOneWidget);
     }
 
     testWidgets('a saved menu with other dishes loaded over a placed one is '
@@ -504,7 +517,7 @@ void main() {
         await placeAndOpenLista(tester);
         await tester.tap(find.text(_sv.weeklyMenuToggleList));
         await tester.pumpAndSettle();
-        expect(find.text(_sv.menuToShoppingList), findsOneWidget);
+        expect(_cart, findsOneWidget);
 
         await tester.tap(find.byIcon(ButleryIcons.swapHorizontal).first);
         await tester.pumpAndSettle();

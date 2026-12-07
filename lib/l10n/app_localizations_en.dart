@@ -1606,6 +1606,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuToShoppingList => 'To shopping list';
 
   @override
+  String get menuToShoppingListOnList =>
+      'To shopping list, the week is already on the list';
+
+  @override
   String menuGeneratedShoppingListName(int week) {
     return 'Shopping list week $week';
   }

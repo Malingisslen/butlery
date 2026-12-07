@@ -88,6 +88,22 @@
 .b-iconbtn:hover { background: var(--cs-raised); }
 .b-topbar-sub .b-iconbtn:hover { background: var(--butlery-surface-pressed-on-ink); }
 
+/* ---------- Cart button (FAB) ---------- */
+/* Round, 48, always in the same corner: the way to the shopping list. The mark is
+   a plus while the week has dishes that were never sent, a check once it is on the list. */
+.b-fab {
+  position: relative; width: 48px; height: 48px; flex: none; border: 0; padding: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  background: var(--butlery-action-fill); color: var(--butlery-text-on-action-fill);
+}
+.b-fab:disabled, .b-fab.disabled { background: var(--cs-disabled-fill); color: var(--cs-on-surface); cursor: default; }
+.b-fab .mark {
+  position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--cs-saffron); color: var(--cs-on-saffron);
+}
+.b-fab .mark .i { width: 12px; height: 12px; --icon-stroke: 2.4; }
+
 /* ---------- Bottom navigation (ButleryBottomNavigation) ---------- */
 /* Ink in both modes, 4 tabs and the saffron add button in the middle. */
 .b-bottomnav {
