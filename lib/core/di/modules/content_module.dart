@@ -24,6 +24,7 @@ import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.
 import 'package:butlery/core/di/modules/import_registrations.dart';
 import 'package:butlery/core/di/modules/offline_registrations.dart';
 import 'package:butlery/core/di/modules/trash_registrations.dart';
+import 'package:butlery/core/di/modules/week_plan_registrations.dart';
 import 'package:butlery/repositories/interfaces/trash_repository.dart';
 import 'package:butlery/repositories/interfaces/comments_repository.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
@@ -83,7 +84,6 @@ import 'package:butlery/services/unified/operations/realtime_group_menu/realtime
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
-import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/interfaces/group_weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_group_weekly_menu_plan_repository.dart';
 import 'package:butlery/services/search_service.dart';
@@ -740,12 +740,7 @@ class ContentModule implements DIModule {
         ),
       );
 
-      container.registerLazySingleton<WeeklyMenuPlanRepository>(
-        () => FirebaseWeeklyMenuPlanRepository(
-          authRepository: container<auth.AuthRepository>(),
-          auditRepository: container<FirebaseAuditRepository>(),
-        ),
-      );
+      WeekPlanRegistrations.register(container);
 
       // Lazy resolution of UserService: it's registered in SocialModule
       // which loads after ContentModule. Lazy singleton resolves at first

@@ -11661,3 +11661,33 @@ missing part falls past MAX_LIST. The mapper's `EmbeddedPart.listFromRaw` is fai
 `RecipeFactory` (foreign -> `withoutSourceLink()`, status kept). Info only: CF `textList` drops
 non-string steps while `sectionList` keeps a slot per element, so headings can shift against steps
 when a source step is a non-string; display-only.
+
+## 2026-12-07 — BUT-2561 part 1b, household week router (commit-gate review)
+
+Files: `firebase_household_week_plan_repository.dart`, `week_plan_router.dart`,
+`household_week_scope.dart`. Finding (High, blocking): `FirebaseHouseholdWeekPlanRepository.fetchForWeek`
+pre-checks membership with `_isMember` via `getDocCacheFirst` on `households/{hid}` (cache hit
+returns with no server read), then a plain `.get()` on the week. After a member leaves (server
+`onHouseholdGroupWritten` removes them), the cached household doc still lists them, the
+pre-check says yes, the rules deny the week read with a raw `FirebaseException('permission-denied')`,
+and `WeekPlanRouter._refusalDropsScope` only catches `PermissionDeniedException`, so
+`HouseholdWeekScope` (app-scope lazy singleton, memo survives sign-out) keeps the household and
+every week read fails until restart. Save converts the code; read does not. Router test stages
+`PermissionDeniedException` from a fake. Medium: `householdWeekOwnerFor` returns null on an
+auth/profile uid mismatch and the scope memoises that null under the passed uid for the process.
+Medium: `removeRecipeFromAllPlans` returns 0 on a failed membership check without
+`logPermissionCheck`. Principle added to reads-cache-offline chapter.
+Re-review same day: `fetchForWeek` now maps the raw week-read `permission-denied` to a logged
+refusal + `PermissionDeniedException`; `householdWeekOwnerFor` throws on an auth/uid mismatch
+(not memoised by the scope); `removeRecipeFromAllPlans` logs its refusal. All three findings
+closed; verdict pass.
+
+## 2026-12-07 — BUT-2561 part 1b batch B (household repo delete, WeekPlanStore) — clean
+- `FirebaseHouseholdRepository.validateDeletePermission` now returns `false`; `firestore.rules`
+  `match /households/{...}` carries read/create/update and no `allow delete`, so client gate and
+  rule agree. `BaseFirebaseRepository.delete`/batch delete still log the refusal through
+  `logPermissionCheck` before throwing. No `lib/` caller deletes a household.
+- `WeekPlanStore` is a narrow week-view interface; GDPR `deleteAllByUser`/`exportAllByUser`
+  stay on `WeeklyMenuPlanRepository` only, so the household store cannot be handed to the
+  personal cascade/export by type. Info only: the interface doc names an `ownerId` that is
+  not a parameter (`userId` carries the household id on the household implementation).

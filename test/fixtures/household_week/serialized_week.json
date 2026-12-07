@@ -1,0 +1,75 @@
+{
+  "householdId": "hh-fixture",
+  "writer": "hw-fixture-adult",
+  "weekKey": "2026-W06",
+  "data": {
+    "awayBySlot": {
+      "tue": {
+        "lunch": [
+          "hw-fixture-other"
+        ]
+      }
+    },
+    "contributorUserIds": [
+      "hw-fixture-other",
+      "hw-fixture-adult"
+    ],
+    "createdAt": {
+      "__timestamp": "2026-01-30T09:00:00.000Z"
+    },
+    "eaterCounts": {
+      "mon": {
+        "middag": 3
+      }
+    },
+    "entries": [
+      {
+        "day": "mon",
+        "id": "e1",
+        "proposedBy": "hw-fixture-other",
+        "recipeId": "r1",
+        "recipeTitle": "Linssoppa",
+        "slot": "middag",
+        "votedInBy": [
+          "hw-fixture-other",
+          "hw-fixture-adult"
+        ]
+      },
+      {
+        "day": "wed",
+        "id": "e2",
+        "recipeId": "r2",
+        "recipeTitle": "Bullar",
+        "slot": "ovrigt"
+      }
+    ],
+    "householdId": "hh-fixture",
+    "lunchboxes": {
+      "tue": {
+        "fromDay": "mon",
+        "portions": 2,
+        "source": "leftovers",
+        "takerIds": [
+          "hw-fixture-adult"
+        ]
+      }
+    },
+    "presenceBySlot": {
+      "mon": {
+        "middag": [
+          "hw-fixture-adult",
+          "hw-fixture-other"
+        ]
+      }
+    },
+    "revId": "rev-fixture-1",
+    "schemaVersion": 1,
+    "updatedAt": {
+      "__timestamp": "2026-01-31T18:00:00.000Z"
+    },
+    "userId": "hh-fixture",
+    "weekStartDate": {
+      "__timestamp": "2026-02-02T00:00:00.000Z"
+    }
+  }
+}

@@ -239,6 +239,15 @@ class WeeklyMenuPlan {
   /// differs from the ticked members. Docs without it parse to an empty map.
   final Map<DayOfWeek, Map<MealSlot, int>> eaterCounts;
 
+  /// BUT-2561: the household this week belongs to, or null for a person's
+  /// own week. A household week is stored under `households/{hid}/weeks`
+  /// with [userId] set to the same id, and every save routes on this field.
+  final String? householdId;
+
+  /// BUT-2561: on a household week, every uid that left a trace on it (saved,
+  /// proposed, voted). Only grows; the erasure cascade finds weeks through it.
+  final List<String> contributorUserIds;
+
   const WeeklyMenuPlan({
     required this.id,
     required this.userId,
@@ -253,6 +262,8 @@ class WeeklyMenuPlan {
     this.baseRevId,
     this.lunchboxes = const {},
     this.eaterCounts = const {},
+    this.householdId,
+    this.contributorUserIds = const [],
   });
 
   /// Creates an empty plan for the ISO week containing [date].
@@ -269,6 +280,23 @@ class WeeklyMenuPlan {
       entries: const [],
       createdAt: now,
       updatedAt: now,
+    );
+  }
+
+  /// An empty week of household [householdId] for the ISO week of [date].
+  factory WeeklyMenuPlan.emptyHousehold({
+    required String householdId,
+    required DateTime date,
+  }) {
+    final empty = WeeklyMenuPlan.empty(userId: householdId, date: date);
+    return WeeklyMenuPlan(
+      id: empty.id,
+      userId: householdId,
+      weekStartDate: empty.weekStartDate,
+      entries: const [],
+      createdAt: empty.createdAt,
+      updatedAt: empty.updatedAt,
+      householdId: householdId,
     );
   }
 
@@ -424,6 +452,7 @@ class WeeklyMenuPlan {
     Map<DayOfWeek, Map<MealSlot, List<String>>>? awayBySlot,
     Map<BoxSlot, Lunchbox>? lunchboxes,
     Map<DayOfWeek, Map<MealSlot, int>>? eaterCounts,
+    List<String>? contributorUserIds,
   }) {
     return WeeklyMenuPlan(
       id: id,
@@ -439,6 +468,8 @@ class WeeklyMenuPlan {
       eaterCounts: eaterCounts ?? this.eaterCounts,
       revId: revId,
       baseRevId: baseRevId,
+      householdId: householdId,
+      contributorUserIds: contributorUserIds ?? this.contributorUserIds,
     );
   }
 
@@ -458,6 +489,8 @@ class WeeklyMenuPlan {
     eaterCounts: eaterCounts,
     revId: const Uuid().v4(),
     baseRevId: revId,
+    householdId: householdId,
+    contributorUserIds: contributorUserIds,
   );
 
   Map<String, dynamic> toFirestore() => weeklyMenuPlanToFirestore(this);

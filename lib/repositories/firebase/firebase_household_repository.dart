@@ -11,10 +11,9 @@ import 'package:butlery/repositories/interfaces/household_repository.dart';
 /// Firestore implementation of [HouseholdRepository].
 ///
 /// Top-level `households` collection (NOT user-scoped). Access is gated by
-/// membership: a member can read; only an admin can change its name or
-/// delete it, and an admin or edit member can change a nutrition food
-/// choice. Permission checks for update/delete
-/// read the CURRENT document — never the caller-supplied new state — so a
+/// membership: a member can read; only an admin can change its name, and an
+/// admin or edit member can change a nutrition food choice. Permission checks
+/// for update read the CURRENT document — never the caller-supplied new state — so a
 /// caller cannot grant themselves admin by submitting an elevated entity.
 /// Firestore rules are the authoritative second layer (see firestore.rules).
 class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
@@ -97,11 +96,7 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
   Future<bool> validateDeletePermission(
     String userId,
     String resourceId,
-  ) async {
-    final current = await _loadRaw(resourceId);
-    if (current == null) return false;
-    return current.canAdmin(userId);
-  }
+  ) async => false;
 
   @override
   Future<List<Household>> getForUser(String userId) async {

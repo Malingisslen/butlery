@@ -65,6 +65,10 @@ Map<String, dynamic> weeklyMenuPlanToFirestore(WeeklyMenuPlan plan) {
       'lunchboxes': Lunchbox.serializeAll(plan.lunchboxes),
     if (plan.eaterCounts.isNotEmpty)
       'eaterCounts': serializeSlotCountMap(plan.eaterCounts),
+    if (plan.householdId != null) ...{
+      'householdId': plan.householdId,
+      'contributorUserIds': plan.contributorUserIds,
+    },
   };
 }
 
@@ -97,5 +101,10 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
     eaterCounts: parseSlotCountMap(data['eaterCounts']),
     revId: SerializationUtils.safeNullableString(data, 'revId'),
     baseRevId: SerializationUtils.safeNullableString(data, 'baseRevId'),
+    householdId: SerializationUtils.safeNullableString(data, 'householdId'),
+    contributorUserIds: SerializationUtils.safeStringList(
+      data,
+      'contributorUserIds',
+    ),
   );
 }

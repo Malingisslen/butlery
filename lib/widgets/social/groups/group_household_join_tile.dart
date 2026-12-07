@@ -11,6 +11,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/friend_category.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -119,6 +120,8 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
         ownerId: widget.group.ownerId,
         groupId: widget.group.id,
       );
+      // The week menu asks again which week this person plans in (BUT-2561).
+      ServiceLocator.tryGet<HouseholdWeekScope>()?.invalidate();
       if (mounted) setState(() => _joined = true);
     } catch (e) {
       AppLogger.warning('Could not join the household: $e');
