@@ -905,6 +905,13 @@ export class FakeFirestore {
     };
   }
 
+  /** `ref.get()` for each ref in one call, through the same read seam. */
+  async getAll(
+    ...refs: { get: () => Promise<{ exists: boolean; data: () => DocData | undefined }> }[]
+  ): Promise<{ exists: boolean; data: () => DocData | undefined }[]> {
+    return Promise.all(refs.map((ref) => ref.get()));
+  }
+
   /** Hushållet del 1: a torn-down household's weeks. */
   async recursiveDelete(ref: { path: string }): Promise<void> {
     for (const p of [...this.docs.keys()]) {

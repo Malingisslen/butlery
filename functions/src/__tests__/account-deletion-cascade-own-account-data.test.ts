@@ -21,17 +21,121 @@ const {
   deleteFamilyData,
 } = require("../account/account-deletion-cascade");
 
+/** Auth facts for `deleteFamilyData`'s successor rule: absent = no account. */
+function fakeAuth(claimed: string[]) {
+  return {
+    getUser: async (uid: string) => {
+      if (!claimed.includes(uid)) {
+        throw Object.assign(new Error("no user"), { code: "auth/user-not-found" });
+      }
+      return { uid, disabled: false, customClaims: { ageCompliant: true } };
+    },
+  };
+}
+
+const YEAR = new Date().getUTCFullYear();
+const at = (ms: number) => ({ toMillis: () => ms });
+
 /**
- * BUT-2267: a household linked to the erased user's OWN group ends the way the
- * group-deleted trigger ends it — every joined member out, their shares gone —
- * and, with its owner gone too, it is torn down. Never re-pointed to a `view`
- * member. The trigger-first order is the solo path; both orders are pinned
- * end to end in group-household.integration.test.ts.
+ * Hushållet (villkor 13): a household linked to the erased user's OWN group
+ * lives on. This is `deleteFamilyData` alone, the path tier 1 takes when the
+ * handover step before it neither handed over nor unlinked: the household is
+ * kept, the adult who has been a member longest becomes `createdBy`, the
+ * group and chat links go, and only the erased user's traces are removed.
+ * The handover path end to end is in group-household.integration.test.ts.
  */
-async function scenario_ownedGroupHouseholdIsTornDown(): Promise<void> {
+async function scenario_ownedGroupHouseholdLivesOn(): Promise<void> {
   const db = new FakeFirestore();
+  // THIRD joined first but is 16; OTHER is the longest-standing adult.
+  db.set(`users/${THIRD}`, { birthYear: YEAR - 16, isMinor: true });
+  db.set(`users/${OTHER}`, { birthYear: YEAR - 40 });
+  const auth = fakeAuth([OTHER, THIRD]);
   const linked = {
     name: "x",
+    members: [
+      { userId: UID, permission: "admin", addedAt: at(1) },
+      { userId: THIRD, permission: "view", addedAt: at(2) },
+      { userId: OTHER, permission: "view", addedAt: at(3) },
+    ],
+    memberUserIds: [UID, THIRD, OTHER],
+    memberPermissions: { [UID]: "admin", [OTHER]: "view", [THIRD]: "view" },
+    createdBy: UID,
+    sourceGroupOwnerId: UID,
+    sourceGroupId: "g1",
+    conversationId: "conv1",
+  };
+  db.set("households/owned", linked);
+  db.set("conversations/conv1", { householdId: "owned", participantIds: [UID, OTHER, THIRD] });
+  db.set("household_allergen_shares/owned_" + OTHER, { householdId: "owned" });
+  db.set("diner_profiles/ella", { householdId: "owned", createdBy: UID });
+  db.set("family_ratings/mine", { householdId: "owned", memberId: UID, enteredByUid: UID });
+  db.set("family_ratings/proxy", { householdId: "owned", memberId: "ella", enteredByUid: UID });
+  db.set("family_ratings/theirs", { householdId: "owned", memberId: OTHER, enteredByUid: OTHER });
+  db.set("households/owned/weeks/2026-W50", {
+    entries: [{ id: "e1", proposedBy: UID }],
+    contributorUserIds: [UID, OTHER],
+  });
+  // The same shape created by someone else keeps its creator.
+  db.set("households/notOwned", { ...linked, createdBy: OTHER, conversationId: "conv2" });
+  // A plain shared household the erased user created.
+  const { sourceGroupOwnerId: _o, sourceGroupId: _g, conversationId: _c, ...plain } = linked;
+  db.set("households/plain", plain);
+
+  const ok = await deleteFamilyData(asDb(db), UID, auth);
+
+  const owned = db.get("households/owned");
+  check("owned group household: step succeeds", ok === true);
+  check("owned group household: kept, the erased uid gone from it",
+    owned !== undefined &&
+      JSON.stringify(owned.memberUserIds) === JSON.stringify([THIRD, OTHER]) &&
+      !(UID in (owned.memberPermissions as Record<string, unknown>)) &&
+      !(owned.members as Array<{ userId: string }>).some((m) => m.userId === UID),
+    JSON.stringify(owned));
+  check("owned group household: the longest-standing ADULT is createdBy, not the teen",
+    owned?.createdBy === OTHER, JSON.stringify(owned?.createdBy));
+  check("owned group household: the new createdBy is admin in both fields",
+    (owned?.memberPermissions as Record<string, unknown>)?.[OTHER] === "admin" &&
+      (owned?.members as Array<{ userId: string; permission: string }>)
+        .find((m) => m.userId === OTHER)?.permission === "admin" &&
+      (owned?.members as Array<{ userId: string; permission: string }>)
+        .find((m) => m.userId === THIRD)?.permission === "view",
+    JSON.stringify(owned));
+  check("owned group household: group and chat links dropped on both sides",
+    owned !== undefined && !("sourceGroupId" in owned) &&
+      !("sourceGroupOwnerId" in owned) && !("conversationId" in owned) &&
+      !("householdId" in (db.get("conversations/conv1") ?? {})),
+    JSON.stringify(owned));
+  check("owned group household: another member's share is kept",
+    db.has("household_allergen_shares/owned_" + OTHER));
+  check("owned group household: diner profile follows createdBy",
+    db.get("diner_profiles/ella")?.createdBy === OTHER);
+  check("owned group household: own rating gone, proxy scrubbed, others' kept",
+    !db.has("family_ratings/mine") &&
+      db.get("family_ratings/proxy")?.enteredByUid === "deleted" &&
+      db.get("family_ratings/theirs")?.enteredByUid === OTHER);
+  const week = db.get("households/owned/weeks/2026-W50");
+  check("owned group household: the week no longer names the erased uid",
+    !JSON.stringify(week).includes(UID), JSON.stringify(week));
+  const kept = db.get("households/notOwned");
+  check("a household someone else created keeps its creator and its other members",
+    kept?.createdBy === OTHER &&
+      JSON.stringify(kept?.memberUserIds) === JSON.stringify([THIRD, OTHER]),
+    JSON.stringify(kept));
+  check("…and loses the erased uid from its link",
+    kept !== undefined && !("sourceGroupOwnerId" in kept));
+  check("a plain shared household gets the same successor",
+    db.get("households/plain")?.createdBy === OTHER);
+}
+
+/**
+ * With no adult left, nobody owns the household and no child is handed the
+ * other children's diner profiles.
+ */
+async function scenario_childrenOnlyHouseholdHasNoOwner(): Promise<void> {
+  const db = new FakeFirestore();
+  db.set(`users/${OTHER}`, { birthYear: YEAR - 15, isMinor: true });
+  // THIRD has the claim and no profile fields at all: not an adult.
+  db.set("households/kids", {
     members: [
       { userId: UID, permission: "admin" },
       { userId: OTHER, permission: "view" },
@@ -40,41 +144,88 @@ async function scenario_ownedGroupHouseholdIsTornDown(): Promise<void> {
     memberUserIds: [UID, OTHER, THIRD],
     memberPermissions: { [UID]: "admin", [OTHER]: "view", [THIRD]: "view" },
     createdBy: UID,
+  });
+  db.set("diner_profiles/ella", { householdId: "kids", createdBy: UID });
+
+  const ok = await deleteFamilyData(asDb(db), UID, fakeAuth([OTHER, THIRD]));
+
+  const h = db.get("households/kids");
+  check("children only: kept with createdBy \"deleted\" and no admin",
+    ok === true && h?.createdBy === "deleted" &&
+      !Object.values(h?.memberPermissions ?? {}).includes("admin"),
+    JSON.stringify(h));
+  check("children only: the diner profile names no child",
+    db.get("diner_profiles/ella")?.createdBy === "deleted");
+}
+
+/**
+ * The group and chat links go even when Auth cannot answer; the membership
+ * stays for the retry, which finds the household again by `memberUserIds`.
+ */
+async function scenario_authDownStillUnlinks(): Promise<void> {
+  const db = new FakeFirestore();
+  db.set(`users/${OTHER}`, { birthYear: YEAR - 40 });
+  db.set("households/owned", {
+    members: [{ userId: UID, permission: "admin" }, { userId: OTHER, permission: "view" }],
+    memberUserIds: [UID, OTHER],
+    memberPermissions: { [UID]: "admin", [OTHER]: "view" },
+    createdBy: UID,
     sourceGroupOwnerId: UID,
     sourceGroupId: "g1",
-  };
-  db.set("households/owned", linked);
-  db.set("household_allergen_shares/owned_" + OTHER, { householdId: "owned" });
-  db.set("household_allergen_shares/owned_" + THIRD, { householdId: "owned" });
-  db.set("diner_profiles/ella", { householdId: "owned", createdBy: UID });
-  // The same shape created by someone else is not a link the trigger honours,
-  // so it keeps its members; only the erased uid leaves it.
-  db.set("households/notOwned", { ...linked, createdBy: OTHER });
-  db.set("household_allergen_shares/notOwned_" + OTHER, {
-    householdId: "notOwned",
+    conversationId: "conv1",
   });
+  db.set("conversations/conv1", { householdId: "owned", participantIds: [UID, OTHER] });
+  db.set("diner_profiles/ella", { householdId: "owned", createdBy: UID });
+  const authDown = {
+    getUser: async () => {
+      throw Object.assign(new Error("internal"), { code: "auth/internal-error" });
+    },
+  };
 
-  // An ordinary shared household the erased user created stays for the
-  // others, as before BUT-2267.
-  const { sourceGroupOwnerId: _o, sourceGroupId: _g, ...plain } = linked;
-  db.set("households/plain", plain);
+  const ok = await deleteFamilyData(asDb(db), UID, authDown);
 
-  await deleteFamilyData(asDb(db), UID);
+  const h = db.get("households/owned");
+  check("auth down: step reports failure", ok === false, `returned ${ok}`);
+  check("auth down: group and chat links dropped on both sides",
+    h !== undefined && !("sourceGroupId" in h) && !("sourceGroupOwnerId" in h) &&
+      !("conversationId" in h) &&
+      !("householdId" in (db.get("conversations/conv1") ?? {})),
+    JSON.stringify(h));
+  check("auth down: members and createdBy untouched for the retry",
+    JSON.stringify(h?.memberUserIds) === JSON.stringify([UID, OTHER]) &&
+      h?.createdBy === UID,
+    JSON.stringify(h));
 
-  check("an unlinked shared household survives for the others",
-    db.has("households/plain"));
-  check("an owned group household is deleted", !db.has("households/owned"));
-  check("its joined members' shares are deleted",
-    !db.has("household_allergen_shares/owned_" + OTHER) &&
-      !db.has("household_allergen_shares/owned_" + THIRD));
-  check("its diner profile is deleted", !db.has("diner_profiles/ella"));
-  const kept = db.get("households/notOwned");
-  check("a household someone else created keeps its other members",
-    JSON.stringify(kept?.memberUserIds) === JSON.stringify([OTHER, THIRD]) &&
-      db.has("household_allergen_shares/notOwned_" + OTHER),
-    JSON.stringify(kept));
-  check("…and loses the erased uid from its link",
-    kept !== undefined && !("sourceGroupOwnerId" in kept));
+  const retried = await deleteFamilyData(asDb(db), UID, fakeAuth([OTHER]));
+  const after = db.get("households/owned");
+  check("auth back: the retry makes the adult createdBy and admin",
+    retried === true && after?.createdBy === OTHER &&
+      (after?.memberPermissions as Record<string, unknown>)[OTHER] === "admin" &&
+      JSON.stringify(after?.memberUserIds) === JSON.stringify([OTHER]),
+    JSON.stringify(after));
+}
+
+/**
+ * Steps 1-3 throw on a failed chunk, so the membership is not removed after
+ * a partial cleanup and the retry finds the household again.
+ */
+async function scenario_failedRehomeKeepsMembership(): Promise<void> {
+  const db = new FakeFirestore();
+  db.set(`users/${OTHER}`, { birthYear: YEAR - 40 });
+  db.set("households/h", {
+    members: [{ userId: UID }, { userId: OTHER }],
+    memberUserIds: [UID, OTHER],
+    memberPermissions: { [UID]: "admin", [OTHER]: "view" },
+    createdBy: UID,
+  });
+  db.set("diner_profiles/ella", { householdId: "h", createdBy: UID });
+  db.batchFailures.set("diner_profiles/ella", 14);
+
+  const ok = await deleteFamilyData(asDb(db), UID, fakeAuth([OTHER]));
+
+  check("failed re-home: reported, and the erased uid stays a member",
+    ok === false &&
+      (db.get("households/h")?.memberUserIds as string[]).includes(UID));
 }
 
 /**
@@ -1204,7 +1355,10 @@ async function scenario_deepLinksArePaged(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  await scenario_ownedGroupHouseholdIsTornDown();
+  await scenario_ownedGroupHouseholdLivesOn();
+  await scenario_childrenOnlyHouseholdHasNoOwner();
+  await scenario_failedRehomeKeepsMembership();
+  await scenario_authDownStillUnlinks();
   await scenario_featureRetentionRowsAreErased();
   await scenario_acquisitionTallySurvivesErasure();
   await scenario_retentionAnalyticsRowsAreErased();

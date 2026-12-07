@@ -33,8 +33,21 @@ const {
   onHouseholdGroupWritten,
 } = require("../family/on-household-group-written");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
+const {
+  deleteFamilyData,
+  deleteChatGroupMemberships,
+} = require("../account/account-deletion-cascade");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { deleteFamilyData } = require("../account/account-deletion-cascade");
+const {
+  handOverErasedOwnersHouseholdGroups,
+  removeErasedFromGroupChats,
+} = require("../account/cascade/group-handover");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { chooseNewOwner } = require("../account/cascade/group-handover-candidates");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { scrubErasedUidFromHousehold } = require("../account/cascade/family");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { linkGroupHouseholdChat } = require("../family/household-chat-link");
 const {
   MAX_HOUSEHOLD_MEMBERS,
   householdIdForGroup,
@@ -122,6 +135,291 @@ async function share(householdId: string, uid: string) {
     consentVersion: "v1", consentGrantedAt: ts(),
   });
   return ref;
+}
+
+const YEAR = new Date().getUTCFullYear();
+
+/** Auth double: every listed uid carries the age claim. */
+function claimed(uids: string[]) {
+  return {
+    getUser: async (uid: string) => {
+      if (!uids.includes(uid)) {
+        throw Object.assign(new Error("no user"), { code: "auth/user-not-found" });
+      }
+      return { uid, disabled: false, customClaims: { ageCompliant: true } };
+    },
+  };
+}
+
+/**
+ * Hushållet (villkor 13): the owner of a household group with a linked chat
+ * is about to erase their account. [kinds] is each member's age, in the order
+ * they joined the household.
+ */
+async function erasureFixture(tag: string, kinds: Array<"adult" | "teen">) {
+  const s = await seed(tag, kinds.length, { soloHousehold: true });
+  for (const m of s.members) await joinGroupHouseholdWithDeps(db, m, s.ref);
+  const hid = s.soloId!;
+  // Distinct join times, in member order, so tenure decides deterministically.
+  const h = await household(hid);
+  await db.doc(`households/${hid}`).update({
+    members: (h.members as Array<{ userId: string }>).map((m) => ({
+      ...m,
+      addedAt: Timestamp.fromMillis(1_700_000_000_000 +
+        (m.userId === s.owner ? 0 : 1 + s.members.indexOf(m.userId)) * 60_000),
+    })),
+  });
+  for (const [i, m] of s.members.entries()) {
+    await db.doc(`users/${m}`).set(kinds[i] === "adult" ?
+      { birthYear: YEAR - 40, isMinor: false } :
+      { birthYear: YEAR - 16, isMinor: true });
+  }
+  const all = [s.owner, ...s.members];
+  const chatId = `chat${tag}${RUN}`;
+  const conv = `conv${tag}${RUN}`;
+  await db.doc(`chat_groups/${chatId}`).set({
+    name: "Fredagsmiddag", memberIds: all, adminIds: [s.owner],
+    createdBy: s.owner, conversationId: conv,
+    sourceCategoryId: s.groupId, sourceCategoryOwnerId: s.owner,
+    memberAddedBy: Object.fromEntries(all.map((m) => [m, s.owner])),
+    memberDisplayNames: Object.fromEntries(all.map((m) => [m, m])),
+  });
+  await db.doc(`conversations/${conv}`).set({
+    participantIds: all, groupId: chatId, isGroup: true,
+    memberSince: Object.fromEntries(all.map((m) => [m, ts()])),
+  });
+  await linkGroupHouseholdChat(db, s.ref);
+  const shares = await Promise.all(all.map((m) => share(hid, m)));
+  await db.doc(`diner_profiles/diner${tag}${RUN}`).set({
+    householdId: hid, name: "Ella", createdBy: s.owner,
+  });
+  const rating = (id: string, memberId: string, enteredByUid: string) =>
+    db.doc(`family_ratings/${id}${tag}${RUN}`).set({
+      householdId: hid, recipeId: "r1", memberId, enteredByUid, stars: 4,
+    });
+  await rating("mine", s.owner, s.owner);
+  await rating("proxy", `diner${tag}${RUN}`, s.owner);
+  await rating("theirs", s.members[0], s.members[0]);
+  await db.doc(`households/${hid}/weeks/2026-W50`).set({
+    entries: [{ id: "e1", day: "mon", slot: "middag", proposedBy: s.owner }],
+    contributorUserIds: [s.owner, s.members[0]],
+  });
+  return {
+    ...s, hid, chatId, conv, all, shares,
+    auth: claimed(all),
+    diner: `diner_profiles/diner${tag}${RUN}`,
+    mine: `family_ratings/mine${tag}${RUN}`,
+    proxy: `family_ratings/proxy${tag}${RUN}`,
+    theirs: `family_ratings/theirs${tag}${RUN}`,
+  };
+}
+
+async function snapshotOf(f: Awaited<ReturnType<typeof erasureFixture>>) {
+  const read = async (path: string) =>
+    (await db.doc(path).get()).data() ?? null;
+  return JSON.stringify([
+    await read(`households/${f.hid}`), await read(f.diner),
+    await read(f.proxy), await read(f.theirs), await read(`chat_groups/${f.chatId}`),
+    await read(`conversations/${f.conv}`),
+  ]);
+}
+
+async function ownerErasureScenarios(): Promise<void> {
+  {
+    // The handover, then every handler in its worst order.
+    const f = await erasureFixture("hoA", ["teen", "adult", "adult"]);
+    const [teen, anna] = f.members;
+    const ok = await handOverErasedOwnersHouseholdGroups(db, f.owner, { auth: f.auth });
+    check("owner erased: the step succeeds", ok === true);
+
+    // (a) the trigger on the new path, right after the handover.
+    const onNew = await reconcileGroupHousehold(db, { ownerId: anna, groupId: f.groupId });
+    // (b) the chat link re-synced right after the handover.
+    await linkGroupHouseholdChat(db, { ownerId: anna, groupId: f.groupId });
+    // The trigger on the old path (its delete), then tier 1 and tier 2.
+    const onOld = await reconcileGroupHousehold(db, f.ref);
+    await deleteFamilyData(db, f.owner, f.auth);
+    await deleteChatGroupMemberships(db, f.owner);
+    const tier2 = await reconcileGroupHousehold(db, f.ref);
+
+    const h = await household(f.hid);
+    check("owner erased: the new-path trigger removes nobody",
+      JSON.stringify(onNew.householdIds) === JSON.stringify([f.hid]) &&
+        onNew.removed.length === 0 && onNew.unlinked === false,
+      JSON.stringify(onNew));
+    check("owner erased: the old-path and tier-2 triggers find nothing",
+      onOld.householdIds.length === 0 && tier2.householdIds.length === 0);
+    check("owner erased: the teen with the claim is skipped; the longest adult owns it",
+      h.createdBy === anna && h.sourceGroupOwnerId === anna &&
+        h.memberPermissions[anna] === "admin" &&
+        (await groupRef(anna, f.groupId).get()).exists,
+      JSON.stringify(h));
+    check("owner erased: chat link kept on both sides",
+      h.conversationId === f.conv &&
+        (await db.doc(`conversations/${f.conv}`).get()).get("householdId") === f.hid,
+      JSON.stringify(h));
+    check("owner erased: the erased uid is out of the household and its share gone",
+      !h.memberUserIds.includes(f.owner) && !(f.owner in h.memberPermissions) &&
+        !(h.members as Array<{ userId: string }>).some((m) => m.userId === f.owner) &&
+        !(await f.shares[0].get()).exists && (await f.shares[1].get()).exists,
+      JSON.stringify(h));
+    check("owner erased: everyone else stays",
+      JSON.stringify([...h.memberUserIds].sort()) ===
+        JSON.stringify([...f.members].sort()));
+    check("owner erased: diner profile follows the new owner; own rating gone; " +
+      "proxy scrubbed; others' rating kept",
+      (await db.doc(f.diner).get()).get("createdBy") === h.createdBy &&
+        !(await db.doc(f.mine).get()).exists &&
+        (await db.doc(f.proxy).get()).get("enteredByUid") === "deleted" &&
+        (await db.doc(f.theirs).get()).exists);
+    const week = (await db.doc(`households/${f.hid}/weeks/2026-W50`).get()).data();
+    check("owner erased: the week no longer names the erased uid",
+      !JSON.stringify(week).includes(f.owner), JSON.stringify(week));
+    const chat = (await db.doc(`chat_groups/${f.chatId}`).get()).data() ?? {};
+    check("owner erased: the chat names the erased uid nowhere it is checked",
+      !chat.memberIds.includes(f.owner) && !chat.adminIds.includes(f.owner) &&
+        chat.createdBy === anna && !(chat.departedUserIds ?? []).includes(f.owner) &&
+        chat.adminIds.includes(anna),
+      JSON.stringify(chat));
+    check("owner erased: the teen's seat is not handed to a non-friend",
+      chat.memberAddedBy?.[teen] === f.owner, JSON.stringify(chat.memberAddedBy));
+    const rows = await db.collection("messages")
+      .where("conversationId", "==", f.conv).get();
+    check("owner erased: no chat line about the erased owner", rows.empty);
+
+    // (d) a retry changes nothing.
+    const before = await snapshotOf(f);
+    const again = await handOverErasedOwnersHouseholdGroups(db, f.owner, { auth: f.auth });
+    await deleteFamilyData(db, f.owner, f.auth);
+    check("owner erased: a retry is a no-op", again === true &&
+      before === await snapshotOf(f));
+  }
+
+  {
+    // The first adult already owns a group with the same id.
+    const f = await erasureFixture("hoB", ["adult", "adult"]);
+    const [anna, bo] = f.members;
+    await groupRef(anna, f.groupId).set({ name: "Annas", ownerId: anna, friendUserIds: [anna] });
+    await handOverErasedOwnersHouseholdGroups(db, f.owner, { auth: f.auth });
+    const h = await household(f.hid);
+    check("id taken: the next adult takes over",
+      h.createdBy === bo && h.sourceGroupOwnerId === bo, JSON.stringify(h));
+    check("id taken: the diner profile names the household's createdBy",
+      (await db.doc(f.diner).get()).get("createdBy") === h.createdBy);
+  }
+
+  {
+    // Killed after the cleanup, before the handover: the next run finishes.
+    const f = await erasureFixture("hoC", ["adult", "adult"]);
+    const choice = await chooseNewOwner(db, f.auth, f.owner, await household(f.hid));
+    await removeErasedFromGroupChats(db, f.owner, choice.newOwner, choice.chats);
+    await scrubErasedUidFromHousehold(db, f.hid, f.owner, async () => choice.newOwner);
+    const half = await household(f.hid);
+    check("killed mid-step: still linked to the erased owner, uid still a member",
+      half.sourceGroupOwnerId === f.owner && half.memberUserIds.includes(f.owner));
+    // The tier-2 trigger cannot run in between: a timeout ends the run first.
+    const ok = await handOverErasedOwnersHouseholdGroups(db, f.owner, { auth: f.auth });
+    const h = await household(f.hid);
+    check("killed mid-step: the next run hands over to the same adult",
+      ok === true && h.createdBy === choice.newOwner &&
+        !h.memberUserIds.includes(f.owner) && h.conversationId === f.conv,
+      JSON.stringify(h));
+  }
+
+  {
+    // Only children remain: kept without its group, nobody owns it.
+    const f = await erasureFixture("hoD", ["teen", "teen"]);
+    const ok = await handOverErasedOwnersHouseholdGroups(db, f.owner, { auth: f.auth });
+    let h = await household(f.hid);
+    check("children only: unlinked on both sides, createdBy \"deleted\", no admin",
+      ok === true && !("sourceGroupId" in h) && !("conversationId" in h) &&
+        h.createdBy === "deleted" &&
+        Object.entries(h.memberPermissions)
+          .every(([id, p]) => id === f.owner || p !== "admin") &&
+        !("householdId" in ((await db.doc(`conversations/${f.conv}`).get()).data() ?? {})),
+      JSON.stringify(h));
+    // (c) tier 2 deletes the group and its trigger runs before tier 1.
+    await groupRef(f.owner, f.groupId).delete();
+    const tier2 = await reconcileGroupHousehold(db, f.ref);
+    check("children only: the tier-2 trigger removes no other member",
+      tier2.removed.length === 0 && tier2.householdIds.length === 0);
+    await deleteFamilyData(db, f.owner, f.auth);
+    h = await household(f.hid);
+    check("children only: tier 1 removes the erased uid and keeps both children",
+      JSON.stringify([...h.memberUserIds].sort()) ===
+        JSON.stringify([...f.members].sort()) && h.createdBy === "deleted" &&
+        (await db.doc(f.diner).get()).get("createdBy") === "deleted",
+      JSON.stringify(h));
+    const before = await snapshotOf(f);
+    await handOverErasedOwnersHouseholdGroups(db, f.owner, { auth: f.auth });
+    await deleteFamilyData(db, f.owner, f.auth);
+    check("children only: a retry is a no-op", before === await snapshotOf(f));
+  }
+
+  {
+    // The handover core refuses after the erased owner already left the
+    // chat, which they alone administered.
+    const f = await erasureFixture("hoF", ["teen", "adult"]);
+    const anna = f.members[1];
+    const ok = await handOverErasedOwnersHouseholdGroups(db, f.owner, {
+      auth: f.auth,
+      handOver: async () => {
+        throw Object.assign(new Error("refused"), { code: "failed-precondition" });
+      },
+    });
+    await deleteFamilyData(db, f.owner, f.auth);
+    await deleteChatGroupMemberships(db, f.owner);
+    const chat = (await db.doc(`chat_groups/${f.chatId}`).get()).data() ?? {};
+    const h = await household(f.hid);
+    check("failed handover: the household is unlinked to the chosen adult",
+      ok === true && h.createdBy === anna && !("sourceGroupId" in h),
+      JSON.stringify(h));
+    // `memberAddedBy` values keep the erased uid for seats nobody took over,
+    // as on any chat (condition 6).
+    check("failed handover: the chat has an admin; the erased uid is out of " +
+      "memberIds, adminIds, createdBy and departedUserIds",
+      JSON.stringify(chat.adminIds) === JSON.stringify([anna]) &&
+        chat.createdBy === anna && !chat.memberIds.includes(f.owner) &&
+        !(chat.departedUserIds ?? []).includes(f.owner) &&
+        !(f.owner in (chat.memberDisplayNames ?? {})),
+      JSON.stringify(chat));
+  }
+
+  {
+    // The owner had already left the chat, leaving a tombstone.
+    const f = await erasureFixture("hoG", ["teen", "adult"]);
+    const anna = f.members[1];
+    await db.doc(`chat_groups/${f.chatId}`).update({
+      memberIds: f.members, adminIds: [anna], departedUserIds: [f.owner],
+    });
+    const ok = await handOverErasedOwnersHouseholdGroups(db, f.owner, { auth: f.auth });
+    const chat = (await db.doc(`chat_groups/${f.chatId}`).get()).data() ?? {};
+    check("left the chat before: the handover clears the tombstone before tier 1",
+      ok === true && !(chat.departedUserIds ?? []).includes(f.owner) &&
+        (await household(f.hid)).sourceGroupOwnerId === anna,
+      JSON.stringify(chat));
+  }
+
+  {
+    // An open report on the group: no handover, kept without its group.
+    const f = await erasureFixture("hoE", ["teen", "adult"]);
+    const anna = f.members[1];
+    await db.collection("reports").doc().set({
+      contentType: "group", contentId: f.groupId, contentOwnerId: f.owner,
+      status: "new",
+    });
+    await handOverErasedOwnersHouseholdGroups(db, f.owner, { auth: f.auth });
+    await groupRef(f.owner, f.groupId).delete();
+    const tier2 = await reconcileGroupHousehold(db, f.ref);
+    await deleteFamilyData(db, f.owner, f.auth);
+    const h = await household(f.hid);
+    check("open report: kept unlinked, the adult owns it as admin, nobody removed",
+      tier2.removed.length === 0 && !("sourceGroupId" in h) &&
+        h.createdBy === anna && h.memberPermissions[anna] === "admin" &&
+        JSON.stringify([...h.memberUserIds].sort()) ===
+          JSON.stringify([...f.members].sort()),
+      JSON.stringify(h));
+  }
 }
 
 async function run_(): Promise<void> {
@@ -424,55 +722,7 @@ async function run_(): Promise<void> {
         JSON.stringify([t.owner]));
   }
 
-  {
-    // The linked group's OWNER erases their account. The cascade and the
-    // group-deleted trigger can run in either order; both must end with the
-    // household, its diner profile and every joined member's share gone.
-    const endState = async (tag: string, cascadeFirst: boolean) => {
-      const s = await seed(tag, 2, { soloHousehold: true });
-      await joinGroupHouseholdWithDeps(db, s.members[0], s.ref);
-      await joinGroupHouseholdWithDeps(db, s.members[1], s.ref);
-      const a = await share(s.soloId!, s.members[0]);
-      const b = await share(s.soloId!, s.members[1]);
-      const diner = db.doc(`diner_profiles/diner${tag}${RUN}`);
-      await diner.set({
-        householdId: s.soloId, name: "Ella", createdBy: s.owner,
-      });
-
-      let triggerAfter: { householdIds: string[]; removed: string[] } | null =
-        null;
-      if (cascadeFirst) {
-        await deleteFamilyData(db, s.owner);
-        await groupRef(s.owner, s.groupId).delete();
-        triggerAfter = await reconcileGroupHousehold(db, s.ref);
-      } else {
-        await groupRef(s.owner, s.groupId).delete();
-        await reconcileGroupHousehold(db, s.ref);
-        await deleteFamilyData(db, s.owner);
-      }
-      return {
-        household: (await db.doc(`households/${s.soloId}`).get()).exists,
-        shareA: (await a.get()).exists,
-        shareB: (await b.get()).exists,
-        diner: (await diner.get()).exists,
-        triggerAfter,
-      };
-    };
-
-    const cascadeFirst = await endState("ownerdelA", true);
-    const triggerFirst = await endState("ownerdelB", false);
-    const gone = (e: typeof cascadeFirst) =>
-      !e.household && !e.shareA && !e.shareB && !e.diner;
-    check("owner erased, cascade first: household, diner and joined shares " +
-      "gone", gone(cascadeFirst), JSON.stringify(cascadeFirst));
-    check("owner erased, cascade first: the later trigger is a no-op",
-      cascadeFirst.triggerAfter !== null &&
-        cascadeFirst.triggerAfter.householdIds.length === 0 &&
-        cascadeFirst.triggerAfter.removed.length === 0,
-      JSON.stringify(cascadeFirst.triggerAfter));
-    check("owner erased, trigger first: the same end state",
-      gone(triggerFirst), JSON.stringify(triggerFirst));
-  }
+  await ownerErasureScenarios();
 
   console.log(`\n${run - failed}/${run} passed` +
     (failed ? `, ${failed} failed` : ""));

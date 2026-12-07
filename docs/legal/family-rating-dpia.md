@@ -137,6 +137,15 @@
   are **re-homed** to a remaining member (never orphaned). Verified by emulator
   integration tests, retry-safe.
 - **Residual:** Low.
+- **SUPERSEDED in part 2026-12-07 (villkor 13).** Retired verbatim: "their diner
+  profiles are **re-homed** to a remaining member (never orphaned)". The account
+  deletion re-homes them to the household's `createdBy` when that stays a member,
+  otherwise to the adult who has been a member longest, otherwise to "deleted"; an
+  erased creator's `createdBy` follows the same rule (`deleteFamilyData`,
+  `household-successor.ts`). A household linked to the erased user's own group is
+  no longer torn down while others remain: the adult who has been a member longest
+  takes the group over, or the household is kept without its group
+  (`group-handover.ts`).
 
 ### R6 — Parent-vs-parent custody dispute over a shared child profile
 - **Position:** out of scope — Butlery is **not the arbiter** of custody

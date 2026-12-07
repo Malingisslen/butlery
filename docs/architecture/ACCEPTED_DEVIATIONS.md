@@ -7348,3 +7348,57 @@ entry.
 - **SUPERSEDES the default above (2026-12-07): Malin's call** on the card "Ska din dataexport
   visa vilka andra i hushållet som åt och var borta varje vecka?", answer "Ja, som i appen". The
   code exports the fields listed above unchanged. Retired verbatim: "Default taken, awaiting Malin."
+
+## The household lives on when its group's owner erases their account (villkor 13, 2026-12-07)
+
+SUPERSEDES the BUT-2267 teardown on the owner's erasure, retired from the `family.ts` comment:
+"a household linked to the erased user's own group ends the way `onHouseholdGroupWritten` ends
+it when that group is deleted — the others removed, their shares deleted — and the erased owner
+was its last member, so it is torn down." SUPERSEDES, in the BUT-2414 section, "The creator of a
+group-linked household with joiners left keeps the narrow verdicts although the teardown deletes
+the joiners' too (ADR-0030)": the export is unchanged, and no erasure deletes the joiners'
+verdicts. SUPERSEDES the scope of "a torn-down household loses its weeks" in the BUT-2561
+leaving-and-erasure entry: `deleteFamilyData` tears a household down only when the erased user
+is its only member. Malin 2026-12-07: "Ja, äldsta vuxna medlemmen tar över", and with no adult
+the household is kept without its group.
+
+- Before tier 1, the step `household_group_handover` (`account/cascade/group-handover.ts`) takes
+  each household with `createdBy` and `sourceGroupOwnerId` equal to the erased uid and another
+  member. The new owner is the member who has been in the household longest (`members[].addedAt`,
+  missing last, a tie to the lowest uid) and who is an adult (the `ageCompliant` claim, and
+  `users/{uid}.birthYear` 18 or more years back by the year count of `isAccountAdult()` in
+  `firestore.rules`, else `isMinor == false`), is in the group, the household and every chat of
+  the group, has an Auth account that is not disabled, no pending `account_deletion_requests`
+  row, a public profile that is not hidden, `totalReports` under 5, no open report against
+  them, no block either way with another household member, and no group of their own under the
+  same id. At most five members are checked.
+- No handover for a default group, a group that is gone or not a household, or an open report
+  on the group or on a message the owner wrote in its chat; a message report whose message
+  cannot be read, or more than 50 open message reports, counts as one in the chat.
+- With a new owner: the erased uid leaves the chat through `stageMemberRemoval`; a minor they
+  seated gets the new owner in `memberAddedBy` when `users/{minor}/friends/{newOwner}` exists,
+  other seats keep the erased uid; then their own verdicts are deleted, diner profiles they
+  created name the new owner, `enteredByUid` becomes "deleted" and every week is scrubbed, each
+  write attempted and any failure thrown; then `handOverGroupWithDeps` runs without its system
+  message. The group, its chat link and the household's weeks stay with the household.
+- Otherwise, and after any failure: one transaction drops `sourceGroupId`, `sourceGroupOwnerId`,
+  `households.conversationId` and `conversations/{cid}.householdId`, and sets `createdBy` to the
+  chosen new owner if the cleanup began, else to the longest-standing adult, who is made admin.
+  With no adult, `createdBy` is "deleted" and nobody is made admin, so no child gets the other
+  children's diner profiles in the export. When the chosen owner is no longer a member, the
+  unlink still runs with `createdBy` "deleted" and nobody made admin. When Auth cannot be read,
+  the unlink still runs, `createdBy` stays the erased uid and nobody is made admin;
+  `deleteFamilyData` then names the successor, and makes an adult one admin, once Auth answers.
+  The erased uid stays a member until `family_data`. A failed cleanup or unlink, a successor Auth
+  could not decide, and more than 20 such households (the first 20 are handled) put the step in
+  `failedCollections`; a refused handover does not.
+- `deleteFamilyData` uses the same successor for `createdBy` and for the diner profiles it
+  re-homes (the household's `createdBy` when that stays a member), and makes an adult successor
+  admin. Its three household steps throw on a failed write. A household still linked to the
+  erased user's group loses that link and the chat link first, in a transaction of its own that
+  reads no Auth.
+- The residual probe counts `households.memberUserIds` and `households.createdBy` naming the uid
+  (`residual-probe-family.ts`). Diner profiles and verdicts are not probed by field:
+  `deleteFamilyData` finds them only through the households the uid is a member of.
+- `guardianConsent.byUid` on a diner profile keeps the erased parent's uid as the record of their
+  consent, and the child's allergens stay (Malin 2026-12-07 19:34).
