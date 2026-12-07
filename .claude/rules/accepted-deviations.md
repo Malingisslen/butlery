@@ -71,6 +71,8 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
 - SUPERSEDES, for household weeks, the `takerIds`-after-erasure half of the BUT-2486 lunchboxes line: a leaver loses presence, away and takers in every week (`onHouseholdWritten`) and keeps dish names and `contributorUserIds` until erasure, which scrubs current households' weeks, deletes a torn-down one's, and finds left ones through `contributorUserIds` (a role field the trigger missed there is not found); server rewrites mint `revId`, leave `updatedAt` (BUT-2561, 2026-12-07)
 - Art. 15 export of household weeks: every week of every household the requester is in, paged, never capped; other members' dish names, presence, away and takers kept, `contributorUserIds` withheld; a left household's weeks not exported (BUT-1971 gap); default awaiting Malin (BUT-2561, 2026-12-07)
 - SUPERSEDES the "default awaiting Malin" in the line above: Malin chose "Ja, som i appen" for the household-weeks export fields (BUT-2561, 2026-12-07)
+- SUPERSEDES "the year count a default awaiting Malin" in the household-weeks writer line: Malin chose "Från nyåret det år hen fyller 18", the year count as built (BUT-2561, 2026-12-07)
+- Household weeks are deleted two years after the week (Malin "Två år"): `purgeOldHouseholdWeeks` in the weekly family sweep, cut on the week key, a failure fails the run; deleting an old week edited recently can bring a household's dormancy warning forward; a stale app can save a deleted week again until the next pass; backups follow their own schedule (BUT-2561, 2026-12-07)
 
 ## Engineering
 
