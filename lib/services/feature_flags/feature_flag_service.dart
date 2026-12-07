@@ -99,6 +99,10 @@ class FeatureFlagService {
     // (DPIA R5), and the erasure and access wiring — cascade step,
     // probeResidualData leg, reset-user-data entry and GDPR export section.
     'enable_household_allergen_sharing': true,
+    // The household's shared week (BUT-2561): which store the week menu reads
+    // and writes. Off until the policy text, the DPIA screening and a try-out
+    // with two accounts are done; the server side stands without it.
+    'enable_household_week': false,
     // Decides WHICH of the on-device recognizer's two strings the parser sees —
     // the one built from its measured lines, or ML Kit's own assembly — AND
     // whether the page geometry travels with it. The page model is always
@@ -504,6 +508,8 @@ abstract final class FeatureFlags {
   // A group's fixed days (BUT-2490): the group week's band, marks and cells,
   // and the group scope of the rule screens. Gates the app, not the callable.
   static const enableGroupRecurringRules = 'enable_group_recurring_rules';
+  // The household's shared week (BUT-2561). Gates the app, not the rules.
+  static const enableHouseholdWeek = 'enable_household_week';
   // Fridge and freezer boxes (BUT-2486 part 5). Gates the app's views only.
   static const enableMealBoxes = 'enable_meal_boxes';
   // Layout-aware recipe splitting — the split path is LIVE behind this flag;

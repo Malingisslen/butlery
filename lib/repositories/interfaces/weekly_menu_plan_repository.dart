@@ -1,6 +1,7 @@
 import 'package:butlery/core/exceptions/repository_exception.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 
 /// Repository interface for per-user weekly menu plans.
 ///
@@ -8,10 +9,11 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 /// the deterministic `{userId}_{YYYY}-W{WW}` ID computed via
 /// `IsoWeekUtils.weekIdFor`, so calling [save] for the same user+week is an
 /// upsert (no duplicates ever).
-abstract class WeeklyMenuPlanRepository {
+abstract class WeeklyMenuPlanRepository implements WeekPlanStore {
   /// Fetch the plan for the ISO week containing [weekStart] for [userId].
   /// Returns `null` when no document exists yet — callers should treat that
   /// as an empty plan, not an error.
+  @override
   Future<WeeklyMenuPlan?> fetchForWeek({
     required String userId,
     required DateTime weekStart,
@@ -23,10 +25,12 @@ abstract class WeeklyMenuPlanRepository {
   /// Writes `plan.revId` and `plan.baseRevId` as they are; the caller mints
   /// them with `nextRevision()` (BUT-2215). Throws [WeekPlanConflictException]
   /// when the stored week is no longer the copy [plan] was built on.
+  @override
   Future<void> save(WeeklyMenuPlan plan);
 
   /// [save], with the fridge and freezer box takes the save makes in the same
   /// batch, so a refused week refuses its takes too (BUT-2486 part 5).
+  @override
   Future<void> saveWithMealBoxTakes(
     WeeklyMenuPlan plan,
     List<MealBoxTake> takes,
@@ -48,6 +52,7 @@ abstract class WeeklyMenuPlanRepository {
   /// Returns the number of plans actually changed (no-op when the recipe
   /// was never referenced). Used to keep menu slots from going blank when
   /// the source recipe is deleted.
+  @override
   Future<int> removeRecipeFromAllPlans({
     required String userId,
     required String recipeId,
