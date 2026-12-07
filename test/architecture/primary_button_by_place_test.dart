@@ -20,6 +20,8 @@ const _flowStarts = <String>{
   // Dark focus mode: the sketch draws a saffron "Nästa steg" on the ink surface,
   // where the ink form button would disappear.
   'lib/views/cooking_mode_view.dart',
+  // Föreslå veckomeny / Fyll i resten av veckan start the week's planning flow.
+  'lib/widgets/menu/veckomeny_selection_widgets.dart',
   'lib/widgets/common/buttons/hero_button.dart',
 };
 

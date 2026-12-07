@@ -1537,7 +1537,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Microphone for the kitchen butler';
 
   @override
-  String get menuGenerateNew => 'Generate new menu';
+  String get menuFillRestButton => 'Fill in the rest of the week';
+
+  @override
+  String get menuReplanButton => 'Start planning again';
 
   @override
   String get menuGenerate => 'Suggest week menu';
@@ -23638,6 +23641,69 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get menuStockLunchesUnreadable =>
       'The fridge and freezer could not be read, so no lunchboxes were added.';
+
+  @override
+  String menuFillRestAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return '$_temp0 added. What was there stays.';
+  }
+
+  @override
+  String menuFillRestShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return 'Found $_temp0 that fit. What was there stays.';
+  }
+
+  @override
+  String menuFillRestBoxesOnly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lunchboxes',
+      one: '1 lunchbox',
+    );
+    return '$_temp0 added. What was there stays.';
+  }
+
+  @override
+  String get menuFillRestNothing =>
+      'Found no dishes that fit. The week is unchanged.';
+
+  @override
+  String menuReplanDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return 'Planned again with $_temp0.';
+  }
+
+  @override
+  String menuReplanDoneKeptPast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return 'Planned again with $_temp0. Past days stay.';
+  }
+
+  @override
+  String get menuUndoWeekChanged =>
+      'The week had changed, so Undo did not run.';
 
   @override
   String get weeklyMenuListMealLunch => 'Lunch';

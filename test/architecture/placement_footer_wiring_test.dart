@@ -127,14 +127,17 @@ void main() {
   });
 
   test('the placement footer reads isPlacing from the calendar viewmodel', () {
-    final calls = callArguments(source, 'MenuPlacementChoiceFooter');
+    final rows = [
+      for (final a in callArguments(source, 'VeckomenyFooterRow'))
+        if (namedArgument(a, 'cart') != null) a,
+    ];
     expect(
-      calls,
+      rows,
       isNotEmpty,
       reason: 'the footer moved; this lint has to move with it',
     );
     expect(
-      _squash(namedArgument(calls.single, 'isPlacing') ?? ''),
+      _squash(namedArgument(rows.single, 'isPlacing') ?? ''),
       'planVm.isPlacingGeneratedMenu',
       reason:
           'without this argument the button never shows a placement in '
@@ -146,10 +149,21 @@ void main() {
       reason: 'planVm has to be the calendar viewmodel, not another source',
     );
     expect(
-      namedArgument(calls.single, 'cart'),
+      namedArgument(rows.single, 'cart'),
       'cart',
-      reason: 'the cart is the one way to the list from the placement choice',
+      reason: 'the cart is the one way to the list from the footer row',
     );
+    final choices = [
+      for (final a in callArguments(source, 'MenuPlacementChoiceFooter'))
+        if (namedArgument(a, 'cart') != null) a,
+    ];
+    expect(choices, hasLength(1), reason: 'the footer moved; move this lint');
+    expect(
+      namedArgument(choices.single, 'isPlacing'),
+      'isPlacing',
+      reason: 'the row has to hand the placement state on to the button',
+    );
+    expect(namedArgument(choices.single, 'cart'), 'cart');
   });
 
   test('the publish-time callback is threaded to applyGeneratedMenu', () {
@@ -164,28 +178,43 @@ void main() {
     );
   });
 
-  /// The calls whose `onPublished` is a closure written at the call site, as
-  /// opposed to the pass-through inside [applyGeneratedToCalendar] itself.
-  List<String> inlineCallbackCalls() => [
-    for (final args in callArguments(source, 'applyGeneratedToCalendar'))
-      if ((namedArgument(args, 'onPublished') ?? '').startsWith('(')) args,
-  ];
+  /// The closure `_publishedHandler` returns: what happens the moment a
+  /// suggestion is in the week on screen.
+  String publishedClosure() {
+    final start = source.indexOf('return (placed, base) {');
+    expect(start, isNonNegative, reason: 'the handler moved; move this lint');
+    return source.substring(start, source.indexOf('};', start));
+  }
+
+  List<String> placementCalls() => callArguments(
+    source,
+    'applyGeneratedToCalendar',
+  ).where((a) => namedArgument(a, 'onPublished') != 'onPublished').toList();
 
   test('the generate handler announces from inside the callback', () {
     final skipping = [
-      for (final args in inlineCallbackCalls())
+      for (final args in placementCalls())
         if (namedArgument(args, 'skipConfirm') == 'true') args,
     ];
-    expect(skipping, hasLength(1), reason: 'the handler moved; move this lint');
     expect(
-      namedArgument(skipping.single, 'onPublished'),
-      contains('showAutoPlacedToast(placed)'),
-      reason:
-          'reading the return value here is what left the kalender path silent '
-          'offline',
+      skipping,
+      isNotEmpty,
+      reason: 'the handler moved; move this lint',
     );
+    for (final args in skipping) {
+      expect(
+        namedArgument(args, 'onPublished'),
+        startsWith('_publishedHandler('),
+        reason:
+            'reading the return value here is what left the kalender path '
+            'silent offline',
+      );
+    }
+    final closure = publishedClosure();
+    expect(closure, contains('showAutoPlacedToast(placed)'));
+    expect(closure, contains('showWeekReceipt('));
     expect(
-      namedArgument(skipping.single, 'onPublished'),
+      closure,
       contains('setViewMode(VeckomenyViewMode.kalender)'),
       reason:
           'a suggestion generated from Lista is placed too, and the saved week '
@@ -195,22 +224,18 @@ void main() {
 
   test('the auto-place handler acts from inside the callback', () {
     final auto = [
-      for (final args in inlineCallbackCalls())
-        if (namedArgument(args, 'skipConfirm') == null) args,
+      for (final args in placementCalls())
+        if (namedArgument(args, 'skipConfirm') == null &&
+            namedArgument(args, 'boxesOnly') == null)
+          args,
     ];
     expect(auto, hasLength(1), reason: 'the handler moved; move this lint');
-    final callback = namedArgument(auto.single, 'onPublished')!;
     expect(
-      callback,
-      contains('setViewMode(VeckomenyViewMode.kalender)'),
+      namedArgument(auto.single, 'onPublished'),
+      startsWith('_publishedHandler('),
       reason:
           'switching the view after the await is what made the button look '
           'dead offline',
-    );
-    expect(
-      callback,
-      contains('showAutoPlacedToast(placed)'),
-      reason: 'the toast has to describe the week the user can already see',
     );
   });
 

@@ -16,10 +16,13 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+import 'package:meta/meta.dart' show isTest;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -65,6 +68,19 @@ const flowUserId = 'flow-user-1';
 /// A Monday morning, so the whole week lies ahead and the distribution skips
 /// no day (weekly_menu_plan_service.dart distributeFromGeneratedMenu).
 final flowMonday = DateTime(2026, 9, 21, 8);
+
+/// A widget test whose whole body runs on [flowMonday]. The week menu judges
+/// the week on screen against the clock (Fyll i resten, Börja planera om), so
+/// a tap made after the clock left [flowMonday] would see a week that has
+/// ended.
+@isTest
+void testWidgetsOnMonday(
+  String description,
+  Future<void> Function(WidgetTester tester) body,
+) => testWidgets(
+  description,
+  (tester) => withClock(Clock.fixed(flowMonday), () => body(tester)),
+);
 
 /// The plan repository, in memory. BUT-2215: [save] follows the lineage rule
 /// of `firestore.rules` (`weekSaveBuiltOnStored`, and an unchanged
@@ -159,22 +175,33 @@ class HeldMenuService extends Mock implements MenuService {
   /// The scoring context the last generation was handed.
   MenuScoringContext? lastScoringContext;
 
+  /// What the last generation was asked for: the view's hand-off to the view
+  /// model, which the generated result cannot show.
+  String? lastInput;
+  MenuWeekScope? lastScope;
+
   @override
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
     String input,
     List<Recipe> allRecipes, {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
+    MenuWeekScope? scope,
   }) async {
     generations++;
     lastScoringContext = scoringContext;
+    lastInput = input;
+    lastScope = scope;
     final gate = hold;
     if (gate != null) await gate.future;
     return next;
   }
 
   @override
-  Future<ParsedMenuRequest?> parsePrompt(String input) async => null;
+  Future<ParsedMenuRequest?> parsePrompt(
+    String input, {
+    MenuWeekScope? scope,
+  }) async => null;
 }
 
 class _Users extends Mock implements UserService {
@@ -388,6 +415,14 @@ class VeckomenyFlowHarness {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
+  /// Taps a ready-made wish chip; the row scrolls sideways, so the chip may
+  /// first have to be brought into view.
+  Future<void> tapChip(WidgetTester tester, Finder chip) async {
+    await tester.ensureVisible(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
+  }
+
   /// Writes a prompt and taps Generera.
   Future<void> generate(WidgetTester tester, String prompt) async {
     await tester.enterText(find.byType(TextField).first, prompt);
@@ -395,7 +430,7 @@ class VeckomenyFlowHarness {
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('test-veckomeny-generate')),
-        matching: find.byType(FormButton),
+        matching: find.byType(HeroButton),
       ),
     );
     await tester.pump();

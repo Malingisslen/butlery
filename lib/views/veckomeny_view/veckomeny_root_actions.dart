@@ -7,7 +7,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/menu/group_menu_entry_button.dart';
 
-enum _RootAction { fixedDays, save, clear }
+enum _RootAction { fixedDays, saveWeek, save, clear }
 
 /// The week menu's root-bar actions: the group week keeps its icon (it is
 /// reached from here and from the group chat, BUT-1971); what is done seldom
@@ -18,6 +18,8 @@ List<Widget> buildVeckomenyRootActions(
   required bool isLiveMenu,
   required VoidCallback onSave,
   required VoidCallback onClear,
+  required bool canSaveWeek,
+  required VoidCallback onSaveWeek,
 }) {
   return [
     const GroupMenuEntryButton(),
@@ -30,6 +32,8 @@ List<Widget> buildVeckomenyRootActions(
             Navigator.of(context).push<void>(
               MaterialPageRoute(builder: (_) => const RecurringDayRulesView()),
             );
+          case _RootAction.saveWeek:
+            onSaveWeek();
           case _RootAction.save:
             onSave();
           case _RootAction.clear:
@@ -43,6 +47,13 @@ List<Widget> buildVeckomenyRootActions(
             value: _RootAction.fixedDays,
             icon: ButleryIcons.refreshCw,
             label: context.l10n.recurringRulesTitle,
+          ),
+        // The week itself, not the suggestion on screen.
+        if (canSaveWeek)
+          ButleryMenuChoice<_RootAction>(
+            value: _RootAction.saveWeek,
+            icon: ButleryIcons.save,
+            label: context.l10n.weekTemplateSaveWeekButton,
           ),
         if (viewModel.hasMenu)
           ButleryMenuChoice<_RootAction>(

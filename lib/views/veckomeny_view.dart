@@ -11,28 +11,29 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
-import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
-import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
-import 'package:butlery/widgets/menu/menu_placement_footer.dart';
-import 'package:butlery/widgets/menu/veckomeny_draft_resume_card.dart';
 import 'package:butlery/widgets/menu/veckomeny_dialogs.dart'
     show VeckomenyDialogs;
 import 'package:butlery/widgets/menu/veckomeny_quick_picks.dart'
     show MenuWishFill;
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 import 'package:butlery/widgets/menu/templates/week_template_actions.dart';
+import 'package:butlery/widgets/menu/templates/week_template_save_dialog.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_cart.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_draft_flow.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_footer_row.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_placement_flow.dart';
@@ -86,7 +87,9 @@ class _VeckomenyViewContent extends StatefulWidget {
 
 class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     with
+        VeckomenyRewindFlow<_VeckomenyViewContent>,
         VeckomenyPlacementFlow<_VeckomenyViewContent>,
+        VeckomenyDraftFlow<_VeckomenyViewContent>,
         VeckomenyWishFlow<_VeckomenyViewContent>,
         VeckomenyShoppingFlow<_VeckomenyViewContent> {
   final TextEditingController _promptController = TextEditingController();
@@ -116,6 +119,8 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   // on screen (a swap, a regenerated section, a loaded saved menu, a shared
   // menu, a restored draft, a stop offline) is not in the week, so only a
   // placement makes the saved week its list.
+  bool _revealing = false;
+
   String? _placedSignature;
 
   static String _signatureOf(Map<String, List<Recipe>> menu) => [
@@ -140,6 +145,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
 
   @override
   bool get fillPantryFocus => _activeFill?.pantryFocus ?? false;
+
+  @override
+  Set<DayOfWeek> get usualDinnerDays => wishesVm.dinnerDays;
 
   @override
   Set<DayOfWeek> lunchboxDaysFor(ParsedMenuRequest? parsed) =>
@@ -226,6 +234,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     // placed from.
     if (!mounted || !menuVm.hasMenu) return;
     if (_signatureOf(menuVm.menu) != before) {
+      lastWeekAction = null;
       await setViewMode(VeckomenyViewMode.lista);
     }
   }
@@ -267,73 +276,6 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     await setViewMode(mode);
     await ServiceLocator.get<PersistenceService>().setVeckomenyViewMode(
       mode.name,
-    );
-  }
-
-  bool _restoringDraft = false;
-
-  bool _revealing = false;
-
-  /// BUT-2157: the draft comes back in Lista, where the suggestion is shown
-  /// and placed from, with its prompt.
-  Future<void> _restoreDraft() async {
-    final menuVm = context.read<MenuViewModel>();
-    setState(() => _restoringDraft = true);
-    final dropped = await menuVm.restoreDraft();
-    if (!mounted) return;
-    setState(() => _restoringDraft = false);
-    if (dropped == null) {
-      SnackBarUtils.showFailure(
-        context,
-        what: context.l10n.weekMenuDraftRestoreFailed,
-        preserved: context.l10n.weekMenuDraftRestoreFailedKept,
-      );
-      return;
-    }
-    _promptController.text = menuVm.lastPrompt;
-    markSuggestionPlaced(false);
-    await setViewMode(VeckomenyViewMode.lista);
-    if (!mounted || dropped == 0) return;
-    SnackBarUtils.showInfo(context, context.l10n.weekMenuDraftDropped(dropped));
-  }
-
-  void _discardDraft() {
-    final menuVm = context.read<MenuViewModel>();
-    final draft = menuVm.hideDraft();
-    if (draft == null) return;
-    SnackBarUtils.showUndoDeferred(
-      context,
-      context.l10n.draftsDiscarded(1),
-      onUndo: () => menuVm.undoDiscardDraft(draft),
-      onCommit: () => menuVm.discardDraft(draft),
-    );
-  }
-
-  /// Shown while the screen holds no menu and no run, and the visible week
-  /// is known to be empty. It steps aside while the keyboard is up, as the
-  /// placement footer does: the card sits above the prompt in a part of the
-  /// body that does not scroll.
-  Widget? _buildDraftCard(BuildContext context, MenuViewModel viewModel) {
-    final draft = viewModel.pendingDraft;
-    if (draft == null ||
-        MediaQuery.viewInsetsOf(context).bottom > 0 ||
-        widget.realtimeMenuId != null ||
-        viewModel.hasMenu ||
-        viewModel.isGenerating ||
-        context.watch<WeeklyMenuPlanViewModel>().plannedDishCount != 0) {
-      return null;
-    }
-    return Padding(
-      padding: AppDimensions.responsiveHorizontalPadding(
-        context,
-      ).add(const EdgeInsets.only(top: AppDimensions.space8)),
-      child: VeckomenyDraftResumeCard(
-        draft: draft,
-        now: clock.now(),
-        restoring: _restoringDraft,
-        onRestore: () => unawaited(_restoreDraft()),
-        onDiscard: _discardDraft,
-      ),
     );
   }
 
@@ -415,6 +357,11 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
           ),
         ),
         onClear: _clearMenu,
+        canSaveWeek:
+            widget.realtimeMenuId == null &&
+            planVm.hasEntries &&
+            !planVm.selectionMode,
+        onSaveWeek: () => showSaveWeekTemplateDialog(context, planVm),
       ),
       width: PageWidth.wide,
       body: VeckomenyBody(
@@ -424,9 +371,17 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         promptController: _promptController,
         promptFocusNode: _promptFocusNode,
         revealing: _revealing,
-        draftCard: _buildDraftCard(context, viewModel),
+        draftCard: buildDraftCard(context, viewModel),
         onSetViewMode: _selectViewMode,
-        onGenerate: generateMenu,
+        onGenerate: ({pantryFocus}) => runWeekAction(
+          _weekState(planVm) == WeekFillState.partial
+              ? WeekAction.fillRest
+              : WeekAction.suggest,
+          pantryFocus: pantryFocus,
+        ),
+        weekState: _weekState(planVm),
+        openDinners: _openDinners(planVm),
+        onReplan: () => unawaited(runWeekAction(WeekAction.replan)),
         onCancelPlanning: cancelPlanning,
         onPromptChanged: () => setState(() {}),
         activeWishSourceId: _activeFill?.sourceId,
@@ -444,10 +399,34 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     );
   }
 
-  /// The cart, in the same corner on every week. A suggestion in Lista that is
-  /// not in the week (stopped offline, a restored draft, a failed save, a
-  /// shared menu) also gets the placement choice, since a list only comes from
-  /// the saved week.
+  WeekFillState _weekState(WeeklyMenuPlanViewModel planVm) =>
+      widget.realtimeMenuId != null
+      ? WeekFillState.unknown
+      : WeekFillRest.stateOf(
+          planVm.plan,
+          now: clock.now(),
+          dinnerDays: wishesVm.dinnerDays,
+          lunchboxDays: wishesVm.lunchboxDays,
+        );
+
+  /// The middagar "Snabb vecka" asks for; null falls back to what is left of
+  /// this week.
+  int? _openDinners(WeeklyMenuPlanViewModel planVm) {
+    final plan = planVm.plan;
+    if (plan == null) return null;
+    final open = WeekFillRest.scopeFor(
+      WeekAction.fillRest,
+      plan,
+      now: clock.now(),
+      dinnerDays: wishesVm.dinnerDays,
+    ).dinnerDays.length;
+    return open == 0 ? null : open;
+  }
+
+  /// The cart, in the same corner on every week, with the main button beside
+  /// it. A suggestion in Lista that is not in the week (stopped offline, a
+  /// restored draft, a failed save, a shared menu) gets the placement choice
+  /// instead, since a list only comes from the saved week.
   Widget? _buildFooter(BuildContext context, MenuViewModel viewModel) {
     // BUT-2275: the Scaffold lifts the body over the keyboard but not this
     // slot, so the buttons would sit unreachable under it.
@@ -460,18 +439,27 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       isLiveMenu: widget.realtimeMenuId != null,
       onOpenList: () => unawaited(openShoppingMerge()),
     );
-    if (widget.realtimeMenuId != null) {
-      if (!viewModel.hasMenu || viewModel.hasError) return null;
-      return VeckomenyShoppingFooter(cart: cart);
+    if (widget.realtimeMenuId != null &&
+        (!viewModel.hasMenu || viewModel.hasError)) {
+      return null;
     }
-    final unplaced =
-        _viewMode == VeckomenyViewMode.lista &&
-        viewModel.hasMenu &&
-        !viewModel.hasError &&
-        _signatureOf(viewModel.menu) != _placedSignature;
-    if (!unplaced) return VeckomenyShoppingFooter(cart: cart);
-    return MenuPlacementChoiceFooter(
+    final state = _weekState(planVm);
+    return VeckomenyFooterRow(
       cart: cart,
+      weekState: state,
+      onMainAction: () => unawaited(
+        runWeekAction(
+          state == WeekFillState.partial
+              ? WeekAction.fillRest
+              : WeekAction.suggest,
+        ),
+      ),
+      unplaced:
+          widget.realtimeMenuId == null &&
+          _viewMode == VeckomenyViewMode.lista &&
+          viewModel.hasMenu &&
+          !viewModel.hasError &&
+          _signatureOf(viewModel.menu) != _placedSignature,
       // BUT-1987: the placement state lives on the CALENDAR viewmodel, which
       // owns the write.
       isPlacing: planVm.isPlacingGeneratedMenu,

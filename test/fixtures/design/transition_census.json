@@ -156,16 +156,16 @@
       "flow": "01",
       "status": "TESTED",
       "test_file": "test/views/flows/flow_01_transitions_test.dart",
-      "test_name": "a week with dishes asks before anything is computed; Avbryt leaves the week, Fortsätt plans",
+      "test_name": "a partly filled week is filled without asking: what stood stays, the receipt has Ångra",
       "tests": [
         {
           "file": "test/views/flows/flow_01_transitions_test.dart",
-          "name": "a week with dishes asks before anything is computed; Avbryt leaves the week, Fortsätt plans",
+          "name": "a partly filled week is filled without asking: what stood stays, the receipt has Ångra",
           "group": "TR::FLOW::01::vecka-med-rätter::generera"
         }
       ],
       "ticket": null,
-      "reason": "New test: the overwrite question comes before the generator is called."
+      "reason": "BUT-2530: a week with dishes is filled, not overwritten, so the generation path asks nothing; the overwrite question stays only where a loaded suggestion is placed over dishes."
     },
     {
       "id": "TR::FLOW::01::vecka-sparad-av-annan::konfliktsnackbar",

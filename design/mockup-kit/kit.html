@@ -478,6 +478,10 @@
   border-radius: 2px; background: currentColor; opacity: 0.6;
 }
 .b-btnrow { display: flex; gap: 8px; justify-content: flex-end; }
+/* Bottom row of the week menu: the main button takes the rest of the width and
+   the cart (.b-fab) stands last, in the same corner whatever the week holds. */
+.b-btnrow.with-fab { align-items: center; gap: var(--butlery-space-8); }
+.b-btnrow.with-fab > .b-btn:not(.text) { flex: 1; }
 
 /* ---------- Fields (LabeledField, StyledInput, ButlerySearchBox) ---------- */
 .b-field { display: flex; flex-direction: column; gap: 8px; }
@@ -574,6 +578,11 @@
 
 /* ---------- Chips ---------- */
 .b-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+/* One row that scrolls sideways: no wrapping, no scrollbar, and the page margin
+   bleeds to the screen edge so a cut-off last chip shows the row goes on. */
+.b-chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * var(--page-margin)); padding-right: var(--page-margin); }
+.b-chips.scroll::-webkit-scrollbar { display: none; }
+.b-chips.scroll > .b-chip { flex: none; }
 .b-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
   font-size: 12.5px; font-weight: 600; line-height: 1.4;
@@ -930,6 +939,12 @@ Mörkt läge: lägg data-theme="dark" på .phone. Alla färger byts av sig själ
 </div>
 </template></div>
 
+<div class="spec"><h3>Bottenrad: huvudknapp och vagn</h3>
+<p class="note">Huvudknappen tar resten av bredden och vagnen står sist, 8 px (space 8) från den. På en full vecka finns ingen huvudknapp och vagnen står ensam till höger.</p>
+<template>
+<div class="b-btnrow with-fab"><button class="b-btn hero">Fyll i resten av veckan</button><button class="b-fab" aria-label="Till inköpslista"><svg class="i"><use href="#i-shopping-cart"/></svg></button></div>
+</template></div>
+
 <div class="spec"><h3>Fält och sökfält (LabeledField, ButlerySearchBox)</h3>
 <p class="note">Etiketten står ovanför rutan. Fokus = ring utanför rutan. Fel = 1,5 px röd kant och felrad med ikon. Validerad = vilokant med bock och ord i rutan. Valda termer står som brickor i sökrutan. Tomt bibliotek = avstängd sökruta som säger att det inte finns något att söka i.</p>
 <template>
@@ -981,6 +996,7 @@ Mörkt läge: lägg data-theme="dark" på .phone. Alla färger byts av sig själ
 <template>
 <div class="b-tabs"><div class="tab active"><svg class="i i-m"><use href="#i-shopping-cart"/></svg><span>Inköpslistor</span></div><div class="tab"><svg class="i i-m"><use href="#i-refrigerator"/></svg><span>Skafferiet</span></div></div>
 <div class="b-chips" style="margin-top:16px"><span class="b-chip selected">Alla</span><span class="b-chip">Favoriter</span><span class="b-chip">Under 30 min</span></div>
+<div class="b-chips scroll" style="margin-top:16px"><span class="b-chip selected">Snabb vecka</span><span class="b-chip">Använd det jag har hemma</span><span class="b-chip">Som förra veckan</span><span class="b-chip">Alla …</span></div>
 <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><span class="b-pill">Lagat idag</span><span class="b-pill warning">Väntar</span><span class="b-pill danger">Ej bedömt</span></div>
 </template></div>
 
