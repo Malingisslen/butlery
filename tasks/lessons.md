@@ -4756,3 +4756,15 @@ Date: 2026-11-24
 Trigger: BUT-2494. Samtyckestexten för barnens matprofiler fick version v2 (inköpslistan räknas bara under v2). `_buildConsent` stämplade alltid `currentConsentVersion`, så när en vårdnadshavare sparade en ändring av något annat, t.ex. namnet, blev ett v1-samtycke v2 utan att den nya texten någonsin visats. En granskning hittade det innan något byggts ovanpå.
 Rule: När en samtyckesversion höjs, sök upp VARJE skrivare av versionsfältet och fråga om den kan skriva det utan att användaren just sett och godkänt den texten. Den tidigare versionen förs vidare; bara en ny ruta, en uppgradering eller en uttrycklig förnyelse får skriva den nya.
 Example: 2026-11-24 — `_buildConsent` för vidare `prior.consentVersion`; formuläret visar en egen förnyelseruta (`familyAllergenConsentRenewText`).
+
+### En underagent kan redigera en plangrindad fil förbi plangrinden via Bash eller Python (2026-12-07)
+Date: 2026-12-07
+Trigger: Hushållet villkor 13. En underagent som fick en plangrindad fil i uppdrag kunde ändra den via Bash eller Python, och då stoppade plangrinden ingenting. Samma dag i bygget mätt: mina Python-ändringar i `request-account-deletion.ts`, en sökväg som arbetsflödeskartan pekar på, tände ingen `workflow-map.stale`; en ändring med Edit i `family_export_manager.dart` tände den direkt. Kartstämpeln körs av `post-edit-dispatch.sh`, som `.claude/settings.json` bara kopplar till `Write|Edit`.
+Rule: En diff som kom till förbi en grind är inte godkänd för att den finns. Staga den aldrig: spara den som patch (`git diff > tasks/<namn>.patch`), återställ filerna, och kör planen genom grinden. En underagent som redigerar via Bash eller Python säger det i sin rapport och räknar inte med att Edit-krokarna (kartstämpeln, storleksvakten) har körts.
+Example: 2026-12-07 — kartans raderingsflöde uppdaterades för hand och `check_workflow_map.py` kördes, eftersom stämpeln aldrig tändes för de Python-ändrade filerna.
+
+### En vakts självtest som bygger slängrepon ärver GIT_DIR och GIT_INDEX_FILE från en pre-commit-krok (2026-12-07)
+Date: 2026-12-07
+Trigger: Hushållet villkor 13. Commit i en git-worktree: lefthook-steget `script-guard-tests` körde vakternas `--self-test`, och deras git-anrop i ett tmp-repo gick mot det riktiga repot. Grenen fick en fixturcommit "base", indexet byttes ut och den riktiga commiten föll på "cannot lock ref HEAD". Arbetsträdet klarade sig; `git reset <rätt bas>` (blandad) återställde grenen.
+Rule: Ett steg i en git-krok som kör egna git-kommandon i ett annat repo måste först ta bort GIT_*-variablerna (`unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ...`). Om en commit plötsligt säger "cannot lock ref HEAD", kör `git log` innan något annat: en okänd commit på grenen betyder att en krok skrivit i repot.
+Example: 2026-12-07 — lefthook.yml `script-guard-tests` börjar nu med `unset GIT_DIR GIT_INDEX_FILE ...`.
