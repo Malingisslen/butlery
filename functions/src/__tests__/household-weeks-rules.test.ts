@@ -1,0 +1,500 @@
+/**
+ * Firestore rules tests for hushållet del 1, part 1a-i:
+ *  - `households/{hid}/weeks/{YYYY-Www}`: every member reads; only an adult,
+ *    non-guest, age-compliant member writes; `revId` required and chained
+ *    through `baseRevId`; `contributorUserIds` holds the writer, only grows,
+ *    at most 200; no `variants`; `userId`/`householdId` pinned; no delete.
+ *  - `households/{hid}`: no client delete; `conversationId` is server-only.
+ *  - `conversations/{cid}`: `householdId` is server-only.
+ *
+ * The week body mirrors `weeklyMenuPlanToFirestore`'s keys by hand.
+ *
+ * Prerequisite: Firestore emulator on 127.0.0.1:8080.
+ * Run with: npm run test:rules:household-weeks  (from functions/)
+ */
+
+import * as fs from "fs";
+import * as path from "path";
+import {
+  initializeTestEnvironment,
+  RulesTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} from "@firebase/rules-unit-testing";
+import firebase from "firebase/compat/app";
+
+const PROJECT_ID = "butlery-rules-household-weeks";
+const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
+
+const RUN = Date.now().toString(36);
+const HID = `hw-household-${RUN}`;
+const OWNER = "hw-owner";
+const ADULT = "hw-adult";
+// Adult by `isMinor == false` alone, no birth year.
+const ADULT_BY_FLAG = "hw-adult-flag";
+// Born 18 years before this year: adult since 1 January.
+const JUST_ADULT = "hw-just-adult";
+// Born 17 years before this year.
+const TEEN_BY_YEAR = "hw-teen-year";
+// `isMinor == true`, no birth year.
+const TEEN_BY_FLAG = "hw-teen-flag";
+// A `users` doc with neither field.
+const NO_AGE = "hw-no-age";
+// No `users` doc at all.
+const NO_USER_DOC = "hw-no-user-doc";
+const OUTSIDER = "hw-outsider";
+const FORMER = "hw-former";
+const GUEST = "hw-guest";
+
+const MEMBERS = [OWNER, ADULT, ADULT_BY_FLAG, JUST_ADULT, TEEN_BY_YEAR,
+  TEEN_BY_FLAG, NO_AGE, NO_USER_DOC, FORMER, GUEST];
+
+const AGE_OK = { ageCompliant: true };
+const GUEST_CLAIMS = {
+  ageCompliant: true,
+  firebase: { sign_in_provider: "anonymous", identities: {} },
+};
+
+const YEAR = new Date().getUTCFullYear();
+
+let env: RulesTestEnvironment;
+
+type TestFn = () => Promise<void>;
+const tests: { name: string; fn: TestFn }[] = [];
+function test(name: string, fn: TestFn): void {
+  tests.push({ name, fn });
+}
+
+const ts = (iso: string) => firebase.firestore.Timestamp.fromDate(new Date(iso));
+
+function householdBody(
+  members: string[],
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    name: "Vårt hushåll",
+    members: members.map((userId) => ({
+      userId,
+      permission: userId === OWNER ? "admin" : "view",
+      addedAt: new Date(),
+    })),
+    memberUserIds: members,
+    // Everyone who joins through a group is `view`; the week does not look.
+    memberPermissions: Object.fromEntries(
+      members.map((u) => [u, u === OWNER ? "admin" : "view"]),
+    ),
+    createdBy: OWNER,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    schemaVersion: 1,
+    sourceGroupOwnerId: OWNER,
+    sourceGroupId: "hw-group",
+    ...extra,
+  };
+}
+
+/** The keys `weeklyMenuPlanToFirestore` writes, plus the household fields. */
+function weekBody(
+  writer: string,
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    userId: HID,
+    householdId: HID,
+    weekStartDate: ts("2026-12-07T00:00:00Z"),
+    entries: [{
+      id: "e1",
+      day: "mon",
+      slot: "middag",
+      recipeId: "r1",
+      recipeTitle: "Linssoppa",
+      proposedBy: writer,
+      votedInBy: [writer],
+    }],
+    createdAt: ts("2026-12-01T10:00:00Z"),
+    updatedAt: ts("2026-12-01T10:00:00Z"),
+    schemaVersion: 1,
+    revId: `rev-${writer}-${Math.random().toString(36).slice(2)}`,
+    presenceBySlot: { mon: { middag: [writer, TEEN_BY_YEAR] } },
+    awayBySlot: { tue: { lunch: [TEEN_BY_YEAR] } },
+    lunchboxes: {
+      tue: { source: "leftover", fromDay: "mon", portions: 2, takerIds: [writer] },
+      wed_middag: { source: "recipe", recipeId: "r2", recipeTitle: "Gryta", portions: 1, takerIds: [] },
+    },
+    eaterCounts: { mon: { middag: 3 } },
+    contributorUserIds: [writer],
+    ...extra,
+  };
+}
+
+const STORED_REV = "rev-stored";
+
+async function seed(
+  opts: { members?: string[]; week?: string | null } = {},
+): Promise<void> {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(`households/${HID}`).set(householdBody(opts.members ?? MEMBERS));
+    await db.doc(`users/${ADULT}`).set({ birthYear: YEAR - 30 });
+    await db.doc(`users/${OWNER}`).set({ birthYear: YEAR - 40, isMinor: false });
+    await db.doc(`users/${ADULT_BY_FLAG}`).set({ isMinor: false });
+    await db.doc(`users/${JUST_ADULT}`).set({ birthYear: YEAR - 18 });
+    // A birth year decides over the flag: this one is a teen.
+    await db.doc(`users/${TEEN_BY_YEAR}`).set({ birthYear: YEAR - 17, isMinor: false });
+    await db.doc(`users/${TEEN_BY_FLAG}`).set({ isMinor: true });
+    await db.doc(`users/${NO_AGE}`).set({ displayName: "Ingen ålder" });
+    await db.doc(`users/${OUTSIDER}`).set({ birthYear: YEAR - 30 });
+    await db.doc(`users/${FORMER}`).set({ birthYear: YEAR - 30 });
+    await db.doc(`users/${GUEST}`).set({ birthYear: YEAR - 30 });
+    const weekKey = opts.week === undefined ? "2026-W50" : opts.week;
+    if (weekKey !== null) {
+      await db.doc(`households/${HID}/weeks/${weekKey}`).set(
+        weekBody(OWNER, { revId: STORED_REV, contributorUserIds: [OWNER, ADULT] }),
+      );
+    }
+  });
+}
+
+function weekAs(uid: string, key = "2026-W50", claims: Record<string, unknown> = AGE_OK) {
+  return env.authenticatedContext(uid, claims).firestore()
+    .doc(`households/${HID}/weeks/${key}`);
+}
+
+/** A save built on the stored week, as the app would send it. */
+function update(writer: string, extra: Record<string, unknown> = {}) {
+  return weekBody(writer, {
+    baseRevId: STORED_REV,
+    contributorUserIds: [OWNER, ADULT, writer],
+    ...extra,
+  });
+}
+
+// --- read ------------------------------------------------------------------
+
+test("read: a teen member reads the week", async () => {
+  await seed();
+  await assertSucceeds(weekAs(TEEN_BY_FLAG).get());
+});
+
+test("read: a non-member cannot read the week (control: an adult member can)", async () => {
+  await seed();
+  await assertSucceeds(weekAs(ADULT).get());
+  await assertFails(weekAs(OUTSIDER).get());
+});
+
+// --- who may write ---------------------------------------------------------
+
+test("create: an adult member creates a week (view permission)", async () => {
+  await seed({ week: null });
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
+});
+
+test("update: an adult member saves on the stored revId", async () => {
+  await seed();
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT)));
+});
+
+test("update: adult by `isMinor == false` alone may save", async () => {
+  await seed();
+  await assertSucceeds(weekAs(ADULT_BY_FLAG).set(update(ADULT_BY_FLAG)));
+});
+
+test("update: born 18 years before this year may save; 17 may not", async () => {
+  await seed();
+  await assertSucceeds(weekAs(JUST_ADULT).set(update(JUST_ADULT)));
+  await seed();
+  await assertFails(weekAs(TEEN_BY_YEAR).set(update(TEEN_BY_YEAR)));
+});
+
+test("update: a teen by `isMinor` only is denied (control: adult by flag)", async () => {
+  await seed();
+  await assertFails(weekAs(TEEN_BY_FLAG).set(update(TEEN_BY_FLAG)));
+});
+
+test("create: a teen by birth year is denied (control: just adult)", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(TEEN_BY_YEAR).set(weekBody(TEEN_BY_YEAR)));
+  await assertSucceeds(weekAs(JUST_ADULT).set(weekBody(JUST_ADULT)));
+});
+
+test("update: no age data on the users doc is denied (fail closed)", async () => {
+  await seed();
+  await assertFails(weekAs(NO_AGE).set(update(NO_AGE)));
+});
+
+test("update: no users doc at all is denied (fail closed)", async () => {
+  await seed();
+  await assertFails(weekAs(NO_USER_DOC).set(update(NO_USER_DOC)));
+});
+
+test("update: a non-member adult is denied (control: member adult)", async () => {
+  await seed();
+  await assertFails(weekAs(OUTSIDER).set(update(OUTSIDER)));
+});
+
+test("update: a former member is denied once the household no longer lists them", async () => {
+  await seed();
+  await assertSucceeds(weekAs(FORMER).set(update(FORMER)));
+  await seed({ members: MEMBERS.filter((u) => u !== FORMER) });
+  await assertFails(weekAs(FORMER).set(update(FORMER)));
+  await assertFails(weekAs(FORMER).get());
+});
+
+test("update: a guest adult member is denied (control: same uid, not anonymous)", async () => {
+  await seed();
+  await assertFails(weekAs(GUEST, "2026-W50", GUEST_CLAIMS).set(update(GUEST)));
+  await assertSucceeds(weekAs(GUEST).set(update(GUEST)));
+});
+
+test("update: no `ageCompliant` claim is denied (control: with the claim)", async () => {
+  await seed();
+  await assertFails(weekAs(ADULT, "2026-W50", {}).set(update(ADULT)));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT)));
+});
+
+test("create: a week under a missing household is denied (control: household present)", async () => {
+  await seed({ week: null });
+  const db = env.authenticatedContext(ADULT, AGE_OK).firestore();
+  await assertFails(db.doc(`households/hw-missing-${RUN}/weeks/2026-W50`).set(
+    weekBody(ADULT, { userId: `hw-missing-${RUN}`, householdId: `hw-missing-${RUN}` }),
+  ));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
+});
+
+// --- revision chain --------------------------------------------------------
+
+test("update: a stale baseRevId is denied (control: the stored revId)", async () => {
+  await seed();
+  await assertFails(weekAs(ADULT).set(update(ADULT, { baseRevId: "rev-from-another-device" })));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT)));
+});
+
+test("update: no baseRevId is denied when the stored week has a revId", async () => {
+  await seed();
+  const body = update(ADULT);
+  delete body.baseRevId;
+  await assertFails(weekAs(ADULT).set(body));
+});
+
+test("update: a missing revId is denied (control: with one)", async () => {
+  await seed();
+  const body = update(ADULT);
+  delete body.revId;
+  await assertFails(weekAs(ADULT).set(body));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT)));
+});
+
+test("update: re-sending the stored revId is denied", async () => {
+  await seed();
+  await assertFails(weekAs(ADULT).set(update(ADULT, { revId: STORED_REV })));
+});
+
+test("create: a missing or empty revId is denied (control: with one)", async () => {
+  await seed({ week: null });
+  const body = weekBody(ADULT);
+  delete body.revId;
+  await assertFails(weekAs(ADULT).set(body));
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { revId: "" })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
+});
+
+// --- contributorUserIds ----------------------------------------------------
+
+test("update: dropping or swapping a stored contributor is denied (controls: kept, reordered)", async () => {
+  await seed();
+  await assertFails(weekAs(ADULT).set(update(ADULT, { contributorUserIds: [ADULT] })));
+  await assertFails(weekAs(ADULT).set(update(ADULT, { contributorUserIds: [ADULT, "hw-stranger"] })));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { contributorUserIds: [ADULT, OWNER] })));
+  await seed();
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { contributorUserIds: [OWNER, ADULT] })));
+});
+
+test("create: contributors without the writer are denied (control: with the writer)", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { contributorUserIds: [OWNER] })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { contributorUserIds: [OWNER, ADULT] })));
+});
+
+test("create: 201 contributors are denied, 200 allowed", async () => {
+  const many = (n: number) => [ADULT, ...Array.from({ length: n - 1 }, (_, i) => `c-${i}`)];
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { contributorUserIds: many(201) })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { contributorUserIds: many(200) })));
+});
+
+test("create: contributorUserIds missing is denied", async () => {
+  await seed({ week: null });
+  const body = weekBody(ADULT);
+  delete body.contributorUserIds;
+  await assertFails(weekAs(ADULT).set(body));
+});
+
+// --- shape -----------------------------------------------------------------
+
+test("create: userId other than the household is denied (control: household id)", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { userId: ADULT })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
+});
+
+test("create: householdId other than the path is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { householdId: "another" })));
+});
+
+test("update: changing createdAt is denied (control: unchanged)", async () => {
+  await seed();
+  await assertFails(weekAs(ADULT).set(update(ADULT, { createdAt: ts("2026-12-02T10:00:00Z") })));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT)));
+});
+
+test("create: `variants` is denied (control: without)", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: {} })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
+});
+
+test("create: a key that is not an ISO week is denied (controls: W51, W53)", async () => {
+  await seed({ week: null });
+  const bad = ["2026-W5", "2026-51", "2026-W00", "2026-W54", "1999-W10", `${HID}_2026-W51`];
+  for (const key of bad) await assertFails(weekAs(ADULT, key).set(weekBody(ADULT)));
+  await assertSucceeds(weekAs(ADULT, "2026-W51").set(weekBody(ADULT)));
+  await assertSucceeds(weekAs(ADULT, "2099-W53").set(weekBody(ADULT)));
+});
+
+test("create: a lunchbox outside the 21 meal keys is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, {
+    lunchboxes: { monday: { source: "leftover", portions: 1, takerIds: [] } },
+  })));
+});
+
+test("delete: an adult member cannot delete a week", async () => {
+  await seed();
+  await assertFails(weekAs(ADULT).delete());
+  await assertFails(weekAs(OWNER).delete());
+});
+
+// --- households ------------------------------------------------------------
+
+test("households: the sole admin member cannot delete the household (control: may rename it)", async () => {
+  await seed({ members: [OWNER], week: null });
+  const doc = env.authenticatedContext(OWNER, AGE_OK).firestore().doc(`households/${HID}`);
+  await assertFails(doc.delete());
+  await assertSucceeds(doc.update({ name: "Nytt namn" }));
+});
+
+test("households: a client create carrying conversationId is denied (control: without)", async () => {
+  await env.clearFirestore();
+  const db = env.authenticatedContext(OWNER, AGE_OK).firestore();
+  const solo = {
+    name: "Vårt hushåll",
+    members: [{ userId: OWNER, permission: "admin", addedAt: new Date() }],
+    memberUserIds: [OWNER],
+    memberPermissions: { [OWNER]: "admin" },
+    createdBy: OWNER,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    schemaVersion: 1,
+  };
+  await assertFails(db.doc(`households/hw-new-${RUN}`).set({ ...solo, conversationId: "c1" }));
+  await assertSucceeds(db.doc(`households/hw-new-${RUN}`).set(solo));
+});
+
+test("households: an admin cannot set or change conversationId (control: rename)", async () => {
+  await seed({ week: null });
+  const doc = env.authenticatedContext(OWNER, AGE_OK).firestore().doc(`households/${HID}`);
+  await assertFails(doc.update({ conversationId: "c1" }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`households/${HID}`).update({ conversationId: "c1" });
+  });
+  await assertFails(doc.update({ conversationId: "c2" }));
+  await assertFails(doc.update({ conversationId: firebase.firestore.FieldValue.delete() }));
+  await assertSucceeds(doc.update({ name: "Nytt namn" }));
+});
+
+// --- conversations ---------------------------------------------------------
+
+function createConversation(uid: string, other: string, extra: Record<string, unknown>) {
+  const db = env.authenticatedContext(uid).firestore();
+  const id = `direct_${uid}_${other}`;
+  const batch = db.batch();
+  batch.set(db.doc(`conversations/${id}`), {
+    participantIds: [uid, other],
+    createdAt: new Date(),
+    metadata: { creatorId: uid },
+    ...extra,
+  });
+  batch.set(
+    db.doc(`users/${uid}/rate_limits/conversations`),
+    {
+      lastWrite: firebase.firestore.FieldValue.serverTimestamp(),
+      expireAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+      lastDocId: id,
+    },
+    { merge: true },
+  );
+  return batch.commit();
+}
+
+test("conversations: a client create carrying householdId is denied (control: without)", async () => {
+  await env.clearFirestore();
+  const peer = `hw-peer-${RUN}`;
+  await assertFails(createConversation(ADULT, peer, { householdId: HID }));
+  await assertSucceeds(createConversation(ADULT, peer, {}));
+});
+
+test("conversations: a participant cannot set, change or remove householdId (control: rename)", async () => {
+  await env.clearFirestore();
+  const id = `hw-group-convo-${RUN}`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`conversations/${id}`).set({
+      participantIds: [OWNER, ADULT],
+      createdAt: new Date(),
+      groupId: id,
+      memberSince: {},
+      metadata: { creatorId: OWNER },
+    });
+  });
+  const doc = env.authenticatedContext(ADULT, AGE_OK).firestore().doc(`conversations/${id}`);
+  await assertFails(doc.update({ householdId: HID }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`conversations/${id}`).update({ householdId: HID });
+  });
+  await assertFails(doc.update({ householdId: "another" }));
+  await assertFails(doc.update({ householdId: firebase.firestore.FieldValue.delete() }));
+  await assertSucceeds(doc.update({ title: "Familjen" }));
+});
+
+async function run(): Promise<void> {
+  console.log("household weeks, household link and delete rules tests\n");
+  const rules = fs.readFileSync(RULES_PATH, "utf8");
+  env = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules, host: "127.0.0.1", port: 8080 },
+  });
+  await env.clearFirestore();
+  let failed = 0;
+  for (const t of tests) {
+    try {
+      await t.fn();
+      console.log(`  PASS  ${t.name}`);
+    } catch (err) {
+      failed++;
+      console.log(`  FAIL  ${t.name}`);
+      console.log(err);
+    }
+  }
+  await env.cleanup();
+  console.log(
+    `\n${tests.length - failed}/${tests.length} passed` +
+      (failed ? `, ${failed} failed` : ""),
+  );
+  if (failed > 0) process.exit(1);
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

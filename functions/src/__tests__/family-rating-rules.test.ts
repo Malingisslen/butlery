@@ -193,7 +193,7 @@ async function seedRating(
 }
 
 // ============================================================================
-// HOUSEHOLDS (read 3, create 6, update 6, delete 3)
+// HOUSEHOLDS
 // ============================================================================
 
 // --- read ---
@@ -480,8 +480,9 @@ test("households: admin cannot set the group link", async () => {
 
 // --- delete ---
 
-// H16: the admin who is its only member can delete the household.
-test("households: sole admin member can delete the household", async () => {
+// H16: not even the admin who is its only member deletes the household from
+// a client; only the server does (hushållet del 1).
+test("households: sole admin member cannot delete the household", async () => {
   await env.withSecurityRulesDisabled(async (admin) => {
     await admin
       .firestore()
@@ -489,7 +490,7 @@ test("households: sole admin member can delete the household", async () => {
       .set(soloHouseholdBody());
   });
   const ctx = env.authenticatedContext(ADMIN_MEMBER);
-  await assertSucceeds(
+  await assertFails(
     ctx.firestore().doc(`households/h-del-${RUN}`).delete()
   );
 });

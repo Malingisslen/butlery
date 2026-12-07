@@ -18,7 +18,13 @@
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
-import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
+import {
+  DocumentData,
+  FieldValue,
+  Firestore,
+  Timestamp,
+  getFirestore,
+} from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
 import {
   GroupRef,
@@ -29,6 +35,12 @@ import {
   membersOf,
   shareDocRef,
 } from "./group-household";
+import {
+  LinkConversationSide,
+  linkConversationSide,
+  linkHouseholdSide,
+  planHouseholdChatLink,
+} from "./household-chat-link";
 
 export interface ReconcileResult {
   householdIds: string[];
@@ -54,17 +66,47 @@ export async function reconcileGroupHousehold(
 
     const linked = (await tx.get(linkedHouseholdsQuery(db, ref))).docs
       .filter((d) => isOwnedLink(d.data(), ref));
+    const departingOf = (data: DocumentData) =>
+      memberIdsOf(data).filter((id) => !allowed.has(id));
+    const affected = linked.filter(
+      (d) => !stillHousehold || departingOf(d.data()).length > 0,
+    );
+    // Hushållet del 1: the chat each affected household is linked to, read
+    // before any write, so a household that loses a member or its group loses
+    // the link in this same transaction.
+    const chats = new Map<string, LinkConversationSide>();
+    for (const doc of affected) {
+      const id = linkHouseholdSide(doc.data()).conversationId;
+      if (id === null) continue;
+      const snap = await tx.get(db.collection(Collections.conversations).doc(id));
+      if (snap.exists) chats.set(id, linkConversationSide(id, snap.data()));
+    }
     const removed: string[] = [];
-    for (const doc of linked) {
+    for (const doc of affected) {
       const data = doc.data();
-      const departing = memberIdsOf(data).filter((id) => !allowed.has(id));
-      if (departing.length === 0 && stillHousehold) continue;
+      const departing = departingOf(data);
 
+      const remaining = memberIdsOf(data).filter((id) => !departing.includes(id));
       const update: Record<string, unknown> = {
         members: membersOf(data).filter((m) => !departing.includes(m.userId)),
-        memberUserIds: memberIdsOf(data).filter((id) => !departing.includes(id)),
+        memberUserIds: remaining,
         updatedAt: Timestamp.now(),
       };
+      const linkedChatId = linkHouseholdSide(data).conversationId;
+      const link = planHouseholdChatLink({
+        householdId: doc.id,
+        household: linkHouseholdSide(data, remaining, stillHousehold),
+        chat: linkedChatId === null ? null : chats.get(linkedChatId) ?? null,
+        previous: null,
+      });
+      if (link.household !== undefined) {
+        update.conversationId = link.household ?? FieldValue.delete();
+      }
+      for (const c of link.conversations) {
+        tx.update(db.collection(Collections.conversations).doc(c.conversationId), {
+          householdId: c.householdId ?? FieldValue.delete(),
+        });
+      }
       for (const id of departing) {
         update[`memberPermissions.${id}`] = FieldValue.delete();
         // Deleting a share that does not exist is a no-op, so no read first.

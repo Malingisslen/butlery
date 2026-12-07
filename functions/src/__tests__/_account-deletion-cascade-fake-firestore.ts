@@ -164,6 +164,7 @@ interface FakeQuerySnapshot {
 }
 
 interface FakeSubcollection {
+  path: string;
   get(): Promise<FakeQuerySnapshot>;
   doc(id: string): FakeRef;
   /**
@@ -218,6 +219,18 @@ export class FakeFirestore {
    * the row, report the step incomplete) is unreachable without this.
    */
   readonly readFailures = new Set<string>();
+  /**
+   * Collection-group names whose filtered `count()` rejects. A probe's
+   * fail-closed catch (a failed count reads as residue) is otherwise
+   * unreachable.
+   */
+  readonly countFailures = new Set<string>();
+  /**
+   * Paths `recursiveDelete` leaves behind, standing in for a delete that
+   * stopped part-way. Without it a caller's "anything left?" check after the
+   * delete can never see anything.
+   */
+  readonly recursiveDeleteSkips = new Set<string>();
 
   private autoIdCounter = 0;
 
@@ -304,7 +317,7 @@ export class FakeFirestore {
         // green, so the branch was dead weight to the tests that were meant to
         // hold it. Tests opt in by path; nothing else changes behaviour.
         //
-        // Reaches `ref.update()` ONLY. A `batch().update` does not go through
+        // A `batch().update` does not go through
         // `makeRef`, so an injection aimed at a `commitInChunks` path would pass
         // vacuously — check which write shape the code under test uses before
         // trusting a green result from this seam.
@@ -364,6 +377,8 @@ export class FakeFirestore {
             return false;
           });
         return {
+          // Hushållet del 1: `recursiveDelete` is handed this handle.
+          path: `${path}/${name}`,
           get: async () => snapshotOf(this.pathsUnder(`${path}/${name}`)),
           doc: (id: string) => this.makeRef(`${path}/${name}/${id}`),
           // BUT-2046: an UNFILTERED-but-limited subcollection read, which
@@ -376,6 +391,15 @@ export class FakeFirestore {
           limit: (max: number) => ({
             get: async () =>
               snapshotOf(this.pathsUnder(`${path}/${name}`).slice(0, max)),
+            // Hushållet del 1: the household weeks' cascade pages by cursor.
+            startAfter: (after: { ref: { path: string } }) => ({
+              get: async () =>
+                snapshotOf(
+                  this.pathsUnder(`${path}/${name}`)
+                    .filter((p) => p > after.ref.path)
+                    .slice(0, max),
+                ),
+            }),
           }),
           count: () => ({
             get: async () => {
@@ -760,10 +784,31 @@ export class FakeFirestore {
       ) => ({
         get: async () => snapshotOf(matching(field, op, value)),
         limit: (max: number) => ({
-          get: async () => snapshotOf(matching(field, op, value).slice(0, max)),
+          get: async () =>
+            snapshotOf(
+              matching(field, op, value)
+                .sort((a, b) => (a.path < b.path ? -1 : 1))
+                .slice(0, max),
+            ),
+          // Hushållet del 1: the household weeks' cascade pages by cursor.
+          startAfter: (after: { ref: { path: string } }) => ({
+            get: async () =>
+              snapshotOf(
+                matching(field, op, value)
+                  .sort((a, b) => (a.path < b.path ? -1 : 1))
+                  .filter((d) => d.path > after.ref.path)
+                  .slice(0, max),
+              ),
+          }),
         }),
         count: () => ({
           get: async () => {
+            if (this.countFailures.has(name)) {
+              throw Object.assign(
+                new Error(`injected count failure on collection group ${name}`),
+                { code: 9 },
+              );
+            }
             const size = matching(field, op, value).length;
             return { data: () => ({ count: size }) };
           },
@@ -860,11 +905,18 @@ export class FakeFirestore {
     };
   }
 
+  /** Hushållet del 1: a torn-down household's weeks. */
+  async recursiveDelete(ref: { path: string }): Promise<void> {
+    for (const p of [...this.docs.keys()]) {
+      if (this.recursiveDeleteSkips.has(p)) continue;
+      if (p.startsWith(`${ref.path}/`)) this.docs.delete(p);
+    }
+  }
+
   /**
    * Passthrough, not a real transaction — no isolation, no retry, writes
    * apply immediately against the same in-memory store `get`/`update` use.
-   * Enough to drive the re-read-then-write logic the two callers in
-   * account-deletion-cascade.ts need proven (a fresh `.exists`/`.data()` read
+   * Enough to drive the re-read-then-write logic callers need proven (a fresh `.exists`/`.data()` read
    * inside the handler, not the stale outer-query snapshot); nothing here
    * proves the code resists an ACTUAL concurrent writer.
    */
@@ -882,7 +934,16 @@ export class FakeFirestore {
     }) => Promise<T>,
   ): Promise<T> {
     const tx = {
+      // The same seams as `ref.get()`/`ref.update()`: a leg that re-reads or
+      // writes inside a transaction has a failure path of its own, and these
+      // are what reach it.
       get: async (ref: FakeRef) => {
+        if (this.readFailures.has(ref.path)) {
+          throw Object.assign(
+            new Error(`injected read failure on ${ref.path}`),
+            { code: 14 },
+          );
+        }
         const data = this.docs.get(ref.path);
         return { exists: data !== undefined, data: () => data };
       },
@@ -900,6 +961,13 @@ export class FakeFirestore {
         this.docs.set(ref.path, { ...data });
       },
       update: (ref: FakeRef, data: DocData) => {
+        const injected = this.updateFailures.get(ref.path);
+        if (injected !== undefined) {
+          throw Object.assign(
+            new Error(`injected update failure on ${ref.path}`),
+            { code: injected },
+          );
+        }
         this.applyUpdate(ref.path, data);
       },
       delete: (ref: FakeRef) => {

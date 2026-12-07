@@ -1,0 +1,250 @@
+/**
+ * Hushållet del 1 (vägval 3 and 4): keeps a household's weeks
+ * (`households/{hid}/weeks`) in step with the household document, whoever
+ * wrote it: `onHouseholdGroupWritten`, `handOverGroup`, the account cascade or
+ * any future server writer.
+ *
+ * - The household is deleted: its weeks are deleted with it, and the chat
+ *   it was linked to loses the link.
+ * - A member is no longer in `memberUserIds`: they are taken out of every
+ *   week's role fields (`presenceBySlot`, `awayBySlot`, the lunchboxes'
+ *   `takerIds`), since they no longer eat in this household. Their name on
+ *   a dish (`proposedBy`, `votedInBy`) and in `contributorUserIds` stays, as
+ *   in a group's weeks (BUT-1971, Malin 2026-08-30).
+ *
+ * Who departed is read from the event's before and after, so a retry finds
+ * the same uids, and a write that removes nobody reads nothing. Each changed
+ * week is rewritten in its own transaction with a new `revId` and the old one
+ * in `baseRevId`, so an app holding the week from before is refused rather
+ * than writing the departed uid back. `createdAt` and `updatedAt` are left
+ * alone; the app compares `createdAt` to tell whether a week moved on.
+ *
+ * Region: inherits europe-west1 via `setGlobalOptions` in index.ts.
+ */
+
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { logger } from "firebase-functions/logger";
+import {
+  DocumentData,
+  FieldPath,
+  FieldValue,
+  Firestore,
+  QueryDocumentSnapshot,
+  getFirestore,
+} from "firebase-admin/firestore";
+import { randomUUID } from "crypto";
+import { Collections } from "../shared/collections";
+import { isValidDocId } from "../shared/valid-doc-id";
+import { memberIdsOf } from "./group-household";
+import { syncHouseholdChatLink } from "./household-chat-link";
+
+export const WEEK_PAGE_SIZE = 50;
+/** About twenty years of weeks; a household holding more is planted. */
+export const WEEK_SCAN_CAP = 1000;
+
+/** Uids in [before]'s `memberUserIds` that [after]'s no longer holds. */
+export function departedMembers(
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+): string[] {
+  const remaining = new Set(memberIdsOf(after));
+  return [...new Set(memberIdsOf(before))].filter((id) => !remaining.has(id));
+}
+
+export interface WeekScrubPatch {
+  presenceBySlot?: Record<string, unknown>;
+  awayBySlot?: Record<string, unknown>;
+  lunchboxes?: Record<string, unknown>;
+  revId: string;
+  /** The stored `revId`, or null when the week had none. */
+  baseRevId: string | null;
+}
+
+/**
+ * `{day: {slot: [uid]}}` without [departed]. Null when nothing was removed.
+ * Anything that is not that shape is kept as it is.
+ */
+function scrubSlotMemberMap(
+  raw: unknown,
+  departed: Set<string>,
+): Record<string, unknown> | null {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  let changed = false;
+  const out: Record<string, unknown> = {};
+  for (const [day, bySlot] of Object.entries(raw as Record<string, unknown>)) {
+    if (bySlot === null || typeof bySlot !== "object" || Array.isArray(bySlot)) {
+      out[day] = bySlot;
+      continue;
+    }
+    const slots: Record<string, unknown> = {};
+    for (const [slot, ids] of Object.entries(bySlot as Record<string, unknown>)) {
+      if (!Array.isArray(ids)) {
+        slots[slot] = ids;
+        continue;
+      }
+      const kept = ids.filter((id) => !(typeof id === "string" && departed.has(id)));
+      if (kept.length !== ids.length) changed = true;
+      // An emptied list stays empty: it says nobody eats there, where a
+      // missing slot would fall back to everyone.
+      slots[slot] = kept;
+    }
+    out[day] = slots;
+  }
+  return changed ? out : null;
+}
+
+/** The week's `lunchboxes` with [departed] out of every `takerIds`. */
+function scrubLunchboxes(
+  raw: unknown,
+  departed: Set<string>,
+): Record<string, unknown> | null {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  let changed = false;
+  const out: Record<string, unknown> = {};
+  for (const [key, box] of Object.entries(raw as Record<string, unknown>)) {
+    const takers = (box as Record<string, unknown> | null)?.takerIds;
+    if (box === null || typeof box !== "object" || !Array.isArray(takers)) {
+      out[key] = box;
+      continue;
+    }
+    const kept = takers.filter((id) => !(typeof id === "string" && departed.has(id)));
+    if (kept.length !== takers.length) changed = true;
+    out[key] = { ...(box as Record<string, unknown>), takerIds: kept };
+  }
+  return changed ? out : null;
+}
+
+/**
+ * The write that takes [departed] out of [week]'s role fields, or null when
+ * the week does not name any of them there. Pure: [mintRevId] supplies the
+ * new `revId`.
+ */
+export function planDepartedWeekScrub(
+  week: DocumentData | undefined,
+  departed: Set<string>,
+  mintRevId: () => string = randomUUID,
+): WeekScrubPatch | null {
+  if (week === undefined || departed.size === 0) return null;
+  const presenceBySlot = scrubSlotMemberMap(week.presenceBySlot, departed);
+  const awayBySlot = scrubSlotMemberMap(week.awayBySlot, departed);
+  const lunchboxes = scrubLunchboxes(week.lunchboxes, departed);
+  if (presenceBySlot === null && awayBySlot === null && lunchboxes === null) {
+    return null;
+  }
+  return {
+    ...(presenceBySlot !== null ? { presenceBySlot } : {}),
+    ...(awayBySlot !== null ? { awayBySlot } : {}),
+    ...(lunchboxes !== null ? { lunchboxes } : {}),
+    revId: mintRevId(),
+    baseRevId: typeof week.revId === "string" ? week.revId : null,
+  };
+}
+
+function weeksOf(db: Firestore, householdId: string) {
+  return db.collection(Collections.households).doc(householdId)
+    .collection(Collections.householdWeeks);
+}
+
+/**
+ * Takes [departed] out of the newest [WEEK_SCAN_CAP] weeks of [householdId],
+ * 50 weeks a page. A week is re-read in its transaction only when the page
+ * shows it names one of them.
+ */
+export async function scrubDepartedFromWeeks(
+  db: Firestore,
+  householdId: string,
+  departed: string[],
+): Promise<{ scanned: number; changed: number }> {
+  const gone = new Set(departed);
+  let scanned = 0;
+  let changed = 0;
+  let last: QueryDocumentSnapshot | undefined;
+  while (scanned < WEEK_SCAN_CAP) {
+    let query = weeksOf(db, householdId)
+      .orderBy(FieldPath.documentId(), "desc");
+    if (last !== undefined) query = query.startAfter(last);
+    const want = Math.min(WEEK_PAGE_SIZE, WEEK_SCAN_CAP - scanned);
+    const page = await query.limit(want).get();
+    scanned += page.size;
+    for (const doc of page.docs) {
+      if (planDepartedWeekScrub(doc.data(), gone) === null) continue;
+      const wrote = await db.runTransaction(async (tx) => {
+        const fresh = await tx.get(doc.ref);
+        const patch = planDepartedWeekScrub(fresh.data(), gone);
+        if (!fresh.exists || patch === null) return false;
+        tx.update(doc.ref, {
+          ...patch,
+          baseRevId: patch.baseRevId ?? FieldValue.delete(),
+        });
+        return true;
+      });
+      if (wrote) changed++;
+    }
+    if (page.size < want) break;
+    last = page.docs[page.docs.length - 1];
+  }
+  if (scanned >= WEEK_SCAN_CAP) {
+    logger.warn("[onHouseholdWritten] week scan reached its cap", {
+      householdId,
+      cap: WEEK_SCAN_CAP,
+    });
+  }
+  return { scanned, changed };
+}
+
+/** Dependency-injected core, exposed for tests. */
+export async function handleHouseholdWritten(
+  db: Firestore,
+  householdId: string,
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+): Promise<void> {
+  if (after === undefined) {
+    if (before === undefined) return;
+    // A retried delete may run after the group re-created the household
+    // under the same id; its weeks are then the new household's.
+    const now = await db.collection(Collections.households).doc(householdId).get();
+    if (now.exists) return;
+    await db.recursiveDelete(weeksOf(db, householdId));
+    const linked = before.conversationId;
+    if (isValidDocId(linked)) {
+      await syncHouseholdChatLink(db, householdId, linked);
+    }
+    logger.info("[onHouseholdWritten] household deleted, weeks deleted", {
+      householdId,
+    });
+    return;
+  }
+  const departed = departedMembers(before, after);
+  if (departed.length === 0) return;
+  const { scanned, changed } =
+    await scrubDepartedFromWeeks(db, householdId, departed);
+  logger.info("[onHouseholdWritten] departed members scrubbed from weeks", {
+    householdId,
+    departed: departed.length,
+    scanned,
+    changed,
+  });
+}
+
+export const onHouseholdWritten = onDocumentWritten(
+  {
+    document: `${Collections.households}/{householdId}`,
+    // A dropped event would leave a departed member eating in the
+    // household's weeks, or the weeks of a deleted household behind.
+    retry: true,
+    timeoutSeconds: 300,
+  },
+  async (event) => {
+    await handleHouseholdWritten(
+      getFirestore(),
+      event.params.householdId,
+      event.data?.before?.exists ? event.data.before.data() : undefined,
+      event.data?.after?.exists ? event.data.after.data() : undefined,
+    );
+  },
+);

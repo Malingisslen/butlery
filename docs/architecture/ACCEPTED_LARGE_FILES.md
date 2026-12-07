@@ -249,7 +249,7 @@ The size guard and `tools/count_large_files.sh` look at `lib/` Dart files only.
 | File | Lines | Reason |
 |------|-------|--------|
 | `reset-collection-lists.ts` | 580 | Data, not logic: five exported collection lists for `reset-user-data.ts` and one predicate (`isKeptAnalyticsSeries`), each entry carrying the reason it sits in its list. A reviewer of a reset change reads where a collection went against where it could have gone, which a split across files would hide. (BUT-2475) |
-| `ensure-category-chat.ts` | 676 | One callable and its private steps: resolve the group's chat, create it, reconcile its roster, rebuild a deleted conversation. Hushållet del 1 calls `household-chat-link.ts` from it and keeps the link's logic in that file rather than here. (BUT-1856, hushållet del 1) |
+| `ensure-category-chat.ts` | 678 | One callable and its private steps: resolve the group's chat, create it, reconcile its roster, rebuild a deleted conversation. Hushållet del 1 calls `household-chat-link.ts` from it and keeps the link's logic in that file rather than here. (BUT-1856, hushållet del 1) |
 
 ## Categories
 

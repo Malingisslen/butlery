@@ -245,6 +245,10 @@ export { findUserByEmail } from "./social/find-user-by-email";
 export { joinGroupHousehold } from "./family/join-group-household";
 export { handOverGroup } from "./groups/hand-over-group";
 export { onHouseholdGroupWritten } from "./family/on-household-group-written";
+// Hushållet del 1: a household's weeks follow the household document; a
+// member who leaves is taken out of the weeks' role fields, and a deleted
+// household's weeks go with it.
+export { onHouseholdWritten } from "./family/on-household-written";
 
 // BUT-1629: the only path by which a minor can become searchable. The rules
 // hard-deny (BUT-1626) blocks every CLIENT write of isSearchable:true for a

@@ -32,6 +32,7 @@ import {
   memberIdsOf,
   membersOf,
 } from "./group-household";
+import { linkGroupHouseholdChat } from "./household-chat-link";
 
 export interface JoinGroupHouseholdRequest {
   ownerId: string;
@@ -166,6 +167,10 @@ export async function joinGroupHouseholdWithDeps(
     });
     return { householdId: target.id, alreadyMember: false };
   });
+
+  // A new member can complete the household the group's chat needs before
+  // it links (hushållet del 1). A repeated tap retries a failed link.
+  await linkGroupHouseholdChat(db, ref);
 
   logger.info("[joinGroupHousehold] done", {
     caller_prefix: callerUid.slice(0, 6),

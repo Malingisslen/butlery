@@ -20,7 +20,8 @@
  * Reactivation at any point clears the scheduled purge.
  *
  * Dormancy signal: the newest of the household's `updatedAt`, its diner
- * profiles' `updatedAt`, and its family ratings' `lastUpdatedAt`.
+ * profiles' `updatedAt`, its family ratings' `lastUpdatedAt` and its weeks'
+ * `updatedAt`.
  *
  * BUT-1600 — orphan reconciliation (runs first, every household, every sweep,
  * regardless of dormancy): a `family_ratings` doc whose `memberId` is no longer
@@ -39,6 +40,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { FieldPath, FieldValue, Firestore, QueryDocumentSnapshot, QuerySnapshot, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { commitInChunks } from "../shared/batch-update";
+import { Collections } from "../shared/collections";
 import { recomputeDenormalisedAverages } from "./family-card-averages";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -249,6 +251,15 @@ async function processHousehold(
   liveRatings.forEach((r) => {
     lastActivityMs = Math.max(lastActivityMs, millisOf(r.data().lastUpdatedAt));
   });
+  // Hushållet del 1: a household that plans its weeks is in use. Read only
+  // when nothing else already shows activity, one document.
+  if (lastActivityMs < dormancyCutoffMs) {
+    const newestWeek = await hh.ref.collection(Collections.householdWeeks)
+      .orderBy("updatedAt", "desc").limit(1).get();
+    newestWeek.forEach((w) => {
+      lastActivityMs = Math.max(lastActivityMs, millisOf(w.data().updatedAt));
+    });
+  }
 
   // Active within the window → clear any pending purge.
   if (lastActivityMs >= dormancyCutoffMs) {
