@@ -1,6 +1,6 @@
-/// The week generator's prompt row: at 320 dp and 200 % text the button
-/// goes under the field instead of squeezing it, and nothing overflows
-/// (BUT-2192).
+/// The week generator's prompt row: at 320 dp and 200 % text the field takes
+/// the whole row and nothing overflows (BUT-2192). The main button is in the
+/// bottom row (veckomeny_footer_row_test.dart).
 library;
 
 import 'package:flutter/material.dart';
@@ -18,7 +18,7 @@ void main() {
     setUp(() => controller = TextEditingController(text: 'pasta'));
     tearDown(() => controller.dispose());
 
-    testWidgets('the field and the button stay inside the row', (tester) async {
+    testWidgets('the field stays inside the row', (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -31,11 +31,9 @@ void main() {
             child: VeckomenyPromptRow(
               controller: controller,
               isGenerating: false,
-              hasMenu: false,
               compact: false,
               onClear: () {},
               onChanged: () {},
-              onGenerate: () {},
             ),
           ),
         ),
@@ -45,13 +43,7 @@ void main() {
       final field = find.byType(StyledInput);
       expect(field, findsOneWidget);
       expect(tester.getRect(field).right, lessThanOrEqualTo(320));
-      final button = find.text('Föreslå veckomeny');
-      expect(button, findsOneWidget);
-      // Under the field, not beside it.
-      expect(
-        tester.getRect(button).top,
-        greaterThanOrEqualTo(tester.getRect(field).bottom),
-      );
+      expect(find.text('Föreslå veckomeny'), findsNothing);
     });
   });
 }

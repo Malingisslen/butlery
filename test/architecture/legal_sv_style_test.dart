@@ -110,6 +110,28 @@ void main() {
     );
   });
 
+  test('the privacy policy names the household weeks and their two years', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        '| Hushållets gemensamma veckomeny (rätter, vem som äter och vem som är '
+        'borta) | Två år efter veckan, då den raderas automatiskt kort därefter, '
+        'eller när hushållet tas bort | Fullgörande av avtal |',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        "| The household's shared weekly menu (dishes, who eats and who is away) "
+        '| Two years after the week, when it is deleted automatically shortly '
+        'after, or when the household is deleted | Performance of contract |',
+      ),
+    );
+  });
+
   // BUT-2452: no real invite is entered before these lines are published.
   test('the privacy policy names the guest list, its basis and its retention', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();

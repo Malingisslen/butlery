@@ -1,6 +1,6 @@
-/// The week generator's prompt row: the field with the one primary action
-/// beside it (or under it when there is no room), the compact field-only
-/// form on a planned week, and the offline reason said once under the row.
+/// The week generator's prompt row: the field alone (the main button is in the
+/// bottom row), its compact form on a planned week, and the offline reason
+/// said once under the field.
 library;
 
 import 'package:flutter/material.dart';
@@ -25,8 +25,6 @@ class _FakeOffline extends ChangeNotifier implements OfflineService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-const _generateKey = ValueKey('test-veckomeny-generate');
-
 void main() {
   late TextEditingController controller;
 
@@ -35,11 +33,9 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester, {
-    bool hasMenu = false,
     bool compact = false,
     bool isGenerating = false,
     double width = 420,
-    VoidCallback? onGenerate,
     VoidCallback? onClear,
   }) async {
     tester.view.physicalSize = Size(width, 800);
@@ -50,20 +46,16 @@ void main() {
         child: VeckomenyPromptRow(
           controller: controller,
           isGenerating: isGenerating,
-          hasMenu: hasMenu,
           compact: compact,
           onClear: onClear ?? () {},
           onChanged: () {},
-          onGenerate: onGenerate ?? () {},
         ),
       ),
     );
   }
 
   group('VeckomenyPromptRow', () {
-    testWidgets('the prompt field takes one to three lines', (
-      tester,
-    ) async {
+    testWidgets('the prompt field takes one to three lines', (tester) async {
       controller.text =
           'Vegetariskt hela veckan, max 30 minuter per middag, '
           'inga svamp- eller fiskrätter och gärna något med ugn';
@@ -74,54 +66,27 @@ void main() {
       expect(editable.minLines, 1);
     });
 
-    testWidgets('the button stays inside the row and starts generation', (
+    testWidgets(
+      'the row holds no button: the main action is the bottom row\'s',
+      (
+        tester,
+      ) async {
+        await pump(tester);
+
+        expect(find.byType(HeroButton), findsNothing);
+        expect(find.byType(ElevatedButton), findsNothing);
+        expect(find.text('Föreslå veckomeny'), findsNothing);
+        expect(find.text('Generera ny meny'), findsNothing);
+      },
+    );
+
+    testWidgets('the field takes the whole width, at any text size', (
       tester,
     ) async {
-      var generated = 0;
-      await pump(tester, onGenerate: () => generated++);
+      await pump(tester, width: 320);
 
       expect(tester.takeException(), isNull);
-      final field = tester.getRect(find.byType(StyledInput));
-      final button = tester.getRect(find.byKey(_generateKey));
-      // "Föreslå veckomeny" is too long to sit beside the field at the test
-      // width, so the button takes its own line under it.
-      expect(button.top, greaterThanOrEqualTo(field.bottom));
-      expect(button.right, lessThanOrEqualTo(420));
-
-      await tester.tap(find.byType(FormButton));
-      expect(generated, 1);
-    });
-
-    testWidgets('with room, the button sits beside the field', (tester) async {
-      await pump(tester, width: 900);
-
-      expect(tester.takeException(), isNull);
-      final field = tester.getRect(find.byType(StyledInput));
-      final button = tester.getRect(find.byKey(_generateKey));
-      expect(button.left, greaterThanOrEqualTo(field.right));
-      expect(button.top, lessThan(field.bottom));
-    });
-
-    testWidgets('the button names a new menu only when one is on screen', (
-      tester,
-    ) async {
-      await pump(tester);
-      expect(find.text('Föreslå veckomeny'), findsOneWidget);
-      expect(find.text('Generera ny meny'), findsNothing);
-
-      await pump(tester, hasMenu: true);
-      expect(find.text('Generera ny meny'), findsOneWidget);
-      expect(find.text('Föreslå veckomeny'), findsNothing);
-    });
-
-    testWidgets('with nothing typed Generera is switched off', (tester) async {
-      controller.clear();
-      await pump(tester);
-
-      expect(
-        tester.widget<FormButton>(find.byType(FormButton)).onPressed,
-        isNull,
-      );
+      expect(tester.getSize(find.byType(StyledInput)).width, greaterThan(250));
     });
 
     testWidgets('the clear cross empties through onClear', (tester) async {
@@ -132,26 +97,34 @@ void main() {
       expect(cleared, 1);
     });
 
-    testWidgets('compact: the field alone with the question until there is '
-        'text, then the button comes', (tester) async {
-      controller.clear();
-      await pump(tester, compact: true);
-
-      expect(find.byKey(_generateKey), findsNothing);
-      expect(find.text('Vad vill du ha för meny?'), findsOneWidget);
-
-      controller.text = 'pasta';
-      await pump(tester, compact: true);
-      expect(find.byKey(_generateKey), findsOneWidget);
-    });
-
-    testWidgets('while generating the field is off and the button stays', (
+    testWidgets('an empty field is allowed and has no clear cross', (
       tester,
     ) async {
       controller.clear();
+      await pump(tester);
+
+      expect(find.byTooltip('Rensa'), findsNothing);
+    });
+
+    testWidgets('compact: the field alone with the question as its '
+        'placeholder; the label returns with the full form', (tester) async {
+      controller.clear();
+      await pump(tester, compact: true);
+      const example = 'Till exempel 3 middagar, 2 luncher och 1 frukost';
+      expect(find.text('Vad vill du ha för meny?'), findsOneWidget);
+      expect(find.text(example), findsNothing);
+
+      await pump(tester);
+      // The label above the field, and the example as the placeholder.
+      expect(find.text('Vad vill du ha för meny?'), findsOneWidget);
+      expect(find.text(example), findsOneWidget);
+      expect(find.byType(StyledInput), findsOneWidget);
+    });
+
+    testWidgets('while generating the field is off', (tester) async {
+      controller.clear();
       await pump(tester, compact: true, isGenerating: true);
 
-      expect(find.byKey(_generateKey), findsOneWidget);
       expect(
         tester.widget<TextField>(find.byType(TextField)).enabled,
         isFalse,
@@ -171,26 +144,16 @@ void main() {
       await GetIt.instance.reset();
     });
 
-    testWidgets('Generera is off and the reason is said once, under the row', (
-      tester,
-    ) async {
-      var generated = 0;
-      await pump(tester, onGenerate: () => generated++);
+    testWidgets('the reason is said once, under the field', (tester) async {
+      await pump(tester);
 
       expect(tester.takeException(), isNull);
-      expect(
-        tester.widget<FormButton>(find.byType(FormButton)).onPressed,
-        isNull,
-      );
       final reason = find.byKey(VeckomenyOfflineReason.reasonKey);
       expect(reason, findsOneWidget);
       expect(
         tester.getRect(reason).top,
         greaterThanOrEqualTo(tester.getRect(find.byType(StyledInput)).bottom),
       );
-
-      await tester.tap(find.byType(FormButton), warnIfMissed: false);
-      expect(generated, 0);
     });
   });
 }

@@ -29,3 +29,16 @@ String formatWeekRange(BuildContext context, DateTime weekStart) {
     _dayMonth(weekEnd),
   );
 }
+
+/// "7–13 dec" inside a month, "30 nov–6 dec" across two.
+String formatWeekRangeCompact(BuildContext context, DateTime weekStart) {
+  final weekEnd = DateTime(
+    weekStart.year,
+    weekStart.month,
+    weekStart.day + 6,
+  );
+  final start = weekStart.month == weekEnd.month
+      ? '${weekStart.day}'
+      : _dayMonth(weekStart);
+  return context.l10n.weeklyMenuWeekRange(start, _dayMonth(weekEnd));
+}

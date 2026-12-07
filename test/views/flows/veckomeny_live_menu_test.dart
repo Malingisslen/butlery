@@ -379,10 +379,14 @@ void main() {
     expect(find.text('Spara veckan som mall'), findsNothing);
   });
 
-  testWidgets('a personal week with dishes shows "Spara veckan" under the '
-      'calendar (BUT-2522)', (tester) async {
+  testWidgets('a personal week with dishes has "Spara veckan" in the root bar '
+      'menu, not under the calendar (BUT-2522)', (tester) async {
     h.seedWeek(2);
     await openOnMonday(tester);
+    expect(find.text('Spara veckan'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Spara veckan'), findsOneWidget);
   });
@@ -391,6 +395,8 @@ void main() {
     tester,
   ) async {
     await openOnMonday(tester);
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Spara veckan'), findsNothing);
   });
@@ -398,8 +404,52 @@ void main() {
   testWidgets('a live menu shows no "Spara veckan" (BUT-2522)', (tester) async {
     h.seedWeek(2);
     await withClock(Clock.fixed(flowMonday), () => openLive(tester));
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Spara veckan'), findsNothing);
+  });
+
+  testWidgets('a personal week with dishes offers "Dela som bild" and opens '
+      'the sheet without a read', (tester) async {
+    h.seedWeek(2);
+    await openOnMonday(tester);
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dela som bild'), findsOneWidget);
+    expect(find.text('Till familjechatten eller för utskrift'), findsOneWidget);
+    expect(find.text('Med vänner i Butlery'), findsNothing);
+
+    final fetchesBefore = h.repository.fetches;
+    await tester.tap(find.text('Dela som bild'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Bilden öppnas i telefonens delningsmeny. Den är alltid ljus, så den '
+        'går att skriva ut.',
+      ),
+      findsOneWidget,
+    );
+    expect(h.repository.fetches, fetchesBefore);
+  });
+
+  testWidgets('an empty personal week offers no "Dela som bild"', (
+    tester,
+  ) async {
+    await openOnMonday(tester);
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Dela som bild'), findsNothing);
+  });
+
+  testWidgets('a live menu offers no "Dela som bild"', (tester) async {
+    h.seedWeek(2);
+    await withClock(Clock.fixed(flowMonday), () => openLive(tester));
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Dela som bild'), findsNothing);
   });
 
   Future<void> openGeneratedPersonalWeek(WidgetTester tester) =>
@@ -470,12 +520,18 @@ void main() {
   ) async {
     h.seedWeek(2);
     await openOnMonday(tester);
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
+    await tester.pumpAndSettle();
     expect(find.text('Spara veckan'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 450));
+    await tester.pumpAndSettle();
 
     Provider.of<WeeklyMenuPlanViewModel>(
       tester.element(find.byType(VeckomenyBody)),
       listen: false,
     ).beginSelection();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
     await tester.pumpAndSettle();
 
     expect(find.text('Spara veckan'), findsNothing);

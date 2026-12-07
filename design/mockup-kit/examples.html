@@ -478,6 +478,10 @@
   border-radius: 2px; background: currentColor; opacity: 0.6;
 }
 .b-btnrow { display: flex; gap: 8px; justify-content: flex-end; }
+/* Bottom row of the week menu: the main button takes the rest of the width and
+   the cart (.b-fab) stands last, in the same corner whatever the week holds. */
+.b-btnrow.with-fab { align-items: center; gap: var(--butlery-space-8); }
+.b-btnrow.with-fab > .b-btn:not(.text) { flex: 1; }
 
 /* ---------- Fields (LabeledField, StyledInput, ButlerySearchBox) ---------- */
 .b-field { display: flex; flex-direction: column; gap: 8px; }
@@ -574,6 +578,11 @@
 
 /* ---------- Chips ---------- */
 .b-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+/* One row that scrolls sideways: no wrapping, no scrollbar, and the page margin
+   bleeds to the screen edge so a cut-off last chip shows the row goes on. */
+.b-chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * var(--page-margin)); padding-right: var(--page-margin); }
+.b-chips.scroll::-webkit-scrollbar { display: none; }
+.b-chips.scroll > .b-chip { flex: none; }
 .b-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
   font-size: 12.5px; font-weight: 600; line-height: 1.4;
