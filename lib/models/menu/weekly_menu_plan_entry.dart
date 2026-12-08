@@ -1,0 +1,124 @@
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:uuid/uuid.dart';
+
+/// A single placement of a recipe into a day + slot of the weekly plan.
+///
+/// Cached `recipeTitle` and `recipeImageUrl` keep the calendar renderable
+/// offline and gracefully handle deleted recipes (entry stays as a tombstone
+/// instead of crashing the view).
+class WeeklyMenuPlanEntry {
+  final String id;
+  final DayOfWeek day;
+  final MealSlot slot;
+  final String recipeId;
+  final String recipeTitle;
+  final String? recipeImageUrl;
+
+  /// Who put this dish on the ballot, for a dish a group poll voted in.
+  ///
+  /// Written ONLY by the poll-close paths, into a group's week (BUT-1971) or a
+  /// household's week (BUT-2561). A personal plan never fills it — but nothing
+  /// in the type stops one, so that is a fact about today's callers rather
+  /// than a guarantee.
+  final String? proposedBy;
+
+  /// Who voted for this dish in the poll that put it here. Same provenance as
+  /// [proposedBy]: poll-close only, empty everywhere else.
+  final List<String> votedInBy;
+
+  /// On a household week only: who last put, swapped or moved this dish, set
+  /// by the household week's save and nowhere else (BUT-2561).
+  final ChangeStamp? changed;
+
+  const WeeklyMenuPlanEntry({
+    required this.id,
+    required this.day,
+    required this.slot,
+    required this.recipeId,
+    required this.recipeTitle,
+    this.recipeImageUrl,
+    this.proposedBy,
+    this.votedInBy = const [],
+    this.changed,
+  });
+
+  /// The name to show: the recipe's own title when [current] is loaded, so a
+  /// renamed recipe reads the same in the calendar as in the library, else
+  /// [recipeTitle].
+  String titleFor(Recipe? current) {
+    final title = current?.title;
+    return title == null || title.trim().isEmpty ? recipeTitle : title;
+  }
+
+  factory WeeklyMenuPlanEntry.create({
+    required DayOfWeek day,
+    required MealSlot slot,
+    required String recipeId,
+    required String recipeTitle,
+    String? recipeImageUrl,
+    String? proposedBy,
+    List<String> votedInBy = const [],
+  }) {
+    return WeeklyMenuPlanEntry(
+      id: const Uuid().v4(),
+      day: day,
+      slot: slot,
+      recipeId: recipeId,
+      recipeTitle: recipeTitle,
+      recipeImageUrl: recipeImageUrl,
+      proposedBy: proposedBy,
+      votedInBy: votedInBy,
+    );
+  }
+
+  /// Without [changed]: a group's week shares this shape and never stores it.
+  Map<String, dynamic> toMap() => weeklyMenuPlanEntryToMap(this);
+
+  factory WeeklyMenuPlanEntry.fromMap(Map<String, dynamic> data) =>
+      weeklyMenuPlanEntryFromMap(data);
+
+  /// Every field is listed explicitly rather than spread from `this`, so a
+  /// field added without a line here is dropped SILENTLY on every move. That is
+  /// the one data-loss path on the provenance fields: `moveEntry` in both menu
+  /// services rebuilds the entry through this method.
+  WeeklyMenuPlanEntry copyWith({
+    DayOfWeek? day,
+    MealSlot? slot,
+    String? proposedBy,
+    List<String>? votedInBy,
+  }) {
+    return WeeklyMenuPlanEntry(
+      id: id,
+      day: day ?? this.day,
+      slot: slot ?? this.slot,
+      recipeId: recipeId,
+      recipeTitle: recipeTitle,
+      recipeImageUrl: recipeImageUrl,
+      proposedBy: proposedBy ?? this.proposedBy,
+      votedInBy: votedInBy ?? this.votedInBy,
+      changed: changed,
+    );
+  }
+
+  /// This entry with [stamp] as its [changed], null clearing it.
+  WeeklyMenuPlanEntry withChanged(ChangeStamp? stamp) => WeeklyMenuPlanEntry(
+    id: id,
+    day: day,
+    slot: slot,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    recipeImageUrl: recipeImageUrl,
+    proposedBy: proposedBy,
+    votedInBy: votedInBy,
+    changed: stamp,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is WeeklyMenuPlanEntry && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}

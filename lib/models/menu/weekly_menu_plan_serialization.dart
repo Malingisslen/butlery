@@ -10,7 +10,18 @@ import 'package:butlery/models/menu/slot_member_map.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:uuid/uuid.dart';
 
-Map<String, dynamic> weeklyMenuPlanEntryToMap(WeeklyMenuPlanEntry entry) {
+const _changedBy = 'changedBy';
+const _changedAt = 'changedAt';
+const _lastChangedBy = 'lastChangedBy';
+const _lastChangedAt = 'lastChangedAt';
+
+/// [withChangeStamp] is true only for a household week: a group's week and a
+/// person's own week never store who changed a dish (BUT-2561).
+Map<String, dynamic> weeklyMenuPlanEntryToMap(
+  WeeklyMenuPlanEntry entry, {
+  bool withChangeStamp = false,
+}) {
+  final changed = entry.changed;
   return {
     'id': entry.id,
     'day': entry.day.name,
@@ -22,10 +33,15 @@ Map<String, dynamic> weeklyMenuPlanEntryToMap(WeeklyMenuPlanEntry entry) {
     // per entry — the same shape `recipeImageUrl` already uses.
     if (entry.proposedBy != null) 'proposedBy': entry.proposedBy,
     if (entry.votedInBy.isNotEmpty) 'votedInBy': entry.votedInBy,
+    if (withChangeStamp && changed != null)
+      ...changed.toMap(byKey: _changedBy, atKey: _changedAt),
   };
 }
 
-WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(Map<String, dynamic> data) {
+WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(
+  Map<String, dynamic> data, {
+  bool withChangeStamp = false,
+}) {
   return WeeklyMenuPlanEntry(
     id: SerializationUtils.safeString(
       data,
@@ -42,16 +58,24 @@ WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(Map<String, dynamic> data) {
     ),
     proposedBy: SerializationUtils.safeNullableString(data, 'proposedBy'),
     votedInBy: SerializationUtils.safeStringList(data, 'votedInBy'),
+    changed: withChangeStamp
+        ? ChangeStamp.fromMap(data, byKey: _changedBy, atKey: _changedAt)
+        : null,
   );
 }
 
 Map<String, dynamic> weeklyMenuPlanToFirestore(WeeklyMenuPlan plan) {
+  final household = plan.householdId != null;
+  final lastChanged = plan.lastChanged;
   return {
     'userId': plan.userId,
     'weekStartDate': AppTimestamp.fromDateTime(
       plan.weekStartDate,
     ).toFirestore(),
-    'entries': plan.entries.map(weeklyMenuPlanEntryToMap).toList(),
+    'entries': [
+      for (final e in plan.entries)
+        weeklyMenuPlanEntryToMap(e, withChangeStamp: household),
+    ],
     'createdAt': AppTimestamp.fromDateTime(plan.createdAt).toFirestore(),
     'updatedAt': AppTimestamp.fromDateTime(plan.updatedAt).toFirestore(),
     'schemaVersion': plan.schemaVersion,
@@ -65,15 +89,22 @@ Map<String, dynamic> weeklyMenuPlanToFirestore(WeeklyMenuPlan plan) {
       'lunchboxes': Lunchbox.serializeAll(plan.lunchboxes),
     if (plan.eaterCounts.isNotEmpty)
       'eaterCounts': serializeSlotCountMap(plan.eaterCounts),
-    if (plan.householdId != null) ...{
+    if (household) ...{
       'householdId': plan.householdId,
       'contributorUserIds': plan.contributorUserIds,
+      if (lastChanged != null)
+        ...lastChanged.toMap(byKey: _lastChangedBy, atKey: _lastChangedAt),
     },
   };
 }
 
 WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
   final userId = SerializationUtils.safeString(data, 'userId');
+  final householdId = SerializationUtils.safeNullableString(
+    data,
+    'householdId',
+  );
+  final household = householdId != null;
   final weekStart = SerializationUtils.safeRequiredDateTime(
     data,
     'weekStartDate',
@@ -86,7 +117,7 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
     entries: SerializationUtils.safeObjectList<WeeklyMenuPlanEntry>(
       data,
       'entries',
-      weeklyMenuPlanEntryFromMap,
+      (e) => weeklyMenuPlanEntryFromMap(e, withChangeStamp: household),
     ),
     createdAt: SerializationUtils.safeRequiredDateTime(data, 'createdAt'),
     updatedAt: SerializationUtils.safeRequiredDateTime(data, 'updatedAt'),
@@ -101,10 +132,17 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
     eaterCounts: parseSlotCountMap(data['eaterCounts']),
     revId: SerializationUtils.safeNullableString(data, 'revId'),
     baseRevId: SerializationUtils.safeNullableString(data, 'baseRevId'),
-    householdId: SerializationUtils.safeNullableString(data, 'householdId'),
+    householdId: householdId,
     contributorUserIds: SerializationUtils.safeStringList(
       data,
       'contributorUserIds',
     ),
+    lastChanged: household
+        ? ChangeStamp.fromMap(
+            data,
+            byKey: _lastChangedBy,
+            atKey: _lastChangedAt,
+          )
+        : null,
   );
 }
