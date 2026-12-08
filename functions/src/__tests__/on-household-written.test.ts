@@ -4,7 +4,9 @@
  * - The planner takes departed members out of the week's role fields
  *   (`presenceBySlot`, `awayBySlot`, the lunchboxes' `takerIds`) in the shape
  *   `weeklyMenuPlanToFirestore` writes, and leaves the dishes' names,
- *   `contributorUserIds`, `createdAt` and `updatedAt` alone.
+ *   `contributorUserIds`, `createdAt` and `updatedAt` alone. Their change
+ *   stamps (`entries[].changedBy`/`changedAt`, `lastChangedBy`/
+ *   `lastChangedAt`) go in the same write.
  * - A household write that removes nobody reads nothing.
  * - Departed members are scrubbed from every week across pages, only changed
  *   weeks get a new `revId`, and a repeat changes nothing.
@@ -242,6 +244,94 @@ const cases: UnitCase[] = [
         () => "rev-new",
       );
       assertEqual(json(Object.keys(patch ?? {}).sort()), json(["awayBySlot", "baseRevId", "revId"]), "keys");
+    },
+  },
+  {
+    name: "plan: the departed's change stamps go in the same write, other members' stay",
+    fn: () => {
+      const patch = planDepartedWeekScrub(
+        week({
+          entries: [
+            { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", proposedBy: B, changedBy: B, changedAt: "t1" },
+            { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", changedBy: A, changedAt: "t2" },
+            "not-a-map",
+          ],
+          lastChangedBy: B,
+          lastChangedAt: "t3",
+        }),
+        new Set([B]),
+        () => "rev-new",
+      );
+      if (patch === null) throw new Error("expected a patch");
+      assertEqual(
+        json(patch.entries),
+        json([
+          { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", proposedBy: B },
+          { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", changedBy: A, changedAt: "t2" },
+          "not-a-map",
+        ]),
+        "only B's dish stamp is removed; proposedBy stays",
+      );
+      assertEqual(patch.removeLastChanged, true, "the week's lastChanged pair goes");
+      assertEqual(
+        json(Object.keys(patch).sort()),
+        json(["awayBySlot", "baseRevId", "entries", "lunchboxes", "presenceBySlot", "removeLastChanged", "revId"]),
+        "keys",
+      );
+    },
+  },
+  {
+    name: "plan: a week naming the departed only in a change stamp still gets a patch",
+    fn: () => {
+      const roleless = { presenceBySlot: {}, awayBySlot: {}, lunchboxes: {} };
+      const dishOnly = planDepartedWeekScrub(
+        week({
+          ...roleless,
+          entries: [{ id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", changedBy: B, changedAt: "t1" }],
+        }),
+        new Set([B]),
+        () => "rev-new",
+      );
+      assertEqual(json(Object.keys(dishOnly ?? {}).sort()), json(["baseRevId", "entries", "revId"]), "dish stamp only");
+      const weekOnly = planDepartedWeekScrub(
+        week({ ...roleless, lastChangedBy: B, lastChangedAt: "t3" }),
+        new Set([B]),
+        () => "rev-new",
+      );
+      assertEqual(json(Object.keys(weekOnly ?? {}).sort()), json(["baseRevId", "removeLastChanged", "revId"]), "week stamp only");
+      assertEqual(
+        planDepartedWeekScrub(week({ ...roleless, lastChangedBy: A, lastChangedAt: "t3" }), new Set([B])),
+        null,
+        "another member's week stamp is left alone",
+      );
+    },
+  },
+  {
+    name: "trigger: the departed's change stamps are removed from the stored week",
+    fn: async () => {
+      const store = new WeeksStore();
+      const path = `households/${HID}/weeks/2026-W50`;
+      store.seed(path, week({
+        presenceBySlot: {},
+        awayBySlot: {},
+        lunchboxes: {},
+        entries: [
+          { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", changedBy: B, changedAt: "t1" },
+          { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", changedBy: A, changedAt: "t2" },
+        ],
+        lastChangedBy: B,
+        lastChangedAt: "t3",
+      }));
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), household([A]));
+
+      const stored = store.docs.get(path) as Doc;
+      const entries = stored.entries as Doc[];
+      assertEqual("changedBy" in entries[0] || "changedAt" in entries[0], false, "B's dish stamp gone");
+      assertEqual(entries[1].changedBy, A, "A's dish stamp kept");
+      assertEqual("lastChangedBy" in stored || "lastChangedAt" in stored, false, "week stamp gone");
+      assertEqual("removeLastChanged" in stored, false, "the flag is not written");
+      assertEqual(stored.baseRevId, "rev-old", "a new revision on the stored one");
     },
   },
   {

@@ -4,10 +4,14 @@ library;
 import 'package:clock/clock.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/menu/change_stamp.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
-import 'package:butlery/models/recipe_unified.dart';
 import 'package:uuid/uuid.dart';
+
+export 'package:butlery/models/menu/change_stamp.dart';
+export 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
 
 /// Meal slot for weekly planning. Frukost is intentionally absent — breakfast
 /// recipes go in [ovrigt] alongside desserts, baking, mellanmål, fika, snacks.
@@ -87,106 +91,6 @@ enum DayOfWeek {
 /// without a services-layer import (BUT-999).
 typedef SlotTarget = ({DayOfWeek day, MealSlot slot});
 
-/// A single placement of a recipe into a day + slot of the weekly plan.
-///
-/// Cached `recipeTitle` and `recipeImageUrl` keep the calendar renderable
-/// offline and gracefully handle deleted recipes (entry stays as a tombstone
-/// instead of crashing the view).
-class WeeklyMenuPlanEntry {
-  final String id;
-  final DayOfWeek day;
-  final MealSlot slot;
-  final String recipeId;
-  final String recipeTitle;
-  final String? recipeImageUrl;
-
-  /// Who put this dish on the ballot, for a dish a group poll voted in.
-  ///
-  /// Written ONLY by the poll-close paths, into a group's week (BUT-1971) or a
-  /// household's week (BUT-2561). A personal plan never fills it — but nothing
-  /// in the type stops one, so that is a fact about today's callers rather
-  /// than a guarantee.
-  final String? proposedBy;
-
-  /// Who voted for this dish in the poll that put it here. Same provenance as
-  /// [proposedBy]: poll-close only, empty everywhere else.
-  final List<String> votedInBy;
-
-  const WeeklyMenuPlanEntry({
-    required this.id,
-    required this.day,
-    required this.slot,
-    required this.recipeId,
-    required this.recipeTitle,
-    this.recipeImageUrl,
-    this.proposedBy,
-    this.votedInBy = const [],
-  });
-
-  /// The name to show: the recipe's own title when [current] is loaded, so a
-  /// renamed recipe reads the same in the calendar as in the library, else
-  /// [recipeTitle].
-  String titleFor(Recipe? current) {
-    final title = current?.title;
-    return title == null || title.trim().isEmpty ? recipeTitle : title;
-  }
-
-  factory WeeklyMenuPlanEntry.create({
-    required DayOfWeek day,
-    required MealSlot slot,
-    required String recipeId,
-    required String recipeTitle,
-    String? recipeImageUrl,
-    String? proposedBy,
-    List<String> votedInBy = const [],
-  }) {
-    return WeeklyMenuPlanEntry(
-      id: const Uuid().v4(),
-      day: day,
-      slot: slot,
-      recipeId: recipeId,
-      recipeTitle: recipeTitle,
-      recipeImageUrl: recipeImageUrl,
-      proposedBy: proposedBy,
-      votedInBy: votedInBy,
-    );
-  }
-
-  Map<String, dynamic> toMap() => weeklyMenuPlanEntryToMap(this);
-
-  factory WeeklyMenuPlanEntry.fromMap(Map<String, dynamic> data) =>
-      weeklyMenuPlanEntryFromMap(data);
-
-  /// Every field is listed explicitly rather than spread from `this`, so a
-  /// field added without a line here is dropped SILENTLY on every move. That is
-  /// the one data-loss path on the provenance fields: `moveEntry` in both menu
-  /// services rebuilds the entry through this method.
-  WeeklyMenuPlanEntry copyWith({
-    DayOfWeek? day,
-    MealSlot? slot,
-    String? proposedBy,
-    List<String>? votedInBy,
-  }) {
-    return WeeklyMenuPlanEntry(
-      id: id,
-      day: day ?? this.day,
-      slot: slot ?? this.slot,
-      recipeId: recipeId,
-      recipeTitle: recipeTitle,
-      recipeImageUrl: recipeImageUrl,
-      proposedBy: proposedBy ?? this.proposedBy,
-      votedInBy: votedInBy ?? this.votedInBy,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is WeeklyMenuPlanEntry && other.id == id;
-
-  @override
-  int get hashCode => id.hashCode;
-}
-
 /// A user's planned meals for one ISO week, persisted as a single Firestore
 /// document keyed by `{userId}_{YYYY}-W{WW}`.
 class WeeklyMenuPlan {
@@ -247,6 +151,10 @@ class WeeklyMenuPlan {
   /// proposed, voted). Only grows; the erasure cascade finds weeks through it.
   final List<String> contributorUserIds;
 
+  /// On a household week only: who saved it last and when, set by every save
+  /// of the household week (BUT-2561).
+  final ChangeStamp? lastChanged;
+
   const WeeklyMenuPlan({
     required this.id,
     required this.userId,
@@ -263,6 +171,7 @@ class WeeklyMenuPlan {
     this.eaterCounts = const {},
     this.householdId,
     this.contributorUserIds = const [],
+    this.lastChanged,
   });
 
   /// Creates an empty plan for the ISO week containing [date].
@@ -452,6 +361,7 @@ class WeeklyMenuPlan {
     Map<BoxSlot, Lunchbox>? lunchboxes,
     Map<DayOfWeek, Map<MealSlot, int>>? eaterCounts,
     List<String>? contributorUserIds,
+    ChangeStamp? lastChanged,
   }) {
     return WeeklyMenuPlan(
       id: id,
@@ -469,6 +379,7 @@ class WeeklyMenuPlan {
       baseRevId: baseRevId,
       householdId: householdId,
       contributorUserIds: contributorUserIds ?? this.contributorUserIds,
+      lastChanged: lastChanged ?? this.lastChanged,
     );
   }
 
@@ -490,6 +401,7 @@ class WeeklyMenuPlan {
     baseRevId: revId,
     householdId: householdId,
     contributorUserIds: contributorUserIds,
+    lastChanged: lastChanged,
   );
 
   Map<String, dynamic> toFirestore() => weeklyMenuPlanToFirestore(this);

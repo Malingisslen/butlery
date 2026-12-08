@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 7, 2026
-**Version:** 1.45
+**Last updated:** December 8, 2026
+**Version:** 1.46
 
 ---
 
@@ -307,6 +307,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | A group's fixed days | Until the group's admin removes them or the group is deleted | Performance of contract |
 | Saved weekly-menu wishes | Until you remove them or delete the account | Performance of contract |
 | The household's shared weekly menu (dishes, who eats and who is away) | Two years after the week, when it is deleted automatically shortly after, or when the household is deleted | Performance of contract |
+| Who in the household last changed a dish or the week, and when (by the phone's clock), visible to the household and no proof of who did what | For a dish: until someone saves the week after it is more than two days old, and the app shows it until the day after at most. For the week: as long as the week exists. Deleted when the person leaves the household or deletes the account | Performance of contract |
 | Meal boxes in the fridge and freezer | Until you remove them or delete the account; an empty box after 30 days | Performance of contract |
 | Recipes you show on your profile (what others see, with separate photo copies) | Until you stop showing the recipe, delete it or delete your account | Performance of contract |
 | Short links when you share or invite with a link (your user id, the link address and when it was created) | 14 days after the link was created, or until you delete the account | Performance of contract |
@@ -454,7 +455,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 7, 2026
+**Last change:** December 8, 2026
 **Version history:** Available upon request
 
 ---
