@@ -2,7 +2,7 @@
   GENERERAD FIL — ändra källan, inte den här.
   system 2.1 · tokens 1.13
   generator tools/gen-css.mjs v1.3
-  källfingeravtryck sha256:9962447977cc5679ed1be76622d4e5de625faeeffd51022c044b1e14d6d63b2f (4 indatafiler, generatorns källa inräknad)
+  källfingeravtryck sha256:00a620bc093ad8443f9c988eb85e0ac75cbce1897acf510361a0ed5d7fc617f1 (4 indatafiler, generatorns källa inräknad)
   genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 */
 
@@ -183,7 +183,7 @@
   --butlery-border-control: rgba(245,244,237,0.4);
   --butlery-border-on-ink: #3F5145;
   --butlery-border-status-warning: #DCA968;
-  --butlery-border-subtle: rgba(245,244,237,0.18);
+  --butlery-border-subtle: #2B3E32;
   --butlery-control-checked-background: #24382C;
   --butlery-control-checked-foreground: #F5F4ED;
   --butlery-elevation-shadow: rgba(23,37,29,0.10);
@@ -197,12 +197,12 @@
   --butlery-progress-indicator: #D68523;
   --butlery-progress-track: rgba(245,244,237,0.18);
   --butlery-scrim: rgba(0,0,0,0.60);
-  --butlery-surface-base: #17251D;
+  --butlery-surface-base: #0E1812;
   --butlery-surface-disabled: #4A5C50;
   --butlery-surface-ink: #24382C;
   --butlery-surface-pressed-on-ink: #17251D;
   --butlery-surface-pressed-on-raised: #17251D;
-  --butlery-surface-raised: #2F4437;
+  --butlery-surface-raised: #1E2E24;
   --butlery-surface-selected: #2F4437;
   --butlery-surface-text-selection: #4A5C50;
   --butlery-surface-tint-accent: #2F4437;

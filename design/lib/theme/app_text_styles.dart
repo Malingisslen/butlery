@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-app-theme.mjs v2.3
-// källfingeravtryck sha256:2f394cb5751d77c7f29b7004c6f1d7c1936b6c88daf3762c33bc0e1809118cee (6 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:790c0d090939e6541cf7cbdb846d8e820fc92d4ded2163f0f8e5d456542e0a06 (6 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 //
 // Migration (etapp 8.2): samma medlemsnamn som i det frysta kontraktet, värden ur
@@ -234,32 +234,55 @@ class AppTextStyles {
   static TextStyle get sectionHeading => overline;
 
   // ── Semantiska varianter · färgen bär betydelsen ──
-  static TextStyle get recipeMeta => labelMedium.copyWith(color: AppColors.recipeMeta);
-  static TextStyle get sectionHeader => headlineSmall.copyWith(color: AppColors.sectionHeader);
-  static TextStyle get successText => bodySmall.copyWith(color: AppColors.success);
-  static TextStyle get warningText => bodySmall.copyWith(color: AppColors.warningText);
+  static TextStyle get recipeMeta =>
+      labelMedium.copyWith(color: AppColors.recipeMeta);
+  static TextStyle get sectionHeader =>
+      headlineSmall.copyWith(color: AppColors.sectionHeader);
+  static TextStyle get successText =>
+      bodySmall.copyWith(color: AppColors.success);
+  static TextStyle get warningText =>
+      bodySmall.copyWith(color: AppColors.warningText);
   static TextStyle get infoText => bodySmall.copyWith(color: AppColors.info);
-  static TextStyle get hintText => bodyMedium.copyWith(color: AppColors.textLight);
+  static TextStyle get hintText =>
+      bodyMedium.copyWith(color: AppColors.textLight);
   static TextStyle get metadataEmphasized => labelMedium.copyWith();
-  static TextStyle get titleBold => titleMedium.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get bodyBold => bodyMedium.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get bodyLargeBold => bodyLarge.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get labelLargeBold => labelLarge.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get labelSmallBold => labelSmall.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get bodySmallBold => bodySmall.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get labelMediumBold => labelMedium.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get titleLargeBold => titleLarge.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get captionBold => captionBase.copyWith(fontWeight: FontWeight.w700);
-  static TextStyle get bodyMediumError => bodyMedium.copyWith(color: AppColors.error);
-  static TextStyle get bodyMediumSuccess => bodyMedium.copyWith(color: AppColors.success);
-  static TextStyle get bodyMediumWarning => bodyMedium.copyWith(color: AppColors.warningText);
-  static TextStyle get labelSmallSuccess => labelSmall.copyWith(color: AppColors.onSuccessContainer);
+  static TextStyle get titleBold =>
+      titleMedium.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get bodyBold =>
+      bodyMedium.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get bodyLargeBold =>
+      bodyLarge.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get labelLargeBold =>
+      labelLarge.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get labelSmallBold =>
+      labelSmall.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get bodySmallBold =>
+      bodySmall.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get labelMediumBold =>
+      labelMedium.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get titleLargeBold =>
+      titleLarge.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get captionBold =>
+      captionBase.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get bodyMediumError =>
+      bodyMedium.copyWith(color: AppColors.error);
+  static TextStyle get bodyMediumSuccess =>
+      bodyMedium.copyWith(color: AppColors.success);
+  static TextStyle get bodyMediumWarning =>
+      bodyMedium.copyWith(color: AppColors.warningText);
+  static TextStyle get labelSmallSuccess =>
+      labelSmall.copyWith(color: AppColors.onSuccessContainer);
   static TextStyle get linkSmall => bodySmall.copyWith(color: AppColors.info);
-  static TextStyle get bodyLargeLight => bodyLarge.copyWith(color: AppColors.neutralLight);
-  static TextStyle get snackbarText => bodyMedium.copyWith(color: AppColors.neutralLight);
-  static TextStyle get buttonTextLight => labelLarge.copyWith(color: AppColors.textOnPrimary);
-  static TextStyle get headerCountBadge => labelMedium.copyWith(color: AppColors.rustLight);
-  static TextStyle get subpageTitle => labelLarge.copyWith(fontWeight: FontWeight.w700);
+  static TextStyle get bodyLargeLight =>
+      bodyLarge.copyWith(color: AppColors.neutralLight);
+  static TextStyle get snackbarText =>
+      bodyMedium.copyWith(color: AppColors.neutralLight);
+  static TextStyle get buttonTextLight =>
+      labelLarge.copyWith(color: AppColors.textOnPrimary);
+  static TextStyle get headerCountBadge =>
+      labelMedium.copyWith(color: AppColors.rustLight);
+  static TextStyle get subpageTitle =>
+      labelLarge.copyWith(fontWeight: FontWeight.w700);
 
   /// Material 3-TextTheme. Färg utelämnad — M3 lägger på colorScheme.onSurface.
   static TextTheme createTextTheme() {

@@ -76,12 +76,12 @@ void main() {
               matching: find.byType(ColoredBox),
             ),
           );
-          // surface.raised: #E6EAD9 light, #2F4437 dark.
+          // surface.raised: #E6EAD9 light, #1E2E24 dark.
           expect(box.color, theme.colorScheme.surfaceContainerHighest);
           expect(
             box.color,
             brightness == Brightness.dark
-                ? const Color(0xFF2F4437)
+                ? const Color(0xFF1E2E24)
                 : const Color(0xFFE6EAD9),
           );
 

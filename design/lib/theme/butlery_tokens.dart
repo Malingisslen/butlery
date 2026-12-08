@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:84e9180aa92c6f7a34eaa76dd22d03a7ecd11ce5af601b3d0498d78a9eba9e42 (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:8a0484a4017052b9a43c3b82d637a6d6496f442ca3ca5b6e18df13102e893ebe (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -31,9 +31,9 @@ class ButleryColors {
   static const textSuccess = Color(0xFF3F6B4F);
   static const textSuccessDark = Color(0xFF8FB89A);
   static const surfaceBase = Color(0xFFF5F4ED);
-  static const surfaceBaseDark = Color(0xFF17251D);
+  static const surfaceBaseDark = Color(0xFF0E1812);
   static const surfaceRaised = Color(0xFFE6EAD9);
-  static const surfaceRaisedDark = Color(0xFF2F4437);
+  static const surfaceRaisedDark = Color(0xFF1E2E24);
   static const surfaceInk = Color(0xFF24382C);
   static const surfaceInkDark = Color(0xFF24382C);
   static const actionFill = Color(0xFF24382C);
@@ -53,7 +53,7 @@ class ButleryColors {
   static const surfaceDisabled = Color(0xFFA9B2A0);
   static const surfaceDisabledDark = Color(0xFF4A5C50);
   static const borderSubtle = Color(0xFFCCD1C2);
-  static const borderSubtleDark = Color(0x2EF5F4ED);
+  static const borderSubtleDark = Color(0xFF2B3E32);
   static const borderControl = Color(0xFF7D897C);
   static const borderControlDark = Color(0x66F5F4ED);
   static const borderStatusWarning = Color(0xFFD8B784);
@@ -135,8 +135,20 @@ class ButleryColors {
   static const avatar5Fill = Color(0xFFB4BFA6);
   static const avatar5OnFill = Color(0xFF17251D);
   static const avatarSelfRing = Color(0xFFD68523);
-  static const avatarFills = <Color>[Color(0xFF4A5C43), Color(0xFF3F6B4F), Color(0xFF627061), Color(0xFF93A48D), Color(0xFFB4BFA6)];
-  static const avatarOnFills = <Color>[Color(0xFFF5F4ED), Color(0xFFF5F4ED), Color(0xFFF5F4ED), Color(0xFF17251D), Color(0xFF17251D)];
+  static const avatarFills = <Color>[
+    Color(0xFF4A5C43),
+    Color(0xFF3F6B4F),
+    Color(0xFF627061),
+    Color(0xFF93A48D),
+    Color(0xFFB4BFA6),
+  ];
+  static const avatarOnFills = <Color>[
+    Color(0xFFF5F4ED),
+    Color(0xFFF5F4ED),
+    Color(0xFFF5F4ED),
+    Color(0xFF17251D),
+    Color(0xFF17251D),
+  ];
 }
 
 class ButlerySpace {
@@ -164,6 +176,7 @@ class ButleryTouch {
   const ButleryTouch._();
   static const double min = 48;
   static const double minGap = 8;
+
   /// Varje interaktiv widget wrappas i denna — hitboxen ska finnas i koden.
   static Widget hit({
     required Widget child,
@@ -207,7 +220,13 @@ class ButleryControls {
   static const double buttonMinHeight = 46;
   static const double buttonMinWidth = 96;
   static const double stepperVisual = 28;
-  static const List<double> avatarScale = <double>[26.0, 32.0, 40.0, 56.0, 72.0];
+  static const List<double> avatarScale = <double>[
+    26.0,
+    32.0,
+    40.0,
+    56.0,
+    72.0,
+  ];
   static const double avatarStackRing = 2;
   static const double lineHairline = 1;
   static const double lineOutlinedEdge = 1.5;
@@ -231,24 +250,100 @@ class ButleryMotion {
 class ButleryType {
   const ButleryType._();
   static const String family = 'ButlerySans';
-  static const TextStyle display = TextStyle(fontFamily: family, fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -1);
-  static const TextStyle displayCompact = TextStyle(fontFamily: family, fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.6);
-  static const TextStyle title = TextStyle(fontFamily: family, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4);
-  static const TextStyle stat = TextStyle(fontFamily: family, fontSize: 38, fontWeight: FontWeight.w700);
-  static const TextStyle cookingStep = TextStyle(fontFamily: family, fontSize: 19, fontWeight: FontWeight.w600);
-  static const TextStyle body = TextStyle(fontFamily: family, fontSize: 16, fontWeight: FontWeight.w400);
-  static const TextStyle bodyMedium = TextStyle(fontFamily: family, fontSize: 14, fontWeight: FontWeight.w400);
-  static const TextStyle stepper = TextStyle(fontFamily: family, fontSize: 17, fontWeight: FontWeight.w600);
-  static const TextStyle cardTitle = TextStyle(fontFamily: family, fontSize: 15, fontWeight: FontWeight.w600);
-  static const TextStyle label = TextStyle(fontFamily: family, fontSize: 14, fontWeight: FontWeight.w600);
-  static const TextStyle listItem = TextStyle(fontFamily: family, fontSize: 13, fontWeight: FontWeight.w600);
-  static const TextStyle tab = TextStyle(fontFamily: family, fontSize: 13, fontWeight: FontWeight.w600);
-  static const TextStyle meta = TextStyle(fontFamily: family, fontSize: 12.5, fontWeight: FontWeight.w600);
-  static const TextStyle chip = TextStyle(fontFamily: family, fontSize: 12, fontWeight: FontWeight.w600);
-  static const TextStyle caption = TextStyle(fontFamily: family, fontSize: 12, fontWeight: FontWeight.w400);
-  static const TextStyle navLabel = TextStyle(fontFamily: family, fontSize: 11, fontWeight: FontWeight.w700);
-  static const TextStyle overline = TextStyle(fontFamily: family, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.5);
-  static const TextStyle calendarCell = TextStyle(fontFamily: family, fontSize: 11, fontWeight: FontWeight.w600);
+  static const TextStyle display = TextStyle(
+    fontFamily: family,
+    fontSize: 32,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -1,
+  );
+  static const TextStyle displayCompact = TextStyle(
+    fontFamily: family,
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
+  );
+  static const TextStyle title = TextStyle(
+    fontFamily: family,
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.4,
+  );
+  static const TextStyle stat = TextStyle(
+    fontFamily: family,
+    fontSize: 38,
+    fontWeight: FontWeight.w700,
+  );
+  static const TextStyle cookingStep = TextStyle(
+    fontFamily: family,
+    fontSize: 19,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle body = TextStyle(
+    fontFamily: family,
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+  );
+  static const TextStyle bodyMedium = TextStyle(
+    fontFamily: family,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+  );
+  static const TextStyle stepper = TextStyle(
+    fontFamily: family,
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle cardTitle = TextStyle(
+    fontFamily: family,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle label = TextStyle(
+    fontFamily: family,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle listItem = TextStyle(
+    fontFamily: family,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle tab = TextStyle(
+    fontFamily: family,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle meta = TextStyle(
+    fontFamily: family,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle chip = TextStyle(
+    fontFamily: family,
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle caption = TextStyle(
+    fontFamily: family,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+  );
+  static const TextStyle navLabel = TextStyle(
+    fontFamily: family,
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+  );
+  static const TextStyle overline = TextStyle(
+    fontFamily: family,
+    fontSize: 10.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.5,
+  );
+  static const TextStyle calendarCell = TextStyle(
+    fontFamily: family,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+  );
 }
 
 class ButleryTheme {
@@ -277,7 +372,7 @@ class ButleryTheme {
   );
   static ThemeData get dark => ThemeData(
     useMaterial3: true,
-    scaffoldBackgroundColor: Color(0xFF17251D),
+    scaffoldBackgroundColor: Color(0xFF0E1812),
     colorScheme: ColorScheme(
       brightness: Brightness.dark,
       primary: Color(0xFFD68523),
@@ -286,7 +381,7 @@ class ButleryTheme {
       onSecondary: Color(0xFFF5F4ED),
       error: Color(0xFFDE9078),
       onError: Color(0xFF17251D),
-      surface: Color(0xFF17251D),
+      surface: Color(0xFF0E1812),
       onSurface: Color(0xFFF5F4ED),
     ),
     fontFamily: ButleryType.family,

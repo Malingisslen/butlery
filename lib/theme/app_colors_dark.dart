@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-app-theme-dark.mjs v1.0
-// källfingeravtryck sha256:6698c77144f2028d57728e03ef7ce55b8e03e12c83369c000a813b6446b034ce (5 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:85414f7d02a015ac14261dca717f8d3384f337be83a9656618adbabb8ee561d9 (5 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 //
 // MÖRKA kanoniska färger. Samma medlemsnamn som i AppColors, men det
@@ -24,22 +24,22 @@ class AppColorsDark {
   static const Color rustLight = Color(0xFFDCA968);
 
   /// semantic.surface.base (dark)
-  static const Color cream = Color(0xFF17251D);
+  static const Color cream = Color(0xFF0E1812);
 
   /// semantic.surface.raised (dark)
-  static const Color creamDark = Color(0xFF2F4437);
+  static const Color creamDark = Color(0xFF1E2E24);
 
   /// Navigering · semantic.border.subtle (dark)
-  static const Color creamDarker = Color(0x2EF5F4ED);
+  static const Color creamDarker = Color(0xFF2B3E32);
 
   /// semantic.surface.raised (dark)
-  static const Color greenPale = Color(0xFF2F4437);
+  static const Color greenPale = Color(0xFF1E2E24);
 
   /// Nav ovald · semantic.text.secondary (dark)
   static const Color greenMuted = Color(0xFFA9B2A0);
 
   /// Systemet har inget rent vitt · semantic.surface.base (dark)
-  static const Color cardWhite = Color(0xFF17251D);
+  static const Color cardWhite = Color(0xFF0E1812);
 
   /// Överlägg — värdet ligger i tokens.semantic, inte här · semantic.overlay.paperCard (dark)
   static const Color cardWhite54 = Color(0x8AF5F4ED);
@@ -72,25 +72,25 @@ class AppColorsDark {
   static const Color error = Color(0xFFDE9078);
 
   /// semantic.surface.raised (dark)
-  static const Color errorContainer = Color(0xFF2F4437);
+  static const Color errorContainer = Color(0xFF1E2E24);
 
   /// semantic.text.danger.onRaised (dark)
   static const Color onErrorContainer = Color(0xFFE5A08A);
 
   /// semantic.surface.raised (dark)
-  static const Color successContainer = Color(0xFF2F4437);
+  static const Color successContainer = Color(0xFF1E2E24);
 
   /// semantic.text.success.onRaised (dark)
   static const Color onSuccessContainer = Color(0xFF8FB89A);
 
   /// semantic.surface.raised (dark)
-  static const Color warningContainer = Color(0xFF2F4437);
+  static const Color warningContainer = Color(0xFF1E2E24);
 
   /// semantic.text.accent.onRaised (dark)
   static const Color onWarningContainer = Color(0xFFDCA968);
 
   /// semantic.surface.raised (dark)
-  static const Color infoContainer = Color(0xFF2F4437);
+  static const Color infoContainer = Color(0xFF1E2E24);
 
   /// semantic.text.primary (dark)
   static const Color onInfoContainer = Color(0xFFF5F4ED);
@@ -99,7 +99,7 @@ class AppColorsDark {
   static const Color info = Color(0xFFDCA968);
 
   /// semantic.border.subtle (dark)
-  static const Color divider = Color(0x2EF5F4ED);
+  static const Color divider = Color(0xFF2B3E32);
 
   /// semantic.text.secondary (dark)
   static const Color recipeMeta = Color(0xFFA9B2A0);
@@ -108,19 +108,19 @@ class AppColorsDark {
   static const Color sectionHeader = Color(0xFFF5F4ED);
 
   /// semantic.surface.raised (dark)
-  static const Color backgroundTint = Color(0xFF2F4437);
+  static const Color backgroundTint = Color(0xFF1E2E24);
 
   /// semantic.scrim (dark)
   static const Color overlay = Color(0x99000000);
 
   /// semantic.surface.base (dark)
-  static const Color neutralLight = Color(0xFF17251D);
+  static const Color neutralLight = Color(0xFF0E1812);
 
   /// semantic.text.secondary (dark)
   static const Color sharedRecipeText = Color(0xFFA9B2A0);
 
   /// semantic.surface.raised (dark)
-  static const Color sharedRecipeBackground = Color(0xFF2F4437);
+  static const Color sharedRecipeBackground = Color(0xFF1E2E24);
 
   /// Överlägg — värdet ligger i tokens.semantic, inte här · semantic.elevation.shadow (dark)
   static const Color shadowColor = Color(0x1A17251D);

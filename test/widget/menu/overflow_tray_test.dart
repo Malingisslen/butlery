@@ -106,7 +106,7 @@ void main() {
 
   for (final (mode, theme, raised) in [
     ('light', AppTheme.lightTheme, const Color(0xFFE6EAD9)),
-    ('dark', AppTheme.darkTheme, const Color(0xFF2F4437)),
+    ('dark', AppTheme.darkTheme, const Color(0xFF1E2E24)),
   ]) {
     testWidgets('the tray is the partial outcome on surface.raised ($mode)', (
       tester,
