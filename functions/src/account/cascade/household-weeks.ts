@@ -33,7 +33,9 @@ import { logger } from "firebase-functions/logger";
 import { Collections } from "../../shared/collections";
 import {
   WEEK_PAGE_SIZE,
+  lastChangedDeletes,
   planDepartedWeekScrub,
+  withoutChangeStampOf,
 } from "../../family/on-household-written";
 import { logLegFailure } from "./core";
 
@@ -44,13 +46,16 @@ export interface ErasedWeekPatch {
   entries?: Record<string, unknown>[];
   /** True when `contributorUserIds` names the uid. */
   removeContributor: boolean;
+  /** True when `lastChangedBy` names the uid. */
+  removeLastChanged: boolean;
   revId: string;
   baseRevId: string | null;
 }
 
 /**
- * `entries` without [uid] as proposer or voter, or null when no entry names
- * them. An entry that is not a map is kept as it is.
+ * `entries` without [uid] as proposer, voter or the one who last changed the
+ * dish, or null when no entry names them. An entry that is not a map is kept
+ * as it is.
  */
 function scrubEntries(
   raw: unknown,
@@ -58,9 +63,12 @@ function scrubEntries(
 ): Record<string, unknown>[] | null {
   if (!Array.isArray(raw)) return null;
   let changed = false;
+  const gone = new Set([uid]);
   const out = raw.map((e) => {
     if (e === null || typeof e !== "object" || Array.isArray(e)) return e;
-    const entry = { ...(e as Record<string, unknown>) };
+    const unstamped = withoutChangeStampOf(e, gone);
+    if (unstamped !== null) changed = true;
+    const entry = unstamped ?? { ...(e as Record<string, unknown>) };
     if (entry.proposedBy === uid) {
       delete entry.proposedBy;
       changed = true;
@@ -97,7 +105,15 @@ export function planErasedWeekScrub(
   const entries = scrubEntries(week.entries, uid);
   const removeContributor = Array.isArray(week.contributorUserIds) &&
     (week.contributorUserIds as unknown[]).includes(uid);
-  if (roles === null && entries === null && !removeContributor) return null;
+  const removeLastChanged = roles?.removeLastChanged === true;
+  if (
+    roles === null && entries === null && !removeContributor &&
+    !removeLastChanged
+  ) {
+    return null;
+  }
+  // `entries` comes from [scrubEntries], which takes the uid's change stamps
+  // too, so the roles patch's own `entries` is not needed.
   return {
     ...(roles?.presenceBySlot !== undefined
       ? { presenceBySlot: roles.presenceBySlot }
@@ -106,6 +122,7 @@ export function planErasedWeekScrub(
     ...(roles?.lunchboxes !== undefined ? { lunchboxes: roles.lunchboxes } : {}),
     ...(entries !== null ? { entries } : {}),
     removeContributor,
+    removeLastChanged,
     revId: mintRevId(),
     baseRevId: typeof week.revId === "string" ? week.revId : null,
   };
@@ -121,10 +138,11 @@ async function eraseFromWeek(
     const fresh = await tx.get(ref);
     const patch = planErasedWeekScrub(fresh.data(), uid);
     if (!fresh.exists || patch === null) return false;
-    const { removeContributor, baseRevId, ...fields } = patch;
+    const { removeContributor, removeLastChanged, baseRevId, ...fields } = patch;
     tx.update(ref, {
       ...fields,
       baseRevId: baseRevId ?? FieldValue.delete(),
+      ...(removeLastChanged ? lastChangedDeletes() : {}),
       // `arrayRemove`: the rules refuse a client write that drops a
       // contributor, and only the Admin SDK may take one out.
       ...(removeContributor
@@ -231,7 +249,10 @@ async function erasePaged(
 /**
  * Residual probe: household weeks whose `contributorUserIds` still names
  * [uid] after the cascade. A failed count counts as one, as in the other
- * probes, so a missing index reads as residue rather than an all-clear.
+ * probes, so a missing index reads as residue rather than an all-clear. A
+ * change stamp the app wrote is counted through the same list, since its
+ * save keeps every uid it stamps there; one another client wrote naming a
+ * uid outside the list is not.
  */
 export async function probeHouseholdWeeks(
   db: Firestore,

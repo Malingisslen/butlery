@@ -8,9 +8,11 @@
  *   it was linked to loses the link.
  * - A member is no longer in `memberUserIds`: they are taken out of every
  *   week's role fields (`presenceBySlot`, `awayBySlot`, the lunchboxes'
- *   `takerIds`), since they no longer eat in this household. Their name on
- *   a dish (`proposedBy`, `votedInBy`) and in `contributorUserIds` stays, as
- *   in a group's weeks (BUT-1971, Malin 2026-08-30).
+ *   `takerIds`), since they no longer eat in this household, and out of its
+ *   change stamps (`entries[].changedBy`/`changedAt`, `lastChangedBy`/
+ *   `lastChangedAt`) in the same write. Their name on a dish (`proposedBy`,
+ *   `votedInBy`) and in `contributorUserIds` stays, as in a group's weeks
+ *   (BUT-1971, Malin 2026-08-30).
  *
  * Who departed is read from the event's before and after, so a retry finds
  * the same uids, and a write that removes nobody reads nothing. Each changed
@@ -55,9 +57,54 @@ export interface WeekScrubPatch {
   presenceBySlot?: Record<string, unknown>;
   awayBySlot?: Record<string, unknown>;
   lunchboxes?: Record<string, unknown>;
+  /** `entries` without the departed's `changedBy`/`changedAt` pairs. */
+  entries?: unknown[];
+  /** Set when `lastChangedBy` names one of the departed. */
+  removeLastChanged?: true;
   revId: string;
   /** The stored `revId`, or null when the week had none. */
   baseRevId: string | null;
+}
+
+/**
+ * [entry] without its `changedBy`/`changedAt` pair when `changedBy` is one of
+ * [gone], or null when it does not name one. Anything not a map is not an
+ * entry the app wrote and is left alone.
+ */
+export function withoutChangeStampOf(
+  entry: unknown,
+  gone: Set<string>,
+): Record<string, unknown> | null {
+  if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+    return null;
+  }
+  const e = entry as Record<string, unknown>;
+  if (typeof e.changedBy !== "string" || !gone.has(e.changedBy)) return null;
+  const out = { ...e };
+  delete out.changedBy;
+  delete out.changedAt;
+  return out;
+}
+
+/** `entries` without [gone]'s change stamps, or null when none names them. */
+function scrubEntryStamps(raw: unknown, gone: Set<string>): unknown[] | null {
+  if (!Array.isArray(raw)) return null;
+  let changed = false;
+  const out = raw.map((e) => {
+    const scrubbed = withoutChangeStampOf(e, gone);
+    if (scrubbed === null) return e;
+    changed = true;
+    return scrubbed;
+  });
+  return changed ? out : null;
+}
+
+/** The `update()` fields that remove a week's `lastChanged*` pair. */
+export function lastChangedDeletes(): Record<string, FieldValue> {
+  return {
+    lastChangedBy: FieldValue.delete(),
+    lastChangedAt: FieldValue.delete(),
+  };
 }
 
 /**
@@ -119,9 +166,9 @@ function scrubLunchboxes(
 }
 
 /**
- * The write that takes [departed] out of [week]'s role fields, or null when
- * the week does not name any of them there. Pure: [mintRevId] supplies the
- * new `revId`.
+ * The write that takes [departed] out of [week]'s role fields and change
+ * stamps, or null when the week does not name any of them there. Pure:
+ * [mintRevId] supplies the new `revId`.
  */
 export function planDepartedWeekScrub(
   week: DocumentData | undefined,
@@ -132,13 +179,21 @@ export function planDepartedWeekScrub(
   const presenceBySlot = scrubSlotMemberMap(week.presenceBySlot, departed);
   const awayBySlot = scrubSlotMemberMap(week.awayBySlot, departed);
   const lunchboxes = scrubLunchboxes(week.lunchboxes, departed);
-  if (presenceBySlot === null && awayBySlot === null && lunchboxes === null) {
+  const entries = scrubEntryStamps(week.entries, departed);
+  const removeLastChanged = typeof week.lastChangedBy === "string" &&
+    departed.has(week.lastChangedBy);
+  if (
+    presenceBySlot === null && awayBySlot === null && lunchboxes === null &&
+    entries === null && !removeLastChanged
+  ) {
     return null;
   }
   return {
     ...(presenceBySlot !== null ? { presenceBySlot } : {}),
     ...(awayBySlot !== null ? { awayBySlot } : {}),
     ...(lunchboxes !== null ? { lunchboxes } : {}),
+    ...(entries !== null ? { entries } : {}),
+    ...(removeLastChanged ? { removeLastChanged: true as const } : {}),
     revId: mintRevId(),
     baseRevId: typeof week.revId === "string" ? week.revId : null,
   };
@@ -176,9 +231,11 @@ export async function scrubDepartedFromWeeks(
         const fresh = await tx.get(doc.ref);
         const patch = planDepartedWeekScrub(fresh.data(), gone);
         if (!fresh.exists || patch === null) return false;
+        const { removeLastChanged, baseRevId, ...fields } = patch;
         tx.update(doc.ref, {
-          ...patch,
-          baseRevId: patch.baseRevId ?? FieldValue.delete(),
+          ...fields,
+          baseRevId: baseRevId ?? FieldValue.delete(),
+          ...(removeLastChanged ? lastChangedDeletes() : {}),
         });
         return true;
       });

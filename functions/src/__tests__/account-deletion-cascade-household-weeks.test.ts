@@ -4,7 +4,9 @@
  *
  * - The planner takes the uid out of every person field in the shape
  *   `weeklyMenuPlanToFirestore` writes, mints a new `revId` with the old one
- *   as base, and leaves other members, `createdAt` and `updatedAt` alone.
+ *   as base, and leaves other members, `createdAt` and `updatedAt` alone. A
+ *   uid only in a change stamp (`changedBy`, `lastChangedBy`) is erased too,
+ *   in a household the user is in and one they left.
  * - Teardown deletes the weeks with the household.
  * - A member who stays erased from a household that lives on is taken out of
  *   every week before the membership update.
@@ -136,6 +138,85 @@ function scenario_plannerErasesEveryPersonField(): void {
       onlyContributor.entries === undefined,
     json(onlyContributor),
   );
+}
+
+/** A week that names [uid] only in change stamps, as the app's save writes them. */
+function stampOnlyWeek(hid: string, uid: string, over: Doc = {}): Doc {
+  return week(hid, {
+    entries: [
+      { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", changedBy: uid, changedAt: "t1" },
+      { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", changedBy: OTHER, changedAt: "t2" },
+    ],
+    presenceBySlot: {}, awayBySlot: {}, lunchboxes: {},
+    lastChangedBy: OTHER,
+    lastChangedAt: "t3",
+    contributorUserIds: [uid, OTHER],
+    ...over,
+  });
+}
+
+function scenario_plannerErasesChangeStamps(): void {
+  const dish = planErasedWeekScrub(
+    stampOnlyWeek("hh", UID, { contributorUserIds: [OTHER] }),
+    UID,
+    () => "rev-new",
+  );
+  check(
+    "planner: a uid only as changedBy gets a patch, without the pair, other members' stamps kept",
+    dish !== null && json(dish.entries) === json([
+      { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa" },
+      { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", changedBy: OTHER, changedAt: "t2" },
+    ]) && dish.removeLastChanged === false && dish.removeContributor === false,
+    json(dish),
+  );
+  const last = planErasedWeekScrub(
+    stampOnlyWeek("hh", OTHER, { lastChangedBy: UID, contributorUserIds: [OTHER] }),
+    UID,
+    () => "rev-new",
+  );
+  check(
+    "planner: a uid only as lastChangedBy gets a patch that removes the pair and nothing else",
+    last !== null && last.removeLastChanged === true &&
+      last.entries === undefined && last.removeContributor === false,
+    json(last),
+  );
+  check(
+    "planner: other members' stamps alone give no patch",
+    planErasedWeekScrub(
+      stampOnlyWeek("hh", OTHER, { contributorUserIds: [OTHER] }),
+      UID,
+    ) === null,
+  );
+}
+
+async function scenario_stampsErasedOnBothLegs(): Promise<void> {
+  const db = new FakeFirestore();
+  db.set("households/shared", household([OTHER, UID]));
+  db.set("households/shared/weeks/2026-W50", stampOnlyWeek("shared", UID, {
+    lastChangedBy: UID,
+  }));
+  // A household the user left: found through `contributorUserIds`, which the
+  // app's save keeps holding every uid it stamps.
+  db.set("households/left", household([OTHER]));
+  db.set("households/left/weeks/2026-W40", stampOnlyWeek("left", UID, {
+    lastChangedBy: UID,
+  }));
+
+  const ok = await deleteFamilyData(asDb(db), UID, noAccounts);
+
+  for (const path of [
+    "households/shared/weeks/2026-W50",
+    "households/left/weeks/2026-W40",
+  ]) {
+    const w = db.get(path) as Doc;
+    const e2 = (w.entries as Doc[])[1];
+    check(
+      `stamps (${path.split("/")[1]}): the uid is gone from every stamp, another member's dish stamp stays`,
+      ok === true && !names(w, UID) && !("lastChangedBy" in w) &&
+        !("lastChangedAt" in w) && e2.changedBy === OTHER,
+      json(w),
+    );
+  }
 }
 
 function scenario_householdWeekPath(): void {
@@ -389,6 +470,8 @@ async function scenario_residualProbeSeesHouseholdWeeks(): Promise<void> {
 
 async function main(): Promise<void> {
   scenario_plannerErasesEveryPersonField();
+  scenario_plannerErasesChangeStamps();
+  await scenario_stampsErasedOnBothLegs();
   scenario_householdWeekPath();
   await scenario_teardownDeletesWeeks();
   await scenario_stayingHouseholdIsScrubbedBeforeMembership();
