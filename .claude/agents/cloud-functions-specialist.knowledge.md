@@ -227,7 +227,8 @@ from `(err as {code?}).code`.
   cover the whole collection GROUP; the TTL must exceed the READER's window.
   An ENUMERATED allowlist fails silently toward the SHORTER window — derive it
   from the WRITER files.
-- **Review the STAGED copy** — `git hash-object <path>` must match
-  `git ls-files -s <path>` (never `md5sum`: CRLF moves it, not the blob hash).
-  The index holds PRE-FIX bytes on `MM`. Read `.claude/state/review-ledger.jsonl`
-  with the **Grep tool** (Bash `grep` is refused by its own hook).
+- **Review the STAGED copy; it must BUILD alone** — `git hash-object <path>` must
+  match `git ls-files -s <path>`. An import from an unstaged ` M` sibling is green
+  in the worktree, TS2305 at the commit: `tsc` HEAD's `git archive` + `git show
+  :<path>`. Read `.claude/state/review-ledger.jsonl`
+  with the **Grep tool**.
