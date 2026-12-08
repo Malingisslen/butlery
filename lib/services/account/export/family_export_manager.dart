@@ -207,19 +207,34 @@ class FamilyExportManager {
       // Hushållet del 1: the household's shared weeks, every one. Other
       // members' names on dishes, who eats and who is away stay, as the
       // household sees them in the app; `contributorUserIds` is withheld as
-      // on the group's weeks (BUT-1971, ADR-0021).
+      // on the group's weeks (BUT-1971, ADR-0021). Del 2: who last changed a
+      // dish or the week stays too, as stored (Malin "Ja, som i appen").
+      'weeks_note': weeksNote,
       'weeks': [
         for (final w in await _households.exportWeeks(householdId))
           {
             'week_key': w.weekKey,
             ..._utcStamps(
               Map.of(w.data)..remove('contributorUserIds'),
-              const ['weekStartDate', 'createdAt', 'updatedAt'],
+              const [
+                'weekStartDate',
+                'createdAt',
+                'updatedAt',
+                'lastChangedAt',
+              ],
             ),
           },
       ],
     };
   }
+
+  /// `changedAt` and `lastChangedAt` come from the saving phone, not the
+  /// server, so the bundle says so beside them (BUT-2561).
+  static const String weeksNote =
+      'changedAt and lastChangedAt are the clock of the phone that saved '
+      'the change, not the server\'s, written here in UTC. changedBy and '
+      'lastChangedBy are written by the app and are not a record of who did '
+      'what.';
 
   /// The condition `deleteFamilyData` (`functions/src/account/cascade/
   /// family.ts`) tears a household down on when no one else remains.
@@ -243,6 +258,7 @@ class FamilyExportManager {
     'family_ratings_count': 0,
     'diner_profiles': const [],
     'family_ratings': const [],
+    'weeks_note': weeksNote,
     'weeks': const [],
   };
 }
