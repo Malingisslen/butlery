@@ -1041,6 +1041,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             restoreApplyState();
           }
           if (await _conflicts.onConflict(next, e)) return;
+          // The other week is on screen: tray and badges name dishes not in it.
+          if (household && !isDisposed) restoreApplyState();
           rethrow;
         } catch (_) {
           // Every piece this method set, including the parsed request the
