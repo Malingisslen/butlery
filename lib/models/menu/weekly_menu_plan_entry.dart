@@ -24,6 +24,10 @@ class WeeklyMenuPlanEntry {
   /// than a guarantee.
   final String? proposedBy;
 
+  /// Owner of the dish's recipe; written by the app for household weeks. A
+  /// server grant decides access to that recipe, this field never does.
+  final String? recipeOwnerId;
+
   /// Who voted for this dish in the poll that put it here. Same provenance as
   /// [proposedBy]: poll-close only, empty everywhere else.
   final List<String> votedInBy;
@@ -40,6 +44,7 @@ class WeeklyMenuPlanEntry {
     required this.recipeTitle,
     this.recipeImageUrl,
     this.proposedBy,
+    this.recipeOwnerId,
     this.votedInBy = const [],
     this.changed,
   });
@@ -59,6 +64,7 @@ class WeeklyMenuPlanEntry {
     required String recipeTitle,
     String? recipeImageUrl,
     String? proposedBy,
+    String? recipeOwnerId,
     List<String> votedInBy = const [],
   }) {
     return WeeklyMenuPlanEntry(
@@ -69,6 +75,7 @@ class WeeklyMenuPlanEntry {
       recipeTitle: recipeTitle,
       recipeImageUrl: recipeImageUrl,
       proposedBy: proposedBy,
+      recipeOwnerId: recipeOwnerId,
       votedInBy: votedInBy,
     );
   }
@@ -87,6 +94,7 @@ class WeeklyMenuPlanEntry {
     DayOfWeek? day,
     MealSlot? slot,
     String? proposedBy,
+    String? recipeOwnerId,
     List<String>? votedInBy,
   }) {
     return WeeklyMenuPlanEntry(
@@ -97,6 +105,7 @@ class WeeklyMenuPlanEntry {
       recipeTitle: recipeTitle,
       recipeImageUrl: recipeImageUrl,
       proposedBy: proposedBy ?? this.proposedBy,
+      recipeOwnerId: recipeOwnerId ?? this.recipeOwnerId,
       votedInBy: votedInBy ?? this.votedInBy,
       changed: changed,
     );
@@ -111,6 +120,7 @@ class WeeklyMenuPlanEntry {
     recipeTitle: recipeTitle,
     recipeImageUrl: recipeImageUrl,
     proposedBy: proposedBy,
+    recipeOwnerId: recipeOwnerId,
     votedInBy: votedInBy,
     changed: stamp,
   );
