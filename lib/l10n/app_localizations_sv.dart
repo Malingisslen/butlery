@@ -4323,6 +4323,58 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importStepCreating => 'Skapar …';
 
   @override
+  String get importReviewTitle => 'Granska importerat recept';
+
+  @override
+  String get importReviewFrom => 'Från';
+
+  @override
+  String importReviewIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredienser',
+      one: '1 ingrediens',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steg',
+      one: '1 steg',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewFieldsToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fält att kontrollera',
+      one: '1 fält att kontrollera',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importReviewMarkedBelow => 'märkta nedan.';
+
+  @override
+  String get importReviewDiscard => 'Kasta importen';
+
+  @override
+  String get importPhaseFetchedHint => 'Sidan är hämtad';
+
+  @override
+  String get importPhaseAnalyzingHint =>
+      'Vi letar efter ingredienser, steg och portioner';
+
+  @override
   String get importStepFetching => 'Hämtar …';
 
   @override

@@ -6656,6 +6656,60 @@ abstract class AppLocalizations {
   /// **'Skapar …'**
   String get importStepCreating;
 
+  /// Title of the form when an imported recipe is reviewed
+  ///
+  /// In sv, this message translates to:
+  /// **'Granska importerat recept'**
+  String get importReviewTitle;
+
+  /// Before the source site in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'Från'**
+  String get importReviewFrom;
+
+  /// Ingredient count in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 ingrediens} other{{count} ingredienser}}'**
+  String importReviewIngredientCount(int count);
+
+  /// Step count in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 steg} other{{count} steg}}'**
+  String importReviewStepCount(int count);
+
+  /// Fields the import was unsure about
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 fält att kontrollera} other{{count} fält att kontrollera}}'**
+  String importReviewFieldsToCheck(int count);
+
+  /// After the count of fields to check
+  ///
+  /// In sv, this message translates to:
+  /// **'märkta nedan.'**
+  String get importReviewMarkedBelow;
+
+  /// Link under Spara that throws the imported draft away
+  ///
+  /// In sv, this message translates to:
+  /// **'Kasta importen'**
+  String get importReviewDiscard;
+
+  /// Under the fetching phase once the page has been fetched
+  ///
+  /// In sv, this message translates to:
+  /// **'Sidan är hämtad'**
+  String get importPhaseFetchedHint;
+
+  /// Under the analysing phase while it runs
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi letar efter ingredienser, steg och portioner'**
+  String get importPhaseAnalyzingHint;
+
   /// No description provided for @importStepFetching.
   ///
   /// In sv, this message translates to:

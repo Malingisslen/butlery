@@ -4372,6 +4372,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importStepCreating => 'Creating …';
 
   @override
+  String get importReviewTitle => 'Review imported recipe';
+
+  @override
+  String get importReviewFrom => 'From';
+
+  @override
+  String importReviewIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredients',
+      one: '1 ingredient',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '1 step',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewFieldsToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields to check',
+      one: '1 field to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importReviewMarkedBelow => 'marked below.';
+
+  @override
+  String get importReviewDiscard => 'Discard the import';
+
+  @override
+  String get importPhaseFetchedHint => 'The page is fetched';
+
+  @override
+  String get importPhaseAnalyzingHint =>
+      'We are looking for ingredients, steps and servings';
+
+  @override
   String get importStepFetching => 'Fetching …';
 
   @override
