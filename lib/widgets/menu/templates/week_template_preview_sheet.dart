@@ -1,3 +1,4 @@
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -192,10 +193,7 @@ class _WeekTemplatePreviewSheetState extends State<WeekTemplatePreviewSheet> {
               children: [
                 Text(widget.name, style: AppTextStyles.headlineSmall),
                 const SizedBox(height: AppDimensions.space4),
-                Text(
-                  l.weekTemplatePreviewOverline.toUpperCase(),
-                  style: AppTextStyles.overline,
-                ),
+                SectionHeading(l.weekTemplatePreviewOverline),
                 const SizedBox(height: AppDimensions.space12),
                 Wrap(
                   spacing: AppDimensions.space8,

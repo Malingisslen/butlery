@@ -1,5 +1,6 @@
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:flutter/material.dart';
 
 /// The chevron of an [ExpansionTile], in the Butlery family.
@@ -11,7 +12,7 @@ class ButleryExpansionChevron extends StatelessWidget {
   /// Creates the chevron. It must sit inside an [ExpansionTile].
   const ButleryExpansionChevron({super.key});
 
-  static const Duration _turnDuration = Duration(milliseconds: 200);
+  static const Duration _turnDuration = AppMotion.micro;
 
   @override
   Widget build(BuildContext context) {

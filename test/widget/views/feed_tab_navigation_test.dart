@@ -194,7 +194,16 @@ void main() {
 
       verifyNever(() => feedVm.loadMore());
       final retry = find.text('Försök igen');
-      await tester.scrollUntilVisible(retry, 200);
+      // The filter chips are a second, horizontal Scrollable.
+      await tester.scrollUntilVisible(
+        retry,
+        200,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axis == Axis.vertical,
+            )
+            .first,
+      );
       await tester.tap(retry);
       await tester.pump();
 

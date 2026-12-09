@@ -4,6 +4,7 @@
 // Eliminates ~170 lines of duplication between recipe_detail_view.dart and
 // recipe_detail_tablet_content.dart.
 
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
@@ -232,7 +233,6 @@ abstract final class RecipeDetailSharedWidgets {
     BuildContext context,
     Recipe recipe,
   ) {
-    final cs = Theme.of(context).colorScheme;
     final category = recipe.mealType.trim();
     return [
       Row(
@@ -252,12 +252,7 @@ abstract final class RecipeDetailSharedWidgets {
       ),
       if (category.isNotEmpty) ...[
         const SizedBox(height: AppDimensions.space16),
-        Text(
-          category.toUpperCase(),
-          style: AppTextStyles.overline.copyWith(
-            color: AppModeColors.textWarning(cs.brightness),
-          ),
-        ),
+        SectionHeading(category, tone: SectionHeadingTone.warning),
       ],
       const SizedBox(height: AppDimensions.space8),
     ];

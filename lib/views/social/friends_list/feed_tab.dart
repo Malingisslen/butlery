@@ -28,6 +28,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/search_filter/quick_filter_chips.dart';
 
 /// Activity feed tab in the friends view.
 class FeedTab {
@@ -168,74 +169,32 @@ class FeedTab {
     BuildContext context,
     ActivityFeedViewModel viewModel,
   ) {
+    final current = viewModel.filter;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
-        vertical: AppDimensions.space8,
-      ),
-      child: Row(
-        children: [
-          _filterChip(
-            context,
-            context.l10n.feedFilterAll,
-            viewModel.filter == null,
-            () => viewModel.setFilter(null),
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+      child: QuickFilterChips(
+        allOptionLabel: context.l10n.feedFilterAll,
+        options: [
+          QuickFilterOption(
+            id: ActivityEventType.cooked.name,
+            label: context.l10n.feedFilterCooked,
           ),
-          const SizedBox(width: AppDimensions.space8),
-          _filterChip(
-            context,
-            context.l10n.feedFilterCooked,
-            viewModel.filter == ActivityEventType.cooked,
-            () => viewModel.setFilter(ActivityEventType.cooked),
-          ),
-          const SizedBox(width: AppDimensions.space8),
-          _filterChip(
-            context,
-            context.l10n.feedFilterShared,
-            viewModel.filter == ActivityEventType.shared,
-            () => viewModel.setFilter(ActivityEventType.shared),
+          QuickFilterOption(
+            id: ActivityEventType.shared.name,
+            label: context.l10n.feedFilterShared,
           ),
         ],
-      ),
-    );
-  }
-
-  static Widget _filterChip(
-    BuildContext context,
-    String label,
-    bool selected,
-    VoidCallback onTap,
-  ) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      label: label,
-      hint: context.l10n.a11yFeedFilter,
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AppDimensions.minTouchTarget,
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-            vertical: AppDimensions.space8,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? cs.primary : Colors.transparent,
-            border: Border.all(
-              color: selected ? cs.primary : Theme.of(context).dividerColor,
-            ),
-          ),
-          child: Text(
-            label,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: selected ? cs.onPrimary : cs.onSurface,
-            ),
-          ),
-        ),
+        selectedIds: {if (current != null) current.name},
+        // One filter at a time: a tap on the chosen chip, or on "Allt", clears it.
+        onFilterToggle: (id) {
+          if (current?.name == id) {
+            viewModel.setFilter(null);
+          } else {
+            viewModel.setFilter(
+              ActivityEventType.values.firstWhere((t) => t.name == id),
+            );
+          }
+        },
       ),
     );
   }

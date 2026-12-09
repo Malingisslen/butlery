@@ -1,5 +1,6 @@
 // lib/widgets/common/menu_persistence/menu_load_dialog.dart
 
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
@@ -220,7 +221,7 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
       AppDimensions.space16,
       AppDimensions.space4,
     ),
-    child: Text(label.toUpperCase(), style: AppTextStyles.overline),
+    child: SectionHeading(label),
   );
 
   Widget _buildTemplateListItem(SavedMenuInfo template) {
