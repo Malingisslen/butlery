@@ -14,6 +14,7 @@ import {
   Timestamp,
   Transaction,
 } from "firebase-admin/firestore";
+import { logLegFailure } from "../account/cascade/core";
 import { Collections } from "../shared/collections";
 import { memberIdsOf } from "./group-household";
 import { currentWeekKey } from "./start-household-week";
@@ -369,11 +370,17 @@ export async function eraseUidFromRecipeGrants(
 
 /** Residue an erasure must leave at zero: own grants, and grants naming the uid. */
 export async function probeRecipeGrants(db: Firestore, uid: string): Promise<number> {
-  const [own, asReader] = await Promise.all([
-    grantsOf(db, uid).limit(1).get(),
-    grantGroup(db).where("readerIds", "array-contains", uid).limit(1).get(),
-  ]);
-  return own.size + asReader.size;
+  try {
+    const [own, asReader] = await Promise.all([
+      grantsOf(db, uid).limit(1).get(),
+      grantGroup(db).where("readerIds", "array-contains", uid).limit(1).get(),
+    ]);
+    return own.size + asReader.size;
+  } catch (err) {
+    // A probe that cannot read must report residue, never a clean erasure.
+    logLegFailure("probe household_recipe_grants", uid, err);
+    return 1;
+  }
 }
 
 /** A deleted recipe's grant goes with it. */
