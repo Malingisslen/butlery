@@ -22427,6 +22427,18 @@ abstract class AppLocalizations {
   /// **'Online just nu'**
   String get familyPresenceTitle;
 
+  /// Hem: title of the sheet the household row opens, and its a11y hint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållet just nu'**
+  String get hushallNuTitle;
+
+  /// Hem household row: the cooking line with 'just now' appended. line is e.g. Sam lagar Köttbullar.
+  ///
+  /// In sv, this message translates to:
+  /// **'{line} just nu'**
+  String hushallNuRowCooking(String line);
+
   /// Overflow chip label when more members are online than the bar can show (e.g. '+3').
   ///
   /// In sv, this message translates to:

@@ -14531,6 +14531,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyPresenceTitle => 'Online just nu';
 
   @override
+  String get hushallNuTitle => 'Hushållet just nu';
+
+  @override
+  String hushallNuRowCooking(String line) {
+    return '$line just nu';
+  }
+
+  @override
   String familyPresenceOverflow(int count) {
     return '+$count';
   }

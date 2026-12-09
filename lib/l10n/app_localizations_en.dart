@@ -14637,6 +14637,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyPresenceTitle => 'Online now';
 
   @override
+  String get hushallNuTitle => 'The household right now';
+
+  @override
+  String hushallNuRowCooking(String line) {
+    return '$line right now';
+  }
+
+  @override
   String familyPresenceOverflow(int count) {
     return '+$count';
   }

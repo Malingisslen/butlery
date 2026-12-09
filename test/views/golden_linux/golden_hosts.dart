@@ -67,10 +67,6 @@ final StateHost syncQueueHost = StateHost(
 /// (recipes, week plan, pantry, search, persistence) and the view models are
 /// the real ones. FriendsViewModel and the shared-content coordinator are the
 /// shared mocks.
-///
-/// No friend group is registered and there is no cooking-session module, so
-/// the presence bar and "X lagar just nu" stay hidden, as for a user without
-/// a household: both read live streams that a fixed picture cannot hold.
 final StateHost minaReceptHost = minaReceptHostWith();
 
 /// [minaReceptHost] in multi-select with three recipes ticked, so the box

@@ -9865,6 +9865,19 @@
   "@familyPresenceTitle": {
     "description": "Heading / a11y label for the online-members presence bar."
   },
+  "hushallNuTitle": "The household right now",
+  "@hushallNuTitle": {
+    "description": "Hem: title of the sheet the household row opens, and its a11y hint."
+  },
+  "hushallNuRowCooking": "{line} right now",
+  "@hushallNuRowCooking": {
+    "description": "Hem household row: the cooking line with 'just now' appended. line is e.g. Sam lagar Köttbullar.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
   "familyPresenceOverflow": "+{count}",
   "@familyPresenceOverflow": {
     "description": "Overflow chip label when more members are online than the bar can show (e.g. '+3').",
