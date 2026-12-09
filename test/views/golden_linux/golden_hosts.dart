@@ -73,12 +73,17 @@ final StateHost syncQueueHost = StateHost(
 /// a household: both read live streams that a fixed picture cannot hold.
 final StateHost minaReceptHost = minaReceptHostWith();
 
+/// [minaReceptHost] in multi-select with three recipes ticked, so the box
+/// from the bottom (MinaReceptSelectionBox) shows.
+final StateHost minaReceptSelectingHost = minaReceptHostWith(selecting: true);
+
 /// [minaReceptHost], optionally with a never-cooked recipe, which fills the
 /// discovery shelf above the cards, and optionally in list mode.
 StateHost minaReceptHostWith({
   bool dormantRecipe = false,
   bool grid = true,
   bool photos = false,
+  bool selecting = false,
 }) => StateHost(
   build: (ctx) async {
     if (photos) {
@@ -108,13 +113,20 @@ StateHost minaReceptHostWith({
 
     // The real view model over the fakes above. A factory, because the view
     // disposes the one it takes.
-    TestServiceLocator.registerFactory<RecipeListViewModel>(
-      () => RecipeListViewModel(
+    TestServiceLocator.registerFactory<RecipeListViewModel>(() {
+      final viewModel = RecipeListViewModel(
         recipeService: recipeService,
         searchService: search,
         tagEditingService: TagEditingService(overridesLog: () => null),
-      ),
-    );
+      );
+      if (selecting) {
+        viewModel
+          ..enterSelectionMode('r1')
+          ..toggleSelection('r2')
+          ..toggleSelection('r3');
+      }
+      return viewModel;
+    });
 
     TestServiceLocator.registerMock<PersistenceService>(
       _ViewModePersistence(grid: grid),

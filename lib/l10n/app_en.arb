@@ -8844,6 +8844,15 @@
     "description": "Tooltip for the kebab in the recipe list selection bar"
   },
   "bulkDelete": "Delete selected",
+  "bulkTagAction": "Tag",
+  "bulkDeleteCount": "{count, plural, =1{Delete 1 recipe} other{Delete {count} recipes}}",
+  "@bulkDeleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bulkShare": "Share selected",
   "bulkShareFriendsLoadFailed": "Could not load your friends",
   "bulkShareSelectionKept": "The recipes are still selected.",

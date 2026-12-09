@@ -13242,6 +13242,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkDelete => 'Delete selected';
 
   @override
+  String get bulkTagAction => 'Tag';
+
+  @override
+  String bulkDeleteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count recipes',
+      one: 'Delete 1 recipe',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bulkShare => 'Share selected';
 
   @override

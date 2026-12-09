@@ -116,6 +116,13 @@ void main() {
       verify(() => viewModel.clearSelection()).called(1);
     });
 
+    Future<void> pumpBox(WidgetTester tester) async {
+      await tester.pumpWidget(
+        _app(buildMinaReceptSelectionBoxScaffold(viewModel)),
+      );
+      await tester.pumpAndSettle();
+    }
+
     for (final width in [320.0, 390.0]) {
       testWidgets('fits a $width dp phone without overflow', (tester) async {
         tester.view.physicalSize = Size(width, 800);
@@ -125,18 +132,20 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('1 vald'), findsOneWidget);
-        // Below 360 dp share moves into the kebab ("högst tre").
+        // The header row carries no actions at any width; they live in the
+        // box at the bottom.
         expect(
           find.byKey(const ValueKey('mina-recept-bulk-share')),
-          width < 360 ? findsNothing : findsOneWidget,
+          findsNothing,
         );
-        if (width < 360) {
-          await tester.tap(
-            find.byKey(const ValueKey('mina-recept-bulk-more')),
-          );
-          await tester.pumpAndSettle();
-          expect(find.text('Dela valda'), findsOneWidget);
-        }
+
+        await pumpBox(tester);
+        expect(tester.takeException(), isNull);
+        expect(
+          find.byKey(const ValueKey('mina-recept-bulk-share')),
+          findsOneWidget,
+        );
+        expect(find.text('Dela'), findsOneWidget);
       });
     }
 
@@ -168,31 +177,43 @@ void main() {
       });
     }
 
-    testWidgets('three actions in the bar, the rest in the kebab', (
+    testWidgets('the bar has no actions; the box holds them, delete last', (
       tester,
     ) async {
       await pumpBar(tester);
-
       final actions = find.descendant(
         of: find.byKey(const ValueKey('butleryTopBar.actions')),
         matching: find.byType(Tooltip),
       );
+      expect(actions, findsNothing);
       expect(
-        tester.widgetList<Tooltip>(actions).map((t) => t.message).toList(),
-        ['Lägg till i veckomeny', 'Tagga valda', 'Dela valda', 'Fler åtgärder'],
+        find.byKey(const ValueKey('mina-recept-bulk-more')),
+        findsNothing,
       );
 
-      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-more')));
-      await tester.pumpAndSettle();
-      // "Markera alla 24", a toggle (P5-U31).
+      await pumpBox(tester);
+      for (final key in [
+        'mina-recept-bulk-add-to-menu',
+        'mina-recept-bulk-tag',
+        'mina-recept-bulk-share',
+        'mina-recept-bulk-export',
+        'mina-recept-bulk-select-all',
+        'mina-recept-bulk-delete',
+      ]) {
+        expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+      }
+      // "Markera alla 3", a toggle (P5-U31).
       expect(find.text('Markera alla 3'), findsOneWidget);
-      expect(find.text('Exportera valda'), findsOneWidget);
-      expect(find.byType(PopupMenuDivider), findsOneWidget);
-      final delete = tester.widget<Text>(find.text('Radera valda'));
-      expect(delete.style?.color, AppTheme.lightTheme.colorScheme.error);
+      expect(find.text('Radera 1 recept'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Radera valda')).dy,
-        greaterThan(tester.getTopLeft(find.text('Exportera valda')).dy),
+        tester
+            .getTopLeft(find.byKey(const ValueKey('mina-recept-bulk-delete')))
+            .dy,
+        greaterThan(
+          tester
+              .getTopLeft(find.byKey(const ValueKey('mina-recept-bulk-export')))
+              .dy,
+        ),
         reason: 'delete is last',
       );
     });

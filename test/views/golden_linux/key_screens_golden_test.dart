@@ -67,6 +67,8 @@ final _screens = <_KeyScreen>[
     'mina_recept_lista',
     host: minaReceptHostWith(grid: false, photos: true),
   ),
+  // Multi-select with three ticked: the box from the bottom.
+  _KeyScreen('mina_recept_valj', host: minaReceptSelectingHost),
   const _KeyScreen('recepteditor', row: 'recepteditor::DEFAULT'),
   const _KeyScreen('matlagningslage', row: 'matlagningsläge::DEFAULT'),
   _KeyScreen('skafferi', host: pantryWithItemsHost),
@@ -92,7 +94,7 @@ void main() {
   });
 
   test('every key screen names a harness row or a host', () {
-    expect(_screens, hasLength(17));
+    expect(_screens, hasLength(18));
     for (final s in _screens) {
       expect(s.row != null || s.host != null, isTrue, reason: s.name);
       if (s.row != null) expect(rows, contains(s.row), reason: s.name);

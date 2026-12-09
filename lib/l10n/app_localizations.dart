@@ -20207,6 +20207,18 @@ abstract class AppLocalizations {
   /// **'Radera valda'**
   String get bulkDelete;
 
+  /// No description provided for @bulkTagAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tagga'**
+  String get bulkTagAction;
+
+  /// No description provided for @bulkDeleteCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Radera {count} recept'**
+  String bulkDeleteCount(int count);
+
   /// No description provided for @bulkShare.
   ///
   /// In sv, this message translates to:

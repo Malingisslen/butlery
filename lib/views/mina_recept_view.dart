@@ -107,6 +107,7 @@ import 'package:butlery/views/mina_recept/filter_chip_helpers.dart';
 import 'package:butlery/views/mina_recept/library_header_row.dart';
 import 'package:butlery/views/mina_recept/recipe_card_widget.dart';
 import 'package:butlery/views/mina_recept/selection_app_bar.dart';
+import 'package:butlery/views/mina_recept/selection_box.dart';
 
 /// BUT-403 identifier scheme for this view (browser a11y tree hooks):
 ///  - `btn-add-recipe`     → empty state "Lägg till recept"
@@ -434,6 +435,9 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     // (P3). Välj, the ingredient search, the toggle and selection mode are
     // in the library's header row (_buildLibrary).
     return Scaffold(
+      bottomNavigationBar: viewModel.isSelectionMode
+          ? MinaReceptSelectionBox(viewModel: viewModel)
+          : null,
       body: FocusTraversalGroup(
         child: SafeArea(
           bottom: false,
@@ -516,7 +520,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
         ?librarySwitch,
         // Q6-16 = B: the library's own header row under the Ikväll band,
         // "Dina recept · N" with Välj, the ingredient search and the
-        // toggle; in selection mode the counter and Avbryt (B-46 on Hem).
+        // toggle; in selection mode Avbryt (B-46 on Hem).
         if (viewModel.isSelectionMode || !libraryEmpty)
           MinaReceptLibraryHeader(
             viewModel: viewModel,

@@ -8931,6 +8931,15 @@
     "description": "Tooltip for the kebab in the recipe list selection bar"
   },
   "bulkDelete": "Radera valda",
+  "bulkTagAction": "Tagga",
+  "bulkDeleteCount": "Radera {count} recept",
+  "@bulkDeleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bulkShare": "Dela valda",
   "bulkShareFriendsLoadFailed": "Kunde inte läsa dina vänner",
   "bulkShareSelectionKept": "Recepten är fortfarande valda.",

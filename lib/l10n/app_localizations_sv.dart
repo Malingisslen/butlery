@@ -13170,6 +13170,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get bulkDelete => 'Radera valda';
 
   @override
+  String get bulkTagAction => 'Tagga';
+
+  @override
+  String bulkDeleteCount(int count) {
+    return 'Radera $count recept';
+  }
+
+  @override
   String get bulkShare => 'Dela valda';
 
   @override
