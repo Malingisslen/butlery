@@ -3993,6 +3993,7 @@
   "profileYouHaveUnsavedChanges": "You have unsaved changes",
   "recipeCouldNotSave": "Could not save recipe",
   "recipeCouldNotMarkAsCooked": "Could not mark as cooked",
+  "recipeCookUndoFailed": "Could not undo the cook",
   "recipeCouldNotOpenEditor": "Could not open editor",
   "recipeCouldNotShare": "Could not share recipe",
   "recipeDeleted": "Recipe moved to the trash for 30 days",
@@ -11947,20 +11948,6 @@
   },
   "notifSystemOffRow": "Notifications are off for Butlery in the system settings. Nothing below can be switched on until you change that there.",
   "a11yOpenSystemSettings": "Open the system settings",
-  "cookingExitConfirmTitle": "Stop cooking?",
-  "cookingExitConfirmBody": "You are on step {step} of {total}. The recipe does not count as cooked until you tap Done.",
-  "@cookingExitConfirmBody": {
-    "placeholders": {
-      "step": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "cookingExitConfirmStay": "Keep cooking",
-  "cookingExitConfirmLeave": "Stop cooking",
   "cookingDone": "Done",
   "cookingNoStepsTitle": "The recipe has no steps yet",
   "cookingNoStepsBody": "The ingredients are there, but nobody has written how to make it. Write the steps, or take the ingredients to the shopping list.",

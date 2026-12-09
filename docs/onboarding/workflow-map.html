@@ -2640,6 +2640,24 @@
       "path": "lib/views/pantry/cooked_pantry_flow.dart, lib/widgets/pantry/meal_boxes/cooked_leftovers_sheet.dart"
     },
     {
+      "id": "v-cooked-finish-flow",
+      "label": "Klart-flödet (Vilka åt? → registrera → skafferi → Ångra)",
+      "context": "view",
+      "path": "lib/views/recipe_detail/handlers/cooked_finish_flow.dart"
+    },
+    {
+      "id": "vm-cook-record",
+      "label": "Kokregistrering (CookRecordManager)",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/recipe_detail/cook_record_manager.dart"
+    },
+    {
+      "id": "v-cooking-step-memory",
+      "label": "Stegminne (senaste steg per recept, bara under appsessionen)",
+      "context": "view",
+      "path": "lib/views/cooking_mode/cooking_step_memory.dart"
+    },
+    {
       "id": "vm-meal-boxes",
       "label": "Matlåde-vy-modell",
       "context": "viewmodel",
@@ -7294,6 +7312,14 @@
           "status": "live"
         },
         {
+          "from": "v-cooking-mode",
+          "to": "v-cooking-step-memory",
+          "payload": "recall(recipeId) vid öppning (återvänder till senaste steget), remember(recipeId, steg) vid stegbyte, clear vid Klart; bara i minnet — en omstart börjar på steg ett",
+          "transport": "in-memory",
+          "verified": true,
+          "status": "live"
+        },
+        {
           "from": "v-recipe-detail",
           "to": "v-recipe-form",
           "payload": "eget recept utan steg (instructions tomt, ej readOnly): RecipeActionBar visar \"Skriv stegen\" i stället för \"Börja laga\" och öppnar receptredigeraren (_actions.editRecipe)",
@@ -8362,10 +8388,101 @@
           "verified": true
         },
         {
+          "from": "v-cooking-mode",
+          "to": "v-recipe-detail",
+          "payload": "Klart på sista steget → pop(CookingModeExit.finished); stegminnet för receptet rensas först",
+          "transport": "Navigator pop",
+          "verified": true
+        },
+        {
           "from": "v-recipe-detail",
-          "to": "v-cooked-leftovers",
-          "payload": "Klart (och efter betygsskärmen): offerCookedPantry → CookedPantryFlow.offer(recept, portioner)",
+          "to": "v-cooked-finish-flow",
+          "payload": "CookingModeExit.finished (inte för publicCopy) → CookedFinishFlow.run(vymodell, portioner); bekräftelsedialogen vid avslut i matlagningsläget finns inte längre",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-cooked-finish-flow",
+          "to": "v-who-eating",
+          "payload": "arket “Vilka åt?” (fel vid laddning eller stängt ark ger ändå en registrering, aldrig hela hushållet)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-cooked-finish-flow",
+          "to": "vm-recipe-detail",
+          "payload": "markAsCooked(attendeeMemberIds) — redan lagat idag ger bara ett info-meddelande",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-detail",
+          "to": "vm-cook-record",
+          "payload": "CookRecordManager.markAsCooked — håller Ångra-token och visar receptet direkt utan att vänta på strömmen",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-cook-record",
+          "to": "svc-recipe-cooking",
+          "payload": "markAsCooked(recipeId, attendeeMemberIds, previousLastCookedAt) → CookUndoToken (dagsvakt mot dubbeltryck)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-recipe-cooking",
+          "to": "repo-cook-event",
+          "payload": "logCookEvent — händelse + cookCount/lastCookedAt i en batch",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-cook-event",
+          "to": "ds-cook-events",
+          "payload": "recipe_cook_events-dokument",
+          "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-cooked-finish-flow",
+          "to": "v-cooked-leftovers",
+          "payload": "efter registreringen: offerCookedPantry → CookedPantryFlow.offer(recept, portioner)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-cooked-finish-flow",
+          "to": "vm-recipe-detail",
+          "payload": "sist, efter skafferiarket (en route rensar snackbars): snackbar “Ångra”; offline visas synk-notisen utan Ångra. Ångra → undoMarkAsCooked (dubbeltryck ignoreras)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-detail",
+          "to": "vm-cook-record",
+          "payload": "undo — tar tillbaka bara kokregistreringen (inte familjebetyg, detaljer eller skafferiavdrag)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-cook-record",
+          "to": "svc-recipe-cooking",
+          "payload": "undoCooked(token) — lyfter dagsvakten för just den händelsen",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-recipe-cooking",
+          "to": "repo-cook-event",
+          "payload": "undoCookEvent(eventId, recipeId, previousLastCookedAt)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-cook-event",
+          "to": "ds-cook-events",
+          "payload": "batch: radera händelsen + cookCount −1 (och återställ lastCookedAt när det fortfarande är denna kokning); reglerna kräver undoneCookEventId",
+          "transport": "Firestore write",
           "verified": true
         },
         {

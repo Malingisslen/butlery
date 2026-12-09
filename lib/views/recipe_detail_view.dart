@@ -25,9 +25,9 @@ import 'package:butlery/views/recipe_detail/fork_placement.dart';
 import 'package:butlery/views/recipe_detail/recipe_menu_role.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
+import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
-import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
@@ -377,19 +377,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               );
           if (!context.mounted) return;
           switch (exit) {
-            // "Klart" counts the recipe as cooked and the chip shows the new
-            // count. The per-day debounce stays:
-            // a second Klart the same day leaves the count, and the chip
-            // already says "Lagat idag". Klart never opens the who's-eating
-            // picker, and cooking mode knows no member ids, so none are
-            // passed (Q-P6-E18).
+            // "Klart": who ate, record the cook, pantry, then a snackbar with
+            // Ångra. The per-day debounce stays in the flow.
             case CookingModeExit.finished:
-              if (!widget.publicCopy &&
-                  await viewModel.markAsCooked() &&
-                  context.mounted) {
-                await RecipeManagementHandler.offerCookedPantry(
+              if (!widget.publicCopy) {
+                await CookedFinishFlow.run(
                   context,
-                  viewModel.recipe,
+                  viewModel,
                   _actions.currentPortions,
                 );
               }

@@ -179,7 +179,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `personal_tag_rule_dialog.dart` | 834 | Complex rule editing dialog — many condition types |
 | `recipe_parser_service.dart` | 802 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
-| `recipe_detail_view.dart` | 1386 | Recipe detail screen (source-artefact sheet in recipe_detail/recipe_source_artefact_sheet.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
+| `recipe_detail_view.dart` | 1397 | Recipe detail screen (source-artefact sheet in recipe_detail/recipe_source_artefact_sheet.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
 | `weekly_menu_plan_viewmodel.dart` | 1885 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
 | `personal_tag_viewmodel.dart` | 792 | Personal tag management VM |
 | `recipe_detail_content.dart` | 994 | Body content widget for recipe detail |
@@ -215,7 +215,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `notification_preferences_view.dart` | 427 | Notification preferences settings screen — category toggles + quiet hours. Row refreshed 2026-08-14 (585 → 524 when BUT-1783 removed the sound/vibration section, → 527 when the digest dropdown became enum-driven). Still over 500, so the row stays. |
 | `smart_import_viewmodel.dart` | 752 | Smart import pipeline VM — delegates to ImportManager |
 | `shopping_list_content.dart` | 461 | Shopping list UI — drag/reorder, categories, collaborative |
-| `cooking_mode_view.dart` | 1451 | Full cooking mode screen — timer, steps, landscape layout (drifted +103 from 585 — BUT-550 reconciled 2026-05-28) |
+| `cooking_mode_view.dart` | 1454 | Full cooking mode screen — timer, steps, landscape layout (drifted +103 from 585 — BUT-550 reconciled 2026-05-28) |
 | `unified_shopping_viewmodel.dart` | 895 | Shopping list VM — personal + collaborative, sync |
 | `recipe_query_viewmodel.dart` | 636 | Recipe search/filter/sort VM with history |
 | `menu_content_widgets.dart` | 313 | **candidate**: multiple static widget builders for distinct menu sections — splittable by section type |

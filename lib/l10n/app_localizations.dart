@@ -9308,6 +9308,12 @@ abstract class AppLocalizations {
   /// **'Kunde inte markera som lagat'**
   String get recipeCouldNotMarkAsCooked;
 
+  /// No description provided for @recipeCookUndoFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ångra lagningen'**
+  String get recipeCookUndoFailed;
+
   /// No description provided for @recipeCouldNotOpenEditor.
   ///
   /// In sv, this message translates to:
@@ -25971,30 +25977,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Öppna systeminställningarna'**
   String get a11yOpenSystemSettings;
-
-  /// No description provided for @cookingExitConfirmTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Avsluta matlagningen?'**
-  String get cookingExitConfirmTitle;
-
-  /// No description provided for @cookingExitConfirmBody.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du är på steg {step} av {total}. Receptet räknas inte som lagat förrän du trycker Klart.'**
-  String cookingExitConfirmBody(int step, int total);
-
-  /// No description provided for @cookingExitConfirmStay.
-  ///
-  /// In sv, this message translates to:
-  /// **'Fortsätt laga'**
-  String get cookingExitConfirmStay;
-
-  /// No description provided for @cookingExitConfirmLeave.
-  ///
-  /// In sv, this message translates to:
-  /// **'Avsluta matlagningen'**
-  String get cookingExitConfirmLeave;
 
   /// No description provided for @cookingDone.
   ///

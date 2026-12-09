@@ -3,8 +3,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
@@ -34,6 +32,7 @@ import 'package:butlery/utils/duration_parser.dart';
 import 'package:butlery/viewmodels/cooking/cooking_voice_controller.dart';
 import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
 import 'package:butlery/views/cooking_mode/cooking_step_card.dart';
+import 'package:butlery/views/cooking_mode/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode/ingredient_quantity_split.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -216,38 +215,6 @@ Future<void> _showTextSizeMenu(
   if (picked != null) vm.setFontScaleIndex(picked);
 }
 
-/// Returns true when the user may leave.
-Future<bool> confirmCookingExit(
-  BuildContext context,
-  CookingModeViewModel vm,
-) async {
-  if (!vm.needsExitConfirmation) return true;
-  final l10n = context.l10n;
-  final leave = await showButleryDialog<bool>(
-    context: context,
-    builder: (dialogContext) => ButleryDialog(
-      title: l10n.cookingExitConfirmTitle,
-      message: l10n.cookingExitConfirmBody(
-        vm.currentStepIndex + 1,
-        vm.totalSteps,
-      ),
-      actions: [
-        DialogCancelButton(
-          key: const ValueKey('cooking-exit-stay'),
-          label: l10n.cookingExitConfirmStay,
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-        ),
-        ButleryDialogPrimary(
-          key: const ValueKey('cooking-exit-leave'),
-          label: l10n.cookingExitConfirmLeave,
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-        ),
-      ],
-    ),
-  );
-  return leave ?? false;
-}
-
 /// Full-screen cooking mode.
 /// Keeps the screen awake while it lives, and forces landscape on screens
 /// under 768 px.
@@ -300,7 +267,9 @@ class _CookingModeViewState extends State<CookingModeView> {
     _vm = CookingModeViewModel(
       recipe: widget.recipe,
       presentServings: widget.presentServings,
+      initialStepIndex: CookingStepMemory.recall(widget.recipe.id),
     );
+    _vm.addListener(_rememberStep);
     _lifecycle = CookingSessionLifecycle(vm: _vm, effects: widget.effects);
     if (!_vm.hasSteps) return;
 
@@ -344,8 +313,13 @@ class _CookingModeViewState extends State<CookingModeView> {
         ?.offerExactAlarmsOnce(context);
   }
 
+  // Leaving by X or back keeps the step; Klart clears it before popping.
+  void _rememberStep() =>
+      CookingStepMemory.remember(widget.recipe.id, _vm.currentStepIndex);
+
   @override
   void dispose() {
+    _vm.removeListener(_rememberStep);
     _lifecycle.end();
     // The voice controller reads the VM during teardown of an in-flight
     // capture — dispose it before the VM it depends on.
@@ -566,92 +540,82 @@ class _CookingModeContent extends StatelessWidget {
     // Cooking mode stands on surface.ink in light mode and on dark-bg
     // #17251D in dark mode (_cookingBase), so every focus ring in it is paper
     // (tokens.json:155-160).
-    return PopScope<Object?>(
-      canPop: !vm.needsExitConfirmation,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        final navigator = Navigator.of(context);
-        if (await confirmCookingExit(context, vm)) navigator.pop();
-      },
-      child: Scaffold(
-        backgroundColor: _cookingBase(cs),
-        body: FocusRingSurface(
-          brightness: Brightness.dark,
-          child: SafeArea(
-            child: Column(
-              children: [
-                // BUT-1360: cooking offline is the marquee scenario — surface a
-                // slim top strip so the cook knows edits/substitutions won't sync.
-                // Self-hides (SizedBox.shrink) when online, so the split layout is
-                // untouched with a connection.
-                LayoutComponents.offlineIndicator(),
-                _buildTopBar(context, vm, voiceController),
-                Expanded(
-                  child: Stack(
-                    children: [
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          // Under 600 px wide (a phone that could not turn,
-                          // a split screen, a narrow browser) the panels
-                          // stack:
-                          // side by side the step row got about a third of
-                          // the width and broke "Nästa steg" into letters
-                          // (BUT-2261).
-                          final stacked =
-                              constraints.maxWidth < Breakpoints.mobileLarge;
-                          final divider = Container(
-                            width: stacked ? null : 1,
-                            height: stacked ? 1 : null,
-                            color: cs.onPrimary.withValues(alpha: _onInkLine),
-                          );
-                          return Flex(
-                            direction: stacked
-                                ? Axis.vertical
-                                : Axis.horizontal,
-                            crossAxisAlignment: stacked
-                                ? CrossAxisAlignment.stretch
-                                : CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 35,
-                                child: _IngredientsPanel(vm: vm),
-                              ),
-                              divider,
-                              Expanded(
-                                flex: 65,
-                                child: _InstructionsPanel(vm: vm),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      // Köksbutlern: mic control +
-                      // heard-chip overlay the instructions panel, bottom-right.
-                      Positioned(
-                        right: AppDimensions.space16,
-                        // Clear the _StepNavigation bar (~56 px row + padding):
-                        // the next-step arrow lives in this exact corner and must
-                        // stay tappable under the overlay (review finding #1).
-                        bottom: 72,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
+    return Scaffold(
+      backgroundColor: _cookingBase(cs),
+      body: FocusRingSurface(
+        brightness: Brightness.dark,
+        child: SafeArea(
+          child: Column(
+            children: [
+              // BUT-1360: cooking offline is the marquee scenario — surface a
+              // slim top strip so the cook knows edits/substitutions won't sync.
+              // Self-hides (SizedBox.shrink) when online, so the split layout is
+              // untouched with a connection.
+              LayoutComponents.offlineIndicator(),
+              _buildTopBar(context, vm, voiceController),
+              Expanded(
+                child: Stack(
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Under 600 px wide (a phone that could not turn,
+                        // a split screen, a narrow browser) the panels
+                        // stack:
+                        // side by side the step row got about a third of
+                        // the width and broke "Nästa steg" into letters
+                        // (BUT-2261).
+                        final stacked =
+                            constraints.maxWidth < Breakpoints.mobileLarge;
+                        final divider = Container(
+                          width: stacked ? null : 1,
+                          height: stacked ? 1 : null,
+                          color: cs.onPrimary.withValues(alpha: _onInkLine),
+                        );
+                        return Flex(
+                          direction: stacked ? Axis.vertical : Axis.horizontal,
+                          crossAxisAlignment: stacked
+                              ? CrossAxisAlignment.stretch
+                              : CrossAxisAlignment.start,
                           children: [
-                            VoiceHeardChip(controller: voiceController),
-                            const SizedBox(height: AppDimensions.space4),
-                            VoiceAssistButton(
-                              controller: voiceController,
-                              onEnsurePermission: () =>
-                                  _ensureVoicePermission(context),
+                            Expanded(
+                              flex: 35,
+                              child: _IngredientsPanel(vm: vm),
+                            ),
+                            divider,
+                            Expanded(
+                              flex: 65,
+                              child: _InstructionsPanel(vm: vm),
                             ),
                           ],
-                        ),
+                        );
+                      },
+                    ),
+                    // Köksbutlern: mic control +
+                    // heard-chip overlay the instructions panel, bottom-right.
+                    Positioned(
+                      right: AppDimensions.space16,
+                      // Clear the _StepNavigation bar (~56 px row + padding):
+                      // the next-step arrow lives in this exact corner and must
+                      // stay tappable under the overlay (review finding #1).
+                      bottom: 72,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          VoiceHeardChip(controller: voiceController),
+                          const SizedBox(height: AppDimensions.space4),
+                          VoiceAssistButton(
+                            controller: voiceController,
+                            onEnsurePermission: () =>
+                                _ensureVoicePermission(context),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1182,13 +1146,14 @@ class _InstructionsPanel extends StatefulWidget {
 }
 
 class _InstructionsPanelState extends State<_InstructionsPanel> {
-  int _lastStepIndex = 0;
+  late int _lastStepIndex;
 
   CookingModeViewModel get vm => widget.vm;
 
   @override
   void initState() {
     super.initState();
+    _lastStepIndex = vm.currentStepIndex;
     vm.addListener(_onViewModelChanged);
   }
 
@@ -1293,7 +1258,10 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
           ),
           CookingStepNavigation(
             vm: vm,
-            onFinish: () => Navigator.of(context).pop(CookingModeExit.finished),
+            onFinish: () {
+              CookingStepMemory.clear(vm.recipe.id);
+              Navigator.of(context).pop(CookingModeExit.finished);
+            },
           ),
         ],
       ),

@@ -5990,6 +5990,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCouldNotMarkAsCooked => 'Could not mark as cooked';
 
   @override
+  String get recipeCookUndoFailed => 'Could not undo the cook';
+
+  @override
   String get recipeCouldNotOpenEditor => 'Could not open editor';
 
   @override
@@ -16979,20 +16982,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yOpenSystemSettings => 'Open the system settings';
-
-  @override
-  String get cookingExitConfirmTitle => 'Stop cooking?';
-
-  @override
-  String cookingExitConfirmBody(int step, int total) {
-    return 'You are on step $step of $total. The recipe does not count as cooked until you tap Done.';
-  }
-
-  @override
-  String get cookingExitConfirmStay => 'Keep cooking';
-
-  @override
-  String get cookingExitConfirmLeave => 'Stop cooking';
 
   @override
   String get cookingDone => 'Done';

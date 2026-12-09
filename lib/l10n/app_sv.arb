@@ -4015,6 +4015,7 @@
   "profileYouHaveUnsavedChanges": "Du har osparade ändringar",
   "recipeCouldNotSave": "Kunde inte spara recept",
   "recipeCouldNotMarkAsCooked": "Kunde inte markera som lagat",
+  "recipeCookUndoFailed": "Kunde inte ångra lagningen",
   "recipeCouldNotOpenEditor": "Kunde inte öppna redigeringsvy",
   "recipeCouldNotShare": "Kunde inte dela recept",
   "recipeDeleted": "Receptet ligger i papperskorgen i 30 dagar",
@@ -12253,20 +12254,6 @@
   },
   "notifSystemOffRow": "Notiser är avstängda för Butlery i systemets inställningar. Inget nedan kan slås på förrän du ändrar det där.",
   "a11yOpenSystemSettings": "Öppna systeminställningarna",
-  "cookingExitConfirmTitle": "Avsluta matlagningen?",
-  "cookingExitConfirmBody": "Du är på steg {step} av {total}. Receptet räknas inte som lagat förrän du trycker Klart.",
-  "@cookingExitConfirmBody": {
-    "placeholders": {
-      "step": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "cookingExitConfirmStay": "Fortsätt laga",
-  "cookingExitConfirmLeave": "Avsluta matlagningen",
   "cookingDone": "Klart",
   "cookingNoStepsTitle": "Receptet har inga steg än",
   "cookingNoStepsBody": "Ingredienserna finns – men ingen har skrivit hur det görs. Skriv stegen, eller ta ingredienserna till inköpslistan.",
