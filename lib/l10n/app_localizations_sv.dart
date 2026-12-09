@@ -23527,9 +23527,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.';
 
   @override
-  String get usualWeekFoodSection => 'Sorts mat';
-
-  @override
   String menuAutoPlacedWithBoxesToast(int count, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

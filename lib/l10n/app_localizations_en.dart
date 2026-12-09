@@ -23714,9 +23714,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Filled from the fridge and freezer first, then with extra portions of a dinner. In the wish you can write, for example, “no lunchbox on Thursday” or “no dinner on Friday”.';
 
   @override
-  String get usualWeekFoodSection => 'Kind of food';
-
-  @override
   String menuAutoPlacedWithBoxesToast(int count, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

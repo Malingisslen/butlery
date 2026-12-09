@@ -35874,12 +35874,6 @@ abstract class AppLocalizations {
   /// **'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.'**
   String get usualWeekLunchboxHint;
 
-  /// meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own "Fasta dagar".
-  ///
-  /// In sv, this message translates to:
-  /// **'Sorts mat'**
-  String get usualWeekFoodSection;
-
   /// BUT-2486 part 6: snackbar after a suggestion that also placed fridge or freezer boxes.
   ///
   /// In sv, this message translates to:
