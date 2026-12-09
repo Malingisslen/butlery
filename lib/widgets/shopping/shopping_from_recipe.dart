@@ -14,6 +14,7 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
 /// "Från ett recept" on an empty list: pick one recipe and put what the
@@ -119,9 +120,9 @@ class _RecipePickerSheet extends StatelessWidget {
                   shrinkWrap: true,
                   children: [
                     for (final r in recipes)
-                      ListTile(
+                      ButleryListRow(
                         key: ValueKey('shopping-from-recipe-${r.id}'),
-                        title: Text(r.title),
+                        label: r.title,
                         onTap: () => Navigator.of(context).pop(r),
                       ),
                   ],
