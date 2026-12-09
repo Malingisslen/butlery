@@ -211,7 +211,7 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
     if (rule != null) {
       return GroupFixedDayCell(
         rule: rule,
-        onTap: vm.canPickForRule
+        onTap: vm.canPickForRule && !vm.rules.isBlocked(rule)
             ? () => unawaited(_pickForRule(context, vm, day, slot))
             : null,
       );

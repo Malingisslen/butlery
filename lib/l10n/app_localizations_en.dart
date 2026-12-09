@@ -22973,7 +22973,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekTemplateUndoFailed => 'Could not undo';
 
   @override
-  String recurringRuleUnmatched(String food, String day) {
+  String recurringRuleUnmatched(String day, String meal, String label) {
     String _temp0 = intl.Intl.selectLogic(
       day,
       {
@@ -22984,10 +22984,19 @@ class AppLocalizationsEn extends AppLocalizations {
         'fri': 'Friday',
         'sat': 'Saturday',
         'sun': 'Sunday',
-        'other': 'that day',
+        'other': 'day',
       },
     );
-    return 'No $food found for $_temp0';
+    String _temp1 = intl.Intl.selectLogic(
+      meal,
+      {
+        'lunch': 'lunch',
+        'middag': 'dinner',
+        'ovrigt': 'other meal',
+        'other': 'meal',
+      },
+    );
+    return 'Fixed $_temp0 $_temp1 did not happen: $label';
   }
 
   @override
@@ -22995,43 +23004,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some fixed days got no recipe this week';
 
   @override
-  String recurringRuleFoodNoun(String food) {
-    String _temp0 = intl.Intl.selectLogic(
-      food,
-      {
-        'fisk': 'fish recipe',
-        'tacos': 'taco recipe',
-        'vegetariskt': 'vegetarian recipe',
-        'pasta': 'pasta recipe',
-        'soppa': 'soup recipe',
-        'kyckling': 'chicken recipe',
-        'other': 'recipe',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String recurringRuleQuickNoun(String noun) {
-    return 'quick $noun';
-  }
-
-  @override
   String get recurringRulesTitle => 'Fixed days';
-
-  @override
-  String get recurringRulesNew => 'New fixed day';
-
-  @override
-  String get recurringRulesHint =>
-      'Pause a rule with the switch. Delete it by swiping the row.';
-
-  @override
-  String get recurringRulesEmptyTitle => 'No fixed days yet';
-
-  @override
-  String get recurringRulesEmptyBody =>
-      'A fixed day picks a matching recipe from your own every week, for example fish on Mondays.';
 
   @override
   String recurringRulesBandCount(int count) {
@@ -23081,57 +23054,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recurringRuleMealLunch => 'Lunch';
-
-  @override
-  String get recurringRuleMealDinner => 'Dinner';
-
-  @override
-  String recurringRuleFoodLabel(String food) {
-    String _temp0 = intl.Intl.selectLogic(
-      food,
-      {
-        'fisk': 'Fish',
-        'tacos': 'Tacos',
-        'vegetariskt': 'Vegetarian',
-        'pasta': 'Pasta',
-        'soppa': 'Soup',
-        'kyckling': 'Chicken',
-        'other': 'Recipe',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get recurringRuleQuickLabel => 'Quick (under 30 min)';
-
-  @override
-  String get recurringRuleQuickShort => 'Quick';
-
-  @override
-  String get recurringRuleAnyEvening => 'Doesn\'t matter';
-
-  @override
-  String get recurringRuleSectionDay => 'Day';
-
-  @override
-  String get recurringRuleSectionMeal => 'Meal';
-
-  @override
-  String get recurringRuleSectionFood => 'Kind of food';
-
-  @override
-  String get recurringRuleSectionEvening => 'Kind of evening';
-
-  @override
-  String get recurringRuleEditorNote =>
-      'The app picks a matching recipe from yours every week. If none is found the day is skipped and you are told.';
-
-  @override
-  String get recurringRuleNeedChoice => 'Pick a kind of food or Quick';
-
-  @override
   String get recurringRuleSaveFailed => 'Fixed days could not be saved';
 
   @override
@@ -23149,11 +23071,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recurringRuleMakeFixed => 'Make fixed every week';
-
-  @override
-  String recurringRuleSheetTitle(String day) {
-    return '$day dinner';
-  }
 
   @override
   String get recurringRuleMarkLabel => 'Fixed day';
@@ -23178,23 +23095,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringRulesGroupSection => 'The group\'s rules';
 
   @override
-  String get recurringRulesGroupEmptyBodyAdmin =>
-      'A fixed day shows for everyone in the group\'s week menu, for example tacos on Fridays.';
-
-  @override
-  String get recurringRulesGroupEmptyBodyMember =>
-      'The group\'s admin can add fixed days.';
-
-  @override
   String get recurringRulesGroupMemberInfo =>
       'The group\'s fixed days. Only an admin changes them.';
 
   @override
-  String get recurringRuleEditorNoteGroup =>
-      'Everyone in the group sees this day in the week menu. Whoever may edit the week menu picks the dish.';
+  String get recurringRulePausedShort => 'paused';
 
   @override
-  String get recurringRulePausedShort => 'paused';
+  String get fixedDaysIntro =>
+      'Write what you want every week, as in the week\'s wishes.';
+
+  @override
+  String get fixedDaysIntroGroup =>
+      'Write what the group should have every week. Everyone in the group sees it in the week menu.';
+
+  @override
+  String get fixedDaysFieldLabel => 'What do you want fixed?';
+
+  @override
+  String get fixedDaysFieldHint => 'fish on Mondays, tacos on Fridays';
+
+  @override
+  String get fixedDaysApplied => 'Fixed days saved';
+
+  @override
+  String fixedDaysNotUnderstood(String words) {
+    return 'We did not understand: $words';
+  }
+
+  @override
+  String fixedDaysMeal(String meal) {
+    String _temp0 = intl.Intl.selectLogic(
+      meal,
+      {
+        'lunch': 'Lunch',
+        'middag': 'Dinner',
+        'other': 'Other',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fixedDaysSheetTitle(String day, String meal) {
+    return 'Fixed $day · $meal';
+  }
+
+  @override
+  String get fixedDaysCellTextLabel => 'What should it be?';
+
+  @override
+  String get fixedDaysPause => 'Pause';
+
+  @override
+  String get fixedDaysResume => 'Turn back on';
+
+  @override
+  String get fixedDaysCustomDiet => 'Custom diet';
+
+  @override
+  String get fixedDaysGroupNeedNote =>
+      'We save the requirement in the group, and every member, children included, can read it. The app only shows “Custom diet”.';
+
+  @override
+  String fixedDaysErrorAllergen(String word) {
+    return 'We cannot check “$word” here. Write “without” and the allergen, for example “utan sesam”.';
+  }
+
+  @override
+  String fixedDaysErrorDay(String text) {
+    return 'Do not write the day in the text (“$text”). You pick the day in the table.';
+  }
+
+  @override
+  String fixedDaysErrorCount(String text) {
+    return '“$text” mentions a number. A fixed day is for one dish.';
+  }
+
+  @override
+  String fixedDaysErrorMeal(String text) {
+    return '“$text” names a different meal from the cell\'s.';
+  }
+
+  @override
+  String fixedDaysErrorNothing(String text) {
+    return 'We did not understand “$text”. Write for example fisk, vegetariskt or snabbt.';
+  }
+
+  @override
+  String fixedDaysErrorNoDay(String text) {
+    return 'We found no day in “$text”. Write for example “fisk på måndagar”.';
+  }
+
+  @override
+  String a11yFixedDayCellEdit(String day, String meal) {
+    return 'Edit fixed day $day $meal';
+  }
+
+  @override
+  String a11yFixedDayCellAdd(String day, String meal) {
+    return 'Add fixed day $day $meal';
+  }
 
   @override
   String get shoppingHintChooseLactoseFree =>

@@ -26,6 +26,7 @@ import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart
 import 'package:butlery/services/menu/day_pin_placement.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// Result of [WeeklyMenuPlanService.distributeFromGeneratedMenu]: the new
@@ -800,8 +801,10 @@ class WeeklyMenuPlanService extends BaseService {
     bool Function(Recipe recipe, DayOfWeek day, MealSlot slot)? allowedAt,
     Set<int>? dinnerDays,
   }) {
-    bool allowed(Recipe recipe, DayOfWeek day, MealSlot slot) =>
-        allowedAt?.call(recipe, day, slot) ?? true;
+    final allowed = RecurringRulePins.guardAllowed(
+      (recipe, day, slot) => allowedAt?.call(recipe, day, slot) ?? true,
+      dayPins,
+    );
     bool offDay(DayOfWeek day, MealSlot slot) =>
         slot == MealSlot.middag &&
         !(dinnerDays?.contains(day.isoWeekday) ?? true);

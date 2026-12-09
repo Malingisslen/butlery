@@ -40,11 +40,8 @@ const _me = 'user-me';
 final _week = DateTime.utc(2026, 9, 2);
 final _sv = AppLocalizationsSv();
 
-RecurringDayRule _tacosFriday() => RecurringDayRule.create(
-  day: DayOfWeek.fri,
-  meal: MealSlot.middag,
-  food: RecurringFood.tacos,
-);
+RecurringDayRule _tacosFriday() =>
+    RecurringDayRule(day: DayOfWeek.fri, meal: MealSlot.middag, text: 'Tacos');
 
 ChatGroup _group(List<RecurringDayRule> rules, {required bool meAdmin}) =>
     ChatGroup(
@@ -192,6 +189,27 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a group cell with no allergen codes shows its label, inert', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(
+      tester,
+      group: _group([
+        RecurringDayRule(
+          day: DayOfWeek.fri,
+          meal: MealSlot.middag,
+          text: 'Anpassad kost',
+        ),
+      ], meAdmin: false),
+      plan: _plan(SharedListPermission.edit),
+    );
+
+    expect(find.text(_sv.groupMenuFixedDayCell('Anpassad kost')), findsOne);
+    expect(pickAction(), findsNothing);
+    handle.dispose();
+  });
+
   testWidgets('a viewer sees the same text, inert', (tester) async {
     final handle = tester.ensureSemantics();
     await pump(
@@ -249,10 +267,10 @@ void main() {
         tester,
         group: _group([
           _tacosFriday().copyWith(paused: true),
-          RecurringDayRule.create(
+          RecurringDayRule(
             day: DayOfWeek.wed,
             meal: MealSlot.middag,
-            food: RecurringFood.soppa,
+            text: 'Soppa',
           ),
         ], meAdmin: false),
         plan: _plan(SharedListPermission.edit),

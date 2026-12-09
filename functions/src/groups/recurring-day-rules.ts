@@ -1,15 +1,102 @@
 /**
- * BUT-2490: the server's copy of a recurring-day rule row ("fast dag") and the
- * check a GROUP's rule list passes before `setGroupRecurringDayRules` stores it.
+ * BUT-2490: the server's copy of a fixed day ("fast dag") and the checks a
+ * GROUP's fixed days pass before `setGroupRecurringDayRules` stores them.
  *
- * This check mirrors `RecurringDayRule` and `RecurringDayRules` in
- * `lib/models/menu/recurring_day_rule.dart`;
+ * `checkFixedDays` mirrors `RecurringDayRules` in
+ * `lib/models/menu/recurring_day_rule.dart` and `FixedDayText` in
+ * `lib/services/menu/fixed_days/fixed_day_text.dart`. The v1 row check
+ * (`checkRecurringDayRules`) serves older apps.
  * `test/unit/security/group_recurring_day_rules_drift_test.dart` reads this
- * file and fails when the two disagree.
+ * file and fails when it and the app disagree.
  *
- * A bad row rejects the whole list rather than being dropped: the app builds
- * canonical rows, so a bad one comes from a hand-rolled client.
+ * A bad cell or row rejects the whole save rather than being dropped: the app
+ * builds canonical cells, so a bad one comes from a hand-rolled client.
+ *
+ * The text is never interpreted here: it is checked for its characters and for
+ * whole words from a fixed list.
  */
+
+/** Seven days times lunch, middag and övrigt. */
+export const MAX_FIXED_DAYS = 21;
+
+export const FIXED_DAY_TEXT_MAX = 80;
+
+/**
+ * Letters, digits, space, comma, full stop, hyphen and slash: no control,
+ * bidi or combining character, no `:` and no `@`. Every allowed character is
+ * one UTF-16 unit, so `length` counts what the app counts.
+ */
+export const FIXED_DAY_TEXT_PATTERN = /^[A-Za-zÅÄÖåäöÉéÜü0-9 ,.\-/]+$/;
+
+/** A dotted word ("www.x.se") would read as an address. */
+export const FIXED_DAY_URL_GUARD = /[A-Za-z0-9]\.[A-Za-z]/;
+
+export const FIXED_DAY_KEYS = [
+  "1-lunch", "1-middag", "1-ovrigt",
+  "2-lunch", "2-middag", "2-ovrigt",
+  "3-lunch", "3-middag", "3-ovrigt",
+  "4-lunch", "4-middag", "4-ovrigt",
+  "5-lunch", "5-middag", "5-ovrigt",
+  "6-lunch", "6-middag", "6-ovrigt",
+  "7-lunch", "7-middag", "7-ovrigt",
+] as const;
+
+/** The allergen keys a group cell's `need` may name. */
+export const ALLERGEN_KEYS = [
+  "gluten",
+  "mjölk",
+  "laktos",
+  "ägg",
+  "nötter",
+  "jordnötter",
+  "trädnötter",
+  "fisk",
+  "skaldjur",
+  "soja",
+  "sesam",
+  "selleri",
+  "senap",
+  "lupin",
+  "sulfiter",
+  "kräftdjur",
+  "blötdjur",
+  "kött",
+  "fläsk",
+  "nötkött",
+  "alkohol",
+] as const;
+
+/**
+ * Words a group's text may not hold as a whole word: the allergen-free stems
+ * of the app's code lexicon. A word only the Firestore lexicon knows is not
+ * here.
+ */
+export const GROUP_ALLERGEN_WORDS = [
+  "glutenfri", "glutenfritt", "glutenfria",
+  "mjölkfri", "mjolkfri", "mjölkfritt", "mjolkfritt", "mjölkfria", "mjolkfria",
+  "laktosfri", "laktosfritt", "laktosfria",
+  "äggfri", "aggfri", "äggfritt", "aggfritt",
+  "fiskfri", "fiskfritt",
+  "sojafri", "sojafritt",
+  "sesamfri", "sesamfritt",
+  "kräftdjursfri", "kraftdjursfri",
+  "blötdjursfri", "blotdjursfri",
+  "trädnötsfri", "tradnotsfri",
+  "jordnötsfri", "jordnotsfri",
+  "nötfri", "notfri",
+  "sellerifri",
+  "senapsfri",
+  "lupinfri",
+  "sulfitfri",
+  "köttfri", "kottfri",
+  "fläskfri", "flaskfri",
+  "nötkötsfri", "notkotsfri",
+  "alkoholfri",
+  "skaldjursfri",
+] as const;
+
+/** The phrase a group cell with an allergen demand shows instead of it. */
+export const GROUP_NEED_PHRASE = "anpassad kost";
 
 /** Seven days times lunch and middag. */
 export const MAX_RECURRING_DAY_RULES = 14;
@@ -136,4 +223,108 @@ export function checkRecurringDayRules(input: unknown): RecurringDayRulesCheck {
     rows.push(result.row);
   }
   return { ok: true, rows };
+}
+
+// Lower-cased text only; the letters are the pattern's letters.
+const NEED_PHRASE = /(^|[^a-zåäöéü])anpassad +kost($|[^a-zåäöéü])/;
+const WORD_SPLIT = /[^a-zåäöéü]+/;
+
+export interface FixedDayCell {
+  text: string;
+  paused: boolean;
+  need?: string[];
+}
+
+export type FixedDaysCheck =
+  | { ok: true; cells: Record<string, FixedDayCell> }
+  | { ok: false; problem: string };
+
+export interface FixedDaysMode {
+  /**
+   * A group cell may carry `need`, its text may not hold a word from
+   * `GROUP_ALLERGEN_WORDS`, and `need` and `GROUP_NEED_PHRASE` come together.
+   * A personal cell is exactly `text` and `paused`.
+   */
+  group: boolean;
+}
+
+function fixedDayTextOk(text: unknown): text is string {
+  return (
+    typeof text === "string" &&
+    text.length >= 1 &&
+    text.length <= FIXED_DAY_TEXT_MAX &&
+    FIXED_DAY_TEXT_PATTERN.test(text) &&
+    !FIXED_DAY_URL_GUARD.test(text)
+  );
+}
+
+/** The keys sorted, or null unless [raw] is a non-empty list of unique keys. */
+function checkNeed(raw: unknown): string[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const seen = new Set<string>();
+  for (const key of raw) {
+    if (!includes(ALLERGEN_KEYS, key) || seen.has(key)) return null;
+    seen.add(key);
+  }
+  return [...seen].sort();
+}
+
+function checkCell(
+  key: string,
+  raw: unknown,
+  mode: FixedDaysMode,
+): { cell: FixedDayCell } | { problem: string } {
+  const at = `cell ${key}`;
+  if (!isPlainObject(raw)) return { problem: `${at}: not an object` };
+  const allowed = mode.group ? ["text", "paused", "need"] : ["text", "paused"];
+  for (const k of Object.keys(raw)) {
+    if (!allowed.includes(k)) return { problem: `${at}: unknown key` };
+  }
+  const text = raw.text;
+  if (!fixedDayTextOk(text)) return { problem: `${at}: text` };
+  const paused = flag(raw, "paused");
+  if (paused === null) return { problem: `${at}: paused` };
+  if (!mode.group) return { cell: { text, paused } };
+
+  const lower = text.toLowerCase();
+  if (lower.split(WORD_SPLIT).some((w) => includes(GROUP_ALLERGEN_WORDS, w))) {
+    return { problem: `${at}: allergen word` };
+  }
+  const hasPhrase = NEED_PHRASE.test(lower);
+  if (raw.need === undefined) {
+    return hasPhrase
+      ? { problem: `${at}: phrase without need` }
+      : { cell: { text, paused } };
+  }
+  const need = checkNeed(raw.need);
+  if (need === null) return { problem: `${at}: need` };
+  if (!hasPhrase) return { problem: `${at}: need without phrase` };
+  return { cell: { text, paused, need } };
+}
+
+/**
+ * Checks a fixed-days map and returns it REBUILT from the checked fields, in
+ * `FIXED_DAY_KEYS` order, so what is stored never carries the caller's bytes
+ * beyond the values listed above.
+ */
+export function checkFixedDays(
+  input: unknown,
+  mode: FixedDaysMode,
+): FixedDaysCheck {
+  if (!isPlainObject(input)) return { ok: false, problem: "not a map" };
+  const keys = Object.keys(input);
+  if (keys.length > MAX_FIXED_DAYS) {
+    return { ok: false, problem: "too many cells" };
+  }
+  if (!keys.every((k) => includes(FIXED_DAY_KEYS, k))) {
+    return { ok: false, problem: "unknown cell key" };
+  }
+  const cells: Record<string, FixedDayCell> = {};
+  for (const key of FIXED_DAY_KEYS) {
+    if (!keys.includes(key)) continue;
+    const result = checkCell(key, input[key], mode);
+    if ("problem" in result) return { ok: false, problem: result.problem };
+    cells[key] = result.cell;
+  }
+  return { ok: true, cells };
 }

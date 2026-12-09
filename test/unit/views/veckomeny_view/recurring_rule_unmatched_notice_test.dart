@@ -8,44 +8,39 @@ import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
 void main() {
   final sv = AppLocalizationsSv();
   RecurringDayRule rule(
-    DayOfWeek day, {
-    RecurringFood? food,
-    bool quick = false,
-  }) => RecurringDayRule.create(
-    day: day,
-    meal: MealSlot.middag,
-    food: food,
-    quick: quick,
-  );
+    DayOfWeek day,
+    String text, {
+    MealSlot meal = MealSlot.middag,
+  }) => RecurringDayRule(day: day, meal: meal, text: text);
 
-  test('one unmatched rule names its food and its day', () {
+  test('one unmatched rule names its day, its meal and its label', () {
     expect(
       recurringRuleUnmatchedNotice(sv, [
-        rule(DayOfWeek.mon, food: RecurringFood.fisk),
+        rule(DayOfWeek.mon, 'Fisk'),
       ], DayOfWeek.mon),
-      'Inget fiskrecept hittades för måndag',
+      'Fast måndag middag blev inte av: Fisk',
     );
   });
 
-  test('a quick rule says snabbt, with or without a food', () {
+  test('the meal word follows the rule\'s meal', () {
     expect(
       recurringRuleUnmatchedNotice(sv, [
-        rule(DayOfWeek.fri, food: RecurringFood.tacos, quick: true),
+        rule(DayOfWeek.fri, 'Tacos, snabbt', meal: MealSlot.lunch),
       ], DayOfWeek.mon),
-      'Inget snabbt tacorecept hittades för fredag',
+      'Fast fredag lunch blev inte av: Tacos, snabbt',
     );
     expect(
       recurringRuleUnmatchedNotice(sv, [
-        rule(DayOfWeek.sun, quick: true),
+        rule(DayOfWeek.sun, 'Fika', meal: MealSlot.ovrigt),
       ], DayOfWeek.mon),
-      'Inget snabbt recept hittades för söndag',
+      'Fast söndag övrigt blev inte av: Fika',
     );
   });
 
   test('a rule on a day that has passed says nothing', () {
     expect(
       recurringRuleUnmatchedNotice(sv, [
-        rule(DayOfWeek.mon, food: RecurringFood.fisk),
+        rule(DayOfWeek.mon, 'Fisk'),
       ], DayOfWeek.tue),
       isNull,
     );
@@ -55,8 +50,8 @@ void main() {
   test('several unmatched rules get one notice', () {
     expect(
       recurringRuleUnmatchedNotice(sv, [
-        rule(DayOfWeek.mon, food: RecurringFood.fisk),
-        rule(DayOfWeek.wed, food: RecurringFood.soppa),
+        rule(DayOfWeek.mon, 'Fisk'),
+        rule(DayOfWeek.wed, 'Soppa'),
       ], DayOfWeek.mon),
       'Några fasta dagar fick inget recept den här veckan',
     );

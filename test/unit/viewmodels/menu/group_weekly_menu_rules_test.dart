@@ -54,10 +54,10 @@ Recipe _recipe() => Recipe(
 );
 
 RecurringDayRule _tacosFriday({bool paused = false}) {
-  final rule = RecurringDayRule.create(
+  final rule = RecurringDayRule(
     day: DayOfWeek.fri,
     meal: MealSlot.middag,
-    food: RecurringFood.tacos,
+    text: 'Tacos',
   );
   return paused ? rule.copyWith(paused: true) : rule;
 }
@@ -210,6 +210,32 @@ void main() {
       },
     );
 
+    test('an övrigt rule marks its place, and only a rule with its allergen '
+        'codes can be picked', () async {
+      stubWeek(_plan());
+      _makeVm();
+      await load();
+      final fika = RecurringDayRule(
+        day: DayOfWeek.sat,
+        meal: MealSlot.ovrigt,
+        text: 'Fika',
+      );
+      final withCodes = RecurringDayRule(
+        day: DayOfWeek.sun,
+        meal: MealSlot.middag,
+        text: 'Fisk, anpassad kost',
+        need: const ['gluten'],
+      );
+      final broken = withCodes.copyWith(need: const []);
+      groupStream.add(_group([fika, withCodes]));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(vm.rules.ruleFor(DayOfWeek.sat, MealSlot.ovrigt), fika);
+      expect(vm.rules.isBlocked(fika), isFalse);
+      expect(vm.rules.isBlocked(withCodes), isFalse);
+      expect(vm.rules.isBlocked(broken), isTrue);
+    });
+
     test('a paused rule marks nothing', () async {
       stubWeek(_plan());
       _makeVm();
@@ -351,7 +377,7 @@ void main() {
       verifyNever(() => plans.save(any(), userId: any(named: 'userId')));
     });
 
-    test('övrigt takes no fixed-day pick', () async {
+    test('övrigt takes a fixed-day pick like any other place', () async {
       stubWeek(_plan());
       _makeVm();
       await load();
@@ -362,9 +388,9 @@ void main() {
           slot: MealSlot.ovrigt,
           recipe: _recipe(),
         ),
-        isFalse,
+        isTrue,
       );
-      verifyNever(() => plans.save(any(), userId: any(named: 'userId')));
+      verify(() => plans.save(any(), userId: any(named: 'userId'))).called(1);
     });
   });
 }

@@ -389,8 +389,8 @@ class GroupWeeklyMenuViewModel extends BaseViewModel {
       _failure == GroupMenuFailure.none &&
       (_plan?.canEdit(currentUserId) ?? _plan == null);
 
-  /// Puts one of the picker's own recipes on an empty lunch or middag place a
-  /// fixed day governs. A place a peer filled meanwhile is left alone. A week
+  /// Puts one of the picker's own recipes on an empty place a fixed day
+  /// governs. A place a peer filled meanwhile is left alone. A week
   /// nobody has planned yet is built first, with the roster the poll close would
   /// have given it.
   Future<bool> addDish({
@@ -398,7 +398,7 @@ class GroupWeeklyMenuViewModel extends BaseViewModel {
     required MealSlot slot,
     required Recipe recipe,
   }) async {
-    if (isDisposed || slot.isMulti) return false;
+    if (isDisposed) return false;
     if (_plan == null) {
       final requested = _weekStart;
       final read = await _service.readOrBuildWeek(

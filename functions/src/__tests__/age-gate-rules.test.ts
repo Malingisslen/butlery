@@ -435,6 +435,294 @@ test(
 );
 
 // ============================================================================
+// SETTINGS — fixed days, `fixedDays` (BUT-2490 v2)
+//
+// A map of at most 21 cells keyed `<isoWeekday>-<meal>`, each exactly
+// {text, paused}: text 1-80 characters from the app's set, no dotted word.
+// Every DENY below has an ALLOW beside it that differs in that one value.
+// ============================================================================
+
+const FIXED_DAY_KEYS: string[] = [];
+for (let day = 1; day <= 7; day++) {
+  for (const meal of ["lunch", "middag", "ovrigt"]) {
+    FIXED_DAY_KEYS.push(`${day}-${meal}`);
+  }
+}
+
+function fixedDay(text: string, paused = false): Record<string, unknown> {
+  return { text, paused };
+}
+
+function fixedDays(count: number, text = "fisk"): Record<string, unknown> {
+  return Object.fromEntries(
+    FIXED_DAY_KEYS.slice(0, count).map((k) => [k, fixedDay(text)])
+  );
+}
+
+async function daysWrite(
+  label: string,
+  data: Record<string, unknown>,
+  uid = USER_UID
+) {
+  const docPath = `users/${USER_UID}/settings/s-days-${label}-${RUN}`;
+  await seedDoc(docPath, { notificationsEnabled: true });
+  return env.authenticatedContext(uid).firestore().doc(docPath).set(data, {
+    merge: true,
+  });
+}
+
+/** One cell on 1-middag, as an update of an existing settings doc. */
+function oneCell(label: string, value: unknown) {
+  return daysWrite(label, { fixedDays: { "1-middag": value } });
+}
+
+// `FirebaseUserRepository.setRecurringDayRules`: the map and a delete of the
+// v1 list in one `mergeFields` set.
+function productionWrite(docPath: string) {
+  return env
+    .authenticatedContext(USER_UID)
+    .firestore()
+    .doc(docPath)
+    .set(
+      {
+        fixedDays: { "1-middag": { text: "fisk", paused: false } },
+        recurringDayRules: deleteField(),
+      },
+      { mergeFields: ["fixedDays", "recurringDayRules"] }
+    );
+}
+
+test(
+  "settings: the app's fixed-days write is allowed and removes the v1 list",
+  async () => {
+    const docPath = `users/${USER_UID}/settings/s-days-prod-${RUN}`;
+    await seedDoc(docPath, {
+      notificationsEnabled: true,
+      recurringDayRules: dayRules(2),
+    });
+    await assertSucceeds(productionWrite(docPath));
+    let after: Record<string, unknown> | undefined;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      after = (await ctx.firestore().doc(docPath).get()).data();
+    });
+    if (after === undefined) throw new Error("settings doc is gone");
+    if ("recurringDayRules" in after) {
+      throw new Error("the v1 list survived the mergeFields delete");
+    }
+    if (after.notificationsEnabled !== true) {
+      throw new Error("a field outside mergeFields was touched");
+    }
+    if (
+      JSON.stringify(after.fixedDays) !==
+      JSON.stringify({ "1-middag": { text: "fisk", paused: false } })
+    ) {
+      throw new Error(`stored fixedDays: ${JSON.stringify(after.fixedDays)}`);
+    }
+  }
+);
+
+test(
+  "settings: the app's fixed-days write creates a missing settings doc",
+  async () => {
+    const docPath = `users/${USER_UID}/settings/s-days-prod-create-${RUN}`;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(docPath).delete();
+    });
+    await assertSucceeds(productionWrite(docPath));
+  }
+);
+
+test("settings: an empty fixed-days map is allowed", async () => {
+  await assertSucceeds(daysWrite("empty", { fixedDays: {} }));
+});
+
+test("settings: 21 fixed days are allowed and a 22nd key is refused", async () => {
+  await assertSucceeds(daysWrite("21", { fixedDays: fixedDays(21) }));
+  await assertFails(
+    daysWrite("22", {
+      fixedDays: { ...fixedDays(21), "8-middag": fixedDay("fisk") },
+    })
+  );
+});
+
+test("settings: a fixed-day key outside day x meal is refused", async () => {
+  await assertSucceeds(oneCell("key-ok", fixedDay("fisk")));
+  for (const key of ["8-middag", "1-frukost", "middag"]) {
+    await assertFails(
+      daysWrite(`key-${key}`, { fixedDays: { [key]: fixedDay("fisk") } })
+    );
+  }
+});
+
+test("settings: a fixed-day text of 80 characters is allowed and 81 refused", async () => {
+  await assertSucceeds(oneCell("80", fixedDay("a".repeat(80))));
+  await assertFails(oneCell("81", fixedDay("a".repeat(81))));
+});
+
+test("settings: the last fixed-day key is checked too", async () => {
+  await assertSucceeds(
+    daysWrite("last-ok", { fixedDays: { "7-ovrigt": fixedDay("fisk") } })
+  );
+  await assertFails(
+    daysWrite("last-bad", { fixedDays: { "7-ovrigt": fixedDay("www.x.se") } })
+  );
+});
+
+// The app counts UTF-16 units, so 80 "å" (160 UTF-8 bytes) must pass.
+test("settings: a fixed-day text of 80 å is allowed", async () => {
+  await assertSucceeds(oneCell("aring80", fixedDay("å".repeat(80))));
+});
+
+test("settings: a fixed-day cell with an unknown key is refused", async () => {
+  await assertSucceeds(oneCell("cell-keys-ok", { text: "fisk", paused: true }));
+  await assertFails(
+    oneCell("cell-key-need", { text: "fisk", paused: false, need: ["gluten"] })
+  );
+  await assertFails(
+    oneCell("cell-key-by", { text: "fisk", paused: false, createdBy: USER_UID })
+  );
+});
+
+test("settings: a fixed-day text with a decomposed å is refused", async () => {
+  await assertSucceeds(oneCell("nfc", fixedDay("ärtsoppa på måndag")));
+  await assertFails(oneCell("nfd", fixedDay("årtsoppa")));
+});
+
+test("settings: a fixed-day text dotted like an address is refused", async () => {
+  await assertSucceeds(oneCell("undotted", fixedDay("www x se")));
+  await assertSucceeds(oneCell("decimal", fixedDay("pasta 1.5 dl")));
+  await assertFails(oneCell("dotted", fixedDay("www.x.se")));
+});
+
+test("settings: a fixed-day text with a right-to-left override is refused", async () => {
+  await assertSucceeds(oneCell("no-rlo", fixedDay("fisk")));
+  await assertFails(oneCell("rlo", fixedDay("fisk\u202e")));
+});
+
+test("settings: a fixed-day text with : or @ is refused", async () => {
+  await assertFails(oneCell("colon", fixedDay("fisk: lax")));
+  await assertFails(oneCell("at", fixedDay("a@b")));
+});
+
+test("settings: an empty or missing fixed-day text is refused", async () => {
+  await assertFails(oneCell("text-empty", fixedDay("")));
+  await assertFails(oneCell("text-missing", { paused: false }));
+  await assertFails(oneCell("text-number", { text: 3, paused: false }));
+});
+
+test("settings: a fixed-day paused that is not a bool is refused", async () => {
+  await assertSucceeds(oneCell("paused-bool", fixedDay("fisk", true)));
+  await assertSucceeds(oneCell("paused-absent", { text: "fisk" }));
+  await assertFails(oneCell("paused-x", { text: "fisk", paused: "x" }));
+});
+
+test("settings: fixed days that are not a map, or a cell that is not one, are refused", async () => {
+  await assertFails(daysWrite("list", { fixedDays: [fixedDay("fisk")] }));
+  await assertFails(daysWrite("null", { fixedDays: null }));
+  await assertFails(oneCell("cell-string", "fisk"));
+});
+
+test("settings: fixed days are bounded when the settings doc is created", async () => {
+  const docPath = `users/${USER_UID}/settings/s-days-create-${RUN}`;
+  const ref = () => env.authenticatedContext(USER_UID).firestore().doc(docPath);
+  const wipe = () =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(docPath).delete();
+    });
+  await wipe();
+  await assertFails(
+    ref().set({ fixedDays: { "1-middag": fixedDay("a".repeat(81)) } })
+  );
+  await wipe();
+  await assertSucceeds(ref().set({ fixedDays: fixedDays(21, "a".repeat(80)) }));
+});
+
+// A write re-checks only the field group it changes, so the fullest legal
+// fixed days and the fullest legal wishes each fit the expression budget
+// beside the other.
+const FULL_WISHES = () =>
+  menuWishes(12).map((w, i) => ({
+    ...w,
+    id: `w${i}`.padEnd(64, "x"),
+    name: "n".repeat(40),
+    text: "t".repeat(300),
+  }));
+
+test("settings: 21 full fixed days are saved beside 12 full menu wishes", async () => {
+  const docPath = `users/${USER_UID}/settings/s-days-beside-wishes-${RUN}`;
+  await seedDoc(docPath, {
+    notificationsEnabled: true,
+    savedMenuWishes: FULL_WISHES(),
+    lastMenuWish: { text: "t".repeat(300), pantryFocus: true },
+  });
+  await assertSucceeds(
+    env
+      .authenticatedContext(USER_UID)
+      .firestore()
+      .doc(docPath)
+      .set({ fixedDays: fixedDays(21, "a".repeat(80)) }, { merge: true })
+  );
+});
+
+test("settings: 12 full menu wishes are saved beside 21 full fixed days", async () => {
+  const docPath = `users/${USER_UID}/settings/s-wishes-beside-days-${RUN}`;
+  await seedDoc(docPath, {
+    notificationsEnabled: true,
+    fixedDays: fixedDays(21, "a".repeat(80)),
+  });
+  await assertSucceeds(
+    env
+      .authenticatedContext(USER_UID)
+      .firestore()
+      .doc(docPath)
+      .set({ savedMenuWishes: FULL_WISHES() }, { merge: true })
+  );
+});
+
+// Scoping the re-check to changed fields must not let a changed field skip
+// it: a bad cell beside a full, unchanged wish list is still refused.
+test("settings: a bad fixed day beside stored wishes is still refused", async () => {
+  const docPath = `users/${USER_UID}/settings/s-days-bad-beside-${RUN}`;
+  await seedDoc(docPath, {
+    notificationsEnabled: true,
+    savedMenuWishes: FULL_WISHES(),
+  });
+  await assertFails(
+    env
+      .authenticatedContext(USER_UID)
+      .firestore()
+      .doc(docPath)
+      .set({ fixedDays: { "1-middag": fixedDay("a".repeat(81)) } }, { merge: true })
+  );
+});
+
+test(
+  "settings: a full settings doc (21 fixed days, 14 rules, 12 wishes) still takes other writes",
+  async () => {
+    const docPath = `users/${USER_UID}/settings/s-days-full-${RUN}`;
+    await seedDoc(docPath, {
+      notificationsEnabled: true,
+      fixedDays: fixedDays(21, "a".repeat(80)),
+      recurringDayRules: dayRules(14),
+      savedMenuWishes: FULL_WISHES(),
+      lastMenuWish: { text: "t".repeat(300), pantryFocus: true },
+    });
+    await assertSucceeds(
+      env
+        .authenticatedContext(USER_UID)
+        .firestore()
+        .doc(docPath)
+        .set({ showNutritionStrip: true }, { merge: true })
+    );
+  }
+);
+
+test("settings: another user cannot write your fixed days", async () => {
+  await assertFails(daysWrite("cross", { fixedDays: fixedDays(1) }, OTHER_UID));
+  await assertSucceeds(daysWrite("own", { fixedDays: fixedDays(1) }));
+});
+
+// ============================================================================
 // SETTINGS — the week menu's saved wishes and last wish (BUT-2529)
 //
 // `savedMenuWishes`: at most 12 rows of {id, name, text}, id 1..64, name
@@ -468,8 +756,6 @@ test("settings: owner can save 12 menu wishes (the app's write)", async () => {
 test(
   "settings: a full settings doc (14 rules, 12 wishes, last wish) still takes other writes",
   async () => {
-    // Every settings update re-checks the whole stored document, so the
-    // fullest legal one must stay under the rules' expression budget.
     const docPath = `users/${USER_UID}/settings/s-wish-full-${RUN}`;
     await seedDoc(docPath, {
       notificationsEnabled: true,
