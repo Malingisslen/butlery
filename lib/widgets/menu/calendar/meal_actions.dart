@@ -40,10 +40,12 @@ Future<void> showMealActions(
   final title = vm.entryTitle(entry);
   final l10n = context.l10n;
   household?.markEntrySeen(entry);
-  // A dish whose recipe this device cannot read has nothing to open.
+  // A dish whose recipe this device cannot read has nothing to open, unless
+  // it names its owner: then the household may have been given the recipe.
   final canOpen =
       household?.active != true ||
-      vm.resolveForNavigation(entry.recipeId) != null;
+      vm.resolveForNavigation(entry.recipeId) != null ||
+      (entry.recipeOwnerId?.isNotEmpty ?? false);
   final action = await showButlerySheet<_MealAction>(
     context: context,
     builder: (_) => ChoiceSheet<_MealAction>(

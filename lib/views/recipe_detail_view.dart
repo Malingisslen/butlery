@@ -31,6 +31,7 @@ import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.d
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
+import 'package:butlery/widgets/menu/household_recipe_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
@@ -147,6 +148,11 @@ class RecipeDetailView extends StatefulWidget {
   final String? cookbookName;
   final String? cookbookNote;
 
+  /// A household member's recipe opened from the household week; see
+  /// [RecipeDetailRouteArgs.householdRecipe].
+  final bool householdRecipe;
+  final String? householdOwnerName;
+
   const RecipeDetailView({
     super.key,
     required this.recipe,
@@ -158,6 +164,8 @@ class RecipeDetailView extends StatefulWidget {
     this.backTo,
     this.cookbookName,
     this.cookbookNote,
+    this.householdRecipe = false,
+    this.householdOwnerName,
   });
 
   @override
@@ -197,12 +205,16 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
         recipe: widget.recipe,
         scrollToComments: widget.scrollToComments,
         readOnly: widget.readOnly || widget.publicCopy,
-        publicCopy: widget.publicCopy,
+        // The household grant opens only the recipe document, so the owner's
+        // social data is hidden as for a public copy.
+        publicCopy: widget.publicCopy || widget.householdRecipe,
         shareRequest: widget.shareRequest,
         presentServings: widget.presentServings,
         backTo: widget.backTo,
         cookbookName: widget.cookbookName,
         cookbookNote: widget.cookbookNote,
+        householdRecipe: widget.householdRecipe,
+        householdOwnerName: widget.householdOwnerName,
       ),
     );
   }
@@ -220,6 +232,8 @@ class _RecipeDetailViewContent extends StatefulWidget {
   final String? backTo;
   final String? cookbookName;
   final String? cookbookNote;
+  final bool householdRecipe;
+  final String? householdOwnerName;
 
   const _RecipeDetailViewContent({
     required this.recipe,
@@ -231,6 +245,8 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.backTo,
     this.cookbookName,
     this.cookbookNote,
+    this.householdRecipe = false,
+    this.householdOwnerName,
   });
 
   @override
@@ -857,6 +873,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                     child: CookbookNoteBanner(
                       cookbookName: widget.cookbookName!,
                       note: widget.cookbookNote!,
+                    ),
+                  ),
+
+                if (widget.householdRecipe)
+                  SliverToBoxAdapter(
+                    child: HouseholdRecipeNotice(
+                      ownerName: widget.householdOwnerName,
                     ),
                   ),
 

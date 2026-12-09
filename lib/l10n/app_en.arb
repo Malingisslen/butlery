@@ -20048,5 +20048,30 @@
         "type": "int"
       }
     }
+  },
+  "householdRecipeFetching": "Fetching the recipe…",
+  "@householdRecipeFetching": {
+    "description": "Del 3a: snackbar while a household member's recipe is fetched"
+  },
+  "householdRecipeTooFarAhead": "You can open the recipe closer to the day",
+  "@householdRecipeTooFarAhead": {
+    "description": "Del 3a: tapped dish is further ahead than the access window; nothing is read"
+  },
+  "householdRecipeNotOpenable": "The recipe can no longer be opened",
+  "@householdRecipeNotOpenable": {
+    "description": "Del 3a: the recipe is gone or no longer shared after retries"
+  },
+  "householdRecipeOwnerNote": "Only {name} can change the recipe. You can cook from it while it's in the week.",
+  "@householdRecipeOwnerNote": {
+    "description": "Del 3a: line on a read-only recipe from another household member",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "householdRecipeOwnerNoteUnnamed": "Only the owner can change the recipe. You can cook from it while it's in the week.",
+  "@householdRecipeOwnerNoteUnnamed": {
+    "description": "Del 3a: same line when the owner's name is unknown"
   }
 }
