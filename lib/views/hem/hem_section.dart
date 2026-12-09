@@ -18,6 +18,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -288,6 +289,28 @@ class HemTonightCard extends StatelessWidget {
           )
         : null;
 
+    final metaLine = Semantics(
+      label: meta,
+      child: ExcludeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            ButleryDisc(size: 7, color: cs.secondary),
+            const SizedBox(width: AppDimensions.space8),
+            Expanded(
+              child: Text(
+                meta.toUpperCase(),
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: context.modeColors.accentOnInk,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     return Container(
       key: cardKey,
       color: cs.primary,
@@ -323,32 +346,30 @@ class HemTonightCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (swap != null)
+                  if (isLargeText(context) && swap != null) ...[
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: swap,
                     ),
-                  Semantics(
-                    label: meta,
-                    child: ExcludeSemantics(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          ButleryDisc(size: 7, color: cs.secondary),
-                          const SizedBox(width: AppDimensions.space8),
-                          Expanded(
-                            child: Text(
-                              meta.toUpperCase(),
-                              style: AppTextStyles.labelMedium.copyWith(
-                                color: context.modeColors.accentOnInk,
-                                letterSpacing: 1,
-                              ),
+                    metaLine,
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              top: swap == null ? 0 : AppDimensions.space12,
                             ),
+                            child: metaLine,
                           ),
+                        ),
+                        if (swap != null) ...[
+                          const SizedBox(width: AppDimensions.space8),
+                          swap,
                         ],
-                      ),
+                      ],
                     ),
-                  ),
                   const SizedBox(height: AppDimensions.space4),
                   Text(
                     (recipe?.title ?? entry?.recipeTitle).orEmpty(),
@@ -393,7 +414,7 @@ class HemTonightCard extends StatelessWidget {
   static const double _bandHeight = 150;
   // The title is paper on a photo of unknown brightness; the scrim ends
   // near-opaque ink so the buttons keep their ink-surface contrast.
-  static const double _scrimTop = 0.35;
+  static const double _scrimTop = 0.6;
   static const double _scrimBottom = 0.92;
 
   static String _weekday(BuildContext context, int isoWeekday) {
