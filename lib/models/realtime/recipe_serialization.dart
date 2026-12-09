@@ -9,9 +9,11 @@ import 'package:butlery/core/utils/serialization_utils.dart';
 
 /// Recipe serialization and deserialization.
 class RecipeSerialization {
-  /// Serialize recipe to Firestore format.
+  /// Serialize recipe to Firestore format. An edit suggestion or a live
+  /// resource is a document several people read, so the owner-only core keys
+  /// stay out.
   static Map<String, dynamic> serializeRecipe(Recipe recipe) {
-    return recipe.toFirestore();
+    return RecipeCore.withoutOwnerOnly(recipe.toFirestore());
   }
 
   /// Serialize complete realtime recipe content

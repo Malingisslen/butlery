@@ -450,6 +450,29 @@ void main() {
     );
   });
 
+  group('ContentExportManager.exportRecipes page text (Art. 15)', () {
+    test('a link-imported recipe ships its page text unchanged', () async {
+      const page = 'Dillkött\n1 kg lammbog\nKoka köttet mjukt.';
+      final dish = RecipeFactory.build(
+        id: 'dish',
+        title: 'Dillkött',
+      ).core.copyWith(sourceText: page);
+      final manager = _manager(
+        recipes: _FakeRecipeRepository(
+          personal: [
+            {'id': 'dish', 'data': dish.toFirestore()},
+          ],
+        ),
+      );
+
+      final result = await manager.exportRecipes('user-uid');
+
+      expect(() => json.encode(result), returnsNormally);
+      final row = (result['recipes'] as List).single['data'] as Map;
+      expect(row['sourceText'], page);
+    });
+  });
+
   group('ContentExportManager.exportMenus (BUT-1438)', () {
     test('includes personal and shared-by-owner menus', () async {
       final manager = _manager(

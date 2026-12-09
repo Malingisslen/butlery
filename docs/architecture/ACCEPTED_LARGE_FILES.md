@@ -27,11 +27,11 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `recipe_unified.dart` | 1987 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
+| `recipe_unified.dart` | 2039 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
 | `tag_result.dart` | 947 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
 | `unified_shopping_list.dart` | 906 | Shopping list model — serialization, member permissions, sync status |
 | `conversation.dart` | 510 | Conversation model — serialization, participant and read-status tracking, plus the BUT-1838 history cut-off the list row and search filter both go through. Sat at exactly 500 until BUT-1854 (2026-09-11) made the cut-off's comparison shared with the Art. 15 export; that comparison was moved OUT to `history_cutoff.dart` rather than kept here, so what remains over the limit is the delegation and its import. Splitting further would separate `canReadMessageAt`, `historyQueryStartFor` and `joinedLaterAt` — three questions about one stamp that are only correct read together. |
-| `recipe_form_state.dart` | 1218 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. |
+| `recipe_form_state.dart` | 1230 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. |
 | `unified_shopping_item.dart` | 942 | Shopping item model — serialization, category, unit conversion |
 | `invitation_target.dart` | 652 | Invitation model — many invitation type variants |
 | `realtime_menu.dart` | 625 | Realtime menu model with collaboration operations |
@@ -39,7 +39,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 | `realtime_resource.dart` | 608 | Realtime collaboration resource model |
 | `realtime_recipe.dart` | 591 | Realtime collaboration recipe model |
 | `ingredient_data.dart` | 530 | Ingredient data model — nutritional properties, Swedish/English names |
-| `shared_recipe.dart` | 591 | Shared recipe model with denormalized metadata and copy-on-write mixins |
+| `shared_recipe.dart` | 592 | Shared recipe model with denormalized metadata and copy-on-write mixins |
 | `user_profile.dart` | 831 | Core user profile model — social fields, settings, notification prefs, serialization. Row refreshed 2026-07-25 (was recorded at 663). |
 
 ## Infrastructure Mixins
@@ -119,10 +119,10 @@ Already modular services or well-organized modules within service facades. Furth
 | `recipe_persistence_manager.dart` | 629 | Focused manager for atomic save/fork/delete delegated from form VM |
 | `shared_shopping_viewmodel.dart` | 503 | Specialized sub-VM inheriting base; single domain (shopping collaboration) |
 | `notification_batch_manager.dart` | 512 | Single-concern module: batching + spam-prevention only |
-| `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
+| `social_menu_operations.dart` | 571 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 509 | Thin VM extending base + mixin; actual logic is in ImportManager |
 | `social_engagement_metrics.dart` | 509 | SRP module: engagement calculation only (explicit "does not contain" comment) |
-| `url_import_strategy.dart` | 619 | Single multi-tier URL extraction strategy; coherent pipeline |
+| `url_import_strategy.dart` | 722 | Single multi-tier URL extraction strategy; coherent pipeline |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
 | `weekly_menu_plan_service.dart` | 1281 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
@@ -220,7 +220,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `recipe_query_viewmodel.dart` | 636 | Recipe search/filter/sort VM with history |
 | `menu_content_widgets.dart` | 313 | **candidate**: multiple static widget builders for distinct menu sections — splittable by section type |
 | `image_gallery_widget.dart` | 507 | Image gallery widget |
-| `duplicate_merge_sheet.dart` | 503 | Single-purpose bottom sheet; merge logic and UI tightly coupled by design |
+| `duplicate_merge_sheet.dart` | 507 | Single-purpose bottom sheet; merge logic and UI tightly coupled by design |
 | `calendar_cells.dart` | 235 | Focused stateless widget for calendar cell rendering; extracted for reuse |
 | `selection_app_bar.dart` | 704 | Single-purpose bulk-selection app bar extracted from `mina_recept_view` |
 | `shared_content_actions.dart` | 483 | Static action helper with one responsibility: import/dismiss shared content |

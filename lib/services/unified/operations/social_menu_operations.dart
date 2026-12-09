@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
@@ -119,7 +120,7 @@ class SocialMenuOperations {
         'menu': menu.map(
           (category, recipes) => MapEntry(
             category,
-            recipes.map((recipe) => recipe.toJson()).toList(),
+            recipes.map(RecipeSerialization.toSharedJson).toList(),
           ),
         ),
         'totalRecipes': totalRecipes,

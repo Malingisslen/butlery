@@ -43,6 +43,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `lib/services/import/missing_part_seeder.dart` (pure functions — which page references
   name a part the dish needs or a side dish, and the missing part that goes on the
   imported recipe for each; no async, no Firebase)
+- `lib/services/import/source_text_capture.dart` (pure function — the page text a link
+  import keeps on the recipe, personal details scrubbed and length capped; no async,
+  no Firebase)
 - `lib/services/recipe/embedded_part_baker.dart` (pure functions — which rows a baked-in
   part brings, how its amounts scale, and the three-way update from a changed original;
   no async, no Firebase)

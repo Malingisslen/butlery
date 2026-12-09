@@ -67,7 +67,7 @@ class RecipeSerialization {
   /// A baked-in part keeps its heading and status but not the link to the
   /// owner's own recipe or its row copy (BUT-2519).
   static Map<String, dynamic> toMenuDish(Recipe recipe) {
-    final dish = recipe.core.toFirestore()
+    final dish = RecipeCore.withoutOwnerOnly(recipe.core.toFirestore())
       ..remove('personalTagIds')
       ..remove('personalTags')
       ..remove('showOnProfile')
@@ -80,6 +80,11 @@ class RecipeSerialization {
     }
     return dish;
   }
+
+  /// [toJson] for a copy other people read: the owner-only core keys
+  /// ([RecipeCore.ownerOnlyKeys]) stay out.
+  static Map<String, dynamic> toSharedJson(Recipe recipe) =>
+      RecipeCore.withoutOwnerOnly(toJson(recipe));
 
   /// Deserialize recipe from repository data map (removes Firebase dependency)
   static Recipe fromMap(String id, Map<String, dynamic> data) {

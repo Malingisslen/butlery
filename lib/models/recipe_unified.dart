@@ -169,6 +169,41 @@ class RecipeCore with JsonSerializableMixin {
   /// them. Shown beside the source so the credit goes to the writer.
   String? sourceAuthor;
 
+  /// The page text a link import read the recipe from, so the owner can
+  /// compare the recipe with its original. Copies, menus and suggestions
+  /// other people read leave it out (see [ownerOnlyKeys]).
+  String? sourceText;
+
+  /// Core keys that copies, menus and suggestions other people read leave out.
+  static const Set<String> ownerOnlyKeys = {'sourceText'};
+
+  /// [map] without [ownerOnlyKeys]. Takes a core map, or a recipe map whose
+  /// `core` is one, and returns a new map; the input is not changed.
+  static Map<String, dynamic> withoutOwnerOnly(Map<String, dynamic> map) {
+    final nested = map['core'];
+    if (nested is Map) {
+      return {
+        ...map,
+        'core': withoutOwnerOnly(Map<String, dynamic>.from(nested)),
+      };
+    }
+    return {...map}..removeWhere((key, _) => ownerOnlyKeys.contains(key));
+  }
+
+  /// The text the recipe was read from: the page text of a link import, or
+  /// the pasted, photographed, spoken or captioned text its [sourceArtefact]
+  /// already carries. Null for a link import without page text.
+  String? get originalSourceText => originalTextOf(sourceText, sourceArtefact);
+
+  /// [originalSourceText] for a form that holds the two fields apart.
+  static String? originalTextOf(String? sourceText, SourceArtefact? artefact) {
+    if (sourceText != null) return sourceText;
+    if (artefact == null || artefact.type == SourceArtefactType.url) {
+      return null;
+    }
+    return artefact.payload.isEmpty ? null : artefact.payload;
+  }
+
   /// True for the owner's own copy of a shared recipe. Replaces the
   /// " (Min kopia)" text that used to be appended to [title].
   bool isOwnerCopy;
@@ -418,6 +453,7 @@ class RecipeCore with JsonSerializableMixin {
     required this.mealType,
     this.sourceUrl,
     this.sourceAuthor,
+    this.sourceText,
     this.isOwnerCopy = false,
     this.ratingPoolKey,
     this.relatedRecipeIds,
@@ -493,6 +529,7 @@ class RecipeCore with JsonSerializableMixin {
     String? mealType,
     Object? sourceUrl = _sentinel,
     Object? sourceAuthor = _sentinel,
+    Object? sourceText = _sentinel,
     bool? isOwnerCopy,
     Object? ratingPoolKey = _sentinel,
     Object? relatedRecipeIds = _sentinel,
@@ -581,6 +618,9 @@ class RecipeCore with JsonSerializableMixin {
       sourceAuthor: sourceAuthor == _sentinel
           ? this.sourceAuthor
           : sourceAuthor as String?,
+      sourceText: sourceText == _sentinel
+          ? this.sourceText
+          : sourceText as String?,
       isOwnerCopy: isOwnerCopy ?? this.isOwnerCopy,
       ratingPoolKey: ratingPoolKey == _sentinel
           ? this.ratingPoolKey
@@ -728,6 +768,7 @@ class RecipeCore with JsonSerializableMixin {
     'mealType': mealType,
     'sourceUrl': sourceUrl,
     'sourceAuthor': sourceAuthor,
+    'sourceText': sourceText,
     // Omitted when false so ordinary recipes stay byte-identical.
     if (isOwnerCopy) 'isOwnerCopy': true,
     'ratingPoolKey': ratingPoolKey,
@@ -790,6 +831,7 @@ class RecipeCore with JsonSerializableMixin {
     'mealType': mealType,
     'sourceUrl': sourceUrl,
     'sourceAuthor': sourceAuthor,
+    'sourceText': sourceText,
     // Omitted when false so ordinary recipes stay byte-identical.
     if (isOwnerCopy) 'isOwnerCopy': true,
     'ratingPoolKey': ratingPoolKey,
@@ -948,6 +990,9 @@ class RecipeCore with JsonSerializableMixin {
         json,
         'sourceAuthor',
       ),
+      sourceText: json['sourceText'] is String
+          ? json['sourceText'] as String
+          : null,
       isOwnerCopy:
           utils.SerializationUtils.safeBool(json, 'isOwnerCopy') ||
           title != storedTitle,
@@ -1202,6 +1247,9 @@ class RecipeCore with JsonSerializableMixin {
         data,
         'sourceAuthor',
       ),
+      sourceText: data['sourceText'] is String
+          ? data['sourceText'] as String
+          : null,
       isOwnerCopy:
           utils.SerializationUtils.safeBool(data, 'isOwnerCopy') ||
           title != storedTitle,
@@ -1651,6 +1699,8 @@ class Recipe {
   String get mealType => core.mealType;
   String? get sourceUrl => core.sourceUrl;
   String? get sourceAuthor => core.sourceAuthor;
+  String? get sourceText => core.sourceText;
+  String? get originalSourceText => core.originalSourceText;
   bool get isOwnerCopy => core.isOwnerCopy;
   List<String> get imageUrls => core.imageUrls;
   DateTime get createdAt => core.createdAt;
@@ -1902,6 +1952,7 @@ class Recipe {
     String? mealType,
     Object? sourceUrl = _sentinel,
     Object? sourceAuthor = _sentinel,
+    Object? sourceText = _sentinel,
     bool? isOwnerCopy,
     Object? relatedRecipeIds = _sentinel,
     Object? sourceArtefact = _sentinel,
@@ -1949,6 +2000,7 @@ class Recipe {
         mealType: mealType,
         sourceUrl: sourceUrl,
         sourceAuthor: sourceAuthor,
+        sourceText: sourceText,
         isOwnerCopy: isOwnerCopy,
         relatedRecipeIds: relatedRecipeIds,
         sourceArtefact: sourceArtefact,

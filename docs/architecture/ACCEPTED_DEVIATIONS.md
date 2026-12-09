@@ -7421,3 +7421,24 @@ the household is kept without its group.
   `deleteFamilyData` finds them only through the households the uid is a member of.
 - `guardianConsent.byUid` on a diner profile keeps the erased parent's uid as the record of their
   consent, and the child's allergens stay (Malin 2026-12-07 19:34).
+
+## A link import's page text: readable by the recipe's recipients, bounded in the app only (källtext, 2026-12-09, default taken, awaiting Malin)
+
+- A link import keeps the page text it read on the recipe as `core.sourceText`
+  (`UrlImportStrategy.import` through `captureSourceText`). `firestore.rules` lets every uid in
+  `socialData.memberPermissions` read the whole recipe document, and rules cannot hide one
+  field, so the people the owner shared that recipe with can read the page text, as they can
+  already read `sourceArtefact`. Default taken, awaiting Malin.
+- The owner-only keys are `RecipeCore.ownerOnlyKeys`. They are removed by
+  `RecipeSerialization.toMenuDish` (shared, live and voting menus), `toSharedJson`
+  (`shareMenuWithFriends` into `shared_content`) and the realtime `serializeRecipe` (live recipes
+  and edit suggestions); `SharedRecipe.createImportRecipe` clears the field, and
+  `RecipeFactory.newPersonalFrom` and `ownCopyOfRecipeJson` clear it for a recipe someone else
+  created. The profile copy's allowlist (`PUBLIC_COPY_KEYS` in
+  `functions/src/recipes/public-recipe-copy.ts`) does not name it, and it is not in
+  `COPY_INPUT_FIELDS`.
+- The bound lives in `captureSourceText` only: unbroken runs of 300 or more characters are
+  dropped, `scrubPii` runs on at most the first 40 000 UTF-16 code units, and the result is cut
+  at `kMaxSourceTextChars` (20 000) after the scrub. `firestore.rules` does not check the field,
+  as it does not check `sourceArtefact.payload`, so a hand-rolled client can write more, to its
+  own recipe only; the server's bound is Firestore's 1 MiB document limit.
