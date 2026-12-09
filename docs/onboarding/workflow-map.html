@@ -642,6 +642,24 @@
       "path": "Firestore"
     },
     {
+      "id": "vm-household-recipe-opener",
+      "label": "HouseholdRecipeOpener — öppnar en annan medlems recept skrivskyddat",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/household_recipe_opener.dart, lib/widgets/menu/calendar/household_recipe_flow.dart, lib/widgets/menu/household_recipe_notice.dart"
+    },
+    {
+      "id": "cf-household-week-written",
+      "label": "onHouseholdWeekWritten · activateHouseholdRecipeAccess — läsrätt till hushållsmedlemmens recept",
+      "context": "cloud-function",
+      "path": "functions/src/family/on-household-week-written.ts, functions/src/family/activate-household-recipe-access.ts"
+    },
+    {
+      "id": "ds-recipe-household-access",
+      "label": "recipe_household_access/{owner}/household_recipe_grants/{recipe}",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
       "id": "ds-family-ratings",
       "label": "family_ratings",
       "context": "datastore",
@@ -3703,6 +3721,13 @@
         },
         {
           "from": "cf-request-deletion",
+          "to": "ds-recipe-household-access",
+          "payload": "kaskadsteget household_recipe_grants: användarens egna behörigheter raderas och uid tas bort som läsare i andras; slutkontrollen (residual probe) kontrollerar båda; hushållsveckornas rätter förlorar användarens recipeOwnerId",
+          "transport": "Admin SDK delete + write",
+          "verified": true
+        },
+        {
+          "from": "cf-request-deletion",
           "to": "ds-auth",
           "payload": "admin.auth().deleteUser(uid) — allra sista steget, efter all städning",
           "transport": "Admin SDK",
@@ -5456,6 +5481,48 @@
           "to": "v-veckomeny",
           "payload": "householdMerges/householdChanges: en lyckad sammanslagning är en lugn rad, bara ”Din ändring kom inte med” är en ruta, och den som förlorar samma rätt får en rad; Ångra efter byt/ta bort/flytta kör bara om rätten är som åtgärden lämnade den, annars ”Lägg tillbaka”; Rensa veckan frågar först i hushållets vecka",
           "transport": "stream (HouseholdWeekNotices)",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-household-recipe-opener",
+          "payload": "tryck på en annan medlems rätt i hushållets vecka (calendar_weekly_menu_widget _navigateToRecipe → household_recipe_flow): en egen rätt öppnas som vanligt, en annans via openern",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-household-recipe-opener",
+          "to": "ds-recipes",
+          "payload": "läser receptet ur ägarens samling med entry.recipeOwnerId; null när det saknas eller reglerna nekar, andra fel (även offline) kastas",
+          "transport": "Firestore read",
+          "verified": true
+        },
+        {
+          "from": "vm-household-recipe-opener",
+          "to": "v-recipe-detail",
+          "payload": "receptet visas skrivskyddat med en notis (household_recipe_notice.dart); ägarens kommentarer, matbilder, delning och betyg döljs som för en publik kopia, eftersom tillgången bara öppnar receptdokumentet",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "svc-weekly-plan",
+          "to": "ds-household-weeks",
+          "payload": "i en hushållsvecka bär varje rätt appen lägger till (addEntry, förslag, copyWeek, Byt rätt) recipeOwnerId = receptägarens uid",
+          "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "ds-household-weeks",
+          "to": "cf-household-week-written",
+          "payload": "onHouseholdWeekWritten: ger hushållets andra medlemmar läsrätt till receptet; veckor långt fram öppnas av måndagsfunktionen activateHouseholdRecipeAccess (måndagar 03:00 Stockholm: öppnar veckor långt fram, rensar avslutade veckor och kontrollerar läsarna mot hushållets medlemmar); ändras hushållets medlemmar (onHouseholdWritten) synkas läsarna också",
+          "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-household-week-written",
+          "to": "ds-recipe-household-access",
+          "payload": "skriver household_recipe_grants/{recept} under ägarens recipe_household_access",
+          "transport": "Firestore write",
           "verified": true
         }
       ],
@@ -8379,6 +8446,13 @@
           "to": "ext-firebase-storage",
           "payload": "tar bort receptets fullstorleks- och miniatyrfiler",
           "transport": "Storage delete",
+          "verified": true
+        },
+        {
+          "from": "cf-cleanup-recipe-storage",
+          "to": "ds-recipe-household-access",
+          "payload": "tar bort receptets hushållsbehörighet (household_recipe_grants/{recept}), utom när receptet ligger kvar i papperskorgen eller har återställts",
+          "transport": "Firestore delete",
           "verified": true
         },
         {

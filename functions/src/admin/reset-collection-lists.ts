@@ -173,6 +173,7 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
   { name: "activity_events" },
   { name: "cook_snaps" },
   { name: "households", subcollections: ["weeks"] },
+  { name: "recipe_household_access", subcollections: ["household_recipe_grants"] },
   { name: "diner_profiles" },
   { name: "family_ratings" },
   { name: "weekly_menu_plans" },
@@ -573,6 +574,7 @@ export const KNOWN_SUBCOLLECTION_NAMES = new Set<string>([
   "ratings", // menu_ratings/{menuId}
   "votes", // realtime_menus/{menuId}, realtime_resources/{menuId} (BUT-2118)
   "weeks", // households/{hid} (Hushållet del 1)
+  "household_recipe_grants", // recipe_household_access/{ownerId} (Hushållet del 3a)
   // The PRE-RENAME personal shopping-list subcollection under users/{uid}
   // (BUT-1697). The live one is `unified_shopping_lists`, which IS top-level as
   // well and is therefore absent from this set.

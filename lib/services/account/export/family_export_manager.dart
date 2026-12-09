@@ -209,13 +209,17 @@ class FamilyExportManager {
       // household sees them in the app; `contributorUserIds` is withheld as
       // on the group's weeks (BUT-1971, ADR-0021). Del 2: who last changed a
       // dish or the week stays too, as stored (Malin "Ja, som i appen").
+      // Del 3a: a dish's `recipeOwnerId` is left out, as everywhere the
+      // export would show where a uid sits on a shared document (BUT-2414).
       'weeks_note': weeksNote,
       'weeks': [
         for (final w in await _households.exportWeeks(householdId))
           {
             'week_key': w.weekKey,
             ..._utcStamps(
-              Map.of(w.data)..remove('contributorUserIds'),
+              _withoutRecipeOwners(
+                Map.of(w.data)..remove('contributorUserIds'),
+              ),
               const [
                 'weekStartDate',
                 'createdAt',
@@ -226,6 +230,19 @@ class FamilyExportManager {
           },
       ],
     };
+  }
+
+  static Map<String, dynamic> _withoutRecipeOwners(Map<String, dynamic> week) {
+    final entries = week['entries'];
+    if (entries is! List) return week;
+    return week
+      ..['entries'] = [
+        for (final e in entries)
+          if (e is Map)
+            (Map<String, dynamic>.from(e)..remove('recipeOwnerId'))
+          else
+            e,
+      ];
   }
 
   /// `changedAt` and `lastChangedAt` come from the saving phone, not the

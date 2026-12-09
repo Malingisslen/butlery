@@ -13,6 +13,8 @@
  * - The group's weeks stay where they are; the existing cascade owns them.
  * - The household is read in the same transaction as every write, so a
  *   missing household gets no weeks.
+ * - A copied dish the caller proposed from their own recipes carries
+ *   `recipeOwnerId` and opens to the household (del 3a, basis `copy`).
  *
  * The callable mirrors the week rule's writer gates (firestore.rules,
  * `households/{hid}/weeks`), because the Admin SDK bypasses them: signed in,
@@ -38,6 +40,7 @@ import { enforceRateLimit } from "../middleware/rate_limiter";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { isoWeekLabel } from "../scheduled/north-star-weekly";
 import { memberIdsOf } from "./group-household";
+import { grantServerDishes } from "./household-recipe-access-store";
 
 export interface StartHouseholdWeekRequest {
   householdId: string;
@@ -130,6 +133,8 @@ export interface PlannedWeekWrite {
   update: { baseRevId: string | null } | null;
   data: Record<string, unknown>;
   copied: number;
+  /** The dishes this write copies, the same objects as in `data.entries`. */
+  copiedEntries: Record<string, unknown>[];
 }
 
 export interface HouseholdWeekStartInput {
@@ -271,6 +276,7 @@ export function planHouseholdWeekStart(
           contributorUserIds: contributors,
         },
         copied: copied.length,
+        copiedEntries: copied,
       });
     } else {
       // `createdAt` is left alone: the app compares it to tell whether a
@@ -285,11 +291,46 @@ export function planHouseholdWeekStart(
           updatedAt: input.now,
         },
         copied: copied.length,
+        copiedEntries: copied,
       });
     }
     moved += copied.length;
   }
   return { writes, moved, skippedOverCap };
+}
+
+type OwnDish = { weekKey: string; recipeId: string };
+
+/**
+ * Hushållet del 3a: the copied dishes the caller proposed whose recipe the
+ * caller owns get `recipeOwnerId`, so the household can open them (basis
+ * `copy`). A dish someone else proposed gets none: `proposedBy` is
+ * forgeable on a group's weeks, and nobody else's recipe is opened on the
+ * caller's word.
+ */
+async function markCallersOwnDishes(
+  tx: FirebaseFirestore.Transaction,
+  db: Firestore,
+  callerUid: string,
+  writes: PlannedWeekWrite[],
+): Promise<OwnDish[]> {
+  const candidates = writes.flatMap((w) => w.copiedEntries
+    .filter((e) => e.proposedBy === callerUid && isValidDocId(e.recipeId))
+    .map((e) => ({ weekKey: w.weekKey, entry: e })));
+  if (candidates.length === 0) return [];
+  const recipeIds = [...new Set(candidates.map((c) => c.entry.recipeId as string))];
+  const recipes = db.collection(Collections.users).doc(callerUid)
+    .collection(Collections.recipes);
+  const snaps = await tx.getAll(...recipeIds.map((id) => recipes.doc(id)));
+  const owned = new Set(recipeIds.filter((_, i) => snaps[i].exists));
+  const out: OwnDish[] = [];
+  for (const c of candidates) {
+    const recipeId = c.entry.recipeId as string;
+    if (!owned.has(recipeId)) continue;
+    c.entry.recipeOwnerId = callerUid;
+    out.push({ weekKey: c.weekKey, recipeId });
+  }
+  return out;
 }
 
 /** Dependency-injected core, exposed for tests. */
@@ -319,14 +360,17 @@ export async function startHouseholdWeekWithDeps(
       throw new HttpsError("permission-denied", "adult-only");
     }
     if (household?.householdWeekStartedAt != null) {
-      return { started: true, moved: 0, alreadyStarted: true, skippedOverCap: 0 };
+      return {
+        started: true, moved: 0, alreadyStarted: true, skippedOverCap: 0,
+        ownDishes: [] as OwnDish[],
+      };
     }
     const conversationId = household?.conversationId;
     if (!isValidDocId(conversationId)) {
       // The chat link is server-written and may come later; group weeks are
       // keyed by the chat's id, so there is nothing to copy yet and the next
       // open should try again.
-      return { started: false, moved: 0, skippedOverCap: 0 };
+      return { started: false, moved: 0, skippedOverCap: 0, ownDishes: [] as OwnDish[] };
     }
 
     const groupWeeksCol = db.collection(Collections.groupWeeklyMenuPlans);
@@ -363,6 +407,7 @@ export async function startHouseholdWeekWithDeps(
       now: Timestamp.fromDate(now),
       mintRevId,
     });
+    const ownDishes = await markCallersOwnDishes(tx, db, callerUid, plan.writes);
     for (const w of plan.writes) {
       if (w.update === null) {
         tx.set(weekRef(w.weekKey), w.data);
@@ -380,8 +425,22 @@ export async function startHouseholdWeekWithDeps(
       moved: plan.moved,
       alreadyStarted: false,
       skippedOverCap: plan.skippedOverCap,
+      ownDishes,
     };
   });
+
+  if (result.ownDishes.length > 0) {
+    // The week has started either way; a lost grant leaves the copied dishes
+    // closed to the household, which is better than reporting a failed start.
+    try {
+      await grantServerDishes(db, householdId, callerUid, result.ownDishes, "copy", now);
+    } catch (err) {
+      logger.warn("[startHouseholdWeek] copy grant failed", {
+        householdId,
+        errCode: (err as { code?: unknown }).code ?? null,
+      });
+    }
+  }
 
   logger.info("[startHouseholdWeek] done", {
     caller_prefix: callerUid.slice(0, 6),

@@ -13,6 +13,9 @@
  *   `lastChangedAt`) in the same write. Their name on a dish (`proposedBy`,
  *   `votedInBy`) and in `contributorUserIds` stays, as in a group's weeks
  *   (BUT-1971, Malin 2026-08-30).
+ * - Members change (del 3a): every recipe grant naming the household takes
+ *   its readers from the new members, and a leaver's own recipes leave it.
+ *   A deleted household is taken out of every grant.
  *
  * Who departed is read from the event's before and after, so a retry finds
  * the same uids, and a write that removes nobody reads nothing. Each changed
@@ -39,6 +42,7 @@ import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { memberIdsOf } from "./group-household";
 import { syncHouseholdChatLink } from "./household-chat-link";
+import { syncHouseholdMembers } from "./household-recipe-access-store";
 
 export const WEEK_PAGE_SIZE = 50;
 /** About twenty years of weeks; a household holding more is planted. */
@@ -271,21 +275,31 @@ export async function handleHouseholdWritten(
     if (isValidDocId(linked)) {
       await syncHouseholdChatLink(db, householdId, linked);
     }
+    await syncHouseholdMembers(db, householdId, [], new Date());
     logger.info("[onHouseholdWritten] household deleted, weeks deleted", {
       householdId,
     });
     return;
   }
   const departed = departedMembers(before, after);
-  if (departed.length === 0) return;
-  const { scanned, changed } =
-    await scrubDepartedFromWeeks(db, householdId, departed);
-  logger.info("[onHouseholdWritten] departed members scrubbed from weeks", {
-    householdId,
-    departed: departed.length,
-    scanned,
-    changed,
-  });
+  if (departed.length > 0) {
+    const { scanned, changed } =
+      await scrubDepartedFromWeeks(db, householdId, departed);
+    logger.info("[onHouseholdWritten] departed members scrubbed from weeks", {
+      householdId,
+      departed: departed.length,
+      scanned,
+      changed,
+    });
+  }
+  if (departed.length > 0 || departedMembers(after, before).length > 0) {
+    const recipes = await syncHouseholdMembers(
+      db, householdId, memberIdsOf(after), new Date());
+    logger.info("[onHouseholdWritten] recipe readers follow the members", {
+      householdId,
+      ...recipes,
+    });
+  }
 }
 
 export const onHouseholdWritten = onDocumentWritten(

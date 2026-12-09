@@ -11,6 +11,7 @@
  */
 
 import { getApps, initializeApp } from "firebase-admin/app";
+import { logger } from "firebase-functions/logger";
 if (!getApps().length) {
   initializeApp({ projectId: "butlery-test-cleanup-recipe-storage" });
 }
@@ -18,6 +19,7 @@ if (!getApps().length) {
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const {
   handleRecipeDeleted,
+  onRecipeDeletedEvent,
   FRESH_COPY_WINDOW_MS,
 } = require("../cleanup/cleanup-recipe-storage");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -353,6 +355,59 @@ async function main(): Promise<void> {
     check("a fresh trash copy keeps the heirloom scan too",
       out === "kept-for-trash" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
+  }
+
+  // ── household grant (Hushållet del 3a) ──
+  // Reference cleanup is not under test here: a refs db that cannot read
+  // makes that step fail and log, and the grant step still runs after it.
+  const noRefs = {
+    doc: () => ({ get: async () => { throw new Error("no refs in this test"); } }),
+  };
+  const grantRun = async (db: FakeDb, bucket: FakeBucket, drop: (u: string, r: string) => Promise<void>) => {
+    await onRecipeDeletedEvent(
+      { db, bucket, refs: noRefs, dropHouseholdGrant: drop },
+      UID, RECIPE, recipeData, NOW, NOW);
+  };
+  {
+    const { db, bucket } = world();
+    const calls: string[] = [];
+    await grantRun(db, bucket, async (u, r) => { calls.push(`${u}/${r}`); });
+    check("a real delete drops the recipe's household grant",
+      calls.length === 1 && calls[0] === `${UID}/${RECIPE}`, `calls=${calls}`);
+  }
+  {
+    const { db, bucket } = world(NOW - 2000);
+    const calls: string[] = [];
+    await grantRun(db, bucket, async (u, r) => { calls.push(`${u}/${r}`); });
+    check("a recipe kept for the trash keeps its household grant",
+      calls.length === 0, `calls=${calls}`);
+  }
+  {
+    const { db, bucket } = world();
+    db.docs.set(`users/${UID}/recipes/${RECIPE}`, recipeData);
+    const calls: string[] = [];
+    await grantRun(db, bucket, async (u, r) => { calls.push(`${u}/${r}`); });
+    check("a restored recipe keeps its household grant",
+      calls.length === 0, `calls=${calls}`);
+  }
+  {
+    const { db, bucket } = world();
+    const errors: string[] = [];
+    const originalError = logger.error;
+    (logger as unknown as { error: (m: unknown) => void }).error = (m: unknown) => {
+      errors.push(String(m));
+    };
+    let threw = false;
+    try {
+      await grantRun(db, bucket, async () => { throw new Error("grant write failed"); });
+    } catch {
+      threw = true;
+    } finally {
+      (logger as unknown as { error: typeof originalError }).error = originalError;
+    }
+    check("a failing grant drop is swallowed and logged",
+      !threw && errors.some((m) => m.includes("household grant cleanup failed")),
+      `threw=${threw} errors=${errors}`);
   }
 
   // ── guard ──

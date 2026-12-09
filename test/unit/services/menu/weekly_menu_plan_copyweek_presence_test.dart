@@ -475,4 +475,53 @@ void main() {
       verifyNever(() => repo.save(any()));
     });
   });
+
+  // BUT-2561 del 3a: a dish copied into a household week keeps its recipe's
+  // owner, so the recipe stays open to the household; a personal week never
+  // carries one. The owner is not the signed-in user, so "the current user"
+  // and "the source dish's owner" give different answers.
+  group('copyWeek recipe owner', () {
+    final nextMon = mon.add(const Duration(days: 7));
+
+    WeeklyMenuPlan household(DateTime date, List<WeeklyMenuPlanEntry> e) =>
+        WeeklyMenuPlan.emptyHousehold(
+          householdId: 'hh1',
+          date: date,
+        ).copyWith(entries: e);
+
+    final owned = WeeklyMenuPlanEntry.create(
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: 'r1',
+      recipeTitle: 'Soppa',
+      recipeOwnerId: 'alice',
+    );
+
+    Future<WeeklyMenuPlan> copyInto(WeeklyMenuPlan dest) async {
+      when(
+        () => repo.fetchForWeek(userId: 'u', weekStart: mon),
+      ).thenAnswer((_) async => household(mon, [owned]));
+      when(
+        () => repo.fetchForWeek(userId: 'u', weekStart: nextMon),
+      ).thenAnswer((_) async => dest);
+      expect(
+        await service.copyWeek(fromWeekStart: mon, toWeekStart: nextMon),
+        1,
+      );
+      return verify(() => repo.save(captureAny())).captured.single
+          as WeeklyMenuPlan;
+    }
+
+    test('a household destination keeps the source dish owner', () async {
+      final saved = await copyInto(household(nextMon, const []));
+      expect(saved.entries.single.recipeOwnerId, 'alice');
+    });
+
+    test('a personal destination carries no owner', () async {
+      final saved = await copyInto(
+        WeeklyMenuPlan.empty(userId: 'u', date: nextMon),
+      );
+      expect(saved.entries.single.recipeOwnerId, isNull);
+    });
+  });
 }

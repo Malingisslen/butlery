@@ -20062,5 +20062,30 @@
         "type": "int"
       }
     }
+  },
+  "householdRecipeFetching": "Hämtar receptet…",
+  "@householdRecipeFetching": {
+    "description": "Del 3a: snackbar while a household member's recipe is fetched"
+  },
+  "householdRecipeTooFarAhead": "Receptet går att öppna närmare dagen",
+  "@householdRecipeTooFarAhead": {
+    "description": "Del 3a: tapped dish is further ahead than the access window; nothing is read"
+  },
+  "householdRecipeNotOpenable": "Receptet går inte att öppna längre",
+  "@householdRecipeNotOpenable": {
+    "description": "Del 3a: the recipe is gone or no longer shared after retries"
+  },
+  "householdRecipeOwnerNote": "Bara {name} kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.",
+  "@householdRecipeOwnerNote": {
+    "description": "Del 3a: line on a read-only recipe from another household member",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "householdRecipeOwnerNoteUnnamed": "Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.",
+  "@householdRecipeOwnerNoteUnnamed": {
+    "description": "Del 3a: same line when the owner's name is unknown"
   }
 }

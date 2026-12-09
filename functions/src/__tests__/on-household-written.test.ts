@@ -7,7 +7,8 @@
  *   `contributorUserIds`, `createdAt` and `updatedAt` alone. Their change
  *   stamps (`entries[].changedBy`/`changedAt`, `lastChangedBy`/
  *   `lastChangedAt`) go in the same write.
- * - A household write that removes nobody reads nothing.
+ * - A household write that changes no member reads nothing; one that only
+ *   adds a member reads the recipe grants (del 3a) and no week.
  * - Departed members are scrubbed from every week across pages, only changed
  *   weeks get a new `revId`, and a repeat changes nothing.
  * - Past the scan cap the newest weeks are the ones scrubbed.
@@ -144,6 +145,22 @@ class WeeksStore {
       doc: (id: string) => this.doc(`${path}/${id}`),
       orderBy: (_field: unknown, dir?: string) => query(null, null, dir === "desc"),
     };
+  }
+
+  /** Del 3a's recipe grants; none are seeded here, so every query is empty. */
+  groupQueries: string[] = [];
+  collectionGroup(name: string): any { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const query: unknown = {
+      where: () => query,
+      limit: () => query,
+      startAfter: () => query,
+      get: async () => {
+        this.reads++;
+        this.groupQueries.push(name);
+        return { size: 0, empty: true, docs: [] };
+      },
+    };
+    return query;
   }
 
   async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
@@ -345,12 +362,26 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "trigger: a write that removes nobody reads nothing",
+    name: "trigger: a write that changes no member reads nothing",
     fn: async () => {
       await handleHouseholdWritten(untouchable, HID, household([A, B]), household([A, B], { name: "Nytt namn" }));
-      await handleHouseholdWritten(untouchable, HID, household([A]), household([A, B]));
-      await handleHouseholdWritten(untouchable, HID, undefined, household([A]));
       await handleHouseholdWritten(untouchable, HID, household([A, B], { conversationId: "c1" }), household([A, B]));
+    },
+  },
+  {
+    // Del 3a: a joiner becomes a reader of the household's recipe grants.
+    name: "trigger: a joiner reads the recipe grants and no week",
+    fn: async () => {
+      for (const [before, after] of [
+        [household([A]), household([A, B])],
+        [undefined, household([A])],
+      ] as const) {
+        const store = new WeeksStore();
+        store.seed(`households/${HID}/weeks/2026-W01`, week());
+        await handleHouseholdWritten(store as unknown as Firestore, HID, before, after);
+        assertEqual(store.groupQueries.join(","), "household_recipe_grants", "one grant query");
+        assertEqual(store.reads, 1, "nothing else is read");
+      }
     },
   },
   {

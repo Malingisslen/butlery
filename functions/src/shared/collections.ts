@@ -59,6 +59,10 @@ export const Collections = {
   // Hushållet del 1: a household's shared weekly menu, at
   // `households/{hid}/weeks/{YYYY-Www}`.
   householdWeeks: "weeks",
+  // Hushållet del 3a: server-only read grants for recipes in a household's
+  // week, at `recipe_household_access/{ownerId}/household_recipe_grants/{recipeId}`.
+  recipeHouseholdAccess: "recipe_household_access",
+  householdRecipeGrants: "household_recipe_grants",
   recipeComments: "recipe_comments",
   unifiedShoppingLists: "unified_shopping_lists",
   unifiedSharedShoppingLists: "unified_shared_shopping_lists",

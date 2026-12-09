@@ -33,6 +33,7 @@
         "id": "e1",
         "proposedBy": "hw-fixture-other",
         "recipeId": "r1",
+        "recipeOwnerId": "hw-fixture-other",
         "recipeTitle": "Linssoppa",
         "slot": "middag",
         "votedInBy": [
