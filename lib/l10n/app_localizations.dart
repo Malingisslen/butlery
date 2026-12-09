@@ -34512,6 +34512,12 @@ abstract class AppLocalizations {
   /// **'Spara'**
   String get cookDetailsSave;
 
+  /// No description provided for @cookDetailsAddPhoto.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till foto'**
+  String get cookDetailsAddPhoto;
+
   /// No description provided for @cookDetailsSkip.
   ///
   /// In sv, this message translates to:

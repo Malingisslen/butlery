@@ -359,6 +359,11 @@ void main() {
       await pumpCook(tester);
       await tester.tap(find.text('cook'));
       await tester.pumpAndSettle();
+      // The "Hur blev det?" sheet comes before the notice; skip it.
+      await tester.tap(
+        find.text(l10nOf(tester, find.text('cook')).cookDetailsSkip),
+      );
+      await tester.pumpAndSettle();
 
       final l10n = l10nOf(tester, find.text('cook'));
       expect(find.text(l10n.pendingSyncOffline), findsOneWidget);
@@ -369,6 +374,11 @@ void main() {
       registerOffline(online: true);
       await pumpCook(tester);
       await tester.tap(find.text('cook'));
+      await tester.pumpAndSettle();
+      // The "Hur blev det?" sheet comes before the notice; skip it.
+      await tester.tap(
+        find.text(l10nOf(tester, find.text('cook')).cookDetailsSkip),
+      );
       await tester.pumpAndSettle();
 
       final l10n = l10nOf(tester, find.text('cook'));

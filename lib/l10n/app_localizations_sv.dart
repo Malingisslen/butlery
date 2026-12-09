@@ -22505,6 +22505,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookDetailsSave => 'Spara';
 
   @override
+  String get cookDetailsAddPhoto => 'Lägg till foto';
+
+  @override
   String get cookDetailsSkip => 'Hoppa över';
 
   @override

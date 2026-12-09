@@ -323,9 +323,8 @@ void main() {
       );
     });
 
-    testWidgets('household members who ate rate the dish, so no stars here', (
-      tester,
-    ) async {
+    testWidgets('household members who ate are rated on the one sheet, with '
+        'no separate rating page', (tester) async {
       when(() => roster.getRoster(any())).thenAnswer(
         (_) async => [
           HouseholdRosterMember.fromUser(userId: 'u1', displayName: 'Anna'),
@@ -334,17 +333,16 @@ void main() {
       );
 
       await cook(tester, portions: 4);
-      final l10n = AppLocalizations.of(tester.element(find.text('cook')));
-      // Picker is up: confirm the pre-selected diners, then skip the family
-      // rating entry.
+      // Picker is up: confirm the pre-selected diners.
       await tester.tap(find.textContaining('klar'));
       await tester.pumpAndSettle();
-      expect(find.text('Vad tyckte ni?'), findsOneWidget);
-      await tester.tap(find.text(l10n.whoAteSkip));
-      await tester.pumpAndSettle();
 
+      final l10n = AppLocalizations.of(tester.element(find.text('cook')));
+      expect(find.text('Vad tyckte ni?'), findsNothing);
       expect(find.text(l10n.cookDetailsTitle), findsOneWidget);
-      expect(find.byType(StarRatingRow), findsNothing);
+      expect(find.textContaining('Anna'), findsWidgets);
+      expect(find.text('Bo'), findsOneWidget);
+      expect(find.byType(StarRatingRow), findsNWidgets(2));
     });
 
     testWidgets('a cook that was not recorded opens no offer', (tester) async {
@@ -370,10 +368,8 @@ void main() {
     });
 
     testWidgets(
-      'dismissing the who-ate sheet logs nothing and opens no offer',
-      (
-        tester,
-      ) async {
+      'dismissing the who-ate sheet still records the cook, with no diners',
+      (tester) async {
         when(() => roster.getRoster(any())).thenAnswer(
           (_) async => [
             HouseholdRosterMember.fromUser(userId: 'u1', displayName: 'Anna'),
@@ -389,15 +385,13 @@ void main() {
         await tester.tapAt(const Offset(5, 5));
         await tester.pumpAndSettle();
 
-        verifyNever(
+        verify(
           () => cooking.markAsCooked(
             any(),
-            attendeeMemberIds: any(named: 'attendeeMemberIds'),
+            attendeeMemberIds: const <String>[],
             previousLastCookedAt: any(named: 'previousLastCookedAt'),
           ),
-        );
-        expect(find.text(l10n.cookedPantryTitle), findsNothing);
-        verifyNever(() => pantry.getAll(any()));
+        ).called(1);
       },
     );
   });

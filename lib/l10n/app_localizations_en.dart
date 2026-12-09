@@ -22684,6 +22684,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookDetailsSave => 'Save';
 
   @override
+  String get cookDetailsAddPhoto => 'Add photo';
+
+  @override
   String get cookDetailsSkip => 'Skip';
 
   @override

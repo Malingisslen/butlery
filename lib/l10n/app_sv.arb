@@ -18523,6 +18523,7 @@
   "cookDetailsNoteLabel": "Anteckning",
   "cookDetailsNoteHint": "t.ex. mer lime nästa gång",
   "cookDetailsSave": "Spara",
+  "cookDetailsAddPhoto": "Lägg till foto",
   "cookDetailsSkip": "Hoppa över",
   "cookDetailsRateStars": "Sätt {count} av 5 stjärnor",
   "@cookDetailsRateStars": {

@@ -1,4 +1,5 @@
-// Klart in cooking mode: who ate -> record -> pantry -> snackbar with Ångra.
+// Finishing a cook: who ate -> record -> "Hur blev det?" sheet -> pantry ->
+// snackbar with Ångra.
 
 library;
 
@@ -16,7 +17,14 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
+import 'package:image_picker/image_picker.dart';
+
+import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
+import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
+import 'package:butlery/viewmodels/family/family_rating_entry_viewmodel.dart';
 import 'package:butlery/views/family/who_is_eating_sheet.dart';
+import 'package:butlery/views/recipe_detail/cook_details_sheet.dart';
 import 'package:butlery/widgets/common/feedback/ink_snack_bar_action.dart';
 import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 
@@ -27,6 +35,8 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 class _MockVm extends Mock implements RecipeDetailViewModel {}
 
 class _FakeToken extends Fake implements CookUndoToken {}
+
+class _MockDiners extends Mock implements FamilyRatingEntryViewModel {}
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -59,6 +69,15 @@ void main() {
       events.add('undo');
       return true;
     });
+    when(
+      () => vm.saveCookDetails(
+        rating: any(named: 'rating'),
+        note: any(named: 'note'),
+      ),
+    ).thenAnswer((inv) async {
+      events.add('saveDetails:${inv.namedArguments[#note]}');
+      return true;
+    });
   });
 
   tearDown(() async => TestServiceLocator.reset());
@@ -68,6 +87,10 @@ void main() {
     WhoAteResult? who,
     bool pickerThrows = false,
     Completer<void>? pantryGate,
+    CookDetails? details,
+    bool sheetThrows = false,
+    Future<CookSnapAddOutcome> Function()? snap,
+    DinersFactory? makeDiners,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -86,6 +109,16 @@ void main() {
                   events.add('who');
                   if (pickerThrows) throw StateError('roster unavailable');
                   return who;
+                },
+                makeDiners: makeDiners,
+                showDetails: (_, _, _) async {
+                  events.add('sheet');
+                  if (sheetThrows) throw StateError('sheet broke');
+                  return details;
+                },
+                addSnap: (_, _) async {
+                  events.add('snap');
+                  return snap?.call() ?? CookSnapAddOutcome.added;
                 },
                 offerPantry: (_, _, portions) async {
                   events.add('pantry:$portions');
@@ -113,7 +146,7 @@ void main() {
       pantryGate: pantryDone,
     );
 
-    expect(events, ['who', 'record', 'pantry:4']);
+    expect(events, ['who', 'record', 'sheet', 'pantry:4']);
     expect(attendeesRecorded.single, ['m1', 'm2']);
     expect(
       find.text(sv.recipeMarkedAsCooked, skipOffstage: false),
@@ -141,12 +174,10 @@ void main() {
     tester,
   ) async {
     await pumpAndRun(tester, who: const WhoAteResult.skipped());
-    when(() => vm.undoMarkAsCooked()).thenAnswer((_) {
+    when(() => vm.undoMarkAsCooked()).thenAnswer((_) async {
       events.add('undo');
-      return Future<bool>(() => true).then((v) async {
-        await Future<void>.delayed(const Duration(seconds: 1));
-        return v;
-      });
+      await Future<void>.delayed(const Duration(seconds: 1));
+      return false;
     });
     // Tap the same action twice without letting the first undo finish.
     final action = tester.widget<InkSnackBarAction>(
@@ -155,15 +186,122 @@ void main() {
     action.onPressed();
     action.onPressed();
     await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(events.where((e) => e == 'undo'), hasLength(1));
+    // One undo ran, so exactly one failure notice renders.
+    expect(
+      find.textContaining(sv.recipeCookUndoFailed, skipOffstage: false),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a dismissed sheet records with no attendees', (tester) async {
     await pumpAndRun(tester, who: null);
 
     expect(attendeesRecorded.single, isEmpty);
-    expect(events, ['who', 'record', 'pantry:4']);
+    expect(events, ['who', 'record', 'sheet', 'pantry:4']);
+  });
+
+  testWidgets('a filled-in sheet saves the note, then the photo, then the '
+      'pantry, and Ångra is still offered', (tester) async {
+    await pumpAndRun(
+      tester,
+      who: const WhoAteResult.skipped(),
+      details: const CookDetails(
+        note: 'mer lime',
+        photoSource: ImageSource.camera,
+      ),
+    );
+
+    expect(events, [
+      'who',
+      'record',
+      'sheet',
+      'saveDetails:mer lime',
+      'snap',
+      'pantry:4',
+    ]);
+    expect(find.text(sv.commonUndo), findsOneWidget);
+  });
+
+  testWidgets('a skipped sheet saves nothing and the photo is dropped', (
+    tester,
+  ) async {
+    await pumpAndRun(tester, who: const WhoAteResult.skipped());
+
+    expect(events, ['who', 'record', 'sheet', 'pantry:4']);
+    expect(find.text(sv.commonUndo), findsOneWidget);
+  });
+
+  testWidgets('a failed save keeps the cook and says so', (tester) async {
+    when(
+      () => vm.saveCookDetails(
+        rating: any(named: 'rating'),
+        note: any(named: 'note'),
+      ),
+    ).thenAnswer((_) async => false);
+    await pumpAndRun(
+      tester,
+      who: const WhoAteResult.skipped(),
+      details: const CookDetails(note: 'mer lime'),
+    );
+
+    expect(events, ['who', 'record', 'sheet', 'pantry:4']);
+    verifyNever(() => vm.undoMarkAsCooked());
+    expect(find.text(sv.cookDetailsSaveFailed), findsOneWidget);
+  });
+
+  testWidgets('a sheet that throws keeps the cook and says so', (tester) async {
+    await pumpAndRun(
+      tester,
+      who: const WhoAteResult.skipped(),
+      sheetThrows: true,
+    );
+
+    expect(events, ['who', 'record', 'sheet', 'pantry:4']);
+    expect(find.text(sv.cookDetailsSaveFailed), findsOneWidget);
+  });
+
+  testWidgets('a photo that fails to upload says so', (tester) async {
+    await pumpAndRun(
+      tester,
+      who: const WhoAteResult.skipped(),
+      details: const CookDetails(photoSource: ImageSource.gallery),
+      snap: () async => CookSnapAddOutcome.notAdded,
+    );
+
+    expect(events, ['who', 'record', 'sheet', 'snap', 'pantry:4']);
+    expect(find.text(sv.cookSnapErrorUpload), findsOneWidget);
+  });
+
+  testWidgets('stars per person are saved through the diners view model', (
+    tester,
+  ) async {
+    final diners = _MockDiners();
+    when(() => diners.load()).thenAnswer((_) async {});
+    when(() => diners.error).thenReturn(null);
+    when(() => diners.present).thenReturn([
+      const HouseholdRosterMember(
+        memberId: 'm1',
+        type: HouseholdMemberType.user,
+        displayName: 'Anna',
+        isMinor: false,
+      ),
+    ]);
+    when(() => diners.save()).thenAnswer((_) async {
+      events.add('saveStars');
+      return true;
+    });
+    await pumpAndRun(
+      tester,
+      who: const WhoAteResult.attended(['m1']),
+      makeDiners: (_, _) => diners,
+      details: const CookDetails(starsByMember: {'m1': 4}),
+    );
+
+    expect(events, ['who', 'record', 'sheet', 'saveStars', 'pantry:4']);
+    verify(() => diners.dispose()).called(1);
   });
 
   testWidgets('a picker that throws still records, with no attendees', (
@@ -172,7 +310,7 @@ void main() {
     await pumpAndRun(tester, pickerThrows: true);
 
     expect(attendeesRecorded.single, isEmpty);
-    expect(events, ['who', 'record', 'pantry:4']);
+    expect(events, ['who', 'record', 'sheet', 'pantry:4']);
     expect(find.text(sv.commonUndo), findsOneWidget);
   });
 

@@ -18509,6 +18509,7 @@
   "cookDetailsNoteLabel": "Note",
   "cookDetailsNoteHint": "e.g. more lime next time",
   "cookDetailsSave": "Save",
+  "cookDetailsAddPhoto": "Add photo",
   "cookDetailsSkip": "Skip",
   "cookDetailsRateStars": "Give {count} of 5 stars",
   "@cookDetailsRateStars": {
