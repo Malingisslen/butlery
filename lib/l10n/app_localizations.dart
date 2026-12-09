@@ -2054,6 +2054,30 @@ abstract class AppLocalizations {
   /// **'Mikrofon för kommentarer'**
   String get voiceCommentMicRationaleTitle;
 
+  /// No description provided for @recipeDictateIngredients.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tala in ingredienser'**
+  String get recipeDictateIngredients;
+
+  /// No description provided for @recipeDictateSteps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tala in steg'**
+  String get recipeDictateSteps;
+
+  /// No description provided for @recipeDictateMicRationaleTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mikrofon för receptet'**
+  String get recipeDictateMicRationaleTitle;
+
+  /// No description provided for @recipeDictationAdded.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det du sa är tillagt'**
+  String get recipeDictationAdded;
+
   /// No description provided for @voiceMicRationaleBody.
   ///
   /// In sv, this message translates to:

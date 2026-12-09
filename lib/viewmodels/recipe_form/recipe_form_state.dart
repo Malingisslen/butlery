@@ -1072,6 +1072,92 @@ class RecipeFormState extends ChangeNotifier {
     _ingredientSectionState.onLineAppended();
   }
 
+  /// Puts dictated [lines] after what is already written: the empty line at
+  /// the end is filled first, then lines are added.
+  ({int start, List<String> lines}) appendSpokenIngredients(
+    List<String> lines,
+  ) => _appendSpoken(
+    lines,
+    manager: _ingredientsManager,
+    addLine: addIngredientLine,
+    max: maxIngredients,
+  );
+
+  ({int start, List<String> lines}) appendSpokenInstructions(
+    List<String> lines,
+  ) => _appendSpoken(
+    lines,
+    manager: _instructionsManager,
+    addLine: addInstructionLine,
+    max: maxInstructions,
+  );
+
+  ({int start, List<String> lines}) _appendSpoken(
+    List<String> lines, {
+    required FormFieldsManager manager,
+    required VoidCallback addLine,
+    required int max,
+  }) {
+    final spoken = [
+      for (final line in lines)
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    final lastIsEmpty =
+        manager.values.isNotEmpty && manager.values.last.trim().isEmpty;
+    final start = lastIsEmpty
+        ? manager.values.length - 1
+        : manager.values.length;
+    var written = 0;
+    final dictated = <String>[];
+    for (final line in spoken) {
+      final index = start + written;
+      if (index >= max) break;
+      if (index >= manager.values.length) addLine();
+      manager.updateValue(index, line);
+      written++;
+      dictated.add(line);
+    }
+    notifyListeners();
+    return (start: start, lines: dictated);
+  }
+
+  /// Takes back what [appendSpokenIngredients] wrote.
+  void removeSpokenIngredients(({int start, List<String> lines}) written) {
+    _removeSpoken(
+      written,
+      manager: _ingredientsManager,
+      removeLine: removeIngredientLine,
+    );
+  }
+
+  void removeSpokenInstructions(({int start, List<String> lines}) written) {
+    _removeSpoken(
+      written,
+      manager: _instructionsManager,
+      removeLine: removeInstructionLine,
+    );
+  }
+
+  void _removeSpoken(
+    ({int start, List<String> lines}) written, {
+    required FormFieldsManager manager,
+    required void Function(int index) removeLine,
+  }) {
+    // Only a line that still holds what was dictated is taken back: the form
+    // stays editable while Ångra is on screen.
+    for (var k = written.lines.length - 1; k >= 0; k--) {
+      final index = written.start + k;
+      if (index < manager.values.length &&
+          manager.values[index] == written.lines[k]) {
+        removeLine(index);
+      }
+    }
+    if (manager.values.isEmpty) {
+      manager.add('');
+    }
+    notifyListeners();
+  }
+
   /// Removes the ingredient line at flat [index], keeping the sidecar aligned.
   void removeIngredientLine(int index) {
     _ingredientSectionState.onLineRemoved(index);

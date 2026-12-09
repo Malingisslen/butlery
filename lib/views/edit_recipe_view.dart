@@ -27,6 +27,7 @@ import 'package:butlery/widgets/recipe/recipe_form/save_part_as_own_prompt.dart'
 import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
+import 'package:butlery/widgets/recipe/recipe_form/recipe_dictation_button.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/recipe/recipe_form/draft_save_indicator.dart';
@@ -575,6 +576,10 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
           viewModel,
           showRelatedHint: !suggests && viewModel.originalRecipe != null,
         ),
+        headerTrailing: RecipeDictationButton(
+          viewModel: viewModel,
+          part: RecipeDictationPart.ingredients,
+        ),
       ),
       const SizedBox(height: AppDimensions.formBlockGap),
 
@@ -600,6 +605,10 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
         canAddHeading: viewModel.state.instructionSectionState.canAddHeading,
         onMergeWithNext: (i) =>
             StepMergeLink.mergeWithUndo(context, viewModel, i),
+        headerTrailing: RecipeDictationButton(
+          viewModel: viewModel,
+          part: RecipeDictationPart.steps,
+        ),
       ),
       const SizedBox(height: AppDimensions.formBlockGap),
 

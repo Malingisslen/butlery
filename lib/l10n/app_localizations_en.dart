@@ -1330,6 +1330,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceCommentMicRationaleTitle => 'Microphone for comments';
 
   @override
+  String get recipeDictateIngredients => 'Speak the ingredients';
+
+  @override
+  String get recipeDictateSteps => 'Speak the steps';
+
+  @override
+  String get recipeDictateMicRationaleTitle => 'Microphone for the recipe';
+
+  @override
+  String get recipeDictationAdded => 'What you said was added';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.';
 

@@ -1306,6 +1306,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get voiceCommentMicRationaleTitle => 'Mikrofon för kommentarer';
 
   @override
+  String get recipeDictateIngredients => 'Tala in ingredienser';
+
+  @override
+  String get recipeDictateSteps => 'Tala in steg';
+
+  @override
+  String get recipeDictateMicRationaleTitle => 'Mikrofon för receptet';
+
+  @override
+  String get recipeDictationAdded => 'Det du sa är tillagt';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.';
 

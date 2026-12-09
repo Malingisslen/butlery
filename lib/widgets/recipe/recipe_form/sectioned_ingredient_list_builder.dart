@@ -69,6 +69,9 @@ class SectionedIngredientListBuilder extends StatelessWidget {
   /// A control under the add buttons ("Lägg till del från recept").
   final Widget? footer;
 
+  /// A control at the end of the list's heading line, such as "Tala in".
+  final Widget? headerTrailing;
+
   const SectionedIngredientListBuilder({
     super.key,
     required this.label,
@@ -92,6 +95,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     this.headingSubtitleFor,
     this.headingTrailingFor,
     this.footer,
+    this.headerTrailing,
   });
 
   /// (id, label) of every heading currently in the list — feeds the
@@ -110,7 +114,17 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title ?? label, style: AppTextStyles.labelLarge),
+        if (headerTrailing == null)
+          Text(title ?? label, style: AppTextStyles.labelLarge)
+        else
+          Row(
+            children: [
+              Expanded(
+                child: Text(title ?? label, style: AppTextStyles.labelLarge),
+              ),
+              headerTrailing!,
+            ],
+          ),
         const SizedBox(height: AppDimensions.space8),
         ReorderableListView.builder(
           shrinkWrap: true,

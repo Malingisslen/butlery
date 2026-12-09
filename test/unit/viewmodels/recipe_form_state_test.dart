@@ -129,6 +129,53 @@ void main() {
         },
       );
 
+      test('dictated ingredients go after what is written, and Ångra takes '
+          'them back', () {
+        formState.ingredientsManager.updateValue(0, '1 dl grädde');
+        formState.addIngredientLine();
+
+        final written = formState.appendSpokenIngredients([
+          '2 ägg',
+          '  ',
+          '1 msk smör',
+        ]);
+
+        expect(formState.ingredients, ['1 dl grädde', '2 ägg', '1 msk smör']);
+        expect(written.start, 1);
+        expect(written.lines, ['2 ägg', '1 msk smör']);
+
+        formState.removeSpokenIngredients(written);
+        expect(formState.ingredients, ['1 dl grädde']);
+      });
+
+      test('Ångra leaves a line the user has changed since', () {
+        final written = formState.appendSpokenIngredients([
+          '2 ägg',
+          '3 dl mjöl',
+        ]);
+        formState.ingredientsManager.updateValue(1, '4 ägg');
+
+        formState.removeSpokenIngredients(written);
+
+        expect(formState.ingredients, contains('4 ägg'));
+        expect(formState.ingredients, isNot(contains('3 dl mjöl')));
+      });
+
+      test('dictated steps fill an empty first line and stop at the cap', () {
+        final written = formState.appendSpokenInstructions([
+          for (var i = 0; i < RecipeFormState.maxInstructions + 5; i++)
+            'Steg $i',
+        ]);
+
+        expect(formState.instructions.first, 'Steg 0');
+        expect(written.start, 0);
+        expect(written.lines.length, RecipeFormState.maxInstructions);
+        expect(
+          formState.instructions.length,
+          RecipeFormState.maxInstructions,
+        );
+      });
+
       test('saveBlockers lists everything missing at once', () {
         expect(formState.saveBlockers, [
           RecipeSaveBlocker.title,

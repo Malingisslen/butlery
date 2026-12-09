@@ -286,6 +286,18 @@ void main() {
         );
       });
 
+      testWidgets('both editors offer Tala in beside ingredients and steps', (
+        tester,
+      ) async {
+        await pumpEditor(tester, child: skrivSjalv(const ['6 dl mjölk']));
+        expect(find.byTooltip('Tala in ingredienser'), findsOneWidget);
+        expect(find.byTooltip('Tala in steg'), findsOneWidget);
+
+        await pumpEditor(tester, child: editView(const ['6 dl mjölk']));
+        expect(find.byTooltip('Tala in ingredienser'), findsOneWidget);
+        expect(find.byTooltip('Tala in steg'), findsOneWidget);
+      });
+
       testWidgets('skriv själv: a valid recipe shows no hint', (tester) async {
         await pumpEditor(tester, child: skrivSjalv(const ['6 dl mjölk']));
 

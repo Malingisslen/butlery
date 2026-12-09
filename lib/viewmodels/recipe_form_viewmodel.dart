@@ -43,6 +43,7 @@ import 'package:butlery/viewmodels/recipe_form/recipe_backward_compatibility_mix
 // Import for feedback loop
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
+import 'package:butlery/services/import/voice_transcript_assembler.dart';
 import 'package:butlery/services/import/parsers/unread_line_detector.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 
@@ -316,6 +317,37 @@ class RecipeFormViewModel extends BaseViewModel
   bool get isValid => _state.isValid;
   RecipeSaveBlocker? get saveBlocker => _state.saveBlocker;
   List<RecipeSaveBlocker> get saveBlockers => _state.saveBlockers;
+
+  /// Dictated text goes after what is written; the result goes back to
+  /// [removeSpokenIngredients] for Ångra.
+  ({int start, List<String> lines}) appendSpokenIngredients(String transcript) {
+    final written = _state.appendSpokenIngredients(
+      splitSpokenIngredients(transcript),
+    );
+    notifyListeners();
+    return written;
+  }
+
+  ({int start, List<String> lines}) appendSpokenInstructions(
+    String transcript,
+  ) {
+    final written = _state.appendSpokenInstructions(
+      splitSpokenSteps(transcript),
+    );
+    notifyListeners();
+    return written;
+  }
+
+  void removeSpokenIngredients(({int start, List<String> lines}) written) {
+    _state.removeSpokenIngredients(written);
+    notifyListeners();
+  }
+
+  void removeSpokenInstructions(({int start, List<String> lines}) written) {
+    _state.removeSpokenInstructions(written);
+    notifyListeners();
+  }
+
   bool get isAutoSaving => _state.isAutoSaving;
   bool get hasRecentAutoSave => _state.hasRecentAutoSave;
   bool get hasAutoSaveFailed => _state.hasAutoSaveFailed;

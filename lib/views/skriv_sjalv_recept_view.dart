@@ -10,6 +10,7 @@ import 'package:butlery/widgets/import/import_review_summary.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
+import 'package:butlery/widgets/recipe/recipe_form/recipe_dictation_button.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
@@ -711,6 +712,10 @@ class _SkrivSjalvReceptViewContentState
                               context,
                               viewModel,
                             ),
+                            headerTrailing: RecipeDictationButton(
+                              viewModel: viewModel,
+                              part: RecipeDictationPart.ingredients,
+                            ),
                           ),
                         ),
 
@@ -749,6 +754,10 @@ class _SkrivSjalvReceptViewContentState
                             context,
                             viewModel,
                             i,
+                          ),
+                          headerTrailing: RecipeDictationButton(
+                            viewModel: viewModel,
+                            part: RecipeDictationPart.steps,
                           ),
                         ),
                         const SizedBox(height: AppDimensions.formBlockGap),
