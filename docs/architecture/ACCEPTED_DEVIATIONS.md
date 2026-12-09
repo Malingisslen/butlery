@@ -7552,3 +7552,23 @@ the text".
 - Cost: a recipe whose text the owner deleted does not take a new page text through "Ersätt" in the
   for the rest of the process (the safe direction); the memory is lost when the app closes, but
   so is the send that read the row.
+
+## SUPERSEDES: the deleted-text list lives on the device until the server answers (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "for the rest of the process" and the cost "a recipe whose text the
+owner deleted does not take a new page text through "Ersätt" for the rest of the process".
+
+- `DeletedSourceTextsStore` (`lib/services/offline/deleted_source_texts_store.dart`,
+  shared_preferences, recipe ids per account) gets the id before the delete is issued and loses it
+  when the server answers the delete, however late; `RecipeSourceTextOperations.writeAfterRecipe`
+  writes nothing for an id on the list, so the list outlives a restart.
+- A delete the server refuses keeps its id: that recipe takes no new page text until the list is
+  cleared (sign-out, `LocalUserDataRegistry`, or reinstall).
+- After the answer a new page text for the recipe ("Ersätt" with text) is stored again.
+- Still possible, narrower: a send that read the device row before the strip and whose recipe write
+  the server answers after it confirmed the delete writes the text; and a sign-out with an
+  unanswered delete clears the list (the row on the device was already stripped).
+- Also possible, unlikely: a write whose list check ran a moment before a delete started writes the
+  text after it; and deleting the same recipe's text twice before the first answer lets that answer
+  take the id off the list while the second delete is still unanswered.
+

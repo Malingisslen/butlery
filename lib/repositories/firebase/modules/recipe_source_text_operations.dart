@@ -10,28 +10,33 @@
 /// `onTrashItemDeleted`) and with the account.
 library;
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
+import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
 class RecipeSourceTextOperations {
   RecipeSourceTextOperations({
     required this.firestore,
     required this.requireCurrentUserId,
+    this.deletedStore = const DeletedSourceTextsStore(),
   });
 
   final FirebaseFirestore firestore;
   final String Function() requireCurrentUserId;
 
-  /// The recipes whose text the owner deleted in this process. A queued send
-  /// that read the device row before that delete still carries the text, and
-  /// its write would put the text back after the delete; the app's queue
-  /// lives in the same process, so the memory outlasts any such send.
-  final Set<String> _deleted = {};
+  /// The recipes whose text the owner deleted and the server has not yet
+  /// confirmed, on the device. A queued send that read the device row before
+  /// the delete still carries the text, and its write would put the text back
+  /// after the delete; the list survives a restart and an id leaves it when
+  /// the server answers the delete.
+  final DeletedSourceTextsStore deletedStore;
 
   static const String textField = 'text';
   static const String updatedAtField = 'updatedAt';
@@ -57,9 +62,10 @@ class RecipeSourceTextOperations {
   Future<void> writeAfterRecipe(Recipe recipe) async {
     final text = recipe.core.sourceText;
     if (text == null || text.isEmpty) return;
-    if (_deleted.contains(recipe.id)) return;
     try {
-      await _doc(requireCurrentUserId(), recipe.id).set(writeMap(text));
+      final uid = requireCurrentUserId();
+      if (await deletedStore.contains(uid, recipe.id)) return;
+      await _doc(uid, recipe.id).set(writeMap(text));
     } catch (e) {
       AppLogger.warning(
         'Recipe page text not saved for ${recipe.id}: ${e.runtimeType}',
@@ -83,12 +89,16 @@ class RecipeSourceTextOperations {
   /// the queued-write patience (the delete then stays queued). Never throws: a
   /// refused or failed delete is logged and returns false.
   Future<bool> delete(String recipeId) async {
-    _deleted.add(recipeId);
     try {
-      await awaitOrLeaveQueued(
-        _doc(requireCurrentUserId(), recipeId).delete(),
-        what: 'recipe source text delete',
+      final uid = requireCurrentUserId();
+      await deletedStore.add(uid, recipeId);
+      final write = _doc(uid, recipeId).delete();
+      // Cleared only on the server's answer, however late it comes; a refused
+      // delete keeps the id, so no text is written for it meanwhile.
+      unawaited(
+        write.then((_) => deletedStore.remove(uid, recipeId), onError: (_) {}),
       );
+      await awaitOrLeaveQueued(write, what: 'recipe source text delete');
       return true;
     } catch (e) {
       AppLogger.warning(

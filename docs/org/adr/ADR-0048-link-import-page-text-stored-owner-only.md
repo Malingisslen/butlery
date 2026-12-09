@@ -80,3 +80,4 @@ sends it, after either delete."
 - Recorded in `docs/architecture/ACCEPTED_DEVIATIONS.md` (SUPERSEDES, the owner's delete also takes
   the page text off the device queue).
 - Superseded by "the owner's text delete also wins over a queued send" in `docs/architecture/ACCEPTED_DEVIATIONS.md`: the row is stripped whenever the device database is open, and a delete asked for in the process stops the text write for the rest of the process.
+- Superseded again in `docs/architecture/ACCEPTED_DEVIATIONS.md` (the deleted-text list lives on the device until the server answers): the process memory became a per-account list in shared_preferences that outlives a restart and ends when the server answers the delete.

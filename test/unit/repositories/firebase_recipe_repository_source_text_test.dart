@@ -8,11 +8,13 @@ import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/exceptions/repository_exception.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
+import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -48,7 +50,9 @@ void main() {
     return FirebaseRecipeRepository(firestore: firestore, authRepository: auth);
   }
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await DeletedSourceTextsStore.clearAll();
     fake = FakeFirebaseFirestore();
     repository = repoOn(fake);
   });
@@ -297,19 +301,53 @@ void main() {
       );
 
       expect(await repo.deleteSourceText('r1'), isFalse);
+      // A refused delete keeps its id: no text is written for it meanwhile.
+      expect(
+        await const DeletedSourceTextsStore().contains(_uid, 'r1'),
+        isTrue,
+      );
     });
 
-    test('a send that carried the text before the delete does not bring it '
-        'back', () async {
+    test('a send that carried the text while the delete is unanswered does '
+        'not write it', () async {
+      await at(() => repository.create(recipe('Lax', text: _page)));
+      await settle();
+      // The delete was asked for and the server has not answered it yet.
+      await const DeletedSourceTextsStore().add(_uid, 'r1');
+
+      await at(() => repository.update(recipe('Lax', text: 'Gammal', rev: 0)));
+      await settle();
+
+      expect(await storedText(), _page);
+    });
+
+    test('a delete the server answered leaves no entry behind', () async {
       await at(() => repository.create(recipe('Lax', text: _page)));
       await settle();
       expect(await at(() => repository.deleteSourceText('r1')), isTrue);
-
-      // The queued write read its row before the delete and is answered now.
-      await at(() => repository.update(recipe('Lax', text: _page, rev: 0)));
       await settle();
 
-      expect((await textDoc().get()).exists, isFalse);
+      expect(
+        await const DeletedSourceTextsStore().contains(_uid, 'r1'),
+        isFalse,
+      );
     });
+
+    test(
+      'a new text is kept again once the server answered the delete',
+      () async {
+        await at(() => repository.create(recipe('Lax', text: _page)));
+        await settle();
+        expect(await at(() => repository.deleteSourceText('r1')), isTrue);
+        await settle();
+
+        await at(
+          () => repository.update(recipe('Lax', text: 'Ny text', rev: 0)),
+        );
+        await settle();
+
+        expect(await storedText(), 'Ny text');
+      },
+    );
   });
 }

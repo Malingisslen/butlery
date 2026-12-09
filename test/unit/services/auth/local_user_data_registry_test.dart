@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/services/shopping/dismissed_dietary_hints_store.dart';
 import 'package:butlery/services/shopping/store_order_learner.dart';
@@ -28,6 +29,8 @@ Map<String, Object> _everyDraft() {
   values[WeekListFollowNoticeStore.storageKey] = '{}';
   // What the phone learned about the order the user shops a store in.
   values[StoreOrderLearner.storageKey] = '{}';
+  // The recipes whose stored page text the owner deleted, not yet answered.
+  values['${DeletedSourceTextsStore.keyPrefix}alice'] = ['r1'];
   values['unrelated_setting'] = 'keep';
   return values;
 }
@@ -43,6 +46,24 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), {'unrelated_setting'});
+  });
+
+  test('the deleted-texts list goes on an explicit sign-out, not an automatic '
+      'one', () async {
+    const store = DeletedSourceTextsStore();
+    await store.add('alice', 'r1');
+
+    await LocalUserDataRegistry.clearDrafts(
+      userId: 'alice',
+      reason: DeviceCleanupReason.automaticSignOut,
+    );
+    expect(await store.contains('alice', 'r1'), isTrue);
+
+    await LocalUserDataRegistry.clearDrafts(
+      userId: 'alice',
+      reason: DeviceCleanupReason.explicitSignOut,
+    );
+    expect(await store.contains('alice', 'r1'), isFalse);
   });
 
   test(
