@@ -14,6 +14,7 @@ library;
 
 import 'dart:io';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,6 +146,28 @@ void main() {
           capOf(body('_choiceLineOk'), 'alternatives'),
           kMaxLineAlternatives,
         );
+      });
+
+      test('week variants', () {
+        final bounded = body('weekVariantsBounded');
+        final cap = RegExp(
+          r'd\.variants\.size\(\)\s*<=\s*(\d+)',
+        ).firstMatch(bounded);
+        expect(cap, isNotNull, reason: 'no `<=` bound on variants');
+        expect(int.parse(cap!.group(1)!), kMaxWeekVariants);
+        final checked = RegExp(
+          r'_weekVariantOk\(d\.variants,\s*(\d+)\)',
+        ).allMatches(bounded).map((m) => int.parse(m.group(1)!)).toSet();
+        expect(
+          checked,
+          {for (var i = 0; i < kMaxWeekVariants; i++) i},
+          reason: 'a row index the count cap admits is never checked',
+        );
+        final chosen = RegExp(
+          r'rows\[i\]\.chosen\.size\(\)\s*<=\s*(\d+)',
+        ).firstMatch(body('_weekVariantOk'));
+        expect(chosen, isNotNull, reason: 'no `<=` bound on chosen');
+        expect(int.parse(chosen!.group(1)!), kMaxVariantChosenLength);
       });
 
       test('free keys', () {

@@ -355,6 +355,31 @@ test("create: `variants` is denied (control: without)", async () => {
   await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
 });
 
+// The row a person's own week accepts (`EntryVariant.toFirestore`), so the
+// denies below hold only while the household rule refuses the key itself.
+const APP_VARIANTS = [{
+  entryId: "e1",
+  ingredientIndex: 0,
+  lineHash: "0123456789abcdef",
+  chosen: "margarin",
+  kind: "choice",
+  reasonKey: "mjölk",
+  auto: true,
+  personId: null,
+}];
+
+test("create: an app-shaped `variants` list is denied (control: without)", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: APP_VARIANTS })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
+});
+
+test("update: an app-shaped `variants` list is denied (control: without)", async () => {
+  await seed();
+  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: APP_VARIANTS })));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT)));
+});
+
 test("create: a key that is not an ISO week is denied (controls: W51, W53)", async () => {
   await seed({ week: null });
   const bad = ["2026-W5", "2026-51", "2026-W00", "2026-W54", "1999-W10", `${HID}_2026-W51`];

@@ -1,9 +1,11 @@
 // lib/services/shopping/menu_shopping_aggregator.dart
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/shopping/ingredient_categorizer.dart';
 import 'package:butlery/services/shopping/shopping_origin_parts.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
@@ -103,14 +105,24 @@ class MenuShoppingAggregator {
   /// [slots], when given, holds the day and meal of the placement at the same
   /// index. A [slots] of another length is ignored, so the origins carry
   /// recipes without days rather than the wrong days.
+  ///
+  /// BUT-2483: a line the recipe offers as a choice ("smör eller margarin")
+  /// is written as one alternative, at the line's amount and unit: the one
+  /// [choices] holds for the placement at the same index, else the first
+  /// ([EntryChoices.shoppingNames]). A [choices] of another length is
+  /// ignored, as [slots] is.
   static MenuShoppingAggregation aggregateForMerge(
     List<ScaledRecipe> placements, {
     bool mergeDuplicates = true,
     bool convertUnits = true,
     List<ShoppingPlacementSlot>? slots,
+    List<List<EntryVariant>>? choices,
   }) {
     final slotOf = slots != null && slots.length == placements.length
         ? slots
+        : null;
+    final choiceOf = choices != null && choices.length == placements.length
+        ? choices
         : null;
     // Keyed by "<normalizedName>|<normalizedUnit>"; amount-less entries use
     // the unit-less key.
@@ -119,11 +131,18 @@ class MenuShoppingAggregator {
 
     for (final (index, placement) in placements.indexed) {
       final factor = placement.factor;
+      final chosen = EntryChoices.shoppingNames(
+        placement.recipe,
+        choiceOf?[index] ?? const [],
+      );
       // One entry per ingredient line, structured or raw-only — the facade
-      // getter guarantees alignment and fallback.
-      for (final entry in placement.recipe.structuredIngredients) {
+      // getter guarantees alignment and fallback, so a row's position is its
+      // index in `core.ingredients`, the index a choice line names.
+      for (final (row, entry)
+          in placement.recipe.structuredIngredients.indexed) {
         final line = IngredientQuantity.shoppingLine(entry);
-        final displayName = line.name;
+        final alternative = chosen[row];
+        final displayName = alternative ?? line.name;
         if (displayName.isEmpty) continue;
         final nameKey = IngredientIdentity.nameKey(displayName);
         rawRows++;
@@ -145,7 +164,11 @@ class MenuShoppingAggregator {
         acc.sourceCount++;
         acc.placements.add(index);
         acc.origins.add(index, hasAmount ? amount * factor : null, unit);
-        if (entry.ingredientId case final id?) acc.ingredientIds.add(id);
+        // The line's registry id names the line as written, which may be
+        // another alternative than the one written here.
+        if (entry.ingredientId case final id? when alternative == null) {
+          acc.ingredientIds.add(id);
+        }
         if (hasAmount) {
           // BUT-1613: scale the numeric amount by the placement factor. Never
           // round here — the summed double is displayed downstream; a tiny
