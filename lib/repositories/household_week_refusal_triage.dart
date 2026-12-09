@@ -13,6 +13,10 @@ abstract final class HouseholdWeekRefusalTriage {
   /// [WeekPlanConflictException] when another revision is stored than the
   /// one [plan] was built on, or a recreated week; otherwise
   /// [PermissionDeniedException].
+  ///
+  /// [onStored] is given the week read in both of the first two cases: a
+  /// merge of the conflict is saved on it, so its stamps are compared
+  /// against it.
   static Future<WeeklyMenuPlan> resolve({
     required DocumentReference<Map<String, dynamic>> ref,
     required WeeklyMenuPlan plan,
@@ -20,14 +24,17 @@ abstract final class HouseholdWeekRefusalTriage {
     parse,
     required FirebaseException error,
     required String resource,
+    void Function(WeeklyMenuPlan stored)? onStored,
   }) async {
     final stored = await _storedAfterRefusal(ref, parse);
     if (stored != null && stored.revId != null && stored.revId == plan.revId) {
+      onStored?.call(stored);
       return stored;
     }
     if (stored != null &&
         (stored.revId != plan.baseRevId ||
             !stored.createdAt.isAtSameMomentAs(plan.createdAt))) {
+      onStored?.call(stored);
       throw WeekPlanConflictException(stored, originalError: error);
     }
     throw PermissionDeniedException(
