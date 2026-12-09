@@ -31,6 +31,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/cook_snap.dart';
+import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_comment.dart';
@@ -273,8 +274,6 @@ void main() {
 
       final expected = {
         'test-recipe-detail-favorite': l10n.favoritesAdd,
-        'test-recipe-detail-share-friends': l10n.recipeShareWithFriends,
-        'test-recipe-detail-share-recipe': l10n.recipeShareExternal,
       };
       for (final entry in expected.entries) {
         final button = find.descendant(
@@ -294,6 +293,81 @@ void main() {
         );
       }
       handle.dispose();
+    });
+
+    testWidgets('the menu opens as a box with Redigera, Veckomeny, Inköpslista '
+        'and Dela on top, and Dela offers both ways to share', (tester) async {
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.recipeMenuWeekMenu), findsOneWidget);
+      expect(find.text(l10n.recipeMenuShoppingList), findsOneWidget);
+      final share = find.byKey(
+        const ValueKey('test-recipe-detail-share-recipe'),
+      );
+      expect(share, findsOneWidget);
+
+      await tester.tap(share);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.recipeShareWithFriends), findsOneWidget);
+      expect(find.text(l10n.recipeShareExternal), findsOneWidget);
+    });
+
+    testWidgets('a featured menu button is announced once and can be '
+        'activated', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+
+      final share = find.descendant(
+        of: find.byKey(const ValueKey('test-recipe-detail-share-recipe')),
+        matching: find.byType(InkWell),
+      );
+      expect(announcedLines(tester, share), [l10n.commonShare]);
+      expectNothingAnnouncedTwice(tester, share);
+      expectActivatable(tester, share);
+      handle.dispose();
+    });
+
+    testWidgets('at double text size the four featured buttons still fit the '
+        'menu without clipping', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final word = find.text(l10n.recipeMenuShoppingList);
+      expect(word, findsOneWidget);
+      final cell = find.ancestor(
+        of: word,
+        matching: find.byType(ButleryTapTarget),
+      );
+      final text = tester.widget<Text>(word);
+      final natural = TextPainter(
+        text: TextSpan(text: l10n.recipeMenuShoppingList, style: text.style),
+        textDirection: TextDirection.ltr,
+        textScaler: const TextScaler.linear(2.0),
+      )..layout();
+      final cellRect = tester.getRect(cell.first);
+      expect(
+        natural.width,
+        greaterThan(cellRect.width),
+        reason: 'premise: at 2x the word is wider than its cell',
+      );
+      final drawn = tester.getRect(word);
+      expect(drawn.left, greaterThanOrEqualTo(cellRect.left - 0.5));
+      expect(drawn.right, lessThanOrEqualTo(cellRect.right + 0.5));
     });
   });
 
