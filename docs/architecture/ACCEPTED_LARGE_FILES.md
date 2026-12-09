@@ -222,7 +222,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `image_gallery_widget.dart` | 507 | Image gallery widget |
 | `duplicate_merge_sheet.dart` | 503 | Single-purpose bottom sheet; merge logic and UI tightly coupled by design |
 | `calendar_cells.dart` | 235 | Focused stateless widget for calendar cell rendering; extracted for reuse |
-| `selection_app_bar.dart` | 704 | Single-purpose bulk-selection app bar extracted from `mina_recept_view` |
+| `selection_app_bar.dart` | 522 | Single-purpose bulk-selection app bar extracted from `mina_recept_view` |
 | `shared_content_actions.dart` | 483 | Static action helper with one responsibility: import/dismiss shared content |
 | `upload_progress_widgets.dart` | 490 | Focused static widget for upload progress UI |
 | `family_member_form_view.dart` | 534 | Form view with two-tier GDPR consent; consent + allergen logic tightly coupled by legal design. BUT-2494 added the shopping-list consent renewal tick |
