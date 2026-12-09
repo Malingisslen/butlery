@@ -8921,11 +8921,17 @@
   "@bulkMoreActions": {
     "description": "Tooltip for the kebab in the recipe list selection bar"
   },
-  "bulkDelete": "Radera valda",
-  "bulkShare": "Dela valda",
+  "bulkTagAction": "Tagga",
+  "bulkDeleteCount": "Radera {count} recept",
+  "@bulkDeleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bulkShareFriendsLoadFailed": "Kunde inte läsa dina vänner",
   "bulkShareSelectionKept": "Recepten är fortfarande valda.",
-  "bulkTag": "Tagga valda",
   "bulkTagDialogTitle": "Lägg till tagg på {count} recept",
   "@bulkTagDialogTitle": {
     "placeholders": {
@@ -9144,6 +9150,7 @@
     "description": "Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout."
   },
   "seasonalForgottenFavorites": "Glömda favoriter",
+  "seasonalShelfTab": "I säsong",
   "seasonalHeroTitle": "just nu i säsong · {month}",
   "@seasonalHeroTitle": {
     "placeholders": {
@@ -9983,6 +9990,19 @@
   "familyPresenceTitle": "Online just nu",
   "@familyPresenceTitle": {
     "description": "Heading / a11y label for the online-members presence bar."
+  },
+  "hushallNuTitle": "Hushållet just nu",
+  "@hushallNuTitle": {
+    "description": "Hem: title of the sheet the household row opens, and its a11y hint."
+  },
+  "hushallNuRowCooking": "{line} just nu",
+  "@hushallNuRowCooking": {
+    "description": "Hem household row: the cooking line with 'just now' appended. line is e.g. Sam lagar Köttbullar.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
   },
   "familyPresenceOverflow": "+{count}",
   "@familyPresenceOverflow": {

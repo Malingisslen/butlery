@@ -13248,19 +13248,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkMoreActions => 'More actions';
 
   @override
-  String get bulkDelete => 'Delete selected';
+  String get bulkTagAction => 'Tag';
 
   @override
-  String get bulkShare => 'Share selected';
+  String bulkDeleteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count recipes',
+      one: 'Delete 1 recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get bulkShareFriendsLoadFailed => 'Could not load your friends';
 
   @override
   String get bulkShareSelectionKept => 'The recipes are still selected.';
-
-  @override
-  String get bulkTag => 'Tag selected';
 
   @override
   String bulkTagDialogTitle(int count) {
@@ -13658,6 +13663,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seasonalForgottenFavorites => 'Forgotten favourites';
+
+  @override
+  String get seasonalShelfTab => 'In season';
 
   @override
   String seasonalHeroTitle(String month) {
@@ -14638,6 +14646,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyPresenceTitle => 'Online now';
+
+  @override
+  String get hushallNuTitle => 'The household right now';
+
+  @override
+  String hushallNuRowCooking(String line) {
+    return '$line right now';
+  }
 
   @override
   String familyPresenceOverflow(int count) {
