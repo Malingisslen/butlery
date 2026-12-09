@@ -16,6 +16,7 @@ import 'package:butlery/repositories/firebase/firebase_household_repository.dart
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/notifications/notification_permission_service.dart';
@@ -43,6 +44,8 @@ import '../../../infrastructure/mocks/production_mocks.dart';
 import '../state_host.dart';
 
 class _MockAuth extends Mock with ChangeNotifier implements AuthService {}
+
+class _MockMfa extends Mock implements AuthMfaService {}
 
 class _MockNotifications extends Mock implements NotificationService {}
 
@@ -147,6 +150,9 @@ final reviewBHosts = <String, StateHost>{
     build: (ctx) async {
       TestServiceLocator.registerMock<AuthService>(_auth());
       TestServiceLocator.registerMock<UserService>(_users());
+      final mfa = _MockMfa();
+      when(mfa.hasMfaEnabled).thenAnswer((_) async => true);
+      TestServiceLocator.registerMock<AuthMfaService>(mfa);
       return const AccountAreaView();
     },
   ),

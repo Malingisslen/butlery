@@ -1,8 +1,9 @@
 // lib/views/more/privacy_area_view.dart
 //
 // Integritet & data under Mer: what the user has agreed to, what they can
-// take with them, and the policy (Mer, omtänkt, 2026-10-10). The backup
-// download and restore share one row and open as a sheet.
+// take with them, the policy, and deleting the account (Mer, omtänkt,
+// 2026-10-10; Mer del 1). The backup download and restore share one row and
+// open as a sheet.
 library;
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:butlery/views/more/more_area_scaffold.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
+import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 import 'package:butlery/widgets/common/profile/handlers/backup_restore_handler.dart';
 import 'package:butlery/widgets/common/profile/handlers/gdpr_consent_handler.dart';
 
@@ -72,6 +74,16 @@ class PrivacyAreaView extends StatelessWidget {
                 context,
                 closeModal: false,
               ),
+            ),
+          ],
+        ),
+        ButleryListSection(
+          rows: [
+            // Last on the page; the deletion dialog says what happens, and a
+            // guest takes the guest path inside the same handler.
+            ButleryListRow.danger(
+              label: l10n.profileDeleteAccount,
+              onTap: () => AuthActionHandler.handleDeleteAccount(context),
             ),
           ],
         ),

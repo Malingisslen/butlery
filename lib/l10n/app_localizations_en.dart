@@ -18519,6 +18519,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAccountTwoStep => 'Two-step verification';
 
   @override
+  String get settingsAccountTwoStepOn => 'On';
+
+  @override
+  String get settingsAccountTwoStepOff => 'Off';
+
+  @override
   String get settingsSessionsSection => 'Sessions';
 
   @override
@@ -20430,6 +20436,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentTermsHeading => 'Conditions for the app to exist';
+
+  @override
+  String get consentTermsSummary => 'Essential operation and data processing';
 
   @override
   String get consentEssentialTitle => 'Essential operation';

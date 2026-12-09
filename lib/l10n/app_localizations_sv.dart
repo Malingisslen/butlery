@@ -18372,6 +18372,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsAccountTwoStep => 'Tvåstegsverifiering';
 
   @override
+  String get settingsAccountTwoStepOn => 'På';
+
+  @override
+  String get settingsAccountTwoStepOff => 'Av';
+
+  @override
   String get settingsSessionsSection => 'Sessioner';
 
   @override
@@ -20265,6 +20271,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentTermsHeading => 'Villkor för att appen finns';
+
+  @override
+  String get consentTermsSummary => 'Nödvändig drift och databehandling';
 
   @override
   String get consentEssentialTitle => 'Nödvändig drift';

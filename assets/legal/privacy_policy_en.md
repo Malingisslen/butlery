@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 7, 2026
-**Version:** 1.45
+**Last updated:** December 9, 2026
+**Version:** 1.46
 
 ---
 
@@ -353,7 +353,7 @@ You have the following rights under GDPR:
 
 ### 9.3 Right to erasure (Art. 17 - "Right to be forgotten")
 - Delete your account and your data
-- **How:** More > Account & security > Delete account permanently
+- **How:** More > Privacy and data > Delete account permanently (in older app versions: More > Account & security)
 - **Note:** The account is deleted 7 days after your request. Which data is kept longer, and for how long, is set out in section 8. During those 7 days you can sign in and cancel, or choose to delete immediately. If you signed in with Apple, you cancel the deletion by signing in with Apple again. Apple will then ask again whether you want to use Butlery with your Apple account.
 
 ### 9.4 Right to data portability (Art. 20)
@@ -454,7 +454,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 7, 2026
+**Last change:** December 9, 2026
 **Version history:** Available upon request
 
 ---
@@ -497,7 +497,7 @@ To exercise your GDPR rights:
 |-------|---------------|--------------|
 | **Access** | See what data we have | Contact integritet@butlery.se |
 | **Rectification** | Correct errors | Settings or contact us |
-| **Erasure** | Delete the account | More > Account & security > Delete account permanently |
+| **Erasure** | Delete the account | More > Privacy and data > Delete account permanently |
 | **Portability** | Export data | More > Privacy and data > Export my data |
 | **Restriction** | Pause processing | Contact integritet@butlery.se |
 | **Withdraw consent** | Take back approval | More > Privacy and data > Consents |

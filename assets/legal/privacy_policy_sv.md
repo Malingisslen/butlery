@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 7 december 2026
-**Version:** 1.45
+**Senast uppdaterad:** 9 december 2026
+**Version:** 1.46
 
 ---
 
@@ -354,7 +354,7 @@ Du har följande rättigheter enligt GDPR:
 
 ### 9.3 Rätt till radering (Art. 17 - ”Rätten att bli glömd”)
 - Radera ditt konto och dina uppgifter
-- **Hur:** Mer → Konto & säkerhet → Radera konto permanent
+- **Hur:** Mer → Integritet och data → Radera konto permanent (i äldre appversioner: Mer → Konto & säkerhet)
 - **Obs:** Kontot raderas 7 dagar efter din begäran. Vilka uppgifter som sparas längre, och hur länge, står i avsnitt 8. Under de 7 dagarna kan du logga in och ångra, eller välja att radera direkt. Har du loggat in med Apple ångrar du raderingen genom att logga in med Apple igen. Apple frågar då på nytt om du vill använda Butlery med ditt Apple-konto.
 
 ### 9.4 Rätt till dataportabilitet (Art. 20)
@@ -455,7 +455,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 7 december 2026
+**Senaste ändring:** 9 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---
@@ -498,7 +498,7 @@ För att utöva dina GDPR-rättigheter:
 |-----------|-----------------|----------------|
 | **Tillgång** | Se vilka uppgifter vi har | Kontakta integritet@butlery.se |
 | **Rättelse** | Korrigera fel | Inställningar eller kontakta oss |
-| **Radering** | Radera kontot | Mer → Konto & säkerhet → Radera konto permanent |
+| **Radering** | Radera kontot | Mer → Integritet och data → Radera konto permanent |
 | **Portabilitet** | Exportera data | Mer → Integritet och data → Exportera mina data |
 | **Begränsning** | Pausa behandling | Kontakta integritet@butlery.se |
 | **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken |

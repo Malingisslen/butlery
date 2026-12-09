@@ -13512,6 +13512,14 @@
   "@settingsAccountTwoStep": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
   },
+  "settingsAccountTwoStepOn": "On",
+  "@settingsAccountTwoStepOn": {
+    "description": "Mer del 1: value on the Tvåstegsverifiering row when an authenticator app is enrolled"
+  },
+  "settingsAccountTwoStepOff": "Off",
+  "@settingsAccountTwoStepOff": {
+    "description": "Mer del 1: value on the Tvåstegsverifiering row when no second factor is enrolled"
+  },
   "settingsSessionsSection": "Sessions",
   "@settingsSessionsSection": {
     "description": "BUT-2481: section heading on Konto & s\u00e4kerhet"
@@ -15967,6 +15975,10 @@
   "consentTermsHeading": "Conditions for the app to exist",
   "@consentTermsHeading": {
     "description": "Spår 6, v60: heading over the box with the two consents that cannot be switched off"
+  },
+  "consentTermsSummary": "Essential operation and data processing",
+  "@consentTermsSummary": {
+    "description": "Mer del 1: one line under the folded Villkor för att appen finns heading, naming the two consents it holds"
   },
   "consentEssentialTitle": "Essential operation",
   "@consentEssentialTitle": {

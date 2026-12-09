@@ -1,6 +1,7 @@
 // Konto & säkerhet under Mer: each sign-in row opens its own page, the
-// sign-out row asks before it signs out, and the delete-account row is the
-// destructive last row that opens the deletion dialog.
+// two-step row says whether it is on, Logga ut is a full-width button last on
+// the page that asks before it signs out, and deleting the account is no
+// longer here (it moved to Integritet och data).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth/sign_out_guard.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
@@ -21,6 +23,8 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/core/di/service_roles_registration.dart';
 import 'package:butlery/views/more/account_area_view.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -30,6 +34,8 @@ import '../../../infrastructure/mocks/production_mocks.dart'
 class _MockUserService extends Mock implements UserService {}
 
 class _MockReportService extends Mock implements ReportService {}
+
+class _MockMfa extends Mock implements AuthMfaService {}
 
 class _FakeAuthService extends Fake implements AuthService {
   @override
@@ -246,7 +252,7 @@ void main() {
     });
   }
 
-  testWidgets('the sign-out row asks first and cancelling stays on the page', (
+  testWidgets('Logga ut asks first and cancelling stays on the page', (
     tester,
   ) async {
     final pushed = await pump(tester);
@@ -263,37 +269,108 @@ void main() {
     expect(pushed, isEmpty);
   });
 
-  testWidgets('the delete-account row is drawn in the theme error colour '
-      'and opens the deletion dialog', (tester) async {
-    late ColorScheme cs;
-    tester.view.physicalSize = const Size(800, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        wrapInScaffold: false,
-        child: Builder(
-          builder: (context) {
-            cs = Theme.of(context).colorScheme;
-            return const AccountAreaView();
-          },
-        ),
+  testWidgets('deleting the account is not offered here any more', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    // Positive control: the page is drawn.
+    expect(find.text(sv.settingsAccountTwoStep), findsOneWidget);
+    expect(find.text(sv.profileDeleteAccount), findsNothing);
+  });
+
+  testWidgets('Logga ut is a full-width outlined button with the sign-out '
+      'glyph, last on the page', (tester) async {
+    container.container.registerSingleton<AuthService>(_MixedAuth());
+    await pump(tester);
+
+    final button = find.ancestor(
+      of: find.text(sv.profileLogout),
+      matching: find.byType(OutlinedButton),
+    );
+    expect(button, findsOneWidget);
+    expect(
+      find.descendant(of: button, matching: find.byIcon(ButleryIcons.logOut)),
+      findsOneWidget,
+    );
+    // No list row carries it any more.
+    expect(
+      find.ancestor(
+        of: find.text(sv.profileLogout),
+        matching: find.byType(ButleryListRow),
+      ),
+      findsNothing,
+    );
+    final page = tester.getRect(find.byType(ListView));
+    final rect = tester.getRect(button);
+    expect(rect.width, greaterThan(page.width * 0.8));
+    // Below every row, the sessions row included.
+    expect(
+      rect.top,
+      greaterThan(
+        tester.getBottomLeft(find.text(sv.settingsSignOutEverywhereTitle)).dy,
       ),
     );
-    await tester.pumpAndSettle();
+  });
 
-    final row = find.text(sv.profileDeleteAccount);
-    expect(tester.widget<Text>(row).style?.color, cs.error);
-    // The sign-out row beside it is not flagged.
-    expect(
-      tester.widget<Text>(find.text(sv.profileLogout)).style?.color,
-      isNot(cs.error),
+  group('the two-step row', () {
+    Finder valueOnTwoStep(String value) => find.descendant(
+      of: find.ancestor(
+        of: find.text(sv.settingsAccountTwoStep),
+        matching: find.byType(InkWell),
+      ),
+      matching: find.text(value),
     );
 
-    await tester.tap(row);
-    await tester.pumpAndSettle();
+    testWidgets('says På when a second factor is enrolled', (tester) async {
+      final mfa = _MockMfa();
+      when(mfa.hasMfaEnabled).thenAnswer((_) async => true);
+      container.container.registerSingleton<AuthMfaService>(mfa);
 
-    expect(find.text(sv.profileDeleteWarningTitle), findsOneWidget);
+      await pump(tester);
+
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOn), findsOneWidget);
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOff), findsNothing);
+    });
+
+    testWidgets('says Av when none is enrolled', (tester) async {
+      final mfa = _MockMfa();
+      when(mfa.hasMfaEnabled).thenAnswer((_) async => false);
+      container.container.registerSingleton<AuthMfaService>(mfa);
+
+      await pump(tester);
+
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOff), findsOneWidget);
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOn), findsNothing);
+    });
+
+    testWidgets('shows no value when the status cannot be read', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.text(sv.settingsAccountTwoStep), findsOneWidget);
+      expect(find.text(sv.settingsAccountTwoStepOn), findsNothing);
+      expect(find.text(sv.settingsAccountTwoStepOff), findsNothing);
+    });
+
+    testWidgets('reads the status again on the way back from its page', (
+      tester,
+    ) async {
+      final mfa = _MockMfa();
+      var enrolled = false;
+      when(mfa.hasMfaEnabled).thenAnswer((_) async => enrolled);
+      container.container.registerSingleton<AuthMfaService>(mfa);
+      await pump(tester);
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOff), findsOneWidget);
+
+      await tester.tap(find.text(sv.settingsAccountTwoStep));
+      await tester.pumpAndSettle();
+      enrolled = true;
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOn), findsOneWidget);
+    });
   });
 }

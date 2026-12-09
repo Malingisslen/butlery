@@ -28204,6 +28204,18 @@ abstract class AppLocalizations {
   /// **'Tvåstegsverifiering'**
   String get settingsAccountTwoStep;
 
+  /// Mer del 1: value on the Tvåstegsverifiering row when an authenticator app is enrolled
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get settingsAccountTwoStepOn;
+
+  /// Mer del 1: value on the Tvåstegsverifiering row when no second factor is enrolled
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get settingsAccountTwoStepOff;
+
   /// BUT-2481: section heading on Konto & säkerhet
   ///
   /// In sv, this message translates to:
@@ -31059,6 +31071,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Villkor för att appen finns'**
   String get consentTermsHeading;
+
+  /// Mer del 1: one line under the folded Villkor för att appen finns heading, naming the two consents it holds
+  ///
+  /// In sv, this message translates to:
+  /// **'Nödvändig drift och databehandling'**
+  String get consentTermsSummary;
 
   /// Spår 6, v60: title of the locked consent for essential services
   ///
