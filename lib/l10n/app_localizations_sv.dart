@@ -13227,19 +13227,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get bulkMoreActions => 'Fler åtgärder';
 
   @override
-  String get bulkDelete => 'Radera valda';
+  String get bulkTagAction => 'Tagga';
 
   @override
-  String get bulkShare => 'Dela valda';
+  String bulkDeleteCount(int count) {
+    return 'Radera $count recept';
+  }
 
   @override
   String get bulkShareFriendsLoadFailed => 'Kunde inte läsa dina vänner';
 
   @override
   String get bulkShareSelectionKept => 'Recepten är fortfarande valda.';
-
-  @override
-  String get bulkTag => 'Tagga valda';
 
   @override
   String bulkTagDialogTitle(int count) {
@@ -13616,6 +13615,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get seasonalForgottenFavorites => 'Glömda favoriter';
+
+  @override
+  String get seasonalShelfTab => 'I säsong';
 
   @override
   String seasonalHeroTitle(String month) {
@@ -14589,6 +14591,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyPresenceTitle => 'Online just nu';
+
+  @override
+  String get hushallNuTitle => 'Hushållet just nu';
+
+  @override
+  String hushallNuRowCooking(String line) {
+    return '$line just nu';
+  }
 
   @override
   String familyPresenceOverflow(int count) {
