@@ -1,0 +1,462 @@
+/// The three-way merge of a household week (BUT-2561 del 2b): my edit laid on
+/// top of a save someone else made first, dish by dish and meal by meal, the
+/// later save winning where both changed the same thing, and every comparison
+/// blind to who changed what.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/household_week_merge.dart';
+
+import 'household_week_merge_fixtures.dart';
+
+const _me = mergeMe;
+const _them = mergeThem;
+const _by = stampBy;
+const _dish = mergeDish;
+const _week = mergeWeek;
+const _show = showDish;
+const _boxOf = mergeBoxOf;
+
+const _mon = DayOfWeek.mon;
+const _tue = DayOfWeek.tue;
+const _wed = DayOfWeek.wed;
+const _thu = DayOfWeek.thu;
+const _lunch = MealSlot.lunch;
+const _middag = MealSlot.middag;
+const _ovrigt = MealSlot.ovrigt;
+
+final _base = _week([
+  _dish('d-mon', _mon, _middag, 'pasta', changed: _by(_them, -60)),
+  _dish('d-tue', _tue, _middag, 'soppa', changed: _by(_me, -50)),
+  _dish('d-wed', _wed, _lunch, 'sallad'),
+]);
+
+/// [_base] as the next revision, with its dishes replaced by [entries].
+WeeklyMenuPlan _edit(
+  List<WeeklyMenuPlanEntry> entries, {
+  String rev = 'rev-x',
+  Map<DayOfWeek, Map<MealSlot, List<String>>>? presence,
+  Map<DayOfWeek, Map<MealSlot, List<String>>>? away,
+  Map<DayOfWeek, Map<MealSlot, int>>? counts,
+  Map<BoxSlot, Lunchbox>? boxes,
+  WeeklyMenuPlan? from,
+}) {
+  final b = from ?? _base;
+  return _week(
+    entries,
+    rev: rev,
+    baseRev: b.revId,
+    presence: presence ?? b.presenceBySlot,
+    away: away ?? b.awayBySlot,
+    counts: counts ?? b.eaterCounts,
+    boxes: boxes ?? b.lunchboxes,
+  );
+}
+
+/// The base's dish [id], or [replacement] in its place.
+List<WeeklyMenuPlanEntry> _baseWith({
+  Map<String, WeeklyMenuPlanEntry?> replace = const {},
+  List<WeeklyMenuPlanEntry> add = const [],
+}) => [
+  for (final e in _base.entries)
+    if (replace.containsKey(e.id)) ?replace[e.id] else e,
+  ...add,
+];
+
+List<String> _dishes(WeeklyMenuPlan plan) =>
+    [for (final e in plan.entries) _show(e)]..sort();
+
+Lunchbox _leftovers(DayOfWeek from, {int portions = 1}) => Lunchbox(
+  source: LunchboxSource.leftovers,
+  fromDay: from,
+  portions: portions,
+);
+
+WeekMergeResult _merge(
+  WeeklyMenuPlan? base,
+  WeeklyMenuPlan mine,
+  WeeklyMenuPlan theirs, {
+  bool Function(String)? suitsLunchbox,
+}) => HouseholdWeekMerge.merge(
+  base: base,
+  mine: mine,
+  theirs: theirs,
+  suitsLunchbox: suitsLunchbox,
+);
+
+void main() {
+  group('the table', () {
+    test('only I changed something: mine', () {
+      final mine = _edit(
+        _baseWith(add: [_dish('n1', _thu, _middag, 'tacos')]),
+        rev: 'rev-mine',
+      );
+      final theirs = _edit(_base.entries, rev: 'rev-theirs');
+      final r = _merge(_base, mine, theirs);
+      expect(_dishes(r.plan), _dishes(mine));
+      expect(r.outcome, HouseholdMergeOutcome.merged);
+      expect(r.overridden, isEmpty);
+    });
+
+    test('only they changed something: theirs', () {
+      final theirs = _edit(
+        _baseWith(replace: {'d-tue': null}),
+        rev: 'rev-theirs',
+      );
+      final r = _merge(_base, _edit(_base.entries), theirs);
+      expect(_dishes(r.plan), _dishes(theirs));
+      expect(r.outcome, HouseholdMergeOutcome.merged);
+    });
+
+    test('different dishes: both edits are in the week', () {
+      final mine = _edit(
+        _baseWith(replace: {'d-mon': _dish('d-mon', _mon, _middag, 'gryta')}),
+      );
+      final theirs = _edit(
+        _baseWith(replace: {'d-tue': _dish('d-tue', _tue, _middag, 'paj')}),
+        rev: 'rev-theirs',
+      );
+      final r = _merge(_base, mine, theirs);
+      expect(_dishes(r.plan), [
+        'd-mon:mon/middag/gryta',
+        'd-tue:tue/middag/paj',
+        'd-wed:wed/lunch/sallad',
+      ]);
+      expect(r.outcome, HouseholdMergeOutcome.merged);
+    });
+
+    test('the same dish: the later save, mine, wins (Malin 8 Dec)', () {
+      final mine = _edit(
+        _baseWith(replace: {'d-mon': _dish('d-mon', _mon, _middag, 'gryta')}),
+      );
+      final theirsDish = _dish('d-mon', _mon, _middag, 'lasagne');
+      final theirs = _edit(
+        _baseWith(replace: {'d-mon': theirsDish}),
+        rev: 'rev-theirs',
+      );
+      final r = _merge(_base, mine, theirs);
+      expect(_dishes(r.plan), contains('d-mon:mon/middag/gryta'));
+      expect(_dishes(r.plan), isNot(contains('d-mon:mon/middag/lasagne')));
+      expect(r.outcome, HouseholdMergeOutcome.sameDish);
+      expect(r.overridden.map(_show), ['d-mon:mon/middag/lasagne']);
+    });
+
+    test('the same change by both is not a clash', () {
+      final change = _dish('d-mon', _mon, _middag, 'gryta');
+      final r = _merge(
+        _base,
+        _edit(_baseWith(replace: {'d-mon': change})),
+        _edit(_baseWith(replace: {'d-mon': change}), rev: 'rev-theirs'),
+      );
+      expect(_dishes(r.plan), contains('d-mon:mon/middag/gryta'));
+      expect(r.outcome, HouseholdMergeOutcome.merged);
+    });
+
+    test('two new dishes at the same middag are one dish: mine', () {
+      final mine = _edit(
+        _baseWith(add: [_dish('n-mine', _thu, _middag, 'tacos')]),
+      );
+      final theirs = _edit(
+        _baseWith(add: [_dish('n-theirs', _thu, _middag, 'pizza')]),
+        rev: 'rev-theirs',
+      );
+      final r = _merge(_base, mine, theirs);
+      expect(_dishes(r.plan), contains('n-mine:thu/middag/tacos'));
+      expect(_dishes(r.plan), isNot(contains('n-theirs:thu/middag/pizza')));
+      expect(r.outcome, HouseholdMergeOutcome.sameDish);
+      expect(r.overridden.map(_show), ['n-theirs:thu/middag/pizza']);
+    });
+
+    test('two new dishes at the same övrigt both stay', () {
+      final r = _merge(
+        _base,
+        _edit(_baseWith(add: [_dish('n-mine', _thu, _ovrigt, 'bullar')])),
+        _edit(
+          _baseWith(add: [_dish('n-theirs', _thu, _ovrigt, 'kaka')]),
+          rev: 'rev-theirs',
+        ),
+      );
+      expect(
+        _dishes(r.plan),
+        containsAll(['n-mine:thu/ovrigt/bullar', 'n-theirs:thu/ovrigt/kaka']),
+      );
+      expect(r.outcome, HouseholdMergeOutcome.merged);
+    });
+
+    test('presence: different meals both stay, the same meal is mine', () {
+      final mine = _edit(
+        _base.entries,
+        presence: {
+          _mon: {
+            _lunch: ['a'],
+          },
+          _tue: {
+            _middag: ['a', 'b'],
+          },
+        },
+        away: {
+          _mon: {
+            _lunch: ['b'],
+          },
+        },
+      );
+      final theirs = _edit(
+        _base.entries,
+        rev: 'rev-theirs',
+        presence: {
+          _wed: {
+            _lunch: ['b'],
+          },
+          _tue: {
+            _middag: ['b'],
+          },
+        },
+        counts: {
+          _wed: {_lunch: 4},
+        },
+      );
+      final r = _merge(_base, mine, theirs);
+      expect(r.plan.presentMemberIdsFor(_mon, _lunch), ['a']);
+      expect(r.plan.presentMemberIdsFor(_wed, _lunch), ['b']);
+      expect(r.plan.presentMemberIdsFor(_tue, _middag), ['a', 'b']);
+      expect(r.plan.awayBySlot[_mon]?[_lunch], ['b']);
+      expect(r.plan.eaterCountFor(_wed, _lunch), 4);
+      expect(r.outcome, HouseholdMergeOutcome.sameDish);
+    });
+
+    test('a box I put at a lunch replaces the dish they put there', () {
+      final base = _week([]);
+      final mine = _edit(
+        const [],
+        from: base,
+        boxes: {BoxSlots.lunch(_thu): _boxOf('gryta')},
+      );
+      final theirs = _edit(
+        [_dish('n-theirs', _thu, _lunch, 'pizza')],
+        from: base,
+        rev: 'rev-theirs',
+      );
+      final r = _merge(base, mine, theirs);
+      expect(r.plan.boxAt(_thu, _lunch)?.recipeId, 'gryta');
+      expect(r.plan.entries, isEmpty);
+      expect(r.outcome, HouseholdMergeOutcome.sameDish);
+    });
+
+    test('a dish I put at a lunch replaces the box they put there', () {
+      final base = _week([]);
+      final mine = _edit([_dish('n-mine', _thu, _lunch, 'pizza')], from: base);
+      final theirs = _edit(
+        const [],
+        from: base,
+        rev: 'rev-theirs',
+        boxes: {BoxSlots.lunch(_thu): _boxOf('gryta')},
+      );
+      final r = _merge(base, mine, theirs);
+      expect(_dishes(r.plan), ['n-mine:thu/lunch/pizza']);
+      expect(r.plan.boxAt(_thu, _lunch), isNull);
+      expect(r.outcome, HouseholdMergeOutcome.sameDish);
+    });
+
+    test('removed by them, moved by me: my move stands', () {
+      final mine = _edit(
+        _baseWith(replace: {'d-tue': _dish('d-tue', _thu, _middag, 'soppa')}),
+      );
+      final theirs = _edit(
+        _baseWith(replace: {'d-tue': null}),
+        rev: 'rev-theirs',
+      );
+      final r = _merge(_base, mine, theirs);
+      expect(_dishes(r.plan), contains('d-tue:thu/middag/soppa'));
+      expect(r.outcome, HouseholdMergeOutcome.sameDish);
+    });
+
+    test('removed by me, swapped by them: my removal stands', () {
+      final mine = _edit(_baseWith(replace: {'d-tue': null}));
+      final theirs = _edit(
+        _baseWith(replace: {'d-tue': _dish('d-tue', _tue, _middag, 'paj')}),
+        rev: 'rev-theirs',
+      );
+      final r = _merge(_base, mine, theirs);
+      expect(r.plan.entries.map((e) => e.id), isNot(contains('d-tue')));
+      expect(r.outcome, HouseholdMergeOutcome.sameDish);
+      expect(r.overridden.map(_show), ['d-tue:tue/middag/paj']);
+    });
+
+    test('a difference in stamps alone is no change on either side', () {
+      final restamped = [
+        for (final e in _base.entries) e.withChanged(_by(_me, 5)),
+      ];
+      final theirs = _edit(
+        _baseWith(replace: {'d-tue': _dish('d-tue', _tue, _middag, 'paj')}),
+        rev: 'rev-theirs',
+      );
+      final r = _merge(_base, _edit(restamped), theirs);
+      expect(_dishes(r.plan), _dishes(theirs));
+      expect(r.outcome, HouseholdMergeOutcome.merged);
+      expect(
+        r.plan.entries.firstWhere((e) => e.id == 'd-mon').changed,
+        _by(_them, -60),
+        reason: 'an untouched dish keeps the stamp theirs carries, not mine',
+      );
+
+      final theirsRestamped = _edit(
+        [for (final e in _base.entries) e.withChanged(_by(_them, 7))],
+        rev: 'rev-theirs-2',
+      );
+      final mine = _edit(
+        _baseWith(replace: {'d-mon': _dish('d-mon', _mon, _middag, 'gryta')}),
+      );
+      final again = _merge(_base, mine, theirsRestamped);
+      expect(again.outcome, HouseholdMergeOutcome.merged);
+      expect(_dishes(again.plan), contains('d-mon:mon/middag/gryta'));
+    });
+
+    test('theirs scrubbed by the server: untouched dishes keep no stamp', () {
+      // The erasure cascade rewrites the week through the Admin SDK: the
+      // stamps go, a new revId is minted, nothing else changes.
+      final scrubbed = _edit(
+        [for (final e in _base.entries) e.withChanged(null)],
+        rev: 'rev-scrubbed',
+      );
+      final mine = _edit(
+        _baseWith(replace: {'d-tue': _dish('d-tue', _tue, _middag, 'paj')}),
+      );
+      final r = _merge(_base, mine, scrubbed);
+      expect(r.outcome, HouseholdMergeOutcome.merged);
+      final byId = {for (final e in r.plan.entries) e.id: e};
+      expect(byId['d-mon']!.changed, isNull);
+      expect(byId['d-wed']!.changed, isNull);
+      expect(byId['d-tue']!.recipeId, 'paj');
+    });
+
+    test('theirs saved by an app from del 1, with no stamps at all', () {
+      final theirs = WeeklyMenuPlan.fromMap(
+        'hh1_2026-W50',
+        {
+          ..._edit(
+            _baseWith(add: [_dish('n-old', _thu, _middag, 'korv')]),
+            rev: 'rev-old-app',
+          ).toFirestore(),
+          'entries': [
+            for (final e in [
+              ..._base.entries,
+              _dish('n-old', _thu, _middag, 'korv'),
+            ])
+              e.toMap(),
+          ],
+        }..remove('lastChangedBy'),
+      );
+      final mine = _edit(
+        _baseWith(replace: {'d-wed': _dish('d-wed', _wed, _lunch, 'wrap')}),
+      );
+      final r = _merge(_base, mine, theirs);
+      expect(
+        _dishes(r.plan),
+        containsAll(['n-old:thu/middag/korv', 'd-wed:wed/lunch/wrap']),
+      );
+      expect(r.outcome, HouseholdMergeOutcome.merged);
+    });
+
+    test('entries that are not maps never reach the merge', () {
+      // `safeObjectList` drops them when the week is read, so a stored
+      // non-map entry is lost on the next save as it was before del 2.
+      final raw = _edit(_base.entries, rev: 'rev-theirs').toFirestore();
+      final theirs = WeeklyMenuPlan.fromMap('hh1_2026-W50', {
+        ...raw,
+        'entries': [
+          ...(raw['entries'] as List),
+          'not a map',
+          42,
+          null,
+          ['a', 'list'],
+          {'id': 7, 'day': [], 'slot': null},
+        ],
+      });
+      final mine = _edit(
+        _baseWith(add: [_dish('n1', _thu, _middag, 'tacos')]),
+      );
+      final r = _merge(_base, mine, theirs);
+      expect(_dishes(r.plan), contains('n1:thu/middag/tacos'));
+      for (final id in ['d-mon', 'd-tue', 'd-wed']) {
+        expect(r.plan.entries.map((e) => e.id), contains(id));
+      }
+    });
+
+    test('the merge is theirs as a revision, so the save builds on it', () {
+      final theirs = _week(
+        _base.entries,
+        rev: 'rev-theirs',
+        baseRev: _base.revId,
+        contributors: const [_me, _them, 'user-third'],
+      );
+      final r = _merge(
+        _base,
+        _edit(_baseWith(add: [_dish('n1', _thu, _middag, 'tacos')])),
+        theirs,
+      );
+      expect(r.plan.revId, 'rev-theirs');
+      expect(r.plan.nextRevision().baseRevId, 'rev-theirs');
+      expect(r.plan.contributorUserIds, contains('user-third'));
+      expect(r.plan.createdAt, theirs.createdAt);
+    });
+
+    test('the boxes follow their middag again on the merged week', () {
+      // They moved Monday's middag to Tuesday and their box followed; I
+      // changed the box's portions. Mine wins the box, so without a second
+      // follow it would point at a Monday with no middag.
+      final base = _week(
+        [_dish('m1', _mon, _middag, 'gryta')],
+        boxes: {BoxSlots.lunch(_thu): _leftovers(_mon)},
+      );
+      final theirs = _edit(
+        [_dish('m1', _tue, _middag, 'gryta')],
+        from: base,
+        rev: 'rev-theirs',
+        boxes: {BoxSlots.lunch(_thu): _leftovers(_tue)},
+      );
+      final mine = _edit(
+        base.entries,
+        from: base,
+        boxes: {BoxSlots.lunch(_thu): _leftovers(_mon, portions: 3)},
+      );
+      final unfollowed = _merge(base, mine, theirs);
+      expect(unfollowed.plan.boxAt(_thu, _lunch)?.fromDay, _mon);
+      final followed = _merge(base, mine, theirs, suitsLunchbox: (_) => true);
+      final box = followed.plan.boxAt(_thu, _lunch)!;
+      expect(box.fromDay, _tue);
+      expect(box.portions, 3);
+    });
+
+    group('the base is not known', () {
+      test('theirs stands and my dishes not in it are listed', () {
+        final mine = _edit(
+          _baseWith(
+            replace: {'d-mon': _dish('d-mon', _mon, _middag, 'gryta')},
+            add: [_dish('n1', _thu, _middag, 'tacos')],
+          ),
+        );
+        final theirs = _edit(_base.entries, rev: 'rev-theirs');
+        final r = _merge(null, mine, theirs);
+        expect(_dishes(r.plan), _dishes(theirs));
+        expect(r.outcome, HouseholdMergeOutcome.lost);
+        expect(r.lost.map(_show), [
+          'd-mon:mon/middag/gryta',
+          'n1:thu/middag/tacos',
+        ]);
+      });
+
+      test('the same recipe at the same meal counts as in it', () {
+        final mine = _edit([_dish('mine-id', _mon, _middag, 'pasta')]);
+        final theirs = _edit([
+          _dish('their-id', _mon, _middag, 'pasta'),
+        ], rev: 'rev-theirs');
+        final r = _merge(null, mine, theirs);
+        expect(r.lost, isEmpty);
+        expect(r.outcome, HouseholdMergeOutcome.merged);
+      });
+    });
+  });
+}
