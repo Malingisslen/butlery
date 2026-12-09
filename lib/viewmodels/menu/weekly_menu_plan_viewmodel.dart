@@ -10,6 +10,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -1203,6 +1204,17 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Future<bool> useOriginalLine(String entryId, int ingredientIndex) =>
       _writeEntries(
         (current) => _choices.withoutChoice(current, entryId, ingredientIndex),
+        errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
+      );
+
+  /// BUT-2483: the choice [entry] shows under its name, if any.
+  EntryChoiceNote? choiceNoteFor(WeeklyMenuPlanEntry entry) =>
+      _choices.noteFor(entry);
+
+  /// Ångra for [useOriginalLine]: [variant] back on [entryId].
+  Future<bool> restoreChoice(String entryId, EntryVariant variant) =>
+      _writeEntries(
+        (current) => _choices.withChoice(current, entryId, variant),
         errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
       );
 

@@ -10,12 +10,14 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
@@ -237,6 +239,24 @@ class _DayCells {
     return palette[sources.indexOf(from) % palette.length];
   }
 
+  Future<void> _switchBack(
+    BuildContext context,
+    String entryId,
+    EntryChoiceNote choice,
+  ) async {
+    final undo = UndoSnackBar.capture(context);
+    final message = context.l10n.weeklyMenuChoiceSwitchedBack(choice.original);
+    final done = await vm.useOriginalLine(
+      entryId,
+      choice.variant.ingredientIndex,
+    );
+    if (!done) return;
+    undo.show(
+      message,
+      onUndo: () => vm.restoreChoice(entryId, choice.variant),
+    );
+  }
+
   Widget _mealCell(BuildContext context, MealSlot slot) {
     if (plan.boxAt(day, slot) != null) return _boxCell(context, slot);
     final entry = plan.entryAt(day, slot);
@@ -262,6 +282,7 @@ class _DayCells {
     final order = vm.placementOrderOf(entry.id);
     final selecting = vm.selectionMode;
     final l10n = context.l10n;
+    final choice = vm.choiceNoteFor(entry);
     return wrapAsDropTarget(
       context: context,
       vm: vm,
@@ -272,6 +293,15 @@ class _DayCells {
         meta: _eatersMeta(l10n, slot),
         metaBold: family && _eatersDeviate(slot),
         changeNote: _noteFor(context, entry),
+        choiceNote: choice == null
+            ? null
+            : l10n.weeklyMenuChoiceNote(choice.variant.chosen, choice.original),
+        choiceSemanticsLabel: choice == null
+            ? null
+            : l10n.a11yWeeklyMenuChoiceSwitchBack(choice.original),
+        onChoiceTap: choice == null || _readOnly
+            ? null
+            : () => _switchBack(context, entry.id, choice),
         edgeColor: slot == MealSlot.middag && _boxesMadeHere() > 0
             ? _middagColor(Theme.of(context).colorScheme, day)
             : null,

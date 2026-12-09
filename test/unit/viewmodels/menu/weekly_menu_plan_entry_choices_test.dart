@@ -280,4 +280,24 @@ void main() {
       expect(vm.plan!.entries.single.variants, [_margarin]);
     });
   });
+
+  group('restoreChoice', () {
+    test('puts back the choice useOriginalLine took, and saves it', () async {
+      final vm = await withKakaAssigned();
+      final entryId = vm.plan!.entries.single.id;
+      expect(await vm.useOriginalLine(entryId, 0), isTrue);
+
+      expect(await vm.restoreChoice(entryId, _margarin), isTrue);
+      expect(vm.plan!.entries.single.variants, [_margarin]);
+      expect(lastSaved().entries.single.variants, [_margarin]);
+    });
+
+    test('is false when the dish is gone', () async {
+      final vm = await withKakaAssigned();
+
+      expect(await vm.restoreChoice('no-such-dish', _margarin), isFalse);
+      expect(vm.error, isNull);
+      expect(vm.plan!.entries.single.variants, [_margarin]);
+    });
+  });
 }

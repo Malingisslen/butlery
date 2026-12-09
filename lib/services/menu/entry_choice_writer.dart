@@ -135,4 +135,29 @@ abstract final class EntryChoiceWriter {
     entries[at] = entry.copyWith(variants: List.unmodifiable(kept));
     return plan.copyWith(entries: entries);
   }
+
+  /// [plan] with [variant] on [entryId], in place of any choice that dish has
+  /// on the same line: the way back from [withoutChoice] (Ångra). Returns
+  /// [plan] itself when the dish is gone or the variant is out of bounds.
+  static WeeklyMenuPlan withChoice(
+    WeeklyMenuPlan plan,
+    String entryId,
+    EntryVariant variant,
+  ) {
+    final at = plan.entries.indexWhere((e) => e.id == entryId);
+    if (at < 0 || !variant.isWithinBounds) return plan;
+    final entry = plan.entries[at];
+    final kept = [
+      for (final v in entry.variants)
+        if (v.ingredientIndex != variant.ingredientIndex) v,
+      variant,
+    ]..sort((a, b) => a.ingredientIndex.compareTo(b.ingredientIndex));
+    final elsewhere = plan.entries
+        .where((e) => e.id != entryId)
+        .fold<int>(0, (sum, e) => sum + e.variants.length);
+    if (elsewhere + kept.length > kMaxWeekVariants) return plan;
+    final entries = List<WeeklyMenuPlanEntry>.of(plan.entries);
+    entries[at] = entry.copyWith(variants: List.unmodifiable(kept));
+    return plan.copyWith(entries: entries);
+  }
 }

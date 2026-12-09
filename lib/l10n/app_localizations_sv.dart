@@ -15867,6 +15867,21 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuChoiceNote(String chosen, String original) {
+    return '$chosen i stället för $original';
+  }
+
+  @override
+  String weeklyMenuChoiceSwitchedBack(String original) {
+    return 'Tillbaka till $original';
+  }
+
+  @override
+  String a11yWeeklyMenuChoiceSwitchBack(String original) {
+    return 'Byt tillbaka till $original';
+  }
+
+  @override
   String get weeklyMenuSaveFailed => 'Veckan kunde inte sparas.';
 
   @override

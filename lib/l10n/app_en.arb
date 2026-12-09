@@ -11351,6 +11351,28 @@
       }
     }
   },
+  "weeklyMenuChoiceNote": "{chosen} instead of {original}",
+  "@weeklyMenuChoiceNote": {
+    "description": "BUT-2483: the row under a dish in the week calendar when the app picked a free alternative on a recipe line (butter or margarine).",
+    "placeholders": {
+      "chosen": {"type": "String"},
+      "original": {"type": "String"}
+    }
+  },
+  "weeklyMenuChoiceSwitchedBack": "Back to {original}",
+  "@weeklyMenuChoiceSwitchedBack": {
+    "description": "BUT-2483: snackbar after the person took a chosen alternative back, with Undo.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
+  "a11yWeeklyMenuChoiceSwitchBack": "Switch back to {original}",
+  "@a11yWeeklyMenuChoiceSwitchBack": {
+    "description": "BUT-2483: screen-reader action on the choice row under a dish.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
   "weeklyMenuSaveFailed": "The week could not be saved.",
   "pantryItemUpdateFailed": "The item could not be updated.",
   "moderatorAdvanceFailed": "The report could not be moved to the next step.",

@@ -24544,6 +24544,24 @@ abstract class AppLocalizations {
   /// **'{found} av {requested}, {missing} saknas'**
   String menuPartialMissing(int found, int requested, int missing);
 
+  /// BUT-2483: the row under a dish in the week calendar when the app picked a free alternative on a recipe line (smör eller margarin).
+  ///
+  /// In sv, this message translates to:
+  /// **'{chosen} i stället för {original}'**
+  String weeklyMenuChoiceNote(String chosen, String original);
+
+  /// BUT-2483: snackbar after the person took a chosen alternative back, with Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillbaka till {original}'**
+  String weeklyMenuChoiceSwitchedBack(String original);
+
+  /// BUT-2483: screen-reader action on the choice row under a dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tillbaka till {original}'**
+  String a11yWeeklyMenuChoiceSwitchBack(String original);
+
   /// No description provided for @weeklyMenuSaveFailed.
   ///
   /// In sv, this message translates to:

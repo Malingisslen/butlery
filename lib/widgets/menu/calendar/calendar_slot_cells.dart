@@ -210,6 +210,9 @@ class CalendarDishCell extends StatelessWidget {
     this.meta,
     this.metaBold = false,
     this.changeNote,
+    this.choiceNote,
+    this.onChoiceTap,
+    this.choiceSemanticsLabel,
     this.edgeColor,
   });
 
@@ -228,6 +231,12 @@ class CalendarDishCell extends StatelessWidget {
 
   /// "Ändrad av Erik i dag" on a household week, under [meta].
   final String? changeNote;
+
+  /// BUT-2483: "Margarin i stället för smör" under the name. One tap takes the
+  /// choice back ([onChoiceTap]); the dish itself still opens on its own tap.
+  final String? choiceNote;
+  final VoidCallback? onChoiceTap;
+  final String? choiceSemanticsLabel;
 
   /// A lunchbox is marked by a left edge: grey from the fridge or freezer, a
   /// colour from the middag it was made from.
@@ -315,6 +324,12 @@ class CalendarDishCell extends StatelessWidget {
                                         : AppTextStyles.labelSmall)
                                     .copyWith(color: cs.onSurfaceVariant),
                           ),
+                        if (choiceNote case final text?)
+                          _ChoiceRow(
+                            text: text,
+                            semanticsLabel: choiceSemanticsLabel,
+                            onTap: selectionMode ? null : onChoiceTap,
+                          ),
                         if (changeNote case final text?)
                           Text(
                             text,
@@ -353,5 +368,58 @@ class CalendarDishCell extends StatelessWidget {
     final payload = dragPayload;
     if (selectionMode || payload == null) return cell;
     return wrapAsDraggable(context: context, payload: payload, child: cell);
+  }
+}
+
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
+    required this.text,
+    required this.semanticsLabel,
+    required this.onTap,
+  });
+
+  final String text;
+  final String? semanticsLabel;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ButleryIcon(
+          ButleryIcons.swapHorizontal,
+          size: AppDimensions.iconSize14,
+          color: cs.onSurfaceVariant,
+        ),
+        const SizedBox(width: AppDimensions.space4),
+        Flexible(
+          child: Text(
+            text,
+            key: const ValueKey('calendar-choice-note'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.labelSmall.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+    if (onTap == null) return row;
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      container: true,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+          child: row,
+        ),
+      ),
+    );
   }
 }
