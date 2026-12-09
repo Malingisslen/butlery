@@ -131,8 +131,8 @@ void main() {
     final handle = tester.ensureSemantics();
     expect(
       tester
-          .getSemantics(find.bySemanticsLabel(RegExp('Veckans inköp')).first)
-          .parent!
+          .getSemantics(find.byKey(const ValueKey('butleryTopBar.titleAction')))
+          .getSemanticsData()
           .hint,
       _sv.shoppingSelectList,
     );

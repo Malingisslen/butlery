@@ -346,12 +346,15 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
               );
               // A one-word title wider than the bar is scaled down toward
               // its unscaled size, never broken between letters.
+              final selectorWidth = titleAction == null
+                  ? 0.0
+                  : AppDimensions.space8 + AppDimensions.iconSizeS;
               final fitted = _isRoot
                   ? wordFitScale(
                       context,
                       title,
                       titleTextStyle,
-                      constraints.maxWidth,
+                      constraints.maxWidth - selectorWidth,
                     )
                   : null;
               final text = Text(
@@ -367,28 +370,30 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
               );
               final action = titleAction;
               if (action == null) return text;
-              return Semantics(
-                hint: titleActionLabel,
-                button: true,
-                onTap: action,
-                child: PressFill(
-                  surface: PressSurface.base,
-                  child: InkWell(
-                    key: const ValueKey('butleryTopBar.titleAction'),
-                    onTap: action,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: hitbox),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(child: text),
-                          const SizedBox(width: AppDimensions.space8),
-                          ButleryIcon(
-                            ButleryIcons.chevronDown,
-                            color: foreground,
-                            size: AppDimensions.iconSizeS,
-                          ),
-                        ],
+              return MergeSemantics(
+                child: Semantics(
+                  hint: titleActionLabel,
+                  button: true,
+                  onTap: action,
+                  child: PressFill(
+                    surface: PressSurface.base,
+                    child: InkWell(
+                      key: const ValueKey('butleryTopBar.titleAction'),
+                      onTap: action,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: hitbox),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(child: text),
+                            const SizedBox(width: AppDimensions.space8),
+                            ButleryIcon(
+                              ButleryIcons.chevronDown,
+                              color: foreground,
+                              size: AppDimensions.iconSizeS,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

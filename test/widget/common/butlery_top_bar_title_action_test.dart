@@ -3,6 +3,7 @@
 // optional thin progress rule.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
@@ -32,13 +33,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('butleryTopBar.titleAction')));
     expect(taps, 1);
 
-    final node = tester.getSemantics(
-      find.bySemanticsLabel(RegExp('Veckans inköp')).first,
-    );
-    expect(node.label, contains('Veckans inköp'));
-    // The list name is the text node; the button node above it names the
-    // action, so a screen reader says both.
-    expect(node.parent!.hint, 'Välj inköpslista');
+    final data = tester
+        .getSemantics(find.byKey(const ValueKey('butleryTopBar.titleAction')))
+        .getSemanticsData();
+    expect(data.label, contains('Veckans inköp'));
+    // One tappable node carries the list name as its label and the action
+    // as its hint, so a screen reader says both.
+    expect(data.hint, 'Välj inköpslista');
+    expect(data.flagsCollection.isButton, isTrue);
     expect(
       find.byKey(const ValueKey('butleryTopBar.progress')),
       findsOneWidget,
@@ -60,6 +62,44 @@ void main() {
       findsNothing,
     );
     expect(find.byKey(const ValueKey('butleryTopBar.progress')), findsNothing);
+  });
+
+  testWidgets('a one-word title never breaks inside the word beside the arrow, '
+      'at 200 % text', (tester) async {
+    const title = 'Inköpslistor';
+    const titleKey = ValueKey('butleryTopBar.title');
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    Future<RenderParagraph> pumpAt(
+      double width, {
+      required bool withAction,
+    }) async {
+      tester.view.physicalSize = Size(width, 600);
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Scaffold(
+            appBar: ButleryTopBar.rot(
+              title: title,
+              titleAction: withAction ? () {} : null,
+              titleActionLabel: withAction ? 'Välj inköpslista' : null,
+            ),
+          ),
+        ),
+      );
+      return tester.renderObject<RenderParagraph>(find.byKey(titleKey));
+    }
+
+    final reference = (await pumpAt(800, withAction: false)).size;
+    final wordWidth = reference.width;
+    final broken = <double>[];
+    for (var width = wordWidth + 20; width < wordWidth + 220; width += 3) {
+      final paragraph = await pumpAt(width, withAction: true);
+      if (paragraph.size.height > reference.height) broken.add(width);
+    }
+    expect(broken, isEmpty);
   });
 
   double filledFraction(WidgetTester tester) => tester
