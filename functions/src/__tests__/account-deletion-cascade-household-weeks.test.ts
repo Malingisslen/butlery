@@ -155,6 +155,24 @@ function stampOnlyWeek(hid: string, uid: string, over: Doc = {}): Doc {
   });
 }
 
+function scenario_plannerErasesRecipeOwner(): void {
+  const owned = planErasedWeekScrub(week("hh", {
+    entries: [
+      { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", recipeOwnerId: UID },
+      { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", recipeOwnerId: OTHER },
+    ],
+    presenceBySlot: {}, awayBySlot: {}, lunchboxes: {}, contributorUserIds: [OTHER],
+  }), UID, () => "rev-new");
+  check(
+    "planner: a uid only as recipeOwnerId gets a patch; another owner's dish is kept",
+    owned !== null && json(owned.entries) === json([
+      { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa" },
+      { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", recipeOwnerId: OTHER },
+    ]) && owned.removeContributor === false,
+    json(owned),
+  );
+}
+
 function scenario_plannerErasesChangeStamps(): void {
   const dish = planErasedWeekScrub(
     stampOnlyWeek("hh", UID, { contributorUserIds: [OTHER] }),
@@ -471,6 +489,7 @@ async function scenario_residualProbeSeesHouseholdWeeks(): Promise<void> {
 async function main(): Promise<void> {
   scenario_plannerErasesEveryPersonField();
   scenario_plannerErasesChangeStamps();
+  scenario_plannerErasesRecipeOwner();
   await scenario_stampsErasedOnBothLegs();
   scenario_householdWeekPath();
   await scenario_teardownDeletesWeeks();

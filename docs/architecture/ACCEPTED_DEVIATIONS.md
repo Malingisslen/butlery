@@ -7506,3 +7506,34 @@ only until the week has been seen, at the latest the day after the change.
   (`SeenChangesStore`, built in del 2c): entry id and change time, nothing else, cleared at
   sign-out. A change seen on one device shows as unseen on another, until the app stops showing
   it.
+
+## Household recipe grants: recipes in the household's week (BUT-2561 del 3a, 2026-12-09)
+
+`recipe_household_access/{ownerId}/household_recipe_grants/{recipeId}`, written only by
+`onHouseholdWeekWritten`, `startHouseholdWeek`, `onHouseholdWritten`, the Monday pass
+`activateHouseholdRecipeAccess`, `onRecipeDeleted` and the erasure; the recipe rule's `allow get`
+reads `readerUntil`. Plan: `tasks/hushallet-del3-plan.md` (utkast 5); window: ADR-0047.
+
+- **Who opens what.** A dish opens its recipe to the household's other members, teens included
+  (Malin 2026-12-09), only when the write that added it was the owner's own: `authId` equals the
+  dish's `recipeOwnerId` and `authType` is not on `isPersonAuth`'s deny list. A dish another
+  member adds, a server write, and a group-week dish someone else proposed (`startHouseholdWeek`
+  marks only the caller's own) open nothing. A recipe already open in the household stays open
+  when any member copies the dish into another week.
+- **`recipeOwnerId` is client-written and forgeable.** It never grants on its own; a forged one
+  either names the writer (their own recipe) or grants nothing.
+- **Window.** A week opens its recipes until the day after it ends; a week more than eight weeks
+  ahead is stored and opened by the Monday pass (Monday 03:00 Stockholm), not by the Sunday
+  family sweep, which would open it six days late. Removing a dish from every week removes its
+  readers at once.
+- **A lost trigger.** If `onHouseholdWritten` fails for good, a member who left stays a reader
+  until the Monday pass rechecks the grant against the household (at most a week).
+- **Blocking does not reach it.** A block between two household members does not stop one
+  opening the other's recipe through a grant.
+- **Images.** A recipe photo's download URL, once seen, keeps working after the grant ends, as
+  for every shared recipe.
+- **Art. 15.** Household recipe grants (`household_recipe_grants`): the owner's export
+  (`exportErasureResidue`) lists their own grants with households, weeks and basis, without the
+  readers (other people's uids); a reader's export does not show the grants naming them, and the
+  household weeks' export leaves out every dish's `recipeOwnerId` (BUT-2414's shape); erasure deletes the owner's grants, removes the uid as a reader and from every dish's
+  `recipeOwnerId` in the households the erasure finds (BUT-2561).
