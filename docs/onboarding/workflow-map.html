@@ -7350,6 +7350,14 @@
           "status": "live"
         },
         {
+          "from": "w-active-timers-strip",
+          "to": "svc-step-timer",
+          "payload": "pauseTimer / resumeTimer / resetTimer(step-N) from a chip",
+          "transport": "service-call",
+          "verified": true,
+          "status": "live"
+        },
+        {
           "from": "vm-cooking-mode",
           "to": "svc-cooking-session-module",
           "payload": "onEnter/onExit/updateStep",

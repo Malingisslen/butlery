@@ -147,9 +147,8 @@ class _TimerChip extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space8,
-              vertical: AppDimensions.space4,
+            padding: const EdgeInsetsDirectional.only(
+              start: AppDimensions.space8,
             ),
             // A paper chip on ink: onPrimary is paper in both schemes.
             decoration: BoxDecoration(color: cs.onPrimary),
@@ -169,33 +168,43 @@ class _TimerChip extends StatelessWidget {
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                const SizedBox(width: AppDimensions.space8),
                 Semantics(
                   label: entry.isPaused
                       ? context.l10n.resumeTimer
                       : context.l10n.pauseTimer,
                   button: true,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: onPauseToggle,
-                    child: ButleryIcon(
-                      entry.isPaused
-                          ? ButleryIcons.playOutline
-                          : ButleryIcons.pause,
-                      size: AppDimensions.iconSizeS,
-                      color: cs.primary,
+                    child: SizedBox.square(
+                      dimension: AppDimensions.minTouchTarget,
+                      child: Center(
+                        child: ButleryIcon(
+                          entry.isPaused
+                              ? ButleryIcons.playOutline
+                              : ButleryIcons.pause,
+                          size: AppDimensions.iconSizeS,
+                          color: cs.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: AppDimensions.space8),
                 Semantics(
                   label: context.l10n.timerCancel,
                   button: true,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: onCancel,
-                    child: ButleryIcon(
-                      ButleryIcons.x,
-                      size: AppDimensions.iconSizeS,
-                      color: cs.primary,
+                    child: SizedBox.square(
+                      dimension: AppDimensions.minTouchTarget,
+                      child: Center(
+                        child: ButleryIcon(
+                          ButleryIcons.x,
+                          size: AppDimensions.iconSizeS,
+                          color: cs.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ),

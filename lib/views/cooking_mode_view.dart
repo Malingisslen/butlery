@@ -43,6 +43,7 @@ import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/tappable_wrapper.dart';
 import 'package:butlery/widgets/cooking/active_timers_strip.dart';
+import 'package:butlery/widgets/cooking/step_countdown_line.dart';
 import 'package:butlery/widgets/cooking/step_timer_widget.dart';
 import 'package:butlery/widgets/cooking/voice_assist_button.dart';
 import 'package:butlery/widgets/cooking/voice_heard_chip.dart';
@@ -1279,6 +1280,10 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                     : null,
                 quantityMarks: vm.stepQuantities[index],
                 fontScale: vm.fontScale,
+                countdown: StepCountdownLine(
+                  service: ServiceLocator.get<StepTimerService>(),
+                  timerId: 'step-$index',
+                ),
                 onTimerTap: (_) =>
                     _openStepTimer(context, index, vm.instructions[index]),
                 onLongPress: () =>
