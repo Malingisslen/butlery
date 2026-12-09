@@ -10454,10 +10454,6 @@
     }
   },
   "a11yFriendRequestSent": "Skickad förfrågan, tryck för att markera",
-  "a11yFeedFilter": "Filtrera flödet",
-  "@a11yFeedFilter": {
-    "description": "Semantics label for a feed filter chip in the friends activity feed."
-  },
   "a11yFeedRecipePreview": "Visa receptet",
   "@a11yFeedRecipePreview": {
     "description": "Semantics label for the recipe preview tile inside an activity feed event card."

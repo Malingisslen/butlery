@@ -14996,9 +14996,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yFriendRequestSent => 'Sent request, press to select';
 
   @override
-  String get a11yFeedFilter => 'Filter the feed';
-
-  @override
   String get a11yFeedRecipePreview => 'Open recipe';
 
   @override
