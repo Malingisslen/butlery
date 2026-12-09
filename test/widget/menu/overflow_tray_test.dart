@@ -333,6 +333,45 @@ void main() {
       expect(find.byKey(OverflowTray.nextWeekKey), findsNothing);
     });
 
+    testWidgets('a dish that fits next week gets a receipt naming the week', (
+      tester,
+    ) async {
+      final vm = await placed(tester);
+      when(
+        () => service.distributeFromGeneratedMenu(
+          generated: any(named: 'generated'),
+          weekStart: any(named: 'weekStart'),
+          existing: any(named: 'existing'),
+          now: any(named: 'now'),
+          dayPins: any(named: 'dayPins'),
+        ),
+      ).thenReturn(
+        WeeklyMenuDistributionResult(
+          plan: _plan(const [
+            WeeklyMenuPlanEntry(
+              id: 'e-n',
+              day: DayOfWeek.wed,
+              slot: MealSlot.middag,
+              recipeId: 'a',
+              recipeTitle: 'Torsk',
+            ),
+          ]),
+          overflow: const [],
+        ),
+      );
+      await tester.tap(find.byKey(OverflowTray.nextWeekKey));
+      await tester.pumpAndSettle();
+
+      final nextWeekNumber = IsoWeekUtils.isoWeekNumber(
+        _thisMonday.add(const Duration(days: 7)),
+      );
+      expect(
+        find.text('1 rätt lades i vecka $nextWeekNumber'),
+        findsOneWidget,
+      );
+      expect(vm.overflow, isEmpty);
+    });
+
     // Q5-01 = A (produktbeslut 2026-09-24): "Släng resten" empties the
     // tray at once, and Ångra (7 s) brings it back.
     testWidgets('Släng resten empties the tray, and Ångra brings it back', (
