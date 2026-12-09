@@ -67,6 +67,7 @@ WeeklyMenuPlan _week() {
         recipeId: 'r1',
         recipeTitle: 'Linssoppa',
         proposedBy: _other,
+        recipeOwnerId: _other,
         votedInBy: [_other, _writer],
       ),
       WeeklyMenuPlanEntry(

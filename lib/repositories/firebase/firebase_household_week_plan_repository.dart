@@ -386,6 +386,8 @@ class FirebaseHouseholdWeekPlanRepository
       actorId,
       for (final e in plan.entries) ...[
         if (e.proposedBy != null && e.proposedBy!.isNotEmpty) e.proposedBy!,
+        if (e.recipeOwnerId != null && e.recipeOwnerId!.isNotEmpty)
+          e.recipeOwnerId!,
         ...e.votedInBy.where((id) => id.isNotEmpty),
       ],
     };

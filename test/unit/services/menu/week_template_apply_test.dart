@@ -48,6 +48,41 @@ List<String> _at(WeeklyMenuPlan plan, DayOfWeek day, MealSlot slot) => [
 ];
 
 void main() {
+  group('recipe owner (BUT-2561 del 3a)', () {
+    final dish = TemplateDish(
+      entry: WeekTemplateEntry(
+        day: DayOfWeek.mon,
+        slot: MealSlot.middag,
+        recipeId: 'lax',
+        recipeTitle: 'lax',
+      ),
+      state: TemplateDishState.found,
+      recipe: RecipeFactory.build(id: 'lax', title: 'lax', createdBy: 'me'),
+    );
+
+    test('a household week names the recipe owner on a placed dish', () {
+      final household = WeeklyMenuPlan.emptyHousehold(
+        householdId: 'hh1',
+        date: _week,
+      );
+      final result = WeekTemplateApply.apply(
+        plan: household,
+        dishes: [dish],
+        mode: WeekTemplateApplyMode.fillEmpty,
+      );
+      expect(result.plan.entries.single.recipeOwnerId, 'me');
+    });
+
+    test('a personal week never does', () {
+      final result = WeekTemplateApply.apply(
+        plan: _plan(const []),
+        dishes: [dish],
+        mode: WeekTemplateApplyMode.fillEmpty,
+      );
+      expect(result.plan.entries.single.recipeOwnerId, isNull);
+    });
+  });
+
   const mon = DayOfWeek.mon;
   const tue = DayOfWeek.tue;
   const wed = DayOfWeek.wed;
