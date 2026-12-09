@@ -205,9 +205,9 @@
     },
     {
       "id": "v-recurring-day-rules",
-      "label": "Fasta dagar (lista + redigerare)",
+      "label": "Fasta dagar (fält + tabell + cellark)",
       "context": "view",
-      "path": "lib/views/recurring_day_rules/recurring_day_rules_view.dart, lib/views/recurring_day_rules/recurring_day_rule_editor_view.dart, lib/views/recurring_day_rules/recurring_day_rule_sheet.dart, lib/widgets/menu/recurring_rules_entry_band.dart, lib/widgets/menu/usual_week_section.dart"
+      "path": "lib/views/recurring_day_rules/recurring_day_rules_view.dart, lib/views/recurring_day_rules/recurring_day_rule_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_field.dart, lib/widgets/menu/fixed_days/fixed_day_grid.dart, lib/widgets/menu/fixed_days/fixed_day_cell_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_label.dart, lib/widgets/menu/recurring_rules_entry_band.dart, lib/widgets/menu/usual_week_section.dart"
     },
     {
       "id": "v-lunchbox-sheet",
@@ -321,7 +321,7 @@
       "id": "vm-weekly-plan",
       "label": "WeeklyMenuPlanViewModel",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart"
+      "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart, lib/viewmodels/menu/fixed_day_allergen_marks.dart"
     },
     {
       "id": "vm-week-template",
@@ -393,7 +393,7 @@
       "id": "vm-recurring-day-rules",
       "label": "RecurringDayRulesViewModel",
       "context": "viewmodel",
-      "path": "lib/viewmodels/recurring_day_rules_viewmodel.dart, lib/viewmodels/recurring_day_rules/recurring_day_rule_store.dart"
+      "path": "lib/viewmodels/recurring_day_rules_viewmodel.dart, lib/viewmodels/recurring_day_rules/recurring_day_rule_store.dart, lib/viewmodels/recurring_day_rules/fixed_day_apply.dart"
     },
     {
       "id": "v-menu-wishes",
@@ -409,9 +409,9 @@
     },
     {
       "id": "svc-recurring-rule-pins",
-      "label": "Fasta dagar — regel till pin (RecurringDayRule + RecurringRulePins)",
+      "label": "Fasta dagar — text till pin (RecurringDayRule + FixedDayReader + RecurringRulePins)",
       "context": "service",
-      "path": "lib/models/menu/recurring_day_rule.dart, lib/services/menu/recurring_rule_pins.dart, lib/services/menu/day_pin_placement.dart"
+      "path": "lib/models/menu/recurring_day_rule.dart, lib/services/menu/recurring_rule_pins.dart, lib/services/menu/fixed_days/fixed_day_text.dart, lib/services/menu/fixed_days/fixed_day_reading.dart, lib/services/menu/fixed_days/fixed_day_allergen_check.dart, lib/services/menu/fixed_days/fixed_day_field_reader.dart, lib/services/menu/day_pin_placement.dart"
     },
     {
       "id": "svc-usual-week",
@@ -3020,12 +3020,12 @@
     {
       "id": "flow2-fixed-days",
       "label": "spara fasta dagar (veckomenyns regler, egna och gruppens)",
-      "description": "BUT-2490: ”Fasta dagar” är sparade veckoregler (t.ex. fisk på fredagar) som veckomenyns generering lägger in som fastnålade dagar. Listan nås från bandet överst i veckomenyn (RecurringRulesEntryBand) och redigeraren öppnas från listan; båda delar RecurringDayRulesViewModel. Reglerna lagras som fältet recurringDayRules i users/{uid}/settings/preferences och skrivs med ett eget set(merge) — aldrig med en hel profilsparning, eftersom skrivningen ersätter hela listan. UserSettingsWriter vägrar skriva om inställningarna inte lästs in (settingsMerged), så en standardlista aldrig raderar användarens regler (BUT-1663). Misslyckas sparningen returneras false, profilen behåller sina regler och skärmen säger att det inte sparades. Regelgränsen (RecurringDayRules.maxRules) prövas i ViewModel före skrivning. Gruppens fasta dagar (BUT-2490, bakom enable_group_recurring_rules) ligger som recurringDayRules på chat_groups/{id}: gruppens veckomeny läser dokumentet via ChatGroupWatch (en läsning, ingen om konversationen saknar groupId), visar bandet, dagmarkeringen och ”Fast dag: Tacos” i en tom lunch- eller middagsruta, och skriver ingenting själv. Bara gruppens admin sparar regler: RecurringDayRulesViewModel vägrar skriva när GroupRuleStore.canEdit är falskt och anropar annars callablen setGroupRecurringDayRules, som är den riktiga grinden. Den som får ändra veckan trycker på en fast dag, väljer en rätt ur sina egna recept och GroupWeeklyMenuPlanService.addEntry (proposedBy null, spårhandling ’added’) lägger den på dagen; saknas veckan byggs den med readOrBuildWeek och alla i konversationen som redigerare, byggaren som admin.",
+      "description": "BUT-2490: ”Fasta dagar” är sparade veckoregler (t.ex. fisk på fredagar) som veckomenyns generering lägger in som fastnålade dagar. Skärmen nås från bandet överst i veckomenyn (RecurringRulesEntryBand) och består av ett fritextfält, en tabell dag × måltid och ett cellark; cellarket öppnas också från ”Gör fast varje vecka” i kalendern, och alla delar RecurringDayRulesViewModel. En fast dag är den text personen skrev; den läses till ett krav på telefonen vid varje generering (FixedDayReader via RecurringRulePins). Reglerna lagras som kartan fixedDays i users/{uid}/settings/preferences och skrivs med ett eget set(merge) — aldrig med en hel profilsparning, eftersom skrivningen ersätter hela listan. UserSettingsWriter vägrar skriva om inställningarna inte lästs in (settingsMerged), så en standardlista aldrig raderar användarens regler (BUT-1663). Misslyckas sparningen returneras false, profilen behåller sina regler och skärmen säger att det inte sparades. Regelgränsen (RecurringDayRules.maxRules) prövas i ViewModel före skrivning. Gruppens fasta dagar (BUT-2490, bakom enable_group_recurring_rules) ligger som recurringDayRules på chat_groups/{id}: gruppens veckomeny läser dokumentet via ChatGroupWatch (en läsning, ingen om konversationen saknar groupId), visar bandet, dagmarkeringen och ”Fast dag: Tacos” i en tom lunch- eller middagsruta, och skriver ingenting själv. Bara gruppens admin sparar regler: RecurringDayRulesViewModel vägrar skriva när GroupRuleStore.canEdit är falskt och anropar annars callablen setGroupRecurringDayRules, som är den riktiga grinden. Den som får ändra veckan trycker på en fast dag, väljer en rätt ur sina egna recept och GroupWeeklyMenuPlanService.addEntry (proposedBy null, spårhandling ’added’) lägger den på dagen; saknas veckan byggs den med readOrBuildWeek och alla i konversationen som redigerare, byggaren som admin. Allergenkravet i en fast dag prövas också vid val och visning: bara allergendelen av regeln läses (FixedDayAllergenCheck, samma mått som automatisk placering: varje nyckel betrodd fri, ett recept utan taggning räknas som inte fritt). I gruppen nekas ett recept som inte klarar rutans krav innan något sparas (GroupWeekRules.refuses → GroupMenuEditProblem.ruleNotMet). På den egna kalendern märks en rätt som bryter kravet med en varningstriangel och en rad i teckenförklaringen, men den blockeras aldrig (WeeklyMenuPlanViewModel.isFixedDayBroken via FixedDayAllergenMarks, CalendarFixedDayMark).",
       "steps": [
         {
           "from": "v-veckomeny",
           "to": "v-recurring-day-rules",
-          "payload": "band överst i veckomenyn med antal regler → Navigator.push av RecurringDayRulesView (lista), därifrån redigerare/ark för en dag + måltid",
+          "payload": "band överst i veckomenyn med antal regler → Navigator.push av RecurringDayRulesView: fritextfält, tabell dag × måltid och ett cellark per ruta (även ”Gör fast varje vecka” på en dag i kalendern)",
           "transport": "navigation",
           "verified": true
         },
@@ -3039,7 +3039,7 @@
         {
           "from": "v-recurring-day-rules",
           "to": "vm-recurring-day-rules",
-          "payload": "save(rule) / setPaused(rule, paused) / delete(rule) — upsert/remove på den lagrade listan; en raderad rad döljs direkt medan skrivningen pågår",
+          "payload": "applyField(text) / saveCell(dag, måltid, text) / setPaused / deleteCell — texten läses av FixedDayFieldReader och FixedDayReader (ren kod, ingen AI) och upsert/remove sker på den lagrade listan; en refuserad mening sparar ingenting; restore(lista) skriver och är ångra",
           "transport": "method call",
           "verified": true
         },
@@ -3060,15 +3060,22 @@
         {
           "from": "repo-user",
           "to": "ds-users",
-          "payload": "users/{uid}/settings/preferences: fältet recurringDayRules (set med merge, köas offline via awaitOrLeaveQueued)",
+          "payload": "users/{uid}/settings/preferences: fältet fixedDays (karta, högst 21 rutor; set med mergeFields som i samma skrivning tar bort den gamla listan recurringDayRules; köas offline via awaitOrLeaveQueued)",
           "transport": "Firestore write",
           "verified": true
         },
         {
           "from": "svc-user",
           "to": "vm-recurring-day-rules",
-          "payload": "true efter lyckad skrivning; den inlästa profilen uppdateras (copyWith recurringDayRules) och lyssnare notifieras, så listan och bandets antal ritas om. false vid fel",
+          "payload": "true efter lyckad skrivning; den inlästa profilen uppdateras (copyWith recurringDayRules, fältet fixedDays i dokumentet) och lyssnare notifieras, så listan och bandets antal ritas om. false vid fel",
           "transport": "in-memory return",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "vm-weekly-plan",
+          "payload": "UIModule matar WeeklyMenuPlanViewModel med fixedDayRules (currentUserProfile.recurringDayRules) och fixedDayLexicon (LexiconProvider.load); FixedDayAllergenMarks läser lexikonet en gång, och isFixedDayBroken(entryId) säger om rättens allergenkrav för dagens aktiva regel inte klaras; kalendern ritar CalendarFixedDayMark, aldrig spärr",
+          "transport": "method call",
           "verified": true
         },
         {
@@ -3088,14 +3095,14 @@
         {
           "from": "repo-chat-group",
           "to": "cf-set-group-recurring-day-rules",
-          "payload": "callable setGroupRecurringDayRules {groupId, rules}: admin i lagrad adminIds, varje rad valideras och byggs om innan den skrivs",
+          "payload": "callable setGroupRecurringDayRules {groupId, fixedDays}: admin i lagrad adminIds, varje ruta valideras (checkFixedDays) och byggs om innan den skrivs; en äldre app med rules sparas fortfarande i det gamla fältet",
           "transport": "callable",
           "verified": true
         },
         {
           "from": "cf-set-group-recurring-day-rules",
           "to": "ds-chat-groups",
-          "payload": "chat_groups/{id}.recurringDayRules (bara det fältet, ingen updatedAt)",
+          "payload": "chat_groups/{id}.fixedDays (och tar bort recurringDayRules; ingen updatedAt)",
           "transport": "Firestore write",
           "verified": true
         },
@@ -3109,14 +3116,14 @@
         {
           "from": "ds-chat-groups",
           "to": "vm-group-weekly-menu",
-          "payload": "ChatGroupWatch.watchGroup(chatGroupId): en läsning vid öppning och en per senare skrivning; GroupWeekRules ger ruleFor(dag, måltid), ruleDays och isGroupAdmin",
+          "payload": "ChatGroupWatch.watchGroup(chatGroupId): en läsning vid öppning och en per senare skrivning; GroupWeekRules ger ruleFor(dag, måltid), ruleDays, isGroupAdmin och accepts/refuses (allergenkravet)",
           "transport": "Firestore stream",
           "verified": true
         },
         {
           "from": "v-group-weekly-menu",
           "to": "vm-group-weekly-menu",
-          "payload": "tryck på en tom fast dag (bara den som får ändra veckan, eller vem som helst för en vecka ingen planerat) → receptväljaren → addDish(day, slot, recipe)",
+          "payload": "tryck på en tom fast dag (bara den som får ändra veckan, eller vem som helst för en vecka ingen planerat) → receptväljaren → addDish(day, slot, recipe); ett recept som inte klarar rutans allergenkrav (rules.refuses) sparas inte och noticen ”ruleNotMet” visas",
           "transport": "method call",
           "verified": true
         },

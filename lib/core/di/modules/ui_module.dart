@@ -64,6 +64,7 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
@@ -296,6 +297,11 @@ class UIModule implements DIModule {
           ),
           allergenScopeOn: () =>
               MealAllergenScope.isOn(container<UserService>()),
+          // BUT-2490: a dish on a fixed day it does not suit is marked.
+          fixedDayRules: () =>
+              container<UserService>().currentUserProfile?.recurringDayRules ??
+              const [],
+          fixedDayLexicon: () => container<LexiconProvider>().load(),
         ),
       );
       // Unified Shopping ViewModel - Zero dependencies

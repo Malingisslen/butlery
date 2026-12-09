@@ -283,7 +283,5 @@ String? recurringRuleUnmatchedNotice(
   if (ahead.isEmpty) return null;
   if (ahead.length > 1) return l.recurringRuleUnmatchedSeveral;
   final rule = ahead.single;
-  final noun = l.recurringRuleFoodNoun(rule.food?.name ?? 'none');
-  final food = rule.quick ? l.recurringRuleQuickNoun(noun) : noun;
-  return l.recurringRuleUnmatched(food, rule.day.name);
+  return l.recurringRuleUnmatched(rule.day.name, rule.meal.name, rule.text);
 }

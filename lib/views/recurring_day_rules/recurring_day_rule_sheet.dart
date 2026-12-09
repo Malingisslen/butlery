@@ -1,37 +1,22 @@
-// BUT-2490: the sheet a tapped day in the week menu opens. It only offers the
-// way into "Fasta dagar"; the day is carried on so it is already chosen.
+// BUT-2490: "Gör fast varje vecka" on a day in the week menu. It opens the same
+// cell sheet as the table in "Fasta dagar", with the day chosen and the meal to
+// pick.
 library;
-
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/views/recurring_day_rules/recurring_day_rule_editor_view.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
+import 'package:butlery/viewmodels/recurring_day_rules_viewmodel.dart';
+import 'package:butlery/widgets/menu/fixed_days/fixed_day_cell_sheet.dart';
 
-Future<void> showRecurringDayRuleSheet(BuildContext context, DayOfWeek day) {
-  final l = context.l10n;
-  final navigator = Navigator.of(context);
-  return showButleryListSheet<void>(
-    context,
-    title: l.recurringRuleSheetTitle(l.recurringRuleDayLong(day.name)),
-    rows: (sheetContext) => [
-      ButleryListRow(
-        label: l.recurringRuleMakeFixed,
-        onTap: () {
-          Navigator.of(sheetContext).pop();
-          unawaited(
-            navigator.push<void>(
-              MaterialPageRoute(
-                builder: (_) => RecurringDayRuleEditorView(initialDay: day),
-              ),
-            ),
-          );
-        },
-      ),
-    ],
-  );
+Future<void> showRecurringDayRuleSheet(
+  BuildContext context,
+  DayOfWeek day,
+) async {
+  final viewModel = RecurringDayRulesViewModel();
+  try {
+    await showFixedDayCellSheet(context, viewModel: viewModel, day: day);
+  } finally {
+    viewModel.dispose();
+  }
 }

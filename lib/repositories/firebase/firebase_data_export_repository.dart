@@ -488,8 +488,9 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
   /// document under `firestore.rules`. Other members' `memberAddedBy` entries
   /// are NOT kept — who invited someone else is third-party behaviour.
   ///
-  /// `recurring_day_rules` is the group's fixed days (BUT-2490), passed
-  /// through the app's parser.
+  /// `fixed_days` is the group's fixed days (BUT-2490), passed through the
+  /// app's parser; `recurring_day_rules` is the older list while one is
+  /// still stored, translated to the same shape.
   ///
   /// `memberIds array-contains` is equality-shaped, so the automatic
   /// single-field index serves it; no composite entry is needed.
@@ -515,8 +516,13 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
         'created_at': data['createdAt'],
         'admin_ids': data['adminIds'],
         'you_were_added_by': addedBy is Map ? addedBy[userId] : null,
-        'recurring_day_rules': RecurringDayRules.toFirestoreList(
-          RecurringDayRules.fromFirestoreList(data[RecurringDayRules.field]),
+        'fixed_days': RecurringDayRules.toFirestoreMap(
+          RecurringDayRules.fromFirestoreMap(data[RecurringDayRules.field]),
+        ),
+        'recurring_day_rules': RecurringDayRules.toFirestoreMap(
+          RecurringDayRules.fromLegacyList(
+            data[RecurringDayRules.legacyField],
+          ),
         ),
       };
     }).toList();

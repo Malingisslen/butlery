@@ -478,6 +478,39 @@ test("chat_groups: a group admin cannot write recurringDayRules from the client"
   );
 });
 
+// G23c: DENY — BUT-2490 v2: the same admin writes `fixedDays`, the field
+// `setGroupRecurringDayRules` now stores, with a cell the callable would
+// accept. Same actor and document as G23b; only the field differs.
+test("chat_groups: a group admin cannot write fixedDays from the client", async () => {
+  const ctx = env.authenticatedContext(ADMIN_MEMBER_UID);
+  await assertFails(
+    ctx
+      .firestore()
+      .doc(`chat_groups/${GROUP_ID}`)
+      .update({
+        fixedDays: {
+          "5-middag": { text: "Tacos, anpassad kost", paused: false, need: ["gluten"] },
+        },
+      })
+  );
+});
+
+// G23d: DENY — `fixedDays` bundled with a legal rename, so the allow-listed
+// `name` cannot carry it through.
+test("chat_groups: fixedDays bundled with a legal rename is denied", async () => {
+  const ctx = env.authenticatedContext(ADMIN_MEMBER_UID);
+  await assertFails(
+    ctx
+      .firestore()
+      .doc(`chat_groups/${GROUP_ID}`)
+      .update({
+        name: "Familjen",
+        updatedAt: new Date(),
+        fixedDays: { "1-middag": { text: "Fisk", paused: false } },
+      })
+  );
+});
+
 // ============================================================================
 // CHAT GROUPS — name validation
 // ============================================================================

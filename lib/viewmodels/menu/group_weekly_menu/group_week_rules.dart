@@ -10,6 +10,9 @@ import 'package:butlery/models/messaging/chat_group.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
 import 'package:butlery/repositories/interfaces/chat_group_repository.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/fixed_days/fixed_day_allergen_check.dart';
+import 'package:butlery/services/menu/fixed_days/fixed_day_reading.dart';
 import 'package:butlery/viewmodels/group_detail/chat_group_watch.dart';
 
 class GroupWeekRules {
@@ -46,13 +49,32 @@ class GroupWeekRules {
 
   bool get hasActiveRules => rules.any((r) => r.isActive);
 
-  /// The active rule for a place, or null. Övrigt takes no rule.
+  /// The active rule for a place, or null.
   RecurringDayRule? ruleFor(DayOfWeek day, MealSlot slot) {
-    if (slot.isMulti) return null;
     for (final rule in rules) {
       if (rule.isActive && rule.day == day && rule.meal == slot) return rule;
     }
     return null;
+  }
+
+  /// A cell whose text says "anpassad kost" but carries no allergen codes
+  /// (broken or hand-built data): it shows the label and cannot be picked.
+  bool isBlocked(RecurringDayRule rule) =>
+      rule.need.isEmpty &&
+      rule.text.toLowerCase().contains(FixedDayReader.groupPhrase);
+
+  /// Whether [recipe] may go on [rule]'s cell: a blocked cell takes nothing,
+  /// and a cell with an allergen demand takes only a dish trusted FREE of
+  /// every key, the bar automatic placement uses. A dish with no tag result
+  /// reads as not free.
+  bool accepts(RecurringDayRule rule, Recipe recipe) =>
+      !isBlocked(rule) &&
+      FixedDayAllergenCheck.satisfies(recipe, rule.need.toSet());
+
+  /// Whether the cell at [day] and [slot] has an active rule [recipe] fails.
+  bool refuses(DayOfWeek day, MealSlot slot, Recipe recipe) {
+    final rule = ruleFor(day, slot);
+    return rule != null && !accepts(rule, recipe);
   }
 
   Set<DayOfWeek> get ruleDays => {
