@@ -22,7 +22,7 @@
 /// in `lib/views/mina_recept/`. It carries a rationale row in
 /// `docs/architecture/ACCEPTED_LARGE_FILES.md`, which is where its measured
 /// length lives. Future slice candidates if the 500-line code-style cap
-/// becomes binding: `_buildCookingSessionCard` + `_safeLoadSocialData` +
+/// becomes binding: `_safeLoadSocialData` +
 /// `_safeLoadRecipeData`.
 
 // lib/views/main_views/mina_recept_view.dart
@@ -75,15 +75,6 @@ import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/common/search_filter/quick_filter_chips.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/cooking/cooking_session_card.dart';
-import 'package:butlery/widgets/social/family_presence_bar.dart';
-
-// BUT-408: live cooking session presence
-import 'package:butlery/models/cooking/cooking_session.dart';
-import 'package:butlery/models/friend_category.dart';
-import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
-import 'package:butlery/services/unified/friends/friends_service_roles.dart';
-import 'package:butlery/widgets/cooking/cooking_session_stream.dart';
 
 // Service integration for functionality and data management
 import 'package:butlery/services/offline_service.dart' as offline_service;
@@ -110,6 +101,7 @@ import 'package:butlery/views/mina_recept/filter_chip_helpers.dart';
 import 'package:butlery/views/mina_recept/library_header_row.dart';
 import 'package:butlery/views/mina_recept/recipe_card_widget.dart';
 import 'package:butlery/views/mina_recept/selection_app_bar.dart';
+import 'package:butlery/views/mina_recept/selection_box.dart';
 
 /// BUT-403 identifier scheme for this view (browser a11y tree hooks):
 ///  - `btn-add-recipe`     → empty state "Lägg till recept"
@@ -223,11 +215,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
   late final Future<SeasonalMonth?> _seasonalMonthFuture;
   late final SeasonalHeroService _seasonalHeroService;
 
-  /// BUT-408: merged cooking-session stream, owned by this state so parent
-  /// rebuilds don't re-allocate subscriptions.
-  final CookingSessionStreamHolder _sessionsHolder =
-      CookingSessionStreamHolder();
-
   /// BUT-1028: scroll-offset persistence for the recipe list. The offset is
   /// read from the library's scroll notifications and restored through the
   /// NestedScrollView's inner controller.
@@ -256,7 +243,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     // later debounce can overwrite this write.
     final last = _lastLibraryOffset;
     if (last != null) _persistence.setRecipeListScrollOffset(last);
-    _sessionsHolder.dispose();
     super.dispose();
   }
 
@@ -453,6 +439,9 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     // (P3). Välj, the ingredient search, the toggle and selection mode are
     // in the library's header row (_buildLibrary).
     return Scaffold(
+      bottomNavigationBar: viewModel.isSelectionMode
+          ? MinaReceptSelectionBox(viewModel: viewModel)
+          : null,
       body: FocusTraversalGroup(
         child: SafeArea(
           bottom: false,
@@ -534,7 +523,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
         ?librarySwitch,
         // Q6-16 = B: the library's own header row under the Ikväll band,
         // "Dina recept · N" with Välj, the ingredient search and the
-        // toggle; in selection mode the counter and Avbryt (B-46 on Hem).
+        // toggle; in selection mode Avbryt (B-46 on Hem).
         if (viewModel.isSelectionMode || !libraryEmpty)
           MinaReceptLibraryHeader(
             viewModel: viewModel,
@@ -587,7 +576,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     );
   }
 
-  /// Presence, the cooking card and the quick chips scroll with the cards;
+  /// The quick chips scroll with the cards;
   /// only the switch, the header row and the search field stay pinned, so the
   /// pinned part cannot grow past the screen at large text sizes.
   List<Widget> _libraryExtras(RecipeListViewModel viewModel) {
@@ -596,10 +585,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
       SliverToBoxAdapter(
         child: MinaReceptFilterPanel(viewModel: viewModel, show: _showFilters),
       ),
-      // BUT-407: live online-members presence bar (union across groups).
-      const SliverToBoxAdapter(child: FamilyPresenceBar()),
-      // BUT-408: live cooking session card for the user's friend groups.
-      SliverToBoxAdapter(child: _buildCookingSessionCard()),
       SliverToBoxAdapter(
         child: Selector<UserService, Set<String>>(
           selector: (_, svc) => svc.allergenPreferences.trackedAllergens,
@@ -630,49 +615,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
         ),
       ),
     ];
-  }
-
-  /// BUT-408: Live "X lagar just nu" card. Combines all the user's friend
-  /// category groups into a single merged stream so the card shows any
-  /// currently-cooking friend regardless of which group they're in.
-  /// Hidden entirely when no active sessions stream through.
-  Widget _buildCookingSessionCard() {
-    final module = ServiceLocator.tryGet<CookingSessionModule>();
-    final friends = ServiceLocator.tryGet<FriendsReader>();
-    if (module == null || friends == null) return const SizedBox.shrink();
-
-    final userId = friends.currentUserId;
-    if (userId == null) return const SizedBox.shrink();
-
-    final groups = friends.categoriesList
-        .where(
-          (FriendCategory c) =>
-              c.ownerId == userId || c.friendUserIds.contains(userId),
-        )
-        .map((g) => g.id)
-        .toList(growable: false);
-    if (groups.isEmpty) return const SizedBox.shrink();
-
-    final offlineService =
-        ServiceLocator.tryGet<offline_service.OfflineService>();
-    _sessionsHolder.refresh(
-      module,
-      groups,
-      userId,
-      // BUT-1360: keep the "X lagar just nu" card showing the last-known
-      // sessions while the device is offline instead of blanking out.
-      isOffline: () => offlineService != null && !offlineService.isOnline,
-    );
-    final stream = _sessionsHolder.stream;
-    if (stream == null) return const SizedBox.shrink();
-
-    return StreamBuilder<List<CookingSession>>(
-      stream: stream,
-      builder: (_, snapshot) {
-        final sessions = snapshot.data ?? const <CookingSession>[];
-        return CookingSessionCard(sessions: sessions);
-      },
-    );
   }
 
   void _handleDeleteWithUndo(RecipeListViewModel viewModel, Recipe recipe) {
