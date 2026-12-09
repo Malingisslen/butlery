@@ -36569,6 +36569,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
+
+  /// No description provided for @groupNewGroup.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny grupp'**
+  String get groupNewGroup;
+
+  /// No description provided for @socialSearchFriendsOrFindNewHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök bland vänner eller hitta nya'**
+  String get socialSearchFriendsOrFindNewHint;
+
+  /// No description provided for @socialFindNewPeople.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hitta nya'**
+  String get socialFindNewPeople;
+
+  /// No description provided for @socialRequestsSectionCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förfrågningar · {count}'**
+  String socialRequestsSectionCount(int count);
+
+  /// No description provided for @socialSentRequestsLink.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skickade förfrågningar ({count})'**
+  String socialSentRequestsLink(int count);
 }
 
 class _AppLocalizationsDelegate

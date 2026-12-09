@@ -20150,5 +20150,24 @@
         "type": "int"
       }
     }
+  },
+  "groupNewGroup": "New group",
+  "socialSearchFriendsOrFindNewHint": "Search friends or find new people",
+  "socialFindNewPeople": "Find new people",
+  "socialRequestsSectionCount": "Requests · {count}",
+  "@socialRequestsSectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "socialSentRequestsLink": "Sent requests ({count})",
+  "@socialSentRequestsLink": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

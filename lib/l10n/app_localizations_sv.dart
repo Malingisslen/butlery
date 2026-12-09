@@ -24055,4 +24055,24 @@ class AppLocalizationsSv extends AppLocalizations {
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count till';
   }
+
+  @override
+  String get groupNewGroup => 'Ny grupp';
+
+  @override
+  String get socialSearchFriendsOrFindNewHint =>
+      'Sök bland vänner eller hitta nya';
+
+  @override
+  String get socialFindNewPeople => 'Hitta nya';
+
+  @override
+  String socialRequestsSectionCount(int count) {
+    return 'Förfrågningar · $count';
+  }
+
+  @override
+  String socialSentRequestsLink(int count) {
+    return 'Skickade förfrågningar ($count)';
+  }
 }

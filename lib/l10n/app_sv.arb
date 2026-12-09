@@ -20164,5 +20164,24 @@
         "type": "int"
       }
     }
+  },
+  "groupNewGroup": "Ny grupp",
+  "socialSearchFriendsOrFindNewHint": "Sök bland vänner eller hitta nya",
+  "socialFindNewPeople": "Hitta nya",
+  "socialRequestsSectionCount": "Förfrågningar · {count}",
+  "@socialRequestsSectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "socialSentRequestsLink": "Skickade förfrågningar ({count})",
+  "@socialSentRequestsLink": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

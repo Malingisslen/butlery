@@ -7,14 +7,10 @@ import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/social/groups/group_dialogs.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
-import 'package:butlery/widgets/common/butlery_top_bar.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -28,7 +24,6 @@ import 'package:butlery/core/constants/routes.dart';
 
 // Import focused components
 import 'package:butlery/views/social/friends_list/friends_tab.dart';
-import 'package:butlery/views/social/friends_list/find_friends_sheet.dart';
 import 'package:butlery/views/social/friends_list/groups_tab.dart';
 import 'package:butlery/views/social/friends_list/feed_tab.dart';
 import 'package:butlery/viewmodels/social/activity_feed_viewmodel.dart';
@@ -100,7 +95,7 @@ class _FriendsListViewContentState extends State<_FriendsListViewContent> {
   static const int _friendsTab = 1;
 
   late final bool _socialEnabled;
-  int _currentTabIndex = 0;
+  int _currentTabIndex = _friendsTab;
 
   @override
   void initState() {
@@ -122,9 +117,6 @@ class _FriendsListViewContentState extends State<_FriendsListViewContent> {
       if (mounted) setState(() => _currentTabIndex = tabIndex);
     });
   }
-
-  void _openFindFriends(FriendsViewModel viewModel) =>
-      showFindFriendsSheet(context, viewModel);
 
   String _tabLabel(int tab) => switch (tab) {
     0 => context.l10n.socialFeed,
@@ -175,17 +167,19 @@ class _FriendsListViewContentState extends State<_FriendsListViewContent> {
                   children: [
                     Expanded(
                       child: UnderlineTabs<int>(
-                        values: const [0, _friendsTab, 2],
+                        values: const [_friendsTab, 2, 0],
                         labelOf: _tabLabel,
                         selected: _currentTabIndex,
-                        onChanged: (tab) =>
-                            setState(() => _currentTabIndex = tab),
+                        onChanged: (tab) {
+                          // A query left in the view model would greet the
+                          // next visit to Vänner with stale results; clearing
+                          // it from dispose() would notify mid-unmount.
+                          if (_currentTabIndex == _friendsTab) {
+                            viewModel.updateSearch('');
+                          }
+                          setState(() => _currentTabIndex = tab);
+                        },
                       ),
-                    ),
-                    AppIconButton(
-                      icon: ButleryIcons.search,
-                      semanticLabel: context.l10n.socialFindFriends,
-                      onPressed: () => _openFindFriends(viewModel),
                     ),
                   ],
                 ),
@@ -214,7 +208,7 @@ class _FriendsListViewContentState extends State<_FriendsListViewContent> {
                     onAddFriendsCta: () =>
                         setState(() => _currentTabIndex = _friendsTab),
                   ),
-                  1 => _buildFriendsTab(viewModel),
+                  1 => FriendsTabBody(viewModel: viewModel),
                   2 => GroupsTab.build(
                     context,
                     friendsService,
@@ -227,38 +221,6 @@ class _FriendsListViewContentState extends State<_FriendsListViewContent> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildFriendsTab(FriendsViewModel viewModel) {
-    final margin = ButleryTopBar.sideMargin(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: margin),
-          child: ButleryListSection(
-            rows: [
-              ButleryListRow(
-                label: context.l10n.socialFriendRequestsTitle,
-                count: viewModel.incomingRequests.length,
-                countLabel: context.l10n.socialPendingRequestsCount(
-                  viewModel.incomingRequests.length,
-                ),
-                onTap: () =>
-                    Navigator.pushNamed(context, Routes.friendRequests),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: FriendsTab.build(
-            context,
-            viewModel,
-            onFindByUsername: () => _openFindFriends(viewModel),
-          ),
-        ),
-      ],
     );
   }
 
