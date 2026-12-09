@@ -1061,6 +1061,30 @@ service cloud.firestore {
           && mealBoxWriteValid();
       }
 
+      // The page text a link import read, one document per recipe, id = the
+      // recipe's id (källtext, Malin 2026-12-09). Owner only, no admin read:
+      // the people a recipe is shared with read the recipe document, never
+      // this one. A text is written only while its recipe exists, so the
+      // recipe's deletion triggers find it. The size bound is
+      // `kMaxSourceTextChars` in lib/services/import/source_text_capture.dart,
+      // pinned to this number by test/unit/security/source_text_rules_bound_test.dart.
+      function recipeSourceTextWriteValid(userId, recipeId) {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['text', 'updatedAt'])
+          && data.keys().hasAll(['text', 'updatedAt'])
+          && data.text is string
+          && data.text.size() > 0
+          && data.text.size() <= 20000
+          && data.updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/recipes/$(recipeId));
+      }
+
+      match /recipe_source_texts/{recipeId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && recipeSourceTextWriteValid(userId, recipeId);
+      }
+
       // User's shopping category preferences (BUT-379)
       match /category_preferences/{prefId} {
         allow read, write: if isOwner(userId);
