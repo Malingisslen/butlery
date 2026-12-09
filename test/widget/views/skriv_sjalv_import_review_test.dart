@@ -1,7 +1,6 @@
-/// The banner that says an import needs a second look can be dismissed with
-/// a control that has a 48 dp target, a name and keyboard focus.
+/// An imported recipe opens as a review: where it came from, what to check,
+/// and a way to throw the import away.
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,8 +10,7 @@ import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
-import 'package:butlery/widgets/common/butlery_focus_ring.dart';
-import 'package:butlery/widgets/common/butlery_tap_target.dart';
+import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/offline_service.dart';
@@ -34,7 +32,7 @@ import '../../infrastructure/helpers/image_upload_service_from_get_it.dart';
 
 void main() {
   group(
-    'Skriv själv parse-quality banner: the dismiss × is a real button',
+    'Skriv själv import review',
     () {
       setUpAll(() async {
         await BaseUnitTest.setupUnit();
@@ -113,40 +111,83 @@ void main() {
       }
 
       testWidgets(
-        'the × has a 48 dp target and Enter on it dismisses the banner',
+        'an import opens as a review with the fields to check marked',
         (
           tester,
         ) async {
           await pumpBanner(tester);
 
-          final close = find.byType(ButleryTapTarget);
-          expect(close, findsOneWidget);
-          expect(tester.getSize(close).width, greaterThanOrEqualTo(48));
-          expect(tester.getSize(close).height, greaterThanOrEqualTo(48));
+          expect(find.text('Granska importerat recept'), findsOneWidget);
           expect(
-            find.descendant(of: close, matching: find.byType(ButleryFocusRing)),
+            find.byKey(const ValueKey('importReviewSummary')),
             findsOneWidget,
           );
+          expect(find.textContaining('fält att kontrollera'), findsOneWidget);
+          expect(find.text('Kasta importen'), findsOneWidget);
+          expect(find.textContaining('konfidens'), findsNothing);
+        },
+      );
 
-          for (var i = 0; i < 40; i++) {
-            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-            await tester.pump();
-            final focus = FocusManager.instance.primaryFocus?.context;
-            if (focus?.findAncestorWidgetOfExactType<ButleryTapTarget>() !=
-                null) {
-              break;
-            }
-          }
-          expect(
-            FocusManager.instance.primaryFocus?.context
-                ?.findAncestorWidgetOfExactType<ButleryTapTarget>(),
-            isNotNull,
-            reason: 'Tab must reach the ×',
+      testWidgets('Kasta importen leaves the form without saving', (
+        tester,
+      ) async {
+        await pumpBanner(tester);
+
+        await tester.ensureVisible(find.text('Kasta importen'));
+        await tester.tap(find.text('Kasta importen'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Granska importerat recept'), findsNothing);
+      });
+
+      testWidgets('a recipe written from scratch is not a review', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: const SkrivSjalvReceptView(),
+            wrapInScaffold: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Granska importerat recept'), findsNothing);
+        expect(find.byKey(const ValueKey('importReviewSummary')), findsNothing);
+        expect(find.text('Kasta importen'), findsNothing);
+      });
+
+      testWidgets(
+        'a light snapshot from a photo or text import is a review too',
+        (
+          tester,
+        ) async {
+          TestServiceLocator.get<ParsedRecipeCache>().store(
+            'light-recipe',
+            ParsedRecipe.empty(
+              metadata: ParseMetadata.cacheHit(
+                source: ImportSource.url,
+                parserVersion: ImportCorrectionSnapshot.snapshotParserVersion,
+              ),
+            ),
           );
-          expect(find.byType(ButleryTapTarget), findsOneWidget);
-          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpWidget(
+            createLocalizedTestApp(
+              child: SkrivSjalvReceptView(
+                initialRecipe: RecipeFactory.build(
+                  id: 'light-recipe',
+                  title: 'Fotograferad soppa',
+                  ingredients: const ['Buljong'],
+                  instructions: const ['Koka'],
+                ),
+                isTemplate: true,
+              ),
+              wrapInScaffold: false,
+            ),
+          );
           await tester.pumpAndSettle();
-          expect(find.byType(ButleryTapTarget), findsNothing);
+
+          expect(find.text('Granska importerat recept'), findsOneWidget);
+          expect(find.text('Kasta importen'), findsOneWidget);
         },
       );
     },

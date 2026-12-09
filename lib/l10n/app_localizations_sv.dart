@@ -4066,14 +4066,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importStep3ReviewEdit => 'Steg 3: Granska och redigera';
 
   @override
-  String importParseQualityWarning(int quality) {
-    return 'Receptet tolkades med $quality% konfidens. Granska fälten nedan.';
-  }
-
-  @override
-  String get importFieldsNeedReviewPrefix => 'Kontrollera';
-
-  @override
   String menuCardMoreRecipes(int count) {
     return '+ $count recept till';
   }
@@ -4324,6 +4316,58 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get importStepCreating => 'Skapar …';
+
+  @override
+  String get importReviewTitle => 'Granska importerat recept';
+
+  @override
+  String get importReviewFrom => 'Från';
+
+  @override
+  String importReviewIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredienser',
+      one: '1 ingrediens',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steg',
+      one: '1 steg',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewFieldsToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fält att kontrollera',
+      one: '1 fält att kontrollera',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importReviewMarkedBelow => 'märkta nedan.';
+
+  @override
+  String get importReviewDiscard => 'Kasta importen';
+
+  @override
+  String get importPhaseFetchedHint => 'Sidan är hämtad';
+
+  @override
+  String get importPhaseAnalyzingHint =>
+      'Vi letar efter ingredienser, steg och portioner';
 
   @override
   String get importStepFetching => 'Hämtar …';
@@ -5148,19 +5192,22 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeCopySaved => 'Kopian av receptet är sparad.';
 
   @override
-  String get recipeFromArchive => 'Från arkiv';
+  String get recipeFromFile => 'Från fil';
 
   @override
-  String get recipeFromFile => 'Från fil';
+  String get addSheetButlerysRecipes => 'Butlerys recept';
+
+  @override
+  String get addSheetMoreWays => 'Fler sätt';
+
+  @override
+  String get addSheetLinkOrText => 'Länk eller text';
 
   @override
   String get recipeFromImage => 'Från bild';
 
   @override
   String get recipeImportedFromShare => 'Importerat från delning';
-
-  @override
-  String get recipeImportLink => 'Importera länk';
 
   @override
   String get recipeIngredient => 'Ingrediens';
@@ -13638,22 +13685,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get quickCaptureSave => 'Spara';
-
-  @override
-  String get quickCaptureSaved => 'Receptet är sparat.';
-
-  @override
-  String get quickCaptureEditAction => 'Redigera';
-
-  @override
-  String get quickCaptureTitleHint => 'Vad heter rätten?';
-
-  @override
-  String get quickCaptureHelp =>
-      'Receptet sparas som ett kort utan detaljer – du kan importera ingredienser och steg när du vill.';
-
-  @override
   String get a11ySwipeEditAction => 'Redigera recept';
 
   @override
@@ -14473,6 +14504,24 @@ class AppLocalizationsSv extends AppLocalizations {
   String get resetTimer => 'Återställ';
 
   @override
+  String get timerAddMinute => 'Lägg till en minut';
+
+  @override
+  String get timerSubtractMinute => 'Dra av en minut';
+
+  @override
+  String get timerCancel => 'Avbryt timern';
+
+  @override
+  String get cookingTextSizeSmall => 'Liten';
+
+  @override
+  String get cookingTextSizeMedium => 'Mellan';
+
+  @override
+  String get cookingTextSizeLarge => 'Stor';
+
+  @override
   String timerDurationHint(String source) {
     return 'Från ”$source”';
   }
@@ -14900,10 +14949,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String a11yHeroButton(String tooltip) {
     return '$tooltip';
   }
-
-  @override
-  String get a11yDismissParseQualityWarning =>
-      'Stäng varning om importkvalitet';
 
   @override
   String get a11yFiltersActive => 'Filter aktiva';
@@ -17190,13 +17235,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get moreNotifications => 'Notiser';
-
-  @override
-  String get addSheetQuickSaveTitle => 'Snabbspara';
-
-  @override
-  String get addSheetQuickSaveSubtitle =>
-      'Bara namn och måltid – importera detaljer senare';
 
   @override
   String get syncQueueTitle => 'Väntar på synk';

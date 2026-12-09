@@ -2715,15 +2715,6 @@
   "importStep1SelectIngredients": "Steg 1: Välj ingredienser",
   "importStep2SelectInstructions": "Steg 2: Välj instruktioner",
   "importStep3ReviewEdit": "Steg 3: Granska och redigera",
-  "importParseQualityWarning": "Receptet tolkades med {quality}% konfidens. Granska fälten nedan.",
-  "@importParseQualityWarning": {
-    "placeholders": {
-      "quality": {
-        "type": "int"
-      }
-    }
-  },
-  "importFieldsNeedReviewPrefix": "Kontrollera",
   "menuCardMoreRecipes": "+ {count} recept till",
   "@menuCardMoreRecipes": {
     "placeholders": {
@@ -2902,6 +2893,24 @@
   "importStep": "Steg",
   "importStepAnalyzing": "Analyserar …",
   "importStepCreating": "Skapar …",
+  "importReviewTitle": "Granska importerat recept",
+  "@importReviewTitle": {"description": "Title of the form when an imported recipe is reviewed"},
+  "importReviewFrom": "Från",
+  "@importReviewFrom": {"description": "Before the source site in the review summary"},
+  "importReviewIngredientCount": "{count, plural, =1{1 ingrediens} other{{count} ingredienser}}",
+  "@importReviewIngredientCount": {"description": "Ingredient count in the review summary", "placeholders": {"count": {"type": "int"}}},
+  "importReviewStepCount": "{count, plural, =1{1 steg} other{{count} steg}}",
+  "@importReviewStepCount": {"description": "Step count in the review summary", "placeholders": {"count": {"type": "int"}}},
+  "importReviewFieldsToCheck": "{count, plural, =1{1 fält att kontrollera} other{{count} fält att kontrollera}}",
+  "@importReviewFieldsToCheck": {"description": "Fields the import was unsure about", "placeholders": {"count": {"type": "int"}}},
+  "importReviewMarkedBelow": "märkta nedan.",
+  "@importReviewMarkedBelow": {"description": "After the count of fields to check"},
+  "importReviewDiscard": "Kasta importen",
+  "@importReviewDiscard": {"description": "Link under Spara that throws the imported draft away"},
+  "importPhaseFetchedHint": "Sidan är hämtad",
+  "@importPhaseFetchedHint": {"description": "Under the fetching phase once the page has been fetched"},
+  "importPhaseAnalyzingHint": "Vi letar efter ingredienser, steg och portioner",
+  "@importPhaseAnalyzingHint": {"description": "Under the analysing phase while it runs"},
   "importStepFetching": "Hämtar …",
   "invitationClearSearch": "Rensa sökning",
   "invitationCouldNotLoadTargets": "Kunde inte ladda mål",
@@ -3482,11 +3491,12 @@
   "recipeChangesSaved": "Ändringarna är sparade.",
   "recipeContinueEditing": "Fortsätt redigera",
   "recipeCopySaved": "Kopian av receptet är sparad.",
-  "recipeFromArchive": "Från arkiv",
   "recipeFromFile": "Från fil",
+  "addSheetButlerysRecipes": "Butlerys recept",
+  "addSheetMoreWays": "Fler sätt",
+  "addSheetLinkOrText": "Länk eller text",
   "recipeFromImage": "Från bild",
   "recipeImportedFromShare": "Importerat från delning",
-  "recipeImportLink": "Importera länk",
   "recipeIngredient": "Ingrediens",
   "recipeInstruction": "Instruktion",
   "recipeAddIngredientHeading": "Lägg till rubrik",
@@ -9216,11 +9226,6 @@
       }
     }
   },
-  "quickCaptureSave": "Spara",
-  "quickCaptureSaved": "Receptet är sparat.",
-  "quickCaptureEditAction": "Redigera",
-  "quickCaptureTitleHint": "Vad heter rätten?",
-  "quickCaptureHelp": "Receptet sparas som ett kort utan detaljer – du kan importera ingredienser och steg när du vill.",
   "a11ySwipeEditAction": "Redigera recept",
   "a11ySwipeDeleteAction": "Radera receptet",
   "a11yRecipeSelected": "{title}, markerad",
@@ -9876,6 +9881,30 @@
   "@resetTimer": {
     "description": "BUT-406: reset-button label on the step timer widget."
   },
+  "timerAddMinute": "Lägg till en minut",
+  "@timerAddMinute": {
+    "description": "Spår E: timer sheet nudge up."
+  },
+  "timerSubtractMinute": "Dra av en minut",
+  "@timerSubtractMinute": {
+    "description": "Spår E: timer sheet nudge down."
+  },
+  "timerCancel": "Avbryt timern",
+  "@timerCancel": {
+    "description": "Spår E: cancel button on the active timers strip."
+  },
+  "cookingTextSizeSmall": "Liten",
+  "@cookingTextSizeSmall": {
+    "description": "Spår E: cooking text size menu option."
+  },
+  "cookingTextSizeMedium": "Mellan",
+  "@cookingTextSizeMedium": {
+    "description": "Spår E: cooking text size menu option."
+  },
+  "cookingTextSizeLarge": "Stor",
+  "@cookingTextSizeLarge": {
+    "description": "Spår E: cooking text size menu option."
+  },
   "timerDurationHint": "Från ”{source}”",
   "@timerDurationHint": {
     "description": "BUT-406: hint under the timer showing the instruction phrase the duration was parsed from.",
@@ -10506,10 +10535,6 @@
         "type": "String"
       }
     }
-  },
-  "a11yDismissParseQualityWarning": "Stäng varning om importkvalitet",
-  "@a11yDismissParseQualityWarning": {
-    "description": "Semantics label for the close icon on the recipe import parse-quality warning banner."
   },
   "a11yFiltersActive": "Filter aktiva",
   "@a11yFiltersActive": {
@@ -12592,14 +12617,6 @@
   "moreNotifications": "Notiser",
   "@moreNotifications": {
     "description": "P6-T6 (PQ-17, P4-U19): Mer row to the notifications."
-  },
-  "addSheetQuickSaveTitle": "Snabbspara",
-  "@addSheetQuickSaveTitle": {
-    "description": "P6-T6 (PQ-17): the hero choice in the plus sheet."
-  },
-  "addSheetQuickSaveSubtitle": "Bara namn och måltid – importera detaljer senare",
-  "@addSheetQuickSaveSubtitle": {
-    "description": "P6-T6 (PQ-17): under Snabbspara in the plus sheet."
   },
   "syncQueueTitle": "Väntar på synk",
   "@syncQueueTitle": {

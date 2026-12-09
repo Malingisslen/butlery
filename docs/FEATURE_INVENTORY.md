@@ -40,7 +40,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **IMP-06 — Receive-share** and **IMP-07 — Instagram/TikTok extraction.** Handler decision-logic is covered by `incoming_share_handler_test.dart` (BUT-941); extraction by `social_media_extractor_test.dart`, `extraction_manager_test.dart`, `platform_detector_test.dart`, `content_detector_service_test.dart`. IMP-06 remains **Partial** (no device-level share-intent E2E).
 
 **Tier 2 — user-facing flows with logic tested but no UI test:**
-- **REC-07 Quick capture, REC-08 Add-recipe hub, REC-09/REC-10 create & edit forms** — form submission, swipe gestures, and hub navigation untested at the screen layer.
+- **REC-08 Add-recipe hub, REC-09/REC-10 create & edit forms** — form submission, swipe gestures, and hub navigation untested at the screen layer.
 - **AUTH-05 Email-verification gate** — the gate UI is untested.
 - **SOC-06 / SOC-07 profile screens** and **SOC-18 report dialog** — untested at the view level.
 - **GRP-06 Create group conversation** — viewmodel has no test.
@@ -86,7 +86,6 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 | REC-04 | Favorite toggle | Partial |
 | REC-05 | Swipe-to-edit / swipe-to-delete | Partial |
 | REC-06 | Bulk selection + bulk actions | Partial |
-| REC-07 | Quick capture (title only) | Untested |
 | REC-08 | Add-recipe hub | Untested |
 | REC-09 | Manual recipe entry (create) | Partial |
 | REC-10 | Edit recipe | Partial |
@@ -397,18 +396,10 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Edge cases:** Disabled at 0 selected. `selectedRecipes` skips ids that went missing mid-delete.
 - **Test coverage:** Partial — `recipe_selection_manager_test.dart`, `recipe_delete_manager_test.dart`, bulk-tag/undo in `recipe_list_viewmodel_test.dart`. Selection AppBar UI untested.
 
-#### REC-07: Quick capture (title + meal type only)
-- **Entry:** `/quickCapture` — "Snabbspara" button on the add-recipe hub.
-- **User story:** As a busy cook, I want to instantly save just a recipe name (and meal type) so that I capture an idea without filling a full form.
-- **Expected behavior:** Autofocused title field + meal-type chips (default "Middag"). Saves a personal recipe with empty ingredients/instructions. On success: pops + success snackbar with "Redigera" action.
-- **Edge cases:** Save-in-progress disables button; failure shows error snackbar.
-- **Validation:** Title required + non-empty.
-- **Test coverage:** **Untested** — no test for `quick_capture_view.dart` or its VM.
-
 #### REC-08: Add-recipe hub
 - **Entry:** `/laggTill` ("Lägg till" tab).
 - **User story:** As a home cook, I want a single screen offering all the ways to add a recipe so that I can pick the right entry point.
-- **Expected behavior:** "Snabbspara" + a 2×2 grid: Importera länk → smart import, Skriv manuellt, Från bild → photo import, Från arkiv → archive import. Responsive; a11y identifiers on all buttons.
+- **Expected behavior:** Four cards: Länk eller text → smart import, Skriv manuellt, Från bild → photo import, Tala in recept → voice import; a collapsed "Fler sätt" holds Butlerys recept → archive import and Från fil → file import. A11y identifiers on all buttons.
 - **Test coverage:** **Untested** — no widget test for `lagg_till_recept_view.dart`.
 
 #### REC-09: Manual recipe entry (create)

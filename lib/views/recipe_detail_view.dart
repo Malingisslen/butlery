@@ -463,6 +463,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 ),
                 addToShoppingListLabel: addToListLabel,
                 allAtHome: allAtHome,
+                hasSteps: recipe.instructions.isNotEmpty,
+                onWriteSteps: widget.readOnly
+                    ? null
+                    : () => _actions.editRecipe(context),
               ),
               if (!railNavigation && !inPane)
                 ButleryBottomNavigation(

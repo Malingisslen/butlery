@@ -51,7 +51,6 @@ import 'package:butlery/views/settings/notification_preferences_view.dart';
 import 'package:butlery/views/settings/mfa_settings_view.dart';
 import 'package:butlery/views/settings/collection_stats_view.dart';
 import 'package:butlery/views/settings/cook_history_view.dart';
-import 'package:butlery/views/quick_capture_view.dart';
 import 'package:butlery/views/personal_tags_view.dart';
 
 // Cooking mode
@@ -214,13 +213,6 @@ class AppRouter {
           // Old links: adding is a sheet now, so land on the start tab.
           return _buildRoute(
             LayoutScaffolds.mainMenu(initialIndex: LayoutScaffolds.homeTab),
-            settings,
-            Routes.getAnimationType(routeName),
-          );
-
-        case Routes.quickCapture:
-          return _buildRoute(
-            const QuickCaptureView(),
             settings,
             Routes.getAnimationType(routeName),
           );

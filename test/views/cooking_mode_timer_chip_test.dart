@@ -21,6 +21,7 @@ import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
+import 'package:butlery/views/cooking_mode/cooking_step_card.dart';
 import 'package:butlery/widgets/cooking/inline_timer_text.dart';
 
 import '../infrastructure/factories/recipe_factory.dart';
@@ -195,6 +196,46 @@ void main() {
     expect(ingredient, findsOneWidget);
     expect(announcedLines(tester, ingredient), ['500 g blandfärs']);
     handle.dispose();
+  });
+
+  testWidgets('the step shows the countdown of its own timer only', (
+    tester,
+  ) async {
+    timers.startTimer(id: 'step-0', duration: const Duration(minutes: 7));
+    timers.startTimer(id: 'step-1', duration: const Duration(minutes: 9));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        locale: const Locale('sv'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CookingModeView(
+          recipe: RecipeFactory.build(
+            id: 'r1',
+            title: 'Köttbullar',
+            ingredients: ['500 g blandfärs'],
+            instructions: ['Stek bollarna i 10 min.', 'Servera.'],
+            portions: 4,
+          ),
+          effects: _NoEffects(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final card = find.byType(CookingStepCard);
+    expect(
+      find.descendant(of: card, matching: find.text('07:00')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('09:00')),
+      findsNothing,
+    );
+
+    timers.resetTimer('step-0');
+    timers.resetTimer('step-1');
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
   });
 
   // BUT-1601: the view must hand the view model's step amounts to the step

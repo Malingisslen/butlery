@@ -6,7 +6,8 @@ import 'package:butlery/widgets/recipe/recipe_form/missing_part_banners.dart';
 import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/views/skriv_sjalv_recept/unread_lines_dialog.dart';
-import 'package:butlery/widgets/common/butlery_tap_target.dart';
+import 'package:butlery/widgets/import/import_review_summary.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
@@ -17,8 +18,6 @@ import 'package:provider/provider.dart';
 import 'package:butlery/widgets/recipe/recipe_form/draft_save_indicator.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
@@ -50,7 +49,6 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/keyboard/keyboard_submittable_form.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/feedback/inline_warning.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
 class SkrivSjalvReceptView extends StatelessWidget {
   final Recipe? initialRecipe;
@@ -114,7 +112,6 @@ class _SkrivSjalvReceptViewContentState
 
   // CRITICAL FIX: Track save operation to prevent navigation race conditions
   bool _isSaving = false;
-  bool _showQualityWarning = true;
 
   // Enhanced upload notification system
   StreamSubscription<UploadNotificationEvent>? _uploadNotificationSubscription;
@@ -425,7 +422,9 @@ class _SkrivSjalvReceptViewContentState
       child: ButleryPage.undersida(
         // `isEditing` (a stored recipe is loaded), not `isEditMode`, which is
         // the edit permission and is true for a new recipe too.
-        title: viewModel.isEditing
+        title: viewModel.isImportReview
+            ? context.l10n.importReviewTitle
+            : viewModel.isEditing
             ? context.l10n.recipeEdit
             : context.l10n.recipeWriteNew,
         backTo: viewModel.isEditing ? null : context.l10n.addRecipeTitle,
@@ -466,9 +465,17 @@ class _SkrivSjalvReceptViewContentState
                       children: [
                         MissingPartBanners(viewModel: viewModel),
                         RelatedFromImportBanners(viewModel: viewModel),
-                        // Parse quality warning for imported recipes
-                        if (viewModel.needsReview && _showQualityWarning)
-                          _buildQualityWarningBanner(context, viewModel),
+                        if (viewModel.isImportReview)
+                          ImportReviewSummary(
+                            sourceHost: _hostOf(viewModel.sourceUrl),
+                            ingredientCount: viewModel.ingredients
+                                .where((i) => i.trim().isNotEmpty)
+                                .length,
+                            stepCount: viewModel.instructions
+                                .where((i) => i.trim().isNotEmpty)
+                                .length,
+                            fieldsToCheck: viewModel.importFieldsToCheck,
+                          ),
                         // BUT-1845: options and value must come from ONE read of the
                         // stored value — the dropdown's constructor assert re-checks the
                         // match on every build.
@@ -825,6 +832,23 @@ class _SkrivSjalvReceptViewContentState
                   ),
                 ),
               ),
+              if (viewModel.isImportReview)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppDimensions.space8),
+                  child: ButleryTextButton(
+                    key: const ValueKey('importReviewDiscard'),
+                    label: context.l10n.importReviewDiscard,
+                    tone: ButleryTextButtonTone.link,
+                    expanded: true,
+                    onPressed: (_isSaving || viewModel.isSaving)
+                        ? null
+                        : () async {
+                            final navigator = Navigator.of(context);
+                            await viewModel.discardCurrentDraft();
+                            if (mounted) navigator.pop();
+                          },
+                  ),
+                ),
             ],
           ),
         ),
@@ -832,76 +856,10 @@ class _SkrivSjalvReceptViewContentState
     );
   }
 
-  String _localizeFieldName(BuildContext context, String field) =>
-      switch (field) {
-        'title' => context.l10n.recipeTitle,
-        'ingredients' => context.l10n.recipeIngredients,
-        'instructions' => context.l10n.recipeInstructions,
-        'portions' => context.l10n.recipePortions,
-        'totalTime' => context.l10n.recipeTimeMinutes,
-        _ => field,
-      };
-
-  Widget _buildQualityWarningBanner(
-    BuildContext context,
-    RecipeFormViewModel viewModel,
-  ) {
-    final quality = viewModel.parseQuality ?? 0.0;
-    final qualityPercent = (quality * 100).toInt();
-    final fields = viewModel.fieldsNeedingImprovement;
-    final colors = context.modeColors;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimensions.space12),
-      child: ButleryOutlinedBox(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppDimensions.space12),
-        color: colors.warningContainer,
-        borderColor: colors.warning.withValues(alpha: AppOpacity.onPaper40),
-        radius: AppDimensions.radiusControl,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ButleryIcon(
-                  ButleryIcons.triangleAlert,
-                  color: colors.warning,
-                  size: AppDimensions.iconSizeM,
-                ),
-                const SizedBox(width: AppDimensions.space4),
-                Expanded(
-                  child: Text(
-                    context.l10n.importParseQualityWarning(qualityPercent),
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: colors.onWarningContainer,
-                    ),
-                  ),
-                ),
-                ButleryTapTarget(
-                  semanticLabel: context.l10n.a11yDismissParseQualityWarning,
-                  onTap: () => setState(() => _showQualityWarning = false),
-                  child: ButleryIcon(
-                    ButleryIcons.x,
-                    size: AppDimensions.iconSizeS,
-                    color: colors.onWarningContainer,
-                  ),
-                ),
-              ],
-            ),
-            if (fields.isNotEmpty) ...[
-              const SizedBox(height: AppDimensions.space4),
-              Text(
-                '${context.l10n.importFieldsNeedReviewPrefix}: ${fields.map((f) => _localizeFieldName(context, f)).join(', ')}',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: colors.onWarningContainer,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+  static String? _hostOf(String? url) {
+    final host = url == null ? null : Uri.tryParse(url.trim())?.host;
+    if (host == null || host.isEmpty) return null;
+    return host.startsWith('www.') ? host.substring(4) : host;
   }
 
   @override

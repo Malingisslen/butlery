@@ -2709,15 +2709,6 @@
   "importStep1SelectIngredients": "Step 1: Select ingredients",
   "importStep2SelectInstructions": "Step 2: Select instructions",
   "importStep3ReviewEdit": "Step 3: Review and edit",
-  "importParseQualityWarning": "Recipe parsed with {quality}% confidence. Review the fields below.",
-  "@importParseQualityWarning": {
-    "placeholders": {
-      "quality": {
-        "type": "int"
-      }
-    }
-  },
-  "importFieldsNeedReviewPrefix": "Review",
   "menuCardMoreRecipes": "+ {count, plural, =1{1 more recipe} other{{count} more recipes}}",
   "@menuCardMoreRecipes": {
     "placeholders": {
@@ -2896,6 +2887,24 @@
   "importStep": "Step",
   "importStepAnalyzing": "Analysing …",
   "importStepCreating": "Creating …",
+  "importReviewTitle": "Review imported recipe",
+  "@importReviewTitle": {"description": "Title of the form when an imported recipe is reviewed"},
+  "importReviewFrom": "From",
+  "@importReviewFrom": {"description": "Before the source site in the review summary"},
+  "importReviewIngredientCount": "{count, plural, =1{1 ingredient} other{{count} ingredients}}",
+  "@importReviewIngredientCount": {"description": "Ingredient count in the review summary", "placeholders": {"count": {"type": "int"}}},
+  "importReviewStepCount": "{count, plural, =1{1 step} other{{count} steps}}",
+  "@importReviewStepCount": {"description": "Step count in the review summary", "placeholders": {"count": {"type": "int"}}},
+  "importReviewFieldsToCheck": "{count, plural, =1{1 field to check} other{{count} fields to check}}",
+  "@importReviewFieldsToCheck": {"description": "Fields the import was unsure about", "placeholders": {"count": {"type": "int"}}},
+  "importReviewMarkedBelow": "marked below.",
+  "@importReviewMarkedBelow": {"description": "After the count of fields to check"},
+  "importReviewDiscard": "Discard the import",
+  "@importReviewDiscard": {"description": "Link under Save that throws the imported draft away"},
+  "importPhaseFetchedHint": "The page is fetched",
+  "@importPhaseFetchedHint": {"description": "Under the fetching phase once the page has been fetched"},
+  "importPhaseAnalyzingHint": "We are looking for ingredients, steps and servings",
+  "@importPhaseAnalyzingHint": {"description": "Under the analysing phase while it runs"},
   "importStepFetching": "Fetching …",
   "invitationClearSearch": "Clear search",
   "invitationCouldNotLoadTargets": "Could not load targets",
@@ -3476,11 +3485,12 @@
   "recipeChangesSaved": "Changes saved.",
   "recipeContinueEditing": "Continue editing",
   "recipeCopySaved": "The copy of the recipe has been saved.",
-  "recipeFromArchive": "From archive",
   "recipeFromFile": "From file",
+  "addSheetButlerysRecipes": "Butlery's recipes",
+  "addSheetMoreWays": "More ways",
+  "addSheetLinkOrText": "Link or text",
   "recipeFromImage": "From image",
   "recipeImportedFromShare": "Imported from sharing",
-  "recipeImportLink": "Import link",
   "recipeIngredient": "Ingredient",
   "recipeInstruction": "Instruction",
   "recipeAddIngredientHeading": "Add heading",
@@ -9142,11 +9152,6 @@
       }
     }
   },
-  "quickCaptureSave": "Save",
-  "quickCaptureSaved": "Recipe saved.",
-  "quickCaptureEditAction": "Edit",
-  "quickCaptureTitleHint": "What's the dish called?",
-  "quickCaptureHelp": "The recipe is saved as a card without details – you can import ingredients and steps whenever you like.",
   "a11ySwipeEditAction": "Edit recipe",
   "a11ySwipeDeleteAction": "Delete recipe",
   "a11yRecipeSelected": "{title}, selected",
@@ -9759,6 +9764,30 @@
   "resetTimer": "Reset",
   "@resetTimer": {
     "description": "BUT-406: reset-button label on the step timer widget."
+  },
+  "timerAddMinute": "Add one minute",
+  "@timerAddMinute": {
+    "description": "Spår E: timer sheet nudge up."
+  },
+  "timerSubtractMinute": "Remove one minute",
+  "@timerSubtractMinute": {
+    "description": "Spår E: timer sheet nudge down."
+  },
+  "timerCancel": "Cancel timer",
+  "@timerCancel": {
+    "description": "Spår E: cancel button on the active timers strip."
+  },
+  "cookingTextSizeSmall": "Small",
+  "@cookingTextSizeSmall": {
+    "description": "Spår E: cooking text size menu option."
+  },
+  "cookingTextSizeMedium": "Medium",
+  "@cookingTextSizeMedium": {
+    "description": "Spår E: cooking text size menu option."
+  },
+  "cookingTextSizeLarge": "Large",
+  "@cookingTextSizeLarge": {
+    "description": "Spår E: cooking text size menu option."
   },
   "timerDurationHint": "From “{source}”",
   "@timerDurationHint": {
@@ -10390,10 +10419,6 @@
         "type": "String"
       }
     }
-  },
-  "a11yDismissParseQualityWarning": "Dismiss import quality warning",
-  "@a11yDismissParseQualityWarning": {
-    "description": "Semantics label for the close icon on the recipe import parse-quality warning banner."
   },
   "a11yFiltersActive": "Filters active",
   "@a11yFiltersActive": {
@@ -12266,14 +12291,6 @@
   "moreNotifications": "Notifications",
   "@moreNotifications": {
     "description": "P6-T6 (PQ-17, P4-U19): Mer row to the notifications."
-  },
-  "addSheetQuickSaveTitle": "Quick save",
-  "@addSheetQuickSaveTitle": {
-    "description": "P6-T6 (PQ-17): the hero choice in the plus sheet."
-  },
-  "addSheetQuickSaveSubtitle": "Just name and meal – import the details later",
-  "@addSheetQuickSaveSubtitle": {
-    "description": "P6-T6 (PQ-17): under Snabbspara in the plus sheet."
   },
   "syncQueueTitle": "Waiting to sync",
   "@syncQueueTitle": {

@@ -459,22 +459,21 @@ void main() {
     });
   });
 
-  group('CookingModeViewModel - Font Scale Cycling', () {
+  group('CookingModeViewModel - Font Scale', () {
     test(
-      'should cycle through font scale options: 1.0 -> 1.25 -> 1.5 -> 1.0',
+      'setFontScaleIndex picks Liten/Mellan/Stor and ignores a bad index',
       () {
         final vm = CookingModeViewModel(recipe: testRecipe);
 
         expect(vm.fontScale, 1.0);
-
-        vm.cycleFontScale();
+        vm.setFontScaleIndex(1);
         expect(vm.fontScale, 1.25);
-
-        vm.cycleFontScale();
+        vm.setFontScaleIndex(2);
         expect(vm.fontScale, 1.5);
-
-        vm.cycleFontScale();
-        expect(vm.fontScale, 1.0); // wraps around
+        vm.setFontScaleIndex(7);
+        expect(vm.fontScale, 1.5);
+        vm.setFontScaleIndex(0);
+        expect(vm.fontScale, 1.0);
 
         vm.dispose();
       },
@@ -483,7 +482,7 @@ void main() {
     test('should persist font scale index to PersistenceService', () {
       final vm = CookingModeViewModel(recipe: testRecipe);
 
-      vm.cycleFontScale(); // 1.0 -> 1.25 (index 1)
+      vm.setFontScaleIndex(1);
 
       verify(
         () => mockPersistence.setInt('butlery_cooking_font_scale', 1),
@@ -497,7 +496,7 @@ void main() {
       int notifyCount = 0;
       vm.addListener(() => notifyCount++);
 
-      vm.cycleFontScale();
+      vm.setFontScaleIndex(1);
 
       expect(notifyCount, greaterThanOrEqualTo(1));
 

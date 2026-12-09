@@ -11,14 +11,17 @@ void main() {
   var started = 0;
   var saved = 0;
   var listed = 0;
+  var written = 0;
 
   Future<void> pump(
     WidgetTester tester, {
     required bool isOthersRecipe,
     bool allAtHome = false,
+    bool hasSteps = true,
+    bool canWriteSteps = true,
     double width = 400,
   }) async {
-    started = saved = listed = 0;
+    started = saved = listed = written = 0;
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScaffold: false,
@@ -36,6 +39,8 @@ void main() {
                   onAddToShoppingList: () => listed++,
                   addToShoppingListLabel: 'Lägg 2 varor i inköpslistan',
                   allAtHome: allAtHome,
+                  hasSteps: hasSteps,
+                  onWriteSteps: canWriteSteps ? () => written++ : null,
                 ),
               ),
             );
@@ -58,6 +63,55 @@ void main() {
     expect(
       find.byKey(const ValueKey('test-recipe-detail-save-copy')),
       findsNothing,
+    );
+  });
+
+  testWidgets('own recipe without steps: Skriv stegen replaces Börja laga', (
+    tester,
+  ) async {
+    await pump(tester, isOthersRecipe: false, hasSteps: false);
+
+    expect(
+      find.byKey(const ValueKey('test-recipe-detail-start-cooking')),
+      findsNothing,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('test-recipe-detail-write-steps')),
+    );
+    expect([started, written], [0, 1]);
+    expect(find.text(l10n.cookingNoStepsWrite), findsOneWidget);
+  });
+
+  testWidgets('no editor to open: Börja laga stays without steps', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      isOthersRecipe: false,
+      hasSteps: false,
+      canWriteSteps: false,
+    );
+
+    expect(
+      find.byKey(const ValueKey('test-recipe-detail-write-steps')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('test-recipe-detail-start-cooking')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('others recipe without steps keeps Börja laga', (tester) async {
+    await pump(tester, isOthersRecipe: true, hasSteps: false);
+
+    expect(
+      find.byKey(const ValueKey('test-recipe-detail-write-steps')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('test-recipe-detail-start-cooking')),
+      findsOneWidget,
     );
   });
 

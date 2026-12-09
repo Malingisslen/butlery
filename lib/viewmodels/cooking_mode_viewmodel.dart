@@ -186,13 +186,12 @@ class CookingModeViewModel extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void cycleFontScale() {
-    final currentIndex = fontScaleOptions.indexOf(_fontScale);
-    final nextIndex = (currentIndex + 1) % fontScaleOptions.length;
-    _fontScale = fontScaleOptions[nextIndex];
+  void setFontScaleIndex(int index) {
+    if (index < 0 || index >= fontScaleOptions.length) return;
+    _fontScale = fontScaleOptions[index];
     notifyListeners();
     try {
-      ServiceLocator.get<PersistenceService>().setInt(_fontScaleKey, nextIndex);
+      ServiceLocator.get<PersistenceService>().setInt(_fontScaleKey, index);
     } catch (_) {}
   }
 

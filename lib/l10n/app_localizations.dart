@@ -6314,18 +6314,6 @@ abstract class AppLocalizations {
   /// **'Steg 3: Granska och redigera'**
   String get importStep3ReviewEdit;
 
-  /// No description provided for @importParseQualityWarning.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet tolkades med {quality}% konfidens. Granska fälten nedan.'**
-  String importParseQualityWarning(int quality);
-
-  /// No description provided for @importFieldsNeedReviewPrefix.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kontrollera'**
-  String get importFieldsNeedReviewPrefix;
-
   /// No description provided for @menuCardMoreRecipes.
   ///
   /// In sv, this message translates to:
@@ -6661,6 +6649,60 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Skapar …'**
   String get importStepCreating;
+
+  /// Title of the form when an imported recipe is reviewed
+  ///
+  /// In sv, this message translates to:
+  /// **'Granska importerat recept'**
+  String get importReviewTitle;
+
+  /// Before the source site in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'Från'**
+  String get importReviewFrom;
+
+  /// Ingredient count in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 ingrediens} other{{count} ingredienser}}'**
+  String importReviewIngredientCount(int count);
+
+  /// Step count in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 steg} other{{count} steg}}'**
+  String importReviewStepCount(int count);
+
+  /// Fields the import was unsure about
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 fält att kontrollera} other{{count} fält att kontrollera}}'**
+  String importReviewFieldsToCheck(int count);
+
+  /// After the count of fields to check
+  ///
+  /// In sv, this message translates to:
+  /// **'märkta nedan.'**
+  String get importReviewMarkedBelow;
+
+  /// Link under Spara that throws the imported draft away
+  ///
+  /// In sv, this message translates to:
+  /// **'Kasta importen'**
+  String get importReviewDiscard;
+
+  /// Under the fetching phase once the page has been fetched
+  ///
+  /// In sv, this message translates to:
+  /// **'Sidan är hämtad'**
+  String get importPhaseFetchedHint;
+
+  /// Under the analysing phase while it runs
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi letar efter ingredienser, steg och portioner'**
+  String get importPhaseAnalyzingHint;
 
   /// No description provided for @importStepFetching.
   ///
@@ -7994,17 +8036,29 @@ abstract class AppLocalizations {
   /// **'Kopian av receptet är sparad.'**
   String get recipeCopySaved;
 
-  /// No description provided for @recipeFromArchive.
-  ///
-  /// In sv, this message translates to:
-  /// **'Från arkiv'**
-  String get recipeFromArchive;
-
   /// No description provided for @recipeFromFile.
   ///
   /// In sv, this message translates to:
   /// **'Från fil'**
   String get recipeFromFile;
+
+  /// No description provided for @addSheetButlerysRecipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Butlerys recept'**
+  String get addSheetButlerysRecipes;
+
+  /// No description provided for @addSheetMoreWays.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler sätt'**
+  String get addSheetMoreWays;
+
+  /// No description provided for @addSheetLinkOrText.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länk eller text'**
+  String get addSheetLinkOrText;
 
   /// No description provided for @recipeFromImage.
   ///
@@ -8017,12 +8071,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Importerat från delning'**
   String get recipeImportedFromShare;
-
-  /// No description provided for @recipeImportLink.
-  ///
-  /// In sv, this message translates to:
-  /// **'Importera länk'**
-  String get recipeImportLink;
 
   /// No description provided for @recipeIngredient.
   ///
@@ -21035,36 +21083,6 @@ abstract class AppLocalizations {
   /// **'Steg {step}: {instruction}'**
   String cookingModeStepAnnounce(int step, String instruction);
 
-  /// No description provided for @quickCaptureSave.
-  ///
-  /// In sv, this message translates to:
-  /// **'Spara'**
-  String get quickCaptureSave;
-
-  /// No description provided for @quickCaptureSaved.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet är sparat.'**
-  String get quickCaptureSaved;
-
-  /// No description provided for @quickCaptureEditAction.
-  ///
-  /// In sv, this message translates to:
-  /// **'Redigera'**
-  String get quickCaptureEditAction;
-
-  /// No description provided for @quickCaptureTitleHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vad heter rätten?'**
-  String get quickCaptureTitleHint;
-
-  /// No description provided for @quickCaptureHelp.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet sparas som ett kort utan detaljer – du kan importera ingredienser och steg när du vill.'**
-  String get quickCaptureHelp;
-
   /// No description provided for @a11ySwipeEditAction.
   ///
   /// In sv, this message translates to:
@@ -22331,6 +22349,42 @@ abstract class AppLocalizations {
   /// **'Återställ'**
   String get resetTimer;
 
+  /// Spår E: timer sheet nudge up.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till en minut'**
+  String get timerAddMinute;
+
+  /// Spår E: timer sheet nudge down.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra av en minut'**
+  String get timerSubtractMinute;
+
+  /// Spår E: cancel button on the active timers strip.
+  ///
+  /// In sv, this message translates to:
+  /// **'Avbryt timern'**
+  String get timerCancel;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Liten'**
+  String get cookingTextSizeSmall;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mellan'**
+  String get cookingTextSizeMedium;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stor'**
+  String get cookingTextSizeLarge;
+
   /// BUT-406: hint under the timer showing the instruction phrase the duration was parsed from.
   ///
   /// In sv, this message translates to:
@@ -23049,12 +23103,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{tooltip}'**
   String a11yHeroButton(String tooltip);
-
-  /// Semantics label for the close icon on the recipe import parse-quality warning banner.
-  ///
-  /// In sv, this message translates to:
-  /// **'Stäng varning om importkvalitet'**
-  String get a11yDismissParseQualityWarning;
 
   /// Semantics value on the filter toggle button while filters are applied; read after the button name.
   ///
@@ -26427,18 +26475,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Notiser'**
   String get moreNotifications;
-
-  /// P6-T6 (PQ-17): the hero choice in the plus sheet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Snabbspara'**
-  String get addSheetQuickSaveTitle;
-
-  /// P6-T6 (PQ-17): under Snabbspara in the plus sheet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bara namn och måltid – importera detaljer senare'**
-  String get addSheetQuickSaveSubtitle;
 
   /// P6-T6 (PQ-17, P4-U19): the queue view title and its Mer row.
   ///
