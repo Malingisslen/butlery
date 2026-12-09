@@ -27,6 +27,12 @@ class RecipeSourceTextOperations {
   final FirebaseFirestore firestore;
   final String Function() requireCurrentUserId;
 
+  /// The recipes whose text the owner deleted in this process. A queued send
+  /// that read the device row before that delete still carries the text, and
+  /// its write would put the text back after the delete; the app's queue
+  /// lives in the same process, so the memory outlasts any such send.
+  final Set<String> _deleted = {};
+
   static const String textField = 'text';
   static const String updatedAtField = 'updatedAt';
 
@@ -51,6 +57,7 @@ class RecipeSourceTextOperations {
   Future<void> writeAfterRecipe(Recipe recipe) async {
     final text = recipe.core.sourceText;
     if (text == null || text.isEmpty) return;
+    if (_deleted.contains(recipe.id)) return;
     try {
       await _doc(requireCurrentUserId(), recipe.id).set(writeMap(text));
     } catch (e) {
@@ -76,6 +83,7 @@ class RecipeSourceTextOperations {
   /// the queued-write patience (the delete then stays queued). Never throws: a
   /// refused or failed delete is logged and returns false.
   Future<bool> delete(String recipeId) async {
+    _deleted.add(recipeId);
     try {
       await awaitOrLeaveQueued(
         _doc(requireCurrentUserId(), recipeId).delete(),

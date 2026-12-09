@@ -298,5 +298,18 @@ void main() {
 
       expect(await repo.deleteSourceText('r1'), isFalse);
     });
+
+    test('a send that carried the text before the delete does not bring it '
+        'back', () async {
+      await at(() => repository.create(recipe('Lax', text: _page)));
+      await settle();
+      expect(await at(() => repository.deleteSourceText('r1')), isTrue);
+
+      // The queued write read its row before the delete and is answered now.
+      await at(() => repository.update(recipe('Lax', text: _page, rev: 0)));
+      await settle();
+
+      expect((await textDoc().get()).exists, isFalse);
+    });
   });
 }

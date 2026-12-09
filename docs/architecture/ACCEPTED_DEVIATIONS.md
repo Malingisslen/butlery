@@ -7537,3 +7537,18 @@ the device queue with the text on its row writes the text again when it is sent"
 - A send that had already read the row when the delete was made, and whose recipe write the server
   answers after the delete, still writes the text: `writeAfterRecipe` is issued after that answer,
   so it reaches the server after the delete.
+
+## SUPERSEDES: the owner's text delete also wins over a queued send (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "when the queue is ready" and "A send that had already read the row
+when the delete was made, and whose recipe write the server answers after the delete, still writes
+the text".
+
+- `UnifiedRecipeService.deleteSourceText` strips the device row whenever the device database is
+  open (`OfflineService.isInitialized`), not only when the sync manager is ready.
+- `RecipeSourceTextOperations` remembers, in the process, when the owner deleted each recipe's text:
+  `writeAfterRecipe` writes nothing for a recipe whose text the owner deleted earlier in this process. A send that
+  read the row before the delete therefore leaves no text.
+- Cost: a recipe whose text the owner deleted does not take a new page text through "Ersätt" in the
+  for the rest of the process (the safe direction); the memory is lost when the app closes, but
+  so is the send that read the row.

@@ -157,7 +157,7 @@ void main() {
           () => storage.clearQueuedSourceText(any(), any()),
         ).thenAnswer((_) async {});
         offline = _Offline();
-        when(() => offline.isQueueReady).thenReturn(true);
+        when(() => offline.isInitialized).thenReturn(true);
         when(() => offline.userStorage).thenReturn(storage);
         service.dispose();
         service = build(offline: offline);
@@ -185,8 +185,21 @@ void main() {
         verify(() => repo.deleteSourceText('r1')).called(1);
       });
 
-      test('a queue that is not ready is not touched', () async {
-        when(() => offline.isQueueReady).thenReturn(false);
+      test(
+        'a queue whose sync manager is not ready still loses the text',
+        () async {
+          when(() => offline.isQueueReady).thenReturn(false);
+          when(() => repo.deleteSourceText('r1')).thenAnswer((_) async => true);
+
+          expect(await service.deleteSourceText('r1'), isTrue);
+          verify(
+            () => storage.clearQueuedSourceText('r1', 'test_user_123'),
+          ).called(1);
+        },
+      );
+
+      test('a device database that is not open is not touched', () async {
+        when(() => offline.isInitialized).thenReturn(false);
         when(() => repo.deleteSourceText('r1')).thenAnswer((_) async => true);
 
         expect(await service.deleteSourceText('r1'), isTrue);

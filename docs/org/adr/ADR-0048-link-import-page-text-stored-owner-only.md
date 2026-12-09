@@ -79,3 +79,4 @@ sends it, after either delete."
   it.
 - Recorded in `docs/architecture/ACCEPTED_DEVIATIONS.md` (SUPERSEDES, the owner's delete also takes
   the page text off the device queue).
+- Superseded by "the owner's text delete also wins over a queued send" in `docs/architecture/ACCEPTED_DEVIATIONS.md`: the row is stripped whenever the device database is open, and a delete asked for in the process stops the text write for the rest of the process.

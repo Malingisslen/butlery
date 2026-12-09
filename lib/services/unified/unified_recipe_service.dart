@@ -768,7 +768,7 @@ class UnifiedRecipeService
   Future<bool> deleteSourceText(String recipeId) async {
     final userId = currentUserId;
     final queue = _tryGetOfflineService();
-    if (userId != null && queue != null && queue.isQueueReady) {
+    if (userId != null && queue != null && queue.isInitialized) {
       try {
         await queue.userStorage.clearQueuedSourceText(recipeId, userId);
       } catch (e) {
