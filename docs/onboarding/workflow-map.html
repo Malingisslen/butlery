@@ -3482,6 +3482,13 @@
         },
         {
           "from": "v-cook-history",
+          "to": "v-cooking-mode",
+          "payload": "“Laga igen” på en rad öppnar matlagningsläget för receptet (receptet finns i den laddade samlingen; raden för ett borttaget recept saknar knappen)",
+          "transport": "Navigator push",
+          "verified": true
+        },
+        {
+          "from": "v-cook-history",
           "to": "vm-cook-history",
           "payload": "load/loadMore — 30 händelser per sida, filter alla/favoriter/senaste månaden",
           "transport": "method call",
@@ -7650,7 +7657,7 @@
         {
           "from": "v-allergen-prefs",
           "to": "vm-allergen-prefs",
-          "payload": "toggla allergen/kost, visningsval (kort/detalj/täckning)",
+          "payload": "toggla allergen (grupperade, fliken Allergener)/kost (fliken Specialkost), visningsval (fliken Visning: detalj/täckning/okänd status); sammanfattningen ovanför flikarna läser samma valda nycklar",
           "transport": "ChangeNotifierProvider",
           "verified": true
         },
@@ -7664,7 +7671,7 @@
         {
           "from": "v-allergen-prefs",
           "to": "svc-tagging",
-          "payload": "'Uppdatera alla recept'-knapp → retagUserRecipes(forceRetag:true) — hela kedjan beskrivs under automatisk omtaggning",
+          "payload": "'Uppdatera märkningen på alla recept'-knapp under fliken Visning → retagUserRecipes(forceRetag:true) — hela kedjan beskrivs under automatisk omtaggning",
           "transport": "method call",
           "verified": true
         },

@@ -20831,12 +20831,6 @@ abstract class AppLocalizations {
   /// **'Vald bild'**
   String get tooltipSelectedImage;
 
-  /// No description provided for @statsRecipeCollection.
-  ///
-  /// In sv, this message translates to:
-  /// **'Samlingen'**
-  String get statsRecipeCollection;
-
   /// No description provided for @statsTotalRecipes.
   ///
   /// In sv, this message translates to:
@@ -20861,24 +20855,6 @@ abstract class AppLocalizations {
   /// **'med bild'**
   String get statsWithImages;
 
-  /// No description provided for @statsPersonalRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Egna recept'**
-  String get statsPersonalRecipes;
-
-  /// No description provided for @statsCollaborativeRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delade recept'**
-  String get statsCollaborativeRecipes;
-
-  /// No description provided for @statsHighRated.
-  ///
-  /// In sv, this message translates to:
-  /// **'Högt betygsatta'**
-  String get statsHighRated;
-
   /// No description provided for @statsMealTypes.
   ///
   /// In sv, this message translates to:
@@ -20890,18 +20866,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vanligaste taggarna'**
   String get statsPopularTags;
-
-  /// No description provided for @statsCookingActivity.
-  ///
-  /// In sv, this message translates to:
-  /// **'Matlagningsaktivitet'**
-  String get statsCookingActivity;
-
-  /// No description provided for @statsTotalCooks.
-  ///
-  /// In sv, this message translates to:
-  /// **'Totalt antal gånger lagat'**
-  String get statsTotalCooks;
 
   /// No description provided for @statsNoMealTypes.
   ///
@@ -20920,18 +20884,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Räknat på {count} recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.'**
   String statsCountedNote(int count);
-
-  /// No description provided for @statsDistinctMealTypes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Måltidstyper'**
-  String get statsDistinctMealTypes;
-
-  /// No description provided for @statsDistinctTags.
-  ///
-  /// In sv, this message translates to:
-  /// **'Taggar'**
-  String get statsDistinctTags;
 
   /// No description provided for @importPendingRetryPrompt.
   ///
@@ -21335,11 +21287,11 @@ abstract class AppLocalizations {
   /// **'Dela profil'**
   String get publicProfileShareButton;
 
-  /// No description provided for @statsCompleteness.
+  /// No description provided for @statsNeedsCompletion.
   ///
   /// In sv, this message translates to:
-  /// **'Receptkvalitet'**
-  String get statsCompleteness;
+  /// **'Behöver kompletteras'**
+  String get statsNeedsCompletion;
 
   /// No description provided for @statsWithoutPhoto.
   ///
@@ -28624,6 +28576,60 @@ abstract class AppLocalizations {
   /// **'Specialkost'**
   String get allergenSectionDietary;
 
+  /// Third text tab on the allergens page: the display toggles, notes, retag and reset
+  ///
+  /// In sv, this message translates to:
+  /// **'Visning'**
+  String get allergenTabDisplay;
+
+  /// Bold lead of the summary on top of the allergens page, followed by the chosen allergens
+  ///
+  /// In sv, this message translates to:
+  /// **'Du ser status för:'**
+  String get allergenSummaryAllergens;
+
+  /// Bold lead of the summary's second sentence, followed by the chosen diets
+  ///
+  /// In sv, this message translates to:
+  /// **'Kost:'**
+  String get allergenSummaryDietary;
+
+  /// Written in the allergens page summary when nothing of that kind is chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'inga'**
+  String get allergenSummaryNone;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Mjölk och ägg'**
+  String get allergenGroupMilkEgg;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Nötter och frön'**
+  String get allergenGroupNutsSeeds;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Fisk och skaldjur'**
+  String get allergenGroupFishShellfish;
+
+  /// Allergen group heading on the allergens page (gluten, soja, selleri, senap, sulfiter)
+  ///
+  /// In sv, this message translates to:
+  /// **'Övrigt'**
+  String get allergenGroupOther;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Kött och alkohol'**
+  String get allergenGroupMeatAlcohol;
+
   /// Toggle label: show the coverage indicator
   ///
   /// In sv, this message translates to:
@@ -28713,6 +28719,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Återställ receptet'**
   String get trashRestoreRecipe;
+
+  /// Button on a trash row restoring that recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Återställ'**
+  String get trashRestoreButton;
+
+  /// Screen-reader name of the restore button on one trash row
+  ///
+  /// In sv, this message translates to:
+  /// **'Återställ {title}'**
+  String trashRestoreRowLabel(String title);
 
   /// Menu row restoring every recipe in the trash
   ///
@@ -34733,6 +34751,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa fler'**
   String get cookHistoryLoadMore;
+
+  /// No description provided for @cookHistoryCookAgain.
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga igen'**
+  String get cookHistoryCookAgain;
+
+  /// Screen-reader name of the Laga igen button on one row of Lagade recept
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga {title} igen'**
+  String cookHistoryCookAgainFor(String title);
 
   /// No description provided for @cookHistoryLoadError.
   ///

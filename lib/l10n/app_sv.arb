@@ -9146,18 +9146,12 @@
   "tooltipAttachFile": "Bifoga fil",
   "tooltipCreatePoll": "Skapa omröstning",
   "tooltipSelectedImage": "Vald bild",
-  "statsRecipeCollection": "Samlingen",
   "statsTotalRecipes": "recept",
   "statsFavorites": "favoriter",
   "statsRecentlyCooked": "lagade senaste veckan",
   "statsWithImages": "med bild",
-  "statsPersonalRecipes": "Egna recept",
-  "statsCollaborativeRecipes": "Delade recept",
-  "statsHighRated": "Högt betygsatta",
   "statsMealTypes": "Vad du lagar",
   "statsPopularTags": "Vanligaste taggarna",
-  "statsCookingActivity": "Matlagningsaktivitet",
-  "statsTotalCooks": "Totalt antal gånger lagat",
   "statsNoMealTypes": "Inga måltidstyper registrerade",
   "statsNoTags": "Inga taggar använda än",
   "statsCountedNote": "Räknat på {count} recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.",
@@ -9169,8 +9163,6 @@
       }
     }
   },
-  "statsDistinctMealTypes": "Måltidstyper",
-  "statsDistinctTags": "Taggar",
   "importPendingRetryPrompt": "Du har en väntande import – försök igen?",
   "importPendingRetry": "Försök igen",
   "importPendingDismiss": "Släng",
@@ -9317,7 +9309,7 @@
   "publicProfileEmpty": "Denna användare har inga publika recept",
   "publicProfileError": "Profilen hittades inte",
   "publicProfileShareButton": "Dela profil",
-  "statsCompleteness": "Receptkvalitet",
+  "statsNeedsCompletion": "Behöver kompletteras",
   "statsWithoutPhoto": "Utan foto",
   "statsWithoutTime": "Utan tid",
   "statsIncomplete": "Ofullständiga",
@@ -14402,6 +14394,42 @@
   "@allergenSectionDietary": {
     "description": "Section overline for the diet chips"
   },
+  "allergenTabDisplay": "Visning",
+  "@allergenTabDisplay": {
+    "description": "Third text tab on the allergens page: the display toggles, notes, retag and reset"
+  },
+  "allergenSummaryAllergens": "Du ser status för:",
+  "@allergenSummaryAllergens": {
+    "description": "Bold lead of the summary on top of the allergens page, followed by the chosen allergens"
+  },
+  "allergenSummaryDietary": "Kost:",
+  "@allergenSummaryDietary": {
+    "description": "Bold lead of the summary's second sentence, followed by the chosen diets"
+  },
+  "allergenSummaryNone": "inga",
+  "@allergenSummaryNone": {
+    "description": "Written in the allergens page summary when nothing of that kind is chosen"
+  },
+  "allergenGroupMilkEgg": "Mjölk och ägg",
+  "@allergenGroupMilkEgg": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupNutsSeeds": "Nötter och frön",
+  "@allergenGroupNutsSeeds": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupFishShellfish": "Fisk och skaldjur",
+  "@allergenGroupFishShellfish": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupOther": "Övrigt",
+  "@allergenGroupOther": {
+    "description": "Allergen group heading on the allergens page (gluten, soja, selleri, senap, sulfiter)"
+  },
+  "allergenGroupMeatAlcohol": "Kött och alkohol",
+  "@allergenGroupMeatAlcohol": {
+    "description": "Allergen group heading on the allergens page"
+  },
   "allergenDisplayCoverageLabel": "Hur säker märkningen är",
   "@allergenDisplayCoverageLabel": {
     "description": "Toggle label: show the coverage indicator"
@@ -14466,6 +14494,17 @@
   "trashRestoreRecipe": "Återställ receptet",
   "@trashRestoreRecipe": {
     "description": "Sheet row restoring one recipe from the trash"
+  },
+  "trashRestoreButton": "Återställ",
+  "@trashRestoreButton": {
+    "description": "Button on a trash row restoring that recipe"
+  },
+  "trashRestoreRowLabel": "Återställ {title}",
+  "@trashRestoreRowLabel": {
+    "description": "Screen-reader name of the restore button on one trash row",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
   },
   "trashRestoreAll": "Återställ alla",
   "@trashRestoreAll": {
@@ -18653,6 +18692,14 @@
   },
   "cookHistoryUnknownRecipe": "Receptet finns inte kvar",
   "cookHistoryLoadMore": "Visa fler",
+  "cookHistoryCookAgain": "Laga igen",
+  "cookHistoryCookAgainFor": "Laga {title} igen",
+  "@cookHistoryCookAgainFor": {
+    "description": "Screen-reader name of the Laga igen button on one row of Lagade recept",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "cookHistoryLoadError": "Historiken kunde inte hämtas. Försök igen.",
   "cookHistoryRetry": "Försök igen",
   "recipeLastCookedMeta": "Senast lagad {date}",

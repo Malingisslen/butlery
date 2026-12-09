@@ -13636,9 +13636,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipSelectedImage => 'Selected image';
 
   @override
-  String get statsRecipeCollection => 'Recipe collection';
-
-  @override
   String get statsTotalRecipes => 'Total recipes';
 
   @override
@@ -13651,25 +13648,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsWithImages => 'With images';
 
   @override
-  String get statsPersonalRecipes => 'Personal recipes';
-
-  @override
-  String get statsCollaborativeRecipes => 'Collaborative recipes';
-
-  @override
-  String get statsHighRated => 'Highly rated';
-
-  @override
   String get statsMealTypes => 'Meal types';
 
   @override
   String get statsPopularTags => 'Popular tags';
-
-  @override
-  String get statsCookingActivity => 'Cooking activity';
-
-  @override
-  String get statsTotalCooks => 'Total cooks';
 
   @override
   String get statsNoMealTypes => 'No meal types recorded';
@@ -13687,12 +13669,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Counted over $_temp0 on this phone. The figures cover your collection as it has been fetched here – not a calculation on the server.';
   }
-
-  @override
-  String get statsDistinctMealTypes => 'Meal types';
-
-  @override
-  String get statsDistinctTags => 'Tags';
 
   @override
   String get importPendingRetryPrompt =>
@@ -13939,7 +13915,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get publicProfileShareButton => 'Share profile';
 
   @override
-  String get statsCompleteness => 'Recipe quality';
+  String get statsNeedsCompletion => 'Needs completing';
 
   @override
   String get statsWithoutPhoto => 'No photo';
@@ -18775,6 +18751,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allergenSectionDietary => 'Special diets';
 
   @override
+  String get allergenTabDisplay => 'Display';
+
+  @override
+  String get allergenSummaryAllergens => 'You see status for:';
+
+  @override
+  String get allergenSummaryDietary => 'Diet:';
+
+  @override
+  String get allergenSummaryNone => 'none';
+
+  @override
+  String get allergenGroupMilkEgg => 'Milk and egg';
+
+  @override
+  String get allergenGroupNutsSeeds => 'Nuts and seeds';
+
+  @override
+  String get allergenGroupFishShellfish => 'Fish and shellfish';
+
+  @override
+  String get allergenGroupOther => 'Other';
+
+  @override
+  String get allergenGroupMeatAlcohol => 'Meat and alcohol';
+
+  @override
   String get allergenDisplayCoverageLabel => 'How certain the labelling is';
 
   @override
@@ -18829,6 +18832,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trashRestoreRecipe => 'Restore the recipe';
+
+  @override
+  String get trashRestoreButton => 'Restore';
+
+  @override
+  String trashRestoreRowLabel(String title) {
+    return 'Restore $title';
+  }
 
   @override
   String get trashRestoreAll => 'Restore all';
@@ -22853,6 +22864,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cookHistoryLoadMore => 'Show more';
+
+  @override
+  String get cookHistoryCookAgain => 'Cook again';
+
+  @override
+  String cookHistoryCookAgainFor(String title) {
+    return 'Cook $title again';
+  }
 
   @override
   String get cookHistoryLoadError =>

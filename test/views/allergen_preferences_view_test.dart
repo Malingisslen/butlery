@@ -1,5 +1,8 @@
 // Intention: the allergens page saves every choice at once and offers no Spara;
-// reset asks first. Drives the real view over a mocked UserService.
+// reset asks first; the tabs and groups leave every allergen and diet
+// reachable, the summary names whatever is tracked, and the label note and
+// disclaimer stay in view on each tab. Drives the real view over a mocked
+// UserService.
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +19,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/settings/allergen_preferences_view.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 
 import '../infrastructure/mocks/production_mocks.dart';
 
@@ -112,35 +116,226 @@ void main() {
     );
   });
 
-  testWidgets('every allergen and diet option is a cell of the checkbox grid', (
+  Future<void> openTab(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byWidgetPredicate((w) => w is UnderlineTabs),
+        matching: find.text(label),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder gridCell(String label) => find.descendant(
+    of: find.byType(ButleryCheckboxGrid),
+    matching: find.text(label),
+  );
+
+  String summaryText(WidgetTester tester) => tester
+      .widgetList<RichText>(
+        find.descendant(
+          of: find.byType(AllergenSummary),
+          matching: find.byType(RichText),
+        ),
+      )
+      .map((t) => t.text.toPlainText())
+      .join('\n');
+
+  testWidgets('every allergen is a cell on Allergener and every diet a cell '
+      'on Specialkost', (tester) async {
+    await pumpView(tester);
+
+    for (final label in AllergenPreferenceOptions.allergens.values) {
+      expect(gridCell(label), findsOneWidget, reason: label);
+    }
+
+    await openTab(tester, sv.allergenSectionDietary);
+    for (final label in AllergenPreferenceOptions.dietary.values) {
+      expect(gridCell(label), findsOneWidget, reason: label);
+    }
+  });
+
+  testWidgets('the allergens are drawn under their group headings', (
     tester,
   ) async {
     await pumpView(tester);
 
-    for (final label in [
-      ...AllergenPreferenceOptions.allergens.values,
-      ...AllergenPreferenceOptions.dietary.values,
-    ]) {
-      expect(
-        find.descendant(
-          of: find.byType(ButleryCheckboxGrid),
-          matching: find.text(label),
-        ),
-        findsOneWidget,
+    for (final group in AllergenGroup.values) {
+      final heading = find.text(group.title(sv).toUpperCase());
+      expect(heading, findsOneWidget, reason: group.name);
+      final section = find.ancestor(
+        of: heading,
+        matching: find.byType(ButleryListSection),
       );
+      for (final key in group.keys) {
+        expect(
+          find.descendant(
+            of: section,
+            matching: find.text(AllergenPreferenceOptions.allergens[key]!),
+          ),
+          findsOneWidget,
+          reason: '$key under ${group.name}',
+        );
+      }
     }
   });
 
-  testWidgets('the retag action is an outlined button above the maintenance '
-      'rows', (tester) async {
+  testWidgets('the retag action is an outlined button on Visning, above the '
+      'maintenance rows', (tester) async {
     await pumpView(tester);
-
     final retag = find.widgetWithText(
       OutlinedButton,
       AppLocalizationsSv().allergenRetagRow,
     );
+    expect(retag, findsNothing);
+    expect(find.text(sv.allergenResetToDefaults), findsNothing);
+
+    await openTab(tester, sv.allergenTabDisplay);
     await tester.ensureVisible(retag);
     expect(retag, findsOneWidget);
+    expect(
+      tester.getTopLeft(retag).dy,
+      lessThan(tester.getTopLeft(find.text(sv.allergenResetToDefaults)).dy),
+    );
+  });
+
+  testWidgets('a choice made on Allergener survives a visit to the other '
+      'tabs and is saved', (tester) async {
+    await pumpView(tester);
+    final egg = AllergenPreferenceOptions.allergens['ägg']!;
+
+    await tester.tap(gridCell(egg));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(lastSaved().trackedAllergens, contains('ägg'));
+
+    await openTab(tester, sv.allergenSectionDietary);
+    expect(summaryText(tester), contains('ägg'));
+    await openTab(tester, sv.allergenTabDisplay);
+    await openTab(tester, sv.allergenSectionAllergens);
+
+    final grid = tester.widget<ButleryCheckboxGrid>(
+      find.ancestor(
+        of: gridCell(egg),
+        matching: find.byType(ButleryCheckboxGrid),
+      ),
+    );
+    expect(grid.isSelected('ägg'), isTrue);
+    expect(grid.isSelected('laktos'), isFalse);
+  });
+
+  testWidgets('the summary names each chosen allergen and diet on every tab, '
+      'a stored key outside the option list included', (tester) async {
+    when(() => userService.allergenPreferences).thenReturn(
+      UserAllergenPreferences(
+        trackedAllergens: {
+          ...AllergenPreferenceOptions.allergens.keys,
+          'okänd-nyckel',
+        },
+        trackedDietary: AllergenPreferenceOptions.dietary.keys.toSet(),
+      ),
+    );
+    await pumpView(tester);
+
+    for (final tab in [
+      sv.allergenSectionAllergens,
+      sv.allergenSectionDietary,
+      sv.allergenTabDisplay,
+    ]) {
+      await openTab(tester, tab);
+      final lines = summaryText(tester).split('\n');
+      expect(lines, hasLength(2));
+      expect(lines[0], startsWith(sv.allergenSummaryAllergens));
+      expect(lines[1], startsWith(sv.allergenSummaryDietary));
+      final allergenWords = lines[0]
+          .substring(sv.allergenSummaryAllergens.length)
+          .replaceAll('.', '')
+          .split(',')
+          .map((w) => w.trim().toLowerCase())
+          .toSet();
+      final dietWords = lines[1]
+          .substring(sv.allergenSummaryDietary.length)
+          .replaceAll('.', '')
+          .split(',')
+          .map((w) => w.trim().toLowerCase())
+          .toSet();
+      for (final label in AllergenPreferenceOptions.allergens.values) {
+        expect(allergenWords, contains(label.toLowerCase()), reason: label);
+      }
+      expect(allergenWords, contains('okänd-nyckel'));
+      for (final label in AllergenPreferenceOptions.dietary.values) {
+        expect(dietWords, contains(label.toLowerCase()), reason: label);
+      }
+    }
+  });
+
+  testWidgets('with nothing chosen the summary says so', (tester) async {
+    when(() => userService.allergenPreferences).thenReturn(
+      const UserAllergenPreferences(trackedAllergens: {}, trackedDietary: {}),
+    );
+    await pumpView(tester);
+
+    expect(
+      summaryText(tester),
+      '${sv.allergenSummaryAllergens} ${sv.allergenSummaryNone}.\n'
+      '${sv.allergenSummaryDietary} ${sv.allergenSummaryNone}.',
+    );
+  });
+
+  testWidgets('the summary keeps an acronym and lowers the rest', (
+    tester,
+  ) async {
+    when(() => userService.allergenPreferences).thenReturn(
+      const UserAllergenPreferences(
+        trackedAllergens: {'gluten', 'mjölk'},
+        trackedDietary: {'aip-vänlig', 'vegansk'},
+      ),
+    );
+    await pumpView(tester);
+
+    expect(
+      summaryText(tester),
+      '${sv.allergenSummaryAllergens} gluten, mjölk.\n'
+      '${sv.allergenSummaryDietary} vegansk, AIP-vänlig.',
+    );
+  });
+
+  testWidgets('the label note and the disclaimer are on every tab, worded '
+      'as before', (tester) async {
+    expect(
+      sv.allergenLabelNote,
+      'Märkningen bygger på ingredienslistan. Kontrollera alltid '
+      'förpackningen om allergin är allvarlig.',
+    );
+    expect(
+      sv.allergenDisclaimer,
+      'Allergeninformation baseras på automatisk analys och är endast '
+      'vägledande. Kontrollera alltid originalreceptet och '
+      'produktförpackningar. Ersätter inte medicinsk rådgivning.',
+    );
+    await pumpView(tester);
+
+    for (final tab in [
+      sv.allergenSectionAllergens,
+      sv.allergenSectionDietary,
+      sv.allergenTabDisplay,
+    ]) {
+      await openTab(tester, tab);
+      expect(find.text(sv.allergenLabelNote), findsOneWidget, reason: tab);
+      expect(find.text(sv.allergenDisclaimer), findsOneWidget, reason: tab);
+    }
+  });
+
+  test('every allergen key sits in exactly one group', () {
+    final grouped = [for (final g in AllergenGroup.values) ...g.keys];
+    expect(grouped.toSet(), hasLength(grouped.length));
+    expect(
+      grouped.toSet(),
+      AllergenPreferenceOptions.allergens.keys.toSet(),
+    );
+    final drawn = [for (final g in AllergenGroup.values) ...g.options.keys];
+    expect(drawn, hasLength(AllergenPreferenceOptions.allergens.length));
+    expect(drawn.toSet(), AllergenPreferenceOptions.allergens.keys.toSet());
   });
 
   testWidgets('tapping a checkbox saves at once and shows the snackbar', (
@@ -160,6 +355,7 @@ void main() {
 
   testWidgets('flipping a display toggle saves at once', (tester) async {
     await pumpView(tester);
+    await openTab(tester, sv.allergenTabDisplay);
 
     await tester.tap(find.text(sv.allergenDisplayOnDetailTitle));
     await tester.pump();
@@ -170,6 +366,7 @@ void main() {
 
   testWidgets('reset asks first, then saves the defaults', (tester) async {
     await pumpView(tester);
+    await openTab(tester, sv.allergenTabDisplay);
 
     await tester.tap(find.text(sv.allergenResetToDefaults));
     await tester.pumpAndSettle();
@@ -184,6 +381,7 @@ void main() {
 
   testWidgets('cancelling the reset keeps the choices', (tester) async {
     await pumpView(tester);
+    await openTab(tester, sv.allergenTabDisplay);
 
     await tester.tap(find.text(sv.allergenResetToDefaults));
     await tester.pumpAndSettle();

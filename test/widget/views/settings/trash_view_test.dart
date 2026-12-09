@@ -11,7 +11,8 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/trash/trash_service.dart';
 import 'package:butlery/views/settings/trash_view.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 
 import '../../../infrastructure/fakes/scripted_trash_service.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -144,7 +145,7 @@ void main() {
             find.descendant(
               of: find.ancestor(
                 of: find.text(title),
-                matching: find.byType(ButleryListRow),
+                matching: find.byType(ButleryMediaRow),
               ),
               matching: find.byType(Text),
             ),
@@ -179,7 +180,7 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.textContaining('2 dagar kvar'),
-          matching: find.byType(ButleryListRow),
+          matching: find.byType(ButleryMediaRow),
         ),
         matching: mark,
       ),
@@ -246,6 +247,29 @@ void main() {
 
     expect(service.deleted.single, ['a']);
     expect(find.text('Receptet raderades för alltid'), findsOneWidget);
+  });
+
+  testWidgets('the Återställ button on a row restores that recipe only', (
+    tester,
+  ) async {
+    await open(tester);
+    await push(tester, [pannkakor, soppa]);
+    expect(find.byKey(const ValueKey('trashRestoreButton')), findsNWidgets(2));
+    expect(find.text('Återställ receptet'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('trashRestoreButton')).first);
+    await tester.pumpAndSettle();
+
+    expect(service.restored.single, ['a']);
+    expect(find.text('Återställt som privat'), findsOneWidget);
+  });
+
+  testWidgets('every row has a picture slot, a tonal square without a photo', (
+    tester,
+  ) async {
+    await open(tester);
+    await push(tester, [pannkakor, soppa]);
+    expect(find.byType(RecipeThumbnail), findsNWidgets(2));
   });
 
   testWidgets('Återställ alla restores every recipe', (tester) async {

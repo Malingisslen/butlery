@@ -13543,9 +13543,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tooltipSelectedImage => 'Vald bild';
 
   @override
-  String get statsRecipeCollection => 'Samlingen';
-
-  @override
   String get statsTotalRecipes => 'recept';
 
   @override
@@ -13558,25 +13555,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get statsWithImages => 'med bild';
 
   @override
-  String get statsPersonalRecipes => 'Egna recept';
-
-  @override
-  String get statsCollaborativeRecipes => 'Delade recept';
-
-  @override
-  String get statsHighRated => 'Högt betygsatta';
-
-  @override
   String get statsMealTypes => 'Vad du lagar';
 
   @override
   String get statsPopularTags => 'Vanligaste taggarna';
-
-  @override
-  String get statsCookingActivity => 'Matlagningsaktivitet';
-
-  @override
-  String get statsTotalCooks => 'Totalt antal gånger lagat';
 
   @override
   String get statsNoMealTypes => 'Inga måltidstyper registrerade';
@@ -13588,12 +13570,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String statsCountedNote(int count) {
     return 'Räknat på $count recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.';
   }
-
-  @override
-  String get statsDistinctMealTypes => 'Måltidstyper';
-
-  @override
-  String get statsDistinctTags => 'Taggar';
 
   @override
   String get importPendingRetryPrompt =>
@@ -13828,7 +13804,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get publicProfileShareButton => 'Dela profil';
 
   @override
-  String get statsCompleteness => 'Receptkvalitet';
+  String get statsNeedsCompletion => 'Behöver kompletteras';
 
   @override
   String get statsWithoutPhoto => 'Utan foto';
@@ -18628,6 +18604,33 @@ class AppLocalizationsSv extends AppLocalizations {
   String get allergenSectionDietary => 'Specialkost';
 
   @override
+  String get allergenTabDisplay => 'Visning';
+
+  @override
+  String get allergenSummaryAllergens => 'Du ser status för:';
+
+  @override
+  String get allergenSummaryDietary => 'Kost:';
+
+  @override
+  String get allergenSummaryNone => 'inga';
+
+  @override
+  String get allergenGroupMilkEgg => 'Mjölk och ägg';
+
+  @override
+  String get allergenGroupNutsSeeds => 'Nötter och frön';
+
+  @override
+  String get allergenGroupFishShellfish => 'Fisk och skaldjur';
+
+  @override
+  String get allergenGroupOther => 'Övrigt';
+
+  @override
+  String get allergenGroupMeatAlcohol => 'Kött och alkohol';
+
+  @override
   String get allergenDisplayCoverageLabel => 'Hur säker märkningen är';
 
   @override
@@ -18682,6 +18685,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get trashRestoreRecipe => 'Återställ receptet';
+
+  @override
+  String get trashRestoreButton => 'Återställ';
+
+  @override
+  String trashRestoreRowLabel(String title) {
+    return 'Återställ $title';
+  }
 
   @override
   String get trashRestoreAll => 'Återställ alla';
@@ -22661,6 +22672,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get cookHistoryLoadMore => 'Visa fler';
+
+  @override
+  String get cookHistoryCookAgain => 'Laga igen';
+
+  @override
+  String cookHistoryCookAgainFor(String title) {
+    return 'Laga $title igen';
+  }
 
   @override
   String get cookHistoryLoadError =>
