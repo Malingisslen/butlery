@@ -235,12 +235,14 @@ async function startCopiesOnlyCallersOwn(): Promise<void> {
       dish("g1", "r-mine", undefined, { proposedBy: ERIK }),
       { ...dish("g2", "r-annas", undefined, { proposedBy: ERIK }), day: "tue" },
       { ...dish("g3", "r-annas", undefined, { proposedBy: ANNA }), day: "wed" },
+      // A planted path in the caller's name must not stop the start.
+      { ...dish("g4", "a/b", undefined, { proposedBy: ERIK }), day: "thu" },
     ],
   });
   await startHouseholdWeekWithDeps(db, ERIK, hid, NOW, () => "rev");
   const w = (await db.doc(`households/${hid}/weeks/${WEEK}`).get()).data();
   const owners = (w?.entries ?? []).map((e: DocumentData) => e.recipeOwnerId ?? null);
-  assert(JSON.stringify(owners) === JSON.stringify([ERIK, null, null]),
+  assert(JSON.stringify(owners) === JSON.stringify([ERIK, null, null, null]),
     "only the caller's own proposed dish whose recipe the caller owns gets recipeOwnerId");
   const g = await grant(ERIK, "r-mine");
   assert(until(g, ANNA) === weekUntilMs(WEEK) && g?.byHousehold?.[hid]?.weeks?.[WEEK] === "copy",
@@ -302,6 +304,16 @@ async function weekOverDishCap(): Promise<void> {
     "a dish leaving a week over the cap still loses its readers");
 }
 
+function mondayPassBudgetFitsTimeout(): void {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { activateHouseholdRecipeAccess } = require("../family/activate-household-recipe-access");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { ACTIVATE_BUDGET_MS } = require("../family/household-recipe-access-store");
+  const timeout = activateHouseholdRecipeAccess.__endpoint?.timeoutSeconds;
+  assert(typeof timeout === "number" && timeout * 1000 - ACTIVATE_BUDGET_MS >= 30_000,
+    "the Monday pass's budget leaves at least a page's worth of its timeout");
+}
+
 async function main(): Promise<void> {
   await ownerAddsOwnDish();
   await otherAdultCannotGrant();
@@ -318,6 +330,7 @@ async function main(): Promise<void> {
   await reservedIdIsSkipped();
   await mondayPassStopsWhenOutOfTime();
   await weekOverDishCap();
+  mondayPassBudgetFitsTimeout();
   console.log(failed === 0 ? "\nAll passed" : `\n${failed} FAILED`);
   if (failed > 0) process.exit(1);
 }

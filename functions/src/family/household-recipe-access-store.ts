@@ -195,9 +195,22 @@ export async function grantServerDishes(
 
 type Recompute = (stored: ByHousehold, ownerId: string) => ByHousehold;
 
+function wouldChange(
+  doc: QueryDocumentSnapshot,
+  recompute: Recompute,
+  currentMonday: number,
+): boolean {
+  const data = doc.data();
+  const ownerId = typeof data.ownerId === "string" ? data.ownerId : doc.ref.parent.parent?.id;
+  const recipeId = typeof data.recipeId === "string" ? data.recipeId : doc.id;
+  if (ownerId === undefined) return false;
+  const next = recompute(readByHousehold(data.byHousehold), ownerId);
+  return grantChanged(data, grantDocument(ownerId, recipeId, next, currentMonday));
+}
+
 /**
- * Re-derives each grant document [query] pages through with [recompute],
- * each in its own transaction. Returns how many documents were written.
+ * Re-derives each grant document [query] pages through with [recompute].
+ * Returns how many documents were written.
  */
 async function recomputeEach(
   db: Firestore,
@@ -216,6 +229,9 @@ async function recomputeEach(
     const snap = await page.get();
     scanned += snap.size;
     for (const doc of snap.docs) {
+      // Most grants are already in step: decide on the page first and open a
+      // transaction only for those that would change.
+      if (!wouldChange(doc, recompute, currentMonday)) continue;
       const wrote = await db.runTransaction(async (tx) => {
         const fresh = await tx.get(doc.ref);
         if (!fresh.exists) return false;
