@@ -7154,6 +7154,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingSaveOrder => 'Save order';
 
   @override
+  String get shoppingCategoryOrderHint =>
+      'Drag the handle. Items are sorted this way when you shop.';
+
+  @override
+  String shoppingCategoryOrderHintStore(String store) {
+    return 'Drag the handle. Items are sorted this way when you shop at $store.';
+  }
+
+  @override
   String get shoppingStoreChipNone => 'Choose store';
 
   @override

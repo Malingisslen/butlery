@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
@@ -217,10 +218,14 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('shopping-select-enter')));
       await tester.pump();
-      expect(find.byType(SelectionBulkBar), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('shopping-selection-delete')),
+        findsOneWidget,
+      );
+      expect(find.byType(SelectionBulkBar), findsNothing);
       expect(
         find.ancestor(
-          of: find.byType(SelectionBulkBar),
+          of: find.byKey(const ValueKey('shopping-selection-delete')),
           matching: find.byType(ShoppingTwoPanes),
         ),
         findsOneWidget,
@@ -230,7 +235,10 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(SelectionBulkBar), findsNothing);
+      expect(
+        find.byKey(const ValueKey('shopping-selection-delete')),
+        findsNothing,
+      );
       expect(
         find.byKey(const ValueKey('shopping-selection-cancel')),
         findsNothing,
@@ -295,20 +303,38 @@ void main() {
     (tester) async {
       await _pumpShopping(tester, _portrait);
       const addButton = ValueKey('test-shopping-list-add');
-      expect(find.byType(SelectionBulkBar), findsNothing);
+      expect(
+        find.byKey(const ValueKey('shopping-selection-delete')),
+        findsNothing,
+      );
       expect(find.byKey(addButton), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('shopping-select-enter')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SelectionBulkBar), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('shopping-selection-delete')),
+        findsOneWidget,
+      );
+      expect(find.byType(SelectionBulkBar), findsNothing);
       expect(find.byKey(addButton), findsNothing);
+      expect(
+        tester
+            .widget<AppIconButton>(
+              find.byKey(const ValueKey('shopping-selection-delete')),
+            )
+            .onPressed,
+        isNull,
+      );
       expect(find.text(_sv.bulkSelectedCount(0)), findsWidgets);
 
       await tester.tap(find.byKey(const ValueKey('shopping-selection-cancel')));
       await tester.pump();
 
-      expect(find.byType(SelectionBulkBar), findsNothing);
+      expect(
+        find.byKey(const ValueKey('shopping-selection-delete')),
+        findsNothing,
+      );
       expect(
         find.byKey(const ValueKey('shopping-selection-cancel')),
         findsNothing,
