@@ -14836,9 +14836,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Skickad förfrågan, tryck för att markera';
 
   @override
-  String get a11yFeedFilter => 'Filtrera flödet';
-
-  @override
   String get a11yFeedRecipePreview => 'Visa receptet';
 
   @override
