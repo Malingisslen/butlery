@@ -36,7 +36,7 @@ import 'package:butlery/views/unified_shopping/widgets/order_suggestion_banner.d
 import 'package:butlery/views/unified_shopping/widgets/shopping_app_bar.dart';
 import 'package:butlery/views/unified_shopping/widgets/list_invitations_section.dart';
 import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_notices.dart';
-import 'package:butlery/views/unified_shopping/widgets/shopping_list_header.dart';
+import 'package:butlery/views/unified_shopping/widgets/list_picker_sheet.dart';
 import 'package:butlery/views/unified_shopping/widgets/week_list_follow_notice_bar.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_content.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_lists_pane.dart';
@@ -157,12 +157,11 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     final String? countLine = !isShoppingTab || activeList == null
         ? null
         : itemCount == 0
-        ? context.l10n.shoppingRootLineEmpty(activeList.name)
-        : context.l10n.shoppingRootLine(
-            activeList.name,
-            boughtCount,
-            itemCount,
-          );
+        ? context.l10n.shoppingRootLineEmptyShort
+        : context.l10n.shoppingRootLineShort(boughtCount, itemCount);
+    // "Listan är rubriken" (Malin 2026-12-07): the open list's name is the
+    // bar's title and opens the lists; the count line and bar sit under it.
+    final listIsTitle = isShoppingTab && !selecting && activeList != null;
 
     final titleStyle = selecting ? ButleryTopBar.selectionCountStyle : null;
     final Widget? leading = selecting
@@ -232,8 +231,13 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
       return ButleryPage.rot(
         title: selecting
             ? context.l10n.bulkSelectedCount(selectedCount)
+            : listIsTitle
+            ? activeList.name
             : context.l10n.shoppingRootTitle,
         titleStyle: titleStyle,
+        titleAction: listIsTitle ? () => _showListPicker(viewModel) : null,
+        titleActionLabel: listIsTitle ? context.l10n.shoppingSelectList : null,
+        progress: listIsTitle && itemCount > 0 ? boughtCount / itemCount : null,
         secondaryLine: countLine,
         secondaryLineIsLive: !selecting,
         leading: leading,
@@ -390,11 +394,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
           WeekListFollowNoticeBar(
             listId: _currentTabIndex == 0 ? viewModel.activeList?.id : null,
             canUndo: viewModel.isOnline,
-          ),
-          ShoppingListHeader.build(
-            context,
-            viewModel,
-            showListPicker: !useDetailPane(MediaQuery.sizeOf(context)),
           ),
           ShoppingStoreBar(viewModel: viewModel),
           OrderSuggestionBanner(viewModel: viewModel),
@@ -618,6 +617,18 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   /// - Permission management with user roles and collaborative coordination
   Future<void> _showSharingStatus(UnifiedShoppingViewModel viewModel) async {
     await ShoppingDialogs.showSharingStatus(context, viewModel);
+  }
+
+  Future<void> _showListPicker(UnifiedShoppingViewModel viewModel) {
+    return ShoppingListPickerSheet.show(
+      context,
+      viewModel,
+      onCreateList: _showCreateListDialog,
+      onPicked: (listId) {
+        _selection.clearSelection();
+        viewModel.setActiveList(listId);
+      },
+    );
   }
 
   /// Advanced shopping list creation dialog with validation and collaborative setup coordination.

@@ -15714,14 +15714,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingRootTitle => 'Shopping';
 
   @override
-  String shoppingRootLine(String listName, int done, int total) {
-    return '$listName · $done of $total done';
+  String shoppingRootLineShort(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total done',
+      one: '1 done',
+    );
+    return '$done of $_temp0';
   }
 
   @override
-  String shoppingRootLineEmpty(String listName) {
-    return '$listName · no items';
-  }
+  String get shoppingRootLineEmptyShort => 'no items';
 
   @override
   String get shoppingEmptyTitle => 'Nothing to buy';

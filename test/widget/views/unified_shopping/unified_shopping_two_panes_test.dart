@@ -18,6 +18,7 @@ import 'package:butlery/services/unified/types/service_states.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
+import 'package:butlery/views/unified_shopping/widgets/list_picker_sheet.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_lists_pane.dart';
 import 'package:butlery/views/unified_shopping_view.dart';
 import 'package:butlery/widgets/common/selection_bulk_bar.dart';
@@ -161,6 +162,10 @@ void main() {
       // The right side's bar names the active list, and the dropdown that
       // would repeat the cards is gone.
       expect(find.byType(DropdownButton<String>), findsNothing);
+      expect(
+        find.byKey(const ValueKey('butleryTopBar.titleAction')),
+        findsNothing,
+      );
       // The add button and Välj moved with the list to the right side.
       expect(
         find.byKey(const ValueKey('test-shopping-list-add')),
@@ -265,14 +270,24 @@ void main() {
     },
   );
 
-  testWidgets('portrait keeps the phone layout with the dropdown', (
-    tester,
-  ) async {
-    await _pumpShopping(tester, _portrait);
+  testWidgets(
+    'portrait keeps the phone layout: the list name opens the lists',
+    (
+      tester,
+    ) async {
+      await _pumpShopping(tester, _portrait);
 
-    expect(find.byType(ShoppingListsPane), findsNothing);
-    expect(find.byType(DropdownButton<String>), findsOneWidget);
-  });
+      expect(find.byType(ShoppingListsPane), findsNothing);
+      expect(find.byType(DropdownButton<String>), findsNothing);
+      expect(
+        find.byKey(const ValueKey('butleryTopBar.progress')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('butleryTopBar.titleAction')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ShoppingListPickerSheet), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'portrait: selecting rows swaps the add button for the bulk bar and '
