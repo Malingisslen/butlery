@@ -21,6 +21,8 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
+import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
@@ -123,6 +125,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   WeeklyAllergenMarks? _allergenMarks;
   StreamSubscription<Object?>? _recipesForMarksSub;
+
+  late final _choices = WeekEntryChoices(
+    recipeFor: _recipeService.getRecipeById,
+    scopeFor: (plan) => _allergenMarks?.scopeFor(plan),
+  );
 
   /// BUT-2362: whether someone eating [entryId]'s meal cannot eat its dish.
   bool isAllergenUnsafe(String entryId) =>
@@ -662,8 +669,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     WeeklyMenuPlan previous,
   ) async {
     // BUT-2215: the published copy is the one saved, so a second quick edit,
-    // offline too, names this copy's revId as its base.
-    final next = updated.nextRevision();
+    // offline too, names this copy's revId as its base. BUT-2483: a new
+    // dish's choices go on before it is shown, or the next save drops them.
+    final next = _choices.apply(updated, previous).nextRevision();
     _plan = next;
     notifyListeners();
     // Released HERE, not when the save acks. A guard held across the save
@@ -981,10 +989,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         // BUT-1975/BUT-1965: publish FIRST. The old order awaited the save
         // before assigning `_plan`, so offline the generated week was never
         // rendered at all.
-        final next = _withWishCounts(
-          leftovers.plan,
-          parsedRequest,
-        )!.nextRevision();
+        final next = _choices
+            .apply(_withWishCounts(leftovers.plan, parsedRequest)!, current)
+            .nextRevision();
         _plan = next;
         _lastApplyLeftWeekUnchanged = false;
         _setTray(
@@ -1189,6 +1196,15 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     (current) => _service.removeEntry(plan: current, entryId: entryId),
     errorPrefix: AppLocale.current.weeklyMenuRemoveRecipeFailed,
   );
+
+  /// BUT-2483 "byt tillbaka": the choice on [entryId]'s line [ingredientIndex]
+  /// is taken away, so the dish reads as the recipe is written. True only
+  /// when a choice was removed and published.
+  Future<bool> useOriginalLine(String entryId, int ingredientIndex) =>
+      _writeEntries(
+        (current) => _choices.withoutChoice(current, entryId, ingredientIndex),
+        errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
+      );
 
   /// The leftovers boxes made from [entry] while it is the week's middag on
   /// its day. Read before [removeEntry], whose follow takes them out or
@@ -1533,7 +1549,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         );
         final showsTarget = _plan?.weekStartDate == target;
         final previousPlan = _plan;
-        final next = result.plan.nextRevision();
+        final next = _choices.apply(result.plan, read.plan).nextRevision();
         if (showsTarget) _plan = next;
         notifyListeners();
         try {
@@ -1654,7 +1670,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     }
     final revision = _trayRevision;
     _resolvingPendingTray = true;
-    final _PoolSort sorted;
+    final OverflowPoolSort sorted;
     try {
       sorted = await _sortAgainstSafePool(pending);
     } finally {
@@ -1678,40 +1694,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   bool _resolvingPendingTray = false;
 
-  /// Splits kept ids into dishes that pass the household pool, dishes that
-  /// no longer do, and ids still waiting for the recipe list. A pool that
-  /// cannot be read (or reads empty) leaves every id waiting, so nothing
-  /// unchecked is shown and nothing is dropped on a failed read.
-  Future<_PoolSort> _sortAgainstSafePool(List<String> ids) async {
-    final readPool = _safePool;
-    Set<String>? safeIds;
-    if (readPool != null) {
-      try {
-        final pool = await readPool();
-        if (pool.isEmpty) return _PoolSort(pending: ids);
-        safeIds = {for (final recipe in pool) recipe.id};
-      } catch (e) {
-        AppLogger.warning(
-          'WeeklyMenuPlanViewModel: tray pool read failed ($e)',
-        );
-        return _PoolSort(pending: ids);
-      }
-    }
-    final safe = <Recipe>[];
-    final unsafe = <String>[];
-    final pending = <String>[];
-    for (final id in ids) {
-      final recipe = _recipeService.getRecipeById(id);
-      if (recipe == null) {
-        pending.add(id);
-      } else if (safeIds == null || safeIds.contains(id)) {
-        safe.add(recipe);
-      } else {
-        unsafe.add(id);
-      }
-    }
-    return _PoolSort(safe: safe, unsafe: unsafe, pending: pending);
-  }
+  Future<OverflowPoolSort> _sortAgainstSafePool(List<String> ids) =>
+      OverflowPoolSort.of(
+        ids,
+        readPool: _safePool,
+        recipeFor: _recipeService.getRecipeById,
+      );
 
   static int _totalWithout(int total, List<String> unsafe) =>
       total - unsafe.length < 0 ? 0 : total - unsafe.length;
@@ -1939,16 +1927,4 @@ class _OverflowTray {
     unresolvedIds: next.isEmpty ? const [] : unresolvedIds,
     lineage: lineage,
   );
-}
-
-class _PoolSort {
-  const _PoolSort({
-    this.safe = const [],
-    this.unsafe = const [],
-    this.pending = const [],
-  });
-
-  final List<Recipe> safe;
-  final List<String> unsafe;
-  final List<String> pending;
 }

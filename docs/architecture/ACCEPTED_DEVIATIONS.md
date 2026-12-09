@@ -7506,3 +7506,34 @@ only until the week has been seen, at the latest the day after the change.
   (`SeenChangesStore`, built in del 2c): entry id and change time, nothing else, cleared at
   sign-out. A change seen on one device shows as unseen on another, until the app stops showing
   it.
+
+## A dish's chosen alternatives on a person's own week (BUT-2483, 2026-12-09)
+
+`WeeklyMenuPlanEntry.variants` (`EntryVariant`, `lib/models/menu/entry_variant.dart`) is stored
+as a list `variants` on the week document, a row per choice with its `entryId`.
+- **Who sets it.** `EntryChoiceWriter` (`lib/services/menu/entry_choice_writer.dart`) picks the
+  alternative `AllergenVerdict.forHousehold` picks, on a dish that is new since the week it
+  replaces or has a new recipe there, and carries no variants. The view-model runs it where it shows a
+  week before saving it (`WeekEntryChoices`): `_publishThenSave`, `applyGeneratedMenu` and
+  `placeOverflowInNextWeek`. What a meal avoids comes from the allergen scope already in memory
+  (`WeeklyAllergenMarks.scopeFor`): no read, no AI. A dish that stood with the same recipe keeps
+  its variants as they are, so "byt tillbaka" (`useOriginalLine`) holds. A week copied with
+  `copyWeek` goes through the service, not these paths, and the dishes it adds get none.
+- **Who reads it.** The shopping list (`MenuShoppingAggregator`, through `EntryChoices`) writes the
+  chosen alternative of a recipe line that offers a choice, else the first. No allergen verdict
+  reads the field: the calendar, search and filters work from the recipe. A row counts only while
+  the recipe's `lineChoices` has a line at its index with the same hash, the recipe's line still
+  hashes the same, and `chosen` is one of that line's alternatives.
+- **Older apps.** An app from before this change parses the week without the field and its next
+  save drops it; the list then writes the first alternative. No schema version, as for
+  `lunchboxes` and `eaterCounts`.
+- **Bounds.** `weekVariantsBounded()` in `firestore.rules` allows at most 12 rows and checks a
+  row's type, its keys (`hasOnly`) and the length of `chosen`. The other fields are checked by
+  `EntryVariant.fromFirestore`, which drops a row outside its bounds.
+- **Other members.** `reasonKey` is the allergen or diet a choice was made for, and can be one
+  only another household member avoids; `personId` can name a member (the app writes null so
+  far). Both stay in the owner's weeks after that member's erasure, as `takerIds` does; the weeks
+  are exported whole and deleted with the owner's account (`deleteWeeklyMenuPlans`).
+- **Household weeks.** The household week's rule refuses the key, its serialisation never writes
+  it and its reader drops it. Malin: a choice shows with a name in the household's week only once
+  the person's allergies are shared under the consent in BUT-2494, built in the household thread.

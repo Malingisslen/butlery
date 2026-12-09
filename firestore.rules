@@ -1552,6 +1552,36 @@ service cloud.firestore {
                   'fri_ovrigt', 'sat_ovrigt', 'sun_ovrigt']));
     }
 
+    // BUT-2483: the alternatives chosen on a week's dishes (`EntryVariant` in
+    // lib/models/menu/entry_variant.dart). Nothing reads this field for
+    // safety, so the bound is storage hygiene: the list's length, and per row
+    // its keys and the length of `chosen`, the one free-text field. The model
+    // reader drops any other malformed row. Rules cannot loop over a list, so
+    // each row is checked by index.
+    // A household week refuses the key altogether (`householdWeekWriteValid`).
+    function weekVariantsBounded() {
+      let d = request.resource.data;
+      return !('variants' in d)
+        || (d.variants is list
+            && d.variants.size() <= 12
+            && _weekVariantOk(d.variants, 0) && _weekVariantOk(d.variants, 1)
+            && _weekVariantOk(d.variants, 2) && _weekVariantOk(d.variants, 3)
+            && _weekVariantOk(d.variants, 4) && _weekVariantOk(d.variants, 5)
+            && _weekVariantOk(d.variants, 6) && _weekVariantOk(d.variants, 7)
+            && _weekVariantOk(d.variants, 8) && _weekVariantOk(d.variants, 9)
+            && _weekVariantOk(d.variants, 10) && _weekVariantOk(d.variants, 11));
+    }
+
+    function _weekVariantOk(rows, i) {
+      return rows.size() <= i || (
+        rows[i] is map
+        && rows[i].keys().hasOnly(['entryId', 'ingredientIndex', 'lineHash',
+             'chosen', 'kind', 'reasonKey', 'auto', 'personId'])
+        && rows[i].get('chosen', null) is string
+        && rows[i].chosen.size() <= 60
+      );
+    }
+
     match /weekly_menu_plans/{planId} {
       allow read: if isAuthenticated()
         && planId.matches('^' + request.auth.uid + '_.*');
@@ -1559,7 +1589,8 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && planId.matches('^' + request.auth.uid + '_.*')
         && request.auth.uid == request.resource.data.userId
-        && weekLunchboxesBounded();
+        && weekLunchboxesBounded()
+        && weekVariantsBounded();
 
       // `'userId'` in `cannotModify` is deliberately redundant with the two
       // `uid == …userId` conjuncts: today they deny a changed owner on their
@@ -1571,7 +1602,8 @@ service cloud.firestore {
         && request.auth.uid == request.resource.data.userId
         && cannotModify(['userId', 'createdAt'])
         && weekSaveBuiltOnStored()
-        && weekLunchboxesBounded();
+        && weekLunchboxesBounded()
+        && weekVariantsBounded();
 
       allow delete: if isAuthenticated()
         && planId.matches('^' + request.auth.uid + '_.*');
