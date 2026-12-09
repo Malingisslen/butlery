@@ -14,7 +14,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
-import 'package:butlery/widgets/common/buttons/butlery_fact_pill.dart';
+import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
@@ -139,7 +139,7 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
     final pills = <Widget>[];
     if (widget.currentPortions > 0) {
       pills.add(
-        ButleryFactPill(
+        ButleryFactButton(
           icon: ButleryIcons.user,
           label:
               '${widget.currentPortions} ${widget.currentPortions == 1 ? l10n.recipePortionSingular : l10n.recipePortionAbbreviation}',
@@ -151,11 +151,11 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
     if (!widget.publicCopy) {
       final rating = recipe.rating ?? 0;
       pills.add(
-        ButleryFactPill(
+        ButleryFactButton(
           icon: rating > 0 ? ButleryIcons.star : ButleryIcons.starOutline,
           tone: rating > 0
-              ? ButleryFactPillTone.rating
-              : ButleryFactPillTone.neutral,
+              ? ButleryFactButtonTone.rating
+              : ButleryFactButtonTone.neutral,
           label: rating > 0
               ? TextFormatting.formatFractional(rating)
               : l10n.recipeRatingUnrated,
@@ -172,10 +172,10 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
           identifier: 'btn-mark-cooked',
           button: true,
           enabled: !cookedToday,
-          child: ButleryFactPill(
+          child: ButleryFactButton(
             key: const ValueKey('test-recipe-detail-mark-cooked'),
             icon: ButleryIcons.circleCheck,
-            tone: ButleryFactPillTone.success,
+            tone: ButleryFactButtonTone.success,
             label: cookCount > 0
                 ? l10n.recipeCookedCount(cookCount)
                 : l10n.recipeCookedToday,

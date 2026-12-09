@@ -1,4 +1,4 @@
-// lib/widgets/common/buttons/butlery_fact_pill.dart
+// lib/widgets/common/buttons/butlery_fact_button.dart
 //
 // A recipe fact that is also a button: a pill on a tinted surface.
 library;
@@ -12,15 +12,15 @@ import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 
 /// Which colour the glyph takes. The words always stay on the ink colour.
-enum ButleryFactPillTone { neutral, rating, success }
+enum ButleryFactButtonTone { neutral, rating, success }
 
-class ButleryFactPill extends StatelessWidget {
-  const ButleryFactPill({
+class ButleryFactButton extends StatelessWidget {
+  const ButleryFactButton({
     required this.label,
     required this.semanticLabel,
     required this.onPressed,
     this.icon,
-    this.tone = ButleryFactPillTone.neutral,
+    this.tone = ButleryFactButtonTone.neutral,
     super.key,
   });
 
@@ -32,7 +32,7 @@ class ButleryFactPill extends StatelessWidget {
   /// Null disables the pill: the same shape on the disabled colours.
   final VoidCallback? onPressed;
   final IconData? icon;
-  final ButleryFactPillTone tone;
+  final ButleryFactButtonTone tone;
 
   @override
   Widget build(BuildContext context) {
@@ -42,9 +42,9 @@ class ButleryFactPill extends StatelessWidget {
     final glyphColor = !enabled
         ? cs.onSurfaceVariant
         : switch (tone) {
-            ButleryFactPillTone.neutral => cs.onSurface,
-            ButleryFactPillTone.rating => modeColors.starGold,
-            ButleryFactPillTone.success => modeColors.success,
+            ButleryFactButtonTone.neutral => cs.onSurface,
+            ButleryFactButtonTone.rating => modeColors.starGold,
+            ButleryFactButtonTone.success => modeColors.success,
           };
     final pill = Container(
       padding: const EdgeInsets.symmetric(

@@ -9,7 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
-import 'package:butlery/widgets/common/buttons/butlery_fact_pill.dart';
+import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
@@ -65,7 +65,7 @@ Widget _app(Widget child) {
 final _summary = find.descendant(
   of: find.byWidgetPredicate(
     (w) =>
-        w is ButleryFactPill &&
+        w is ButleryFactButton &&
         w.semanticLabel == AppLocalizationsSv().recipeRatingSheetTitle,
   ),
   matching: find.byType(ButleryTapTarget),

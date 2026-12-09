@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
-import 'package:butlery/widgets/common/buttons/butlery_fact_pill.dart';
+import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 
 Widget _app(Widget child) => MaterialApp(
   theme: AppTheme.lightTheme,
@@ -19,7 +19,7 @@ void main() {
       var pressed = 0;
       await tester.pumpWidget(
         _app(
-          ButleryFactPill(
+          ButleryFactButton(
             label: '4 port',
             semanticLabel: 'Visa näring',
             onPressed: () => pressed++,
@@ -42,7 +42,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _app(
-        const ButleryFactPill(
+        const ButleryFactButton(
           label: 'Lagat idag',
           semanticLabel: 'Markera som lagat',
           onPressed: null,
@@ -60,7 +60,7 @@ void main() {
     try {
       await tester.pumpWidget(
         _app(
-          ButleryFactPill(
+          ButleryFactButton(
             label: '4 port',
             semanticLabel: 'Visa näring',
             onPressed: () {},
@@ -75,7 +75,7 @@ void main() {
 
       await tester.pumpWidget(
         _app(
-          ButleryFactPill(
+          ButleryFactButton(
             label: 'Markera som lagat',
             semanticLabel: 'Markera som lagat',
             onPressed: () {},
