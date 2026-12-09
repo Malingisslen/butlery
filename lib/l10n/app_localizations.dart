@@ -24172,6 +24172,18 @@ abstract class AppLocalizations {
   /// **'{listName} · inga varor'**
   String shoppingRootLineEmpty(String listName);
 
+  /// The line under the open list's name in the shopping root bar.
+  ///
+  /// In sv, this message translates to:
+  /// **'{done} av {total, plural, =1{1 klar} other{{total} klara}}'**
+  String shoppingRootLineShort(int done, int total);
+
+  /// The line under the open list's name when the list is empty.
+  ///
+  /// In sv, this message translates to:
+  /// **'inga varor'**
+  String get shoppingRootLineEmptyShort;
+
   /// An empty shopping list's title.
   ///
   /// In sv, this message translates to:

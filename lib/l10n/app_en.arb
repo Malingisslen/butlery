@@ -11024,6 +11024,22 @@
       }
     }
   },
+  "shoppingRootLineShort": "{done} of {total, plural, =1{1 done} other{{total} done}}",
+  "@shoppingRootLineShort": {
+    "description": "The line under the open list's name in the shopping root bar.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingRootLineEmptyShort": "no items",
+  "@shoppingRootLineEmptyShort": {
+    "description": "The line under the open list's name when the list is empty."
+  },
   "shoppingEmptyTitle": "Nothing to buy",
   "@shoppingEmptyTitle": {
     "description": "An empty shopping list's title."

@@ -15724,6 +15724,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String shoppingRootLineShort(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total done',
+      one: '1 done',
+    );
+    return '$done of $_temp0';
+  }
+
+  @override
+  String get shoppingRootLineEmptyShort => 'no items';
+
+  @override
   String get shoppingEmptyTitle => 'Nothing to buy';
 
   @override

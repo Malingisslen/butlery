@@ -15620,6 +15620,20 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String shoppingRootLineShort(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total klara',
+      one: '1 klar',
+    );
+    return '$done av $_temp0';
+  }
+
+  @override
+  String get shoppingRootLineEmptyShort => 'inga varor';
+
+  @override
   String get shoppingEmptyTitle => 'Inget att handla';
 
   @override

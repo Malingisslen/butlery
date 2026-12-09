@@ -11163,6 +11163,22 @@
       }
     }
   },
+  "shoppingRootLineShort": "{done} av {total, plural, =1{1 klar} other{{total} klara}}",
+  "@shoppingRootLineShort": {
+    "description": "The line under the open list's name in the shopping root bar.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingRootLineEmptyShort": "inga varor",
+  "@shoppingRootLineEmptyShort": {
+    "description": "The line under the open list's name when the list is empty."
+  },
   "shoppingEmptyTitle": "Inget att handla",
   "@shoppingEmptyTitle": {
     "description": "An empty shopping list's title."
