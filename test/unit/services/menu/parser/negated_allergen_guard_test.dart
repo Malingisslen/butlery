@@ -175,7 +175,7 @@ void main() {
       }
       // "nej tack" after the food leaves it out, and is no dish of its own.
       final pasta = parse('pasta nej tack, 3 middagar');
-      expect(pasta.globalExcludedTags, {'pasta'});
+      expect(pasta.globalExcludedTags, {'pasta-dish'});
       expect(
         pasta.slotRequests
             .expand((s) => s.subRequests)
@@ -191,7 +191,7 @@ void main() {
     }
     final pasta = parse('celiaki, pasta på fredag');
     expect(pasta.globalAllergenAvoid, {'gluten'});
-    expect(pasta.dayPins.single.constraint.requiredTags, {'pasta'});
+    expect(pasta.dayPins.single.constraint.requiredTags, {'pasta-dish'});
     expect(pasta.trace.allergyDoubts, isEmpty);
     // An unread form still stops the wish.
     expect(
