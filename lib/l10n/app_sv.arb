@@ -11135,30 +11135,6 @@
   "@shoppingRootTitle": {
     "description": "The shopping root bar's title (P4-U10)."
   },
-  "shoppingRootLine": "{listName} · {done} av {total, plural, =1{1 klar} other{{total} klara}}",
-  "@shoppingRootLine": {
-    "description": "The line under the shopping root bar's title (P4-U10).",
-    "placeholders": {
-      "listName": {
-        "type": "String"
-      },
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingRootLineEmpty": "{listName} · inga varor",
-  "@shoppingRootLineEmpty": {
-    "description": "The line under the root bar's title when the list is empty.",
-    "placeholders": {
-      "listName": {
-        "type": "String"
-      }
-    }
-  },
   "shoppingRootLineShort": "{done} av {total, plural, =1{1 klar} other{{total} klara}}",
   "@shoppingRootLineShort": {
     "description": "The line under the open list's name in the shopping root bar.",

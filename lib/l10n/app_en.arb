@@ -10996,30 +10996,6 @@
   "@shoppingRootTitle": {
     "description": "The shopping root bar's title (P4-U10)."
   },
-  "shoppingRootLine": "{listName} · {done} of {total} done",
-  "@shoppingRootLine": {
-    "description": "The line under the shopping root bar's title (P4-U10).",
-    "placeholders": {
-      "listName": {
-        "type": "String"
-      },
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingRootLineEmpty": "{listName} · no items",
-  "@shoppingRootLineEmpty": {
-    "description": "The line under the root bar's title when the list is empty.",
-    "placeholders": {
-      "listName": {
-        "type": "String"
-      }
-    }
-  },
   "shoppingRootLineShort": "{done} of {total, plural, =1{1 done} other{{total} done}}",
   "@shoppingRootLineShort": {
     "description": "The line under the open list's name in the shopping root bar.",

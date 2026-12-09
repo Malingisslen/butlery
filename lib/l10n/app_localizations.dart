@@ -24154,18 +24154,6 @@ abstract class AppLocalizations {
   /// **'Inköp'**
   String get shoppingRootTitle;
 
-  /// The line under the shopping root bar's title (P4-U10).
-  ///
-  /// In sv, this message translates to:
-  /// **'{listName} · {done} av {total, plural, =1{1 klar} other{{total} klara}}'**
-  String shoppingRootLine(String listName, int done, int total);
-
-  /// The line under the root bar's title when the list is empty.
-  ///
-  /// In sv, this message translates to:
-  /// **'{listName} · inga varor'**
-  String shoppingRootLineEmpty(String listName);
-
   /// The line under the open list's name in the shopping root bar.
   ///
   /// In sv, this message translates to:
