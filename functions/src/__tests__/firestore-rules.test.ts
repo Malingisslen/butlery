@@ -222,6 +222,126 @@ test(
   }
 );
 
+// R4d-R4h: BUT-2483 `lineChoices` (lib/models/tagging/line_choices.dart).
+function choiceAlternative(name: string): Record<string, unknown> {
+  return { name, allergens: [], diets: [], known: true };
+}
+
+function choiceLine(index: number, alternatives = 2): Record<string, unknown> {
+  return {
+    index,
+    hash: "0123456789abcdef",
+    alternatives: Array.from({ length: alternatives }, (_, i) =>
+      choiceAlternative(`alt${i}`)),
+  };
+}
+
+function recipeWithChoices(lineChoices: unknown): Record<string, unknown> {
+  return validRecipeBody({ core: { title: "Köttbullar", tagResult: {
+    tags: [],
+    allergenStatus: { mjölk: "contains" },
+    dietaryStatus: { vegansk: "contains" },
+    coverage: 1.0,
+    unknownIngredients: [],
+    generatedAt: new Date(),
+    generatorVersion: "2.4.3",
+    isPartial: false,
+    schemaVersion: 2,
+    lineChoices,
+  } } });
+}
+
+async function writeChoices(id: string, lineChoices: unknown): Promise<void> {
+  await env
+    .authenticatedContext(OWNER_UID)
+    .firestore()
+    .doc(`users/${OWNER_UID}/recipes/${id}-${RUN}`)
+    .set(recipeWithChoices(lineChoices));
+}
+
+// The shape `LineChoices.toFirestore` writes, margarine's package flag included.
+test("recipes: a tagResult with lineChoices as the app writes it is accepted", async () => {
+  await assertSucceeds(writeChoices("r-choices", {
+    lines: [{
+      index: 3,
+      hash: "9f2c4e1a7b3d5c60",
+      alternatives: [
+        { name: "smör", allergens: ["laktos", "mjölk"], diets: ["vegansk"], known: true },
+        { name: "margarin", allergens: [], diets: [], known: true, checkPackage: true },
+      ],
+    }],
+    freeAllergens: ["gluten", "ägg"],
+    freeDiets: ["vegetarisk"],
+  }));
+});
+
+test("recipes: lineChoices with 10 lines is accepted, 11 is denied", async () => {
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => choiceLine(i));
+  await assertSucceeds(writeChoices("r-choices-10",
+    { lines: lines(10), freeAllergens: [], freeDiets: [] }));
+  await assertFails(writeChoices("r-choices-11",
+    { lines: lines(11), freeAllergens: [], freeDiets: [] }));
+});
+
+test("recipes: a choice line with 4 alternatives is accepted, 5 is denied", async () => {
+  // The long line is LAST of ten, so the check must reach index 9.
+  const lines = (alts: number) => [
+    ...Array.from({ length: 9 }, (_, i) => choiceLine(i)),
+    choiceLine(9, alts),
+  ];
+  await assertSucceeds(writeChoices("r-choices-alt4",
+    { lines: lines(4), freeAllergens: [], freeDiets: [] }));
+  await assertFails(writeChoices("r-choices-alt5",
+    { lines: lines(5), freeAllergens: [], freeDiets: [] }));
+});
+
+// Rules cannot loop, so each index has its own check.
+test("recipes: a choice line with 5 alternatives is denied at every index 0..9", async () => {
+  for (let at = 0; at < 10; at++) {
+    const lines = Array.from({ length: 10 }, (_, i) => choiceLine(i, i === at ? 5 : 2));
+    await assertFails(writeChoices(`r-choices-alt5-at${at}`,
+      { lines, freeAllergens: [], freeDiets: [] }));
+  }
+});
+
+// `{}` and a short string both have a size under every cap, so only `is list` refuses them.
+test("recipes: free keys or alternatives that are not a list are denied", async () => {
+  for (const notList of [{}, "ab"]) {
+    const tag = typeof notList === "string" ? "str" : "map";
+    await assertFails(writeChoices(`r-choices-allergens-${tag}`,
+      { lines: [choiceLine(0)], freeAllergens: notList, freeDiets: [] }));
+    await assertFails(writeChoices(`r-choices-diets-${tag}`,
+      { lines: [choiceLine(0)], freeAllergens: [], freeDiets: notList }));
+    await assertFails(writeChoices(`r-choices-alts-${tag}`,
+      { lines: [{ ...choiceLine(0), alternatives: notList }], freeAllergens: [], freeDiets: [] }));
+  }
+});
+
+test("recipes: a tagResult with lineChoices present as null is accepted", async () => {
+  await assertSucceeds(writeChoices("r-choices-null", null));
+});
+
+test("recipes: 50 free keys are accepted, 51 are denied", async () => {
+  const keys = (n: number) => Array.from({ length: n }, (_, i) => `k${i}`);
+  await assertSucceeds(writeChoices("r-choices-keys50",
+    { lines: [choiceLine(0)], freeAllergens: keys(50), freeDiets: [] }));
+  await assertFails(writeChoices("r-choices-keys51",
+    { lines: [choiceLine(0)], freeAllergens: keys(51), freeDiets: [] }));
+  await assertFails(writeChoices("r-choices-diets51",
+    { lines: [choiceLine(0)], freeAllergens: [], freeDiets: keys(51) }));
+});
+
+test("recipes: lineChoices with an unknown key or of the wrong type is denied", async () => {
+  await assertFails(writeChoices("r-choices-extra",
+    { lines: [choiceLine(0)], freeAllergens: [], freeDiets: [], note: "x" }));
+  await assertFails(writeChoices("r-choices-string", "smör eller margarin"));
+  await assertFails(writeChoices("r-choices-lines-map",
+    { lines: { 0: choiceLine(0) }, freeAllergens: [], freeDiets: [] }));
+  // An empty map passes every per-line check, so only `is list` refuses it.
+  await assertFails(writeChoices("r-choices-lines-empty-map",
+    { lines: {}, freeAllergens: [], freeDiets: [] }));
+});
+
 // R5: owner cannot write a recipe with a malformed tagResult (allergen-safety
 //     critical — the rules layer is the last line of defence against
 //     client-side tampering).

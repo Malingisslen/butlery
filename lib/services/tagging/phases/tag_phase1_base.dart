@@ -1,8 +1,11 @@
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/firebase_tag_config.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/line_choices_builder.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_allergen.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_dietary.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_method.dart';
@@ -104,7 +107,23 @@ class TagPhase1Base {
       dietaryStatus: dietaryResult.status,
       lookup: lookup,
       decisions: decisions,
+      lineChoices: _lineChoices(lookup, recipe),
     );
+  }
+
+  /// A failure here costs the recipe its choices, never its status: the
+  /// verdict reads a missing [LineChoices] as "no choice".
+  LineChoices? _lineChoices(IngredientLookupResult lookup, Recipe recipe) {
+    try {
+      return LineChoicesBuilder.build(
+        lookup: lookup,
+        rawLines: recipe.core.ingredients,
+        config: _firebaseConfig,
+      );
+    } catch (e) {
+      AppLogger.warning('Choice lines skipped: $e', 'TagPhase1Base');
+      return null;
+    }
   }
 
   /// Calculates time-based tags from recipe duration.
@@ -133,12 +152,16 @@ class Phase1Result {
   /// Decision logs explaining why each allergen/dietary status was set.
   final List<TagDecision> decisions;
 
+  /// The recipe's choice lines (BUT-2483); null when it has none.
+  final LineChoices? lineChoices;
+
   const Phase1Result({
     required this.tags,
     required this.allergenStatus,
     required this.dietaryStatus,
     required this.lookup,
     this.decisions = const [],
+    this.lineChoices,
   });
 
   bool hasProperty(String property) => lookup.hasProperty(property);

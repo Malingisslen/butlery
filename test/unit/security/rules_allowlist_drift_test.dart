@@ -642,9 +642,11 @@ void main() {
     // BUT-2529 added two on the settings document: the keys().hasOnly over a
     // `savedMenuWishes` row and the one over `lastMenuWish` (both in
     // _knowinglyUncovered).
+    // BUT-2483 added one: the keys().hasOnly over a tag result's
+    // `lineChoices` map, guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      72,
+      73,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

@@ -44,7 +44,10 @@ typedef ConfigBackedPhases = ({
 /// from the old values.
 /// 2.4.2: every alternative on an ingredient line is read (BUT-2549) —
 /// retag replaces verdicts that saw only one of them.
-const String kTagGeneratorVersion = '2.4.2';
+/// 2.4.3: a recipe's choice lines are kept with what each alternative
+/// carries (`lineChoices`, BUT-2483) — retag gives every recipe them, and
+/// recipes stored as `all_unknown` are read again once.
+const String kTagGeneratorVersion = '2.4.3';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
@@ -262,6 +265,7 @@ class TagGenerator {
       // it during the awaited phases, stamping OLD-config tags with a NEWER
       // revision. Threading the run's own version avoids that mid-run swap.
       configRevision: configVersion,
+      lineChoices: phase1Result.lineChoices,
       decisions: phase1Result.decisions.isNotEmpty
           ? phase1Result.decisions
           : null,
@@ -491,6 +495,7 @@ class TagGenerator {
       hasDraftIngredients: hasDraft,
       // BUT-1482: stamp the config revision resolved once for this run.
       configRevision: cfgPhases.configVersion,
+      lineChoices: phase1Result.lineChoices,
       // H3: Include decision logs from Phase 1
       decisions: phase1Result.decisions.isNotEmpty
           ? phase1Result.decisions
