@@ -413,11 +413,14 @@ class _ChoiceRow extends StatelessWidget {
       button: true,
       container: true,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
-          child: row,
+      child: PressFill(
+        surface: PressSurface.base,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+            child: row,
+          ),
         ),
       ),
     );
