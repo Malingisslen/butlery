@@ -187,6 +187,11 @@ class RecipeEventsTracker extends BaseTracker {
     );
   }
 
+  /// Log that a saved page text was read back. No parameters: neither the
+  /// recipe nor the text may leave the device with it.
+  Future<void> logRecipeOriginalTextRead() =>
+      logEvent(name: AnalyticsEvents.recipeOriginalTextRead);
+
   /// Log recipe copied
   Future<void> logRecipeCopied({required String recipeId}) async {
     await logEvent(

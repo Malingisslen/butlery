@@ -449,6 +449,11 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
   Future<String?> readSourceText(String recipeId) =>
       _sourceTexts.read(recipeId);
 
+  /// ([RecipeSourceTextOperations.delete]).
+  @override
+  Future<bool> deleteSourceText(String recipeId) =>
+      _sourceTexts.delete(recipeId);
+
   /// What `BaseFirebaseRepository.create` and `update` check and audit
   /// before they write.
   Future<void> _checkAllowed(

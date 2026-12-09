@@ -124,8 +124,7 @@ void main() {
       expect(await storedText(), _page);
     });
 
-    test('an update without text leaves the stored one ("Ersätt" with an '
-        'import that kept none, or any later edit)', () async {
+    test('an update without text leaves the stored one', () async {
       await at(() => repository.create(recipe('Lax', text: _page)));
       await settle();
       await at(() => repository.update(recipe('Lax med dill')));
@@ -230,6 +229,74 @@ void main() {
           .doc('r1')
           .set({'text': 'Deras text'});
       expect(await repository.readSourceText('r1'), isNull);
+    });
+
+    test('a recipient reading a recipe shared with them gets null', () async {
+      // The owner's recipe names the signed-in user as a member, and the
+      // owner's text is stored; the recipient still reads nothing.
+      final owner = fake.collection('users').doc('owner-uid');
+      await owner.collection('recipes').doc('shared-r').set({
+        ...RecipeFactory.build(
+          id: 'shared-r',
+          createdBy: 'owner-uid',
+        ).toFirestore(),
+        'socialData': {
+          'memberPermissions': {_uid: 'view'},
+        },
+      });
+      await owner
+          .collection('recipe_source_texts')
+          .doc('shared-r')
+          .set(RecipeSourceTextOperations.writeMap(_page));
+
+      expect(await repository.readSourceText('shared-r'), isNull);
+    });
+  });
+
+  group('deleteSourceText', () {
+    test('removes the stored text and leaves the recipe', () async {
+      await at(() => repository.create(recipe('Lax', text: _page)));
+      await settle();
+      expect(await storedText(), _page);
+
+      expect(await repository.deleteSourceText('r1'), isTrue);
+
+      expect((await textDoc().get()).exists, isFalse);
+      expect((await recipeDoc().get()).exists, isTrue);
+    });
+
+    test('leaves another user\'s text under the same recipe id', () async {
+      final theirs = fake
+          .collection('users')
+          .doc('someone-else')
+          .collection('recipe_source_texts')
+          .doc('r1');
+      await theirs.set({'text': 'Deras text'});
+      await textDoc().set(RecipeSourceTextOperations.writeMap(_page));
+
+      expect(await repository.deleteSourceText('r1'), isTrue);
+
+      expect((await textDoc().get()).exists, isFalse);
+      expect((await theirs.get()).data()?['text'], 'Deras text');
+    });
+
+    test('a refused delete returns false instead of throwing', () async {
+      final ruled = FakeFirebaseFirestore(
+        securityRules: _rulesWithoutTextBlock,
+      );
+      final repo = repoOn(ruled);
+      // Premise: these rules refuse a delete on the text path.
+      await expectLater(
+        ruled
+            .collection('users')
+            .doc(_uid)
+            .collection('recipe_source_texts')
+            .doc('r1')
+            .delete(),
+        throwsA(anything),
+      );
+
+      expect(await repo.deleteSourceText('r1'), isFalse);
     });
   });
 }

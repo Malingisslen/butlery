@@ -5249,6 +5249,30 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSourceUrlHint => 'Valfritt: länk till originalreceptet';
 
   @override
+  String get sourceTextSavedLabel => 'Sparad text från sidan';
+
+  @override
+  String get sourceTextDeleteSemantic => 'Ta bort sparad text från sidan';
+
+  @override
+  String get sourceTextDeleteConfirmTitle => 'Ta bort texten från sidan?';
+
+  @override
+  String get sourceTextDeleteConfirmBody => 'Receptet ändras inte.';
+
+  @override
+  String get sourceTextDeleteConfirmAction => 'Ta bort texten';
+
+  @override
+  String get sourceTextDeleted => 'Texten från sidan är borttagen';
+
+  @override
+  String get sourceTextDeleteFailed => 'Kunde inte ta bort texten från sidan';
+
+  @override
+  String get sourceTextDeleteFailedPreserved => 'Texten finns kvar.';
+
+  @override
   String get recipeSwipeHintText =>
       'Tips: svep åt höger för att redigera, åt vänster för att radera';
 

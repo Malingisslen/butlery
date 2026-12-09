@@ -27,6 +27,7 @@ import 'package:butlery/widgets/recipe/recipe_form/save_part_as_own_prompt.dart'
 import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
+import 'package:butlery/widgets/recipe/recipe_form/stored_source_text_row.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/recipe/recipe_form/draft_save_indicator.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -642,6 +643,7 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
           validator: FormValidators.recipeSourceUrl(),
         ),
         const SizedBox(height: AppDimensions.formBlockGap),
+        StoredSourceTextRow(viewModel: viewModel),
 
         // BUT-1057: Related recipes section — link/unlink other recipes.
         // Only shown when editing an existing recipe (originalRecipe != null).

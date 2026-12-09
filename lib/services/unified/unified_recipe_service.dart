@@ -744,8 +744,26 @@ class UnifiedRecipeService
 
   /// The stored page text of the signed-in user's own recipe [recipeId], or
   /// null when there is none ([RecipeRepository.readSourceText]).
-  Future<String?> readSourceText(String recipeId) =>
-      _getRecipeRepository().readSourceText(recipeId);
+  Future<String?> readSourceText(String recipeId) async {
+    final text = await _getRecipeRepository().readSourceText(recipeId);
+    if (text != null && text.isNotEmpty) {
+      // Measurement must never cost the owner the text they asked for.
+      unawaited(
+        Future.sync(_analyticsService.logRecipeOriginalTextRead).catchError(
+          (Object e) => AppLogger.warning(
+            'recipe_original_text_read not logged: ${e.runtimeType}',
+          ),
+        ),
+      );
+    }
+    return text;
+  }
+
+  /// Deletes the stored page text of the signed-in user's own recipe
+  /// [recipeId]; false when the delete failed
+  /// ([RecipeRepository.deleteSourceText]).
+  Future<bool> deleteSourceText(String recipeId) =>
+      _getRecipeRepository().deleteSourceText(recipeId);
 
   Future<String?> createPersonalRecipe({
     required String title,

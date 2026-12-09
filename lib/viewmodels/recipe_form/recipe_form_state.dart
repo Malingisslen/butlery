@@ -381,6 +381,19 @@ class RecipeFormState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The text [attachStoredSourceText] attached, or null.
+  String? get storedSourceText => _storedSourceText;
+
+  /// Drops the page text once the owner has deleted the stored copy. The
+  /// form's own [sourceText] goes too, so a later save does not write the
+  /// deleted text back.
+  void forgetSourceText() {
+    if (_sourceText == null && _storedSourceText == null) return;
+    _sourceText = null;
+    _storedSourceText = null;
+    notifyListeners();
+  }
+
   List<String> get ingredients => List<String>.from(_ingredientsManager.values);
   List<String> get instructions =>
       List<String>.from(_instructionsManager.values);

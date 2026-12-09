@@ -22,6 +22,10 @@ abstract class RecipeRepository extends Repository<Recipe>
   /// is none. Only the owner can read it.
   Future<String?> readSourceText(String recipeId);
 
+  /// Deletes the signed-in user's stored page text of [recipeId], leaving
+  /// the recipe as it is. False when the delete failed.
+  Future<bool> deleteSourceText(String recipeId);
+
   /// Stream of recipes for the specified user.
   ///
   /// Returns the most recent [pageSize] recipes ordered by `core.updatedAt` desc

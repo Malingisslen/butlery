@@ -15,6 +15,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
 class RecipeSourceTextOperations {
@@ -67,5 +68,25 @@ class RecipeSourceTextOperations {
     if (!snap.exists || data == null) return null;
     final text = SerializationUtils.safeNullableString(data, textField);
     return text == null || text.isEmpty ? null : text;
+  }
+
+  /// Deletes the signed-in user's stored page text for [recipeId]; the
+  /// recipe is not touched. True when the delete went through, also when
+  /// there was nothing to delete, and when the server has not answered within
+  /// the queued-write patience (the delete then stays queued). Never throws: a
+  /// refused or failed delete is logged and returns false.
+  Future<bool> delete(String recipeId) async {
+    try {
+      await awaitOrLeaveQueued(
+        _doc(requireCurrentUserId(), recipeId).delete(),
+        what: 'recipe source text delete',
+      );
+      return true;
+    } catch (e) {
+      AppLogger.warning(
+        'Recipe page text not deleted for $recipeId: ${e.runtimeType}',
+      );
+      return false;
+    }
   }
 }
