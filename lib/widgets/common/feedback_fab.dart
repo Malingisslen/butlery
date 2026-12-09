@@ -240,7 +240,9 @@ class _FeedbackFABState extends State<FeedbackFAB>
                 // underline.
                 child: DecoratedBox(
                   key: _fabKey,
-                  decoration: BoxDecoration(boxShadow: AppShadows.card),
+                  decoration: BoxDecoration(
+                    boxShadow: AppShadows.card(context),
+                  ),
                   child: Material(
                     color: cs.surface,
                     shape: RoundedRectangleBorder(

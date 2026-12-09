@@ -4,7 +4,7 @@
 /// ```dart
 /// Container(
 ///   decoration: BoxDecoration(
-///     boxShadow: AppShadows.card,
+///     boxShadow: AppShadows.card(context),
 ///   ),
 /// )
 /// ```
@@ -19,26 +19,28 @@ abstract class AppShadows {
   AppShadows._();
 
   /// Malin's "Svagare" (2026-12-08): one shadow for cards, buttons and raised
-  /// elements, drawn in the ink green rather than black.
-  static const Color _ink = AppColors.forestGreen;
+  /// elements, drawn in the ink green on light surfaces and in black on dark.
+  static List<BoxShadow> card(BuildContext context) {
+    final ink = Theme.of(context).brightness == Brightness.dark
+        ? Colors.black
+        : AppColors.forestGreen;
+    return [
+      BoxShadow(
+        color: ink.withValues(alpha: 0.14),
+        blurRadius: 2,
+        offset: const Offset(0, 1),
+      ),
+      BoxShadow(
+        color: ink.withValues(alpha: 0.12),
+        blurRadius: 6,
+        spreadRadius: -2,
+        offset: const Offset(0, 3),
+      ),
+    ];
+  }
 
-  /// Subtle shadow for minimal elevation (hover states, badges)
-  static List<BoxShadow> get subtle => card;
-
-  /// Standard card shadow (most common)
-  static List<BoxShadow> get card => [
-    BoxShadow(
-      color: _ink.withValues(alpha: 0.14),
-      blurRadius: 2,
-      offset: const Offset(0, 1),
-    ),
-    BoxShadow(
-      color: _ink.withValues(alpha: 0.12),
-      blurRadius: 6,
-      spreadRadius: -2,
-      offset: const Offset(0, 3),
-    ),
-  ];
+  /// Minimal elevation: the same single card shadow.
+  static List<BoxShadow> subtle(BuildContext context) => card(context);
 
   /// Elevated shadow for dialogs and modals
   /// Equivalent to Material elevation ~4dp
@@ -69,9 +71,6 @@ abstract class AppShadows {
       offset: const Offset(0, 8),
     ),
   ];
-
-  /// Lifted card shadow: the same single card shadow.
-  static List<BoxShadow> get cardLifted => card;
 
   /// Active chip glow — green-tinted shadow for selected filter chips
   static List<BoxShadow> activeChip(Color primaryColor) => [

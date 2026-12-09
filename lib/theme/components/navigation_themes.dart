@@ -139,7 +139,11 @@ class NavigationThemes {
       // ink green, on top of the scrim and the border-control edge.
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      shadowColor: AppColors.forestGreen.withValues(alpha: 0.14),
+      shadowColor:
+          (cs.brightness == Brightness.dark
+                  ? Colors.black
+                  : AppColors.forestGreen)
+              .withValues(alpha: 0.14),
       // The bottom edge meets the screen edge and stays sharp.
       shape: RoundedRectangleBorder(
         side: BorderSide(color: cs.outline),
