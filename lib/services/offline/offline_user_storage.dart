@@ -12,6 +12,8 @@ import 'package:butlery/core/storage/drift/daos/sync_queue_dao.dart';
 import 'package:butlery/core/storage/drift/daos/upload_queue_dao.dart';
 import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/recipe_serialization.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
@@ -404,7 +406,7 @@ class OfflineUserStorage {
     String userId,
     SyncOperation operation,
   ) async {
-    final json = recipe.toJson();
+    final json = recipe.toDeviceJson();
     if (operation == SyncOperation.create) {
       return jsonEncode(json..remove('rev'));
     }
@@ -412,6 +414,13 @@ class OfflineUserStorage {
     final stored = row == null
         ? null
         : jsonDecode(row.recipeJson) as Map<String, dynamic>;
+    // A page text the server has not confirmed yet stays on the row when an
+    // edit read back without it is saved over it.
+    const textKey = RecipeSerialization.deviceSourceTextKey;
+    final unsentText = stored?[textKey];
+    if ((row?.needsSync).orFalse() && unsentText is String) {
+      json.putIfAbsent(textKey, () => unsentText);
+    }
     final base = RecipeRevisionRecord.baseFor(recipe.rev, stored);
     if (base == null) {
       json.remove('rev');

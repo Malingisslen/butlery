@@ -139,8 +139,8 @@ void main() {
     expect(
       sv,
       contains(
-        'När du importerar från en länk sparar vi också sidans text med '
-        'receptet, kortad om den är mycket lång',
+        'När du importerar från en länk sparar vi också sidans text, kortad '
+        'om den är mycket lång',
       ),
     );
     expect(sv, isNot(contains('<!--')));
@@ -150,20 +150,23 @@ void main() {
     expect(fusedBullet.hasMatch(en), isFalse);
     expect(
       sv,
-      contains('Texten ser du och de du delar just det receptet med.'),
-    );
-    expect(
-      en,
       contains(
-        "When you import from a link, we also save the page's text with the "
-        'recipe, shortened if it is very long',
+        'Texten sparas för sig och ingen annan användare kan läsa den, inte '
+        'heller de du delar receptet med.',
       ),
     );
     expect(
       en,
       contains(
-        'The text is seen by you and by the people you share that particular '
-        'recipe with.',
+        "When you import from a link, we also save the page's text, "
+        'shortened if it is very long',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'The text is stored separately and other users cannot read it, not '
+        'even the people you share the recipe with.',
       ),
     );
   });

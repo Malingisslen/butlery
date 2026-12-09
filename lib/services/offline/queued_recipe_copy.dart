@@ -108,8 +108,6 @@ Map<String, dynamic> ownCopyOfRecipeJson(
       for (final p in parts) p.withoutSourceLink().toMap(),
     ];
   }
-  // Someone else's page text stays theirs, as in `newPersonalFrom`.
-  if (foreign) core.removeWhere((k, _) => RecipeCore.ownerOnlyKeys.contains(k));
   final sharedDescription = recipe.socialData?.descriptionCollaborative;
   return Recipe.fromJson({
     'core': core,

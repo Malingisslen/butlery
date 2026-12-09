@@ -170,25 +170,14 @@ class RecipeCore with JsonSerializableMixin {
   String? sourceAuthor;
 
   /// The page text a link import read the recipe from, so the owner can
-  /// compare the recipe with its original. Copies, menus and suggestions
-  /// other people read leave it out (see [ownerOnlyKeys]).
+  /// compare the recipe with its original. Held in memory after an import
+  /// only: [toJson], [toFirestore], [RecipeCore.fromJson] and
+  /// [RecipeCore.fromMap] leave it out, so no copy, menu, share or backup
+  /// built from them carries it. The owner's stored copy lives in
+  /// `users/{uid}/recipe_source_texts` (`RecipeSourceTextOperations`), and
+  /// the offline queue's device row keeps it through
+  /// `RecipeSerialization.toDeviceJson`.
   String? sourceText;
-
-  /// Core keys that copies, menus and suggestions other people read leave out.
-  static const Set<String> ownerOnlyKeys = {'sourceText'};
-
-  /// [map] without [ownerOnlyKeys]. Takes a core map, or a recipe map whose
-  /// `core` is one, and returns a new map; the input is not changed.
-  static Map<String, dynamic> withoutOwnerOnly(Map<String, dynamic> map) {
-    final nested = map['core'];
-    if (nested is Map) {
-      return {
-        ...map,
-        'core': withoutOwnerOnly(Map<String, dynamic>.from(nested)),
-      };
-    }
-    return {...map}..removeWhere((key, _) => ownerOnlyKeys.contains(key));
-  }
 
   /// The text the recipe was read from: the page text of a link import, or
   /// the pasted, photographed, spoken or captioned text its [sourceArtefact]
@@ -768,7 +757,6 @@ class RecipeCore with JsonSerializableMixin {
     'mealType': mealType,
     'sourceUrl': sourceUrl,
     'sourceAuthor': sourceAuthor,
-    'sourceText': sourceText,
     // Omitted when false so ordinary recipes stay byte-identical.
     if (isOwnerCopy) 'isOwnerCopy': true,
     'ratingPoolKey': ratingPoolKey,
@@ -831,7 +819,6 @@ class RecipeCore with JsonSerializableMixin {
     'mealType': mealType,
     'sourceUrl': sourceUrl,
     'sourceAuthor': sourceAuthor,
-    'sourceText': sourceText,
     // Omitted when false so ordinary recipes stay byte-identical.
     if (isOwnerCopy) 'isOwnerCopy': true,
     'ratingPoolKey': ratingPoolKey,
@@ -990,9 +977,6 @@ class RecipeCore with JsonSerializableMixin {
         json,
         'sourceAuthor',
       ),
-      sourceText: json['sourceText'] is String
-          ? json['sourceText'] as String
-          : null,
       isOwnerCopy:
           utils.SerializationUtils.safeBool(json, 'isOwnerCopy') ||
           title != storedTitle,
@@ -1247,9 +1231,6 @@ class RecipeCore with JsonSerializableMixin {
         data,
         'sourceAuthor',
       ),
-      sourceText: data['sourceText'] is String
-          ? data['sourceText'] as String
-          : null,
       isOwnerCopy:
           utils.SerializationUtils.safeBool(data, 'isOwnerCopy') ||
           title != storedTitle,
@@ -1933,6 +1914,9 @@ class Recipe {
 
   factory Recipe.fromJson(Map<String, dynamic> json) =>
       RecipeSerialization.fromJson(json);
+  Map<String, dynamic> toDeviceJson() => RecipeSerialization.toDeviceJson(this);
+  factory Recipe.fromDeviceJson(Map<String, dynamic> json) =>
+      RecipeSerialization.fromDeviceJson(json);
   factory Recipe.fromMap(String id, Map<String, dynamic> data) =>
       RecipeSerialization.fromMap(id, data);
   factory Recipe.fromFirestore(DocumentSnapshot doc) =>

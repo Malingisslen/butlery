@@ -742,6 +742,11 @@ class UnifiedRecipeService
     }
   }
 
+  /// The stored page text of the signed-in user's own recipe [recipeId], or
+  /// null when there is none ([RecipeRepository.readSourceText]).
+  Future<String?> readSourceText(String recipeId) =>
+      _getRecipeRepository().readSourceText(recipeId);
+
   Future<String?> createPersonalRecipe({
     required String title,
     String description = '',

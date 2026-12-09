@@ -17,6 +17,11 @@ abstract class RecipeRepository extends Repository<Recipe>
   /// recipe when it has moved on to other content.
   Future<int> updateAtRevision(Recipe entity, {int? expectedRev});
 
+  /// The page text a link import of [recipeId] read, as stored for the
+  /// signed-in user (`users/{uid}/recipe_source_texts`), or null when there
+  /// is none. Only the owner can read it.
+  Future<String?> readSourceText(String recipeId);
+
   /// Stream of recipes for the specified user.
   ///
   /// Returns the most recent [pageSize] recipes ordered by `core.updatedAt` desc

@@ -1,0 +1,235 @@
+/// Källtext (Malin 2026-12-09): a link import's page text is written to the
+/// owner's `users/{uid}/recipe_source_texts/{recipeId}` after the recipe, as
+/// a step of its own, never onto the recipe document. A recipe without text
+/// leaves a stored one alone, and a refused text write never fails the save.
+library;
+
+import 'package:clock/clock.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/core/exceptions/repository_exception.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
+
+import '../../infrastructure/factories/recipe_factory.dart';
+import '../../infrastructure/mocks/production_mocks.dart';
+import '../../test_support/base_unit_test.dart';
+
+const _uid = 'test-user-123';
+const _page = 'Laxpudding\n600 g potatis\nSkiva potatisen.';
+final _t0 = DateTime(2026, 12, 9, 12);
+
+/// Allows the recipe and refuses the page text, as rules from before this
+/// change do (no block for the collection).
+const _rulesWithoutTextBlock = '''
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/recipes/{id} {
+      allow read, write: if true;
+    }
+  }
+}
+''';
+
+void main() {
+  late FakeFirebaseFirestore fake;
+  late FirebaseRecipeRepository repository;
+
+  setUpAll(() async {
+    await BaseUnitTest.setupUnit();
+  });
+
+  FirebaseRecipeRepository repoOn(FakeFirebaseFirestore firestore) {
+    final auth = FakeAuthRepository()
+      ..setAuthState(user: FakeUser(), userId: _uid, isAuthenticated: true);
+    return FirebaseRecipeRepository(firestore: firestore, authRepository: auth);
+  }
+
+  setUp(() {
+    fake = FakeFirebaseFirestore();
+    repository = repoOn(fake);
+  });
+
+  DocumentReference<Map<String, dynamic>> recipeDoc([String id = 'r1']) =>
+      fake.collection('users').doc(_uid).collection('recipes').doc(id);
+  DocumentReference<Map<String, dynamic>> textDoc([String id = 'r1']) => fake
+      .collection('users')
+      .doc(_uid)
+      .collection('recipe_source_texts')
+      .doc(id);
+
+  Recipe recipe(String title, {String? text, int? rev}) {
+    final built = RecipeFactory.build(
+      id: 'r1',
+      title: title,
+      createdBy: _uid,
+      createdAt: _t0,
+      updatedAt: _t0,
+    );
+    return Recipe(
+      core: built.core.copyWith(sourceText: text, updatedAt: _t0),
+      type: built.type,
+      rev: rev,
+    );
+  }
+
+  Future<T> at<T>(Future<T> Function() body) =>
+      withClock(Clock.fixed(_t0), body);
+
+  // The text is written unawaited after the recipe; let it land.
+  Future<void> settle() => pumpEventQueue();
+
+  Future<String?> storedText([String id = 'r1']) async =>
+      (await textDoc(id).get()).data()?['text'] as String?;
+
+  group('create', () {
+    test('a recipe with text writes both documents, the text apart', () async {
+      await at(() => repository.create(recipe('Laxpudding', text: _page)));
+      await settle();
+
+      final data = (await recipeDoc().get()).data()!;
+      expect((data['core'] as Map).containsKey('sourceText'), isFalse);
+      expect(data.containsKey('sourceText'), isFalse);
+      expect(await storedText(), _page);
+      final text = (await textDoc().get()).data()!;
+      expect(text.keys.toSet(), {'text', 'updatedAt'});
+    });
+
+    test('a recipe without text writes the recipe only', () async {
+      await at(() => repository.create(recipe('Laxpudding')));
+      await settle();
+      expect((await recipeDoc().get()).exists, isTrue);
+      expect((await textDoc().get()).exists, isFalse);
+    });
+
+    test('the queue\'s create writes the text after the recipe', () async {
+      expect(
+        await at(() => repository.createOnce(recipe('Lax', text: _page))),
+        0,
+      );
+      await settle();
+      expect(await storedText(), _page);
+    });
+  });
+
+  group('update', () {
+    test('an update with text writes it again', () async {
+      await at(() => repository.create(recipe('Lax', text: 'Gammal')));
+      await settle();
+      await at(() => repository.update(recipe('Lax', text: _page)));
+      await settle();
+      expect(await storedText(), _page);
+    });
+
+    test('an update without text leaves the stored one ("Ersätt" with an '
+        'import that kept none, or any later edit)', () async {
+      await at(() => repository.create(recipe('Lax', text: _page)));
+      await settle();
+      await at(() => repository.update(recipe('Lax med dill')));
+      await at(
+        () => repository.updateAtRevision(
+          recipe('Lax med citron'),
+          expectedRev: 1,
+        ),
+      );
+      await settle();
+      expect(await storedText(), _page);
+      expect(
+        (await recipeDoc().get()).data()!['core']['title'],
+        'Lax med citron',
+      );
+    });
+
+    test('the queue\'s update writes the text it carries', () async {
+      await at(() => repository.create(recipe('Lax')));
+      await at(
+        () => repository.updateAtRevision(
+          recipe('Lax', text: _page),
+          expectedRev: 0,
+        ),
+      );
+      await settle();
+      expect(await storedText(), _page);
+    });
+
+    test(
+      'a revision conflict writes neither the recipe nor the text',
+      () async {
+        await recipeDoc().set({
+          ...recipe('Från andra enheten').toFirestore(),
+          'rev': 4,
+        });
+        await expectLater(
+          at(
+            () => repository.updateAtRevision(
+              recipe('Min', text: _page),
+              expectedRev: 3,
+            ),
+          ),
+          throwsA(isA<RecipeRevisionConflictException>()),
+        );
+        await settle();
+        expect((await textDoc().get()).exists, isFalse);
+      },
+    );
+  });
+
+  group('a refused text write', () {
+    test('never fails or holds up the recipe save', () async {
+      final ruled = FakeFirebaseFirestore(
+        securityRules: _rulesWithoutTextBlock,
+      );
+      final repo = repoOn(ruled);
+      // Premise: these rules do refuse the text path.
+      await expectLater(
+        ruled
+            .collection('users')
+            .doc(_uid)
+            .collection('recipe_source_texts')
+            .doc('probe')
+            .set({'text': 'x'}),
+        throwsA(anything),
+      );
+
+      await at(() => repo.create(recipe('Lax', text: _page)));
+      expect(
+        await at(() => repo.createOnce(recipe('Lax', text: _page))),
+        0,
+      );
+      await at(() => repo.update(recipe('Lax 2', text: _page)));
+      await settle();
+
+      final saved = await ruled
+          .collection('users')
+          .doc(_uid)
+          .collection('recipes')
+          .doc('r1')
+          .get();
+      expect(saved.data()!['core']['title'], 'Lax 2');
+    });
+  });
+
+  group('readSourceText', () {
+    test('gives the stored text', () async {
+      await textDoc().set(RecipeSourceTextOperations.writeMap(_page));
+      expect(await repository.readSourceText('r1'), _page);
+    });
+
+    test('gives null when there is none', () async {
+      expect(await repository.readSourceText('r1'), isNull);
+    });
+
+    test('reads only the signed-in user\'s path', () async {
+      await fake
+          .collection('users')
+          .doc('someone-else')
+          .collection('recipe_source_texts')
+          .doc('r1')
+          .set({'text': 'Deras text'});
+      expect(await repository.readSourceText('r1'), isNull);
+    });
+  });
+}

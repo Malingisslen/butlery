@@ -220,6 +220,11 @@ class PreferencesExportManager {
       (max) => _exports.exportMealBoxes(userId, maxDocuments: max),
     );
     await readLeg(
+      'recipe_source_texts',
+      'user_recipe_source_texts',
+      (max) => _exports.exportRecipeSourceTexts(userId, maxDocuments: max),
+    );
+    await readLeg(
       'public_recipes',
       'user_public_recipes',
       (max) => _exports.exportPublicRecipes(userId, maxDocuments: max),

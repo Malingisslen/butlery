@@ -89,8 +89,7 @@ void main() {
       ..remove('personalTagIds')
       ..remove('personalTags')
       ..remove('showOnProfile')
-      ..remove('showOnProfileChangedAt')
-      ..remove('sourceText');
+      ..remove('showOnProfileChangedAt');
     expect(dish, core);
     expect(dish['tagResult'], isNotNull);
     expect(dish['createdBy'], 'owner-uid');

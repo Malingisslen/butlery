@@ -67,7 +67,7 @@ class RecipeSerialization {
   /// A baked-in part keeps its heading and status but not the link to the
   /// owner's own recipe or its row copy (BUT-2519).
   static Map<String, dynamic> toMenuDish(Recipe recipe) {
-    final dish = RecipeCore.withoutOwnerOnly(recipe.core.toFirestore())
+    final dish = recipe.core.toFirestore()
       ..remove('personalTagIds')
       ..remove('personalTags')
       ..remove('showOnProfile')
@@ -81,10 +81,38 @@ class RecipeSerialization {
     return dish;
   }
 
-  /// [toJson] for a copy other people read: the owner-only core keys
-  /// ([RecipeCore.ownerOnlyKeys]) stay out.
-  static Map<String, dynamic> toSharedJson(Recipe recipe) =>
-      RecipeCore.withoutOwnerOnly(toJson(recipe));
+  /// The key the device's own copy of a recipe keeps the page text under
+  /// ([RecipeCore.sourceText]), beside [toJson]'s keys.
+  static const String deviceSourceTextKey = 'sourceText';
+
+  /// The device's own copy of [recipe], the offline queue's row: [toJson]
+  /// plus the page text, which nothing else serializes. Read back with
+  /// [fromDeviceJson] by the queue's sender, so a recipe saved offline right
+  /// after its import still writes its page text when it reaches the server.
+  static Map<String, dynamic> toDeviceJson(Recipe recipe) {
+    final json = toJson(recipe);
+    final text = recipe.core.sourceText;
+    if (text != null) json[deviceSourceTextKey] = text;
+    return json;
+  }
+
+  /// [fromJson] plus the page text [toDeviceJson] kept.
+  static Recipe fromDeviceJson(Map<String, dynamic> json) {
+    final recipe = fromJson(json);
+    final text = json[deviceSourceTextKey];
+    if (text is! String) return recipe;
+    return Recipe(
+      core: recipe.core.copyWith(
+        sourceText: text,
+        updatedAt: recipe.core.updatedAt,
+      ),
+      type: recipe.type,
+      socialData: recipe.socialData,
+      realtimeData: recipe.realtimeData,
+      offlineData: recipe.offlineData,
+      rev: recipe.rev,
+    );
+  }
 
   /// Deserialize recipe from repository data map (removes Firebase dependency)
   static Recipe fromMap(String id, Map<String, dynamic> data) {
