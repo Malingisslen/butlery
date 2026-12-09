@@ -7516,3 +7516,24 @@ and in its one-liner "a duplicate replaced by an import without page text keeps 
 - A recipe write still in the device queue whose row carries the text
   (`OfflineUserStorage._withRevisionBase` keeps it on the row) writes the text again when the queue
   sends it, after either delete.
+
+## SUPERSEDES: the owner's delete also takes the page text off the device queue (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the "Ersätt" entry above: "A recipe write still in the device queue whose row carries
+the text (`OfflineUserStorage._withRevisionBase` keeps it on the row) writes the text again when
+the queue sends it, after either delete.", and in its one-liner "a recipe write still waiting in
+the device queue with the text on its row writes the text again when it is sent".
+
+- `UnifiedRecipeService.deleteSourceText`, which both the editor's "Ta bort" and "Ersätt" call,
+  first calls `OfflineUserStorage.clearQueuedSourceText` for the signed-in user when the queue is
+  ready (`clearDeviceSourceText`, `lib/services/offline/queued_source_text.dart`): in one
+  transaction it removes `RecipeSerialization.deviceSourceTextKey` from that user's device row of
+  the recipe and writes nothing else, so `needsSync` and the queue entries stay. A failure there is
+  logged; the method's result is still the server delete's, and the row is stripped also when that
+  delete then fails.
+- A write of the recipe still waiting in the queue reads the row without the text and sends none;
+  an edit saved over the row afterwards has no text to keep. A "Spara som kopia" row never carried
+  the text (`ownCopyOfRecipeJson` reads through `Recipe.fromJson`).
+- A send that had already read the row when the delete was made, and whose recipe write the server
+  answers after the delete, still writes the text: `writeAfterRecipe` is issued after that answer,
+  so it reaches the server after the delete.

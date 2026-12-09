@@ -64,3 +64,18 @@ Retires, in Consequence, "a user-facing control to delete the saved page text, a
   `users/{uid}/recipe_source_texts/{recipeId}`.
 - "Ersätt" with an import that kept no page text deletes the stored text after the save.
 - Recorded in `docs/architecture/ACCEPTED_DEVIATIONS.md` (SUPERSEDES, "Ersätt" without page text).
+
+## Supersession, 2026-12-09: the delete wins over the device queue
+
+Retires, in the deviation entry the supersession above records (SUPERSEDES, "Ersätt" without
+page text), "A recipe write still in the device queue whose row carries the text
+(`OfflineUserStorage._withRevisionBase` keeps it on the row) writes the text again when the queue
+sends it, after either delete."
+
+- Both deletes ("Ta bort" in the editor and "Ersätt") first take the text off the recipe's device
+  row (`OfflineUserStorage.clearQueuedSourceText`), so a write still waiting in the queue sends no
+  text.
+- A send that had already read the row when the delete was made can still write the text after
+  it.
+- Recorded in `docs/architecture/ACCEPTED_DEVIATIONS.md` (SUPERSEDES, the owner's delete also takes
+  the page text off the device queue).
