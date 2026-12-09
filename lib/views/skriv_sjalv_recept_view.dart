@@ -9,6 +9,7 @@ import 'package:butlery/views/skriv_sjalv_recept/unread_lines_dialog.dart';
 import 'package:butlery/widgets/import/import_review_summary.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
@@ -112,6 +113,9 @@ class _SkrivSjalvReceptViewContentState
 
   // CRITICAL FIX: Track save operation to prevent navigation race conditions
   bool _isSaving = false;
+
+  // Spara is never locked; a tap on an unfinished recipe lists what is missing.
+  bool _triedIncompleteSave = false;
 
   // Enhanced upload notification system
   StreamSubscription<UploadNotificationEvent>? _uploadNotificationSubscription;
@@ -227,6 +231,29 @@ class _SkrivSjalvReceptViewContentState
         }
         break;
     }
+  }
+
+  Future<void> _onSavePressed() async {
+    final viewModel = context.read<RecipeFormViewModel>();
+    if (!viewModel.isValid) {
+      setState(() => _triedIncompleteSave = true);
+      final fieldsOk = _formKey.currentState?.validate() ?? false;
+      final target =
+          fieldsOk &&
+              viewModel.saveBlockers.firstOrNull ==
+                  RecipeSaveBlocker.ingredients
+          ? _ingredientsKey.currentContext
+          : null;
+      if (target != null && target.mounted) {
+        await Scrollable.ensureVisible(
+          target,
+          duration: AppMotion.micro.respectingMotion(context),
+          alignment: 0.1,
+        );
+      }
+      return;
+    }
+    await _saveAfterUnreadCheck();
   }
 
   Future<void> _saveAfterUnreadCheck() async {
@@ -376,7 +403,7 @@ class _SkrivSjalvReceptViewContentState
     // CRITICAL FIX: Initialize controllers once on first build
     _initializeControllersIfNeeded(viewModel);
     _resyncControllersAfterRestore(viewModel);
-    final saveBlocked = !viewModel.isValid;
+    if (viewModel.isValid) _triedIncompleteSave = false;
 
     return PopScope(
       canPop:
@@ -451,10 +478,8 @@ class _SkrivSjalvReceptViewContentState
                 child: KeyboardSubmittableForm(
                   formKey: _formKey,
                   onSubmit: () {
-                    if (_isSaving || viewModel.isSaving || !viewModel.isValid) {
-                      return;
-                    }
-                    _saveAfterUnreadCheck();
+                    if (_isSaving || viewModel.isSaving) return;
+                    _onSavePressed();
                   },
                   // BUT-701: scope keyboard tab-order to this form so Tab
                   // walks the fields in visual order. No visual change.
@@ -816,8 +841,10 @@ class _SkrivSjalvReceptViewContentState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!viewModel.isValid && viewModel.saveBlocker != null)
-                SaveBlockedHint(blocker: viewModel.saveBlocker!),
+              if (_triedIncompleteSave &&
+                  !viewModel.isValid &&
+                  viewModel.saveBlockers.isNotEmpty)
+                SaveBlockedHint(blockers: viewModel.saveBlockers),
               Semantics(
                 identifier: 'btn-save-recipe',
                 child: SizedBox(
@@ -828,7 +855,7 @@ class _SkrivSjalvReceptViewContentState
                   child: FormButton(
                     label: context.l10n.recipeSave,
                     busy: _isSaving || viewModel.isSaving,
-                    onPressed: saveBlocked ? null : _saveAfterUnreadCheck,
+                    onPressed: _onSavePressed,
                   ),
                 ),
               ),

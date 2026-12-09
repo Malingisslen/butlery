@@ -26,6 +26,7 @@ import 'package:butlery/widgets/recipe/recipe_form/missing_part_banners.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_part_as_own_prompt.dart';
 import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/recipe/recipe_form/draft_save_indicator.dart';
@@ -135,6 +136,9 @@ class _EditRecipeViewContent extends StatefulWidget {
 /// Recipe editing view content state with all inlined components.
 class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
   final _formKey = GlobalKey<FormState>();
+
+  // Spara is never locked; a tap on an unfinished recipe lists what is missing.
+  bool _triedIncompleteSave = false;
   late final String _currentUserId;
 
   @override
@@ -200,10 +204,8 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
                   child: KeyboardSubmittableForm(
                     formKey: _formKey,
                     onSubmit: () {
-                      if (viewModel.isSaving || !viewModel.isValid) {
-                        return;
-                      }
-                      _saveRecipe(context);
+                      if (viewModel.isSaving) return;
+                      _onSavePressed(context, viewModel);
                     },
                     // BUT-701: scope keyboard tab-order to this form so
                     // Tab walks the fields in visual order. No visual
@@ -338,7 +340,17 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
     );
   }
 
+  void _onSavePressed(BuildContext context, RecipeFormViewModel viewModel) {
+    if (viewModel.isValid) {
+      _saveRecipe(context);
+      return;
+    }
+    setState(() => _triedIncompleteSave = true);
+    _formKey.currentState?.validate();
+  }
+
   Widget _buildBottomBar(BuildContext context, RecipeFormViewModel viewModel) {
+    if (viewModel.isValid) _triedIncompleteSave = false;
     // Your own recipe (no edit mode, owner or plain edit) saves with the one
     // primary button. Shared modes keep the permission row, which pairs
     // save with fork.
@@ -347,20 +359,23 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
         mode == EditMode.owner ||
         mode == EditMode.edit) {
       // Busy keeps the name and draws the plate line.
-      final blocker = viewModel.isValid ? null : viewModel.saveBlocker;
+      final blockers = viewModel.isValid
+          ? const <RecipeSaveBlocker>[]
+          : viewModel.saveBlockers;
       return BottomActionContainer(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (blocker != null) SaveBlockedHint(blocker: blocker),
+            if (_triedIncompleteSave && blockers.isNotEmpty)
+              SaveBlockedHint(blockers: blockers),
             FormButton(
               key: const ValueKey('edit-recipe-save'),
               label: viewModel.suggestsChange
                   ? context.l10n.recipeSuggestionSend
                   : context.l10n.commonSaveChanges,
               busy: viewModel.isSaving,
-              onPressed: viewModel.isValid ? () => _saveRecipe(context) : null,
+              onPressed: () => _onSavePressed(context, viewModel),
             ),
           ],
         ),

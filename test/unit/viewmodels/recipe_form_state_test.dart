@@ -129,6 +129,20 @@ void main() {
         },
       );
 
+      test('saveBlockers lists everything missing at once', () {
+        expect(formState.saveBlockers, [
+          RecipeSaveBlocker.title,
+          RecipeSaveBlocker.ingredients,
+          RecipeSaveBlocker.instructions,
+        ]);
+
+        formState.setTitle('Gratäng');
+        expect(formState.saveBlockers, [
+          RecipeSaveBlocker.ingredients,
+          RecipeSaveBlocker.instructions,
+        ]);
+      });
+
       test('should have correct meal types available', () {
         // Assert
         expect(RecipeFormState.mealTypes, contains('Frukost'));

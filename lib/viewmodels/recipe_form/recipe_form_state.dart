@@ -388,16 +388,16 @@ class RecipeFormState extends ChangeNotifier {
 
   /// The first missing piece, for the words beside a disabled Spara. Null
   /// when nothing the user can fill in is missing.
-  RecipeSaveBlocker? get saveBlocker {
-    if (_title.trim().isEmpty) return RecipeSaveBlocker.title;
-    if (!_ingredientsManager.values.any((i) => i.trim().isNotEmpty)) {
-      return RecipeSaveBlocker.ingredients;
-    }
-    if (!_instructionsManager.values.any((i) => i.trim().isNotEmpty)) {
-      return RecipeSaveBlocker.instructions;
-    }
-    return null;
-  }
+  RecipeSaveBlocker? get saveBlocker => saveBlockers.firstOrNull;
+
+  /// Everything missing at once, in the order the form shows it.
+  List<RecipeSaveBlocker> get saveBlockers => [
+    if (_title.trim().isEmpty) RecipeSaveBlocker.title,
+    if (!_ingredientsManager.values.any((i) => i.trim().isNotEmpty))
+      RecipeSaveBlocker.ingredients,
+    if (!_instructionsManager.values.any((i) => i.trim().isNotEmpty))
+      RecipeSaveBlocker.instructions,
+  ];
 
   /// Comprehensive validation using consistent state sources and manager validators
   bool _isFormValidWithConsistentSources() {

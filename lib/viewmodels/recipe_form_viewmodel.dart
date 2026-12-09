@@ -315,6 +315,7 @@ class RecipeFormViewModel extends BaseViewModel
   bool get isEditing => _state.isEditing;
   bool get isValid => _state.isValid;
   RecipeSaveBlocker? get saveBlocker => _state.saveBlocker;
+  List<RecipeSaveBlocker> get saveBlockers => _state.saveBlockers;
   bool get isAutoSaving => _state.isAutoSaving;
   bool get hasRecentAutoSave => _state.hasRecentAutoSave;
   bool get hasAutoSaveFailed => _state.hasAutoSaveFailed;
