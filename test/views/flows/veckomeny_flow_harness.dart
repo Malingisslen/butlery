@@ -269,10 +269,14 @@ class VeckomenyFlowHarness {
   ///
   /// [readDislikes] stands in for the household roster read: memberId → what
   /// that member dislikes. Left out, nobody dislikes anything.
+  ///
+  /// [weekRepository] puts something in front of [repository], such as the
+  /// household router; left out, the service reads [repository] directly.
   Future<void> setUp({
     List<Recipe>? library,
     Future<Map<String, Set<String>>> Function()? readDislikes,
     StockLunchFill stockLunchFill = const StockLunchFill(),
+    WeeklyMenuPlanRepository Function(MemoryPlanRepository own)? weekRepository,
   }) async {
     SharedPreferences.setMockInitialValues({});
     await TestServiceLocator.initialize();
@@ -337,7 +341,7 @@ class VeckomenyFlowHarness {
 
     repository = MemoryPlanRepository();
     planService = WeeklyMenuPlanService(
-      repository: repository,
+      repository: weekRepository?.call(repository) ?? repository,
       userService: users,
     );
     TestServiceLocator.registerMock<WeeklyMenuPlanService>(planService);

@@ -1,0 +1,215 @@
+/// The week menu on a household week (BUT-2561 del 2b): a refused save is
+/// merged rather than offered as "Behåll min", someone else's save replaces
+/// the week on screen, and Ångra after "Rensa veckan" is refused only by a
+/// change at a meal it cleared.
+library;
+
+import 'dart:async';
+
+import 'package:firebase_performance/firebase_performance.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
+import 'package:butlery/services/menu/household_week_live_service.dart';
+import 'package:butlery/services/menu/household_week_merge.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/unified/types/service_states.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+
+import '../../../test_support/base_unit_test.dart';
+import '../../repositories/fake_week_plan_watcher.dart';
+import '../../services/menu/household_week_merge_fixtures.dart';
+
+class _MockWeeklyMenuPlanService extends Mock
+    implements WeeklyMenuPlanService {}
+
+class _MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
+
+class _MockMenuShoppingListGenerator extends Mock
+    implements MenuShoppingListGenerator {}
+
+class _FakeWeeklyMenuPlan extends Fake implements WeeklyMenuPlan {}
+
+class _NoTrace extends Fake implements Trace {
+  @override
+  Future<void> stop() async {}
+}
+
+void main() {
+  setUpAll(() async {
+    registerFallbackValue(_FakeWeeklyMenuPlan());
+    await BaseUnitTest.setupUnit();
+  });
+
+  late _MockWeeklyMenuPlanService service;
+  late _MockUnifiedRecipeService recipes;
+  late StreamController<String?> weekWrites;
+  late StreamController<LateWeekConflict> lateConflicts;
+  late StreamController<RecipeServiceState> recipeStates;
+  late FakeWeekPlanWatcher watcher;
+  late HouseholdWeekLiveService live;
+  late WeeklyMenuPlanViewModel viewModel;
+  late List<WeeklyMenuPlan> saved;
+
+  final soup = mergeDish('a', DayOfWeek.mon, MealSlot.middag, 'r1');
+  final lunch = mergeDish('l', DayOfWeek.mon, MealSlot.lunch, 'r2');
+  final tuesday = mergeDish('t', DayOfWeek.tue, MealSlot.middag, 'r-them');
+  final week = mergeWeek([soup, lunch]);
+
+  setUp(() async {
+    service = _MockWeeklyMenuPlanService();
+    recipes = _MockUnifiedRecipeService();
+    weekWrites = StreamController<String?>.broadcast();
+    lateConflicts = StreamController<LateWeekConflict>.broadcast();
+    recipeStates = StreamController<RecipeServiceState>.broadcast();
+    when(() => service.weekWrites).thenAnswer((_) => weekWrites.stream);
+    when(() => service.lateConflicts).thenAnswer((_) => lateConflicts.stream);
+    when(() => recipes.stateStream).thenAnswer((_) => recipeStates.stream);
+    when(() => service.readWeek(any())).thenAnswer(
+      (_) async => WeeklyMenuPlanRead(plan: week, readFailed: false),
+    );
+    when(() => service.clearWeek(any())).thenAnswer(
+      (inv) => (inv.positionalArguments.first as WeeklyMenuPlan).copyWith(
+        entries: const [],
+      ),
+    );
+    saved = [];
+    when(
+      () => service.saveRevision(any(), previous: any(named: 'previous')),
+    ).thenAnswer((inv) async => saved.add(inv.positionalArguments.first));
+
+    watcher = FakeWeekPlanWatcher()..keep(week);
+    live = HouseholdWeekLiveService(
+      watcher: watcher,
+      currentUserId: () => mergeMe,
+      startTrace: (_) async => _NoTrace(),
+      logEvent: (_, _) {},
+      observeLifecycle: false,
+    );
+    viewModel = WeeklyMenuPlanViewModel(
+      service: service,
+      recipeService: recipes,
+      shoppingListGenerator: _MockMenuShoppingListGenerator(),
+      householdLive: live,
+    );
+    await viewModel.loadWeek(DateTime(2026, 12, 7));
+  });
+
+  tearDown(() async {
+    viewModel.dispose();
+    await weekWrites.close();
+    await lateConflicts.close();
+    await recipeStates.close();
+  });
+
+  /// Someone else's save, built on the week on screen, reaching the listener.
+  WeeklyMenuPlan theySave(List<WeeklyMenuPlanEntry> entries) {
+    final theirs = viewModel.plan!.copyWith(entries: entries).nextRevision();
+    watcher.keep(theirs);
+    watcher.weeks.add(theirs);
+    return theirs;
+  }
+
+  test('the household week on screen is watched', () {
+    expect(watcher.calls, ['watch:$mergeMe']);
+    expect(viewModel.plan, same(week));
+  });
+
+  test('a refused clear is merged with their save, not offered as '
+      '"Behåll min"', () async {
+    final conflicts = <WeekConflict>[];
+    final merges = <HouseholdMerge>[];
+    viewModel.weekConflicts.listen(conflicts.add);
+    viewModel.householdMerges.listen(merges.add);
+    final theirs = week
+        .copyWith(entries: [soup, lunch, tuesday])
+        .nextRevision();
+    var refused = false;
+    when(
+      () => service.saveRevision(any(), previous: any(named: 'previous')),
+    ).thenAnswer((inv) async {
+      if (!refused) {
+        refused = true;
+        throw WeekPlanConflictException(theirs);
+      }
+      saved.add(inv.positionalArguments.first);
+    });
+
+    expect(await viewModel.clearWeek(), isTrue);
+
+    expect(saved.single.baseRevId, theirs.revId);
+    expect(saved.single.entries.map(showDish), [showDish(tuesday)]);
+    expect(viewModel.plan, same(saved.single));
+    expect(conflicts, isEmpty);
+    expect(merges.single.outcome, HouseholdMergeOutcome.merged);
+    expect(viewModel.error, isNull);
+  });
+
+  test('someone else\'s save replaces the week and is reported', () async {
+    final changes = <HouseholdWeekChange>[];
+    viewModel.householdChanges.listen(changes.add);
+    final theirs = theySave([soup, lunch, tuesday]);
+    await Future<void>.delayed(Duration.zero);
+    expect(viewModel.plan, same(theirs));
+    expect(changes.single.after, same(theirs));
+  });
+
+  group('Ångra after "Rensa veckan"', () {
+    test('comes back on top of a change at another meal', () async {
+      await viewModel.clearWeek();
+      theySave([tuesday]);
+      saved.clear();
+
+      expect(await viewModel.undoClearWeek(), isTrue);
+
+      final dishes = viewModel.plan!.entries.map(showDish).toList()..sort();
+      expect(
+        dishes,
+        [showDish(soup), showDish(lunch), showDish(tuesday)]..sort(),
+      );
+      expect(saved.single, same(viewModel.plan));
+    });
+
+    test('is refused, not merged over their dish, when a save made first '
+        'filled a cleared meal', () async {
+      await viewModel.clearWeek();
+      clearInteractions(service);
+      final cleared = viewModel.plan!;
+      // The repository keeps every revision it saved as a merge base.
+      watcher.keep(cleared);
+      final theirs = cleared
+          .copyWith(
+            entries: [mergeDish('x', DayOfWeek.mon, MealSlot.middag, 'r-x')],
+          )
+          .nextRevision();
+      when(
+        () => service.saveRevision(any(), previous: any(named: 'previous')),
+      ).thenThrow(WeekPlanConflictException(theirs));
+
+      expect(await viewModel.undoClearWeek(), isFalse);
+
+      expect(viewModel.plan, same(theirs));
+      expect(viewModel.error, isNull);
+      verify(
+        () => service.saveRevision(any(), previous: any(named: 'previous')),
+      ).called(1);
+    });
+
+    test('is refused when a cleared meal has been filled since', () async {
+      await viewModel.clearWeek();
+      final theirs = theySave([
+        mergeDish('x', DayOfWeek.mon, MealSlot.middag, 'r-x'),
+      ]);
+      saved.clear();
+
+      expect(await viewModel.undoClearWeek(), isFalse);
+
+      expect(viewModel.plan, same(theirs));
+      expect(saved, isEmpty);
+    });
+  });
+}
