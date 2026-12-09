@@ -7572,3 +7572,15 @@ owner deleted does not take a new page text through "Ersätt" for the rest of th
   text after it; and deleting the same recipe's text twice before the first answer lets that answer
   take the id off the list while the second delete is still unanswered.
 
+## SUPERSEDES: an id leaves the deleted-texts list only in the process that deleted (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "however late" and "a restart included" for the removal of an id.
+
+- The id is taken off the list by the answer to the delete, which only the process that issued it
+  sees. If the app is closed while the delete is still unanswered, Firestore sends the delete
+  after the restart, but nothing notices the answer: the id stays on the list until an explicit
+  sign-out, and until then no page text is written for that recipe, "Ersätt" with a new text
+  included. Safe for privacy; the cost is a text that is not stored.
+- Dropping such an id after a restart (reading the server's copy of the text and removing the id
+  when it is gone) is not built.
+
