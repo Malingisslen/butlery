@@ -387,9 +387,6 @@ void main() {
       expect(replaced.sourceText, 'Ny text');
     });
 
-    // "Ersätt" with an import that kept no page text: the saved recipe
-    // carries none, so the save leaves the earlier stored text as it is
-    // (pinned on the repository in firebase_recipe_repository_source_text_test).
     test('replace with an import without text carries none', () {
       final replaced = DuplicateMergeResult(
         choice: DuplicateMergeChoice.replaceWithNew,
