@@ -159,7 +159,6 @@ void main() {
           'lib/views/recurring_day_rules/recurring_day_rule_editor_view.dart',
           'lib/views/settings/appeal_form_view.dart',
           'lib/views/skriv_sjalv_recept_view.dart',
-          'lib/views/social/create_shared_shopping_list_view.dart',
           'lib/views/social/group_detail_view.dart',
           'lib/views/social/public_profile_view.dart',
           'lib/views/social/user_profile_edit_view.dart',
