@@ -7584,3 +7584,32 @@ Retires, in the entry above, "however late" and "a restart included" for the rem
 - Dropping such an id after a restart (reading the server's copy of the text and removing the id
   when it is gone) is not built.
 
+## SUPERSEDES: an id left from an earlier process is dropped when the server's copy is gone (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "the id stays on the list until an explicit sign-out" and "Dropping such
+an id after a restart ... is not built".
+
+- `RecipeSourceTextOperations.writeAfterRecipe` checks an id that was on the device from an
+  earlier process (`DeletedSourceTextsStore.heldInProcess` is false) against the server's own copy
+  of the text (`Source.server`): when it is gone the id is taken off the list and the write goes
+  on; when it is still there, or cannot be read (offline), no text is written and the id stays.
+- A recipe whose delete is still unanswered after a restart therefore takes no new text until the
+  server's copy is gone and a save is made while online.
+
+## SUPERSEDES: the server check waits for this device's own writes first (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "checks ... against the server's own copy of the text (`Source.server`):
+when it is gone the id is taken off the list": a read from the server shows this device's queued
+writes on top of the server's state, so a delete still queued from the earlier process would make
+the text look gone.
+
+- `_stillDeleted` first waits for this device's pending writes (`waitForPendingWrites`, at most
+  5 seconds) and only then reads the text from the server. Offline, or while a write still waits,
+  the wait or the read fails and the id stays.
+- After the read the list is checked again, so a delete asked for during the check keeps its id.
+- The id is dropped only when no write waits and the server shows the text gone. A delete the server
+  refused leaves the text there, so the id stays.
+- `waitForPendingWrites` is a constructor seam; the fake Firestore has no pending writes, so the
+  tests stage the wait itself and the server copy, not the SDK's queue. Nothing here has run against
+  a real queued delete across a restart.
+

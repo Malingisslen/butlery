@@ -25,6 +25,12 @@ class DeletedSourceTextsStore {
   static String _key(String userId) => '$keyPrefix$userId';
   static String _entry(String userId, String recipeId) => '$userId/$recipeId';
 
+  /// Whether this process itself put the id on the list and has not yet seen
+  /// the server answer; false for an id that was on the device from an earlier
+  /// process.
+  bool heldInProcess(String userId, String recipeId) =>
+      _inProcess.contains(_entry(userId, recipeId));
+
   Future<bool> contains(String userId, String recipeId) async {
     if (_inProcess.contains(_entry(userId, recipeId))) return true;
     try {

@@ -26,7 +26,9 @@ class RecipeSourceTextOperations {
     required this.firestore,
     required this.requireCurrentUserId,
     this.deletedStore = const DeletedSourceTextsStore(),
-  });
+    Future<void> Function()? waitForPendingWrites,
+  }) : _waitForPendingWrites =
+           waitForPendingWrites ?? firestore.waitForPendingWrites;
 
   final FirebaseFirestore firestore;
   final String Function() requireCurrentUserId;
@@ -34,9 +36,14 @@ class RecipeSourceTextOperations {
   /// The recipes whose text the owner deleted and the server has not yet
   /// confirmed, on the device. A queued send that read the device row before
   /// the delete still carries the text, and its write would put the text back
-  /// after the delete; the list survives a restart and an id leaves it when
-  /// the server answers the delete.
+  /// after the delete; the list survives a restart.
   final DeletedSourceTextsStore deletedStore;
+
+  /// Settles when no write of this device waits for the server; a seam for
+  /// tests, since the fake Firestore holds no pending writes.
+  final Future<void> Function() _waitForPendingWrites;
+
+  static const Duration _pendingWritesPatience = Duration(seconds: 5);
 
   static const String textField = 'text';
   static const String updatedAtField = 'updatedAt';
@@ -64,12 +71,42 @@ class RecipeSourceTextOperations {
     if (text == null || text.isEmpty) return;
     try {
       final uid = requireCurrentUserId();
-      if (await deletedStore.contains(uid, recipe.id)) return;
+      if (await _stillDeleted(uid, recipe.id)) return;
+      if (deletedStore.heldInProcess(uid, recipe.id)) return;
       await _doc(uid, recipe.id).set(writeMap(text));
     } catch (e) {
       AppLogger.warning(
         'Recipe page text not saved for ${recipe.id}: ${e.runtimeType}',
       );
+    }
+  }
+
+  /// Whether the owner's delete of [recipeId]'s text still holds back a write.
+  /// An id this process put on the list does until the server answers. One
+  /// left from an earlier process is looked at only once this device has no
+  /// write waiting (a queued delete would otherwise make the text look gone),
+  /// and is dropped when the server then shows the text gone; while a write is
+  /// still waiting, the text is still there, or the server cannot be read, the
+  /// id stays.
+  Future<bool> _stillDeleted(String uid, String recipeId) async {
+    if (!await deletedStore.contains(uid, recipeId)) return false;
+    if (deletedStore.heldInProcess(uid, recipeId)) return true;
+    try {
+      await _waitForPendingWrites().timeout(_pendingWritesPatience);
+      final snap = await _doc(
+        uid,
+        recipeId,
+      ).get(const GetOptions(source: Source.server));
+      // A delete asked for while this was reading must not lose its entry.
+      if (snap.exists || deletedStore.heldInProcess(uid, recipeId)) return true;
+      await deletedStore.remove(uid, recipeId);
+      return false;
+    } catch (e) {
+      AppLogger.warning(
+        'Deleted page text not checked on the server for $recipeId: '
+        '${e.runtimeType}',
+      );
+      return true;
     }
   }
 

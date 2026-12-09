@@ -4,6 +4,8 @@
 /// leaves a stored one alone, and a refused text write never fails the save.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -321,6 +323,100 @@ void main() {
       expect(await storedText(), _page);
     });
 
+    group('an id left from an earlier process', () {
+      late RecipeSourceTextOperations ops;
+      Future<void> Function() settled = () async {};
+
+      setUp(() {
+        settled = () async {};
+        ops = RecipeSourceTextOperations(
+          firestore: fake,
+          requireCurrentUserId: () => _uid,
+          waitForPendingWrites: () => settled(),
+        );
+      });
+
+      Future<void> leftFromEarlierProcess() async {
+        SharedPreferences.setMockInitialValues({
+          '${DeletedSourceTextsStore.keyPrefix}$_uid': ['r1'],
+        });
+      }
+
+      Future<bool> listed() =>
+          const DeletedSourceTextsStore().contains(_uid, 'r1');
+
+      test('stays while the server still holds the text', () async {
+        await textDoc().set({'text': _page});
+        await leftFromEarlierProcess();
+
+        await ops.writeAfterRecipe(recipe('Lax', text: 'Gammal'));
+
+        expect(await storedText(), _page);
+        expect(await listed(), isTrue);
+      });
+
+      test('is dropped once the server copy is gone', () async {
+        await leftFromEarlierProcess();
+
+        await ops.writeAfterRecipe(recipe('Lax', text: 'Ny text'));
+
+        expect(await storedText(), 'Ny text');
+        expect(await listed(), isFalse);
+      });
+
+      test('stays while a write of this device is still waiting', () async {
+        settled = () async => throw TimeoutException('pending');
+        await leftFromEarlierProcess();
+
+        await ops.writeAfterRecipe(recipe('Lax', text: 'Gammal'));
+
+        expect((await textDoc().get()).exists, isFalse);
+        expect(await listed(), isTrue);
+      });
+
+      test(
+        'stays when a delete is asked for while the server is read',
+        () async {
+          await leftFromEarlierProcess();
+          settled = () => const DeletedSourceTextsStore().add(_uid, 'r1');
+
+          await ops.writeAfterRecipe(recipe('Lax', text: 'Gammal'));
+
+          expect((await textDoc().get()).exists, isFalse);
+          expect(await listed(), isTrue);
+        },
+      );
+    });
+
+    test('a delete asked for while the list is read stops the write', () async {
+      final racing = RecipeSourceTextOperations(
+        firestore: fake,
+        requireCurrentUserId: () => _uid,
+        deletedStore: _DeletesWhileRead(),
+      );
+
+      await racing.writeAfterRecipe(recipe('Lax', text: 'Gammal'));
+
+      expect((await textDoc().get()).exists, isFalse);
+    });
+
+    test('an id this process put on the list holds even when the server '
+        'copy is gone', () async {
+      await at(() => repository.create(recipe('Lax', text: _page)));
+      await settle();
+      await textDoc().delete();
+      await const DeletedSourceTextsStore().add(_uid, 'r1');
+
+      await at(() => repository.update(recipe('Lax', text: 'Gammal', rev: 0)));
+      await settle();
+
+      expect((await textDoc().get()).exists, isFalse);
+      expect(
+        await const DeletedSourceTextsStore().contains(_uid, 'r1'),
+        isTrue,
+      );
+    });
+
     test('a delete the server answered leaves no entry behind', () async {
       await at(() => repository.create(recipe('Lax', text: _page)));
       await settle();
@@ -350,4 +446,14 @@ void main() {
       },
     );
   });
+}
+
+class _DeletesWhileRead extends DeletedSourceTextsStore {
+  _DeletesWhileRead();
+
+  @override
+  Future<bool> contains(String userId, String recipeId) async {
+    await add(userId, recipeId);
+    return false;
+  }
 }

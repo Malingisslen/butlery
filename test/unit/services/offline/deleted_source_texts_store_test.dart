@@ -41,6 +41,19 @@ void main() {
     expect(await const DeletedSourceTextsStore().contains('u2', 'r1'), isFalse);
   });
 
+  test('only an id added in this process is held in process', () async {
+    SharedPreferences.setMockInitialValues({
+      _key: ['r1'],
+    });
+    const store = DeletedSourceTextsStore();
+    await store.add('u1', 'r2');
+
+    expect(store.heldInProcess('u1', 'r2'), isTrue);
+    expect(store.heldInProcess('u1', 'r1'), isFalse);
+    await store.remove('u1', 'r2');
+    expect(store.heldInProcess('u1', 'r2'), isFalse);
+  });
+
   test('another account reads nothing', () async {
     await const DeletedSourceTextsStore().add('u1', 'r1');
 
