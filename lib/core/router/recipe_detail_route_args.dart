@@ -22,6 +22,8 @@ class RecipeDetailRouteArgs {
     this.presentServings,
     this.cookbookName,
     this.cookbookNote,
+    this.householdRecipe = false,
+    this.householdOwnerName,
   });
 
   final Recipe? recipe;
@@ -39,6 +41,12 @@ class RecipeDetailRouteArgs {
   /// BUT-1325: the cookbook the recipe was opened from, and its note.
   final String? cookbookName;
   final String? cookbookNote;
+
+  /// Another household member's recipe opened from the household week: the
+  /// view says only the owner can change it. [householdOwnerName] is null when
+  /// the name is unknown.
+  final bool householdRecipe;
+  final String? householdOwnerName;
 }
 
 /// A bare id String decodes to a null [RecipeDetailRouteArgs.recipe], which is
@@ -58,6 +66,8 @@ RecipeDetailRouteArgs decodeRecipeDetailRouteArgs(Object? arguments) {
       presentServings: arguments['presentServings'] as int?,
       cookbookName: arguments['cookbookName'] as String?,
       cookbookNote: arguments['cookbookNote'] as String?,
+      householdRecipe: arguments['householdRecipe'] as bool? ?? false,
+      householdOwnerName: arguments['householdOwnerName'] as String?,
     );
   }
   return const RecipeDetailRouteArgs();

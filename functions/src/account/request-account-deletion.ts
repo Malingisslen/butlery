@@ -102,6 +102,7 @@ import { deleteAppealsByAppellant } from "../moderation/appeal-erasure";
 import { cleanUserFromLearnedAliases } from "./cascade/learned-aliases";
 import { handOverErasedOwnersHouseholdGroups } from "./cascade/group-handover";
 import { scrubIngredientChangeRequestAuthors } from "./cascade/ingredient-change-requests";
+import { eraseUidFromRecipeGrants } from "../family/household-recipe-access-store";
 import { Collections } from "../shared/collections";
 import { reportOnDemandOutcome } from "./erasure-alert-log";
 import { CallerAuth, isGuestCaller } from "../shared/caller-eligibility";
@@ -575,6 +576,13 @@ export async function runAccountDeletionWithDeps(
   await runStep("recipe_member_permissions", result, () =>
     scrubRecipeMemberPermissions(database, uid),
   );
+
+  // Hushållet del 3a: the user's own household recipe grants, and the uid as
+  // a reader of everyone else's. Ships with its two probe legs.
+  await runStep("household_recipe_grants", result, async () => {
+    await eraseUidFromRecipeGrants(database, uid, new Date());
+    return true;
+  });
 
   // Tier 2 (parallel after T1): subcollections under users/{uid}.
   const tier2: Array<[string, () => Promise<boolean>]> = [

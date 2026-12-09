@@ -813,4 +813,64 @@ void main() {
       expect(find.byType(FlexibleSpaceBar), findsOneWidget);
     });
   });
+
+  group('RecipeDetailView — another member\'s household recipe', () {
+    final note = AppLocalizationsSv().householdRecipeOwnerNote('Malin');
+
+    testWidgets('names the owner as the one who can change it', (
+      tester,
+    ) async {
+      await pumpView(
+        tester,
+        RecipeDetailView(
+          recipe: friendRecipe,
+          readOnly: true,
+          householdRecipe: true,
+          householdOwnerName: 'Malin',
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(note), findsOneWidget);
+    });
+
+    testWidgets('an ordinary read-only recipe shows no such note', (
+      tester,
+    ) async {
+      await pumpView(
+        tester,
+        RecipeDetailView(
+          recipe: friendRecipe,
+          readOnly: true,
+          householdOwnerName: 'Malin',
+        ),
+      );
+
+      expect(find.text(note), findsNothing);
+      expect(find.textContaining('kan ändra receptet'), findsNothing);
+    });
+
+    testWidgets('hides the owner\'s sharing, which the reader cannot use', (
+      tester,
+    ) async {
+      const share = ValueKey('test-recipe-detail-share-friends');
+      await pumpView(
+        tester,
+        RecipeDetailView(recipe: friendRecipe, readOnly: true),
+      );
+      expect(find.byKey(share), findsOneWidget);
+
+      await pumpView(
+        tester,
+        RecipeDetailView(
+          recipe: friendRecipe,
+          readOnly: true,
+          householdRecipe: true,
+          householdOwnerName: 'Malin',
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(share), findsNothing);
+    });
+  });
 }

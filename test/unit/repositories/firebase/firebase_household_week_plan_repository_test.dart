@@ -82,6 +82,7 @@ CollectionReference<Map<String, dynamic>> _weeks(
 WeeklyMenuPlanEntry _entry(
   String recipeId, {
   String? proposedBy,
+  String? recipeOwnerId,
   List<String> votedInBy = const [],
 }) => WeeklyMenuPlanEntry.create(
   day: DayOfWeek.mon,
@@ -89,6 +90,7 @@ WeeklyMenuPlanEntry _entry(
   recipeId: recipeId,
   recipeTitle: 'Rätt $recipeId',
   proposedBy: proposedBy,
+  recipeOwnerId: recipeOwnerId,
   votedInBy: votedInBy,
 );
 
@@ -259,6 +261,26 @@ void main() {
           _alice,
         ),
         unorderedEquals(['old', _alice, _bob, _carol]),
+      );
+    });
+
+    test('adds a dish\'s recipe owner so erasure finds the week', () {
+      final plan =
+          WeeklyMenuPlan.emptyHousehold(
+            householdId: _hid,
+            date: _feb,
+          ).copyWith(
+            entries: [
+              _entry('r1', recipeOwnerId: _carol),
+              _entry('r2', recipeOwnerId: ''),
+            ],
+          );
+      expect(
+        FirebaseHouseholdWeekPlanRepository.contributorsAfterSave(
+          plan,
+          _alice,
+        ),
+        unorderedEquals([_alice, _carol]),
       );
     });
 

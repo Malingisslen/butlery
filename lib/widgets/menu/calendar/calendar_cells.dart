@@ -295,8 +295,10 @@ class _DayCells {
         selected: vm.isSelected(entry.id),
         onTap: _seenThen(entry, () {
           if (_readOnly) {
-            // Only a recipe this device can already read opens.
-            if (vm.resolveForNavigation(entry.recipeId) != null) {
+            // A recipe this device can already read opens, and so may one
+            // whose owner shared it with the household.
+            if (vm.resolveForNavigation(entry.recipeId) != null ||
+                (entry.recipeOwnerId?.isNotEmpty ?? false)) {
               onTapRecipe(entry.recipeId);
             }
           } else if (selecting) {

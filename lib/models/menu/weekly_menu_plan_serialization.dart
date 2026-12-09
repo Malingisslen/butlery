@@ -33,11 +33,16 @@ Map<String, dynamic> weeklyMenuPlanEntryToMap(
     // Omitted when absent so a personal plan does not grow two dead fields
     // per entry — the same shape `recipeImageUrl` already uses.
     if (entry.proposedBy != null) 'proposedBy': entry.proposedBy,
+    if (entry.recipeOwnerId != null && entry.recipeOwnerId!.isNotEmpty)
+      'recipeOwnerId': entry.recipeOwnerId,
     if (entry.votedInBy.isNotEmpty) 'votedInBy': entry.votedInBy,
     if (withChangeStamp && changed != null)
       ...changed.toMap(byKey: _changedBy, atKey: _changedAt),
   };
 }
+
+String? _nonEmpty(String? value) =>
+    value == null || value.isEmpty ? null : value;
 
 WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(
   Map<String, dynamic> data, {
@@ -58,6 +63,9 @@ WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(
       'recipeImageUrl',
     ),
     proposedBy: SerializationUtils.safeNullableString(data, 'proposedBy'),
+    recipeOwnerId: _nonEmpty(
+      SerializationUtils.safeNullableString(data, 'recipeOwnerId'),
+    ),
     votedInBy: SerializationUtils.safeStringList(data, 'votedInBy'),
     changed: withChangeStamp
         ? ChangeStamp.fromMap(data, byKey: _changedBy, atKey: _changedAt)

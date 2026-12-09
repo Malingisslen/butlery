@@ -61,6 +61,7 @@ Map<String, dynamic> _week(String hid) => {
       'recipeId': 'r1',
       'recipeTitle': 'Soppa',
       'proposedBy': _johan,
+      'recipeOwnerId': _johan,
       'votedInBy': [_johan, _malin],
     },
   ],
@@ -163,6 +164,7 @@ void main() {
     final entry = (week['entries'] as List).single as Map;
     expect(entry['proposedBy'], _johan);
     expect(entry['votedInBy'], [_johan, _malin]);
+    expect(entry.containsKey('recipeOwnerId'), isFalse);
     expect(week['presenceBySlot'], {
       'monday': {
         'middag': [_malin, _johan],

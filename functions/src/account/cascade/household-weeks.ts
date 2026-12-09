@@ -53,8 +53,8 @@ export interface ErasedWeekPatch {
 }
 
 /**
- * `entries` without [uid] as proposer, voter or the one who last changed the
- * dish, or null when no entry names them. An entry that is not a map is kept
+ * `entries` without [uid] as proposer, voter, recipe owner or the one who
+ * last changed the dish, or null when no entry names them. An entry that is not a map is kept
  * as it is.
  */
 function scrubEntries(
@@ -71,6 +71,12 @@ function scrubEntries(
     const entry = unstamped ?? { ...(e as Record<string, unknown>) };
     if (entry.proposedBy === uid) {
       delete entry.proposedBy;
+      changed = true;
+    }
+    // Hushållet del 3a: the dish's recipe owner. The grant itself goes in
+    // the `household_recipe_grants` step.
+    if (entry.recipeOwnerId === uid) {
+      delete entry.recipeOwnerId;
       changed = true;
     }
     const voted = entry.votedInBy;

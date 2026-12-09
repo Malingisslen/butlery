@@ -23,6 +23,7 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
@@ -45,6 +46,7 @@ import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
+import 'package:butlery/widgets/menu/calendar/household_recipe_flow.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 import 'package:butlery/widgets/menu/calendar/week_copy.dart';
 import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
@@ -419,7 +421,17 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
   }) async {
     final vm = context.read<WeeklyMenuPlanViewModel>();
     final recipe = vm.resolveForNavigation(recipeId);
-    if (recipe != null && context.mounted) {
+    if (recipe == null) {
+      return openHouseholdRecipe(
+        context,
+        plan: vm.plan,
+        recipeId: recipeId,
+        currentUserId: ServiceLocator.get<PermissionService>().currentUserId,
+        roster: _roster,
+        presentServings: presentServings,
+      );
+    }
+    if (context.mounted) {
       await openDetail(
         context,
         Routes.recipeDetail,

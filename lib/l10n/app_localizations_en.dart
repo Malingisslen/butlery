@@ -24232,4 +24232,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count more';
   }
+
+  @override
+  String get householdRecipeFetching => 'Fetching the recipe…';
+
+  @override
+  String get householdRecipeTooFarAhead =>
+      'You can open the recipe closer to the day';
+
+  @override
+  String get householdRecipeNotOpenable => 'The recipe can no longer be opened';
+
+  @override
+  String householdRecipeOwnerNote(String name) {
+    return 'Only $name can change the recipe. You can cook from it while it\'s in the week.';
+  }
+
+  @override
+  String get householdRecipeOwnerNoteUnnamed =>
+      'Only the owner can change the recipe. You can cook from it while it\'s in the week.';
 }

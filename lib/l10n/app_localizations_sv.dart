@@ -24050,4 +24050,23 @@ class AppLocalizationsSv extends AppLocalizations {
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count till';
   }
+
+  @override
+  String get householdRecipeFetching => 'Hämtar receptet…';
+
+  @override
+  String get householdRecipeTooFarAhead =>
+      'Receptet går att öppna närmare dagen';
+
+  @override
+  String get householdRecipeNotOpenable => 'Receptet går inte att öppna längre';
+
+  @override
+  String householdRecipeOwnerNote(String name) {
+    return 'Bara $name kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.';
+  }
+
+  @override
+  String get householdRecipeOwnerNoteUnnamed =>
+      'Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.';
 }

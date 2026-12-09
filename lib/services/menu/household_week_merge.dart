@@ -194,6 +194,7 @@ abstract final class HouseholdWeekMerge {
         a.recipeTitle == b.recipeTitle &&
         a.recipeImageUrl == b.recipeImageUrl &&
         a.proposedBy == b.proposedBy &&
+        a.recipeOwnerId == b.recipeOwnerId &&
         const ListEquality<String>().equals(a.votedInBy, b.votedInBy);
   }
 

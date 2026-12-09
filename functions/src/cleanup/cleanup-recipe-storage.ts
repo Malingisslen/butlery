@@ -17,6 +17,7 @@ import { onDocumentDeleted } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
+import { deleteRecipeGrant } from "../family/household-recipe-access-store";
 import { OPEN_REPORT_STATUSES, REPORTS } from "../moderation/report-status";
 import {
   deleteRecipePhotos,
@@ -171,18 +172,23 @@ export async function handleRecipeDeleted(
 
 /**
  * The trigger's body: the photos, then other people's content on the recipe.
- * Each step that throws is logged and does not stop the other.
+ * Each step that throws is logged.
  */
 export async function onRecipeDeletedEvent(
-  deps: CleanupDeps & { refs: ReferenceCleanupDb },
+  deps: CleanupDeps & {
+    refs: ReferenceCleanupDb;
+    /** Hushållet del 3a: removes the recipe's household read grant. */
+    dropHouseholdGrant?: (userId: string, recipeId: string) => Promise<void>;
+  },
   userId: string,
   recipeId: string,
   data: Record<string, unknown> | undefined,
   deletedAtMs: number,
   nowMs: number,
 ): Promise<void> {
+  let outcome: RecipeCleanupOutcome | undefined;
   try {
-    await handleRecipeDeleted(deps, userId, recipeId, data, deletedAtMs);
+    outcome = await handleRecipeDeleted(deps, userId, recipeId, data, deletedAtMs);
   } catch (err) {
     logger.error("[onRecipeDeleted] photo cleanup failed", {
       recipeId,
@@ -193,6 +199,19 @@ export async function onRecipeDeletedEvent(
     await cleanupRecipeReferences(deps.refs, userId, recipeId, nowMs);
   } catch (err) {
     logger.error("[onRecipeDeleted] reference cleanup failed", {
+      recipeId,
+      errName: err instanceof Error ? err.name : typeof err,
+    });
+  }
+  if (deps.dropHouseholdGrant === undefined) return;
+  // A recipe in the trash or back in the list keeps its grant: a restore
+  // would otherwise close it to the household, and the grant's TTL ends it
+  // if the recipe stays deleted.
+  if (outcome === "kept-for-trash" || outcome === "restored") return;
+  try {
+    await deps.dropHouseholdGrant(userId, recipeId);
+  } catch (err) {
+    logger.error("[onRecipeDeleted] household grant cleanup failed", {
       recipeId,
       errName: err instanceof Error ? err.name : typeof err,
     });
@@ -212,6 +231,7 @@ export const onRecipeDeleted = onDocumentDeleted(
         db: db as unknown as CleanupDb,
         bucket: getStorage().bucket(),
         refs: db as unknown as ReferenceCleanupDb,
+        dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
       },
       userId,
       recipeId,

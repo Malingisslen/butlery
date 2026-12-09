@@ -36593,6 +36593,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
+
+  /// Del 3a: snackbar while a household member's recipe is fetched
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar receptet…'**
+  String get householdRecipeFetching;
+
+  /// Del 3a: tapped dish is further ahead than the access window; nothing is read
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet går att öppna närmare dagen'**
+  String get householdRecipeTooFarAhead;
+
+  /// Del 3a: the recipe is gone or no longer shared after retries
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet går inte att öppna längre'**
+  String get householdRecipeNotOpenable;
+
+  /// Del 3a: line on a read-only recipe from another household member
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara {name} kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.'**
+  String householdRecipeOwnerNote(String name);
+
+  /// Del 3a: same line when the owner's name is unknown
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.'**
+  String get householdRecipeOwnerNoteUnnamed;
 }
 
 class _AppLocalizationsDelegate

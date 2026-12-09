@@ -255,6 +255,8 @@ class AppRouter {
               presentServings: args.presentServings,
               cookbookName: args.cookbookName,
               cookbookNote: args.cookbookNote,
+              householdRecipe: args.householdRecipe,
+              householdOwnerName: args.householdOwnerName,
             ),
             settings,
             Routes.getAnimationType(routeName),
