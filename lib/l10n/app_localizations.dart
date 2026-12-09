@@ -36593,6 +36593,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
+
+  /// Dish sheet subtitle: day and meal
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal}'**
+  String weeklyMealSheetSubtitle(String day, String meal);
+
+  /// Dish sheet subtitle with the number of eaters
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal} · {count} äter'**
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count);
+
+  /// Dish sheet: heading over the suggested swaps
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt mot'**
+  String get weeklyMealSheetSwapHeading;
+
+  /// Dish sheet: opens the full recipe picker to swap the dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök bland alla recept'**
+  String get weeklyMealSheetSearchAll;
+
+  /// Dish sheet: cooking time on a suggestion
+  ///
+  /// In sv, this message translates to:
+  /// **'{minutes} min'**
+  String weeklyMealSheetMinutes(int minutes);
 }
 
 class _AppLocalizationsDelegate

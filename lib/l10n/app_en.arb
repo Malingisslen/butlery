@@ -20154,5 +20154,15 @@
         "type": "int"
       }
     }
-  }
+  },
+  "weeklyMealSheetSubtitle": "{day} · {meal}",
+  "@weeklyMealSheetSubtitle": {"description": "Dish sheet subtitle: day and meal", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}}},
+  "weeklyMealSheetSubtitleEaters": "{day} · {meal} · {count} eating",
+  "@weeklyMealSheetSubtitleEaters": {"description": "Dish sheet subtitle with the number of eaters", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "count": {"type": "int"}}},
+  "weeklyMealSheetSwapHeading": "Swap for",
+  "@weeklyMealSheetSwapHeading": {"description": "Dish sheet: heading over the suggested swaps"},
+  "weeklyMealSheetSearchAll": "Search all recipes",
+  "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
+  "weeklyMealSheetMinutes": "{minutes} min",
+  "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}}
 }

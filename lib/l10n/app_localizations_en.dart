@@ -24261,4 +24261,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count more';
   }
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count eating';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Swap for';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Search all recipes';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
 }

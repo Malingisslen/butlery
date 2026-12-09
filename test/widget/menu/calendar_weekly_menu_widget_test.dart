@@ -2082,7 +2082,7 @@ void main() {
       Future<void> pickPastaForTheMiddag(WidgetTester tester) async {
         await tester.tap(find.text('Linsgryta'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Byt rätt'));
+        await tester.tap(find.text('Sök bland alla recept'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pasta'));
         await tester.pumpAndSettle();
@@ -2151,7 +2151,7 @@ void main() {
 
         await tester.tap(find.text('Linsgryta'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Byt rätt'));
+        await tester.tap(find.text('Sök bland alla recept'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Surdegsbröd'));
         await tester.pumpAndSettle();

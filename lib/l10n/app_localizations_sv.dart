@@ -24067,4 +24067,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count till';
   }
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count äter';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Byt mot';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Sök bland alla recept';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
 }
