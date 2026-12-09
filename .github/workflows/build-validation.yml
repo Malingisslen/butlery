@@ -13,7 +13,7 @@ on:
   pull_request:
     # A draft gets no CI; marking it ready for review starts the run.
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [ main, develop ]
+    branches: [ main, redesign/hela-appen, develop ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
