@@ -7451,3 +7451,58 @@ entry).
 - `kTagGeneratorVersion` is `2.4.3`. A recipe stored as `all_unknown` is now stored as
   `all_unknown@<version>` and retagged once when the version changes.
 
+
+## Household weeks: who changed a dish (BUT-2561, 2026-12-08)
+
+Hushållet del 2a. A household week stores, per dish, `changedBy` and `changedAt`, and on the
+week `lastChangedBy` and `lastChangedAt`. Malin decided 2026-12-08 that the app shows "Ändrad av"
+only until the week has been seen, at the latest the day after the change.
+
+- **Who writes them.** Only `FirebaseHouseholdWeekPlanRepository.saveWithMealBoxTakes` sets them
+  (`HouseholdWeekAttribution`), comparing the save with the revision it was built on: a new dish,
+  or one with another recipe, day or meal, is stamped with the saver and the phone's time; any
+  other dish keeps the stamp stored on that revision. When that revision is not on the device,
+  no dish gets a new stamp. The week's pair is the saver on every save. `_scrubRecipe` keeps the
+  stamps it reads; `startHouseholdWeek`, `onHouseholdWritten` and the erasure cascade never add
+  one. A personal week and a group's week never store either pair.
+- **Forgeable, so a courtesy only.** Any adult member's client can write any uid and time into
+  the four fields. They decide no permission and are no audit, moderation or dispute record; the
+  privacy policy says they are no proof of who did what.
+- **No rules binding.** Requiring `lastChangedBy == request.auth.uid` was weighed and declined:
+  `entries` is not checked element by element (the 2026-08-29 group-menu line), so the per-dish
+  stamps would stay unbound and the binding would look like a guarantee it is not; it would also
+  make `_scrubRecipe` stamp the week, so a recipe deletion would read as "X ändrade veckan", and it
+  would refuse every save from an app of del 1, which does not write the field.
+  `household-week-dart-payload-rules.test.ts` sends a forged `changedBy` and `lastChangedBy` and
+  shows the rules accept it.
+- **Phone clock.** `changedAt` and `lastChangedAt` are the saving phone's time:
+  `serverTimestamp()` cannot be written inside a list element. The Art. 15 export renders them
+  in UTC with a note (`weeks_note`) that they are the phone's clock.
+- **Every stamped uid is a contributor.** The save drops a dish stamp naming anyone outside the
+  `contributorUserIds` it writes, rather than adding that uid to a list that only grows and is
+  capped at 200, so account erasure finds every week naming a person through that list.
+
+## Household weeks: how long a change stamp is kept (BUT-2561, 2026-12-08)
+
+- A dish's stamp is removed by the first save of the week after it is two days old, by the
+  saving phone's clock; a week nobody saves keeps it until the week is deleted (two years).
+- The week's `lastChangedBy` and `lastChangedAt` are overwritten by every save and otherwise stay
+  with the week until it is deleted.
+- A member who leaves loses their stamps, dish and week, in every week of the household in the
+  same write as their role fields (`onHouseholdWritten`, newest 1000 weeks). This goes further
+  than BUT-1971's "the leaver keeps their name", which is about provenance (`proposedBy`,
+  `votedInBy`), not change stamps.
+- Account erasure removes the uid from every stamp in the weeks of each household the person is
+  in, and of each household they left that `contributorUserIds` leads to. In a household they
+  left, a stamp naming them that is not in `contributorUserIds` is not found and the probe does
+  not count it; only a hand-rolled client can write one, since the app's save keeps every stamped
+  uid in the list.
+- The Art. 15 export keeps other members' stamps as stored (Malin "Ja, som i appen", 2026-12-07);
+  `docs/security/article-15-4-balancing-register.md` row 26.
+
+## Household weeks: "seen" is per device (BUT-2561, 2026-12-08)
+
+- Whether the user has seen another member's change is kept only on the device
+  (`SeenChangesStore`, built in del 2c): entry id and change time, nothing else, cleared at
+  sign-out. A change seen on one device shows as unseen on another, until the app stops showing
+  it.

@@ -2,8 +2,10 @@
 ///
 /// Subject: every week of every household the requester is a member of is
 /// exported, across pages and never capped; other members' names on dishes,
-/// who eats and who is away stay, `contributorUserIds` is withheld, and a
-/// household the requester is not a member of yields no weeks.
+/// who eats and who is away stay, and so do the change stamps, their times
+/// in UTC beside a note naming the phone's clock; `contributorUserIds` is
+/// withheld, and a household the requester is not a member of yields no
+/// weeks.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -174,6 +176,39 @@ void main() {
     expect(week['weekStartDate'], '2026-12-07T00:00:00.000Z');
   });
 
+  test('who last changed a dish and the week is exported as stored, times '
+      'in UTC and labelled as the phone\'s clock (BUT-2561)', () async {
+    final stamped = _week(_hh);
+    final dish = Map<String, dynamic>.of(
+      (stamped['entries'] as List).single as Map<String, dynamic>,
+    );
+    stamped['entries'] = [
+      {
+        ...dish,
+        'changedBy': _johan,
+        'changedAt': Timestamp.fromDate(
+          DateTime.parse('2026-12-08T09:15:00+01:00'),
+        ),
+      },
+    ];
+    stamped['lastChangedBy'] = _johan;
+    stamped['lastChangedAt'] = Timestamp.fromDate(
+      DateTime.parse('2026-12-08T10:00:00+01:00'),
+    );
+    await weeksOf(_hh).doc('2026-W50').set(stamped);
+
+    final out = await manager.exportFamily(_malin);
+
+    final week = (out['weeks'] as List).single as Map;
+    final entry = (week['entries'] as List).single as Map;
+    expect(entry['changedBy'], _johan);
+    expect(entry['changedAt'], '2026-12-08T08:15:00.000Z');
+    expect(week['lastChangedBy'], _johan);
+    expect(week['lastChangedAt'], '2026-12-08T09:00:00.000Z');
+    expect(out['weeks_note'], FamilyExportManager.weeksNote);
+    expect(FamilyExportManager.weeksNote, contains('clock of the phone'));
+  });
+
   test(
     'a household the requester is not a member of yields no weeks',
     () async {
@@ -229,5 +264,6 @@ void main() {
     final out = await manager.exportFamily(_malin);
 
     expect(out['weeks'], isEmpty);
+    expect(out['weeks_note'], FamilyExportManager.weeksNote);
   });
 }

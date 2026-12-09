@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 7 december 2026
-**Version:** 1.45
+**Senast uppdaterad:** 8 december 2026
+**Version:** 1.46
 
 ---
 
@@ -308,6 +308,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Gruppens fasta dagar | Tills gruppens admin tar bort dem eller gruppen tas bort | Fullgörande av avtal |
 | Sparade önskemål i veckomenyn | Tills du tar bort dem eller raderar kontot | Fullgörande av avtal |
 | Hushållets gemensamma veckomeny (rätter, vem som äter och vem som är borta) | Två år efter veckan, då den raderas automatiskt kort därefter, eller när hushållet tas bort | Fullgörande av avtal |
+| Vem i hushållet som senast ändrade en rätt eller veckan och när (enligt telefonens klocka), synligt för hushållet och ingen bevisning för vem som gjort vad | För en rätt: tills någon sparar veckan när uppgiften är mer än två dagar gammal, och appen visar den högst till dagen efter. För veckan: så länge veckan finns. Raderas när personen lämnar hushållet eller raderar kontot | Fullgörande av avtal |
 | Matlådor i kyl och frys | Tills du tar bort dem eller raderar kontot; en tom låda efter 30 dagar | Fullgörande av avtal |
 | Recept du visar på din profil (det andra ser, med egna bildkopior) | Tills du slutar visa receptet, raderar det eller raderar kontot | Fullgörande av avtal |
 | Kortlänkar när du delar eller bjuder in med en länk (ditt användar-id, länkadressen och när den skapades) | 14 dagar efter att länken skapades, eller tills du raderar kontot | Fullgörande av avtal |
@@ -455,7 +456,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 7 december 2026
+**Senaste ändring:** 8 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---

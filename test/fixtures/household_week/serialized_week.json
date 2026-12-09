@@ -10,6 +10,7 @@
         ]
       }
     },
+    "baseRevId": "rev-fixture-0",
     "contributorUserIds": [
       "hw-fixture-other",
       "hw-fixture-adult"
@@ -24,6 +25,10 @@
     },
     "entries": [
       {
+        "changedAt": {
+          "__timestamp": "2026-01-31T12:00:00.000Z"
+        },
+        "changedBy": "hw-fixture-other",
         "day": "mon",
         "id": "e1",
         "proposedBy": "hw-fixture-other",
@@ -36,6 +41,10 @@
         ]
       },
       {
+        "changedAt": {
+          "__timestamp": "2026-01-31T18:00:00.000Z"
+        },
+        "changedBy": "hw-fixture-adult",
         "day": "wed",
         "id": "e2",
         "recipeId": "r2",
@@ -44,6 +53,10 @@
       }
     ],
     "householdId": "hh-fixture",
+    "lastChangedAt": {
+      "__timestamp": "2026-01-31T18:00:00.000Z"
+    },
+    "lastChangedBy": "hw-fixture-adult",
     "lunchboxes": {
       "tue": {
         "fromDay": "mon",

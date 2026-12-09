@@ -6449,3 +6449,17 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
 - So the "refused from a non-member" control is over-determined: the outsider is neither a
   member nor in the fixture's `contributorUserIds`. A payload carried VERBATIM from a writer
   fixture fixes every actor list inside it.
+
+## 2026-12-08 — BUT-2561 D2a, household-week change stamps (dart-payload suite)
+- New tests: a fixture self-check (entries carry `changedBy`, week carries `lastChangedBy`
+  string + `lastChangedAt` Timestamp after `revive`) and a pinned-green accepted-deviation
+  allow: an update whose stamps name `hw-fixture-other` while the writer is
+  `hw-fixture-adult`. `firestore.rules` unchanged.
+- Graded with the DECLINED alternative as the mutant (the ACCEPTED_DEVIATIONS entry names
+  it): appending `&& request.resource.data.get('lastChangedBy', null) == request.auth.uid`
+  to the weeks `allow update` -> 4/5, killing the forged-stamp test alone; the next-revision
+  allow survives because the fixture's `lastChangedBy` IS the writer. So the pin is the
+  tripwire for anyone adding the binding without superseding the deviation.
+- Core card is at 14,973/15,000 chars, so the household-weeks rows (`household-weeks-rules`,
+  `household-week-dart-payload-rules`) are NOT in the collection map; adding them needs a
+  principle moved to a chapter first.

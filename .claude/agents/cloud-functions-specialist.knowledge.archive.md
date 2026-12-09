@@ -21645,3 +21645,24 @@ Folded into the gdpr-erasure chapter's failFirstBatchCommit bullet.
 Retired verbatim from the gdpr-erasure chapter (cap 20,000) in the same edit:
 - **`additionalUserInfo.isNewUser` is false in EVERY `beforeSignIn`** (set only
   for `beforeCreate`); find the sign-up on `event.data.metadata`, pinned via `.run`.
+
+### 2026-12-08 — staged cascade scrub compiles only against an unstaged helper [review][BUT-2561]
+Reviewed the staged `functions/src/account/cascade/household-weeks.ts` + its cascade test (D2a change stamps).
+The logic was right, and the worktree suite passed 35/35. But the file imports `withoutChangeStampOf`, `lastChangedDeletes` and
+`WeekScrubPatch.removeLastChanged` from `family/on-household-written.ts`, which was ` M` (modified, NOT staged).
+I typechecked HEAD's `git archive functions` with the two staged blobs overlaid (`git show :<path>`) and `tsc --noEmit` gave TS2305 x2 + TS2339.
+Committed alone, the pair breaks the build. Filed as blocking; it clears when the helper is committed with or before the pair.
+Mutation probes run in a scratch copy: dropping `changed = true` on a stamp match reddened 3 tests; forcing `removeLastChanged` false reddened 3;
+dropping the tx `lastChangedDeletes()` (compiling form `&& Date.now() < 0`) reddened 2. The plain deletion was INVALID (TS6133).
+Dropping `!removeLastChanged` from the null check stayed green. It is an EQUIVALENT mutant: the flag is true only when the roles patch is non-null.
+Retired verbatim from the core card's STAGED-copy bullet (cap 15,000) in the same edit:
+- "(never `md5sum`: CRLF moves it, not the blob hash)."
+- "The index holds PRE-FIX bytes on `MM`."
+- "(Bash `grep` is refused by its own hook)."
+
+### 2026-12-08 — re-review: helper staged with the cascade, BUT-2561 D2a [review]
+The coordinator staged `family/on-household-written.ts`, its test and `household-week-dart-payload-rules.test.ts` with the earlier pair.
+`tsc --noEmit` over HEAD's `git archive` with all five staged blobs overlaid: exit 0, so the earlier blocker is cleared.
+From that staged-only tree: `test:on-household-written` 15/15, cascade suite 35/35. The fixture `serialized_week.json` is committed with stamps.
+Leaver-scrub probes, all red: tx without `lastChangedDeletes()` (1); null check without `!removeLastChanged` (1; NOT equivalent here, it is the only flag);
+stamp match not flagged (3); `changedAt` kept (2). The emulator payload rules test was not run: no firebase CLI in the environment.

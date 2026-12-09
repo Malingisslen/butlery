@@ -8,6 +8,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,28 @@ const _hid = 'hh-fixture';
 const _writer = 'hw-fixture-adult';
 const _other = 'hw-fixture-other';
 
+/// When the fixture's save runs; [_otherStamp] is from earlier the same day.
+final _savedAt = DateTime.utc(2026, 1, 31, 18);
+final _otherStamp = ChangeStamp(by: _other, at: DateTime.utc(2026, 1, 31, 12));
+
+/// The revision the fixture's save is built on: [_other] put the first dish
+/// there, so the save keeps their stamp on it and stamps the second as the
+/// writer's.
+WeeklyMenuPlan _base() {
+  final week = _week();
+  return WeeklyMenuPlan(
+    id: week.id,
+    userId: _hid,
+    householdId: _hid,
+    weekStartDate: week.weekStartDate,
+    createdAt: week.createdAt,
+    updatedAt: week.createdAt,
+    revId: 'rev-fixture-0',
+    contributorUserIds: const [_other],
+    entries: [week.entries.first.withChanged(_otherStamp)],
+  );
+}
+
 WeeklyMenuPlan _week() {
   final monday = DateTime.utc(2026, 2, 2);
   final base = WeeklyMenuPlan.emptyHousehold(householdId: _hid, date: monday);
@@ -32,8 +55,9 @@ WeeklyMenuPlan _week() {
     householdId: _hid,
     weekStartDate: base.weekStartDate,
     createdAt: DateTime.utc(2026, 1, 30, 9),
-    updatedAt: DateTime.utc(2026, 1, 31, 18),
+    updatedAt: _savedAt,
     revId: 'rev-fixture-1',
+    baseRevId: 'rev-fixture-0',
     contributorUserIds: const [_other],
     entries: const [
       WeeklyMenuPlanEntry(
@@ -106,7 +130,8 @@ void main() {
       firestore: firestore,
       authRepository: auth,
     );
-    await repo.save(_week());
+    repo.baseCopies.recordServer(_writer, _base());
+    await withClock(Clock.fixed(_savedAt), () => repo.save(_week()));
     final stored = await firestore.doc('households/$_hid/weeks/2026-W06').get();
     final actual = const JsonEncoder.withIndent('  ').convert({
       'householdId': _hid,

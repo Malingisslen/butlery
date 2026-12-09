@@ -151,6 +151,9 @@
   expression production evaluates — but a "newest wins" fixture whose newest row is also the LAST row
   leaves the last-wins mutant alive; put the max in the MIDDLE of an unordered query's rows.
 
+- **A Timestamp fixture cannot carry a zone, so "a non-UTC instant" built with `DateTime.parse('…+01:00')` is cosmetic.** When the section's rows are RAW documents, `sanitizeForJson` already renders every `Timestamp` as UTC, so a per-path `_utcStamps` list entry for it is an equivalent mutant and no fixture can discriminate it; only a model `toJson()` string (local ISO, no `Z`) can (BUT-2561 del 2a).
+- **A repository wiring line that is EXECUTED by a neighbouring refusal suite is still unpinned** — `forget`/`confirm`/`recordServer` around a refused save read as covered by `DA`, while no test builds a SECOND save on the refused revision (BUT-2561 del 2a).
+
 ### Age/maturity/consent gates
 - A field moved client→CF-authoritative: invert the old round-trip into an ABSENCE assertion on every
   client-write surface.

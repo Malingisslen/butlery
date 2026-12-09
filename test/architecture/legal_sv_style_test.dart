@@ -132,6 +132,33 @@ void main() {
     );
   });
 
+  // BUT-2561 del 2a: published before the household week's flag is turned on.
+  test('the privacy policy names the household week change stamps', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        '| Vem i hushållet som senast ändrade en rätt eller veckan och när '
+        '(enligt telefonens klocka), synligt för hushållet och ingen '
+        'bevisning för vem som gjort vad |',
+      ),
+    );
+    expect(sv, contains('mer än två dagar gammal'));
+    expect(sv, contains('när personen lämnar hushållet eller raderar kontot'));
+    expect(
+      en,
+      contains(
+        '| Who in the household last changed a dish or the week, and when '
+        "(by the phone's clock), visible to the household and no proof of "
+        'who did what |',
+      ),
+    );
+    expect(en, contains('more than two days old'));
+    expect(en, contains('when the person leaves the household or deletes'));
+  });
+
   // BUT-2452: no real invite is entered before these lines are published.
   test('the privacy policy names the guest list, its basis and its retention', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
