@@ -1,5 +1,5 @@
-/// The week stores and the router in front of them (BUT-2561), called from
-/// `ContentModule`.
+/// The week stores, the router in front of them and the household week's
+/// listener service (BUT-2561), called from `ContentModule`.
 library;
 
 import 'package:get_it/get_it.dart';
@@ -13,6 +13,7 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 abstract final class WeekPlanRegistrations {
@@ -50,11 +51,25 @@ abstract final class WeekPlanRegistrations {
         ).call,
       ),
     );
-    container.registerLazySingleton<WeeklyMenuPlanRepository>(
-      () => WeekPlanRouter(
-        personal: container<FirebaseWeeklyMenuPlanRepository>(),
-        household: container<FirebaseHouseholdWeekPlanRepository>(),
-        scope: container<HouseholdWeekScope>(),
+    // One router: the week reads and the household week's listener must
+    // agree on which household is in scope.
+    WeekPlanRouter? router;
+    WeekPlanRouter routerOf() => router ??= WeekPlanRouter(
+      personal: container<FirebaseWeeklyMenuPlanRepository>(),
+      household: container<FirebaseHouseholdWeekPlanRepository>(),
+      scope: container<HouseholdWeekScope>(),
+      householdWatcher: container<FirebaseHouseholdWeekPlanRepository>().live,
+    );
+    container.registerLazySingleton<WeeklyMenuPlanRepository>(routerOf);
+    container.registerLazySingleton<HouseholdWeekLiveService>(
+      () => HouseholdWeekLiveService(
+        watcher: routerOf(),
+        // The same id the week read is made for (`WeeklyMenuPlanService`).
+        currentUserId: () =>
+            container<OwnProfileReader>().currentUserProfile?.uid,
+        accountChanges: container<AuthRepository>().authStateChanges().map(
+          (user) => user?.uid,
+        ),
       ),
     );
   }
