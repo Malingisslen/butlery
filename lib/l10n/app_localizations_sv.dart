@@ -23560,6 +23560,74 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String householdWeekLine(String names) {
+    return 'Hushållets vecka · $names';
+  }
+
+  @override
+  String get householdWeekLineTeen => 'Hushållets vecka · bara vuxna ändrar';
+
+  @override
+  String get weeklyMenuTeenEmptySlot => 'Inga rätter ännu';
+
+  @override
+  String weeklyMenuChangedByToday(String name) {
+    return 'Ändrad av $name i dag';
+  }
+
+  @override
+  String weeklyMenuChangedByYesterday(String name) {
+    return 'Ändrad av $name i går';
+  }
+
+  @override
+  String householdWeekBulkChangedToday(String name) {
+    return '$name ändrade veckan i dag';
+  }
+
+  @override
+  String householdWeekBulkChangedYesterday(String name) {
+    return '$name ändrade veckan i går';
+  }
+
+  @override
+  String householdWeekChangedTitle(String name) {
+    return '$name ändrade veckan nyss';
+  }
+
+  @override
+  String get householdWeekChangedTitleNoName => 'Veckan ändrades nyss';
+
+  @override
+  String get householdWeekMergedSnack => 'Båda era ändringar finns kvar.';
+
+  @override
+  String householdWeekSameDishLost(String name) {
+    return '$name ändrade samma rätt efter dig';
+  }
+
+  @override
+  String get householdWeekSameDishLostNoName =>
+      'Någon ändrade samma rätt efter dig';
+
+  @override
+  String get householdWeekLostTitle => 'Din ändring kom inte med';
+
+  @override
+  String householdWeekLostBody(String day, String meal, String dish) {
+    return '$day $meal: $dish. Gör om den om du vill.';
+  }
+
+  @override
+  String get householdWeekChangedOk => 'Okej';
+
+  @override
+  String get menuUndoPutBack => 'Lägg tillbaka';
+
+  @override
+  String get householdClearWeekConfirm => 'Rensa hela veckan för hushållet?';
+
+  @override
   String get menuUndoWeekChanged => 'Veckan hade ändrats, så Ångra gick inte.';
 
   @override

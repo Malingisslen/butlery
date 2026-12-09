@@ -23740,6 +23740,75 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String householdWeekLine(String names) {
+    return 'Household week · $names';
+  }
+
+  @override
+  String get householdWeekLineTeen => 'Household week · only adults edit';
+
+  @override
+  String get weeklyMenuTeenEmptySlot => 'No dishes yet';
+
+  @override
+  String weeklyMenuChangedByToday(String name) {
+    return 'Changed by $name today';
+  }
+
+  @override
+  String weeklyMenuChangedByYesterday(String name) {
+    return 'Changed by $name yesterday';
+  }
+
+  @override
+  String householdWeekBulkChangedToday(String name) {
+    return '$name changed the week today';
+  }
+
+  @override
+  String householdWeekBulkChangedYesterday(String name) {
+    return '$name changed the week yesterday';
+  }
+
+  @override
+  String householdWeekChangedTitle(String name) {
+    return '$name just changed the week';
+  }
+
+  @override
+  String get householdWeekChangedTitleNoName => 'The week was just changed';
+
+  @override
+  String get householdWeekMergedSnack => 'Both of your changes are kept.';
+
+  @override
+  String householdWeekSameDishLost(String name) {
+    return '$name changed the same dish after you';
+  }
+
+  @override
+  String get householdWeekSameDishLostNoName =>
+      'Someone changed the same dish after you';
+
+  @override
+  String get householdWeekLostTitle => 'Your change did not come along';
+
+  @override
+  String householdWeekLostBody(String day, String meal, String dish) {
+    return '$day $meal: $dish. Do it again if you like.';
+  }
+
+  @override
+  String get householdWeekChangedOk => 'Okay';
+
+  @override
+  String get menuUndoPutBack => 'Put back';
+
+  @override
+  String get householdClearWeekConfirm =>
+      'Clear the whole week for the household?';
+
+  @override
   String get menuUndoWeekChanged =>
       'The week had changed, so Undo did not run.';
 
