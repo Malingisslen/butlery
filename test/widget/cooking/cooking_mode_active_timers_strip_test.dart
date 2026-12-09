@@ -104,8 +104,10 @@ void main() {
       // drop a timer the cook is mid-way through.
       expect(find.text('10:00'), findsOneWidget);
       expect(find.text('03:00'), findsOneWidget);
-      // The paused chip swaps the timer glyph for a pause glyph.
-      expect(find.byIcon(ButleryIcons.pause), findsOneWidget);
+      // The paused chip swaps its status glyph for a pause glyph; the running
+      // chip's pause action carries the same glyph.
+      expect(find.byIcon(ButleryIcons.pause), findsNWidgets(2));
+      expect(find.byIcon(ButleryIcons.playOutline), findsOneWidget);
 
       await cleanUp(tester, service);
     },
@@ -138,8 +140,8 @@ void main() {
     // Exactly one live chip remains — the running step-0. The expired step-1 and
     // the idle default timer contribute no chip, so only one timer glyph shows.
     expect(find.byIcon(ButleryIcons.clock), findsOneWidget);
-    // No paused timer → no pause glyph.
-    expect(find.byIcon(ButleryIcons.pause), findsNothing);
+    expect(find.byIcon(ButleryIcons.pause), findsOneWidget);
+    expect(find.byIcon(ButleryIcons.playOutline), findsNothing);
 
     await cleanUp(tester, service);
   });
@@ -172,6 +174,33 @@ void main() {
     await tester.pump();
 
     expect(tapped, [2]);
+
+    await cleanUp(tester, service);
+  });
+
+  testWidgets('chip pause, resume and cancel act on that timer only', (
+    tester,
+  ) async {
+    final service = StepTimerService();
+    service.startTimer(id: 'step-0', duration: const Duration(minutes: 10));
+    service.startTimer(id: 'step-1', duration: const Duration(minutes: 3));
+    await tester.pumpWidget(harness(service, onTapTimer: (_) {}));
+    await tester.pump();
+
+    // Soonest-first order: step-1 (03:00) is the first chip.
+    await tester.tap(find.byIcon(ButleryIcons.pause).first);
+    await tester.pump();
+    expect(service.isPausedFor('step-1'), isTrue);
+    expect(service.isRunningFor('step-0'), isTrue);
+
+    await tester.tap(find.byIcon(ButleryIcons.playOutline));
+    await tester.pump();
+    expect(service.isRunningFor('step-1'), isTrue);
+
+    await tester.tap(find.byIcon(ButleryIcons.x).first);
+    await tester.pump();
+    expect(find.text('03:00'), findsNothing);
+    expect(service.isRunningFor('step-0'), isTrue);
 
     await cleanUp(tester, service);
   });

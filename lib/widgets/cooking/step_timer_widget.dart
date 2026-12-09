@@ -215,7 +215,29 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
                 ),
               ),
             ],
-            const SizedBox(height: AppDimensions.space24),
+            if (isRunning || isPaused) ...[
+              const SizedBox(height: AppDimensions.space4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => widget.service.adjustTimer(
+                      widget.timerId,
+                      const Duration(minutes: -1),
+                    ),
+                    child: Text(context.l10n.timerSubtractMinute),
+                  ),
+                  TextButton(
+                    onPressed: () => widget.service.adjustTimer(
+                      widget.timerId,
+                      const Duration(minutes: 1),
+                    ),
+                    child: Text(context.l10n.timerAddMinute),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppDimensions.space16),
             _TimerControls(
               isRunning: isRunning,
               isPaused: isPaused,

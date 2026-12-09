@@ -181,6 +181,40 @@ class CookingSessionLifecycle {
   }
 }
 
+Future<void> _showTextSizeMenu(
+  BuildContext buttonContext,
+  CookingModeViewModel vm,
+) async {
+  final box = buttonContext.findRenderObject()! as RenderBox;
+  final overlay =
+      Overlay.of(buttonContext).context.findRenderObject()! as RenderBox;
+  final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
+  final l10n = buttonContext.l10n;
+  final labels = [
+    l10n.cookingTextSizeSmall,
+    l10n.cookingTextSizeMedium,
+    l10n.cookingTextSizeLarge,
+  ];
+  final picked = await showMenu<int>(
+    context: buttonContext,
+    position: RelativeRect.fromLTRB(
+      topLeft.dx,
+      topLeft.dy + box.size.height,
+      overlay.size.width - topLeft.dx - box.size.width,
+      0,
+    ),
+    items: [
+      for (var i = 0; i < labels.length; i++)
+        CheckedPopupMenuItem<int>(
+          value: i,
+          checked: CookingModeViewModel.fontScaleOptions[i] == vm.fontScale,
+          child: Text(labels[i]),
+        ),
+    ],
+  );
+  if (picked != null) vm.setFontScaleIndex(picked);
+}
+
 /// Returns true when the user may leave.
 Future<bool> confirmCookingExit(
   BuildContext context,
@@ -703,19 +737,15 @@ class _CookingModeContent extends StatelessWidget {
             ),
             const SizedBox(width: AppDimensions.space8),
           ],
-          // Outlined on the ink
-          // (B-49): the label is the NEXT action, so "A+" grows the text
-          // and the last size says "A" for back to normal.
-          _OutlinedBarButton(
-            onTap: vm.cycleFontScale,
-            semanticLabel: context.l10n.a11yCookingModeFontScale,
-            child: Text(
-              vm.fontScale == 1.0
-                  ? 'A+'
-                  : vm.fontScale == 1.25
-                  ? 'A++'
-                  : 'A',
-              style: AppTextStyles.titleBold.copyWith(color: cs.onPrimary),
+          // Text size is a three-option menu (Malin 2026-12-07, del 21 A).
+          Builder(
+            builder: (buttonContext) => _OutlinedBarButton(
+              onTap: () => _showTextSizeMenu(buttonContext, vm),
+              semanticLabel: context.l10n.a11yCookingModeFontScale,
+              child: Text(
+                'A',
+                style: AppTextStyles.titleBold.copyWith(color: cs.onPrimary),
+              ),
             ),
           ),
           const SizedBox(width: AppDimensions.space8),

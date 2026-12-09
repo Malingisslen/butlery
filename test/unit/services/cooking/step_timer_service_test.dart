@@ -353,4 +353,36 @@ void main() {
       });
     });
   });
+
+  group('adjustTimer', () {
+    test('moves a running timer by the delta and keeps one second floor', () {
+      withFakeTime((async) {
+        final service = StepTimerService();
+        service.startTimer(id: 'step-0', duration: const Duration(minutes: 5));
+        service.adjustTimer('step-0', const Duration(minutes: 1));
+        expect(
+          service.currentRemainingFor('step-0').inSeconds,
+          closeTo(360, 1),
+        );
+        service.adjustTimer('step-0', const Duration(minutes: -30));
+        expect(service.currentRemainingFor('step-0').inSeconds, 1);
+        service.dispose();
+      });
+    });
+
+    test('moves a paused timer and ignores a missing one', () {
+      withFakeTime((async) {
+        final service = StepTimerService();
+        service.startTimer(id: 'step-0', duration: const Duration(minutes: 5));
+        service.pauseTimer('step-0');
+        service.adjustTimer('step-0', const Duration(minutes: -1));
+        expect(
+          service.currentRemainingFor('step-0').inSeconds,
+          closeTo(240, 1),
+        );
+        service.adjustTimer('nope', const Duration(minutes: 1));
+        service.dispose();
+      });
+    });
+  });
 }

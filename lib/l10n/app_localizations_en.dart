@@ -14553,6 +14553,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetTimer => 'Reset';
 
   @override
+  String get timerAddMinute => 'Add one minute';
+
+  @override
+  String get timerSubtractMinute => 'Remove one minute';
+
+  @override
+  String get timerCancel => 'Cancel timer';
+
+  @override
+  String get cookingTextSizeSmall => 'Small';
+
+  @override
+  String get cookingTextSizeMedium => 'Medium';
+
+  @override
+  String get cookingTextSizeLarge => 'Large';
+
+  @override
   String timerDurationHint(String source) {
     return 'From “$source”';
   }

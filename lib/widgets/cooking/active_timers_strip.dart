@@ -95,6 +95,10 @@ class ActiveTimersStrip extends StatelessWidget {
                         _TimerChip(
                           entry: entry,
                           time: _format(entry.remaining),
+                          onPauseToggle: () => entry.isPaused
+                              ? service.resumeTimer(entry.id)
+                              : service.pauseTimer(entry.id),
+                          onCancel: () => service.resetTimer(entry.id),
                           onTap: () {
                             final index = stepIndexOf(entry.id);
                             if (index != null) onTapTimer(index);
@@ -116,11 +120,15 @@ class _TimerChip extends StatelessWidget {
   final StepTimerEntry entry;
   final String time;
   final VoidCallback onTap;
+  final VoidCallback onPauseToggle;
+  final VoidCallback onCancel;
 
   const _TimerChip({
     required this.entry,
     required this.time,
     required this.onTap,
+    required this.onPauseToggle,
+    required this.onCancel,
   });
 
   @override
@@ -159,6 +167,36 @@ class _TimerChip extends StatelessWidget {
                   style: AppTextStyles.bodyBold.copyWith(
                     color: cs.primary,
                     fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: AppDimensions.space8),
+                Semantics(
+                  label: entry.isPaused
+                      ? context.l10n.resumeTimer
+                      : context.l10n.pauseTimer,
+                  button: true,
+                  child: GestureDetector(
+                    onTap: onPauseToggle,
+                    child: ButleryIcon(
+                      entry.isPaused
+                          ? ButleryIcons.playOutline
+                          : ButleryIcons.pause,
+                      size: AppDimensions.iconSizeS,
+                      color: cs.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppDimensions.space8),
+                Semantics(
+                  label: context.l10n.timerCancel,
+                  button: true,
+                  child: GestureDetector(
+                    onTap: onCancel,
+                    child: ButleryIcon(
+                      ButleryIcons.x,
+                      size: AppDimensions.iconSizeS,
+                      color: cs.primary,
+                    ),
                   ),
                 ),
               ],

@@ -350,4 +350,32 @@ void main() {
       },
     );
   }
+
+  testWidgets('plus and minus one minute move the running timer', (
+    tester,
+  ) async {
+    final service = StepTimerService();
+    await tester.pumpWidget(
+      harness(service, initialDuration: const Duration(minutes: 5)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Lägg till en minut'));
+    await tester.pump();
+    expect(
+      service.currentRemainingFor(StepTimerService.defaultTimerId).inSeconds,
+      closeTo(360, 1),
+    );
+
+    await tester.tap(find.text('Dra av en minut'));
+    await tester.tap(find.text('Dra av en minut'));
+    await tester.pump();
+    expect(
+      service.currentRemainingFor(StepTimerService.defaultTimerId).inSeconds,
+      closeTo(240, 1),
+    );
+
+    service.reset();
+    await service.dispose();
+  });
 }

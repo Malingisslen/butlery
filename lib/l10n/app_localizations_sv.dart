@@ -14454,6 +14454,24 @@ class AppLocalizationsSv extends AppLocalizations {
   String get resetTimer => 'Återställ';
 
   @override
+  String get timerAddMinute => 'Lägg till en minut';
+
+  @override
+  String get timerSubtractMinute => 'Dra av en minut';
+
+  @override
+  String get timerCancel => 'Avbryt timern';
+
+  @override
+  String get cookingTextSizeSmall => 'Liten';
+
+  @override
+  String get cookingTextSizeMedium => 'Mellan';
+
+  @override
+  String get cookingTextSizeLarge => 'Stor';
+
+  @override
   String timerDurationHint(String source) {
     return 'Från ”$source”';
   }

@@ -9860,6 +9860,30 @@
   "@resetTimer": {
     "description": "BUT-406: reset-button label on the step timer widget."
   },
+  "timerAddMinute": "Lägg till en minut",
+  "@timerAddMinute": {
+    "description": "Spår E: timer sheet nudge up."
+  },
+  "timerSubtractMinute": "Dra av en minut",
+  "@timerSubtractMinute": {
+    "description": "Spår E: timer sheet nudge down."
+  },
+  "timerCancel": "Avbryt timern",
+  "@timerCancel": {
+    "description": "Spår E: cancel button on the active timers strip."
+  },
+  "cookingTextSizeSmall": "Liten",
+  "@cookingTextSizeSmall": {
+    "description": "Spår E: cooking text size menu option."
+  },
+  "cookingTextSizeMedium": "Mellan",
+  "@cookingTextSizeMedium": {
+    "description": "Spår E: cooking text size menu option."
+  },
+  "cookingTextSizeLarge": "Stor",
+  "@cookingTextSizeLarge": {
+    "description": "Spår E: cooking text size menu option."
+  },
   "timerDurationHint": "Från ”{source}”",
   "@timerDurationHint": {
     "description": "BUT-406: hint under the timer showing the instruction phrase the duration was parsed from.",

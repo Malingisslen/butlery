@@ -22301,6 +22301,42 @@ abstract class AppLocalizations {
   /// **'Återställ'**
   String get resetTimer;
 
+  /// Spår E: timer sheet nudge up.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till en minut'**
+  String get timerAddMinute;
+
+  /// Spår E: timer sheet nudge down.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra av en minut'**
+  String get timerSubtractMinute;
+
+  /// Spår E: cancel button on the active timers strip.
+  ///
+  /// In sv, this message translates to:
+  /// **'Avbryt timern'**
+  String get timerCancel;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Liten'**
+  String get cookingTextSizeSmall;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mellan'**
+  String get cookingTextSizeMedium;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stor'**
+  String get cookingTextSizeLarge;
+
   /// BUT-406: hint under the timer showing the instruction phrase the duration was parsed from.
   ///
   /// In sv, this message translates to:
