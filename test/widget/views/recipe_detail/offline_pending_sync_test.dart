@@ -31,7 +31,7 @@ import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -190,8 +190,12 @@ void main() {
       final l10n = l10nOf(tester, find.byType(RecipeDetailMetadata));
       // The stars live in the sheet the rating summary opens.
       await tester.tap(
-        find.ancestor(
-          of: find.byType(ButleryChevron),
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) =>
+                w is ButleryFactButton &&
+                w.semanticLabel == l10n.recipeRatingSheetTitle,
+          ),
           matching: find.byType(ButleryTapTarget),
         ),
       );

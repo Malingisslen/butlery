@@ -34686,6 +34686,12 @@ abstract class AppLocalizations {
   /// **'Försök igen'**
   String get cookHistoryRetry;
 
+  /// Grey meta line under the fact pills on a recipe: when it was last cooked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Senast lagad {date}'**
+  String recipeLastCookedMeta(String date);
+
   /// No description provided for @cookHistoryRecipeSummary.
   ///
   /// In sv, this message translates to:

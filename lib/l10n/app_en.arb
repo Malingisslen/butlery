@@ -18591,6 +18591,13 @@
   "cookHistoryLoadMore": "Show more",
   "cookHistoryLoadError": "The history could not be loaded. Try again.",
   "cookHistoryRetry": "Try again",
+  "recipeLastCookedMeta": "Last cooked {date}",
+  "@recipeLastCookedMeta": {
+    "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
   "cookHistoryRecipeSummary": "{count, plural, =1{Once} other{{count} times}} · last {date}",
   "@cookHistoryRecipeSummary": {
     "placeholders": {
