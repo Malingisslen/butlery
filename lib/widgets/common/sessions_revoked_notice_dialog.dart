@@ -10,6 +10,7 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/auth/sessions_revoked_notice.dart';
 import 'package:butlery/utils/shared_preferences_safe.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// BUT-2481: after signing in again, says once that the owner's other devices
 /// were signed out. One read of the profile document per sign-in on this
@@ -36,12 +37,12 @@ Future<void> showSessionsRevokedNoticeIfDue(BuildContext context) async {
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.settingsSignOutEverywhereTitle),
         content: Text(l10n.signOutEverywhereNotice(date)),
-        actions: [
+        actions: stackedDialogActions([
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.commonClose),
           ),
-        ],
+        ]),
       ),
     );
   } catch (e) {

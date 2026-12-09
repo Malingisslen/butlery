@@ -64,7 +64,7 @@ class ActiveTimersStrip extends StatelessWidget {
           decoration: BoxDecoration(
             // The cooking-mode base with a decorative paper line at the
             // ladder's on-ink step (tokens.json:40-53 opacityLadder.onInk
-            // 0.18): ink in light mode, dark-bg #17251D in dark mode
+            // 0.18): ink in light mode, dark-bg in dark mode
             color: cs.brightness == Brightness.dark ? cs.surface : cs.primary,
             border: Border(
               bottom: BorderSide(
