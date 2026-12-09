@@ -11493,6 +11493,28 @@
       }
     }
   },
+  "weeklyMenuChoiceNote": "{chosen} i stället för {original}",
+  "@weeklyMenuChoiceNote": {
+    "description": "BUT-2483: the row under a dish in the week calendar when the app picked a free alternative on a recipe line (smör eller margarin).",
+    "placeholders": {
+      "chosen": {"type": "String"},
+      "original": {"type": "String"}
+    }
+  },
+  "weeklyMenuChoiceSwitchedBack": "Tillbaka till {original}",
+  "@weeklyMenuChoiceSwitchedBack": {
+    "description": "BUT-2483: snackbar after the person took a chosen alternative back, with Ångra.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
+  "a11yWeeklyMenuChoiceSwitchBack": "Byt tillbaka till {original}",
+  "@a11yWeeklyMenuChoiceSwitchBack": {
+    "description": "BUT-2483: screen-reader action on the choice row under a dish.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
   "weeklyMenuSaveFailed": "Veckan kunde inte sparas.",
   "pantryItemUpdateFailed": "Varan kunde inte uppdateras.",
   "moderatorAdvanceFailed": "Anmälan kunde inte flyttas till nästa steg.",

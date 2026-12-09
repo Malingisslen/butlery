@@ -15975,6 +15975,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuChoiceNote(String chosen, String original) {
+    return '$chosen instead of $original';
+  }
+
+  @override
+  String weeklyMenuChoiceSwitchedBack(String original) {
+    return 'Back to $original';
+  }
+
+  @override
+  String a11yWeeklyMenuChoiceSwitchBack(String original) {
+    return 'Switch back to $original';
+  }
+
+  @override
   String get weeklyMenuSaveFailed => 'The week could not be saved.';
 
   @override
