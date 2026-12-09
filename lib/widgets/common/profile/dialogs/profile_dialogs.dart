@@ -59,7 +59,6 @@ class ProfileDialogs {
               ...pendingChangeLines(dialogContext, pending),
             ],
           ),
-          actionsOverflowDirection: VerticalDirection.down,
           actions: [
             ButleryTextButton(
               key: const ValueKey('signOut.pendingChanges.discard'),

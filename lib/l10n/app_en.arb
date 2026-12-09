@@ -10298,10 +10298,6 @@
     }
   },
   "a11yFriendRequestSent": "Sent request, press to select",
-  "a11yFeedFilter": "Filter the feed",
-  "@a11yFeedFilter": {
-    "description": "Semantics label for a feed filter chip in the friends activity feed."
-  },
   "a11yFeedRecipePreview": "Open recipe",
   "@a11yFeedRecipePreview": {
     "description": "Semantics label for the recipe preview tile inside an activity feed event card."

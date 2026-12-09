@@ -162,7 +162,7 @@ void main() {
         expect(
           shape.side,
           mode == 'dark'
-              ? const BorderSide(color: Color(0x2EF5F4ED))
+              ? const BorderSide(color: Color(0xFF2B3E32))
               : BorderSide.none,
         );
         // Message paper.

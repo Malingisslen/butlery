@@ -225,7 +225,7 @@ void main() {
       );
     });
 
-    testWidgets('not dangerous: plain confirmation, icon above the title', (
+    testWidgets('not dangerous: plain confirmation, icon on the button only', (
       tester,
     ) async {
       await _open(
@@ -247,8 +247,9 @@ void main() {
           of: _button('Dela'),
           matching: find.byIcon(ButleryIcons.share2),
         ),
-        findsNothing,
+        findsOneWidget,
       );
+      expect(tester.widget<AlertDialog>(find.byType(AlertDialog)).icon, isNull);
     });
 
     testWidgets('confirm resolves true, cancel does not', (tester) async {

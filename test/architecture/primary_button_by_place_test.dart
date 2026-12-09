@@ -77,4 +77,17 @@ void main() {
     }
     expect(_heroOutsideFlowStarts(), {..._friendButtons, ..._shoppingButtons});
   });
+
+  test('sign-in is the only saffron button in auth_view; Skapa konto is dark '
+      'green', () {
+    final code = _code('lib/views/auth_view.dart');
+    expect(_hero.allMatches(code).length, 1);
+    expect(RegExp(r'\bFormButton\s*\(').allMatches(code).length, 1);
+    expect(
+      RegExp(
+        r'isLoginMode\)\s*HeroButton\([\s\S]*?authLogin[\s\S]*?else\s*FormButton\([\s\S]*?authCreateAccount',
+      ).hasMatch(code),
+      isTrue,
+    );
+  });
 }

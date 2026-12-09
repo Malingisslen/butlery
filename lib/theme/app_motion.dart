@@ -6,11 +6,14 @@ import 'package:flutter/animation.dart';
 class AppMotion {
   AppMotion._();
 
+  /// motion.durations.fast
+  static const Duration fast = Duration(milliseconds: 100);
+
   /// motion.durations.micro
   static const Duration micro = Duration(milliseconds: 180);
 
   /// motion.durations.standard
-  static const Duration standard = Duration(milliseconds: 320);
+  static const Duration standard = Duration(milliseconds: 240);
 
   /// motion.durations.pulse: one loop of a pulsing indicator (produktbeslut
   /// R7-4 = B).
@@ -21,6 +24,6 @@ class AppMotion {
   /// (produktbeslut R8-9 = A).
   static const Duration pulseHalf = Duration(milliseconds: 600);
 
-  /// motion.easing.standard: cubic-bezier(0.33, 0, 0.2, 1).
-  static const Curve curve = Cubic(0.33, 0, 0.2, 1);
+  /// motion.easing.standard: cubic-bezier(0.3, 0.9, 0.3, 1).
+  static const Curve curve = Cubic(0.3, 0.9, 0.3, 1);
 }

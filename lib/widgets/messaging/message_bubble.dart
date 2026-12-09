@@ -409,7 +409,9 @@ class _MessageBubbleState extends State<MessageBubble> {
           widget.onLongPress != null ||
           widget.onReactionToggle != null,
       // Subtle shadow on hover (web/desktop) — fill + square corners unchanged.
-      hoverDecoration: restDecoration.copyWith(boxShadow: AppShadows.subtle),
+      hoverDecoration: restDecoration.copyWith(
+        boxShadow: AppShadows.subtle(context),
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppDimensions.space12,

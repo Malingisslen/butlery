@@ -146,7 +146,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
                 borderRadius: BorderRadius.circular(
                   AppDimensions.radiusControl,
                 ),
-                boxShadow: AppShadows.subtle,
+                boxShadow: AppShadows.subtle(context),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

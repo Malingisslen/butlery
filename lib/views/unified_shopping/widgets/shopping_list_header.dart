@@ -34,7 +34,7 @@ class ShoppingListHeader {
       padding: const EdgeInsets.all(AppDimensions.space16),
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
-        boxShadow: AppShadows.subtle,
+        boxShadow: AppShadows.subtle(context),
       ),
       child: _buildListSelector(context, viewModel),
     );

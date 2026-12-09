@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-app-theme.mjs v2.3
-// källfingeravtryck sha256:2f394cb5751d77c7f29b7004c6f1d7c1936b6c88daf3762c33bc0e1809118cee (6 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:7bc337de0795053268419773b893d28697b37323b1bb29c631cbdb30e27d412e (6 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 //
 // Migration (etapp 8.1): varje medlem har samma NAMN som i det FRYSTA
@@ -384,29 +384,29 @@ class AppColors {
     brightness: Brightness.dark,
     primary: Color(0xFF24382C),
     onPrimary: Color(0xFFF5F4ED),
-    primaryContainer: Color(0xFF2F4437),
+    primaryContainer: Color(0xFF1E2E24),
     onPrimaryContainer: Color(0xFFF5F4ED),
     secondary: Color(0xFFD68523),
     onSecondary: Color(0xFF17251D),
-    secondaryContainer: Color(0xFF2F4437),
+    secondaryContainer: Color(0xFF1E2E24),
     onSecondaryContainer: Color(0xFFDCA968),
     tertiary: Color(0xFF8FB89A),
     onTertiary: Color(0xFF17251D),
-    tertiaryContainer: Color(0xFF2F4437),
+    tertiaryContainer: Color(0xFF1E2E24),
     onTertiaryContainer: Color(0xFF8FB89A),
     error: Color(0xFFDE9078),
     onError: Color(0xFF17251D),
-    errorContainer: Color(0xFF2F4437),
+    errorContainer: Color(0xFF1E2E24),
     onErrorContainer: Color(0xFFE5A08A),
-    surface: Color(0xFF17251D),
+    surface: Color(0xFF0E1812),
     onSurface: Color(0xFFF5F4ED),
-    surfaceContainerHighest: Color(0xFF2F4437),
+    surfaceContainerHighest: Color(0xFF1E2E24),
     onSurfaceVariant: Color(0xFFA9B2A0),
     outline: Color(0x66F5F4ED),
-    outlineVariant: Color(0x2EF5F4ED),
+    outlineVariant: Color(0xFF2B3E32),
     shadow: Color(0x1A17251D),
     scrim: Color(0x99000000),
-    inverseSurface: Color(0xFF17251D),
+    inverseSurface: Color(0xFF0E1812),
     onInverseSurface: Color(0xFFF5F4ED),
     inversePrimary: Color(0xFF8FB89A),
     surfaceTint: Color(0xFF24382C),

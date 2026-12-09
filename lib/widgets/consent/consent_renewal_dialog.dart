@@ -18,7 +18,6 @@ import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/account/consent_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/profile/handlers/gdpr_consent_handler.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -193,7 +192,6 @@ class _ConsentRenewalDialogState extends State<ConsentRenewalDialog> {
   Widget _buildGeneral(BuildContext context) {
     final l10n = context.l10n;
     return ButleryDialog(
-      titleIcon: ButleryIcons.shield,
       title: l10n.consentRenewalTitle,
       message: l10n.consentRenewalDescription,
       actions: [

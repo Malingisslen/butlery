@@ -44,10 +44,11 @@ Future<void> _showDialog(
 
 void main() {
   group('RetagProgressDialog — initial render', () {
-    testWidgets('renders title with sync icon', (tester) async {
+    testWidgets('renders the title and no icon above it', (tester) async {
       final completer = Completer<int>();
       await _showDialog(tester, retagFn: (onProgress) => completer.future);
-      expect(find.byIcon(ButleryIcons.refreshCw), findsOneWidget);
+      expect(find.byIcon(ButleryIcons.refreshCw), findsNothing);
+      expect(find.byType(AlertDialog), findsOneWidget);
       // Cleanup: complete the future so the dialog drains
       completer.complete(0);
       await tester.pumpAndSettle();

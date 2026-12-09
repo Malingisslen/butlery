@@ -1,6 +1,6 @@
 /// P5-U22: the shared partial-outcome surface (I-29).
 ///
-/// Pins, in light AND dark: the surface is surface.raised (#E6EAD9 / #2F4437,
+/// Pins, in light AND dark: the surface is surface.raised (#E6EAD9 / #1E2E24,
 /// tokens.json), the edge is 3 px #D68523 on the leading side only. Also the public API P5-T4 reads: items keyed by id,
 /// reasons shown, actions rendered, the title a live region.
 library;
@@ -59,7 +59,7 @@ void main() {
     (
       'dark',
       AppTheme.darkTheme,
-      const Color(0xFF2F4437),
+      const Color(0xFF1E2E24),
       const Color(0xFFF5F4ED),
     ),
   ]) {

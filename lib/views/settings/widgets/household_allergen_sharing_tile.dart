@@ -168,7 +168,6 @@ class _HouseholdAllergenSharingTileState
       context,
       title: l10n.householdAllergenShareConfirmTitle,
       message: l10n.householdAllergenShareConfirmBody,
-      titleIcon: ButleryIcons.lock,
       primaryActionIcon: ButleryIcons.lock,
       primaryActionText: l10n.householdAllergenShareConfirmAction,
       secondaryActionText: l10n.commonCancel,

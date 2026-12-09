@@ -294,17 +294,24 @@ class _AuthViewState extends State<AuthView> {
                   const SizedBox(height: AppDimensions.space16),
                 ],
 
-                // Working keeps the name and
-                // draws the plate line under it.
-                HeroButton(
-                  key: const ValueKey('auth.submit'),
-                  label: viewModel.isLoginMode
-                      ? context.l10n.authLogin
-                      : context.l10n.authCreateAccount,
-                  onPressed: () => _handleSubmit(viewModel),
-                  busy: viewModel.isLoading,
-                  expand: true,
-                ),
+                // Sign-in opens a flow (saffron); creating an account is a
+                // form (dark green, B-158 and Malin 2026-12-08).
+                if (viewModel.isLoginMode)
+                  HeroButton(
+                    key: const ValueKey('auth.submit'),
+                    label: context.l10n.authLogin,
+                    onPressed: () => _handleSubmit(viewModel),
+                    busy: viewModel.isLoading,
+                    expand: true,
+                  )
+                else
+                  FormButton(
+                    key: const ValueKey('auth.submit'),
+                    label: context.l10n.authCreateAccount,
+                    onPressed: () => _handleSubmit(viewModel),
+                    busy: viewModel.isLoading,
+                    expand: true,
+                  ),
 
                 const SizedBox(height: AppDimensions.space24),
 

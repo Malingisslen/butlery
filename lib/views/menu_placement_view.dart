@@ -7,6 +7,7 @@
 /// the view discards the session.
 library;
 
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -371,13 +372,7 @@ class PlacementTray extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              context.l10n.menuPlacementTrayLabel(remaining).toUpperCase(),
-              style: AppTextStyles.labelSmall.copyWith(
-                letterSpacing: 1,
-                color: cs.onSurfaceVariant,
-              ),
-            ),
+            SectionHeading(context.l10n.menuPlacementTrayLabel(remaining)),
             const SizedBox(height: AppDimensions.space8),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 112),

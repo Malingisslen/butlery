@@ -155,7 +155,6 @@ class _PhotoImportViewState extends State<PhotoImportView> {
       context: context,
       barrierDismissible: false,
       builder: (context) => ButleryDialog(
-        titleIcon: ButleryIcons.history,
         title: context.l10n.draftRecovery,
         message: context.l10n.photoDraftRecoverySubtitle,
         actions: [

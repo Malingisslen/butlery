@@ -4,7 +4,7 @@
 /// - A disabled control on surface.ink is its own opaque colour, never paper
 ///   at an opacity, and reads at 4.5:1 or better (tokens.json:40-53,
 ///   :198-201; beslut-paket2 "disabled on surface.ink").
-/// - The base is surface.ink in light mode and dark-bg #17251D in dark mode,
+/// - The base is surface.ink in light mode and dark-bg #0E1812 in dark mode,
 ///   "så skärmen inte lyser i ett släckt kök"
 ///   both rules above hold on each base.
 /// - "Nästa steg" fills the rest of the row
@@ -103,7 +103,7 @@ void main() {
 
   for (final (mode, theme, base) in [
     ('light', AppTheme.lightTheme, const Color(0xFF24382C)),
-    ('dark', AppTheme.darkTheme, const Color(0xFF17251D)),
+    ('dark', AppTheme.darkTheme, const Color(0xFF0E1812)),
   ]) {
     testWidgets('the base is ${base.toARGB32().toRadixString(16)} ($mode)', (
       tester,

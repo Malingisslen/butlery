@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:84e9180aa92c6f7a34eaa76dd22d03a7ecd11ce5af601b3d0498d78a9eba9e42 (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:9360a8ab7b188a39cd19e30585382a8cbc86a1c0405f7a029a3892f7bcf07b5e (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -31,9 +31,9 @@ class ButleryColors {
   static const textSuccess = Color(0xFF3F6B4F);
   static const textSuccessDark = Color(0xFF8FB89A);
   static const surfaceBase = Color(0xFFF5F4ED);
-  static const surfaceBaseDark = Color(0xFF17251D);
+  static const surfaceBaseDark = Color(0xFF0E1812);
   static const surfaceRaised = Color(0xFFE6EAD9);
-  static const surfaceRaisedDark = Color(0xFF2F4437);
+  static const surfaceRaisedDark = Color(0xFF1E2E24);
   static const surfaceInk = Color(0xFF24382C);
   static const surfaceInkDark = Color(0xFF24382C);
   static const actionFill = Color(0xFF24382C);
@@ -53,7 +53,7 @@ class ButleryColors {
   static const surfaceDisabled = Color(0xFFA9B2A0);
   static const surfaceDisabledDark = Color(0xFF4A5C50);
   static const borderSubtle = Color(0xFFCCD1C2);
-  static const borderSubtleDark = Color(0x2EF5F4ED);
+  static const borderSubtleDark = Color(0xFF2B3E32);
   static const borderControl = Color(0xFF7D897C);
   static const borderControlDark = Color(0x66F5F4ED);
   static const borderStatusWarning = Color(0xFFD8B784);
@@ -217,13 +217,14 @@ class ButleryControls {
 
 class ButleryMotion {
   const ButleryMotion._();
+  static const fast = Duration(milliseconds: 100);
   static const micro = Duration(milliseconds: 180);
-  static const standard = Duration(milliseconds: 320);
+  static const standard = Duration(milliseconds: 240);
   static const clocheLift = Duration(milliseconds: 400);
   static const clocheReturn = Duration(milliseconds: 200);
   static const splashLoop = Duration(milliseconds: 5000);
   static const pulse = Duration(milliseconds: 1200);
-  static const Curve curveStandard = Cubic(0.33, 0, 0.2, 1);
+  static const Curve curveStandard = Cubic(0.3, 0.9, 0.3, 1);
   static const Curve curveExit = Cubic(0.4, 0, 1, 1);
   static const Curve curveCeremony = Cubic(0.3, 0, 0.15, 1);
 }
@@ -277,7 +278,7 @@ class ButleryTheme {
   );
   static ThemeData get dark => ThemeData(
     useMaterial3: true,
-    scaffoldBackgroundColor: Color(0xFF17251D),
+    scaffoldBackgroundColor: Color(0xFF0E1812),
     colorScheme: ColorScheme(
       brightness: Brightness.dark,
       primary: Color(0xFFD68523),
@@ -286,7 +287,7 @@ class ButleryTheme {
       onSecondary: Color(0xFFF5F4ED),
       error: Color(0xFFDE9078),
       onError: Color(0xFF17251D),
-      surface: Color(0xFF17251D),
+      surface: Color(0xFF0E1812),
       onSurface: Color(0xFFF5F4ED),
     ),
     fontFamily: ButleryType.family,

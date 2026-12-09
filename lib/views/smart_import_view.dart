@@ -395,7 +395,6 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     final action = await showButleryDialog<String>(
       context: context,
       builder: (dialogContext) => ButleryDialog.confirm(
-        titleIcon: ButleryIcons.triangleAlert,
         title: context.l10n.importVideoNoText,
         message: context.l10n.importVideoNoTextDescription,
         primaryLabel: context.l10n.importPhotoImport,

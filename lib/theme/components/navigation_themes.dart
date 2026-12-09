@@ -106,8 +106,8 @@ class NavigationThemes {
   /// Corners take the control radius, 8: the drawn dialog box has
   /// border-radius 8px (tokens.json space.radius.control).
   /// Background is paper in light mode and surface.raised in dark mode.
-  /// Like a sheet, the layer has no shadow: the scrim and a 1 px edge in
-  /// border-control separate it from the page. Dialogs
+  /// The scrim and a 1 px edge in border-control separate the layer from
+  /// the page. Dialogs
   /// must NOT hand-override shape/background (BUT-1237): the theme is the
   /// single source.
   static DialogThemeData dialogTheme(ColorScheme cs) {
@@ -135,10 +135,15 @@ class NavigationThemes {
   static BottomSheetThemeData bottomSheetTheme(ColorScheme cs) {
     return BottomSheetThemeData(
       backgroundColor: _layerSurface(cs),
-      // The
-      // layer is separated by the scrim and a border-control edge.
+      // Malin 2026-12-08 (Svagare): a soft shadow above the top edge,
+      // ink green, on top of the scrim and the border-control edge.
       elevation: 0,
       surfaceTintColor: Colors.transparent,
+      shadowColor:
+          (cs.brightness == Brightness.dark
+                  ? Colors.black
+                  : AppColors.forestGreen)
+              .withValues(alpha: 0.14),
       // The bottom edge meets the screen edge and stays sharp.
       shape: RoundedRectangleBorder(
         side: BorderSide(color: cs.outline),
@@ -147,7 +152,7 @@ class NavigationThemes {
         ),
       ),
       modalBackgroundColor: _layerSurface(cs),
-      modalElevation: 0,
+      modalElevation: 3,
       modalBarrierColor: cs.scrim,
       // On a wide screen every sheet keeps one column.
       constraints: const BoxConstraints(

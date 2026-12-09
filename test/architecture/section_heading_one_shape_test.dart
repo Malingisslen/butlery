@@ -20,6 +20,24 @@ final _ownCopy = RegExp(
   r'header:\s*true,(?:[^\n]*\n){0,6}?[^\n]*AppTextStyles\.(overline|sectionHeading)\b',
 );
 
+/// An uppercased Text in the overline role is the same copy without the
+/// `header: true` the first pattern keys on.
+final _uppercaseOverline = RegExp(
+  r'toUpperCase\(\)(?:[^\n]*\n){0,4}?[^\n]*AppTextStyles\.(overline|sectionHeading)\b',
+);
+
+/// Capitals in the overline role that are not a section heading inside a
+/// page: a stat or table column label, a badge, a diff badge, and the cooking
+/// mode's ink band, which sets its own colours on a dark surface.
+const _notSectionHeadings = {
+  'lib/views/admin/widgets/admin_stat_card.dart',
+  'lib/views/cooking_mode/cooking_step_card.dart',
+  'lib/views/cooking_mode_view.dart',
+  'lib/widgets/admin/admin_table.dart',
+  'lib/widgets/common/badges/unified_badge.dart',
+  'lib/widgets/common/diff_field_row.dart',
+};
+
 void main() {
   test('no view draws its own overline section heading', () {
     final offenders = <String>[];
@@ -30,6 +48,10 @@ void main() {
       final code = _code(entity);
       if (_ownCopy.hasMatch(code)) offenders.add(path);
       if (code.contains('AppTextStyles.sectionHeading')) offenders.add(path);
+      if (_uppercaseOverline.hasMatch(code) &&
+          !_notSectionHeadings.contains(path)) {
+        offenders.add(path);
+      }
     }
     expect(
       offenders,
@@ -48,5 +70,11 @@ void main() {
         ),
       )''';
     expect(_ownCopy.hasMatch(copy), isTrue);
+    const upper = '''
+      Text(
+        label.toUpperCase(),
+        style: AppTextStyles.overline.copyWith(color: cs.tertiary),
+      )''';
+    expect(_uppercaseOverline.hasMatch(upper), isTrue);
   });
 }

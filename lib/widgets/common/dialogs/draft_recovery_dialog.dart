@@ -48,7 +48,6 @@ class DraftRecoveryDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ButleryDialog(
-      titleIcon: ButleryIcons.history,
       title: context.l10n.draftRecovery,
       content: Column(
         mainAxisSize: MainAxisSize.min,
