@@ -226,7 +226,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `shared_content_actions.dart` | 483 | Static action helper with one responsibility: import/dismiss shared content |
 | `upload_progress_widgets.dart` | 490 | Focused static widget for upload progress UI |
 | `family_member_form_view.dart` | 534 | Form view with two-tier GDPR consent; consent + allergen logic tightly coupled by legal design. BUT-2494 added the shopping-list consent renewal tick |
-| `unified_shopping_view.dart` | 851 | Facade pattern per doc comment; delegates to focused sub-widgets (AppBar, Header, Content, Dialogs) |
+| `unified_shopping_view.dart` | 853 | Facade pattern per doc comment; delegates to focused sub-widgets (AppBar, Header, Content, Dialogs) |
 | `recipe_detail_comments.dart` | 675 | Extracted sub-widget for comments section; single cohesive concern |
 | `collection_stats_view.dart` | 185 | **candidate**: stats view splittable into section sub-widgets (_HeroBanner, _SectionHeader, etc.) |
 | `user_profile_viewmodel.dart` | — | Profile form VM: fields, avatar upload, privacy settings and live Swedish validation share one form-state object |

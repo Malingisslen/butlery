@@ -15,7 +15,7 @@ import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/selection_bulk_bar.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 
@@ -172,8 +172,21 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
                 : _pantrySelection.clearSelection,
           )
         : null;
+    // Välj B (Malin 2026-12-07): one bar on top while selecting, with the
+    // cancel cross, the count and the delete; no bar at the bottom. The pantry
+    // keeps its own bulk bar.
     final actions = selecting
-        ? const <Widget>[]
+        ? <Widget>[
+            if (inSelection)
+              AppIconButton(
+                key: const ValueKey('shopping-selection-delete'),
+                icon: ButleryIcons.trash2,
+                semanticLabel: context.l10n.commonDelete,
+                onPressed: selection.selectedCount >= 1
+                    ? () => _deleteSelectedShopping(selection)
+                    : null,
+              ),
+          ]
         : [
             if (ButlerySelectButton.shownFor(selectableRows))
               ButlerySelectButton(
@@ -218,14 +231,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     final fab = isShoppingTab && !inSelection && viewModel.hasItems
         ? ShoppingAppBar.buildFloatingActionButton(context, _showAddItemDialog)
         : null;
-    final bulkBar = inSelection
-        ? SelectionBulkBar(
-            count: selection.selectedCount,
-            label: context.l10n.bulkSelectedCount(selection.selectedCount),
-            onClose: selection.clearSelection,
-            onDelete: () => _deleteSelectedShopping(selection),
-          )
-        : null;
 
     if (!twoPanes) {
       return ButleryPage.rot(
@@ -244,7 +249,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
         actions: actions,
         width: PageWidth.wide,
         floatingActionButton: fab,
-        bottomNavigationBar: bulkBar,
         body: Column(
           children: [
             _buildTabBar(context),
@@ -269,7 +273,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
         leading: leading,
         actions: actions,
         floatingActionButton: fab,
-        bottomBar: bulkBar,
       ),
     );
   }
@@ -341,11 +344,9 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     required Widget? leading,
     required List<Widget> actions,
     required Widget? floatingActionButton,
-    required Widget? bottomBar,
   }) {
     return ShoppingTwoPanes(
       floatingActionButton: floatingActionButton,
-      bottomBar: bottomBar,
       lists: ShoppingListsPane(
         viewModel: viewModel,
         bar: ButleryTopBar.rot(
@@ -815,6 +816,7 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
       title: viewModel.activeStore == null
           ? null
           : context.l10n.shoppingStoreOrderTitle(viewModel.activeStore!.name),
+      storeName: viewModel.activeStore?.name,
       currentOrder: viewModel.categoryOrder,
       onSave: (order) async {
         await viewModel.saveCategoryOrder(order);

@@ -11084,6 +11084,18 @@ abstract class AppLocalizations {
   /// **'Spara ordning'**
   String get shoppingSaveOrder;
 
+  /// No description provided for @shoppingCategoryOrderHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra i handtaget. Varorna sorteras så här när du handlar.'**
+  String get shoppingCategoryOrderHint;
+
+  /// Explains the category order sheet when the list has a store.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra i handtaget. Varorna sorteras så här när du handlar i {store}.'**
+  String shoppingCategoryOrderHintStore(String store);
+
   /// No description provided for @shoppingStoreChipNone.
   ///
   /// In sv, this message translates to:

@@ -4732,6 +4732,16 @@
   "shoppingCategoryOrderTitle": "Kategoriordning",
   "shoppingResetOrder": "Återställ",
   "shoppingSaveOrder": "Spara ordning",
+  "shoppingCategoryOrderHint": "Dra i handtaget. Varorna sorteras så här när du handlar.",
+  "shoppingCategoryOrderHintStore": "Dra i handtaget. Varorna sorteras så här när du handlar i {store}.",
+  "@shoppingCategoryOrderHintStore": {
+    "description": "Explains the category order sheet when the list has a store.",
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingStoreChipNone": "Välj butik",
   "shoppingStoreChip": "Butik: {name}",
   "@shoppingStoreChip": {

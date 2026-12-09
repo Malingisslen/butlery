@@ -7059,6 +7059,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingSaveOrder => 'Spara ordning';
 
   @override
+  String get shoppingCategoryOrderHint =>
+      'Dra i handtaget. Varorna sorteras så här när du handlar.';
+
+  @override
+  String shoppingCategoryOrderHintStore(String store) {
+    return 'Dra i handtaget. Varorna sorteras så här när du handlar i $store.';
+  }
+
+  @override
   String get shoppingStoreChipNone => 'Välj butik';
 
   @override
