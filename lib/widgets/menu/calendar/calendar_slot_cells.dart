@@ -209,6 +209,7 @@ class CalendarDishCell extends StatelessWidget {
     this.maxTitleLines,
     this.meta,
     this.metaBold = false,
+    this.changeNote,
     this.edgeColor,
   });
 
@@ -224,6 +225,9 @@ class CalendarDishCell extends StatelessWidget {
   /// differs from the household.
   final String? meta;
   final bool metaBold;
+
+  /// "Ändrad av Erik i dag" on a household week, under [meta].
+  final String? changeNote;
 
   /// A lunchbox is marked by a left edge: grey from the fridge or freezer, a
   /// colour from the middag it was made from.
@@ -310,6 +314,14 @@ class CalendarDishCell extends StatelessWidget {
                                         ? AppTextStyles.labelSmallBold
                                         : AppTextStyles.labelSmall)
                                     .copyWith(color: cs.onSurfaceVariant),
+                          ),
+                        if (changeNote case final text?)
+                          Text(
+                            text,
+                            key: const ValueKey('calendar-change-note'),
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
                           ),
                       ],
                     ),
