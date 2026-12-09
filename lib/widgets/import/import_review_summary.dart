@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 
 /// The rows above an imported recipe's form: where it came from and how many
 /// fields still need a look. The fields themselves carry the marking.
@@ -28,7 +29,7 @@ class ImportReviewSummary extends StatelessWidget {
     final base = AppTextStyles.bodyMedium.copyWith(
       color: colorScheme.onSurface,
     );
-    final bold = base.copyWith(fontWeight: FontWeight.w700);
+    final bold = AppTextStyles.bodyBold.copyWith(color: colorScheme.onSurface);
 
     final counts =
         '${l10n.importReviewIngredientCount(ingredientCount)} · '
@@ -62,7 +63,7 @@ class ImportReviewSummary extends StatelessWidget {
             ),
           ),
           if (fieldsToCheck > 0) ...[
-            Divider(height: 1, color: colorScheme.outlineVariant),
+            const ButleryDivider(spacing: 1),
             Padding(
               padding: const EdgeInsets.symmetric(
                 vertical: AppDimensions.space12,

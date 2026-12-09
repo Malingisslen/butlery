@@ -6350,18 +6350,6 @@ abstract class AppLocalizations {
   /// **'Steg 3: Granska och redigera'**
   String get importStep3ReviewEdit;
 
-  /// No description provided for @importParseQualityWarning.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet tolkades med {quality}% konfidens. Granska fälten nedan.'**
-  String importParseQualityWarning(int quality);
-
-  /// No description provided for @importFieldsNeedReviewPrefix.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kontrollera'**
-  String get importFieldsNeedReviewPrefix;
-
   /// No description provided for @menuCardMoreRecipes.
   ///
   /// In sv, this message translates to:
@@ -8084,12 +8072,6 @@ abstract class AppLocalizations {
   /// **'Kopian av receptet är sparad.'**
   String get recipeCopySaved;
 
-  /// No description provided for @recipeFromArchive.
-  ///
-  /// In sv, this message translates to:
-  /// **'Från arkiv'**
-  String get recipeFromArchive;
-
   /// No description provided for @recipeFromFile.
   ///
   /// In sv, this message translates to:
@@ -8125,12 +8107,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Importerat från delning'**
   String get recipeImportedFromShare;
-
-  /// No description provided for @recipeImportLink.
-  ///
-  /// In sv, this message translates to:
-  /// **'Importera länk'**
-  String get recipeImportLink;
 
   /// No description provided for @recipeIngredient.
   ///
@@ -23056,12 +23032,6 @@ abstract class AppLocalizations {
   /// **'Skickad förfrågan, tryck för att markera'**
   String get a11yFriendRequestSent;
 
-  /// Semantics label for a feed filter chip in the friends activity feed.
-  ///
-  /// In sv, this message translates to:
-  /// **'Filtrera flödet'**
-  String get a11yFeedFilter;
-
   /// Semantics label for the recipe preview tile inside an activity feed event card.
   ///
   /// In sv, this message translates to:
@@ -23157,12 +23127,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{tooltip}'**
   String a11yHeroButton(String tooltip);
-
-  /// Semantics label for the close icon on the recipe import parse-quality warning banner.
-  ///
-  /// In sv, this message translates to:
-  /// **'Stäng varning om importkvalitet'**
-  String get a11yDismissParseQualityWarning;
 
   /// Semantics value on the filter toggle button while filters are applied; read after the button name.
   ///
