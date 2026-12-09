@@ -1653,6 +1653,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finding recipes that match your preferences';
 
   @override
+  String get commonFilter => 'Filter';
+
+  @override
   String get commonSort => 'Sort';
 
   @override
@@ -14945,9 +14948,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yFriendRequestSent => 'Sent request, press to select';
-
-  @override
-  String get a11yFeedFilter => 'Filter the feed';
 
   @override
   String get a11yFeedRecipePreview => 'Open recipe';

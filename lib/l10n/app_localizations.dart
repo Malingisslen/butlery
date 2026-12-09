@@ -2486,6 +2486,12 @@ abstract class AppLocalizations {
   /// **'Hittar recept som passar dina preferenser'**
   String get menuGeneratingSubtitle;
 
+  /// Label of the filter control in the library chips row
+  ///
+  /// In sv, this message translates to:
+  /// **'Filter'**
+  String get commonFilter;
+
   /// No description provided for @commonSort.
   ///
   /// In sv, this message translates to:
@@ -22965,12 +22971,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Skickad förfrågan, tryck för att markera'**
   String get a11yFriendRequestSent;
-
-  /// Semantics label for a feed filter chip in the friends activity feed.
-  ///
-  /// In sv, this message translates to:
-  /// **'Filtrera flödet'**
-  String get a11yFeedFilter;
 
   /// Semantics label for the recipe preview tile inside an activity feed event card.
   ///

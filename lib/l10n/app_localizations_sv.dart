@@ -1623,6 +1623,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Hittar recept som passar dina preferenser';
 
   @override
+  String get commonFilter => 'Filter';
+
+  @override
   String get commonSort => 'Sortera';
 
   @override
@@ -14848,9 +14851,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get a11yFriendRequestSent =>
       'Skickad förfrågan, tryck för att markera';
-
-  @override
-  String get a11yFeedFilter => 'Filtrera flödet';
 
   @override
   String get a11yFeedRecipePreview => 'Visa receptet';
