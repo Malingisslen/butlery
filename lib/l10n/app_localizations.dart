@@ -8000,6 +8000,24 @@ abstract class AppLocalizations {
   /// **'Från fil'**
   String get recipeFromFile;
 
+  /// No description provided for @addSheetButlerysRecipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Butlerys recept'**
+  String get addSheetButlerysRecipes;
+
+  /// No description provided for @addSheetMoreWays.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler sätt'**
+  String get addSheetMoreWays;
+
+  /// No description provided for @addSheetLinkOrText.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länk eller text'**
+  String get addSheetLinkOrText;
+
   /// No description provided for @recipeFromImage.
   ///
   /// In sv, this message translates to:
@@ -21017,36 +21035,6 @@ abstract class AppLocalizations {
   /// **'Steg {step}: {instruction}'**
   String cookingModeStepAnnounce(int step, String instruction);
 
-  /// No description provided for @quickCaptureSave.
-  ///
-  /// In sv, this message translates to:
-  /// **'Spara'**
-  String get quickCaptureSave;
-
-  /// No description provided for @quickCaptureSaved.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet är sparat.'**
-  String get quickCaptureSaved;
-
-  /// No description provided for @quickCaptureEditAction.
-  ///
-  /// In sv, this message translates to:
-  /// **'Redigera'**
-  String get quickCaptureEditAction;
-
-  /// No description provided for @quickCaptureTitleHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vad heter rätten?'**
-  String get quickCaptureTitleHint;
-
-  /// No description provided for @quickCaptureHelp.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet sparas som ett kort utan detaljer – du kan importera ingredienser och steg när du vill.'**
-  String get quickCaptureHelp;
-
   /// No description provided for @a11ySwipeEditAction.
   ///
   /// In sv, this message translates to:
@@ -26415,18 +26403,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Notiser'**
   String get moreNotifications;
-
-  /// P6-T6 (PQ-17): the hero choice in the plus sheet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Snabbspara'**
-  String get addSheetQuickSaveTitle;
-
-  /// P6-T6 (PQ-17): under Snabbspara in the plus sheet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bara namn och måltid – importera detaljer senare'**
-  String get addSheetQuickSaveSubtitle;
 
   /// P6-T6 (PQ-17, P4-U19): the queue view title and its Mer row.
   ///

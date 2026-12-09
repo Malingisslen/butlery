@@ -29,7 +29,6 @@ const _files = [
   'lib/widgets/voice/voice_prompt_button.dart',
   'lib/views/edit_recipe_view.dart',
   'lib/views/skriv_sjalv_recept_view.dart',
-  'lib/views/quick_capture_view.dart',
   'lib/widgets/image/avatar_image_widget.dart',
   'lib/widgets/image/components/upload_progress_widgets.dart',
   'lib/widgets/image/editable_image_widget.dart',

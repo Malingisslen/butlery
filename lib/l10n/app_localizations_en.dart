@@ -5222,6 +5222,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeFromFile => 'From file';
 
   @override
+  String get addSheetButlerysRecipes => 'Butlery\'s recipes';
+
+  @override
+  String get addSheetMoreWays => 'More ways';
+
+  @override
+  String get addSheetLinkOrText => 'Link or text';
+
+  @override
   String get recipeFromImage => 'From image';
 
   @override
@@ -13719,22 +13728,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get quickCaptureSave => 'Save';
-
-  @override
-  String get quickCaptureSaved => 'Recipe saved.';
-
-  @override
-  String get quickCaptureEditAction => 'Edit';
-
-  @override
-  String get quickCaptureTitleHint => 'What\'s the dish called?';
-
-  @override
-  String get quickCaptureHelp =>
-      'The recipe is saved as a card without details – you can import ingredients and steps whenever you like.';
-
-  @override
   String get a11ySwipeEditAction => 'Edit recipe';
 
   @override
@@ -17293,13 +17286,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moreNotifications => 'Notifications';
-
-  @override
-  String get addSheetQuickSaveTitle => 'Quick save';
-
-  @override
-  String get addSheetQuickSaveSubtitle =>
-      'Just name and meal – import the details later';
 
   @override
   String get syncQueueTitle => 'Waiting to sync';

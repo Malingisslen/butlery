@@ -505,8 +505,7 @@ class RecipeFormViewModel extends BaseViewModel
   /// There is deliberately no `mealTypes` re-export beside this one: binding a
   /// dropdown's `items:` to the bare vocabulary is the defect this replaced, so
   /// the wrong thing is not spellable through this class. The bare list still
-  /// exists as [RecipeFormState.mealTypes] for non-dropdown callers such as
-  /// `quick_capture_view.dart`'s ChoiceChips, which cannot assert.
+  /// exists as [RecipeFormState.mealTypes] for non-dropdown callers, which cannot assert.
   static ({List<String> values, String? selected}) mealTypeOptions(
     String storedValue,
   ) => RecipeFormState.mealTypeOptions(storedValue);

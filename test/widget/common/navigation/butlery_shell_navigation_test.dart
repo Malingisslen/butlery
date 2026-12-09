@@ -304,18 +304,21 @@ void main() {
 
       expect(find.byType(ButleryAddSheet), findsOneWidget);
       expect(find.text(_sv.addRecipeTitle), findsOneWidget);
-      expect(find.text(_sv.addSheetQuickSaveTitle), findsOneWidget);
-      expect(find.text(_sv.addSheetQuickSaveSubtitle), findsOneWidget);
-      expect(find.text(_sv.recipeImportLink), findsOneWidget);
+      expect(find.text(_sv.addSheetLinkOrText), findsOneWidget);
       expect(find.text(_sv.recipeWriteManually), findsOneWidget);
       expect(find.text(_sv.recipeFromImage), findsOneWidget);
-      expect(find.text(_sv.recipeFromArchive), findsOneWidget);
       expect(find.text(_sv.recipeVoiceImport), findsOneWidget);
+      expect(find.text(_sv.addSheetMoreWays), findsOneWidget);
+      expect(find.text(_sv.addSheetButlerysRecipes), findsNothing);
+      expect(find.text(_sv.recipeFromFile), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('test-add-sheet-more-ways')));
+      await tester.pumpAndSettle();
+      expect(find.text(_sv.addSheetButlerysRecipes), findsOneWidget);
       expect(find.text(_sv.recipeFromFile), findsOneWidget);
     });
 
     final choices = <String, String>{
-      'test-add-sheet-quick-save': Routes.quickCapture,
       'test-add-sheet-btn-import-url': Routes.smartImport,
       'test-add-sheet-btn-write-manually': Routes.manualEntry,
       'test-add-sheet-btn-photo-import': Routes.photoImport,
@@ -335,6 +338,15 @@ void main() {
         await tester.pumpAndSettle();
         pushes.names.clear();
 
+        if (const {
+          'test-add-sheet-btn-archive-import',
+          'test-add-sheet-btn-file-import',
+        }.contains(entry.key)) {
+          await tester.tap(
+            find.byKey(const ValueKey('test-add-sheet-more-ways')),
+          );
+          await tester.pumpAndSettle();
+        }
         await tester.ensureVisible(find.byKey(ValueKey(entry.key)));
         await tester.tap(find.byKey(ValueKey(entry.key)));
         await tester.pumpAndSettle();

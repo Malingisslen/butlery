@@ -19,7 +19,6 @@ REC-03,Multi-criteria filtering + sort,Recipe Management,Partial,"Home cook filt
 REC-04,Favorite toggle,Recipe Management,Partial,"Home cook marks recipes as favorites to find loved recipes quickly",
 REC-05,Swipe-to-edit / swipe-to-delete,Recipe Management,Partial,"Home cook swipes a card to quickly edit or delete it","Gesture behavior not in a widget test"
 REC-06,Bulk selection + bulk actions,Recipe Management,Partial,"Home cook selects multiple recipes to share, tag, add-to-menu or delete",
-REC-07,Quick capture (title only),Recipe Management,Untested,"Busy cook instantly saves just a recipe name to capture an idea","No test for view or VM"
 REC-08,Add-recipe hub,Recipe Management,Untested,"Home cook sees all the ways to add a recipe in one screen","No widget test"
 REC-09,Manual recipe entry (create),Recipe Management,Partial,"Home cook writes a recipe from scratch with full detail","View-level form interaction untested"
 REC-10,Edit recipe,Recipe Management,Partial,"Recipe owner edits any field of an existing recipe","No EditRecipeView widget test"

@@ -5151,6 +5151,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeFromFile => 'Från fil';
 
   @override
+  String get addSheetButlerysRecipes => 'Butlerys recept';
+
+  @override
+  String get addSheetMoreWays => 'Fler sätt';
+
+  @override
+  String get addSheetLinkOrText => 'Länk eller text';
+
+  @override
   String get recipeFromImage => 'Från bild';
 
   @override
@@ -13626,22 +13635,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get quickCaptureSave => 'Spara';
-
-  @override
-  String get quickCaptureSaved => 'Receptet är sparat.';
-
-  @override
-  String get quickCaptureEditAction => 'Redigera';
-
-  @override
-  String get quickCaptureTitleHint => 'Vad heter rätten?';
-
-  @override
-  String get quickCaptureHelp =>
-      'Receptet sparas som ett kort utan detaljer – du kan importera ingredienser och steg när du vill.';
-
-  @override
   String get a11ySwipeEditAction => 'Redigera recept';
 
   @override
@@ -17183,13 +17176,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get moreNotifications => 'Notiser';
-
-  @override
-  String get addSheetQuickSaveTitle => 'Snabbspara';
-
-  @override
-  String get addSheetQuickSaveSubtitle =>
-      'Bara namn och måltid – importera detaljer senare';
 
   @override
   String get syncQueueTitle => 'Väntar på synk';

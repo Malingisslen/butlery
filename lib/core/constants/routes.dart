@@ -26,9 +26,6 @@ class Routes {
   /// Voice dictation import route (kb-whisper voice plan)
   static const String voiceImport = '/voiceImport';
 
-  /// Quick capture route (title-only recipe save)
-  static const String quickCapture = '/quickCapture';
-
   /// Manual recipe creation route. URL value kept (BUT-967).
   static const String manualEntry = '/skrivSjalv';
 
@@ -142,7 +139,6 @@ class Routes {
     addRecipe,
     photoImport,
     voiceImport,
-    quickCapture,
     manualEntry,
     fromSocialMedia,
     importFromArchive,
@@ -199,7 +195,6 @@ class Routes {
   static const Set<String> bottomSlideRoutes = {
     photoImport,
     voiceImport,
-    quickCapture,
     manualEntry,
     fromSocialMedia,
     importFromArchive,
@@ -309,7 +304,6 @@ class Routes {
     addRecipe,
     photoImport,
     voiceImport,
-    quickCapture,
     manualEntry,
     fromSocialMedia,
     importFromArchive,
@@ -407,7 +401,6 @@ class Routes {
       addRecipe,
       photoImport,
       voiceImport,
-      quickCapture,
       manualEntry,
       fromSocialMedia,
       importFromArchive,

@@ -810,12 +810,6 @@
       "path": "lib/widgets/common/navigation/add_sheet.dart"
     },
     {
-      "id": "v-quick-capture",
-      "label": "Snabbspara (titel + måltidstyp)",
-      "context": "view",
-      "path": "lib/views/quick_capture_view.dart"
-    },
-    {
       "id": "v-edit-recipe",
       "label": "Redigera recept",
       "context": "view",
@@ -4260,28 +4254,13 @@
     {
       "id": "flow-rec-3",
       "label": "skapa & redigera recept",
-      "description": "Snabbspara sparar bara titel + måltidstyp direkt, utan taggning. Manuellt skrivet och redigerat recept går genom samma RecipeFormCoordinator-motor, som kör deterministisk auto-taggning OCH användarens taggregler innan Firestore-skrivningen. Måltidstypen är FRITEXT och flera skrivare är oense om vokabulären; sedan BUT-1845 bygger formulärens listor via RecipeFormState.mealTypeOptions, som lägger till receptets faktiska värde först i stället för att krascha på build.",
+      "description": "Manuellt skrivet och redigerat recept går genom samma RecipeFormCoordinator-motor, som kör deterministisk auto-taggning OCH användarens taggregler innan Firestore-skrivningen. Måltidstypen är FRITEXT och flera skrivare är oense om vokabulären; sedan BUT-1845 bygger formulärens listor via RecipeFormState.mealTypeOptions, som lägger till receptets faktiska värde först i stället för att krascha på build.",
       "features": [
-        "REC-07",
         "REC-08",
         "REC-09",
         "REC-10"
       ],
       "steps": [
-        {
-          "from": "v-add-recipe-hub",
-          "to": "v-quick-capture",
-          "payload": "“Snabbspara”-knapp",
-          "transport": "navigation (pushNamed)",
-          "verified": true
-        },
-        {
-          "from": "v-quick-capture",
-          "to": "svc-unified-recipe",
-          "payload": "personal.addUnifiedRecipe(recipe) — endast titel + måltidstyp, tom ingrediens/instruktionslista",
-          "transport": "method call",
-          "verified": true
-        },
         {
           "from": "v-add-recipe-hub",
           "to": "v-recipe-form",
