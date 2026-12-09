@@ -102,13 +102,14 @@ class RecipeShoppingHandler {
     BuildContext context, {
     required int currentPortions,
     List<PantryItem>? pantry,
+    Recipe? recipeOverride,
   }) async {
     if (!context.mounted) return;
 
     try {
-      final viewModel = context.read<RecipeDetailViewModel>();
       final shoppingService = ServiceLocator.get<UnifiedShoppingService>();
-      final recipe = viewModel.recipe;
+      final recipe =
+          recipeOverride ?? context.read<RecipeDetailViewModel>().recipe;
 
       // The items the button counted (Q4-03), and what the pantry took.
       final check = pantryCheck(
