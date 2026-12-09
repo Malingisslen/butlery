@@ -45,6 +45,10 @@ const _allowlist = <String, String>{
       'reader: friend rows and not-invited summary',
   'lib/widgets/cooking/cooking_session_card.dart':
       'reader: cooking-together names',
+  'lib/widgets/social/household_now.dart':
+      'reader: household row cooking names',
+  'lib/widgets/social/household_now_sheet.dart':
+      'reader: household sheet cooking names',
   'lib/widgets/messaging/new_conversation_dialog.dart':
       'reader: friend rows and group chat title',
   'lib/utils/shopping_list_live_share.dart':
