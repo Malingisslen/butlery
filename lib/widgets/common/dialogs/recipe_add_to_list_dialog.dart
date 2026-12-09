@@ -16,6 +16,7 @@ import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// What the user picked: an existing list ([listId], [listName]) or a new
 /// one ([newListName]).
@@ -201,7 +202,7 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
           ),
         ),
       ),
-      actions: [
+      actions: stackedDialogActions([
         ActionButtons.secondaryButton(
           context,
           label: l10n.commonCancel,
@@ -212,7 +213,7 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
           label: l10n.commonAdd,
           onPressed: _canConfirm ? _confirm : null,
         ),
-      ],
+      ]),
     );
   }
 

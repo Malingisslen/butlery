@@ -294,7 +294,7 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     // Färgerna kommer ur temats ColorScheme, som byts med läget. Varje slot
     // är en token (lib/theme/app_colors.dart, lightColorScheme och
     // darkColorScheme):
-    //   surface          = surface.base   #F5F4ED ljust / #17251D mörkt
+    //   surface          = surface.base   #F5F4ED ljust
     //                      (tokens.json rad 104–107)
     //   onSurface        = text.primary   #24382C ljust / #F5F4ED mörkt
     //                      (tokens.json rad 54)
