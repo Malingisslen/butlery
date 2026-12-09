@@ -31,10 +31,12 @@ import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/widgets/common/state/hem_empty_state.dart';
 import 'package:butlery/views/hem/hem_plan_states.dart';
 import 'package:butlery/views/hem/hem_section.dart';
+import 'package:butlery/widgets/common/butlery_focus_ring.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/state/butlery_section_state.dart';
 import 'package:butlery/widgets/common/navigation/add_sheet.dart';
+import 'package:butlery/widgets/image/simple_image_widget.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 
@@ -283,6 +285,132 @@ void main() {
       await tester.tap(find.byKey(HemTonightCard.startCookingKey));
       expect(calls.cooked.single.id, vm.hero?.recipe?.id);
       vm.dispose();
+    });
+
+    group('photo band', () {
+      Future<HemViewModel> vmWith({String? thumb, bool onePick = false}) async {
+        Recipe withThumb() => _recipe()..core.thumbnailUrl = thumb;
+
+        if (!onePick) {
+          final vm = HemViewModel(
+            readWeek: (_) async => WeeklyMenuPlanRead(
+              plan: _plan([_dinner(DayOfWeek.thu)]),
+              readFailed: false,
+            ),
+            recipeById: (id) => id == 'r1' ? withThumb() : null,
+            pantryIngredientIds: () async => {'svamp', 'pasta', 'salt'},
+            isOnline: () => true,
+          );
+          await withClock(Clock.fixed(_now), vm.load);
+          return vm;
+        }
+        // An empty week with a single library recipe: a suggestion with
+        // nothing else to swap to.
+        final vm = HemViewModel(
+          readWeek: (_) async =>
+              WeeklyMenuPlanRead(plan: _plan(const []), readFailed: false),
+          recipeById: (_) => null,
+          pantryIngredientIds: () async => const {},
+          isOnline: () => true,
+          library: () => [withThumb()],
+          householdPrefs: () async => UserAllergenPreferences.none,
+        );
+        await withClock(Clock.fixed(_now), vm.load);
+        return vm;
+      }
+
+      Finder photoInCard() => find.descendant(
+        of: find.byKey(HemTonightCard.cardKey),
+        matching: find.byType(NetworkImageWidget),
+      );
+
+      testWidgets('a recipe with a photo shows it in the card, one without '
+          'does not', (tester) async {
+        final withPhoto = await vmWith(thumb: 'https://example.test/p.jpg');
+        await tester.pumpWidget(_app(_section(withPhoto, _Calls())));
+        await tester.pump();
+        expect(photoInCard(), findsOneWidget);
+        expect(find.byKey(HemTonightCard.cardKey), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        withPhoto.dispose();
+
+        final noPhoto = await vmWith();
+        await tester.pumpWidget(_app(_section(noPhoto, _Calls())));
+        await tester.pump();
+        expect(find.byKey(HemTonightCard.cardKey), findsOneWidget);
+        expect(photoInCard(), findsNothing);
+        noPhoto.dispose();
+      });
+
+      testWidgets('Byt rätt sits above Börja laga and right of the card '
+          'centre', (tester) async {
+        final vm = await vmWith(thumb: 'https://example.test/p.jpg');
+        await tester.pumpWidget(_app(_section(vm, _Calls())));
+        await tester.pump();
+
+        final swap = tester.getCenter(find.byKey(HemTonightCard.swapKey));
+        final start = tester.getCenter(
+          find.byKey(HemTonightCard.startCookingKey),
+        );
+        final card = tester.getCenter(find.byKey(HemTonightCard.cardKey));
+        expect(swap.dy, lessThan(start.dy));
+        expect(swap.dx, greaterThan(card.dx));
+        await tester.pumpWidget(const SizedBox());
+        vm.dispose();
+      });
+
+      testWidgets('Byt rätt stands on an ink surface for focus rings, also '
+          'in the light theme', (tester) async {
+        final vm = await vmWith(thumb: 'https://example.test/p.jpg');
+        await tester.pumpWidget(_app(_section(vm, _Calls())));
+        await tester.pump();
+
+        final context = tester.element(find.byKey(HemTonightCard.swapKey));
+        // Premise: the theme itself is light, so dark can only come from
+        // the card's own surface.
+        expect(Theme.of(context).brightness, Brightness.light);
+        expect(FocusRingSurface.of(context), Brightness.dark);
+        await tester.pumpWidget(const SizedBox());
+        vm.dispose();
+      });
+
+      testWidgets('with a photo at 320 dp and 200 % text Byt rätt does not '
+          'cover the title', (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final vm = await vmWith(thumb: 'https://example.test/p.jpg');
+        await tester.pumpWidget(
+          _app(_section(vm, _Calls()), width: 320, textScale: 2),
+        );
+        await tester.pump();
+
+        final swap = tester.getRect(find.byKey(HemTonightCard.swapKey));
+        final title = tester.getRect(
+          find.byKey(const ValueKey('hem-tonight-title')),
+        );
+        expect(tester.takeException(), isNull);
+        expect(photoInCard(), findsOneWidget);
+        expect(swap.overlaps(title), isFalse);
+        await tester.pumpWidget(const SizedBox());
+        vm.dispose();
+      });
+
+      testWidgets('with nothing to swap to there is no Byt förslag', (
+        tester,
+      ) async {
+        final vm = await vmWith(onePick: true);
+        expect(vm.canSwapSuggestion, isFalse);
+        await tester.pumpWidget(_app(_section(vm, _Calls())));
+        await tester.pump();
+
+        // Positive control: the card and its start button are there.
+        expect(find.byKey(HemTonightCard.cardKey), findsOneWidget);
+        expect(find.byKey(HemTonightCard.startCookingKey), findsOneWidget);
+        expect(find.byKey(HemTonightCard.swapKey), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        vm.dispose();
+      });
     });
 
     testWidgets('a later day is marked with its weekday, never Ikväll', (

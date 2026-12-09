@@ -18,6 +18,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
+import 'package:butlery/widgets/image/simple_image_widget.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:intl/intl.dart';
@@ -273,85 +275,126 @@ class HemTonightCard extends StatelessWidget {
       if (recipe?.portions != null) l10n.hemMetaPortions(recipe!.portions!),
     ].join(' · ');
 
+    final photo = recipe == null ? null : CookbookViewModel.recipePhoto(recipe);
+    final swap = canSwap
+        ? ActionButtons.actionButton(
+            context,
+            key: swapKey,
+            style: ActionButtonStyle.outlinedOnInk,
+            label: hero.isSuggestion
+                ? l10n.hemSwapSuggestion
+                : l10n.hemSwapDish,
+            onPressed: onSwap,
+          )
+        : null;
+
     return Container(
       key: cardKey,
       color: cs.primary,
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space24,
-        AppDimensions.space12,
-        AppDimensions.space24,
-        AppDimensions.space12,
-      ),
-      child: FocusRingSurface(
-        brightness: Brightness.dark,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              label: meta,
-              child: ExcludeSemantics(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    ButleryDisc(size: 7, color: cs.secondary),
-                    const SizedBox(width: AppDimensions.space8),
-                    Expanded(
-                      child: Text(
-                        meta.toUpperCase(),
-                        style: AppTextStyles.labelMedium.copyWith(
-                          color: context.modeColors.accentOnInk,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ),
-                  ],
+      constraints: const BoxConstraints(minHeight: _bandHeight),
+      child: Stack(
+        children: [
+          if (photo != null) ...[
+            Positioned.fill(child: NetworkImageWidget(imageUrl: photo)),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      cs.primary.withValues(alpha: _scrimTop),
+                      cs.primary.withValues(alpha: _scrimBottom),
+                    ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: AppDimensions.space4),
-            Text(
-              (recipe?.title ?? entry?.recipeTitle).orEmpty(),
-              key: const ValueKey('hem-tonight-title'),
-              style: AppTextStyles.headlineSmall.copyWith(color: paper),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDimensions.space24,
+              AppDimensions.space12,
+              AppDimensions.space24,
+              AppDimensions.space12,
             ),
-            const SizedBox(height: AppDimensions.space8),
-            Wrap(
-              spacing: AppDimensions.space8,
-              runSpacing: AppDimensions.space8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (recipe != null)
-                  HeroButton(
-                    key: startCookingKey,
-                    label: l10n.hemStartCooking,
-                    minimumSize: const Size(0, AppDimensions.minTouchTarget),
-                    onPressed: () => onStartCooking(recipe),
-                  ),
-                if (canSwap)
-                  ActionButtons.actionButton(
-                    context,
-                    key: swapKey,
-                    style: ActionButtonStyle.outlinedOnInk,
-                    label: hero.isSuggestion
-                        ? l10n.hemSwapSuggestion
-                        : l10n.hemSwapDish,
-                    onPressed: onSwap,
-                  ),
-                if (hero.allInPantry)
-                  Text(
-                    l10n.hemAllInPantry,
-                    key: const ValueKey('hem-all-in-pantry'),
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: AppModeColors.textSecondaryOnInk(),
+            child: FocusRingSurface(
+              brightness: Brightness.dark,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (swap != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: swap,
+                    ),
+                  Semantics(
+                    label: meta,
+                    child: ExcludeSemantics(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          ButleryDisc(size: 7, color: cs.secondary),
+                          const SizedBox(width: AppDimensions.space8),
+                          Expanded(
+                            child: Text(
+                              meta.toUpperCase(),
+                              style: AppTextStyles.labelMedium.copyWith(
+                                color: context.modeColors.accentOnInk,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-              ],
+                  const SizedBox(height: AppDimensions.space4),
+                  Text(
+                    (recipe?.title ?? entry?.recipeTitle).orEmpty(),
+                    key: const ValueKey('hem-tonight-title'),
+                    style: AppTextStyles.headlineSmall.copyWith(color: paper),
+                  ),
+                  const SizedBox(height: AppDimensions.space8),
+                  Wrap(
+                    spacing: AppDimensions.space8,
+                    runSpacing: AppDimensions.space8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (recipe != null)
+                        HeroButton(
+                          key: startCookingKey,
+                          label: l10n.hemStartCooking,
+                          minimumSize: const Size(
+                            0,
+                            AppDimensions.minTouchTarget,
+                          ),
+                          onPressed: () => onStartCooking(recipe),
+                        ),
+                      if (hero.allInPantry)
+                        Text(
+                          l10n.hemAllInPantry,
+                          key: const ValueKey('hem-all-in-pantry'),
+                          style: AppTextStyles.labelMedium.copyWith(
+                            color: AppModeColors.textSecondaryOnInk(),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+
+  static const double _bandHeight = 150;
+  // The title is paper on a photo of unknown brightness; the scrim ends
+  // near-opaque ink so the buttons keep their ink-surface contrast.
+  static const double _scrimTop = 0.35;
+  static const double _scrimBottom = 0.92;
 
   static String _weekday(BuildContext context, int isoWeekday) {
     final locale = Localizations.localeOf(context).toLanguageTag();
