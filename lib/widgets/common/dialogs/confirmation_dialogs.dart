@@ -8,6 +8,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Confirmation dialogs for user actions
 /// Refactored to use BaseDialog classes, eliminating 50+ lines of duplicate dialog code.
@@ -83,7 +84,7 @@ class ConfirmationDialogs {
                 PlateLine(semanticLabel: context.l10n.dialogMayTakeAWhile),
               ],
             ),
-            actions: [
+            actions: stackedDialogActions([
               // A dismissed dialog answers null, which the ?? false below
               // turns into the same no.
               DialogCancelButton(label: cancelText),
@@ -94,7 +95,7 @@ class ConfirmationDialogs {
                   style: AppTextStyles.labelLarge,
                 ),
               ),
-            ],
+            ]),
           ),
         ) ??
         false;
@@ -139,7 +140,7 @@ class ConfirmationDialogs {
             ),
           ],
         ),
-        actions: [
+        actions: stackedDialogActions([
           DialogCancelButton(label: cancelText),
           TextButton(
             onPressed: () {
@@ -151,7 +152,7 @@ class ConfirmationDialogs {
             },
             child: Text(confirmText, style: AppTextStyles.labelLarge),
           ),
-        ],
+        ]),
       ),
     );
   }

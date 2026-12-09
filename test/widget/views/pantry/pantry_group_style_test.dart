@@ -107,10 +107,10 @@ void main() {
         ),
       );
 
-  Border barOf(WidgetTester tester, String heading) {
-    final box = tester.widget<Container>(
-      find
-          .descendant(
+  Border? barOf(WidgetTester tester, String heading) {
+    final plate = tester
+        .widgetList<Container>(
+          find.descendant(
             of: find.ancestor(
               of: find.text(heading.toUpperCase()),
               matching: find.byType(SectionBand),
@@ -119,24 +119,22 @@ void main() {
               (w) =>
                   w is Container &&
                   w.decoration is BoxDecoration &&
-                  (w.decoration! as BoxDecoration).border is Border,
+                  (w.decoration! as BoxDecoration).color != null,
             ),
-          )
-          .first,
-    );
-    return (box.decoration! as BoxDecoration).border! as Border;
+          ),
+        )
+        .first;
+    return (plate.decoration! as BoxDecoration).border as Border?;
   }
 
-  testWidgets('a place group is a standard band with a paper bar and its '
-      'count', (tester) async {
-    final cs = await pumpDark(tester);
+  testWidgets('a place group is a standard band with no bar and its count', (
+    tester,
+  ) async {
+    await pumpDark(tester);
 
     expect(band(tester, 'skafferi').tone, SectionBandTone.standard);
     expect(band(tester, 'skafferi').count, '1');
-    // text.primary on the dark page: paper, never the ink of cs.primary.
-    final bar = barOf(tester, 'skafferi').left;
-    expect(bar.color, cs.onSurface);
-    expect(bar.color, isNot(cs.primary));
+    expect(barOf(tester, 'skafferi'), isNull);
   });
 
   testWidgets('"går ut snart" takes the warning tone on its bar', (
@@ -145,9 +143,8 @@ void main() {
     final cs = await pumpDark(tester);
 
     expect(band(tester, 'går ut snart').tone, SectionBandTone.warning);
-    final bar = barOf(tester, 'går ut snart').left;
+    final bar = barOf(tester, 'går ut snart')!.left;
     expect(bar.color, AppModeColors.actionPrimary(cs.brightness));
-    expect(bar.color, isNot(barOf(tester, 'skafferi').left.color));
   });
 
   testWidgets('the group heading is the shared capitals overline', (

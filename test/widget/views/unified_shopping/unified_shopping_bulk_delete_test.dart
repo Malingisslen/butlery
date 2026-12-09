@@ -90,12 +90,7 @@ void main() {
     await tester.pump();
     expect(find.text(_sv.bulkSelectedCount(2)), findsWidgets);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SelectionBulkBar),
-        matching: find.text(_sv.commonDelete),
-      ),
-    );
+    await tester.tap(find.byKey(const ValueKey('shopping-selection-delete')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
@@ -116,7 +111,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(_sv.bulkSelectedCount(2)), findsWidgets);
-    expect(find.byType(SelectionBulkBar), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('shopping-selection-delete')),
+      findsOneWidget,
+    );
+    expect(find.byType(SelectionBulkBar), findsNothing);
     expect(find.text(_sv.commonUndo), findsNothing);
   });
 
@@ -130,7 +129,10 @@ void main() {
     await selectBothAndDelete(tester);
 
     expect(find.textContaining(_sv.shoppingBulkRemoveFailed), findsNothing);
-    expect(find.byType(SelectionBulkBar), findsNothing);
+    expect(
+      find.byKey(const ValueKey('shopping-selection-delete')),
+      findsNothing,
+    );
     expect(find.text(_sv.shoppingItemsRemovedUndoMessage(2)), findsOneWidget);
     expect(find.text(_sv.commonUndo), findsOneWidget);
   });

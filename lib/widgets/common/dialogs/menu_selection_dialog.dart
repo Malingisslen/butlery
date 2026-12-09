@@ -16,6 +16,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Simple dialog for selecting a menu to share with a group
 class MenuSelectionDialog extends StatefulWidget {
@@ -117,7 +118,7 @@ class _MenuSelectionDialogState extends State<MenuSelectionDialog> {
         height: MediaQuery.of(context).size.height * 0.5,
         child: _buildContent(),
       ),
-      actions: const [DialogCancelButton()],
+      actions: stackedDialogActions(const [DialogCancelButton()]),
     );
   }
 

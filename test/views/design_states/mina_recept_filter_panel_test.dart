@@ -6,7 +6,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/views/mina_recept/filter_chip_helpers.dart';
 import 'package:butlery/widgets/common/search_filter_widget.dart';
 import 'package:butlery/widgets/common/search_filter/filters_panel_widget.dart';
 
@@ -41,12 +41,7 @@ void main() {
       host: minaReceptHost,
     );
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SearchFilterWidget),
-        matching: find.byIcon(ButleryIcons.filter),
-      ),
-    );
+    await tester.tap(find.byType(MinaReceptFilterChip));
     // The panel animates open and the host's looping animations keep
     // pumpAndSettle from returning.
     await tester.pump(const Duration(milliseconds: 400));

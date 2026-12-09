@@ -55,8 +55,7 @@ class HemPlanLoading extends StatelessWidget {
               children: [
                 const SizedBox(height: AppDimensions.space16),
                 // Still, never shimmering. surface.raised, colorScheme
-                // .primaryContainer: #E6EAD9 light, #2F4437 dark
-                // (tokens.json).
+                // .primaryContainer.
                 ExcludeSemantics(
                   child: Container(
                     key: HemPlanLoading.skeletonKey,

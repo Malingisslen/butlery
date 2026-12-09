@@ -1179,6 +1179,10 @@
   "menuShared": "Veckomenyn är delad.",
   "menuGeneratingOverlay": "Genererar din veckomeny …",
   "menuGeneratingSubtitle": "Hittar recept som passar dina preferenser",
+  "commonFilter": "Filter",
+  "@commonFilter": {
+    "description": "Label of the filter control in the library chips row"
+  },
   "commonSort": "Sortera",
   "commonHide": "Dölj",
   "commonShowAllCount": "Visa alla ({count})",
@@ -4745,6 +4749,16 @@
   "shoppingCategoryOrderTitle": "Kategoriordning",
   "shoppingResetOrder": "Återställ",
   "shoppingSaveOrder": "Spara ordning",
+  "shoppingCategoryOrderHint": "Dra i handtaget. Varorna sorteras så här när du handlar.",
+  "shoppingCategoryOrderHintStore": "Dra i handtaget. Varorna sorteras så här när du handlar i {store}.",
+  "@shoppingCategoryOrderHintStore": {
+    "description": "Explains the category order sheet when the list has a store.",
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingStoreChipNone": "Välj butik",
   "shoppingStoreChip": "Butik: {name}",
   "@shoppingStoreChip": {
@@ -11167,13 +11181,10 @@
   "@shoppingRootTitle": {
     "description": "The shopping root bar's title (P4-U10)."
   },
-  "shoppingRootLine": "{listName} · {done} av {total, plural, =1{1 klar} other{{total} klara}}",
-  "@shoppingRootLine": {
-    "description": "The line under the shopping root bar's title (P4-U10).",
+  "shoppingRootLineShort": "{done} av {total, plural, =1{1 klar} other{{total} klara}}",
+  "@shoppingRootLineShort": {
+    "description": "The line under the open list's name in the shopping root bar.",
     "placeholders": {
-      "listName": {
-        "type": "String"
-      },
       "done": {
         "type": "int"
       },
@@ -11182,14 +11193,9 @@
       }
     }
   },
-  "shoppingRootLineEmpty": "{listName} · inga varor",
-  "@shoppingRootLineEmpty": {
-    "description": "The line under the root bar's title when the list is empty.",
-    "placeholders": {
-      "listName": {
-        "type": "String"
-      }
-    }
+  "shoppingRootLineEmptyShort": "inga varor",
+  "@shoppingRootLineEmptyShort": {
+    "description": "The line under the open list's name when the list is empty."
   },
   "shoppingEmptyTitle": "Inget att handla",
   "@shoppingEmptyTitle": {
