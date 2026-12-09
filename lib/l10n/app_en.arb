@@ -8870,11 +8870,17 @@
   "@bulkMoreActions": {
     "description": "Tooltip for the kebab in the recipe list selection bar"
   },
-  "bulkDelete": "Delete selected",
-  "bulkShare": "Share selected",
+  "bulkTagAction": "Tag",
+  "bulkDeleteCount": "{count, plural, =1{Delete 1 recipe} other{Delete {count} recipes}}",
+  "@bulkDeleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bulkShareFriendsLoadFailed": "Could not load your friends",
   "bulkShareSelectionKept": "The recipes are still selected.",
-  "bulkTag": "Tag selected",
   "bulkTagDialogTitle": "Add tag to {count, plural, =1{1 recipe} other{{count} recipes}}",
   "@bulkTagDialogTitle": {
     "placeholders": {
@@ -9106,6 +9112,7 @@
     "description": "Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout."
   },
   "seasonalForgottenFavorites": "Forgotten favourites",
+  "seasonalShelfTab": "In season",
   "seasonalHeroTitle": "in season now · {month}",
   "@seasonalHeroTitle": {
     "placeholders": {
@@ -9903,6 +9910,19 @@
   "familyPresenceTitle": "Online now",
   "@familyPresenceTitle": {
     "description": "Heading / a11y label for the online-members presence bar."
+  },
+  "hushallNuTitle": "The household right now",
+  "@hushallNuTitle": {
+    "description": "Hem: title of the sheet the household row opens, and its a11y hint."
+  },
+  "hushallNuRowCooking": "{line} right now",
+  "@hushallNuRowCooking": {
+    "description": "Hem household row: the cooking line with 'just now' appended. line is e.g. Sam lagar Köttbullar.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
   },
   "familyPresenceOverflow": "+{count}",
   "@familyPresenceOverflow": {

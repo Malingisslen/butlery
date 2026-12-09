@@ -85,7 +85,7 @@ run() {
 # silently stopped formatting .dart files — caught by the harness's --gates-off
 # control, which is precisely the failure that control exists to find.
 if [[ "${BUTLERY_HOOK_GATES:-on}" == "off" ]]; then
-  if [[ -n "$FILE" && "$FILE" == *.dart ]]; then
+  if [[ -n "$FILE" && "$FILE" == *.dart && "${FILE//\\//}" != */design/lib/theme/* ]]; then
     { dart format "$FILE" >/dev/null 2>&1 || true; }
   fi
   for s in safety-skill-trigger.sh file-size-guard.sh rules-change-detector.sh \
@@ -112,7 +112,8 @@ if [[ -n "$NF" && "$NF" == "$NR"/* ]]; then REL="${NF#"$NR"/}"; else REL="${NF#/
 #    stdout MUST be redirected: `dart format` prints "Formatted 1 file." and this
 #    entry's stdout is now shared with safety-skill-trigger.sh's JSON payload.
 #    At most ONE script in this chain may write to stdout.
-if [[ -n "$FILE" && "$FILE" == *.dart ]]; then
+# design/lib/theme/ is raw generator output compared byte for byte by --check.
+if [[ -n "$FILE" && "$FILE" == *.dart && "${FILE//\\//}" != */design/lib/theme/* ]]; then
   { dart format "$FILE" >/dev/null 2>&1 || true; }
 fi
 

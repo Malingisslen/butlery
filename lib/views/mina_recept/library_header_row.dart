@@ -8,9 +8,9 @@
 /// multi-select entry "i toppfältet" on the six surfaces. On Hem it stands
 /// in this row instead, the library's own header, since Hem has no top bar
 /// (Q6-16 = B; B-46 is to get a line saying so). The rule behind it holds
-/// here: the row changes content, not height. In selection mode the counter
-/// replaces the heading and Avbryt comes first, with the same bulk actions
-/// the selection bar has
+/// here: the row changes content, not height. In selection mode Avbryt
+/// replaces the heading; the count and the actions are in
+/// [MinaReceptSelectionBox] at the bottom.
 ///
 /// The label is the shared
 /// [SectionHeading] (Malin 2026-10-11: only this label on Hem takes heading
@@ -22,7 +22,6 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/views/mina_recept/selection_app_bar.dart';
 import 'package:butlery/widgets/common/buttons/butlery_icon_button_scope.dart';
@@ -44,7 +43,6 @@ class MinaReceptLibraryHeader extends StatelessWidget {
 
   static const rowKey = ValueKey('mina-recept-library-header');
   static const headingKey = ValueKey('mina-recept-library-heading');
-  static const counterKey = ValueKey('mina-recept-library-counter');
 
   @override
   Widget build(BuildContext context) {
@@ -60,30 +58,6 @@ class MinaReceptLibraryHeader extends StatelessWidget {
     final selectionRow = Row(
       children: [
         buildMinaReceptSelectionCancel(context, viewModel),
-        const SizedBox(width: AppDimensions.space4),
-        Expanded(
-          child: Semantics(
-            header: true,
-            // One line, scaled down rather than wrapped or cut: on a
-            // 320 dp phone Avbryt and the actions leave the counter
-            // little room, and a second line would make the row taller
-            // than the one it replaces.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                l10n.bulkSelectedCount(viewModel.selectedCount),
-                key: counterKey,
-                maxLines: 1,
-                style: AppTextStyles.bodyBold.copyWith(
-                  color: foreground,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ),
-        ),
-        ...buildMinaReceptSelectionActions(context, viewModel),
       ],
     );
     final libraryRow = Row(

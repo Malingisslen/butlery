@@ -20303,17 +20303,17 @@ abstract class AppLocalizations {
   /// **'Fler åtgärder'**
   String get bulkMoreActions;
 
-  /// No description provided for @bulkDelete.
+  /// No description provided for @bulkTagAction.
   ///
   /// In sv, this message translates to:
-  /// **'Radera valda'**
-  String get bulkDelete;
+  /// **'Tagga'**
+  String get bulkTagAction;
 
-  /// No description provided for @bulkShare.
+  /// No description provided for @bulkDeleteCount.
   ///
   /// In sv, this message translates to:
-  /// **'Dela valda'**
-  String get bulkShare;
+  /// **'Radera {count} recept'**
+  String bulkDeleteCount(int count);
 
   /// No description provided for @bulkShareFriendsLoadFailed.
   ///
@@ -20326,12 +20326,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Recepten är fortfarande valda.'**
   String get bulkShareSelectionKept;
-
-  /// No description provided for @bulkTag.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tagga valda'**
-  String get bulkTag;
 
   /// No description provided for @bulkTagDialogTitle.
   ///
@@ -21010,6 +21004,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Glömda favoriter'**
   String get seasonalForgottenFavorites;
+
+  /// No description provided for @seasonalShelfTab.
+  ///
+  /// In sv, this message translates to:
+  /// **'I säsong'**
+  String get seasonalShelfTab;
 
   /// No description provided for @seasonalHeroTitle.
   ///
@@ -22534,6 +22534,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Online just nu'**
   String get familyPresenceTitle;
+
+  /// Hem: title of the sheet the household row opens, and its a11y hint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållet just nu'**
+  String get hushallNuTitle;
+
+  /// Hem household row: the cooking line with 'just now' appended. line is e.g. Sam lagar Köttbullar.
+  ///
+  /// In sv, this message translates to:
+  /// **'{line} just nu'**
+  String hushallNuRowCooking(String line);
 
   /// Overflow chip label when more members are online than the bar can show (e.g. '+3').
   ///
