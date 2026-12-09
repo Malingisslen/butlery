@@ -7442,3 +7442,53 @@ the household is kept without its group.
   at `kMaxSourceTextChars` (20 000) after the scrub. `firestore.rules` does not check the field,
   as it does not check `sourceArtefact.payload`, so a hand-rolled client can write more, to its
   own recipe only; the server's bound is Firestore's 1 MiB document limit.
+
+## SUPERSEDES: a link import's page text is owner-only (källtext, ADR-0048, Malin 2026-12-09)
+
+Retires, in the entry above and its one-liner: "is readable by everyone the owner shared that
+recipe with, as `sourceArtefact` is"; "The owner-only keys are `RecipeCore.ownerOnlyKeys`. They
+are removed by `RecipeSerialization.toMenuDish` (shared, live and voting menus), `toSharedJson`
+(`shareMenuWithFriends` into `shared_content`) and the realtime `serializeRecipe` (live recipes
+and edit suggestions)"; "`RecipeFactory.newPersonalFrom` and `ownCopyOfRecipeJson` clear it for a
+recipe someone else created"; "`firestore.rules` does not check the field, as it does not check
+`sourceArtefact.payload`, so a hand-rolled client can write more, to its own recipe only; the
+server's bound is Firestore's 1 MiB document limit"; and "default taken, awaiting Malin".
+
+- The page text is stored in `users/{uid}/recipe_source_texts/{recipeId}` (id = the recipe's id)
+  by `RecipeSourceTextOperations.writeAfterRecipe`
+  (`lib/repositories/firebase/modules/recipe_source_text_operations.dart`), called by
+  `FirebaseRecipeRepository.create`, `createOnce`, `update` and `updateAtRevision` after the
+  recipe's own write succeeded, unawaited. A failed or refused text write is logged and the recipe
+  stays saved. A recipe that carries no text leaves a stored one as it is.
+- `firestore.rules` (`recipeSourceTextWriteValid`): read and delete `isOwner(userId)`; create and
+  update `isOwner(userId)` with exactly `text` and `updatedAt`, `text` a non-empty string of at
+  most `kMaxSourceTextChars` UTF-16 units (`string.size()` counts UTF-16 units, measured in
+  `recipe-source-texts-rules.test.ts`), `updatedAt == request.time`, and the recipe existing after
+  the write. No `isAdmin()` and no collection-group rule. `source_text_rules_bound_test.dart` pins
+  the rules number to `kMaxSourceTextChars`.
+- `RecipeCore.toJson` and `toFirestore` do not write `sourceText`; `RecipeCore.fromJson` and
+  `fromMap` do not read it. The field is set in memory by a link import and read back on request
+  with `RecipeRepository.readSourceText` / `UnifiedRecipeService.readSourceText`;
+  `RecipeFormState.attachStoredSourceText` shows such a text as the original without saving it.
+  `RecipeFactory.newPersonalFrom` and `ownCopyOfRecipeJson` build a recipe without it, own recipe
+  or not; `SharedRecipe.createImportRecipe` still sets it to null.
+- The offline queue's device row is `Recipe.toDeviceJson` (`toJson` plus `sourceText`), read by the
+  sender with `Recipe.fromDeviceJson`. While the row is unsent, a save over it that carries no
+  text keeps the row's text (`OfflineUserStorage._withRevisionBase`). `clearUserData` deletes the
+  row.
+- `onRecipeDeleted` deletes the text in the `reported` and `deleted` branches, after the recipe is
+  read again and found gone; `kept-for-trash`, `restored` and `no-data` leave it.
+  `onTrashItemDeleted` deletes the text of the copy's `sourceId` in the `deleted` branch. A failed
+  text delete is logged and the photos are still deleted. A trash copy older than
+  `FRESH_COPY_WINDOW_MS` reads as `deleted`, so the text goes although that copy stays.
+- Account erasure deletes the collection (`USER_SUBCOLLECTIONS`), and the account-subcollections
+  section of the data export carries it as `recipe_source_texts`, read in pages under the
+  `user_recipe_source_texts` cap with a `_truncated` note.
+- "Ersätt" on a duplicate with an import that kept no page text saves a recipe without one, so the
+  earlier recipe's text stays until the recipe is deleted.
+- The owner's own client can still write `core.sourceText` on the recipe document; the rules do
+  not deny the key, and recipients read it. That is the owner disclosing their own text.
+- Takedown: no admin or moderator read exists. The text goes when the recipe is deleted (a
+  moderator's delete with an open report runs the `reported` branch) or the account is. An
+  operator removes one directly by deleting `users/{uid}/recipe_source_texts/{recipeId}` with the
+  Admin SDK or the Firebase console.
