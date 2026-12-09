@@ -122,6 +122,7 @@ class RecipeDetailViewModel extends BaseViewModel {
     RecipeCookingService? cookingService,
     CookEventRepository? cookEventRepository,
     ImportManager? importManager,
+    bool logView = true,
   }) : _recipe = recipe,
        _recipeService =
            recipeService ?? ServiceLocator.get<UnifiedRecipeService>(),
@@ -136,11 +137,13 @@ class RecipeDetailViewModel extends BaseViewModel {
       (_) => _onRecipeServiceUpdate(),
     );
 
-    _analyticsService.recipe.logRecipeViewed(
-      recipeId: recipe.id,
-      recipeType: recipe.type.name,
-      source: 'detail',
-    );
+    if (logView) {
+      _analyticsService.recipe.logRecipeViewed(
+        recipeId: recipe.id,
+        recipeType: recipe.type.name,
+        source: 'detail',
+      );
+    }
   }
 
   /// Performs comprehensive ViewModel disposal with service listener cleanup and memory management.

@@ -11,6 +11,7 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/analytics/trackers/recipe_events_tracker.dart';
 import 'package:butlery/services/analytics/lifecycle_stage_classifier.dart';
 import 'package:butlery/services/analytics/user_property_bootstrap.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
@@ -28,6 +29,27 @@ class _MockCookEventRepository extends Mock implements CookEventRepository {}
 
 class _MockUserPropertyBootstrap extends Mock
     implements UserPropertyBootstrap {}
+
+class _RecordingRecipeTracker extends MockRecipeEventsTracker {
+  final viewed = <String>[];
+
+  @override
+  Future<void> logRecipeViewed({
+    required String recipeId,
+    required String recipeType,
+    String? source,
+  }) async {
+    viewed.add(recipeId);
+  }
+}
+
+class _AnalyticsWithTracker extends MockAnalyticsService {
+  _AnalyticsWithTracker(this._tracker);
+  final RecipeEventsTracker _tracker;
+
+  @override
+  RecipeEventsTracker get recipe => _tracker;
+}
 
 void main() {
   group('RecipeDetailViewModel - Ultrathink Enhanced Tests', () {
@@ -190,6 +212,24 @@ void main() {
         expect(viewModel.portionsDisplay, equals('4'));
         expect(viewModel.timeDisplay, equals('45'));
         expect(viewModel.ratingDisplay, equals('4.5'));
+      });
+
+      test('logs one recipe view, and none when logView is false', () {
+        final tracker = _RecordingRecipeTracker();
+        final analytics = _AnalyticsWithTracker(tracker);
+        RecipeDetailViewModel build(String id, {bool logView = true}) =>
+            RecipeDetailViewModel(
+              recipe: RecipeBuilder().withId(id).withTitle(id).build(),
+              recipeService: mockRecipeService,
+              analyticsService: analytics,
+              cookingService: mockCookingService,
+              logView: logView,
+            );
+
+        build('viewed').dispose();
+        build('cooked', logView: false).dispose();
+
+        expect(tracker.viewed, ['viewed']);
       });
 
       test('should handle missing data with default displays', () {

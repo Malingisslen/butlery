@@ -267,7 +267,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
       context,
     ).pushNamed<Object?>(Routes.cookingMode, arguments: recipe);
     if (exit != CookingModeExit.finished || !context.mounted) return;
-    final cook = RecipeDetailViewModel(recipe: recipe);
+    final cook = RecipeDetailViewModel(recipe: recipe, logView: false);
     try {
       final end = await CookedFinishFlow.run(context, cook, null);
       await end.undoWindowClosed;
