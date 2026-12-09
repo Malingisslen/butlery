@@ -845,8 +845,10 @@ class RecipeFormState extends ChangeNotifier {
       _rating = draftData['rating'];
       _sourceUrl = draftData['sourceUrl'];
       _sourceAuthor = draftData['sourceAuthor'] as String?;
-      final draftSourceText = draftData['sourceText'];
-      _sourceText = draftSourceText is String ? draftSourceText : null;
+      if (draftData.containsKey('sourceText')) {
+        final draftSourceText = draftData['sourceText'];
+        _sourceText = draftSourceText is String ? draftSourceText : null;
+      }
       _imageUrls = List<String>.from(
         (draftData['imageUrls'] as List?).orEmpty(),
       );

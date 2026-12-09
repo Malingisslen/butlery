@@ -268,6 +268,19 @@ void main() {
       expect(await restored.loadFromDraft('st1'), isTrue);
       expect(restored.createRecipe().sourceText, _page);
     });
+
+    test('a draft without the key keeps the loaded recipe text', () async {
+      final first = RecipeFormState(initialRecipe: _recipe());
+      final data = first.serializeFormData()..remove('sourceText');
+      first.dispose();
+      SharedPreferences.setMockInitialValues({
+        'recipe_draft_st2': jsonEncode(data),
+      });
+      final restored = RecipeFormState(initialRecipe: _recipe());
+      addTearDown(restored.dispose);
+      expect(await restored.loadFromDraft('st2'), isTrue);
+      expect(restored.createRecipe().sourceText, _page);
+    });
   });
 
   group('a duplicate import', () {
