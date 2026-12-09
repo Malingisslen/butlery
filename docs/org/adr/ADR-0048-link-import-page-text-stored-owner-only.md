@@ -53,3 +53,14 @@ Rules and functions are deployed before an app that writes the text reaches user
 treats a refused text write as logged, not failed, so a save never depends on the rules
 version. Open follow-ups: the DPO's Art. 14(5)(b) question, a user-facing control to delete
 the saved page text, and whether "Ersätt" should clear an earlier text.
+
+## Supersession, 2026-12-09: two follow-ups built
+
+Retires, in Consequence, "a user-facing control to delete the saved page text, and whether
+"Ersätt" should clear an earlier text" as open follow-ups.
+
+- The recipe editor shows "Sparad text från sidan" with "Ta bort" on the owner's own saved recipe
+  while a stored text exists; confirmed, the app deletes
+  `users/{uid}/recipe_source_texts/{recipeId}`.
+- "Ersätt" with an import that kept no page text deletes the stored text after the save.
+- Recorded in `docs/architecture/ACCEPTED_DEVIATIONS.md` (SUPERSEDES, "Ersätt" without page text).

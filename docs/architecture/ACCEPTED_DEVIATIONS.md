@@ -7492,3 +7492,27 @@ server's bound is Firestore's 1 MiB document limit"; and "default taken, awaitin
   moderator's delete with an open report runs the `reported` branch) or the account is. An
   operator removes one directly by deleting `users/{uid}/recipe_source_texts/{recipeId}` with the
   Admin SDK or the Firebase console.
+
+## SUPERSEDES: "Ersätt" without page text deletes the stored text; the owner can delete it (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the owner-only entry above: "\"Ersätt\" on a duplicate with an import that kept no page
+text saves a recipe without one, so the earlier recipe's text stays until the recipe is deleted",
+and in its one-liner "a duplicate replaced by an import without page text keeps the earlier text".
+
+- `ImportResultHandler` (`lib/views/smart_import/import_result_handler.dart`): on
+  `DuplicateMergeChoice.replaceWithNew`, when the replacing recipe's `sourceText` is null or empty,
+  `saveMergeAndOpen` calls `UnifiedRecipeService.deleteSourceText` on the recipe's id after
+  `updateRecipe` returned true, unawaited, with an error logged. A refused save deletes nothing.
+  A replacing import that carries text is written by the save itself.
+  `mergeBestFields` does not delete.
+- The recipe editor (`EditRecipeView`) reads the stored text through
+  `UnifiedRecipeService.readSourceText` when the signed-in user's own saved recipe opens
+  (`StoredSourceText.load`; not for an import template, not in suggestion mode) and shows
+  `StoredSourceTextRow` while one is held. "Ta bort" opens `DestructiveConfirmationDialog`
+  (`irreversible: true`); confirmed, `RecipeSourceTextOperations.delete` deletes
+  `users/{uid}/recipe_source_texts/{recipeId}` and the form drops the text, its own `sourceText`
+  included, so a later save of the form does not write it again. A failed read hides the row; a
+  failed delete keeps the row and shows a failure with "Försök igen". The delete waits for the server at most 2 s (`awaitOrLeaveQueued`), then stays queued; a refusal after that is logged, not shown.
+- A recipe write still in the device queue whose row carries the text
+  (`OfflineUserStorage._withRevisionBase` keeps it on the row) writes the text again when the queue
+  sends it, after either delete.

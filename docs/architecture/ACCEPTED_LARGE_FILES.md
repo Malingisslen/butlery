@@ -31,7 +31,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 | `tag_result.dart` | 947 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
 | `unified_shopping_list.dart` | 906 | Shopping list model — serialization, member permissions, sync status |
 | `conversation.dart` | 510 | Conversation model — serialization, participant and read-status tracking, plus the BUT-1838 history cut-off the list row and search filter both go through. Sat at exactly 500 until BUT-1854 (2026-09-11) made the cut-off's comparison shared with the Art. 15 export; that comparison was moved OUT to `history_cutoff.dart` rather than kept here, so what remains over the limit is the delegation and its import. Splitting further would separate `canReadMessageAt`, `historyQueryStartFor` and `joinedLaterAt` — three questions about one stamp that are only correct read together. |
-| `recipe_form_state.dart` | 1251 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. |
+| `recipe_form_state.dart` | 1264 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. Refreshed 2026-12-09: 1251 before the källtext follow-ups and 1264 after they added `storedSourceText` and `forgetSourceText`. |
 | `unified_shopping_item.dart` | 942 | Shopping item model — serialization, category, unit conversion |
 | `invitation_target.dart` | 652 | Invitation model — many invitation type variants |
 | `realtime_menu.dart` | 625 | Realtime menu model with collaboration operations |
@@ -62,7 +62,7 @@ Tightly coupled to base classes. Extraction yields only 15-25% reduction while a
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `firebase_recipe_repository.dart` | 978 | Recipe CRUD + sync/caching — module-extracted (tag/query/gdpr-export ops) per BUT-536 (was 931, drifted to 1104, now 998) |
+| `firebase_recipe_repository.dart` | 983 | Recipe CRUD + sync/caching — module-extracted (tag/query/gdpr-export ops) per BUT-536 (was 931, drifted to 1104, now 998). Refreshed 2026-12-09: 978 before the källtext follow-ups and 983 after they added `deleteSourceText`. |
 | `base_shared_content_repository.dart` | 834 | Base class for shared content metadata |
 | `firebase_storage_repository.dart` | 682 | Storage operations — upload, resize, cache |
 | `firebase_user_repository.dart` | 1054 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-10-18 (was recorded at 988). |
@@ -88,7 +88,7 @@ Already modular services or well-organized modules within service facades. Furth
 | File | Lines | Reason |
 |------|-------|--------|
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
-| `unified_recipe_service.dart` | 1194 | Service facade coordinating 4 modules |
+| `unified_recipe_service.dart` | 1212 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
 | `import_manager.dart` | 1,236 | Import pipeline orchestrator — multi-format, multi-tier |
 | `social_recipe_coordinator.dart` | 680 | Social recipe sharing/rating coordinator |
 | `unified_menu_service.dart` | 665 | Menu service facade |
@@ -126,7 +126,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
 | `weekly_menu_plan_service.dart` | 1281 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
-| `analytics_service.dart` | 578 | Explicit facade delegating to 7 specialized tracker modules |
+| `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 602 before the källtext follow-ups and 605 after they added `logRecipeOriginalTextRead`. |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
 | `social_shopping_coordinator.dart` | 492 | Direct-collaboration coordinator extending base; single shopping-list domain |
 | `menu_service.dart` | 874 | Single-algorithm service for Swedish NLP menu generation; coherent domain (grew with BUT-1320/1321/1324 personalization + combined cuisine/protein diversity pass) |
@@ -189,13 +189,13 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `di_container.dart` | 585 | DI registrations — grows with each new service/repo |
 | `content_module.dart` | 846 | DI registrations for content layer |
 | `ui_module.dart` | 516 | DI registrations for view models — pure registration, no business logic; grows with each new view model (BUT-2089 took it over the line) |
-| `edit_recipe_view.dart` | 882 | Recipe editing screen. Refreshed 2026-12-05: 857 before BUT-2518 del 4, 866 after it added the baked-in part controls and 868 after del 5 added the missing-part bands (one call; the logic is in `missing_part_banners.dart`), 882 after del 5c added the save-part-as-own prompt (one call; the logic is in `save_part_as_own_prompt.dart`). |
+| `edit_recipe_view.dart` | 884 | Recipe editing screen. Refreshed 2026-12-05: 857 before BUT-2518 del 4, 866 after it added the baked-in part controls and 868 after del 5 added the missing-part bands (one call; the logic is in `missing_part_banners.dart`), 882 after del 5c added the save-part-as-own prompt (one call; the logic is in `save_part_as_own_prompt.dart`). Refreshed 2026-12-09: 884 after the källtext follow-ups added the stored-text row (one call; the logic is in `stored_source_text_row.dart`). |
 | `user_profile_edit_view.dart` | 353 | Facade-extracted to `lib/views/social/user_profile_edit/` per BUT-1154 (was 832, now 390 — well under 500; kept in table for history) |
 | `ocr_extraction_service.dart` | 865 | OCR-based recipe image extraction (+121 for the free on-device tier 0, 2026-08-02) |
 | `text_layout.dart` (`lib/services/ocr/`) | 558 | The OCR page model: pure value types plus the contract prose every consumer defers to (line-index-is-row-number, the sanitize law, capture-vs-reading order, which figures are proxy). ~55 % is doc comment, and that is the point — the split path has already shipped four false comments about this file, so the prose is load-bearing. `glyph_metrics.dart` was extracted from it 2026-08-07; what remains is one cohesive contract that a facade would only scatter. 2026-08-08 |
 | `auth_view.dart` | 711 | Login/signup screen (drifted +61 from 631 — BUT-550 reconciled 2026-05-28) |
 | `smart_import_view.dart` | 463 | Facade-extracted to `lib/views/smart_import/` per BUT-1154 (was 817, now 383 — well under 500; kept in table for history) |
-| `recipe_form_viewmodel.dart` | 971 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. Refreshed 2026-12-05: 942 before BUT-2518 del 4 and 953 after it compared baked-in parts in `hasUnsavedChanges`, 971 after del 5c added the related-from-import link after save and the typed-part draft hooks. |
+| `recipe_form_viewmodel.dart` | 999 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. Refreshed 2026-12-05: 942 before BUT-2518 del 4 and 953 after it compared baked-in parts in `hasUnsavedChanges`, 971 after del 5c added the related-from-import link after save and the typed-part draft hooks. Refreshed 2026-12-09: 980 before the källtext follow-ups and 999 after they delegated the stored page text to `stored_source_text.dart`. |
 | `personal_tag_selector.dart` | 577 | Tag picker widget |
 | `adaptive_navigation.dart` | 341 | Bottom nav / side nav adaptive widget |
 | `universal_image_manager.dart` | 590 | Image management widget |
