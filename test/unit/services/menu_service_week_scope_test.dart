@@ -106,11 +106,7 @@ void main() {
   test('a fixed day pins only an open middag', () async {
     final rules = [
       for (final day in [DayOfWeek.fri, DayOfWeek.sat])
-        RecurringDayRule.create(
-          day: day,
-          meal: MealSlot.middag,
-          food: RecurringFood.fisk,
-        ),
+        RecurringDayRule(day: day, meal: MealSlot.middag, text: 'Fisk'),
     ];
     const scope = MenuWeekScope(dinnerDays: {4, 6, 7}, fromWeekday: 4);
     await onThursday(() async {

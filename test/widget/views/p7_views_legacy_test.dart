@@ -37,13 +37,13 @@ import 'package:butlery/theme/app_specific_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
-import 'package:butlery/views/mina_recept/selection_app_bar.dart';
 import 'package:butlery/views/personal_tags/personal_tag_dialogs.dart';
 import 'package:butlery/views/tag_detail_view.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_content.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
 import '../../infrastructure/builders/recipe_builder.dart';
+import '../../infrastructure/helpers/mina_recept_selection_bar.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../test_support/base_unit_test.dart';
 import 'recipe/fake_personal_tag_viewmodel.dart';
@@ -137,18 +137,10 @@ void main() {
 
       await tester.pumpWidget(
         _app(
-          Builder(
-            builder: (context) => Scaffold(
-              appBar: AppBar(
-                actions: buildMinaReceptSelectionActions(context, viewModel),
-              ),
-            ),
-          ),
+          buildMinaReceptSelectionBoxScaffold(viewModel),
         ),
       );
-      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(_sv.bulkExport));
+      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-export')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(_sv.bulkExportCopyClipboard));
       await tester.pumpAndSettle();

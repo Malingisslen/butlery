@@ -12,7 +12,8 @@ pre-commit:
     # never `git add -A`, which would sweep in unrelated work from parallel sessions)
     format:
       glob: "*.dart"
-      exclude: "^design/lib/theme/"
+      exclude:
+        - "design/lib/theme/*"
       run: dart format {staged_files} && git add {staged_files}
       priority: 1
 

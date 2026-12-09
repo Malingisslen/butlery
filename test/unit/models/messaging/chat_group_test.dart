@@ -238,52 +238,108 @@ void main() {
   });
 
   group('recurringDayRules (BUT-2490)', () {
-    final tacoFriday = RecurringDayRule.create(
+    const needFriday = RecurringDayRule(
       day: DayOfWeek.fri,
       meal: MealSlot.middag,
-      food: RecurringFood.tacos,
+      text: 'Tacos, anpassad kost',
+      need: ['gluten'],
     );
-    final quickMonday = RecurringDayRule.create(
+    const pausedMonday = RecurringDayRule(
       day: DayOfWeek.mon,
       meal: MealSlot.lunch,
-      quick: true,
+      text: 'Soppa',
+      paused: true,
     );
 
-    test('reads the stored rules', () async {
+    test('reads the stored fixedDays map, need included', () async {
       final firestore = FakeFirebaseFirestore();
       final group = ChatGroup.fromFirestore(
         await _read(
           firestore,
           _wellFormed()
-            ..['recurringDayRules'] = RecurringDayRules.toFirestoreList([
-              tacoFriday,
-              quickMonday,
+            ..[RecurringDayRules.field] = RecurringDayRules.toFirestoreMap([
+              needFriday,
+              pausedMonday,
             ]),
         ),
       );
 
-      expect(group.recurringDayRules, [tacoFriday, quickMonday]);
+      expect(group.recurringDayRules, [pausedMonday, needFriday]);
     });
 
-    test('drops rows this version cannot use and keeps the rest', () async {
+    test('drops cells this version cannot use and keeps the rest', () async {
       final firestore = FakeFirebaseFirestore();
       final group = ChatGroup.fromFirestore(
         await _read(
           firestore,
           _wellFormed()
-            ..['recurringDayRules'] = <Object?>[
-              'not a row',
-              {...tacoFriday.toFirestore(), 'value': 'pizza'},
-              {...quickMonday.toFirestore(), 'weekday': 9},
-              tacoFriday.toFirestore(),
+            ..[RecurringDayRules.field] = <String, Object?>{
+              '2-middag': 'not a cell',
+              '9-middag': {'text': 'Fisk', 'paused': false},
+              '3-frukost': {'text': 'Fisk', 'paused': false},
+              '4-middag': {'text': '', 'paused': false},
+              '5-middag': needFriday.toFirestore(),
+            },
+        ),
+      );
+
+      expect(group.recurringDayRules, [needFriday]);
+    });
+
+    test('fixedDays wins over the v1 list, even when empty', () async {
+      final firestore = FakeFirebaseFirestore();
+      final group = ChatGroup.fromFirestore(
+        await _read(
+          firestore,
+          _wellFormed()
+            ..[RecurringDayRules.field] = <String, Object?>{}
+            ..[RecurringDayRules.legacyField] = <Object?>[
+              {
+                'id': '5-middag',
+                'weekday': 5,
+                'meal': 'middag',
+                'kind': 'tag',
+                'value': 'taco',
+                'quick': false,
+                'paused': false,
+              },
             ],
         ),
       );
 
-      expect(group.recurringDayRules, [tacoFriday]);
+      expect(group.recurringDayRules, isEmpty);
     });
 
-    test('an absent or non-list field reads as no rules', () async {
+    test('a group with only the v1 list reads it translated', () async {
+      final firestore = FakeFirebaseFirestore();
+      final group = ChatGroup.fromFirestore(
+        await _read(
+          firestore,
+          _wellFormed()
+            ..[RecurringDayRules.legacyField] = <Object?>[
+              {
+                'id': '5-middag',
+                'weekday': 5,
+                'meal': 'middag',
+                'kind': 'tag',
+                'value': 'taco',
+                'quick': false,
+                'paused': false,
+              },
+            ],
+        ),
+      );
+
+      expect(group.recurringDayRules, const [
+        RecurringDayRule(
+          day: DayOfWeek.fri,
+          meal: MealSlot.middag,
+          text: 'Tacos',
+        ),
+      ]);
+    });
+
+    test('an absent or non-map field reads as no rules', () async {
       final firestore = FakeFirebaseFirestore();
       final absent = ChatGroup.fromFirestore(
         await _read(firestore, _wellFormed()),
@@ -291,7 +347,7 @@ void main() {
       final wrongType = ChatGroup.fromFirestore(
         await _read(
           firestore,
-          _wellFormed()..['recurringDayRules'] = 'fish',
+          _wellFormed()..[RecurringDayRules.field] = 'fish',
           id: 'chat-group-2',
         ),
       );

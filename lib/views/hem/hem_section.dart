@@ -36,6 +36,7 @@ import 'package:butlery/views/hem/hem_plan_states.dart';
 import 'package:butlery/widgets/common/butlery_focus_ring.dart';
 import 'package:butlery/widgets/common/state/butlery_section_state.dart';
 import 'package:butlery/widgets/guest/guest_hem_intro.dart';
+import 'package:butlery/widgets/social/household_now.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 
 /// The greeting for the hour of [now]: 05–11 "God
@@ -106,6 +107,9 @@ class HemSection extends StatelessWidget {
         children: [
           const GuestHemIntro(),
           HemGreeting(now: now, firstName: firstName, welcome: libraryEmpty),
+          // Not const: a parent rebuild is what re-reads the friend groups.
+          // ignore: prefer_const_constructors
+          if (!libraryEmpty) HemHousehold(),
           if (!libraryEmpty) ..._plan(context),
         ],
       ),

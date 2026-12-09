@@ -7613,3 +7613,48 @@ the text look gone.
   tests stage the wait itself and the server copy, not the SDK's queue. Nothing here has run against
   a real queued delete across a restart.
 
+## BUT-2490 — fixed days as free text, and an allergen demand per cell (2026-12-09)
+
+SUPERSEDES, for an app that sends `fixedDays`, the BUT-2490 entry's "refuses the whole list
+unless it holds at most 14 rows, each a plain object with no key outside `id, weekday, meal,
+kind, value, quick, paused` … a non-quick kind with one of the six foods of `RecurringFood`
+under its own kind". That check (`checkRecurringDayRules`) still runs for a request that sends
+`rules`, and stores the list in `recurringDayRules` only.
+
+- **The shape.** `fixedDays` is a map of at most 21 cells keyed `<isoWeekday>-<meal>` (`1-7` ×
+  `lunch|middag|ovrigt`). A personal cell is `{text, paused}`; a group cell is `{text, paused}`
+  or `{text, paused, need}`. `text` is 1–80 characters matching
+  `^[A-Za-zÅÄÖåäöÉéÜü0-9 ,.\-/]+$` with no match for `[A-Za-z0-9]\.[A-Za-z]`; `paused` is
+  absent or a boolean. The same constants sit in `FixedDayText`, `recurring-day-rules.ts` and
+  `firestore.rules`, held together by `group_recurring_day_rules_drift_test.dart`.
+- **A group's map is checked by the callable.** `checkFixedDays(…, {group: true})` refuses the
+  whole map on any bad cell and stores cells rebuilt from the checked fields, `need` sorted; the
+  update sets `fixedDays` and deletes `recurringDayRules` in one `tx.update`. The log carries the
+  group id and a count. `firestore.rules`' `chat_groups` block is unchanged, so a client write of
+  `fixedDays` is refused like one of `recurringDayRules` (`chat-groups-rules.test.ts`).
+- **A user's map is checked by `firestore.rules`** (`fixedDaysBounded`), no `get()`. An absent
+  cell is checked as the valid cell `{text: 'x'}`, and a settings update re-checks `fixedDays`,
+  and `savedMenuWishes`/`lastMenuWish` (BUT-2529), only when the write changes them: measured in
+  the emulator, a per-key `in` test did not fit 21 full cells into the 1000-expression budget,
+  and the full fixed days and the full wishes together did not fit either. A value stored before
+  a check existed is therefore not re-checked by a write that leaves it alone.
+- **Reading and migration.** The text is read on the phone at each generation, and a text that
+  no longer reads adds no dish. The first save from a new app writes `fixedDays` and deletes
+  `recurringDayRules`; an older app then shows no fixed days, and its saves go to the old field,
+  which newer apps ignore. A v1 `kyckling` no longer takes duck or turkey.
+- **An allergen demand per cell.** A cell may carry one ("glutenfritt") for that day and meal
+  only, as `allergenFree` on its own constraint, never week-wide. It needs a trusted FREE, and
+  automatic placement leaves the place empty rather than break it. A doubt, an unread allergy
+  word or an untracked allergen is refused at save.
+- **In a group** the label shows "Anpassad kost", never the allergen. The demand is stored as
+  allergen key codes in the group's own cell (`need`: a non-empty list of unique keys from
+  `ALLERGEN_KEYS`, which the drift test holds to `AllergenPreferenceOptions.allergens`), with no
+  author. The callable requires `need` exactly when the text holds "anpassad kost" as whole
+  words. Every member can read the codes, minors included, and every member's Art. 15 export
+  carries them (`exportChatGroups`, `fixed_days`). That is the owner's decision against the
+  privacy recommendation of admin-only reading (Malin, 2026-12-09); Legal confirms before
+  launch.
+- **Allergy words in a group's text.** The callable refuses a whole word from
+  `GROUP_ALLERGEN_WORDS`, which the drift test holds to the code lexicon's allergen-free stems
+  ("glutenfritt", "nötfri"). Other wording passes: "nötfritt", "utan gluten", "nötallergi", and
+  any word only the Firestore lexicon knows.

@@ -41,6 +41,7 @@ void main() {
     when(() => vm.isSelected(any())).thenReturn(false);
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
     when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
+    when(() => vm.isFixedDayBroken(any())).thenReturn(false);
     when(() => vm.placementOrderOf(any())).thenReturn(null);
     when(() => vm.isLunchboxRecentlyPlaced(any())).thenReturn(false);
     when(() => vm.boxVerdict(any(), any())).thenReturn(LunchboxVerdict.safe);
@@ -135,6 +136,30 @@ void main() {
     expect(find.text(_sv.weeklyMenuLegendPresence), findsNothing);
   });
 
+  testWidgets('a dish that breaks the fixed day shows its own mark, label '
+      'and legend entry, not the household warning', (tester) async {
+    final handle = tester.ensureSemantics();
+    when(() => vm.isFixedDayBroken(any())).thenReturn(true);
+    await pump(tester, plan());
+
+    expect(find.byKey(CalendarFixedDayMark.markKey), findsWidgets);
+    expect(find.byKey(CalendarAllergenMark.markKey), findsNothing);
+    expect(find.byTooltip(_sv.menuFixedDayAllergenBroken), findsWidgets);
+    expect(find.byTooltip(_sv.menuAllergenUnsafeAtMeal), findsNothing);
+    expect(find.text(_sv.weeklyMenuLegendFixedDay), findsOneWidget);
+    expect(find.text(_sv.weeklyMenuLegendAllergen), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('control: a dish that keeps the fixed day shows no such mark', (
+    tester,
+  ) async {
+    await pump(tester, plan());
+
+    expect(find.byKey(CalendarFixedDayMark.markKey), findsNothing);
+    expect(find.text(_sv.weeklyMenuLegendFixedDay), findsNothing);
+  });
+
   testWidgets('a dish kept out only because an allergen is unchecked shows '
       'the unjudged mark and not the allergen warning', (tester) async {
     final handle = tester.ensureSemantics();
@@ -164,6 +189,21 @@ void main() {
     expect(find.text('Nötmix'), findsOneWidget);
     expect(find.byKey(CalendarUnjudgedMark.markKey), findsOneWidget);
     expect(find.text(_sv.lunchboxUnjudgedMark), findsOneWidget);
+  });
+
+  testWidgets('an Övrigt dish that breaks the fixed day shows the mark in its '
+      'own cell', (tester) async {
+    final snack = WeeklyMenuPlanEntry.create(
+      day: DayOfWeek.tue,
+      slot: MealSlot.ovrigt,
+      recipeId: 'r2',
+      recipeTitle: 'Nötmix',
+    );
+    when(() => vm.isFixedDayBroken(snack.id)).thenReturn(true);
+    await pump(tester, plan(extra: [snack]));
+
+    expect(find.text('Nötmix'), findsOneWidget);
+    expect(find.byKey(CalendarFixedDayMark.markKey), findsOneWidget);
   });
 
   testWidgets('a dish that contains the allergen shows the warning and not '
