@@ -17628,8 +17628,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSendFailed => 'The suggestion could not be sent.';
 
   @override
+  String get recipeSuggestionBannerTitle => 'You are suggesting a change';
+
+  @override
   String get recipeSuggestionCoversText =>
-      'A suggestion covers the recipe\'s text: title, description, meal, portions, time, ingredients and steps.';
+      'The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.';
 
   @override
   String get recipeSuggestionReplaced =>

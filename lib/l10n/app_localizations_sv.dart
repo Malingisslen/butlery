@@ -17515,8 +17515,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSuggestionSendFailed => 'Förslaget kunde inte skickas.';
 
   @override
+  String get recipeSuggestionBannerTitle => 'Du föreslår en ändring';
+
+  @override
   String get recipeSuggestionCoversText =>
-      'Ett förslag gäller receptets text: titel, beskrivning, måltid, portioner, tid, ingredienser och steg.';
+      'Ägaren väljer om den tas in. Bilder, taggar, betyg och källa kan bara ägaren ändra.';
 
   @override
   String get recipeSuggestionReplaced =>

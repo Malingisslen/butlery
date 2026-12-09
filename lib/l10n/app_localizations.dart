@@ -26878,10 +26878,16 @@ abstract class AppLocalizations {
   /// **'Förslaget kunde inte skickas.'**
   String get recipeSuggestionSendFailed;
 
-  /// Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode.
+  /// Del 27 = B: heading of the note at the top of the editor in suggestion mode.
   ///
   /// In sv, this message translates to:
-  /// **'Ett förslag gäller receptets text: titel, beskrivning, måltid, portioner, tid, ingredienser och steg.'**
+  /// **'Du föreslår en ändring'**
+  String get recipeSuggestionBannerTitle;
+
+  /// Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields).
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren väljer om den tas in. Bilder, taggar, betyg och källa kan bara ägaren ändra.'**
   String get recipeSuggestionCoversText;
 
   /// Q6-12 = B (produktbeslut 2026-09-27b): confirmation after a member's edit replaced their suggestion that was still waiting for the owner.

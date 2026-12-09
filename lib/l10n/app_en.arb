@@ -12660,9 +12660,13 @@
   "@recipeSuggestionSendFailed": {
     "description": "Q6-08 = A: failure when the suggestion could not be kept; followed by what was kept and Försök igen (content-style-guide.md:90-93)."
   },
-  "recipeSuggestionCoversText": "A suggestion covers the recipe's text: title, description, meal, portions, time, ingredients and steps.",
+  "recipeSuggestionBannerTitle": "You are suggesting a change",
+  "@recipeSuggestionBannerTitle": {
+    "description": "Del 27 = B: heading of the note at the top of the editor in suggestion mode."
+  },
+  "recipeSuggestionCoversText": "The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.",
   "@recipeSuggestionCoversText": {
-    "description": "Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode."
+    "description": "Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields)."
   },
   "recipeSuggestionReplaced": "The suggestion is sent and replaced your earlier one.",
   "@recipeSuggestionReplaced": {

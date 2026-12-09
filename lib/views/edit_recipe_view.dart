@@ -421,6 +421,11 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
       MissingPartBanners(viewModel: viewModel),
       if (suggests) ...[
         Text(
+          context.l10n.recipeSuggestionBannerTitle,
+          style: AppTextStyles.bodyBold,
+        ),
+        const SizedBox(height: AppDimensions.space4),
+        Text(
           context.l10n.recipeSuggestionCoversText,
           style: AppTextStyles.bodySmall.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
