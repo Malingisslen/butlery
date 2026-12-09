@@ -174,6 +174,11 @@
   revoke) reads the pre-write answer that a fresh VM used to re-fetch, and the VM may
   then hold it for its own TTL. Grep the DI scope of both layers, and require every
   WRITER of the cached fact to invalidate, or dedupe inside the one call that asks twice.
+- A listener that LATCHES a `permission-denied` (stops listening to that parent until a reset)
+  is safe only while the read rule is PATH-gated: a rule dereferencing `resource.data` denies
+  an absent document, so the first empty week/day would latch the whole parent shut. Open
+  the rule before approving the latch, and check what calls the reset when membership is
+  gained (a join), or a member stays on the fallback read path until restart.
 - Per-item analytics loops over a REPLACEMENT set double-count on regeneration — log once
   with a count. A consent check with no in-flight dedupe means N fire-and-forget events on a
   cold cache issue N concurrent reads — wrap the whole emit in one `unawaited(...)`.
