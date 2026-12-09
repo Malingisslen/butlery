@@ -1750,8 +1750,10 @@ void main() {
         expect(find.text('Fika'), findsNothing);
       });
 
-      testWidgets('the picker for an empty middag cell offers "Få förslag", '
-          'and the övrigt picker does not', (tester) async {
+      testWidgets('an empty middag cell opens the wish sheet, whose search row '
+          'opens the picker, and the övrigt picker has no suggestions', (
+        tester,
+      ) async {
         prod_di.ServiceLocator.initialize(DIContainer());
         addTearDown(prod_di.ServiceLocator.reset);
         TestServiceLocator.registerMock<RecipeListViewModel>(
@@ -1764,10 +1766,16 @@ void main() {
           find.byKey(const ValueKey('test-menu-slot-mon-middag')),
         );
         await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('empty-cell-wish')),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Sök bland alla recept'));
+        await tester.pumpAndSettle();
         expect(find.byType(MenuRecipeSelectionDialog), findsOneWidget);
         expect(
           find.byKey(const ValueKey('menu-selector-suggest')),
-          findsOneWidget,
+          findsNothing,
         );
 
         await tester.tap(find.text('Avbryt'));
@@ -1783,8 +1791,9 @@ void main() {
         );
       });
 
-      testWidgets('"Få förslag" closes the picker and opens the suggestion '
-          'sheet for that day', (tester) async {
+      testWidgets('an empty middag cell opens a sheet, not the recipe picker', (
+        tester,
+      ) async {
         prod_di.ServiceLocator.initialize(DIContainer());
         addTearDown(prod_di.ServiceLocator.reset);
         TestServiceLocator.registerMock<RecipeListViewModel>(
@@ -1797,15 +1806,13 @@ void main() {
           find.byKey(const ValueKey('test-menu-slot-mon-middag')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('menu-selector-suggest')));
-        await tester.pumpAndSettle();
 
         expect(find.byType(MenuRecipeSelectionDialog), findsNothing);
         expect(find.byType(BottomSheet), findsOneWidget);
       });
 
-      testWidgets('the picker for an empty lunch offers "Matlåda", which '
-          'opens the lunchbox sheet; the middag picker does not (BUT-2486)', (
+      testWidgets('the sheet for an empty lunch offers the lunchbox, which '
+          'opens the lunchbox sheet; the middag sheet does not (BUT-2486)', (
         tester,
       ) async {
         prod_di.ServiceLocator.initialize(DIContainer());
@@ -1821,18 +1828,15 @@ void main() {
           find.byKey(const ValueKey('test-menu-slot-mon-middag')),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('menu-selector-lunchbox')),
-          findsNothing,
-        );
-        await tester.tap(find.text('Avbryt'));
+        expect(find.text('Matlåda från kylen eller frysen'), findsNothing);
+        await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
 
         await tester.tap(
           find.byKey(const ValueKey('test-menu-slot-tue-lunch')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('menu-selector-lunchbox')));
+        await tester.tap(find.text('Matlåda från kylen eller frysen'));
         await tester.pumpAndSettle();
 
         expect(find.byType(MenuRecipeSelectionDialog), findsNothing);
@@ -1899,7 +1903,7 @@ void main() {
           find.byKey(const ValueKey('test-menu-slot-tue-lunch')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('menu-selector-lunchbox')));
+        await tester.tap(find.text('Matlåda från kylen eller frysen'));
         await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('lunchbox-source-leftovers')),

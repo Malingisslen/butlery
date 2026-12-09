@@ -20164,5 +20164,15 @@
   "weeklyMealSheetSearchAll": "Search all recipes",
   "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
   "weeklyMealSheetMinutes": "{minutes} min",
-  "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}}
+  "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
+  "weeklyMealEmptyTitle": "Add to {meal}",
+  "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
+  "weeklyMealEmptyWish": "What do you fancy? For example something quick with fish",
+  "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
+  "weeklyMealEmptyWishMissed": "Nothing in your recipes matched. Here are other suggestions.",
+  "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},
+  "weeklyMealEmptyLunchbox": "Lunchbox from the fridge or freezer",
+  "@weeklyMealEmptyLunchbox": {"description": "Empty place sheet: lunchbox row on a lunch place"},
+  "weeklyMealEmptyPlacedUndo": "{dish} added to {day}, {meal}",
+  "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}}
 }

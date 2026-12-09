@@ -24088,4 +24088,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String weeklyMealEmptyTitle(String meal) {
+    return 'Lägg till i $meal';
+  }
+
+  @override
+  String get weeklyMealEmptyWish =>
+      'Vad vill du ha? Till exempel något snabbt med fisk';
+
+  @override
+  String get weeklyMealEmptyWishMissed =>
+      'Inget i dina recept matchade önskemålet. Här är andra förslag.';
+
+  @override
+  String get weeklyMealEmptyLunchbox => 'Matlåda från kylen eller frysen';
+
+  @override
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
+    return '$dish lades på $day, $meal';
+  }
 }

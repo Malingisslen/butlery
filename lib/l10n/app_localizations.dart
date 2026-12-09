@@ -36623,6 +36623,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{minutes} min'**
   String weeklyMealSheetMinutes(int minutes);
+
+  /// Empty place sheet title
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till i {meal}'**
+  String weeklyMealEmptyTitle(String meal);
+
+  /// Empty place sheet: wish field hint
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vill du ha? Till exempel något snabbt med fisk'**
+  String get weeklyMealEmptyWish;
+
+  /// Empty place sheet: shown when the wish matched no recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i dina recept matchade önskemålet. Här är andra förslag.'**
+  String get weeklyMealEmptyWishMissed;
+
+  /// Empty place sheet: lunchbox row on a lunch place
+  ///
+  /// In sv, this message translates to:
+  /// **'Matlåda från kylen eller frysen'**
+  String get weeklyMealEmptyLunchbox;
+
+  /// Snackbar after a dish was placed on an empty place, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} lades på {day}, {meal}'**
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal);
 }
 
 class _AppLocalizationsDelegate
