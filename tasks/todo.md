@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-09): Spår B receptsidan
+
+Se `tasks/spar-b-recept-plan.md` (spår B, tråd "Bygg receptsidan").
+
 # Aktiv plan (2026-12-06): Hushållet del 0a (BUT-2558 + veckans serialisering)
 
 Se `tasks/hushallet-del0-plan.md` (huvudplan /mnt/project-files/hushallet/plan.md). Malin godkände plan och skiss 6 dec ("kör"); koordinatorn startade bygget.

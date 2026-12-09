@@ -12,15 +12,15 @@ import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/widgets/common/buttons/butlery_status_chip_button.dart';
+import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
+import 'package:butlery/widgets/common/buttons/butlery_fact_pill.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
 import 'package:butlery/widgets/recipe/butlery_betyg_pill.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
@@ -134,124 +134,125 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
   Widget _buildMetadata(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final recipe = widget.viewModel.recipe;
+    final l10n = context.l10n;
 
-    final metadataWidgets = <Widget>[];
-
-    // Time with clock icon
-    if ((recipe.timeMinutes ?? 0) > 0) {
-      metadataWidgets.add(
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ButleryIcon(
-              ButleryIcons.clock,
-              size: AppDimensions.iconSizeS,
-              color: cs.onSurface,
-            ),
-            const SizedBox(width: AppDimensions.space4),
-            Text(
-              TimeFormatUtils.formatCookingTime(recipe.timeMinutes!),
-              style: AppTextStyles.bodySmall.copyWith(
-                color: widget.isScaled ? cs.onSurface : cs.onSurface,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Portions with person icon
+    final pills = <Widget>[];
     if (widget.currentPortions > 0) {
-      metadataWidgets.add(
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ButleryIcon(
-              ButleryIcons.user,
-              size: AppDimensions.iconSizeS,
-              color: cs.onSurface,
-            ),
-            const SizedBox(width: AppDimensions.space4),
-            Text(
-              '${widget.currentPortions} ${widget.currentPortions == 1 ? context.l10n.recipePortionSingular : context.l10n.recipePortionAbbreviation}',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: widget.isScaled ? cs.onSurface : cs.onSurface,
-              ),
-            ),
-          ],
+      pills.add(
+        ButleryFactPill(
+          icon: ButleryIcons.user,
+          label:
+              '${widget.currentPortions} ${widget.currentPortions == 1 ? l10n.recipePortionSingular : l10n.recipePortionAbbreviation}',
+          semanticLabel: l10n.nutritionButton,
+          onPressed: () => _openNutrition(context),
         ),
       );
     }
-
-    if (!widget.publicCopy) metadataWidgets.add(_buildRatingSummary(context));
-
     if (!widget.publicCopy) {
-      // "Lagat idag" chip — disabled after first tap per calendar day.
+      final rating = recipe.rating ?? 0;
+      pills.add(
+        ButleryFactPill(
+          icon: rating > 0 ? ButleryIcons.star : ButleryIcons.starOutline,
+          tone: rating > 0
+              ? ButleryFactPillTone.rating
+              : ButleryFactPillTone.neutral,
+          label: rating > 0
+              ? TextFormatting.formatFractional(rating)
+              : l10n.recipeRatingUnrated,
+          semanticLabel: l10n.recipeRatingSheetTitle,
+          onPressed: () => _openRatingSheet(context),
+        ),
+      );
+      // "Lagat idag" — disabled after first tap per calendar day.
       // BUT-403: `btn-mark-cooked` identifier for browser a11y tree queries.
       final cookedToday = widget.viewModel.wasCookedToday;
-      final cookCount = widget.viewModel.recipe.cookCount;
-      metadataWidgets.add(
+      final cookCount = recipe.cookCount;
+      pills.add(
         Semantics(
           identifier: 'btn-mark-cooked',
           button: true,
           enabled: !cookedToday,
-          child: ButleryStatusChipButton(
+          child: ButleryFactPill(
             key: const ValueKey('test-recipe-detail-mark-cooked'),
-            onPressed: cookedToday ? null : () => _markAsCooked(context),
             icon: ButleryIcons.circleCheck,
+            tone: ButleryFactPillTone.success,
             label: cookCount > 0
-                ? context.l10n.recipeCookedCount(cookCount)
-                : context.l10n.recipeCookedToday,
+                ? l10n.recipeCookedCount(cookCount)
+                : l10n.recipeCookedToday,
+            semanticLabel: l10n.recipeCookedToday,
+            onPressed: cookedToday ? null : () => _markAsCooked(context),
           ),
-        ),
-      );
-
-      final lastCooked = widget.viewModel.recipe.lastCookedAt;
-      if (cookCount > 0 && lastCooked != null) {
-        metadataWidgets.add(
-          _buildCookHistoryLink(context, cookCount, lastCooked),
-        );
-      }
-
-      // Manual "Betygsätt som familj" entry — the second trigger for family
-      // rating (the first is the auto-chain after "Lagat idag"). Square outlined
-      // button mirroring the cook chip's treatment.
-      metadataWidgets.add(
-        ButleryStatusChipButton(
-          onPressed: () => RecipeManagementHandler.rateAsFamily(context),
-          icon: ButleryIcons.users,
-          label: context.l10n.familyRatingManualButton,
-          tone: ButleryStatusChipTone.gold,
         ),
       );
     }
 
-    final metadataRow = Wrap(
-      spacing: AppDimensions.space16,
-      runSpacing: AppDimensions.space8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: metadataWidgets,
+    final lastCooked = recipe.lastCookedAt;
+    final metaParts = <String>[
+      if ((recipe.timeMinutes ?? 0) > 0)
+        TimeFormatUtils.formatCookingTime(recipe.timeMinutes!),
+    ];
+    final showLastCooked =
+        !widget.publicCopy && recipe.cookCount > 0 && lastCooked != null;
+    if (showLastCooked) {
+      metaParts.add(
+        l10n.recipeLastCookedMeta(
+          DateFormat.MMMd(l10n.localeName).format(lastCooked),
+        ),
+      );
+    }
+
+    final metaStyle = AppTextStyles.bodySmall.copyWith(
+      color: cs.onSurfaceVariant,
     );
+    final metaRow = metaParts.isEmpty
+        ? null
+        : showLastCooked
+        ? ButleryTapTarget(
+            semanticLabel: l10n.cookHistoryRecipeSummary(
+              recipe.cookCount,
+              DateFormat.MMMd(l10n.localeName).format(lastCooked),
+            ),
+            onTap: () => Navigator.of(context).pushNamed(Routes.cookHistory),
+            child: Text(metaParts.join(' · '), style: metaStyle),
+          )
+        : Text(metaParts.join(' · '), style: metaStyle);
 
     // Community pooled score leads (tinted green), the household's own number
     // follows as context — both labelled, per the approved design. Absent below
-    // the floor / flag-off / loading, leaving the per-copy star row untouched.
+    // the floor / flag-off / loading, leaving the pills untouched.
     final pooled = _buildPooledSection(context);
-    if (pooled == null) return metadataRow;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        pooled,
-        const SizedBox(height: AppDimensions.space16),
-        metadataRow,
+        if (pooled != null) ...[
+          pooled,
+          const SizedBox(height: AppDimensions.space16),
+        ],
+        Wrap(
+          spacing: AppDimensions.space8,
+          runSpacing: AppDimensions.space4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: pills,
+        ),
+        ?metaRow,
       ],
     );
   }
 
-  /// Swedish one-decimal with a decimal comma (4.3 -> "4,3"). Deliberately NOT
-  /// TextFormatting.formatFractional: the pills always keep one decimal (4,0),
-  /// whereas formatFractional drops it for whole numbers.
+  Future<void> _openNutrition(BuildContext context) async {
+    final vm = NutritionViewModel(
+      recipe: widget.viewModel.recipe,
+      currentPortions: widget.currentPortions,
+    );
+    await vm.load();
+    if (!context.mounted) {
+      vm.dispose();
+      return;
+    }
+    await showNutritionSheet(context, viewModel: vm);
+    vm.dispose();
+  }
 
   /// The two labelled pooled pills. Community (green, with count) leads; the
   /// household's own rating (quiet slate) follows as context. Returns null when
@@ -379,37 +380,6 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
     );
   }
 
-  Widget _buildRatingSummary(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final rating = widget.viewModel.recipe.rating ?? 0;
-    return ButleryTapTarget(
-      semanticLabel: context.l10n.recipeRatingSheetTitle,
-      onTap: () => _openRatingSheet(context),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ButleryIcon(
-            rating > 0 ? ButleryIcons.star : ButleryIcons.starOutline,
-            size: AppDimensions.iconSizeS,
-            color: rating > 0
-                ? context.modeColors.starGold
-                : cs.onSurfaceVariant,
-          ),
-          const SizedBox(width: AppDimensions.space4),
-          Text(
-            rating > 0
-                // sv-SE decimal comma (4.5 → "4,5"); whole ratings drop the decimal.
-                ? TextFormatting.formatFractional(rating)
-                : context.l10n.recipeRatingUnrated,
-            style: AppTextStyles.bodySmall.copyWith(color: cs.onSurface),
-          ),
-          const SizedBox(width: AppDimensions.space4),
-          const ButleryChevron(),
-        ],
-      ),
-    );
-  }
-
   void _openRatingSheet(BuildContext context) {
     final rating = widget.viewModel.recipe.rating ?? 0;
     showButlerySheet<void>(
@@ -433,6 +403,17 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
               },
               semanticsLabel: (star) => context.l10n.ratingStarLabel(star),
             ),
+            if (!widget.publicCopy) ...[
+              const SizedBox(height: AppDimensions.space8),
+              ActionButtons.textButton(
+                context,
+                label: context.l10n.familyRatingManualButton,
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  RecipeManagementHandler.rateAsFamily(context);
+                },
+              ),
+            ],
             if (_checkedUserRating && _hasUserRating) ...[
               const SizedBox(height: AppDimensions.space8),
               ActionButtons.textButton(
@@ -505,22 +486,6 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
       if (!context.mounted) return;
       SnackBarUtils.showFailure(context, what: context.l10n.ratingRemoveError);
     }
-  }
-
-  /// The recipe's own cook summary, read off the recipe itself (no extra
-  /// read); a tap opens the full history.
-  Widget _buildCookHistoryLink(
-    BuildContext context,
-    int cookCount,
-    DateTime lastCooked,
-  ) {
-    final l10n = context.l10n;
-    final date = DateFormat.MMMd(l10n.localeName).format(lastCooked);
-    return ActionButtons.textButton(
-      context,
-      label: l10n.cookHistoryRecipeSummary(cookCount, date),
-      onPressed: () => Navigator.of(context).pushNamed(Routes.cookHistory),
-    );
   }
 
   Future<void> _markAsCooked(BuildContext context) async {

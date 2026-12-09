@@ -18572,6 +18572,13 @@
   "cookHistoryLoadMore": "Visa fler",
   "cookHistoryLoadError": "Historiken kunde inte hämtas. Försök igen.",
   "cookHistoryRetry": "Försök igen",
+  "recipeLastCookedMeta": "Senast lagad {date}",
+  "@recipeLastCookedMeta": {
+    "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
   "cookHistoryRecipeSummary": "{count, plural, =1{1 gång} other{{count} gånger}} · senast {date}",
   "@cookHistoryRecipeSummary": {
     "placeholders": {

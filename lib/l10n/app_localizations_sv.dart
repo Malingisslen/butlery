@@ -22611,6 +22611,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookHistoryRetry => 'Försök igen';
 
   @override
+  String recipeLastCookedMeta(String date) {
+    return 'Senast lagad $date';
+  }
+
+  @override
   String cookHistoryRecipeSummary(int count, String date) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
