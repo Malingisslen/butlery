@@ -2486,6 +2486,12 @@ abstract class AppLocalizations {
   /// **'Hittar recept som passar dina preferenser'**
   String get menuGeneratingSubtitle;
 
+  /// Label of the filter control in the library chips row
+  ///
+  /// In sv, this message translates to:
+  /// **'Filter'**
+  String get commonFilter;
+
   /// No description provided for @commonSort.
   ///
   /// In sv, this message translates to:

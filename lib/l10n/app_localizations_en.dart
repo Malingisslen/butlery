@@ -1653,6 +1653,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finding recipes that match your preferences';
 
   @override
+  String get commonFilter => 'Filter';
+
+  @override
   String get commonSort => 'Sort';
 
   @override

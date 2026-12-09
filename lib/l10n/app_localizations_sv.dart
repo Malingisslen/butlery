@@ -1623,6 +1623,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Hittar recept som passar dina preferenser';
 
   @override
+  String get commonFilter => 'Filter';
+
+  @override
   String get commonSort => 'Sortera';
 
   @override
