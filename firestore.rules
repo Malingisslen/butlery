@@ -648,6 +648,16 @@ service cloud.firestore {
       allow delete: if isOwner(userId)
         && !('birthYear' in resource.data);
 
+      // Hushållet del 3a: the caller holds an unexpired read grant on the
+      // recipe. Null-safe: a missing grant, a missing key or a wrong type
+      // is a no.
+      function householdRecipeGrantOpen(ownerId, recipeId) {
+        let grant = get(/databases/$(database)/documents/recipe_household_access/$(ownerId)/household_recipe_grants/$(recipeId));
+        let until = grant == null ? null
+          : grant.data.get('readerUntil', {}).get(request.auth.uid, null);
+        return until is timestamp && until > request.time;
+      }
+
       // User's recipes
       match /recipes/{recipeId} {
         // Read access for the owner, OR any uid the owner explicitly shared
@@ -657,6 +667,12 @@ service cloud.firestore {
           || (isAuthenticated()
               && request.auth.uid in resource.data.get('socialData', {})
                                              .get('memberPermissions', {}));
+
+        // Hushållet del 3a: a household member may GET (never list) a recipe
+        // its owner put in the household's week, until the day after the
+        // last such week. Only the server writes the grant; one get.
+        allow get: if isAuthenticated()
+          && householdRecipeGrantOpen(userId, recipeId);
 
         // TagResult validation on create/update (allergen safety critical)
         allow create: if isOwner(userId)
