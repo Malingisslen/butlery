@@ -1342,6 +1342,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeDictationAdded => 'What you said was added';
 
   @override
+  String get recipeDictationNothing => 'We did not hear anything to add';
+
+  @override
+  String get recipeDictationFull =>
+      'The list is full, so not everything you said fit';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.';
 

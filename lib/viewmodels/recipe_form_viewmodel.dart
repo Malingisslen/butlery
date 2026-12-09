@@ -320,7 +320,7 @@ class RecipeFormViewModel extends BaseViewModel
 
   /// Dictated text goes after what is written; the result goes back to
   /// [removeSpokenIngredients] for Ångra.
-  ({int start, List<String> lines}) appendSpokenIngredients(String transcript) {
+  SpokenLines appendSpokenIngredients(String transcript) {
     final written = _state.appendSpokenIngredients(
       splitSpokenIngredients(transcript),
     );
@@ -328,7 +328,7 @@ class RecipeFormViewModel extends BaseViewModel
     return written;
   }
 
-  ({int start, List<String> lines}) appendSpokenInstructions(
+  SpokenLines appendSpokenInstructions(
     String transcript,
   ) {
     final written = _state.appendSpokenInstructions(
@@ -338,12 +338,12 @@ class RecipeFormViewModel extends BaseViewModel
     return written;
   }
 
-  void removeSpokenIngredients(({int start, List<String> lines}) written) {
+  void removeSpokenIngredients(SpokenLines written) {
     _state.removeSpokenIngredients(written);
     notifyListeners();
   }
 
-  void removeSpokenInstructions(({int start, List<String> lines}) written) {
+  void removeSpokenInstructions(SpokenLines written) {
     _state.removeSpokenInstructions(written);
     notifyListeners();
   }

@@ -952,6 +952,8 @@
   "recipeDictateSteps": "Tala in steg",
   "recipeDictateMicRationaleTitle": "Mikrofon för receptet",
   "recipeDictationAdded": "Det du sa är tillagt",
+  "recipeDictationNothing": "Vi hörde inget att lägga till",
+  "recipeDictationFull": "Listan är full, så allt du sa fick inte plats",
   "voiceMicRationaleBody": "Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.",
   "voiceAssistUnavailable": "Röstfunktionen är inte tillgänglig just nu",
   "voicePromptMicRationaleTitle": "Mikrofon för veckomenyn",

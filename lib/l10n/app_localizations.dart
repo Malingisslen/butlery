@@ -2078,6 +2078,18 @@ abstract class AppLocalizations {
   /// **'Det du sa är tillagt'**
   String get recipeDictationAdded;
 
+  /// No description provided for @recipeDictationNothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hörde inget att lägga till'**
+  String get recipeDictationNothing;
+
+  /// No description provided for @recipeDictationFull.
+  ///
+  /// In sv, this message translates to:
+  /// **'Listan är full, så allt du sa fick inte plats'**
+  String get recipeDictationFull;
+
   /// No description provided for @voiceMicRationaleBody.
   ///
   /// In sv, this message translates to:

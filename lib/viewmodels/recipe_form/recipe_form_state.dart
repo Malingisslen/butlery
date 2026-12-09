@@ -29,6 +29,10 @@ import 'package:butlery/viewmodels/recipe_form/embedded_part_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
 
+/// Where dictated lines were written, what was written, and how many did
+/// not fit.
+typedef SpokenLines = ({int start, List<String> lines, int skipped});
+
 /// Core state management for recipe form with intelligent auto-save
 class RecipeFormState extends ChangeNotifier {
   // FormFieldsManagers for dynamic fields
@@ -1074,16 +1078,17 @@ class RecipeFormState extends ChangeNotifier {
 
   /// Puts dictated [lines] after what is already written: the empty line at
   /// the end is filled first, then lines are added.
-  ({int start, List<String> lines}) appendSpokenIngredients(
+  SpokenLines appendSpokenIngredients(
     List<String> lines,
   ) => _appendSpoken(
     lines,
     manager: _ingredientsManager,
     addLine: addIngredientLine,
     max: maxIngredients,
+    onWritten: _ingredientSectionState.clearLineUnread,
   );
 
-  ({int start, List<String> lines}) appendSpokenInstructions(
+  SpokenLines appendSpokenInstructions(
     List<String> lines,
   ) => _appendSpoken(
     lines,
@@ -1092,11 +1097,12 @@ class RecipeFormState extends ChangeNotifier {
     max: maxInstructions,
   );
 
-  ({int start, List<String> lines}) _appendSpoken(
+  SpokenLines _appendSpoken(
     List<String> lines, {
     required FormFieldsManager manager,
     required VoidCallback addLine,
     required int max,
+    void Function(int index)? onWritten,
   }) {
     final spoken = [
       for (final line in lines)
@@ -1114,15 +1120,21 @@ class RecipeFormState extends ChangeNotifier {
       if (index >= max) break;
       if (index >= manager.values.length) addLine();
       manager.updateValue(index, line);
+      onWritten?.call(index);
       written++;
       dictated.add(line);
     }
+    _scheduleAutoSave(isQuickSave: true);
     notifyListeners();
-    return (start: start, lines: dictated);
+    return (
+      start: start,
+      lines: dictated,
+      skipped: spoken.length - dictated.length,
+    );
   }
 
   /// Takes back what [appendSpokenIngredients] wrote.
-  void removeSpokenIngredients(({int start, List<String> lines}) written) {
+  void removeSpokenIngredients(SpokenLines written) {
     _removeSpoken(
       written,
       manager: _ingredientsManager,
@@ -1130,7 +1142,7 @@ class RecipeFormState extends ChangeNotifier {
     );
   }
 
-  void removeSpokenInstructions(({int start, List<String> lines}) written) {
+  void removeSpokenInstructions(SpokenLines written) {
     _removeSpoken(
       written,
       manager: _instructionsManager,
@@ -1139,7 +1151,7 @@ class RecipeFormState extends ChangeNotifier {
   }
 
   void _removeSpoken(
-    ({int start, List<String> lines}) written, {
+    SpokenLines written, {
     required FormFieldsManager manager,
     required void Function(int index) removeLine,
   }) {
@@ -1155,6 +1167,7 @@ class RecipeFormState extends ChangeNotifier {
     if (manager.values.isEmpty) {
       manager.add('');
     }
+    _scheduleAutoSave();
     notifyListeners();
   }
 

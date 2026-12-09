@@ -170,11 +170,25 @@ void main() {
         expect(formState.instructions.first, 'Steg 0');
         expect(written.start, 0);
         expect(written.lines.length, RecipeFormState.maxInstructions);
+        expect(written.skipped, 5);
         expect(
           formState.instructions.length,
           RecipeFormState.maxInstructions,
         );
       });
+
+      test(
+        'dictating into an empty unread ingredient row clears its unread mark',
+        () {
+          formState.ingredientSectionState.markLineUnread(0);
+          expect(formState.ingredientSectionState.unreadLineCount, 1);
+
+          formState.appendSpokenIngredients(['2 dl mjölk']);
+
+          expect(formState.ingredients.first, '2 dl mjölk');
+          expect(formState.ingredientSectionState.unreadLineCount, 0);
+        },
+      );
 
       test('saveBlockers lists everything missing at once', () {
         expect(formState.saveBlockers, [

@@ -1318,6 +1318,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeDictationAdded => 'Det du sa är tillagt';
 
   @override
+  String get recipeDictationNothing => 'Vi hörde inget att lägga till';
+
+  @override
+  String get recipeDictationFull =>
+      'Listan är full, så allt du sa fick inte plats';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.';
 

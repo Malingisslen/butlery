@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/os_permission_helper.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/widgets/voice/voice_prompt_button.dart';
@@ -13,11 +14,13 @@ enum RecipeDictationPart { ingredients, steps }
 class RecipeDictationButton extends StatelessWidget {
   final RecipeFormViewModel viewModel;
   final RecipeDictationPart part;
+  final PermissionGateway permissionGateway;
 
   const RecipeDictationButton({
     super.key,
     required this.viewModel,
     required this.part,
+    this.permissionGateway = const DefaultPermissionGateway(),
   });
 
   @override
@@ -25,7 +28,7 @@ class RecipeDictationButton extends StatelessWidget {
     final l10n = context.l10n;
     final ingredients = part == RecipeDictationPart.ingredients;
     return VoicePromptButton(
-      compact: true,
+      permissionGateway: permissionGateway,
       startTooltip: ingredients
           ? l10n.recipeDictateIngredients
           : l10n.recipeDictateSteps,
@@ -35,10 +38,21 @@ class RecipeDictationButton extends StatelessWidget {
         final written = ingredients
             ? viewModel.appendSpokenIngredients(text)
             : viewModel.appendSpokenInstructions(text);
-        if (written.lines.isEmpty || !context.mounted) return;
+        if (!context.mounted) return;
+        if (written.lines.isEmpty) {
+          SnackBarUtils.showInfo(
+            context,
+            written.skipped > 0
+                ? l10n.recipeDictationFull
+                : l10n.recipeDictationNothing,
+          );
+          return;
+        }
         SnackBarUtils.showUndo(
           context,
-          l10n.recipeDictationAdded,
+          written.skipped > 0
+              ? l10n.recipeDictationFull
+              : l10n.recipeDictationAdded,
           onUndo: () => ingredients
               ? viewModel.removeSpokenIngredients(written)
               : viewModel.removeSpokenInstructions(written),
