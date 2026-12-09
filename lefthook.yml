@@ -7,13 +7,12 @@
 
 pre-commit:
   commands:
+    # design/lib/theme/ is raw generator output that design_theme --check compares byte for byte, so it is never formatted.
     # Format staged Dart files, then restage them (only the originally-staged files —
     # never `git add -A`, which would sweep in unrelated work from parallel sessions)
     format:
       glob: "*.dart"
-      # Generator output the design-system rule keeps unformatted; formatting it makes
-      # `design_theme.dart --check` drift in CI.
-      exclude: "design/lib/theme/*"
+      exclude: "^design/lib/theme/"
       run: dart format {staged_files} && git add {staged_files}
       priority: 1
 
