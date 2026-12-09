@@ -15,6 +15,7 @@ import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
 import 'package:butlery/repositories/household_week_attribution.dart';
 import 'package:butlery/repositories/household_week_base_copies.dart';
+import 'package:butlery/repositories/household_week_live.dart';
 import 'package:butlery/repositories/household_week_refusal_triage.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/household_week_scope.dart'
@@ -65,8 +66,17 @@ class FirebaseHouseholdWeekPlanRepository
     FirebaseFunctions? functions,
   }) : _injectedFunctions = functions;
 
-  /// The revisions a save's stamps are compared against.
+  /// The revisions a save's stamps and a merge are compared against.
   final HouseholdWeekBaseCopies baseCopies = HouseholdWeekBaseCopies();
+
+  /// The listener on the household week on screen, which answers its reads.
+  late final HouseholdWeekLive live = HouseholdWeekLive(
+    listen: (hid, weekKey) =>
+        HouseholdWeekLive.snapshotsOf(_weeks(hid).doc(weekKey), fromFirestore),
+    mayListen: (hid) => _mayRead(requireCurrentUserId(), hid, 'listen'),
+    baseCopies: baseCopies,
+    currentUserId: () => currentUserId,
+  );
 
   // Resolved lazily, as in `FirebaseHouseholdRepository`, so unit tests that
   // never call [startHouseholdWeek] need no Firebase app.
@@ -158,7 +168,21 @@ class FirebaseHouseholdWeekPlanRepository
     String resourceId,
   ) async => false;
 
-  /// [userId] is the household id here.
+  Future<bool> _mayRead(String actorId, String householdId, String op) async {
+    if (await validateReadPermission(actorId, householdId, null)) return true;
+    logPermissionCheck(
+      userId: actorId,
+      resource: 'households/$householdId/$collectionName',
+      operation: op,
+      granted: false,
+      auditRepository: auditRepository,
+    );
+    return false;
+  }
+
+  /// [userId] is the household id here. The week [live] watches is answered
+  /// by its listener; any other, or that one once the listener gives up
+  /// waiting, is read from the server first.
   @override
   Future<WeeklyMenuPlan?> fetchForWeek({
     required String userId,
@@ -166,14 +190,12 @@ class FirebaseHouseholdWeekPlanRepository
   }) async {
     final householdId = userId;
     final actorId = requireCurrentUserId();
-    if (!await validateReadPermission(actorId, householdId, null)) {
-      logPermissionCheck(
-        userId: actorId,
-        resource: 'households/$householdId/$collectionName',
-        operation: 'fetchForWeek',
-        granted: false,
-        auditRepository: auditRepository,
-      );
+    final watched = await live.read(
+      householdId,
+      HouseholdWeekLive.weekKeyOf(weekStart),
+    );
+    if (watched.answered) return watched.week;
+    if (!await _mayRead(actorId, householdId, 'fetchForWeek')) {
       throw PermissionDeniedException(
         'Household week read denied',
         resource: collectionName,
@@ -340,15 +362,13 @@ class FirebaseHouseholdWeekPlanRepository
     } on FirebaseException catch (e) {
       baseCopies.forget(actorId, stamped);
       if (e.code != 'permission-denied') rethrow;
-      baseCopies.recordServer(
-        actorId,
-        await HouseholdWeekRefusalTriage.resolve(
-          ref: ref,
-          plan: plan,
-          parse: fromFirestore,
-          error: e,
-          resource: collectionName,
-        ),
+      await HouseholdWeekRefusalTriage.resolve(
+        ref: ref,
+        plan: plan,
+        parse: fromFirestore,
+        error: e,
+        resource: collectionName,
+        onStored: (stored) => baseCopies.recordServer(actorId, stored),
       );
     }
   }

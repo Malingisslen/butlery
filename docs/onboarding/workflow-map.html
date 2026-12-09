@@ -324,6 +324,12 @@
       "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart"
     },
     {
+      "id": "vm-week-conflicts",
+      "label": "WeekConflictManager — nekad sparning och hushållsveckans kopior",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/week_conflict_manager.dart, lib/viewmodels/menu/week_conflict_types.dart, lib/services/menu/household_week_merge.dart"
+    },
+    {
       "id": "vm-week-template",
       "label": "WeekTemplateViewModel",
       "context": "viewmodel",
@@ -426,6 +432,12 @@
       "path": "lib/services/menu/weekly_menu_plan_service.dart"
     },
     {
+      "id": "svc-household-week-live",
+      "label": "HouseholdWeekLiveService — lyssnaren på hushållets vecka",
+      "context": "service",
+      "path": "lib/services/menu/household_week_live_service.dart, lib/repositories/household_week_live.dart"
+    },
+    {
       "id": "svc-user",
       "label": "UserService — allergener (en användare)",
       "context": "service",
@@ -511,9 +523,9 @@
     },
     {
       "id": "repo-weekly-plan",
-      "label": "WeeklyMenuPlan-repository",
+      "label": "WeeklyMenuPlan-repository (WeekPlanRouter: egen vecka eller hushållets)",
       "context": "repository",
-      "path": "via WeeklyMenuPlanService._repository"
+      "path": "lib/repositories/week_plan_router.dart, lib/repositories/firebase/firebase_weekly_menu_plan_repository.dart, lib/repositories/firebase/firebase_household_week_plan_repository.dart"
     },
     {
       "id": "repo-family-rating",
@@ -608,6 +620,12 @@
     {
       "id": "ds-weekly-plans",
       "label": "weekly_menu_plans",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ds-household-weeks",
+      "label": "households/{hid}/weeks",
       "context": "datastore",
       "path": "Firestore"
     },
@@ -2984,6 +3002,13 @@
           "verified": true
         },
         {
+          "from": "vm-weekly-plan",
+          "to": "vm-week-conflicts",
+          "payload": "BUT-2561 del 2b: sparningen går via WeekConflictManager.save; nekad på hushållets vecka slås den ihop med sparningen som hann före (se Redigera veckomenyn)",
+          "transport": "method call (save/onConflict)",
+          "verified": true
+        },
+        {
           "from": "svc-weekly-plan",
           "to": "repo-weekly-plan",
           "payload": "WeeklyMenuPlan",
@@ -2994,6 +3019,13 @@
           "from": "repo-weekly-plan",
           "to": "ds-weekly-plans",
           "payload": "WeeklyMenuPlan-dokument",
+          "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "repo-weekly-plan",
+          "to": "ds-household-weeks",
+          "payload": "hushållets vecka: WeekPlanRouter sparar en vecka med householdId under households/{hid}/weeks",
           "transport": "Firestore write",
           "verified": true
         }
@@ -5272,6 +5304,41 @@
           "to": "svc-weekly-plan",
           "payload": "addEntry/moveEntry/removeEntry + save",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "vm-week-conflicts",
+          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-week-conflicts",
+          "to": "svc-weekly-plan",
+          "payload": "saveRevision(plan, previous): den sammanslagna veckan sparas byggd på deras revision",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-week-conflicts",
+          "to": "svc-household-week-live",
+          "payload": "showWeek(veckostart); serverWeeks: en kopia med ny revision ersätter veckan på skärmen (householdChanges, savedHere för en sammanslagning sparad här), och hålls tills en osänd egen sparning fått svar",
+          "transport": "method call + Stream",
+          "verified": true
+        },
+        {
+          "from": "svc-household-week-live",
+          "to": "repo-weekly-plan",
+          "payload": "watchWeek via WeekPlanRouter → HouseholdWeekLive, bara hushållets vecka; pausas i bakgrunden, stängs när ingen veckomeny är öppen och nollställs vid kontobyte eller nytt hushåll",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-weekly-plan",
+          "to": "ds-household-weeks",
+          "payload": "en snapshots()-lyssnare på den visade veckan, utan includeMetadataChanges; första svaret från servern besvarar fetchForWeek, annars läser repositoryt själv efter firstAnswerTimeout; serverns kopior sparas som sammanslagningsbaser",
+          "transport": "Firestore listener",
           "verified": true
         },
         {

@@ -3,6 +3,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
+import 'package:butlery/repositories/interfaces/week_plan_watcher.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 
@@ -19,18 +20,91 @@ import 'package:butlery/repositories/household_week_scope.dart';
 ///
 /// GDPR export and deletion are the person's own weeks only; the household's
 /// weeks have their own export section and are deleted by the server.
-class WeekPlanRouter implements WeeklyMenuPlanRepository {
+///
+/// As a [WeekPlanWatcher] it watches the household's week through
+/// [householdWatcher] and never a person's own. When the scope names another
+/// household, or none, what was kept for the old one is dropped.
+class WeekPlanRouter implements WeeklyMenuPlanRepository, WeekPlanWatcher {
   WeekPlanRouter({
     required WeeklyMenuPlanRepository personal,
     required WeekPlanStore household,
     required HouseholdWeekScope scope,
+    WeekPlanWatcher? householdWatcher,
   }) : _personal = personal,
        _household = household,
-       _scope = scope;
+       _scope = scope,
+       _watcher = householdWatcher;
 
   final WeeklyMenuPlanRepository _personal;
   final WeekPlanStore _household;
   final HouseholdWeekScope _scope;
+  final WeekPlanWatcher? _watcher;
+
+  /// The household the listener and the kept copies belong to.
+  String? _scopedHousehold;
+
+  void _noteScope(String? householdId) {
+    if (householdId == _scopedHousehold) return;
+    final hadOne = _scopedHousehold != null;
+    _scopedHousehold = householdId;
+    if (hadOne) _watcher?.resetWatching();
+  }
+
+  @override
+  Future<void> watchWeek({
+    required String userId,
+    required DateTime weekStart,
+  }) async {
+    final watcher = _watcher;
+    if (watcher == null) return;
+    final String? householdId;
+    try {
+      householdId = await _scope.householdIdFor(userId);
+    } catch (e) {
+      // The read of the week reports an unknown scope; nothing to watch.
+      watcher.stopWatching();
+      return;
+    }
+    _noteScope(householdId);
+    if (householdId == null) {
+      watcher.stopWatching();
+      return;
+    }
+    await watcher.watchWeek(userId: householdId, weekStart: weekStart);
+  }
+
+  @override
+  void pauseWatching() => _watcher?.pauseWatching();
+
+  @override
+  void resumeWatching() => _watcher?.resumeWatching();
+
+  @override
+  void stopWatching() => _watcher?.stopWatching();
+
+  @override
+  void resetWatching() {
+    _scopedHousehold = null;
+    _watcher?.resetWatching();
+  }
+
+  /// A refused listener may mean the membership is gone, so the next read
+  /// asks for the scope again.
+  @override
+  Stream<WeeklyMenuPlan> get watchedWeeks =>
+      _watcher?.watchedWeeks.handleError((Object e) {
+        if (e is PermissionDeniedException) _scope.invalidate();
+        throw e;
+      }) ??
+      const Stream.empty();
+
+  @override
+  Stream<Duration> get firstAnswerTimes =>
+      _watcher?.firstAnswerTimes ?? const Stream.empty();
+
+  @override
+  WeeklyMenuPlan? knownRevision(String weekId, String revId) =>
+      _watcher?.knownRevision(weekId, revId);
 
   @override
   Future<WeeklyMenuPlan?> fetchForWeek({
@@ -38,6 +112,7 @@ class WeekPlanRouter implements WeeklyMenuPlanRepository {
     required DateTime weekStart,
   }) async {
     final householdId = await _scope.householdIdFor(userId);
+    _noteScope(householdId);
     if (householdId == null) {
       return _personal.fetchForWeek(userId: userId, weekStart: weekStart);
     }

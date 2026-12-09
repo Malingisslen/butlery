@@ -8,6 +8,8 @@ import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
 
+import 'fake_week_plan_watcher.dart';
+
 class _FakePersonal implements WeeklyMenuPlanRepository {
   final calls = <String>[];
   int removeCount = 2;
@@ -283,6 +285,114 @@ void main() {
         await router.removeRecipeFromAllPlans(userId: uid, recipeId: 'r1'),
         2,
       );
+    });
+  });
+
+  group('watching (BUT-2561 del 2b)', () {
+    late FakeWeekPlanWatcher watcher;
+    late HouseholdWeekScope scope;
+
+    setUp(() {
+      watcher = FakeWeekPlanWatcher();
+      scope = HouseholdWeekScope(
+        enabled: () => enabled,
+        resolve: (u) {
+          resolveCalls++;
+          return resolver(u);
+        },
+      );
+      router = WeekPlanRouter(
+        personal: personal,
+        household: household,
+        scope: scope,
+        householdWatcher: watcher,
+      );
+    });
+
+    test('a household member watches the household\'s week', () async {
+      await router.watchWeek(userId: uid, weekStart: feb);
+      expect(watcher.calls, ['watch:$hid']);
+    });
+
+    test('a person\'s own week is never watched', () async {
+      resolver = (_) async => null;
+      await router.watchWeek(userId: uid, weekStart: feb);
+      expect(watcher.calls, ['stop']);
+    });
+
+    test('an unknown scope stops watching', () async {
+      resolver = (_) async => throw const HouseholdWeekScopeUnknownException();
+      await router.watchWeek(userId: uid, weekStart: feb);
+      expect(watcher.calls, ['stop']);
+    });
+
+    test('the same household again keeps what was kept', () async {
+      await router.fetchForWeek(userId: uid, weekStart: feb);
+      scope.invalidate();
+      await router.fetchForWeek(userId: uid, weekStart: feb);
+      await router.watchWeek(userId: uid, weekStart: feb);
+      expect(watcher.calls, ['watch:$hid']);
+    });
+
+    test('another household drops what was kept for the first', () async {
+      await router.fetchForWeek(userId: uid, weekStart: feb);
+      scope.invalidate();
+      resolver = (_) async => 'hh2';
+      await router.watchWeek(userId: uid, weekStart: feb);
+      expect(watcher.calls, ['reset', 'watch:hh2']);
+    });
+
+    test('leaving the household drops what was kept for it', () async {
+      await router.watchWeek(userId: uid, weekStart: feb);
+      scope.invalidate();
+      resolver = (_) async => null;
+      await router.fetchForWeek(userId: uid, weekStart: feb);
+      expect(watcher.calls, ['watch:$hid', 'reset']);
+    });
+
+    test('a first household after none is not a change', () async {
+      resolver = (_) async => null;
+      await router.fetchForWeek(userId: uid, weekStart: feb);
+      scope.invalidate();
+      resolver = (_) async => hid;
+      await router.fetchForWeek(userId: uid, weekStart: feb);
+      expect(watcher.calls, isEmpty);
+    });
+
+    test('a refused listener makes the next read ask for the scope', () async {
+      await router.fetchForWeek(userId: uid, weekStart: feb);
+      final errors = <Object>[];
+      router.watchedWeeks.listen((_) {}, onError: errors.add);
+      watcher.weeks.addError(PermissionDeniedException('no', resource: 'w'));
+      await Future<void>.delayed(Duration.zero);
+      expect(errors.single, isA<PermissionDeniedException>());
+      await router.fetchForWeek(userId: uid, weekStart: feb);
+      expect(resolveCalls, 2);
+    });
+
+    test('pause, resume, stop and kept revisions pass through', () {
+      router
+        ..pauseWatching()
+        ..resumeWatching()
+        ..stopWatching();
+      expect(watcher.calls, ['pause', 'resume', 'stop']);
+      final kept = householdPlan().nextRevision();
+      watcher.keep(kept);
+      expect(router.knownRevision(kept.id, kept.revId!), same(kept));
+    });
+
+    test('without a watcher nothing is watched and nothing throws', () async {
+      final bare = WeekPlanRouter(
+        personal: personal,
+        household: household,
+        scope: HouseholdWeekScope(
+          enabled: () => true,
+          resolve: (_) async => hid,
+        ),
+      );
+      await bare.watchWeek(userId: uid, weekStart: feb);
+      expect(await bare.watchedWeeks.isEmpty, isTrue);
+      expect(bare.knownRevision('w', 'r'), isNull);
     });
   });
 

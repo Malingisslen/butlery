@@ -15,6 +15,9 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/repositories/week_plan_router.dart';
+import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
@@ -29,6 +32,7 @@ import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../unit/services/shopping/personal_merge_stub.dart';
+import 'household_week_live_store.dart';
 import 'veckomeny_flow_harness.dart';
 
 class _Pantry extends Mock implements PantryService {
@@ -57,6 +61,7 @@ class _Surfaces extends NavigatorObserver {
 }
 
 final _sv = AppLocalizationsSv();
+const _householdId = 'hh-flow';
 const _generateKey = ValueKey('test-veckomeny-generate');
 final _wishPrompt = _sv.menuWishSavePrompt;
 final _quickWeek = _sv.menuQuickFastTitle;
@@ -332,6 +337,119 @@ void main() {
       expect(pantry.watches, 1, reason: 'pantry reads');
       expect(c.taps, 4);
       expect(c.typed, 0);
+    });
+  });
+
+  group('household week (BUT-2561 read baseline)', () {
+    late MemoryPlanRepository household;
+    late int scopeQueries;
+
+    setUp(() async {
+      await h.tearDown();
+      h = VeckomenyFlowHarness();
+      household = MemoryPlanRepository();
+      scopeQueries = 0;
+      await h.setUp(
+        weekRepository: (own) => WeekPlanRouter(
+          personal: own,
+          household: household,
+          scope: HouseholdWeekScope(
+            enabled: () => true,
+            resolve: (_) async {
+              scopeQueries++;
+              return _householdId;
+            },
+          ),
+        ),
+      );
+      TestServiceLocator.registerMock<MenuService>(menu);
+      TestServiceLocator.registerMock<PantryService>(pantry);
+      TestServiceLocator.registerMock<UnifiedShoppingService>(shopping);
+    });
+
+    void reportHousehold(_Counted c, String path) {
+      // ignore: avoid_print
+      print(
+        'BASELINE household $path: taps=${c.taps} '
+        'householdWeekReads=${household.fetches} '
+        'ownWeekReads=${h.repository.fetches} scopeQueries=$scopeQueries',
+      );
+    }
+
+    testWidgets('D the default tab, in a household week', (tester) async {
+      await withClock(Clock.fixed(flowMonday), () async {
+        final c = await open(tester);
+        await c.tap('Snabb vecka', find.text(_quickWeek));
+        await c.tap('Föreslå veckomeny', generateButton());
+        await shopFromSavedWeek(c);
+        verifyEnd(c);
+        reportHousehold(c, 'D-default-kalender');
+        expect(household.saves, hasLength(1), reason: 'the household week');
+        expect(household.saves.single.householdId, _householdId);
+        expect(h.repository.saves, isEmpty, reason: 'never the own week');
+        expect(h.repository.fetches, 0, reason: 'own week reads');
+        expect(household.fetches, 4, reason: 'household week reads');
+        expect(scopeQueries, 1, reason: 'one household query a session');
+      });
+    });
+  });
+
+  group('household week with its listener (BUT-2561 del 2b)', () {
+    late LiveHouseholdStore household;
+
+    setUp(() async {
+      await h.tearDown();
+      h = VeckomenyFlowHarness();
+      household = LiveHouseholdStore(currentUserId: () => flowUserId);
+      late WeekPlanRouter router;
+      await h.setUp(
+        weekRepository: (own) => router = WeekPlanRouter(
+          personal: own,
+          household: household,
+          scope: HouseholdWeekScope(
+            enabled: () => true,
+            resolve: (_) async => _householdId,
+          ),
+          householdWatcher: household.live,
+        ),
+      );
+      TestServiceLocator.registerMock<HouseholdWeekLiveService>(
+        flowLiveService(router),
+      );
+      TestServiceLocator.registerMock<MenuService>(menu);
+      TestServiceLocator.registerMock<PantryService>(pantry);
+      TestServiceLocator.registerMock<UnifiedShoppingService>(shopping);
+    });
+
+    testWidgets('D the default tab: the listener answers the shown week', (
+      tester,
+    ) async {
+      await withClock(Clock.fixed(flowMonday), () async {
+        final c = await open(tester);
+        await c.tap('Snabb vecka', find.text(_quickWeek));
+        await c.tap('Föreslå veckomeny', generateButton());
+        await shopFromSavedWeek(c);
+        verifyEnd(c);
+        // ignore: avoid_print
+        print(
+          'D2B household D-default-kalender: taps=${c.taps} '
+          'listens=${household.listens} '
+          'listenerReads=${household.listenerReads} gets=${household.gets}',
+        );
+        expect(household.stored.saves, hasLength(1));
+        expect(h.repository.fetches, 0, reason: 'own week reads');
+        expect(household.listens, 1, reason: 'one listener on the week');
+        expect(
+          household.gets,
+          1,
+          reason: 'only the past week the generator reads for recency',
+        );
+        expect(
+          household.listenerReads,
+          2,
+          reason: 'the first answer, then the server\'s copy of the save',
+        );
+      });
     });
   });
 

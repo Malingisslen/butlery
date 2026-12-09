@@ -124,6 +124,10 @@ abstract final class AnalyticsEvents {
   // swap-rate-per-menu signal — the core "is the menu getting better" metric.
   // Parameter: `category` (the meal category swapped within).
   static const menuRecipeSwapped = 'menu_recipe_swapped';
+  // BUT-2561: a save of the household week met someone else's and was laid
+  // on top of it. Parameter: `outcome` (merged, same_dish, lost); no uid,
+  // name or week.
+  static const householdWeekMerged = 'household_week_merged';
   // BUT-1464 follow-up: fired once per generation when household allergen
   // filtering shrinks the candidate pool, carrying the hidden-count and the
   // preference source — the "how often does allergen filtering bite" signal.
