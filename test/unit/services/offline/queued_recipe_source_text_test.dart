@@ -3,6 +3,8 @@
 // server still carries its page text when it is sent. Every other reader of
 // the row (`Recipe.fromJson`) gets none, and once the server has confirmed a
 // write, an edit read back from the device does not send the text again.
+// When the owner deletes the stored text, the row loses it, so a write still
+// waiting in the queue sends none.
 //
 // A real in-memory queue; the repository is the mock.
 
@@ -189,6 +191,136 @@ void main() {
     expect(
       (await storage.watchRecipesForUser(uid).first).single.sourceText,
       isNull,
+    );
+  });
+
+  group('the owner deletes the stored text', () {
+    Future<Map<String, dynamic>> rowJson(
+      String id, {
+      String user = uid,
+    }) async =>
+        jsonDecode((await db.recipeDao.getRecipe(id, user))!.recipeJson)
+            as Map<String, dynamic>;
+
+    test('the unsent row loses the text and nothing else', () async {
+      await storage.saveRecipeForUser(
+        recipe(text: _page),
+        uid,
+        operation: SyncOperation.create,
+      );
+      final before = await rowJson('r1');
+      expect(before[RecipeSerialization.deviceSourceTextKey], _page);
+
+      await storage.clearQueuedSourceText('r1', uid);
+
+      final after = await rowJson('r1');
+      expect(
+        after.containsKey(RecipeSerialization.deviceSourceTextKey),
+        isFalse,
+      );
+      expect(
+        after,
+        Map.of(before)..remove(RecipeSerialization.deviceSourceTextKey),
+      );
+      expect((await db.recipeDao.getRecipe('r1', uid))!.needsSync, isTrue);
+      expect(await storage.hasUnsentWrite('r1', uid), isTrue);
+    });
+
+    test('another recipe\'s row and another user\'s row keep theirs', () async {
+      final other = RecipeFactory.build(id: 'r2', title: 'Kåldolmar');
+      for (final (r, user) in [
+        (recipe(text: _page), uid),
+        (
+          Recipe(
+            core: other.core.copyWith(sourceText: _page),
+            type: other.type,
+          ),
+          uid,
+        ),
+        (recipe(text: _page), 'other_user'),
+      ]) {
+        await storage.saveRecipeForUser(
+          r,
+          user,
+          operation: SyncOperation.create,
+        );
+      }
+      final r2Before = (await db.recipeDao.getRecipe('r2', uid))!.recipeJson;
+      final otherBefore = (await db.recipeDao.getRecipe(
+        'r1',
+        'other_user',
+      ))!.recipeJson;
+      expect(r2Before, contains('Skiva potatisen'));
+      expect(otherBefore, contains('Skiva potatisen'));
+
+      await storage.clearQueuedSourceText('r1', uid);
+
+      expect(
+        (await rowJson('r1')).containsKey(
+          RecipeSerialization.deviceSourceTextKey,
+        ),
+        isFalse,
+      );
+      expect((await db.recipeDao.getRecipe('r2', uid))!.recipeJson, r2Before);
+      expect(
+        (await db.recipeDao.getRecipe('r1', 'other_user'))!.recipeJson,
+        otherBefore,
+      );
+    });
+
+    test('no row, or a row without text, is left as it is', () async {
+      await storage.clearQueuedSourceText('r1', uid);
+      expect(await db.recipeDao.getRecipe('r1', uid), isNull);
+
+      await storage.saveRecipeForUser(
+        recipe(),
+        uid,
+        operation: SyncOperation.create,
+      );
+      final before = await db.recipeDao.getRecipe('r1', uid);
+
+      await storage.clearQueuedSourceText('r1', uid);
+
+      final after = await db.recipeDao.getRecipe('r1', uid);
+      expect(after!.recipeJson, before!.recipeJson);
+    });
+
+    test('a queued import sends no text after the delete', () async {
+      await storage.saveRecipeForUser(
+        recipe(text: _page),
+        uid,
+        operation: SyncOperation.create,
+      );
+
+      await storage.clearQueuedSourceText('r1', uid);
+      await pass();
+
+      final sent = sentCreates().single;
+      expect(sent.title, 'Laxpudding');
+      expect(sent.sourceText, isNull);
+    });
+
+    test(
+      'an edit saved over it after the delete brings no text back',
+      () async {
+        await storage.saveRecipeForUser(
+          recipe(text: _page),
+          uid,
+          operation: SyncOperation.create,
+        );
+        await storage.clearQueuedSourceText('r1', uid);
+        final readBack = await storage.getRecipeForUser('r1', uid);
+        await storage.saveRecipeForUser(
+          readBack!.copyWith(title: 'Laxpudding med dill'),
+          uid,
+        );
+
+        await pass();
+
+        final sent = sentCreates().single;
+        expect(sent.title, 'Laxpudding med dill');
+        expect(sent.sourceText, isNull);
+      },
     );
   });
 

@@ -762,8 +762,23 @@ class UnifiedRecipeService
   /// Deletes the stored page text of the signed-in user's own recipe
   /// [recipeId]; false when the delete failed
   /// ([RecipeRepository.deleteSourceText]).
-  Future<bool> deleteSourceText(String recipeId) =>
-      _getRecipeRepository().deleteSourceText(recipeId);
+  ///
+  /// The device's copy loses the text first, so a write of the recipe still
+  /// waiting in the queue does not write it back after the delete.
+  Future<bool> deleteSourceText(String recipeId) async {
+    final userId = currentUserId;
+    final queue = _tryGetOfflineService();
+    if (userId != null && queue != null && queue.isQueueReady) {
+      try {
+        await queue.userStorage.clearQueuedSourceText(recipeId, userId);
+      } catch (e) {
+        AppLogger.warning(
+          'Queued page text not cleared for $recipeId: ${e.runtimeType}',
+        );
+      }
+    }
+    return _getRecipeRepository().deleteSourceText(recipeId);
+  }
 
   Future<String?> createPersonalRecipe({
     required String title,

@@ -1,6 +1,7 @@
 /// Källtext: [UnifiedRecipeService] hands the stored page text through to
 /// the repository both ways, and logs `recipe_original_text_read` only when
-/// a text came back, without letting the measurement fail the read.
+/// a text came back, without letting the measurement fail the read. A delete
+/// first takes the text off the device's queued copy of the recipe.
 library;
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -13,6 +14,8 @@ import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/offline/offline_user_storage.dart';
+import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -26,16 +29,36 @@ class _SharedRecipes extends Mock implements FirebaseSharedRecipeRepository {}
 
 class _Analytics extends Mock implements AnalyticsService {}
 
+class _Offline extends Mock implements OfflineService {}
+
+class _Storage extends Mock implements OfflineUserStorage {}
+
 void main() {
   late mocks.MockRecipeRepository repo;
   late _Analytics analytics;
   late UnifiedRecipeService service;
+  late mocks.MockFirebaseAuthRepository auth;
+
+  UnifiedRecipeService build({OfflineService? offline}) => UnifiedRecipeService(
+    authRepository: auth,
+    recipeRepository: repo,
+    trashRepository: mocks.FakeTrashRepository(),
+    firestoreRepository: mocks.FakeFirestoreRepository(),
+    sharedRecipeRepository: _SharedRecipes(),
+    findFriendGroup: (_) => null,
+    ratingsRepository: mocks.MockRatingsRepository(),
+    analyticsService: analytics,
+    permissionService: TestServiceLocator.get<PermissionService>(),
+    userService: TestServiceLocator.get<UserService>(),
+    activityFeedService: mocks.FakeActivityFeedService(),
+    getOfflineService: offline == null ? null : () => offline,
+  );
 
   setUp(() async {
     await BaseUnitTest.setupUnit();
     await TestServiceLocator.initialize();
 
-    final auth = mocks.MockFirebaseAuthRepository();
+    auth = mocks.MockFirebaseAuthRepository();
     final user = MockFactory.createMockUser(uid: 'test_user_123');
     auth.setAuthState(user: user as User?, userId: 'test_user_123');
     when(auth.authStateChanges).thenAnswer((_) => Stream.value(user as User?));
@@ -56,19 +79,7 @@ void main() {
     analytics = _Analytics();
     when(analytics.logRecipeOriginalTextRead).thenAnswer((_) async {});
 
-    service = UnifiedRecipeService(
-      authRepository: auth,
-      recipeRepository: repo,
-      trashRepository: mocks.FakeTrashRepository(),
-      firestoreRepository: mocks.FakeFirestoreRepository(),
-      sharedRecipeRepository: _SharedRecipes(),
-      findFriendGroup: (_) => null,
-      ratingsRepository: mocks.MockRatingsRepository(),
-      analyticsService: analytics,
-      permissionService: TestServiceLocator.get<PermissionService>(),
-      userService: TestServiceLocator.get<UserService>(),
-      activityFeedService: mocks.FakeActivityFeedService(),
-    );
+    service = build();
   });
 
   tearDown(() async {
@@ -134,6 +145,53 @@ void main() {
       expect(await service.deleteSourceText('r2'), isFalse);
       verify(() => repo.deleteSourceText('r1')).called(1);
       verify(() => repo.deleteSourceText('r2')).called(1);
+    });
+
+    group('with the device queue', () {
+      late _Offline offline;
+      late _Storage storage;
+
+      setUp(() {
+        storage = _Storage();
+        when(
+          () => storage.clearQueuedSourceText(any(), any()),
+        ).thenAnswer((_) async {});
+        offline = _Offline();
+        when(() => offline.isQueueReady).thenReturn(true);
+        when(() => offline.userStorage).thenReturn(storage);
+        service.dispose();
+        service = build(offline: offline);
+      });
+
+      test('takes the text off the queued copy before the delete, '
+          'also when the delete fails', () async {
+        when(() => repo.deleteSourceText('r1')).thenAnswer((_) async => false);
+
+        expect(await service.deleteSourceText('r1'), isFalse);
+
+        verifyInOrder([
+          () => storage.clearQueuedSourceText('r1', 'test_user_123'),
+          () => repo.deleteSourceText('r1'),
+        ]);
+      });
+
+      test('a failing clear leaves the delete and its outcome', () async {
+        when(
+          () => storage.clearQueuedSourceText(any(), any()),
+        ).thenAnswer((_) async => throw StateError('disk'));
+        when(() => repo.deleteSourceText('r1')).thenAnswer((_) async => true);
+
+        expect(await service.deleteSourceText('r1'), isTrue);
+        verify(() => repo.deleteSourceText('r1')).called(1);
+      });
+
+      test('a queue that is not ready is not touched', () async {
+        when(() => offline.isQueueReady).thenReturn(false);
+        when(() => repo.deleteSourceText('r1')).thenAnswer((_) async => true);
+
+        expect(await service.deleteSourceText('r1'), isTrue);
+        verifyNever(() => storage.clearQueuedSourceText(any(), any()));
+      });
     });
   });
 }

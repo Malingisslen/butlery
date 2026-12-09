@@ -18,6 +18,7 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/services/offline/queued_image_copy.dart';
+import 'package:butlery/services/offline/queued_source_text.dart';
 
 /// Handles user-specific storage operations for offline service
 /// Now uses Drift database instead of Hive
@@ -316,6 +317,9 @@ class OfflineUserStorage {
   /// confirmed.
   Future<bool> hasUnsentWrite(String recipeId, String userId) =>
       _syncQueueDao.hasEntriesForRecipe(userId, recipeId);
+
+  Future<void> clearQueuedSourceText(String recipeId, String userId) =>
+      clearDeviceSourceText(_database, recipeId, userId);
 
   /// H9: Check if a recipe needs retagging based on its tagResult.
   ///
