@@ -2996,6 +2996,7 @@
   "messagingGroupName": "Gruppnamn",
   "messagingGroupNameHint": "Till exempel Min familj, Jobbet, Bästa vännerna …",
   "messagingGroupNameUpdated": "Gruppnamn uppdaterat",
+  "chatGroupFixedDaysBothFields": "Den här versionen av appen kan inte spara fasta dagar. Uppdatera appen och försök igen.",
   "messagingGroupNoLongerExists": "Denna grupp finns inte längre",
   "messagingGroupNotFound": "Grupp hittades inte",
   "messagingLeaveGroupConfirm": "Är du säker på att du vill lämna denna grupp? Du kommer inte längre kunna se meddelanden i gruppen.",
@@ -13887,6 +13888,18 @@
   "menuAllergenUnsafeAtMeal": "Innehåller något som någon hemma inte tål",
   "@menuAllergenUnsafeAtMeal": {
     "description": "BUT-2362: tooltip and screen-reader label of the calendar warning on a lunch or dinner dish"
+  },
+  "menuFixedDayAllergenBroken": "Uppfyller inte allergikravet för den här dagen",
+  "@menuFixedDayAllergenBroken": {
+    "description": "BUT-2490: tooltip and screen-reader label of the calendar warning on a dish that does not clear the allergen demand of the fixed day on its place"
+  },
+  "weeklyMenuLegendFixedDay": "uppfyller inte dagens krav",
+  "@weeklyMenuLegendFixedDay": {
+    "description": "BUT-2490: calendar legend entry for the fixed-day allergen warning"
+  },
+  "groupMenuRuleNotMet": "Rätten är inte kontrollerad för rutans anpassade kost. Välj en annan rätt.",
+  "@groupMenuRuleNotMet": {
+    "description": "BUT-2490: shown when a dish picked for a group's fixed-day cell is not a trusted match for the cell's allergen demand; never names the allergen"
   },
   "menuAllergenUnsafeForHousehold": "passar inte alla i hushållet",
   "@menuAllergenUnsafeForHousehold": {

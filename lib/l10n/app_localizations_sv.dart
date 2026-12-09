@@ -4479,6 +4479,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get messagingGroupNameUpdated => 'Gruppnamn uppdaterat';
 
   @override
+  String get chatGroupFixedDaysBothFields =>
+      'Den här versionen av appen kan inte spara fasta dagar. Uppdatera appen och försök igen.';
+
+  @override
   String get messagingGroupNoLongerExists => 'Denna grupp finns inte längre';
 
   @override
@@ -18187,6 +18191,17 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get menuAllergenUnsafeAtMeal =>
       'Innehåller något som någon hemma inte tål';
+
+  @override
+  String get menuFixedDayAllergenBroken =>
+      'Uppfyller inte allergikravet för den här dagen';
+
+  @override
+  String get weeklyMenuLegendFixedDay => 'uppfyller inte dagens krav';
+
+  @override
+  String get groupMenuRuleNotMet =>
+      'Rätten är inte kontrollerad för rutans anpassade kost. Välj en annan rätt.';
 
   @override
   String get menuAllergenUnsafeForHousehold => 'passar inte alla i hushållet';

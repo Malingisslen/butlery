@@ -4534,6 +4534,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagingGroupNameUpdated => 'Group name updated';
 
   @override
+  String get chatGroupFixedDaysBothFields =>
+      'This version of the app cannot save fixed days. Update the app and try again.';
+
+  @override
   String get messagingGroupNoLongerExists => 'This group no longer exists';
 
   @override
@@ -18320,6 +18324,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get menuAllergenUnsafeAtMeal =>
       'Contains something someone at home can\'t eat';
+
+  @override
+  String get menuFixedDayAllergenBroken =>
+      'Does not meet the allergy requirement for this day';
+
+  @override
+  String get weeklyMenuLegendFixedDay => 'does not meet the day\'s requirement';
+
+  @override
+  String get groupMenuRuleNotMet =>
+      'This dish is not checked for the cell\'s special diet. Pick another dish.';
 
   @override
   String get menuAllergenUnsafeForHousehold =>

@@ -2990,6 +2990,7 @@
   "messagingGroupName": "Group name",
   "messagingGroupNameHint": "E.g. My family, Work, Best friends …",
   "messagingGroupNameUpdated": "Group name updated",
+  "chatGroupFixedDaysBothFields": "This version of the app cannot save fixed days. Update the app and try again.",
   "messagingGroupNoLongerExists": "This group no longer exists",
   "messagingGroupNotFound": "Group not found",
   "messagingLeaveGroupConfirm": "Are you sure you want to leave this group? You will no longer be able to see messages in the group.",
@@ -13321,6 +13322,18 @@
   "menuAllergenUnsafeAtMeal": "Contains something someone at home can't eat",
   "@menuAllergenUnsafeAtMeal": {
     "description": "BUT-2362: tooltip and screen-reader label of the calendar warning on a lunch or dinner dish"
+  },
+  "menuFixedDayAllergenBroken": "Does not meet the allergy requirement for this day",
+  "@menuFixedDayAllergenBroken": {
+    "description": "BUT-2490: tooltip and screen-reader label of the calendar warning on a dish that does not clear the allergen demand of the fixed day on its place"
+  },
+  "weeklyMenuLegendFixedDay": "does not meet the day's requirement",
+  "@weeklyMenuLegendFixedDay": {
+    "description": "BUT-2490: calendar legend entry for the fixed-day allergen warning"
+  },
+  "groupMenuRuleNotMet": "This dish is not checked for the cell's special diet. Pick another dish.",
+  "@groupMenuRuleNotMet": {
+    "description": "BUT-2490: shown when a dish picked for a group's fixed-day cell is not a trusted match for the cell's allergen demand; never names the allergen"
   },
   "menuAllergenUnsafeForHousehold": "not for everyone in the household",
   "@menuAllergenUnsafeForHousehold": {

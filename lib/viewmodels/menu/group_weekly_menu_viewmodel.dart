@@ -29,6 +29,7 @@ enum GroupMenuEditProblem {
   saveFailed,
   undoUnavailable,
   undoFailed,
+  ruleNotMet,
 
   /// P6-U05: the user's role dropped to read-only while the week was open
   /// Not a failed edit: the notice says why
@@ -399,6 +400,11 @@ class GroupWeeklyMenuViewModel extends BaseViewModel {
     required Recipe recipe,
   }) async {
     if (isDisposed) return false;
+    if (rules.refuses(day, slot, recipe)) {
+      _editNotice = GroupMenuEditProblem.ruleNotMet;
+      notifyListeners();
+      return false;
+    }
     if (_plan == null) {
       final requested = _weekStart;
       final read = await _service.readOrBuildWeek(

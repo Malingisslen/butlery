@@ -6938,6 +6938,12 @@ abstract class AppLocalizations {
   /// **'Gruppnamn uppdaterat'**
   String get messagingGroupNameUpdated;
 
+  /// No description provided for @chatGroupFixedDaysBothFields.
+  ///
+  /// In sv, this message translates to:
+  /// **'Den här versionen av appen kan inte spara fasta dagar. Uppdatera appen och försök igen.'**
+  String get chatGroupFixedDaysBothFields;
+
   /// No description provided for @messagingGroupNoLongerExists.
   ///
   /// In sv, this message translates to:
@@ -27927,6 +27933,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Innehåller något som någon hemma inte tål'**
   String get menuAllergenUnsafeAtMeal;
+
+  /// BUT-2490: tooltip and screen-reader label of the calendar warning on a dish that does not clear the allergen demand of the fixed day on its place
+  ///
+  /// In sv, this message translates to:
+  /// **'Uppfyller inte allergikravet för den här dagen'**
+  String get menuFixedDayAllergenBroken;
+
+  /// BUT-2490: calendar legend entry for the fixed-day allergen warning
+  ///
+  /// In sv, this message translates to:
+  /// **'uppfyller inte dagens krav'**
+  String get weeklyMenuLegendFixedDay;
+
+  /// BUT-2490: shown when a dish picked for a group's fixed-day cell is not a trusted match for the cell's allergen demand; never names the allergen
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten är inte kontrollerad för rutans anpassade kost. Välj en annan rätt.'**
+  String get groupMenuRuleNotMet;
 
   /// BUT-2362: chip on a dish in the generated menu list that not everyone in the household can eat
   ///

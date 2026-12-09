@@ -223,6 +223,20 @@ void main() {
       expect(message, isNot(equals(_fallback)));
     });
 
+    test(
+      'both-fields refusal, as the callable sends it, names the app version',
+      () {
+        final message = _map(
+          FirebaseFunctionsException(
+            code: 'invalid-argument',
+            message: 'Invalid rules.',
+            details: const {'reason': 'both fixedDays and rules'},
+          ),
+        );
+        expect(message, equals(AppLocale.current.chatGroupFixedDaysBothFields));
+      },
+    );
+
     test('a structured conversation-deleted reason gets its own message', () {
       // BUT-1929. The callable threw this case with no `reason` at all, so it
       // landed in the generic fallback.

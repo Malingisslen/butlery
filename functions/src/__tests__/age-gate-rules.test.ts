@@ -568,6 +568,22 @@ test("settings: the last fixed-day key is checked too", async () => {
   );
 });
 
+test("settings: every one of the 21 fixed-day keys checks its own text", async () => {
+  for (let day = 1; day <= 7; day++) {
+    for (const meal of ["lunch", "middag", "ovrigt"]) {
+      const key = `${day}-${meal}`;
+      await assertSucceeds(
+        daysWrite(`each-ok-${key}`, { fixedDays: { [key]: fixedDay("fisk") } })
+      );
+      await assertFails(
+        daysWrite(`each-bad-${key}`, {
+          fixedDays: { [key]: fixedDay("www.x.se") },
+        })
+      );
+    }
+  }
+});
+
 // The app counts UTF-16 units, so 80 "å" (160 UTF-8 bytes) must pass.
 test("settings: a fixed-day text of 80 å is allowed", async () => {
   await assertSucceeds(oneCell("aring80", fixedDay("å".repeat(80))));

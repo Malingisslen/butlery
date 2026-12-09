@@ -16,6 +16,7 @@ import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/messaging/chat_group.dart';
 import 'package:butlery/models/profile_lookup.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
@@ -328,6 +329,45 @@ void main() {
     );
     expect(find.text(_sv.recurringRulesTitle), findsNothing);
     expect(find.byType(GroupFixedDayCell), findsNothing);
+  });
+
+  testWidgets('a pick that is not checked for the cell is refused in words, '
+      'without naming the allergen', (tester) async {
+    await pump(
+      tester,
+      group: _group([
+        RecurringDayRule(
+          day: DayOfWeek.fri,
+          meal: MealSlot.middag,
+          text: 'Anpassad kost',
+          need: const ['nötter'],
+        ),
+      ], meAdmin: false),
+      plan: _plan(SharedListPermission.edit),
+    );
+
+    final untagged = Recipe(
+      core: RecipeCore(
+        id: 'r1',
+        title: 'Tacos',
+        description: '',
+        ingredients: const ['x'],
+        instructions: const ['y'],
+        mealType: 'Middag',
+      ),
+      type: RecipeType.personal,
+    );
+    final ok = await vm.addDish(
+      day: DayOfWeek.fri,
+      slot: MealSlot.middag,
+      recipe: untagged,
+    );
+    await tester.pumpAndSettle();
+
+    expect(ok, isFalse);
+    expect(find.text(_sv.groupMenuRuleNotMet), findsOneWidget);
+    expect(_sv.groupMenuRuleNotMet.toLowerCase(), isNot(contains('nöt')));
+    expect(find.text('Tacos'), findsNothing);
   });
 
   testWidgets('the cell survives 2x text on a narrow screen', (tester) async {

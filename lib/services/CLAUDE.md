@@ -43,6 +43,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/fixed_days/fixed_day_reading.dart` (pure function — reads one fixed
   day's text into one constraint and writes the label that reads back to it; no async, no
   Firebase)
+- `lib/services/menu/fixed_days/fixed_day_allergen_check.dart` (pure function — whether a
+  dish meets a fixed day's allergen demand, through the check automatic placement uses; no
+  async, no Firebase)
 - `lib/services/menu/fixed_days/fixed_day_field_reader.dart` (pure function — splits the
   fixed-days field's free text into days, meal and a text per cell; no async, no Firebase)
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page
