@@ -13,12 +13,11 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/views/settings/notification_category_items.dart';
 import 'package:butlery/views/settings/notification_preferences/notification_system_off_row.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/settings/quiet_hours_sheet.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 
 /// Sentinel value paired with [AnalyticsEvents.notificationPreferenceChanged]
@@ -337,60 +336,29 @@ class _NotificationPreferencesViewState
     return ButleryListSection(
       title: l10n.notificationQuietHoursTitle,
       rows: [
-        ButleryListRow.toggle(
-          label: l10n.notificationQuietHoursEnable,
+        ButleryListRow(
+          label: l10n.notificationQuietHoursTitle,
           subtitle: l10n.notificationQuietHoursSubtitle,
-          checked: start != null && end != null,
-          enabled: !_systemOff,
-          onChanged: (value) => _savePreferences(
-            value
-                ? _copyPreferences(
-                    // Enable with defaults 22:00-08:00
-                    quietHoursStart: const TimeOfDay(hour: 22, minute: 0),
-                    quietHoursEnd: const TimeOfDay(hour: 8, minute: 0),
-                  )
-                : _copyPreferences(clearQuietHours: true),
+          value: start != null && end != null
+              ? '${formatQuietTime(start)}–${formatQuietTime(end)}'
+              : l10n.settingsNotificationsOff,
+          onTap: () => showQuietHoursSheet(
+            context,
+            start: start,
+            end: end,
+            enabled: !_systemOff,
+            onChanged: (newStart, newEnd) => _savePreferences(
+              newStart == null || newEnd == null
+                  ? _copyPreferences(clearQuietHours: true)
+                  : _copyPreferences(
+                      quietHoursStart: newStart,
+                      quietHoursEnd: newEnd,
+                    ),
+            ),
           ),
         ),
-        if (start != null && end != null) ...[
-          ButleryListRow(
-            label: l10n.commonFrom,
-            value: _formatTime(start),
-            onTap: () => _pickTime(isStart: true),
-          ),
-          ButleryListRow(
-            label: l10n.commonTo,
-            value: _formatTime(end),
-            onTap: () => _pickTime(isStart: false),
-          ),
-        ],
       ],
     );
-  }
-
-  Future<void> _pickTime({required bool isStart}) async {
-    final initial = isStart
-        ? _preferences.quietHoursStart ?? const TimeOfDay(hour: 22, minute: 0)
-        : _preferences.quietHoursEnd ?? const TimeOfDay(hour: 8, minute: 0);
-
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
-      switchToInputEntryModeIcon: const ButleryIcon(ButleryIcons.pencil),
-      switchToTimerEntryModeIcon: const ButleryIcon(ButleryIcons.clock),
-    );
-
-    if (picked != null && mounted) {
-      if (isStart) {
-        _savePreferences(
-          _copyPreferences(quietHoursStart: picked),
-        );
-      } else {
-        _savePreferences(
-          _copyPreferences(quietHoursEnd: picked),
-        );
-      }
-    }
   }
 
   /// Manual copyWith since the model doesn't provide one.
@@ -417,11 +385,5 @@ class _NotificationPreferencesViewState
           : (quietHoursEnd ?? _preferences.quietHoursEnd),
       lastUpdated: clock.now(),
     );
-  }
-
-  String _formatTime(TimeOfDay time) {
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
   }
 }

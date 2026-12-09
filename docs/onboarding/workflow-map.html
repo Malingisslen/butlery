@@ -279,7 +279,7 @@
       "id": "v-settings",
       "label": "Mer och dess områden (Konto & säkerhet, Integritet & data, Appinställningar, Hjälp & om)",
       "context": "view",
-      "path": "lib/views/more/more_view.dart, lib/views/more/*_area_view.dart, lib/views/more/app_settings_view.dart"
+      "path": "lib/views/more/more_view.dart, lib/widgets/more/more_search.dart, lib/views/more/*_area_view.dart, lib/views/more/app_settings_view.dart"
     },
     {
       "id": "vm-smart-import",
@@ -2121,7 +2121,7 @@
       "id": "v-notification-prefs",
       "label": "Notisinställningar",
       "context": "view",
-      "path": "lib/views/settings/notification_preferences_view.dart"
+      "path": "lib/views/settings/notification_preferences_view.dart, lib/widgets/settings/quiet_hours_sheet.dart"
     },
     {
       "id": "v-collection-stats",
@@ -7671,14 +7671,14 @@
         {
           "from": "v-settings",
           "to": "v-notification-prefs",
-          "payload": "navigering till notisinställningar",
+          "payload": "navigering till notisinställningar — raden i Appinställningar visar På/Av från getPreferences().enabled och läser om värdet när sidan stängs",
           "transport": "Navigator.pushNamed(Routes.settingsNotifications)",
           "verified": true
         },
         {
           "from": "v-notification-prefs",
           "to": "svc-notification",
-          "payload": "getPreferences/updatePreferences (master-toggle, kategori, sammanfattnings-frekvens, tysta timmar). Sammanfattnings-frekvensen är sedan 2026-08-14 en sluten uppräkning (DigestFrequency: never/weekly) med en total parsning — ett sparat 'daily' från den borttagna dagliga varianten läses som weekly, vilket är exakt vad servern redan skickar. BUT-1783 (2026-08-13) tog bort reglagen för ljud och vibration: inget läste värdet — ljud och vibration ägs av Androids notiskanal och iOS systeminställningar, och pushen sätter sitt eget ljud — så växlarna sparade ett val som aldrig kunde få effekt.",
+          "payload": "getPreferences/updatePreferences (master-toggle, kategori, sammanfattnings-frekvens, tysta timmar — en rad som öppnar ett blad, quiet_hours_sheet, där från/till och av/på sätts). Sammanfattnings-frekvensen är sedan 2026-08-14 en sluten uppräkning (DigestFrequency: never/weekly) med en total parsning — ett sparat 'daily' från den borttagna dagliga varianten läses som weekly, vilket är exakt vad servern redan skickar. BUT-1783 (2026-08-13) tog bort reglagen för ljud och vibration: inget läste värdet — ljud och vibration ägs av Androids notiskanal och iOS systeminställningar, och pushen sätter sitt eget ljud — så växlarna sparade ett val som aldrig kunde få effekt.",
           "transport": "method call",
           "verified": true
         },
@@ -7969,7 +7969,7 @@
         {
           "from": "v-settings",
           "to": "v-faq",
-          "payload": "navigering till FAQ — statiskt Q&A-innehåll direkt i lokaliserade strängar, inget bakomliggande anrop",
+          "payload": "navigering till FAQ — statiskt Q&A-innehåll direkt i lokaliserade strängar, inget bakomliggande anrop; en sökruta filtrerar frågor och svar lokalt i vyn",
           "transport": "Navigator.pushNamed(Routes.faq)",
           "verified": true
         }

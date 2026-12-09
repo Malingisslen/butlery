@@ -18318,6 +18318,31 @@ class AppLocalizationsSv extends AppLocalizations {
   String get moreProfileFallbackName => 'Din profil';
 
   @override
+  String get moreSearchHint => 'Sök i Mer och inställningar';
+
+  @override
+  String moreSearchNoResults(String query) {
+    return 'Inget i Mer eller inställningarna matchar ”$query”.';
+  }
+
+  @override
+  String settingsConsentsCount(int count) {
+    return '$count av 5 på';
+  }
+
+  @override
+  String get settingsNotificationsOn => 'På';
+
+  @override
+  String get settingsNotificationsOff => 'Av';
+
+  @override
+  String get faqSearchHint => 'Sök i frågorna';
+
+  @override
+  String get faqSearchNoResults => 'Inga frågor matchar sökningen.';
+
+  @override
   String moreSyncBand(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -13,7 +13,9 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/backup_service.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
@@ -29,6 +31,15 @@ import '../../guest/guest_test_support.dart' as guest;
 class _MockBackupService extends Mock implements BackupService {}
 
 class _MockReportService extends Mock implements ReportService {}
+
+class _FakeFriends extends Fake implements FriendsReader {
+  _FakeFriends(this._blocked);
+
+  final Set<String> _blocked;
+
+  @override
+  Set<String> get blockedUsers => _blocked;
+}
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -136,6 +147,57 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pushed, [Routes.settingsBlocked]);
+  });
+
+  testWidgets('Samtycken shows how many of the five optional consents are on, '
+      'Blockerade personer how many are blocked', (tester) async {
+    final consent = MockConsentService();
+    when(consent.getUserConsent).thenAnswer(
+      (_) async => UserConsent(
+        userId: 'u',
+        purposes: const ConsentPurposes(
+          essentialServices: true,
+          dataProcessing: true,
+          socialFeatures: true,
+          pushNotifications: true,
+        ),
+        grantedAt: DateTime(2026),
+        consentVersion: 'v2',
+        deviceInfo: 'test',
+      ),
+    );
+    GetIt.instance.registerSingleton<ConsentService>(consent);
+    GetIt.instance.registerSingleton<FriendsReader>(
+      _FakeFriends({'a', 'b', 'c'}),
+    );
+    await pump(tester);
+
+    Finder valueOf(String label, String value) => find.descendant(
+      of: find.widgetWithText(ButleryListRow, label),
+      matching: find.text(value),
+    );
+    expect(
+      valueOf(sv.settingsConsents, sv.settingsConsentsCount(2)),
+      findsOneWidget,
+    );
+    expect(valueOf(sv.settingsBlockedPeople, '3'), findsOneWidget);
+    // One read for the count; the cached service serves the page after.
+    verify(consent.getUserConsent).called(1);
+  });
+
+  testWidgets('without the services the two rows show no value', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    expect(find.textContaining(' av 5 på'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ButleryListRow, sv.settingsBlockedPeople),
+        matching: find.byType(Text),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the export row keeps this page open', (tester) async {

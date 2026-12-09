@@ -18465,6 +18465,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreProfileFallbackName => 'Your profile';
 
   @override
+  String get moreSearchHint => 'Search More and settings';
+
+  @override
+  String moreSearchNoResults(String query) {
+    return 'Nothing in More or the settings matches “$query”.';
+  }
+
+  @override
+  String settingsConsentsCount(int count) {
+    return '$count of 5 on';
+  }
+
+  @override
+  String get settingsNotificationsOn => 'On';
+
+  @override
+  String get settingsNotificationsOff => 'Off';
+
+  @override
+  String get faqSearchHint => 'Search the questions';
+
+  @override
+  String get faqSearchNoResults => 'No questions match your search.';
+
+  @override
   String moreSyncBand(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

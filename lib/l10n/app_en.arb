@@ -13447,6 +13447,44 @@
   "@moreProfileFallbackName": {
     "description": "Mer, omtänkt (2026-10-10): profile row title when the user has no display name"
   },
+  "moreSearchHint": "Search More and settings",
+  "@moreSearchHint": {
+    "description": "Mer del 2: hint in the search field at the top of Mer"
+  },
+  "moreSearchNoResults": "Nothing in More or the settings matches “{query}”.",
+  "@moreSearchNoResults": {
+    "description": "Mer del 2: shown under the Mer search field when nothing matches",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsConsentsCount": "{count} of 5 on",
+  "@settingsConsentsCount": {
+    "description": "Mer del 2: value on the Samtycken row, how many of the five optional consents are on",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsNotificationsOn": "On",
+  "@settingsNotificationsOn": {
+    "description": "Mer del 2: value on the Notisinställningar row when notifications are allowed"
+  },
+  "settingsNotificationsOff": "Off",
+  "@settingsNotificationsOff": {
+    "description": "Mer del 2: value on the Notisinställningar row when notifications are off"
+  },
+  "faqSearchHint": "Search the questions",
+  "@faqSearchHint": {
+    "description": "Mer del 2: hint in the search field on Vanliga frågor"
+  },
+  "faqSearchNoResults": "No questions match your search.",
+  "@faqSearchNoResults": {
+    "description": "Mer del 2: shown on Vanliga frågor when the search matches no question"
+  },
   "moreSyncBand": "{count, plural, =1{1 change waiting to sync} other{{count} changes waiting to sync}}",
   "@moreSyncBand": {
     "description": "Mer, omtänkt (2026-10-10): the band at the top of Mer while changes wait to sync",

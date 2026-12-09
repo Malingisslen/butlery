@@ -28114,6 +28114,48 @@ abstract class AppLocalizations {
   /// **'Din profil'**
   String get moreProfileFallbackName;
 
+  /// Mer del 2: hint in the search field at the top of Mer
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök i Mer och inställningar'**
+  String get moreSearchHint;
+
+  /// Mer del 2: shown under the Mer search field when nothing matches
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i Mer eller inställningarna matchar ”{query}”.'**
+  String moreSearchNoResults(String query);
+
+  /// Mer del 2: value on the Samtycken row, how many of the five optional consents are on
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} av 5 på'**
+  String settingsConsentsCount(int count);
+
+  /// Mer del 2: value on the Notisinställningar row when notifications are allowed
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get settingsNotificationsOn;
+
+  /// Mer del 2: value on the Notisinställningar row when notifications are off
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get settingsNotificationsOff;
+
+  /// Mer del 2: hint in the search field on Vanliga frågor
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök i frågorna'**
+  String get faqSearchHint;
+
+  /// Mer del 2: shown on Vanliga frågor when the search matches no question
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga frågor matchar sökningen.'**
+  String get faqSearchNoResults;
+
   /// Mer, omtänkt (2026-10-10): the band at the top of Mer while changes wait to sync
   ///
   /// In sv, this message translates to:
