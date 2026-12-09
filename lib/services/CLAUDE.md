@@ -32,6 +32,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   which open lunch days a suggested week fills with leftovers; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
+- `lib/services/menu/seen_changes_store.dart` (device-local SharedPreferences store for
+  which household-week changes this device has shown; no Firebase, never throws)
 - `lib/services/menu/usual_week_days.dart` (ChangeNotifier-only: the usual week's days in
   memory for the signed-in account, over `lunchbox_days_store.dart`; no Firebase)
 - `lib/services/menu/usual_week.dart` (pure function — lays the usual week over a parsed

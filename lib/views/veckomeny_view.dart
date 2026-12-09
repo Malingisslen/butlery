@@ -18,7 +18,10 @@ import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/widgets/menu/household_week_line.dart';
+import 'package:butlery/widgets/menu/household_week_notices.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
@@ -66,6 +69,11 @@ class VeckomenyView extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => ServiceLocator.get<WeeklyMenuPlanViewModel>(),
+        ),
+        // Nullable so the calendar can ask for it where no week menu page
+        // provides it (`context.read<HouseholdWeekViewModel?>()`).
+        ChangeNotifierProvider<HouseholdWeekViewModel?>(
+          create: (_) => createHouseholdWeekViewModel(),
         ),
       ],
       child: _VeckomenyViewContent(
@@ -319,11 +327,20 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     // BUT-2215 for its own week saved on another device.
     final planVm = context.watch<WeeklyMenuPlanViewModel>();
     _offerDish(planVm);
-    return VeckomenyConflictNotice(
+    final household = context.read<HouseholdWeekViewModel?>();
+    final scaffold = VeckomenyConflictNotice(
       weekConflicts: planVm.weekConflicts,
       onKeepMine: planVm.keepMine,
       trayDroppedAsUnsafe: planVm.trayDroppedAsUnsafe,
       child: _buildScaffold(context, viewModel, planVm),
+    );
+    if (household == null) return scaffold;
+    return HouseholdWeekNotices(
+      merges: planVm.householdMerges,
+      changes: planVm.householdChanges,
+      me: () => household.currentUserId,
+      roster: () => household.roster,
+      child: scaffold,
     );
   }
 
@@ -362,7 +379,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
           ),
         ),
         onClear: _clearMenu,
-        canSaveWeek: ownWeekWithDishes,
+        canSaveWeek:
+            ownWeekWithDishes &&
+            !(context.read<HouseholdWeekViewModel?>()?.isTeen ?? false),
         onSaveWeek: () => showSaveWeekTemplateDialog(context, planVm),
         canShareImage: ownWeekWithDishes,
         onShareImage: () =>
@@ -448,7 +467,10 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         (!viewModel.hasMenu || viewModel.hasError)) {
       return null;
     }
-    final state = _weekState(planVm);
+    // An account that cannot edit the household week gets the cart alone:
+    // no "Föreslå", no placement choice.
+    final teen = context.watch<HouseholdWeekViewModel?>()?.isTeen ?? false;
+    final state = teen ? WeekFillState.full : _weekState(planVm);
     return VeckomenyFooterRow(
       cart: cart,
       weekState: state,
@@ -460,6 +482,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         ),
       ),
       unplaced:
+          !teen &&
           widget.realtimeMenuId == null &&
           _viewMode == VeckomenyViewMode.lista &&
           viewModel.hasMenu &&

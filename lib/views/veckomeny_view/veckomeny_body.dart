@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/widgets/menu/household_week_line.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -93,6 +95,7 @@ class VeckomenyBody extends StatelessWidget {
     // height and left the planning panel none (BUT-2341), so it scrolls
     // once it would leave the content under [_minContentHeight], and never
     // takes more than a third of a body shorter than that.
+    final teen = context.watch<HouseholdWeekViewModel?>()?.isTeen ?? false;
     return LayoutBuilder(
       builder: (_, constraints) => Column(
         children: [
@@ -113,8 +116,11 @@ class VeckomenyBody extends StatelessWidget {
                   // BUT-408: live cooking session card for the user's groups.
                   const VeckomenyCookingSessionCard(),
                   ?draftCard,
-                  // A new generation would overwrite the menu for everyone.
-                  if (realtimeMenuId == null)
+                  const HouseholdWeekLine(),
+                  // A new generation would overwrite the menu for everyone;
+                  // an account that cannot edit the household week plans
+                  // nothing.
+                  if (realtimeMenuId == null && !teen)
                     Padding(
                       padding: AppDimensions.responsiveContentPadding(
                         context,
@@ -235,7 +241,9 @@ class VeckomenyBody extends StatelessWidget {
                               children: [
                                 CalendarWeeklyMenuWidget(
                                   onRefinePrompt: promptFocusNode.requestFocus,
-                                  asList: viewMode == VeckomenyViewMode.lista,
+                                  asList:
+                                      viewMode == VeckomenyViewMode.lista &&
+                                      !teen,
                                 ),
                                 if ((weekState == WeekFillState.partial ||
                                         weekState == WeekFillState.full) &&

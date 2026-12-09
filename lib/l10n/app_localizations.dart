@@ -35868,6 +35868,108 @@ abstract class AppLocalizations {
   /// **'Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}. Dagarna som varit står kvar.'**
   String menuReplanDoneKeptPast(int count);
 
+  /// BUT-2561 del 2c: top row of a household week; names is the household's members, comma separated.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets vecka · {names}'**
+  String householdWeekLine(String names);
+
+  /// BUT-2561 del 2c: top row of a household week for an account that is not an adult (Malin's wording).
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets vecka · bara vuxna ändrar'**
+  String get householdWeekLineTeen;
+
+  /// BUT-2561 del 2c: an empty meal on the household week for an account that cannot edit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga rätter ännu'**
+  String get weeklyMenuTeenEmptySlot;
+
+  /// BUT-2561 del 2c: line under a dish another member changed today.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändrad av {name} i dag'**
+  String weeklyMenuChangedByToday(String name);
+
+  /// BUT-2561 del 2c: line under a dish another member changed yesterday.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändrad av {name} i går'**
+  String weeklyMenuChangedByYesterday(String name);
+
+  /// BUT-2561 del 2c: one week-level line when one save by another member changed three dishes or more, today.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} ändrade veckan i dag'**
+  String householdWeekBulkChangedToday(String name);
+
+  /// BUT-2561 del 2c: the same line for yesterday.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} ändrade veckan i går'**
+  String householdWeekBulkChangedYesterday(String name);
+
+  /// BUT-2561 del 2c: quiet notice when another member's save replaced the week on screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} ändrade veckan nyss'**
+  String householdWeekChangedTitle(String name);
+
+  /// BUT-2561 del 2c: the same notice when no name is known.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan ändrades nyss'**
+  String get householdWeekChangedTitleNoName;
+
+  /// BUT-2561 del 2c: quiet notice after my save was laid on top of another member's.
+  ///
+  /// In sv, this message translates to:
+  /// **'Båda era ändringar finns kvar.'**
+  String get householdWeekMergedSnack;
+
+  /// BUT-2561 del 2c: notice for the member whose change to the same dish was replaced by a later save.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} ändrade samma rätt efter dig'**
+  String householdWeekSameDishLost(String name);
+
+  /// BUT-2561 del 2c: the same notice when no name is known.
+  ///
+  /// In sv, this message translates to:
+  /// **'Någon ändrade samma rätt efter dig'**
+  String get householdWeekSameDishLostNoName;
+
+  /// BUT-2561 del 2c: dialog title when my change to a household week could not be kept.
+  ///
+  /// In sv, this message translates to:
+  /// **'Din ändring kom inte med'**
+  String get householdWeekLostTitle;
+
+  /// BUT-2561 del 2c: one line per change that did not come along.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} {meal}: {dish}. Gör om den om du vill.'**
+  String householdWeekLostBody(String day, String meal, String dish);
+
+  /// BUT-2561 del 2c: button that closes the dialog above.
+  ///
+  /// In sv, this message translates to:
+  /// **'Okej'**
+  String get householdWeekChangedOk;
+
+  /// BUT-2561 del 2c: action on the notice that Ångra did not run because the week had changed; lays the old week back on top as a new change.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg tillbaka'**
+  String get menuUndoPutBack;
+
+  /// BUT-2561 del 2c: confirm before clearing a household week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rensa hela veckan för hushållet?'**
+  String get householdClearWeekConfirm;
+
   /// BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved.
   ///
   /// In sv, this message translates to:

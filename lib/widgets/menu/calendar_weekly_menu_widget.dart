@@ -19,7 +19,6 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
-import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -33,13 +32,15 @@ import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/cards/empty_notice_card.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
 import 'package:butlery/widgets/menu/calendar/box_actions.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
 import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_flow.dart';
-import 'package:butlery/widgets/menu/calendar/move_target_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/overflow_actions.dart';
 import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
@@ -83,11 +84,17 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     super.initState();
     _userService = ServiceLocator.tryGet<OwnProfileReader>()
       ?..addListener(_onRulesChanged);
+    _household = context.read<HouseholdWeekViewModel?>();
     _loadRoster();
   }
 
+  // Null outside the week menu's own page; set on a household week it adds
+  // change lines and the teenager's view (BUT-2561 del 2c).
+  HouseholdWeekViewModel? _household;
+
   @override
   void dispose() {
+    _household?.leave();
     _userService?.removeListener(_onRulesChanged);
     super.dispose();
   }
@@ -120,7 +127,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
   }
 
   Future<void> _loadRoster() async {
-    final roster = await readHouseholdRoster();
+    final roster = await (_household?.sharedRoster() ?? readHouseholdRoster());
     if (roster == null || !mounted) return;
     setState(() => _roster = roster);
   }
@@ -159,9 +166,17 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     WeeklyMenuPlanViewModel vm,
     WeeklyMenuPlan plan,
   ) {
+    final household = context.watch<HouseholdWeekViewModel?>();
+    if (household != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(household.show(plan));
+      });
+    }
     if (plan.isEmpty && plan.lunchboxes.isEmpty && !vm.hasOverflow) {
       return _buildEmptyHint(context);
     }
+    final readOnly = household?.isTeen ?? false;
+    final bulk = household?.bulkNote(plan);
 
     // Extraction chips strip (BUT-359): show what the parser understood.
     final chipsWidget = ParsedExtractionChips(
@@ -184,7 +199,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         if (vm.selectionMode)
           SelectionActionBar(
             selectedCount: vm.selectedCount,
-            onMove: () => _onMoveSelection(context, vm),
+            onMove: () => moveSelectionWithResult(context, vm),
             onCancel: vm.clearSelection,
           )
         else
@@ -195,15 +210,16 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             range: formatWeekRange(context, vm.currentWeekStart),
             onPrev: vm.previousWeek,
             onNext: vm.nextWeek,
-            onClearWeek: vm.hasEntries || vm.hasOverflow
+            onClearWeek: !readOnly && (vm.hasEntries || vm.hasOverflow)
                 ? () => clearWeekWithUndo(context, vm)
                 : null,
             // Copy + select are only meaningful when the week has entries.
-            onCopyWeek: vm.hasEntries
+            onCopyWeek: !readOnly && vm.hasEntries
                 ? () => copyWeekToNextWithResult(context, vm)
                 : null,
-            onSelectMode: vm.hasEntries ? () => _onEnterSelection(vm) : null,
+            onSelectMode: !readOnly && vm.hasEntries ? vm.beginSelection : null,
           ),
+        if (bulk != null) HouseholdBulkChangeLine(note: bulk),
         chipsWidget,
         // P5-U23: the tray counts, gives the reason and offers next week.
         if (vm.hasOverflow)
@@ -213,9 +229,9 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             totalCount: vm.overflowTotal,
             reason: vm.overflowReason,
             onPlaceInNextWeek: vm.canPlaceOverflowInNextWeek
-                ? () => _onPlaceOverflowInNextWeek(context, vm)
+                ? () => placeOverflowInNextWeekWithReceipt(context, vm)
                 : null,
-            onDiscard: () => _onDiscardOverflow(context, vm),
+            onDiscard: () => discardOverflowWithUndo(context, vm),
           ),
         // BUT-1611: "vem är hemma?" overview — only for a household with family,
         // and never while multi-select is active (that owns the header row).
@@ -254,75 +270,9 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onTapLunchbox: (d, slot) => _openLunchbox(context, vm, d, slot),
             onTapDay: (d) => unawaited(showRecurringDayRuleSheet(context, d)),
             ruleDays: _ruleDays,
+            household: household,
           ),
       ],
-    );
-  }
-
-  /// Q5-01: "Släng resten" empties the tray at once, with the 7 s Ångra of
-  /// a class-1 delete.
-  void _onDiscardOverflow(BuildContext context, WeeklyMenuPlanViewModel vm) {
-    final discarded = vm.discardOverflow();
-    if (discarded == null) return;
-    SnackBarUtils.showUndo(
-      context,
-      context.l10n.weeklyMenuOverflowDiscarded(discarded.count),
-      onUndo: () => vm.undoDiscardOverflow(discarded),
-    );
-  }
-
-  /// P5-U23: "Lägg i vecka N" in the tray. The receipt names the week; a
-  /// refusal is already on screen as the calendar's error state.
-  Future<void> _onPlaceOverflowInNextWeek(
-    BuildContext context,
-    WeeklyMenuPlanViewModel vm,
-  ) async {
-    final week = vm.overflowReason?.nextWeekStart;
-    final moved = await vm.placeOverflowInNextWeek();
-    // Nothing fitted there either: no receipt ("0 rätter" is never a
-    // success, content-style-guide.md:56); the tray now says that week had
-    // no free places and offers no further week.
-    if (!context.mounted || moved == null || moved == 0 || week == null) {
-      return;
-    }
-    SnackBarUtils.showSuccess(
-      context,
-      context.l10n.weeklyMenuOverflowMovedToNextWeek(
-        moved,
-        IsoWeekUtils.isoWeekNumber(week),
-      ),
-    );
-  }
-
-  void _onEnterSelection(WeeklyMenuPlanViewModel vm) {
-    vm.beginSelection();
-  }
-
-  /// BUT-1043: pick a (day, slot) target, then bulk-move every selected entry
-  /// there in a single persisted write. No-op-safe: an empty pick or empty
-  /// selection just returns.
-  Future<void> _onMoveSelection(
-    BuildContext context,
-    WeeklyMenuPlanViewModel vm,
-  ) async {
-    if (vm.selectedCount == 0) return;
-    final target = await showMoveTargetSheet(context, plan: vm.plan);
-    if (target == null || !context.mounted) return;
-    final moved = await vm.bulkMoveSelected(
-      toDay: target.$1,
-      toSlot: target.$2,
-    );
-    if (!context.mounted) return;
-    if (moved == null) {
-      SnackBarUtils.showFailure(
-        context,
-        what: context.l10n.weeklyMenuMoveFailed,
-      );
-      return;
-    }
-    SnackBarUtils.showSuccess(
-      context,
-      context.l10n.weeklyMenuMovedResult(moved),
     );
   }
 
@@ -339,6 +289,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     openPresence: _roster.length > 1
         ? (d, s) => _onTapPresence(context, vm, d, s)
         : null,
+    household: _household,
     openRecipe: (id, {presentServings}) =>
         _navigateToRecipe(context, id, presentServings: presentServings),
   );

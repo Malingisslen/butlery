@@ -8,9 +8,12 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/core/utils/undo_window.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -29,22 +32,29 @@ Future<void> showMealActions(
   required MealSlot slot,
   required RecipeNavCallback openRecipe,
   PresenceTapCallback? openPresence,
+  HouseholdWeekViewModel? household,
 }) async {
   final at = vm.entriesAt(day, slot);
   if (at.isEmpty) return;
   final entry = at.first;
   final title = vm.entryTitle(entry);
   final l10n = context.l10n;
+  household?.markEntrySeen(entry);
+  // A dish whose recipe this device cannot read has nothing to open.
+  final canOpen =
+      household?.active != true ||
+      vm.resolveForNavigation(entry.recipeId) != null;
   final action = await showButlerySheet<_MealAction>(
     context: context,
     builder: (_) => ChoiceSheet<_MealAction>(
       title: title,
       choices: [
-        SheetChoice(
-          _MealAction.recipe,
-          l10n.weeklyMealActionsOpenRecipe,
-          ButleryIcons.utensils,
-        ),
+        if (canOpen)
+          SheetChoice(
+            _MealAction.recipe,
+            l10n.weeklyMealActionsOpenRecipe,
+            ButleryIcons.utensils,
+          ),
         if (openPresence != null)
           SheetChoice(
             _MealAction.whoEats,
@@ -107,14 +117,48 @@ Future<void> _replaceDish(
   SnackBarUtils.showUndo(
     context,
     context.l10n.weeklyMealReplacedUndo(title, recipe.title),
-    onUndo: () => unawaited(
-      vm.replaceEntryRecipe(
-        entryId: entry.id,
-        recipeId: entry.recipeId,
-        recipeTitle: entry.recipeTitle,
-        recipeImageUrl: entry.recipeImageUrl,
+    onUndo: () => _undoOrOffer(
+      context,
+      vm,
+      asLeft: (plan) => plan.entries.any(
+        (e) => e.id == entry.id && e.recipeId == recipe.id,
+      ),
+      apply: () => unawaited(
+        vm.replaceEntryRecipe(
+          entryId: entry.id,
+          recipeId: entry.recipeId,
+          recipeTitle: entry.recipeTitle,
+          recipeImageUrl: entry.recipeImageUrl,
+        ),
       ),
     ),
+  );
+}
+
+/// Ångra on a household week runs only while the dish is as my action left it
+/// (BUT-2561): someone else may have changed it since, and the old dish would
+/// then silently replace their change. Otherwise a neutral notice offers
+/// "Lägg tillbaka", which lays the old dish on as a new change. A personal
+/// week runs [apply] as before.
+void _undoOrOffer(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm, {
+  required bool Function(WeeklyMenuPlan plan) asLeft,
+  required VoidCallback apply,
+}) {
+  final plan = vm.plan;
+  if (plan == null || plan.householdId == null || asLeft(plan)) {
+    apply();
+    return;
+  }
+  if (!context.mounted) return;
+  final l10n = context.l10n;
+  SnackBarUtils.showInfo(
+    context,
+    l10n.menuUndoWeekChanged,
+    duration: kUndoWindow,
+    actionLabel: l10n.menuUndoPutBack,
+    onAction: apply,
   );
 }
 
@@ -130,7 +174,12 @@ Future<void> _removeDish(
   SnackBarUtils.showUndo(
     context,
     context.l10n.weeklyMealRemovedUndo(title),
-    onUndo: () => unawaited(vm.restoreEntry(entry, lunchboxes: boxes)),
+    onUndo: () => _undoOrOffer(
+      context,
+      vm,
+      asLeft: (plan) => plan.entries.every((e) => e.id != entry.id),
+      apply: () => unawaited(vm.restoreEntry(entry, lunchboxes: boxes)),
+    ),
   );
 }
 
@@ -160,8 +209,15 @@ Future<void> _moveDish(
       toDay.displayLabel,
       mealName(context, toSlot),
     ),
-    onUndo: () => unawaited(
-      vm.moveEntry(entryId: entry.id, toDay: entry.day, toSlot: entry.slot),
+    onUndo: () => _undoOrOffer(
+      context,
+      vm,
+      asLeft: (plan) => plan.entries.any(
+        (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
+      ),
+      apply: () => unawaited(
+        vm.moveEntry(entryId: entry.id, toDay: entry.day, toSlot: entry.slot),
+      ),
     ),
   );
 }
@@ -170,11 +226,35 @@ Future<void> clearWeekWithUndo(
   BuildContext context,
   WeeklyMenuPlanViewModel vm,
 ) async {
+  // Everyone in the household loses the week at once, so it is asked first.
+  if (vm.plan?.householdId != null) {
+    final l10n = context.l10n;
+    final ok = await ConfirmationDialogs.showDestructiveConfirmationDialog(
+      context,
+      title: l10n.menuClear,
+      message: l10n.householdClearWeekConfirm,
+      confirmText: l10n.commonClear,
+      cancelText: l10n.commonCancel,
+    );
+    if (!ok || !context.mounted) return;
+  }
   final cleared = await vm.clearWeek();
   if (!context.mounted || !cleared) return;
   SnackBarUtils.showUndo(
     context,
     context.l10n.weeklyMenuClearedUndo,
-    onUndo: () => vm.undoClearWeek(),
+    onUndo: () => unawaited(_undoClear(context, vm)),
   );
+}
+
+Future<void> _undoClear(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+) async {
+  final restored = await vm.undoClearWeek();
+  // A refused Ångra is a notice, not `vm.error`: that would replace the whole
+  // calendar with an error state over a week that is fine.
+  if (restored || vm.error != null || !context.mounted) return;
+  if (vm.plan?.householdId == null) return;
+  SnackBarUtils.showInfo(context, context.l10n.menuUndoWeekChanged);
 }

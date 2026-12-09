@@ -324,6 +324,18 @@
       "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart"
     },
     {
+      "id": "vm-household-week",
+      "label": "HouseholdWeekViewModel — ”Ändrad av”, toppraden och tonåringens vy",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/household_week_viewmodel.dart"
+    },
+    {
+      "id": "svc-seen-changes",
+      "label": "SeenChangesStore — vilka ändringar enheten visat (bara på enheten)",
+      "context": "service",
+      "path": "lib/services/menu/seen_changes_store.dart"
+    },
+    {
       "id": "vm-week-conflicts",
       "label": "WeekConflictManager — nekad sparning och hushållsveckans kopior",
       "context": "viewmodel",
@@ -5423,6 +5435,27 @@
           "to": "svc-weekly-plan",
           "payload": "saveRevisionQueued(plan.nextRevision()) — en vecka som ändrats på en annan enhet nekas i stället för att skrivas över; Ångra tar bort det som lades på och lägger tillbaka det som ersattes, om platsen inte fyllts igen",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-household-week",
+          "payload": "BUT-2561 del 2c: en vecka med householdId visar toppraden ”Hushållets vecka · namn” och ”Ändrad av {namn} i dag/i går” under annans rätt (en rad överst när en sparning ändrat tre rätter eller fler); ett konto som inte är vuxet får vyn utan ändringsknappar. Namnen kommer ur samma rosterläsning som kalendern gör, 0 extra läsningar",
+          "transport": "provider (HouseholdWeekViewModel)",
+          "verified": true
+        },
+        {
+          "from": "vm-household-week",
+          "to": "svc-seen-changes",
+          "payload": "en rätt som öppnats, eller en vecka man lämnat, är sedd: poster entryId|changedAtMs i SharedPreferences, rensas vid utloggning (LocalUserDataRegistry), äldre än 2 dagar faller bort",
+          "transport": "method call (markSeen)",
+          "verified": true
+        },
+        {
+          "from": "vm-week-conflicts",
+          "to": "v-veckomeny",
+          "payload": "householdMerges/householdChanges: en lyckad sammanslagning är en lugn rad, bara ”Din ändring kom inte med” är en ruta, och den som förlorar samma rätt får en rad; Ångra efter byt/ta bort/flytta kör bara om rätten är som åtgärden lämnade den, annars ”Lägg tillbaka”; Rensa veckan frågar först i hushållets vecka",
+          "transport": "stream (HouseholdWeekNotices)",
           "verified": true
         }
       ],
