@@ -1167,6 +1167,10 @@
   "menuShared": "Weekly menu shared.",
   "menuGeneratingOverlay": "Generating your weekly menu …",
   "menuGeneratingSubtitle": "Finding recipes that match your preferences",
+  "commonFilter": "Filter",
+  "@commonFilter": {
+    "description": "Label of the filter control in the library chips row"
+  },
   "commonSort": "Sort",
   "commonHide": "Hide",
   "commonShowAllCount": "Show all ({count})",
