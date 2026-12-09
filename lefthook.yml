@@ -11,6 +11,9 @@ pre-commit:
     # never `git add -A`, which would sweep in unrelated work from parallel sessions)
     format:
       glob: "*.dart"
+      # Generator output the design-system rule keeps unformatted; formatting it makes
+      # `design_theme.dart --check` drift in CI.
+      exclude: "design/lib/theme/*"
       run: dart format {staged_files} && git add {staged_files}
       priority: 1
 
