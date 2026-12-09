@@ -180,8 +180,9 @@ void main() {
         () => cooking.markAsCooked(
           any(),
           attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
-      ).thenAnswer((_) async => true);
+      ).thenAnswer((_) async => cookUndoTokenForTest());
       TestServiceLocator.registerMock<RecipeCookingService>(cooking);
 
       final cookEvents = _MockCookEventRepository();
@@ -351,8 +352,9 @@ void main() {
         () => cooking.markAsCooked(
           any(),
           attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
-      ).thenAnswer((_) async => false);
+      ).thenAnswer((_) async => null);
 
       await cook(tester, portions: 4);
 
@@ -360,6 +362,7 @@ void main() {
         () => cooking.markAsCooked(
           any(),
           attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
       ).called(1);
       expect(find.text(title(tester)), findsNothing);
@@ -390,6 +393,7 @@ void main() {
           () => cooking.markAsCooked(
             any(),
             attendeeMemberIds: any(named: 'attendeeMemberIds'),
+            previousLastCookedAt: any(named: 'previousLastCookedAt'),
           ),
         );
         expect(find.text(l10n.cookedPantryTitle), findsNothing);

@@ -133,7 +133,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
-| `recipe_detail_viewmodel.dart` | 674 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
+| `recipe_detail_viewmodel.dart` | 663 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
 | `tag_generator.dart` | 556 | Orchestrator for the five tagging phases, which already live in their own files under `phases/`. Resolves config once per run and invokes the phases in order with a per-phase failure fallback; `TagResult` is constructed at the end of a run, not accumulated across phases |
 | `feature_flag_service.dart` | 544 | Remote Config wrapper holding `FeatureFlagService` and the `FeatureFlags` constant roster: per-flag defaults, typed accessors, a rollout hash, per-session analytics dedup and a real-time config listener |
 | `schema_org_tier.dart` | 542 | Tier 1 of the parsing ladder — normalises the JSON-LD and Microdata output of `recipe_scraper.dart` into one contract; the two formats share every normaliser below them, with no format branch in the file |

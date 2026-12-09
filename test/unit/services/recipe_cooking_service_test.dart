@@ -19,6 +19,15 @@ class _MockCookEventRepository extends Mock implements CookEventRepository {}
 
 class _FakeDateTime extends Fake implements DateTime {}
 
+var _eventSeq = 0;
+
+/// What the real repository returns on commit: a receipt for the call.
+Future<CookEventReceipt?> _logged(Invocation inv) async => CookEventReceipt(
+  eventId: 'ev-${++_eventSeq}',
+  recipeId: inv.positionalArguments[0] as String,
+  cookedAt: inv.positionalArguments[1] as DateTime,
+);
+
 void main() {
   setUpAll(() {
     registerFallbackValue(_FakeDateTime());
@@ -34,26 +43,26 @@ void main() {
     });
 
     test('single call writes once via logCookEvent', () async {
-      when(() => repo.logCookEvent(any(), any())).thenAnswer((_) async => true);
+      when(() => repo.logCookEvent(any(), any())).thenAnswer(_logged);
 
       await withClock(Clock.fixed(DateTime(2026, 4, 18, 18, 30)), () async {
         final ok = await service.markAsCooked('r1');
-        expect(ok, isTrue);
+        expect(ok, isNotNull);
       });
 
       verify(() => repo.logCookEvent('r1', any())).called(1);
     });
 
     test('rapid same-day double call only logs once', () async {
-      when(() => repo.logCookEvent(any(), any())).thenAnswer((_) async => true);
+      when(() => repo.logCookEvent(any(), any())).thenAnswer(_logged);
 
       await withClock(Clock.fixed(DateTime(2026, 4, 18, 18, 30)), () async {
         final first = await service.markAsCooked('r1');
         final second = await service.markAsCooked('r1');
-        expect(first, isTrue, reason: 'first tap should commit');
+        expect(first, isNotNull, reason: 'first tap should commit');
         expect(
           second,
-          isFalse,
+          isNull,
           reason: 'second same-day tap must be swallowed by session guard',
         );
       });
@@ -66,7 +75,7 @@ void main() {
       () async {
         when(
           () => repo.logCookEvent(any(), any()),
-        ).thenAnswer((_) async => true);
+        ).thenAnswer(_logged);
 
         await withClock(Clock.fixed(DateTime(2026, 4, 18, 19, 00)), () async {
           await service.markAsCooked('r1');
@@ -79,17 +88,17 @@ void main() {
     );
 
     test('next-day call after same-recipe counts again', () async {
-      when(() => repo.logCookEvent(any(), any())).thenAnswer((_) async => true);
+      when(() => repo.logCookEvent(any(), any())).thenAnswer(_logged);
 
       await withClock(Clock.fixed(DateTime(2026, 4, 18, 23, 59)), () async {
         final dayOne = await service.markAsCooked('r1');
-        expect(dayOne, isTrue);
+        expect(dayOne, isNotNull);
       });
       await withClock(Clock.fixed(DateTime(2026, 4, 19, 7, 00)), () async {
         final dayTwo = await service.markAsCooked('r1');
         expect(
           dayTwo,
-          isTrue,
+          isNotNull,
           reason:
               'session guard is day-bucketed so cooking the same recipe '
               'the next day must be counted',
@@ -103,7 +112,7 @@ void main() {
       'empty recipeId short-circuits without touching the repository',
       () async {
         final ok = await service.markAsCooked('');
-        expect(ok, isFalse);
+        expect(ok, isNull);
         verifyNever(() => repo.logCookEvent(any(), any()));
       },
     );
@@ -113,20 +122,20 @@ void main() {
       () async {
         when(
           () => repo.logCookEvent(any(), any()),
-        ).thenAnswer((_) async => false);
+        ).thenAnswer((_) async => null);
 
         await withClock(Clock.fixed(DateTime(2026, 4, 18, 10, 00)), () async {
           final firstAttempt = await service.markAsCooked('r1');
-          expect(firstAttempt, isFalse);
+          expect(firstAttempt, isNull);
 
           when(
             () => repo.logCookEvent(any(), any()),
-          ).thenAnswer((_) async => true);
+          ).thenAnswer(_logged);
 
           final retry = await service.markAsCooked('r1');
           expect(
             retry,
-            isTrue,
+            isNotNull,
             reason:
                 'a failed write must NOT mark the recipe as counted — '
                 'the user needs to be able to retry',
@@ -141,7 +150,7 @@ void main() {
       DateTime? captured;
       when(() => repo.logCookEvent(any(), any())).thenAnswer((inv) async {
         captured = inv.positionalArguments[1] as DateTime;
-        return true;
+        return _logged(inv);
       });
 
       final fixed = DateTime(2026, 4, 18, 12, 34, 56);
@@ -162,7 +171,7 @@ void main() {
         ),
       ).thenAnswer((inv) async {
         captured = inv.namedArguments[#attendeeMemberIds] as List<String>;
-        return true;
+        return _logged(inv);
       });
 
       await withClock(Clock.fixed(DateTime(2026, 4, 20, 18)), () async {
@@ -184,7 +193,7 @@ void main() {
             any(),
             attendeeMemberIds: any(named: 'attendeeMemberIds'),
           ),
-        ).thenAnswer((_) async => true);
+        ).thenAnswer(_logged);
 
         await withClock(Clock.fixed(DateTime(2026, 4, 21, 18)), () async {
           final first = await service.markAsCooked(
@@ -195,11 +204,11 @@ void main() {
             'r1',
             attendeeMemberIds: const ['emma'],
           );
-          expect(first, isTrue);
+          expect(first, isNotNull);
           // Dedup key is recipe|day, NOT attendee-aware — a different attendee
           // set on the same recipe/day must still be one write, or rapid taps
           // would double-count.
-          expect(second, isFalse);
+          expect(second, isNull);
         });
 
         verify(
@@ -223,7 +232,7 @@ void main() {
     });
 
     test('writes onto the event the repository last logged', () async {
-      when(() => repo.logCookEvent(any(), any())).thenAnswer((_) async => true);
+      when(() => repo.logCookEvent(any(), any())).thenAnswer(_logged);
       when(() => repo.lastLoggedEventId).thenReturn('evt-9');
       when(
         () => repo.updateCookEventDetails(
@@ -260,6 +269,134 @@ void main() {
           rating: any(named: 'rating'),
           note: any(named: 'note'),
           snapId: any(named: 'snapId'),
+        ),
+      );
+    });
+  });
+
+  group('RecipeCookingService.undoCooked', () {
+    late _MockCookEventRepository repo;
+    late RecipeCookingService service;
+    final day = DateTime(2026, 12, 9, 18);
+    final yesterday = DateTime(2026, 12, 8, 19);
+
+    setUp(() {
+      repo = _MockCookEventRepository();
+      service = RecipeCookingService(cookEventRepository: repo);
+      when(() => repo.logCookEvent(any(), any())).thenAnswer(_logged);
+    });
+
+    void undoAnswers(CookUndoOutcome outcome) {
+      when(
+        () => repo.undoCookEvent(
+          any(),
+          any(),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+        ),
+      ).thenAnswer((_) async => outcome);
+    }
+
+    test(
+      'the token carries the event id and the time before the cook',
+      () async {
+        final token = await withClock(
+          Clock.fixed(day),
+          () => service.markAsCooked(
+            'r1',
+            previousLastCookedAt: yesterday,
+          ),
+        );
+
+        expect(token!.recipeId, 'r1');
+        expect(token.cookedAt, day);
+        expect(token.eventId, startsWith('ev-'));
+        expect(token.previousLastCookedAt, yesterday);
+      },
+    );
+
+    test(
+      'undo passes the explicit ids and the previous time to the repository',
+      () async {
+        undoAnswers(CookUndoOutcome.undone);
+        final token = await withClock(
+          Clock.fixed(day),
+          () => service.markAsCooked('r1', previousLastCookedAt: yesterday),
+        );
+
+        final outcome = await service.undoCooked(token!);
+
+        expect(outcome, CookUndoOutcome.undone);
+        verify(
+          () => repo.undoCookEvent(
+            token.eventId,
+            'r1',
+            previousLastCookedAt: yesterday,
+          ),
+        ).called(1);
+      },
+    );
+
+    test('a successful undo reopens the day for that recipe', () async {
+      undoAnswers(CookUndoOutcome.undone);
+      await withClock(Clock.fixed(day), () async {
+        final token = await service.markAsCooked('r1');
+        // Premise: the guard is set.
+        expect(await service.markAsCooked('r1'), isNull);
+
+        await service.undoCooked(token!);
+
+        expect(await service.markAsCooked('r1'), isNotNull);
+      });
+      verify(() => repo.logCookEvent('r1', any())).called(2);
+    });
+
+    test('an event already gone also reopens the day', () async {
+      undoAnswers(CookUndoOutcome.alreadyGone);
+      await withClock(Clock.fixed(day), () async {
+        final token = await service.markAsCooked('r1');
+        await service.undoCooked(token!);
+        expect(await service.markAsCooked('r1'), isNotNull);
+      });
+    });
+
+    test('a failed undo keeps the day guard', () async {
+      undoAnswers(CookUndoOutcome.failed);
+      await withClock(Clock.fixed(day), () async {
+        final token = await service.markAsCooked('r1');
+        expect(await service.undoCooked(token!), CookUndoOutcome.failed);
+        expect(await service.markAsCooked('r1'), isNull);
+      });
+      verify(() => repo.logCookEvent('r1', any())).called(1);
+    });
+
+    test('undo of a token for another event leaves this day guard', () async {
+      undoAnswers(CookUndoOutcome.undone);
+      await withClock(Clock.fixed(day), () async {
+        final real = await service.markAsCooked('r1');
+        final other = CookUndoToken(
+          eventId: 'not-${real!.eventId}',
+          recipeId: 'r1',
+          cookedAt: day,
+        );
+
+        await service.undoCooked(other);
+
+        expect(await service.markAsCooked('r1'), isNull);
+      });
+    });
+
+    test('a failed log leaves no guard and no token to undo', () async {
+      when(() => repo.logCookEvent(any(), any())).thenAnswer((_) async => null);
+      await withClock(Clock.fixed(day), () async {
+        expect(await service.markAsCooked('r1'), isNull);
+        when(() => repo.logCookEvent(any(), any())).thenAnswer(_logged);
+        expect(await service.markAsCooked('r1'), isNotNull);
+      });
+      verifyNever(
+        () => repo.undoCookEvent(
+          any(),
+          any(),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
       );
     });

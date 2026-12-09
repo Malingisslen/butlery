@@ -642,9 +642,13 @@ void main() {
     // BUT-2529 added two on the settings document: the keys().hasOnly over a
     // `savedMenuWishes` row and the one over `lastMenuWish` (both in
     // _knowinglyUncovered).
+    // Spår E added two on the recipe update's undo limb
+    // (cookCountUndoBoundToEventDelete): affectedKeys().hasOnly(['core']) over
+    // the document's diff and affectedKeys().hasOnly over the `core` map's
+    // diff, both diff restrictions outside the payload comparison.
     expect(
       'hasOnly('.allMatches(rules).length,
-      72,
+      74,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

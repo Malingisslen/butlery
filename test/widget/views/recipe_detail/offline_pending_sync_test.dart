@@ -308,8 +308,9 @@ void main() {
         () => cooking.markAsCooked(
           any(),
           attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
-      ).thenAnswer((_) async => true);
+      ).thenAnswer((_) async => cookUndoTokenForTest());
       TestServiceLocator.registerMock<RecipeCookingService>(cooking);
 
       // The who-eating sheet loads the roster first; a solo/empty roster skips
