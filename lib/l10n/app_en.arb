@@ -9499,6 +9499,10 @@
       }
     }
   },
+  "weeklyMenuThisWeekLabel": "This week",
+  "weeklyMenuNextWeekLabel": "Next week",
+  "weeklyMenuLastWeekLabel": "Last week",
+  "weeklyMenuToTodayAction": "Go to today",
   "weeklyMenuWeekRange": "{start}–{end}",
   "@weeklyMenuWeekRange": {
     "placeholders": {

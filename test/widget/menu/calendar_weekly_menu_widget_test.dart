@@ -448,6 +448,9 @@ void main() {
       // for the current ISO week. Because `nowWeekStart ==
       // weekStartOf(DateTime.now())`, exactly one day carries it.
       expect(find.text('I DAG'), findsOneWidget);
+      // The week row names the current week and has no way back to today.
+      expect(find.text('Denna vecka'), findsOneWidget);
+      expect(find.text('Till i dag'), findsNothing);
     });
 
     testWidgets(
@@ -489,6 +492,19 @@ void main() {
         // Premise: the past week is on screen, so the absence means something.
         expect(find.text('MÅN'), findsOneWidget);
         expect(find.text('I DAG'), findsNothing);
+        // Another week offers the way back, and is not named "Denna vecka".
+        expect(find.text('Till i dag'), findsOneWidget);
+        expect(find.text('Denna vecka'), findsNothing);
+
+        clearInteractions(service);
+        await tester.tap(find.text('Till i dag'));
+        await tester.pumpAndSettle();
+        // The tap asks for the week that holds today.
+        final asked = verify(() => service.readWeek(captureAny())).captured;
+        expect(
+          asked.map((d) => IsoWeekUtils.weekStartOf(d as DateTime)),
+          contains(IsoWeekUtils.weekStartOf(DateTime.now())),
+        );
       },
     );
 
@@ -1064,6 +1080,30 @@ void main() {
       tearDown(() async {
         await TestServiceLocator.reset();
         prod_di.ServiceLocator.reset();
+      });
+
+      testWidgets('the week as a list names how many eat, from the household '
+          'the view loaded', (tester) async {
+        when(() => service.readWeek(any())).thenAnswer(
+          (_) async =>
+              WeeklyMenuPlanRead(plan: presenceWeekPlan, readFailed: false),
+        );
+        final vm = WeeklyMenuPlanViewModel(
+          service: service,
+          recipeService: recipeService,
+          shoppingListGenerator: _MockMenuShoppingListGenerator(),
+        );
+        addTearDown(vm.dispose);
+        await tester.pumpWidget(
+          _host(
+            vm: vm,
+            child: const CalendarWeeklyMenuWidget(asList: true),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pasta'), findsOneWidget);
+        expect(find.text('· 2 äter'), findsOneWidget);
       });
 
       /// Pumps a week that already has a dish (so `hadMenu` is true — the
@@ -1660,7 +1700,8 @@ void main() {
         expect(find.text('Fika'), findsOneWidget);
       });
 
-      testWidgets('a dish chosen in the övrigt sheet is opened', (
+      testWidgets('a dish chosen in the övrigt sheet offers the dish actions, '
+          'and "Visa receptet" opens it', (
         tester,
       ) async {
         when(
@@ -1678,6 +1719,11 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Fika'));
+        await tester.pumpAndSettle();
+        expect(find.text('Flytta'), findsOneWidget);
+        expect(find.text('Ta bort'), findsOneWidget);
+
+        await tester.tap(find.text('Visa receptet'));
         await tester.pumpAndSettle();
 
         expect(pushed?.name, Routes.recipeDetail);

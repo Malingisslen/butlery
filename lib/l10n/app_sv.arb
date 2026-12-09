@@ -9583,6 +9583,10 @@
       }
     }
   },
+  "weeklyMenuThisWeekLabel": "Denna vecka",
+  "weeklyMenuNextWeekLabel": "Nästa vecka",
+  "weeklyMenuLastWeekLabel": "Förra veckan",
+  "weeklyMenuToTodayAction": "Till i dag",
   "weeklyMenuWeekRange": "{start}–{end}",
   "@weeklyMenuWeekRange": {
     "placeholders": {

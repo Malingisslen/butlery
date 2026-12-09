@@ -14242,6 +14242,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuThisWeekLabel => 'This week';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Next week';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Last week';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Go to today';
+
+  @override
   String weeklyMenuWeekRange(String start, String end) {
     return '$start–$end';
   }

@@ -14137,6 +14137,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuThisWeekLabel => 'Denna vecka';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Nästa vecka';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Förra veckan';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Till i dag';
+
+  @override
   String weeklyMenuWeekRange(String start, String end) {
     return '$start–$end';
   }

@@ -21779,6 +21779,30 @@ abstract class AppLocalizations {
   /// **'Vecka {weekNum}'**
   String weeklyMenuWeekTitle(int weekNum);
 
+  /// No description provided for @weeklyMenuThisWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Denna vecka'**
+  String get weeklyMenuThisWeekLabel;
+
+  /// No description provided for @weeklyMenuNextWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka'**
+  String get weeklyMenuNextWeekLabel;
+
+  /// No description provided for @weeklyMenuLastWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckan'**
+  String get weeklyMenuLastWeekLabel;
+
+  /// No description provided for @weeklyMenuToTodayAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till i dag'**
+  String get weeklyMenuToTodayAction;
+
   /// No description provided for @weeklyMenuWeekRange.
   ///
   /// In sv, this message translates to:

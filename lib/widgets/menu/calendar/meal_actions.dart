@@ -32,7 +32,25 @@ Future<void> showMealActions(
 }) async {
   final at = vm.entriesAt(day, slot);
   if (at.isEmpty) return;
-  final entry = at.first;
+  return showEntryActions(
+    context,
+    vm: vm,
+    entry: at.first,
+    openRecipe: openRecipe,
+    openPresence: openPresence,
+  );
+}
+
+/// The same rows for one named dish, which an Övrigt place needs because it
+/// holds several.
+Future<void> showEntryActions(
+  BuildContext context, {
+  required WeeklyMenuPlanViewModel vm,
+  required WeeklyMenuPlanEntry entry,
+  required RecipeNavCallback openRecipe,
+  PresenceTapCallback? openPresence,
+}) async {
+  final (day, slot) = (entry.day, entry.slot);
   final title = vm.entryTitle(entry);
   final l10n = context.l10n;
   final action = await showButlerySheet<_MealAction>(

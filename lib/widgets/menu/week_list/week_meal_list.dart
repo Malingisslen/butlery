@@ -1,8 +1,11 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -10,6 +13,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 
 /// "En måltid i taget": one meal type at a time, always seven day rows. A row
 /// is moved by its handle only, so scrolling the list never starts a move.
@@ -22,6 +26,7 @@ class WeekMealList extends StatefulWidget {
     required this.onTapMeal,
     required this.onTapOvrigt,
     this.onTapBox,
+    this.roster = const [],
   });
 
   final WeeklyMenuPlanViewModel vm;
@@ -30,6 +35,9 @@ class WeekMealList extends StatefulWidget {
   final SlotTapCallback onTapMeal;
   final void Function(DayOfWeek day) onTapOvrigt;
   final SlotTapCallback? onTapBox;
+
+  /// Who lives here; one person hides the "N äter" line.
+  final List<HouseholdRosterMember> roster;
 
   @override
   State<WeekMealList> createState() => _WeekMealListState();
@@ -64,9 +72,14 @@ class _WeekMealListState extends State<WeekMealList> {
     );
   }
 
+  static String _cap(String s) =>
+      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final now = clock.now();
+    final today = DateTime(now.year, now.month, now.day);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -102,16 +115,43 @@ class _WeekMealListState extends State<WeekMealList> {
                 : box != null
                 ? widget.vm.boxTitle(day, _slot)
                 : null;
+            final date = widget.plan.weekStartDate.add(Duration(days: i));
+            final isToday = date == today;
+            final isPast = date.isBefore(today);
             return KeyedSubtree(
               key: ValueKey('week-list-${day.name}'),
               child: ButleryItemRow(
                 leading: ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 40),
-                  child: Text(
-                    day.displayLabel,
-                    style: Theme.of(context).textTheme.labelLarge,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${_cap(day.displayLabel)} ${date.day}',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: isPast ? cs.onSurfaceVariant : null,
+                        ),
+                      ),
+                      if (isToday)
+                        Text(
+                          context.l10n.weeklyMenuTodayBadge.toUpperCase(),
+                          style: AppTextStyles.labelSmallBold.copyWith(
+                            color: cs.onSecondaryContainer,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
+                subtitleWidget: entry == null
+                    ? null
+                    : weekMealRowMeta(
+                        context,
+                        vm: widget.vm,
+                        plan: widget.plan,
+                        entry: entry,
+                        roster: widget.roster,
+                      ),
                 title: title ?? _addLabel(context, _slot),
                 emphasised: entry != null,
                 trailing: entry == null
