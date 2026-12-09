@@ -140,20 +140,16 @@ void main() {
 
   group('fixed days on a day without middag', () {
     final fishFriday = RecurringDayRule(
-      id: RecurringDayRule.idFor(DayOfWeek.fri, MealSlot.middag),
       day: DayOfWeek.fri,
       meal: MealSlot.middag,
-      kind: RecurringFood.fisk.kind,
-      value: RecurringFood.fisk.value,
+      text: 'Fisk',
     );
 
     test('get no pin, while a rule on a middag day still does', () {
       final fishMonday = RecurringDayRule(
-        id: RecurringDayRule.idFor(DayOfWeek.mon, MealSlot.middag),
         day: DayOfWeek.mon,
         meal: MealSlot.middag,
-        kind: RecurringFood.fisk.kind,
-        value: RecurringFood.fisk.value,
+        text: 'Fisk',
       );
       final parsed = UsualWeek.apply(
         _parse('4 middagar'),
@@ -161,7 +157,10 @@ void main() {
         todayWeekday: 1,
       );
 
-      final merged = RecurringRulePins.merge(parsed, [fishFriday, fishMonday]);
+      final merged = RecurringRulePins.merge(parsed, [
+        fishFriday,
+        fishMonday,
+      ], _lex);
 
       expect(merged.dayPins.map((p) => p.weekdayIndex), [1]);
     });
@@ -169,7 +168,7 @@ void main() {
     test('keep their pin when the usual week has every day', () {
       final merged = RecurringRulePins.merge(_parse('4 middagar'), [
         fishFriday,
-      ]);
+      ], _lex);
 
       expect(merged.dayPins.map((p) => p.weekdayIndex), [5]);
     });
@@ -181,7 +180,7 @@ void main() {
         todayWeekday: 1,
       );
 
-      final merged = RecurringRulePins.merge(parsed, [fishFriday]);
+      final merged = RecurringRulePins.merge(parsed, [fishFriday], _lex);
 
       expect(merged.dayPins.single.weekdayIndex, 5);
       expect(merged.dayPins.single.fromRule, isFalse);

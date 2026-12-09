@@ -6986,6 +6986,12 @@ abstract class AppLocalizations {
   /// **'Gruppnamn uppdaterat'**
   String get messagingGroupNameUpdated;
 
+  /// No description provided for @chatGroupFixedDaysBothFields.
+  ///
+  /// In sv, this message translates to:
+  /// **'Den här versionen av appen kan inte spara fasta dagar. Uppdatera appen och försök igen.'**
+  String get chatGroupFixedDaysBothFields;
+
   /// No description provided for @messagingGroupNoLongerExists.
   ///
   /// In sv, this message translates to:
@@ -27988,6 +27994,24 @@ abstract class AppLocalizations {
   /// **'Innehåller något som någon hemma inte tål'**
   String get menuAllergenUnsafeAtMeal;
 
+  /// BUT-2490: tooltip and screen-reader label of the calendar warning on a dish that does not clear the allergen demand of the fixed day on its place
+  ///
+  /// In sv, this message translates to:
+  /// **'Uppfyller inte allergikravet för den här dagen'**
+  String get menuFixedDayAllergenBroken;
+
+  /// BUT-2490: calendar legend entry for the fixed-day allergen warning
+  ///
+  /// In sv, this message translates to:
+  /// **'uppfyller inte dagens krav'**
+  String get weeklyMenuLegendFixedDay;
+
+  /// BUT-2490: shown when a dish picked for a group's fixed-day cell is not a trusted match for the cell's allergen demand; never names the allergen
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten är inte kontrollerad för rutans anpassade kost. Välj en annan rätt.'**
+  String get groupMenuRuleNotMet;
+
   /// BUT-2362: chip on a dish in the generated menu list that not everyone in the household can eat
   ///
   /// In sv, this message translates to:
@@ -34980,11 +35004,11 @@ abstract class AppLocalizations {
   /// **'Det gick inte att ångra'**
   String get weekTemplateUndoFailed;
 
-  /// BUT-2490: a saved weekly rule found no recipe this week. day is a DayOfWeek name.
+  /// BUT-2490: a saved weekly rule found no recipe this week. day is a DayOfWeek name, meal a MealSlot name, label the rule's saved text.
   ///
   /// In sv, this message translates to:
-  /// **'Inget {food} hittades för {day, select, mon{måndag} tue{tisdag} wed{onsdag} thu{torsdag} fri{fredag} sat{lördag} sun{söndag} other{dagen}}'**
-  String recurringRuleUnmatched(String food, String day);
+  /// **'Fast {day, select, mon{måndag} tue{tisdag} wed{onsdag} thu{torsdag} fri{fredag} sat{lördag} sun{söndag} other{dag}} {meal, select, lunch{lunch} middag{middag} ovrigt{övrigt} other{måltid}} blev inte av: {label}'**
+  String recurringRuleUnmatched(String day, String meal, String label);
 
   /// No description provided for @recurringRuleUnmatchedSeveral.
   ///
@@ -34992,47 +35016,11 @@ abstract class AppLocalizations {
   /// **'Några fasta dagar fick inget recept den här veckan'**
   String get recurringRuleUnmatchedSeveral;
 
-  /// BUT-2490: the noun for a saved rule's food, read inside recurringRuleUnmatched.
-  ///
-  /// In sv, this message translates to:
-  /// **'{food, select, fisk{fiskrecept} tacos{tacorecept} vegetariskt{vegetariskt recept} pasta{pastarecept} soppa{sopprecept} kyckling{kycklingrecept} other{recept}}'**
-  String recurringRuleFoodNoun(String food);
-
-  /// No description provided for @recurringRuleQuickNoun.
-  ///
-  /// In sv, this message translates to:
-  /// **'snabbt {noun}'**
-  String recurringRuleQuickNoun(String noun);
-
   /// No description provided for @recurringRulesTitle.
   ///
   /// In sv, this message translates to:
   /// **'Fasta dagar'**
   String get recurringRulesTitle;
-
-  /// No description provided for @recurringRulesNew.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny fast dag'**
-  String get recurringRulesNew;
-
-  /// No description provided for @recurringRulesHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Pausa en regel med brytaren. Ta bort genom att svepa raden.'**
-  String get recurringRulesHint;
-
-  /// No description provided for @recurringRulesEmptyTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inga fasta dagar än'**
-  String get recurringRulesEmptyTitle;
-
-  /// No description provided for @recurringRulesEmptyBody.
-  ///
-  /// In sv, this message translates to:
-  /// **'En fast dag väljer varje vecka ett matchande recept ur dina egna, till exempel fisk på måndagar.'**
-  String get recurringRulesEmptyBody;
 
   /// No description provided for @recurringRulesBandCount.
   ///
@@ -35051,78 +35039,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{day, select, mon{Mån} tue{Tis} wed{Ons} thu{Tors} fri{Fre} sat{Lör} sun{Sön} other{-}}'**
   String recurringRuleDayShort(String day);
-
-  /// No description provided for @recurringRuleMealLunch.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lunch'**
-  String get recurringRuleMealLunch;
-
-  /// No description provided for @recurringRuleMealDinner.
-  ///
-  /// In sv, this message translates to:
-  /// **'Middag'**
-  String get recurringRuleMealDinner;
-
-  /// BUT-2490: chip label for a rule's food; food is a RecurringFood name.
-  ///
-  /// In sv, this message translates to:
-  /// **'{food, select, fisk{Fisk} tacos{Tacos} vegetariskt{Vegetariskt} pasta{Pasta} soppa{Soppa} kyckling{Kyckling} other{Recept}}'**
-  String recurringRuleFoodLabel(String food);
-
-  /// No description provided for @recurringRuleQuickLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'Snabbt (under 30 min)'**
-  String get recurringRuleQuickLabel;
-
-  /// No description provided for @recurringRuleQuickShort.
-  ///
-  /// In sv, this message translates to:
-  /// **'Snabbt'**
-  String get recurringRuleQuickShort;
-
-  /// No description provided for @recurringRuleAnyEvening.
-  ///
-  /// In sv, this message translates to:
-  /// **'Spelar ingen roll'**
-  String get recurringRuleAnyEvening;
-
-  /// No description provided for @recurringRuleSectionDay.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dag'**
-  String get recurringRuleSectionDay;
-
-  /// No description provided for @recurringRuleSectionMeal.
-  ///
-  /// In sv, this message translates to:
-  /// **'Måltid'**
-  String get recurringRuleSectionMeal;
-
-  /// No description provided for @recurringRuleSectionFood.
-  ///
-  /// In sv, this message translates to:
-  /// **'Sorts mat'**
-  String get recurringRuleSectionFood;
-
-  /// No description provided for @recurringRuleSectionEvening.
-  ///
-  /// In sv, this message translates to:
-  /// **'Typ av kväll'**
-  String get recurringRuleSectionEvening;
-
-  /// No description provided for @recurringRuleEditorNote.
-  ///
-  /// In sv, this message translates to:
-  /// **'Appen väljer ett matchande recept ur dina recept varje vecka. Hittas inget hoppas dagen över och du får veta det.'**
-  String get recurringRuleEditorNote;
-
-  /// No description provided for @recurringRuleNeedChoice.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj en sorts mat eller Snabbt'**
-  String get recurringRuleNeedChoice;
 
   /// No description provided for @recurringRuleSaveFailed.
   ///
@@ -35147,12 +35063,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Gör fast varje vecka'**
   String get recurringRuleMakeFixed;
-
-  /// No description provided for @recurringRuleSheetTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'{day} middag'**
-  String recurringRuleSheetTitle(String day);
 
   /// No description provided for @recurringRuleMarkLabel.
   ///
@@ -35190,35 +35100,143 @@ abstract class AppLocalizations {
   /// **'Gruppens regler'**
   String get recurringRulesGroupSection;
 
-  /// No description provided for @recurringRulesGroupEmptyBodyAdmin.
-  ///
-  /// In sv, this message translates to:
-  /// **'En fast dag visas för alla i gruppens veckomeny, till exempel tacos på fredagar.'**
-  String get recurringRulesGroupEmptyBodyAdmin;
-
-  /// No description provided for @recurringRulesGroupEmptyBodyMember.
-  ///
-  /// In sv, this message translates to:
-  /// **'Gruppens admin kan lägga till fasta dagar.'**
-  String get recurringRulesGroupEmptyBodyMember;
-
   /// No description provided for @recurringRulesGroupMemberInfo.
   ///
   /// In sv, this message translates to:
   /// **'Gruppens fasta dagar. Bara admin ändrar dem.'**
   String get recurringRulesGroupMemberInfo;
 
-  /// No description provided for @recurringRuleEditorNoteGroup.
-  ///
-  /// In sv, this message translates to:
-  /// **'Alla i gruppen ser den här dagen i veckomenyn. Den som får ändra veckomenyn väljer rätten.'**
-  String get recurringRuleEditorNoteGroup;
-
   /// No description provided for @recurringRulePausedShort.
   ///
   /// In sv, this message translates to:
   /// **'pausad'**
   String get recurringRulePausedShort;
+
+  /// No description provided for @fixedDaysIntro.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv det du vill ha varje vecka, som i veckans önskemål.'**
+  String get fixedDaysIntro;
+
+  /// No description provided for @fixedDaysIntroGroup.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv det gruppen ska ha varje vecka. Alla i gruppen ser det i veckomenyn.'**
+  String get fixedDaysIntroGroup;
+
+  /// No description provided for @fixedDaysFieldLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vill du ha fast?'**
+  String get fixedDaysFieldLabel;
+
+  /// No description provided for @fixedDaysFieldHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'fisk på måndagar, tacos på fredagar'**
+  String get fixedDaysFieldHint;
+
+  /// No description provided for @fixedDaysApplied.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fasta dagar sparade'**
+  String get fixedDaysApplied;
+
+  /// Shown under the field when part of the text was left out; words are the left-out words.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förstod inte: {words}'**
+  String fixedDaysNotUnderstood(String words);
+
+  /// Meal name for a column or a sheet; meal is a MealSlot name.
+  ///
+  /// In sv, this message translates to:
+  /// **'{meal, select, lunch{Lunch} middag{Middag} other{Övrigt}}'**
+  String fixedDaysMeal(String meal);
+
+  /// Title of the cell sheet; day is lower-case, meal is the capitalised meal name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fast {day} · {meal}'**
+  String fixedDaysSheetTitle(String day, String meal);
+
+  /// No description provided for @fixedDaysCellTextLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad ska det vara?'**
+  String get fixedDaysCellTextLabel;
+
+  /// No description provided for @fixedDaysPause.
+  ///
+  /// In sv, this message translates to:
+  /// **'Pausa'**
+  String get fixedDaysPause;
+
+  /// No description provided for @fixedDaysResume.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sätt på igen'**
+  String get fixedDaysResume;
+
+  /// No description provided for @fixedDaysCustomDiet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anpassad kost'**
+  String get fixedDaysCustomDiet;
+
+  /// No description provided for @fixedDaysGroupNeedNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kravet sparas i gruppen och kan läsas av alla medlemmar, även barn. Appen visar bara ”Anpassad kost”.'**
+  String get fixedDaysGroupNeedNote;
+
+  /// No description provided for @fixedDaysErrorAllergen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi kan inte kontrollera ”{word}” här. Skriv ”utan” och allergenet, till exempel ”utan sesam”.'**
+  String fixedDaysErrorAllergen(String word);
+
+  /// No description provided for @fixedDaysErrorDay.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv inte dagen i texten (”{text}”). Dagen väljer du i tabellen.'**
+  String fixedDaysErrorDay(String text);
+
+  /// No description provided for @fixedDaysErrorCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'”{text}” nämner ett antal. En fast dag gäller en maträtt.'**
+  String fixedDaysErrorCount(String text);
+
+  /// No description provided for @fixedDaysErrorMeal.
+  ///
+  /// In sv, this message translates to:
+  /// **'”{text}” nämner en annan måltid än rutans.'**
+  String fixedDaysErrorMeal(String text);
+
+  /// No description provided for @fixedDaysErrorNothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi förstod inte ”{text}”. Skriv till exempel fisk, vegetariskt eller snabbt.'**
+  String fixedDaysErrorNothing(String text);
+
+  /// No description provided for @fixedDaysErrorNoDay.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade ingen dag i ”{text}”. Skriv till exempel ”fisk på måndagar”.'**
+  String fixedDaysErrorNoDay(String text);
+
+  /// Screen-reader action on a filled cell in the fixed-days table; the visible text names the rule.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra fast dag {day} {meal}'**
+  String a11yFixedDayCellEdit(String day, String meal);
+
+  /// Screen-reader action on an empty cell in the fixed-days table.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till fast dag {day} {meal}'**
+  String a11yFixedDayCellAdd(String day, String meal);
 
   /// BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. Never names a person.
   ///
@@ -35867,12 +35885,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.'**
   String get usualWeekLunchboxHint;
-
-  /// meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own "Fasta dagar".
-  ///
-  /// In sv, this message translates to:
-  /// **'Sorts mat'**
-  String get usualWeekFoodSection;
 
   /// BUT-2486 part 6: snackbar after a suggestion that also placed fridge or freezer boxes.
   ///

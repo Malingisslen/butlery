@@ -2348,10 +2348,10 @@ void main() {
 
     group('setRecurringDayRules (BUT-2490)', () {
       final rules = [
-        RecurringDayRule.create(
+        const RecurringDayRule(
           day: DayOfWeek.mon,
           meal: MealSlot.middag,
-          food: RecurringFood.fisk,
+          text: 'Fisk',
         ),
       ];
 

@@ -1518,15 +1518,15 @@ void main() {
     late _RuleMenuService menuService;
     late MenuGenerator generator;
 
-    final fish = RecurringDayRule.create(
+    final fish = RecurringDayRule(
       day: DayOfWeek.mon,
       meal: MealSlot.middag,
-      food: RecurringFood.fisk,
+      text: 'Fisk',
     );
-    final soup = RecurringDayRule.create(
+    final soup = RecurringDayRule(
       day: DayOfWeek.tue,
       meal: MealSlot.middag,
-      food: RecurringFood.soppa,
+      text: 'Soppa',
     );
     final regenerated = <String, List<Recipe>>{
       'Middag': [RecipeFactory.build(id: 'new', title: 'New')],

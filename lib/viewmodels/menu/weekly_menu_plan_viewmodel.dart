@@ -12,9 +12,11 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -23,6 +25,7 @@ import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/fixed_day_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
@@ -61,6 +64,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     Future<MealAllergenScope> Function(WeeklyMenuPlan plan)? allergenScope,
     bool Function()? allergenScopeOn,
     StockLunchFill stockLunchFill = const StockLunchFill(),
+    List<RecurringDayRule> Function()? fixedDayRules,
+    Future<Lexicon> Function()? fixedDayLexicon,
   }) : _service = service,
        _stockLunchFill = stockLunchFill,
        _recipeService = recipeService,
@@ -82,6 +87,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         scopeOn: _allergenScopeOn,
       );
     }
+    if (fixedDayRules != null && fixedDayLexicon != null) {
+      _fixedDayMarks = FixedDayAllergenMarks(
+        rules: fixedDayRules,
+        loadLexicon: fixedDayLexicon,
+        recipeFor: _recipeService.getRecipeById,
+        onChanged: notifyListeners,
+      );
+    }
     // Allergen marks and dish titles both read the loaded recipes, so the
     // calendar redraws when the recipe list arrives or a recipe changes.
     _recipesForMarksSub = _recipeService.stateStream.listen((_) {
@@ -100,11 +113,23 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   final bool Function() _allergenScopeOn;
 
   WeeklyAllergenMarks? _allergenMarks;
+  FixedDayAllergenMarks? _fixedDayMarks;
   StreamSubscription<Object?>? _recipesForMarksSub;
 
   /// BUT-2362: whether someone eating [entryId]'s meal cannot eat its dish.
   bool isAllergenUnsafe(String entryId) =>
       _allergenMarks?.isUnsafe(entryId) ?? false;
+
+  /// BUT-2490: whether [entryId]'s dish breaks the allergen demand of the
+  /// fixed day on its place. Marked, never blocked.
+  bool isFixedDayBroken(String entryId) {
+    final marks = _fixedDayMarks;
+    if (marks == null) return false;
+    for (final e in _plan?.entries ?? const <WeeklyMenuPlanEntry>[]) {
+      if (e.id == entryId) return marks.isBroken(e);
+    }
+    return false;
+  }
 
   /// BUT-2550: whether [entryId]'s dish is kept out of its meal only because
   /// an allergen could not be checked; shown in words, never as "contains".
@@ -1739,6 +1764,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   @override
   void dispose() {
     _allergenMarks?.dispose();
+    _fixedDayMarks?.dispose();
     unawaited(_recipesForMarksSub?.cancel());
     _stopPendingTray();
     unawaited(_weekWritesSub.cancel());
