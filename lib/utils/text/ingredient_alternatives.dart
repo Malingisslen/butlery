@@ -21,30 +21,43 @@ abstract final class IngredientAlternatives {
   );
 
   // "och/eller" first, so the slash rule below does not leave "och" behind.
+  static const _choiceSeparators = [
+    r'\s*,?\s*och\s*/\s*eller\s+',
+    '\\s*,?\\s+${_b}eller$_a\\s*',
+    // "el." only after a word: "2 el. smör" is two tablespoons.
+    '(?<=[a-zåäö])\\s*,?\\s+${_b}el(?:\\.\\s*|$_a\\s*)',
+    '\\s*,?\\s+${_b}alt(?:\\.\\s*|$_a\\s*)',
+    '\\s*,?\\s+${_b}alternativt$_a\\s*',
+    '\\s*,?\\s+(?:som\\s+)?(?:$_example)\\s*',
+    r'(?<=[a-zåäöéè])\s*/\s*(?=[a-zåäöéè])',
+  ];
+
+  // "olja, ev. smör" and "salt + peppar" add a food rather than offer one in
+  // place of another, so they split a line without making it a choice.
+  static const _addingSeparators = [
+    '\\s*,\\s*(?:${_b}ev\\.|${_b}ev$_a|${_b}eventuellt$_a)\\s*',
+    r'(?<=[a-zåäöéè])\s*\+\s*(?=[a-zåäöéè])',
+  ];
+
   static final RegExp _inline = RegExp(
-    [
-      r'\s*,?\s*och\s*/\s*eller\s+',
-      '\\s*,?\\s+${_b}eller$_a\\s*',
-      // "el." only after a word: "2 el. smör" is two tablespoons.
-      '(?<=[a-zåäö])\\s*,?\\s+${_b}el(?:\\.\\s*|$_a\\s*)',
-      '\\s*,?\\s+${_b}alt(?:\\.\\s*|$_a\\s*)',
-      '\\s*,\\s*(?:${_b}ev\\.|${_b}ev$_a|${_b}eventuellt$_a)\\s*',
-      '\\s*,?\\s+${_b}alternativt$_a\\s*',
-      '\\s*,?\\s+(?:som\\s+)?(?:$_example)\\s*',
-      r'(?<=[a-zåäöéè])\s*/\s*(?=[a-zåäöéè])',
-      r'(?<=[a-zåäöéè])\s*\+\s*(?=[a-zåäöéè])',
-    ].join('|'),
+    [..._choiceSeparators, ..._addingSeparators].join('|'),
   );
+  static final RegExp _inlineChoice = RegExp(_choiceSeparators.join('|'));
 
   static final RegExp _parenthesis = RegExp(r'\(([^()]*)\)');
 
   // A parenthesis that offers another ingredient, as against "(saften)" or
   // "(rumstempererat)", which say something about this one.
+  static const _offerWords =
+      'eller|el\\.|alt\\.|alternativt|t\\.\\s?ex\\.?|t\\s?ex|till exempel|'
+      'exempelvis|typ|gärna|eller gärna|'
+      'kan bytas(?: ut)? mot|byt(?: gärna)? mot|ersätt med|kan ersättas med|'
+      'går (?:även|också) bra med|funkar (?:även|också) med';
   static final RegExp _offerBefore = RegExp(
-    '^(?:eller|el\\.|alt\\.|alternativt|t\\.\\s?ex\\.?|t\\s?ex|till exempel|'
-    'exempelvis|typ|ev\\.|ev|eventuellt|gärna|eller gärna|'
-    'kan bytas(?: ut)? mot|byt(?: gärna)? mot|ersätt med|kan ersättas med|'
-    'går (?:även|också) bra med|funkar (?:även|också) med)\\s+(.+)\$',
+    '^(?:$_offerWords|ev\\.|ev|eventuellt)\\s+(.+)\$',
+  );
+  static final RegExp _offerBeforeChoice = RegExp(
+    '^(?:$_offerWords)\\s+(.+)\$',
   );
   static final RegExp _offerAfter = RegExp(
     r'^(.+?)\s+(?:funkar|fungerar|går)\s+(?:också|även)(?:\s+bra)?$|'
@@ -64,7 +77,11 @@ abstract final class IngredientAlternatives {
   ///
   /// [isKnown] says whether a name is a food the app knows; it decides where
   /// "lime- eller citronsaft" cuts "citronsaft" to make "limesaft".
-  static List<String> split(String line, {bool Function(String)? isKnown}) {
+  static List<String> split(
+    String line, {
+    bool Function(String)? isKnown,
+    bool choicesOnly = false,
+  }) {
     var text = line.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
     if (text.isEmpty) return const [];
 
@@ -75,7 +92,7 @@ abstract final class IngredientAlternatives {
       before = text;
       text = text.replaceAllMapped(_parenthesis, (m) {
         final inner = m.group(1)!.replaceAll(RegExp(r'\s+'), ' ').trim();
-        final offer = _offerIn(inner);
+        final offer = _offerIn(inner, choicesOnly: choicesOnly);
         final prefix = m.input.substring(0, m.start);
         final nested =
             '('.allMatches(prefix).length > ')'.allMatches(prefix).length;
@@ -94,14 +111,31 @@ abstract final class IngredientAlternatives {
     text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
 
     final parts = <String>[
-      ..._splitInline(text),
-      for (final offer in offered) ..._splitInline(offer),
+      ..._splitInline(text, choicesOnly),
+      for (final offer in offered) ..._splitInline(offer, choicesOnly),
     ];
     return _withHeads(parts, isKnown ?? (_) => false).toSet().toList();
   }
 
-  static String? _offerIn(String inner) {
-    final before = _offerBefore.firstMatch(inner);
+  /// The alternatives [line] offers in place of one another, or null when it
+  /// offers none, or when it also ADDS a food ("smör + olja", "olja, ev.
+  /// smör", "sallad (ev. valnötter)"): such a line may be cooked with more
+  /// than one of its parts, so no single part stands for it.
+  static List<String>? choices(String line, {bool Function(String)? isKnown}) {
+    final all = split(line, isKnown: isKnown);
+    if (all.length < 2) return null;
+    final offered = split(line, isKnown: isKnown, choicesOnly: true);
+    if (offered.length != all.length) return null;
+    for (var i = 0; i < all.length; i++) {
+      if (offered[i] != all[i]) return null;
+    }
+    return all;
+  }
+
+  static String? _offerIn(String inner, {bool choicesOnly = false}) {
+    final before = (choicesOnly ? _offerBeforeChoice : _offerBefore).firstMatch(
+      inner,
+    );
     if (before != null) return before.group(1);
     final after = _offerAfter.firstMatch(inner);
     return after?.group(1) ?? after?.group(2);
@@ -117,8 +151,11 @@ abstract final class IngredientAlternatives {
         m.group(0)!,
   ];
 
-  static List<String> _splitInline(String text) => [
-    for (final part in text.replaceAll(_inline, _sep).split(_sep))
+  static List<String> _splitInline(String text, bool choicesOnly) => [
+    for (final part
+        in text
+            .replaceAll(choicesOnly ? _inlineChoice : _inline, _sep)
+            .split(_sep))
       if (_clean(part).isNotEmpty) _clean(part),
   ];
 

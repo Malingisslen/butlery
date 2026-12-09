@@ -225,7 +225,7 @@ service cloud.firestore {
                                   'coverage', 'unknownIngredients', 'generatedAt',
                                   'generatorVersion', 'isPartial', 'schemaVersion',
                                   'errorReason', 'hasDraftIngredients',
-                                  'configRevision']) &&
+                                  'configRevision', 'lineChoices']) &&
         // BUT-1482: configRevision is the combined tagConfigs version the tags
         // were generated under. Int, or absent when tagging ran on the static
         // fallback. Bounded so it cannot be used as free storage.
@@ -243,7 +243,10 @@ service cloud.firestore {
         (tagResult.get('unknownIngredients', []).size() <= 100) &&
         // H15: Validate allergenStatus and dietaryStatus have valid TriState values
         _isValidTriStateMap(tagResult.get('allergenStatus', {})) &&
-        _isValidTriStateMap(tagResult.get('dietaryStatus', {}))
+        _isValidTriStateMap(tagResult.get('dietaryStatus', {})) &&
+        // BUT-2483: a recipe's choice lines (`LineChoices` in
+        // lib/models/tagging/line_choices.dart), absent on most recipes.
+        _isValidLineChoices(tagResult.get('lineChoices', null))
       );
     }
 
@@ -256,6 +259,42 @@ service cloud.firestore {
         statusMap.size() <= 50 &&
         // Validate every value is a recognized TriState string
         statusMap.values().hasOnly(['contains', 'free', 'unknown', 'CONTAINS', 'FREE', 'UNKNOWN'])
+      );
+    }
+
+    // BUT-2483: the bounds `LineChoices` keeps (kMaxChoosableLines,
+    // kMaxLineAlternatives, kMaxChoiceKeys); rules_numeric_bound_drift_test
+    // compares them with the literals below. Rules cannot loop over a list, so
+    // each possible line is checked by index; what an alternative holds is
+    // bounded by the model, and by the 1 MiB document limit here.
+    function _isValidLineChoices(choices) {
+      return choices == null || (
+        choices is map &&
+        choices.keys().hasOnly(['lines', 'freeAllergens', 'freeDiets']) &&
+        choices.get('lines', []) is list &&
+        choices.get('lines', []).size() <= 10 &&
+        choices.get('freeAllergens', []) is list &&
+        choices.get('freeAllergens', []).size() <= 50 &&
+        choices.get('freeDiets', []) is list &&
+        choices.get('freeDiets', []).size() <= 50 &&
+        _choiceLineOk(choices.get('lines', []), 0) &&
+        _choiceLineOk(choices.get('lines', []), 1) &&
+        _choiceLineOk(choices.get('lines', []), 2) &&
+        _choiceLineOk(choices.get('lines', []), 3) &&
+        _choiceLineOk(choices.get('lines', []), 4) &&
+        _choiceLineOk(choices.get('lines', []), 5) &&
+        _choiceLineOk(choices.get('lines', []), 6) &&
+        _choiceLineOk(choices.get('lines', []), 7) &&
+        _choiceLineOk(choices.get('lines', []), 8) &&
+        _choiceLineOk(choices.get('lines', []), 9)
+      );
+    }
+
+    function _choiceLineOk(lines, i) {
+      return lines.size() <= i || (
+        lines[i] is map &&
+        lines[i].get('alternatives', []) is list &&
+        lines[i].get('alternatives', []).size() <= 4
       );
     }
 

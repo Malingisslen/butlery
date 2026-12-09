@@ -7422,6 +7422,36 @@ the household is kept without its group.
 - `guardianConsent.byUid` on a diner profile keeps the erased parent's uid as the record of their
   consent, and the child's allergens stay (Malin 2026-12-07 19:34).
 
+## SUPERSEDES "reads as containing what any alternative contains" in the BUT-2549 entry, for a household's verdict (BUT-2483, 2026-12-08)
+
+Retires, for a household's verdict only: "`Phase1AllergenCalculator` reads CONTAINS when one of
+them carries the allergen" (BUT-2549), and "`kTagGeneratorVersion` is `2.4.2`" (its SUPERSEDES
+entry).
+- The recipe's stored allergen and diet status is unchanged: CONTAINS when any alternative
+  carries the key. `AllergenVerdict.forAllergen` and `forDietary` read it as before.
+- `tagResult.lineChoices` (`LineChoices`, `lib/models/tagging/line_choices.dart`) keeps up to 10
+  lines that offer their alternatives in place of one another
+  (`IngredientAlternatives.choices`), each with its index in `core.ingredients`, a hash of its
+  text and up to 4 alternatives, each with the allergen and diet keys it is not free of on its
+  own, whether every name in it is known, and `checkPackage`. It also keeps the keys every other
+  line is known free of. A line that also adds a food ("+", ", ev.", "(ev. X)") is not a choice,
+  nor is one where an alternative reads as more than one food ("vetemjöl eller majsmjöl och
+  smör", "ris eller pasta, 1 dl grädde").
+- `AllergenVerdict.forHousehold` (`HouseholdChoiceVerdict`) reads a key `freeWithChoice`, never
+  `free`, only when the recipe's own verdict is CONTAINS and not from an override, the result is
+  current, no baked-in part is missing, every stored line still hashes the same, every other line
+  is known free of the key, and every choice line that may carry it has a picked alternative: the
+  first fully known one free of everything the household avoids. Anything else is the recipe's
+  own verdict.
+- A margarine pick counts as milk-free and carries `checkPackage`, so it must be shown with
+  "läs förpackningen" (`kPackageCheckPolicy`, Malin 2026-12-08, "Ja, men med varning"). The
+  same holds for a sulfite-free pick read as the registry row `frukt`, the row "torkad frukt"
+  is looked up as (`kPackageCheckIngredients`).
+- No screen reads `forHousehold` yet, so every surface still shows the plain CONTAINS.
+- `kTagGeneratorVersion` is `2.4.3`. A recipe stored as `all_unknown` is now stored as
+  `all_unknown@<version>` and retagged once when the version changes.
+
+
 ## Household weeks: who changed a dish (BUT-2561, 2026-12-08)
 
 Hushållet del 2a. A household week stores, per dish, `changedBy` and `changedAt`, and on the

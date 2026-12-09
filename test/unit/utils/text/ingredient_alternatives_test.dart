@@ -140,4 +140,45 @@ void main() {
       expect(IngredientAlternatives.withoutDescription('smält'), 'smält');
     });
   });
+
+  // BUT-2483: only a line whose parts stand in for one another is a choice.
+  group('IngredientAlternatives.choices', () {
+    const offered = <String, List<String>>{
+      '50 g smör eller margarin': ['50 g smör', 'margarin'],
+      'smör/margarin': ['smör', 'margarin'],
+      'majsmjöl alt. vetemjöl': ['majsmjöl', 'vetemjöl'],
+      'olja, t.ex. jordnötsolja': ['olja', 'jordnötsolja'],
+      'margarin (eller smör)': ['margarin', 'smör'],
+      'smör och/eller margarin': ['smör', 'margarin'],
+      'margarin (smör funkar också)': ['margarin', 'smör'],
+    };
+    offered.forEach((line, parts) {
+      test('"$line" offers $parts', () {
+        expect(IngredientAlternatives.choices(line), parts);
+      });
+    });
+
+    const notChoices = [
+      // Adds a food: the cook uses both.
+      'salt + peppar',
+      'olja, ev. smör',
+      'olja, eventuellt smör',
+      'sallad (ev. valnötter)',
+      'smör eller smör+olja',
+      // One food only.
+      'ev. jordnötter',
+      '2 dl mjölk',
+      'smör (rumstempererat)',
+    ];
+    for (final line in notChoices) {
+      test('"$line" offers no choice', () {
+        expect(IngredientAlternatives.choices(line), isNull);
+      });
+    }
+
+    test('an adding line still splits for the allergen verdict', () {
+      expect(IngredientAlternatives.split('olja, ev. smör'), ['olja', 'smör']);
+      expect(IngredientAlternatives.split('salt + peppar'), ['salt', 'peppar']);
+    });
+  });
 }

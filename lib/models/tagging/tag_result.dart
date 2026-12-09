@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
@@ -20,6 +21,10 @@ import 'package:butlery/services/tagging/tagging_events_tracker.dart';
 /// - V1: Initial schema with basic tag result fields
 /// - V2: Added errorReason field for explicit error tracking (MED-2)
 const int kTagResultSchemaVersion = 2;
+
+/// The [TagResult.generatorVersion] of a recipe whose ingredients were all
+/// unknown, followed by `@` and the tagger version that found none.
+const String kAllUnknownMarker = 'all_unknown';
 
 /// MED-2: Maximum length for errorReason field to prevent Firestore issues.
 /// Longer reasons are truncated with ellipsis.
@@ -92,6 +97,12 @@ class TagResult {
   /// follow-up ticket.
   final int? configRevision;
 
+  /// BUT-2483: the recipe's choice lines ("smör eller margarin") and what
+  /// each alternative carries. Null when the recipe has none, and on every
+  /// result written before the field existed. It never changes
+  /// [allergenStatus] or [dietaryStatus], which keep the worst case.
+  final LineChoices? lineChoices;
+
   /// Creates a TagResult with the given properties.
   ///
   /// CRIT-2: Coverage is validated to be in [0.0, 1.0] range.
@@ -110,6 +121,7 @@ class TagResult {
     this.errorReason,
     this.hasDraftIngredients = false,
     this.configRevision,
+    this.lineChoices,
     bool? hasCoverageAnomaly,
   }) : coverage = _validateAndClampCoverage(coverage),
        hasCoverageAnomaly =
@@ -184,17 +196,8 @@ class TagResult {
 
   /// HIGH-12: Creates a TagResult for recipes where ALL ingredients are unknown.
   ///
-  /// This is distinct from [empty()] which is for recipes with no ingredients.
-  /// UI can check [generatorVersion] to distinguish:
-  /// - 'empty' → Recipe has no ingredients (prompt to add)
-  /// - 'all_unknown' → Recipe has ingredients but none are recognized
-  ///
-  /// Example:
-  /// ```dart
-  /// if (tagResult.generatorVersion == 'all_unknown') {
-  ///   showDialog("Help identify: ${tagResult.unknownIngredients}");
-  /// }
-  /// ```
+  /// This is distinct from [empty()] which is for recipes with no ingredients;
+  /// tell them apart with [isAllUnknown].
   factory TagResult.allUnknown(List<String> unknownIngredients) {
     // MED-2: Build error message and truncate if needed
     final errorMsg = unknownIngredients.isEmpty
@@ -211,7 +214,9 @@ class TagResult {
       coverage: 0.0, // No known ingredients = 0% coverage
       unknownIngredients: unknownIngredients,
       generatedAt: clock.now(),
-      generatorVersion: 'all_unknown', // Distinguishes from 'empty'
+      // Distinguishes from 'empty'. The version lets the next tagger version
+      // read the recipe again, since it may know more.
+      generatorVersion: '$kAllUnknownMarker@$kTagGeneratorVersion',
       hasCoverageAnomaly: false,
       errorReason: truncatedError,
     );
@@ -342,6 +347,7 @@ class TagResult {
         migratedData,
         'configRevision',
       ),
+      lineChoices: LineChoices.fromFirestore(migratedData['lineChoices']),
       // CRIT-2: Track coverage anomaly from stored data
       hasCoverageAnomaly: hasCoverageAnomaly,
     );
@@ -358,8 +364,8 @@ class TagResult {
   /// `test/unit/security/rules_allowlist_drift_test.dart` compares the two and
   /// derives the key
   /// set by calling this method — but only for the fields its fixture actually
-  /// emits. Two keys here are CONDITIONAL (`configRevision`, `errorReason` are
-  /// written only when non-null), and a fixture that leaves them null derives a
+  /// emits. Keys here are CONDITIONAL (`configRevision`, `errorReason` and
+  /// `lineChoices` are written only when non-null), and a fixture that leaves them null derives a
   /// key set without them. That is not hypothetical: the guard's first version
   /// did exactly that and would have stayed green through this outage. So: add
   /// a field here, add it to the rules, AND make sure the guard's fixture
@@ -435,6 +441,10 @@ class TagResult {
       result['configRevision'] = configRevision;
     }
 
+    if (lineChoices != null) {
+      result['lineChoices'] = lineChoices!.toFirestore();
+    }
+
     return result;
   }
 
@@ -466,6 +476,7 @@ class TagResult {
       if (errorReason != null) 'errorReason': errorReason,
       // BUT-1482: stamp the config revision when known (null = static fallback)
       if (configRevision != null) 'configRevision': configRevision,
+      if (lineChoices != null) 'lineChoices': lineChoices!.toFirestore(),
       // H3: Include decisions if present (for debugging)
       if (decisions != null && decisions!.isNotEmpty)
         'decisions': decisions!.map((d) => d.toJson()).toList(),
@@ -546,6 +557,7 @@ class TagResult {
         migratedData,
         'configRevision',
       ),
+      lineChoices: LineChoices.fromFirestore(migratedData['lineChoices']),
       // CRIT-2: Track coverage anomaly from stored data
       hasCoverageAnomaly: hasCoverageAnomaly,
     );
@@ -818,8 +830,16 @@ class TagResult {
   /// This is different from needsRetagging which includes version mismatches.
   bool get hasFailed => generatorVersion == 'failed';
 
-  /// Returns true if all ingredients were unknown during tagging.
-  bool get isAllUnknown => generatorVersion == 'all_unknown';
+  /// Returns true if all ingredients were unknown during tagging, by any
+  /// tagger version.
+  bool get isAllUnknown =>
+      generatorVersion == kAllUnknownMarker ||
+      (generatorVersion?.startsWith('$kAllUnknownMarker@') ?? false);
+
+  /// All ingredients were unknown to THIS tagger version, so tagging the
+  /// recipe again gives the same answer until the registry learns more.
+  bool get isAllUnknownToCurrentTagger =>
+      generatorVersion == '$kAllUnknownMarker@$kTagGeneratorVersion';
 
   /// Returns true if ingredient lookup timed out.
   bool get isLookupTimeout => generatorVersion == 'lookup_timeout';
@@ -861,6 +881,7 @@ class TagResult {
           hasCoverageAnomaly == other.hasCoverageAnomaly && // CRIT-2
           hasDraftIngredients == other.hasDraftIngredients &&
           configRevision == other.configRevision && // BUT-1482
+          lineChoices == other.lineChoices &&
           _decisionsEqual(decisions, other.decisions) &&
           errorReason == other.errorReason;
 
@@ -898,6 +919,7 @@ class TagResult {
     hasCoverageAnomaly, // CRIT-2
     hasDraftIngredients,
     configRevision, // BUT-1482
+    lineChoices,
     decisions != null ? Object.hashAll(decisions!) : null,
     errorReason,
   );
@@ -922,6 +944,7 @@ class TagResult {
     bool? hasCoverageAnomaly,
     bool? hasDraftIngredients,
     int? configRevision,
+    LineChoices? lineChoices,
   }) {
     return TagResult(
       tags: tags ?? this.tags,
@@ -937,6 +960,7 @@ class TagResult {
       hasCoverageAnomaly: hasCoverageAnomaly ?? this.hasCoverageAnomaly,
       hasDraftIngredients: hasDraftIngredients ?? this.hasDraftIngredients,
       configRevision: configRevision ?? this.configRevision,
+      lineChoices: lineChoices ?? this.lineChoices,
     );
   }
 
