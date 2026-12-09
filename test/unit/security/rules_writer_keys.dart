@@ -9,6 +9,7 @@ library;
 
 import 'package:butlery/models/acquisition_attribution.dart';
 import 'package:butlery/models/admin/signup_invite.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/realtime/menu_ballot.dart';
 import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
@@ -71,6 +72,12 @@ const allowlists = <Allowlist>[
     mustContain: 'freeAllergens',
     anchor: 'function _isValidLineChoices',
     writer: 'lib/models/tagging/line_choices.dart LineChoices.toFirestore',
+  ),
+  Allowlist(
+    label: 'weekly_menu_plans: variants row',
+    mustContain: 'ingredientIndex',
+    anchor: 'function _weekVariantOk',
+    writer: 'lib/models/menu/entry_variant.dart EntryVariant.toFirestore',
   ),
   Allowlist(
     label: 'users/{uid}/overwritten_versions',
@@ -303,6 +310,13 @@ Map<String, Set<String>> writtenKeys() => {
       .toFirestore()
       .keys
       .toSet(),
+  // BUT-2483. Derived from the model, so a new field in toFirestore reddens
+  // here.
+  'weekly_menu_plans: variants row': const EntryVariant(
+    ingredientIndex: 0,
+    lineHash: '0000000000000000',
+    chosen: 'margarin',
+  ).toFirestore('e').keys.toSet(),
   // Derived from the model, so a new field in toFirestore reddens here.
   'users/{uid}/overwritten_versions': OverwrittenVersion(
     id: 'v',

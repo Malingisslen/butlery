@@ -644,9 +644,11 @@ void main() {
     // _knowinglyUncovered).
     // BUT-2483 added one: the keys().hasOnly over a tag result's
     // `lineChoices` map, guarded in allowlists.
+    // BUT-2483 del B added one: the keys().hasOnly over a week's `variants`
+    // row, guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      73,
+      74,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

@@ -79,6 +79,15 @@ class WeeklyAllergenMarks {
     return LunchboxVerdict.safe;
   }
 
+  /// BUT-2483: the scope already in memory, for [plan]'s meals: per meal
+  /// when it was read for [plan] as it is now, else the whole household's.
+  /// Null until a read has landed. Never reads.
+  MealAllergenScope? scopeFor(WeeklyMenuPlan plan) {
+    final scope = _scope;
+    if (scope == null || _resolvedKey == _keyFor(plan)) return scope;
+    return MealAllergenScope(household: scope.household);
+  }
+
   /// Re-reads the scope on the next [refresh] even if the week is unchanged,
   /// for when someone's allergens may have changed.
   void invalidate() {

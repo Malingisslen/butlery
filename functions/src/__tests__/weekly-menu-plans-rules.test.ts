@@ -1367,6 +1367,145 @@ test("a non-member cannot delete a group plan", async () => {
   );
 });
 
+// V1-V9 (BUT-2483): a person's own week stores the alternatives chosen on its
+// dishes as a top-level `variants` list (`EntryVariant` in
+// lib/models/menu/entry_variant.dart).
+function variantRow(over: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    entryId: "6f1c2b8e-4d1a-4c5e-9b7a-2f3e4d5c6b7a",
+    ingredientIndex: 3,
+    lineHash: "9f2c4e1a7b3d5c60",
+    chosen: "margarin",
+    kind: "choice",
+    reasonKey: "mjölk",
+    auto: true,
+    personId: null,
+    ...over,
+  };
+}
+
+let variantDoc = 0;
+async function writeVariants(variants: unknown): Promise<void> {
+  variantDoc++;
+  await env
+    .authenticatedContext(OWNER_UID)
+    .firestore()
+    .doc(`weekly_menu_plans/${OWNER_UID}_2026-W40-v${variantDoc}`)
+    .set(planBody(OWNER_UID, { variants }));
+}
+
+test("V1: a week with variants as the app writes them is allowed", async () => {
+  await assertSucceeds(writeVariants([variantRow()]));
+  await assertSucceeds(writeVariants([
+    variantRow({ kind: "swap", reasonKey: null, auto: false, personId: "diner-1" }),
+  ]));
+});
+
+// The full list must fit under the rules' expression limit on both limbs;
+// the update limb evaluates more conjuncts.
+test("V2: 12 variants are allowed on create and update, 13 are denied", async () => {
+  const rows = (n: number) => Array.from({ length: n }, () => variantRow());
+  await assertSucceeds(writeVariants(rows(12)));
+  await assertFails(writeVariants(rows(13)));
+  const id = `${OWNER_UID}_2026-W44`;
+  await seed(id, planBody(OWNER_UID, { revId: "rev-1" }));
+  const save = (n: number) => env.authenticatedContext(OWNER_UID).firestore()
+    .doc(`weekly_menu_plans/${id}`)
+    .set(planBody(OWNER_UID, {
+      updatedAt: LATER,
+      revId: "rev-2",
+      baseRevId: "rev-1",
+      variants: rows(n),
+    }));
+  await assertFails(save(13));
+  await assertSucceeds(save(12));
+});
+
+// Rules cannot loop, so each index has its own check.
+test("V3: a bad row is denied at every index 0..11", async () => {
+  for (let at = 0; at < 12; at++) {
+    const rows = Array.from({ length: 12 }, (_, i) =>
+      variantRow(i === at ? { note: "x" } : {}));
+    await assertFails(writeVariants(rows));
+  }
+});
+
+test("V3b: a row with an over-long chosen is denied at every index 0..11", async () => {
+  for (let at = 0; at < 12; at++) {
+    const rows = Array.from({ length: 12 }, (_, i) =>
+      variantRow(i === at ? { chosen: "m".repeat(61) } : {}));
+    await assertFails(writeVariants(rows));
+  }
+});
+
+test("V4: variants that are not a list are denied", async () => {
+  await assertFails(writeVariants({ 0: variantRow() }));
+  await assertFails(writeVariants({}));
+  await assertFails(writeVariants("ab"));
+  await assertFails(writeVariants(["margarin"]));
+});
+
+test("V5: a row with a key outside the shape is denied", async () => {
+  await assertFails(writeVariants([variantRow({ reason: "mjölk" })]));
+});
+
+// The rule checks a row's keys and `chosen`; every other field is left to
+// the model reader (`EntryVariant.fromFirestore`), which drops a bad row. The
+// allow cases below pin that decision.
+const FIELD_CASES: [string, Record<string, unknown>, boolean][] = [
+  ["chosen missing", { chosen: undefined }, false],
+  ["chosen 60 chars", { chosen: "m".repeat(60) }, true],
+  ["chosen 61 chars", { chosen: "m".repeat(61) }, false],
+  ["chosen a list", { chosen: ["margarin"] }, false],
+  ["chosen a number", { chosen: 7 }, false],
+  ["a nullable key missing", { personId: undefined }, true],
+  ["ingredientIndex a string", { ingredientIndex: "3" }, true],
+  ["kind other", { kind: "other" }, true],
+];
+
+test("V6: a row's chosen is bounded, the other fields are the model's", async () => {
+  for (const [name, over, allowed] of FIELD_CASES) {
+    const row = variantRow(over);
+    for (const k of Object.keys(over)) if (over[k] === undefined) delete row[k];
+    try {
+      await (allowed ? assertSucceeds : assertFails)(writeVariants([row]));
+    } catch (err) {
+      throw new Error(`${name}: expected ${allowed ? "allow" : "deny"} — ${err}`);
+    }
+  }
+});
+
+test("V7: an update adding variants is checked like a create", async () => {
+  const id = `${OWNER_UID}_2026-W41`;
+  await seed(id, planBody(OWNER_UID));
+  const doc = env.authenticatedContext(OWNER_UID).firestore()
+    .doc(`weekly_menu_plans/${id}`);
+  await assertFails(doc.set(planBody(OWNER_UID, {
+    updatedAt: LATER,
+    variants: [variantRow({ chosen: "m".repeat(61) })],
+  })));
+  await assertSucceeds(doc.set(planBody(OWNER_UID, {
+    updatedAt: LATER,
+    variants: [variantRow()],
+  })));
+});
+
+test("V8: a week without variants is still allowed", async () => {
+  await assertSucceeds(
+    env.authenticatedContext(OWNER_UID).firestore()
+      .doc(`weekly_menu_plans/${OWNER_UID}_2026-W42`)
+      .set(planBody(OWNER_UID)),
+  );
+});
+
+test("V9: someone else cannot write variants on a person's week", async () => {
+  await assertFails(
+    env.authenticatedContext(STRANGER_UID).firestore()
+      .doc(`weekly_menu_plans/${OWNER_UID}_2026-W43`)
+      .set(planBody(OWNER_UID, { variants: [variantRow()] })),
+  );
+});
+
 async function run(): Promise<void> {
   console.log("weekly_menu_plans + group_weekly_menu_plans rules tests");
   console.log("==================================================\n");

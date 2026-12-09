@@ -1,3 +1,4 @@
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -36,6 +37,11 @@ class WeeklyMenuPlanEntry {
   /// by the household week's save and nowhere else (BUT-2561).
   final ChangeStamp? changed;
 
+  /// On a person's own week only: the alternatives chosen on this dish's
+  /// recipe lines (BUT-2483). Never read for safety; the verdict is always
+  /// worked out from the recipe.
+  final List<EntryVariant> variants;
+
   const WeeklyMenuPlanEntry({
     required this.id,
     required this.day,
@@ -47,6 +53,7 @@ class WeeklyMenuPlanEntry {
     this.recipeOwnerId,
     this.votedInBy = const [],
     this.changed,
+    this.variants = const [],
   });
 
   /// The name to show: the recipe's own title when [current] is loaded, so a
@@ -96,6 +103,7 @@ class WeeklyMenuPlanEntry {
     String? proposedBy,
     String? recipeOwnerId,
     List<String>? votedInBy,
+    List<EntryVariant>? variants,
   }) {
     return WeeklyMenuPlanEntry(
       id: id,
@@ -108,6 +116,7 @@ class WeeklyMenuPlanEntry {
       recipeOwnerId: recipeOwnerId ?? this.recipeOwnerId,
       votedInBy: votedInBy ?? this.votedInBy,
       changed: changed,
+      variants: variants ?? this.variants,
     );
   }
 
@@ -123,6 +132,7 @@ class WeeklyMenuPlanEntry {
     recipeOwnerId: recipeOwnerId,
     votedInBy: votedInBy,
     changed: stamp,
+    variants: variants,
   );
 
   @override
