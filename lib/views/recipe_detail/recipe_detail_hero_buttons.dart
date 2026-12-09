@@ -14,8 +14,7 @@ import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 const double _paperRingSize = 40;
 
 /// The icon colour on the hero. Ink on the paper ring, which is paper in both
-/// modes; with no ring the icon stands on the page, so it follows the page
-/// (ink on paper is 1.27:1 against the dark surface).
+/// modes; with no ring the icon stands on the page, so it follows the page.
 Color _heroIconColor(ColorScheme cs, {required bool onPaper}) =>
     onPaper ? cs.primary : cs.onSurface;
 

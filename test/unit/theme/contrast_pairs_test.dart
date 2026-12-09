@@ -103,8 +103,7 @@ void main() {
     expect((policy['floors'] as Map)['smallText'], 4.5);
   });
 
-  test('the measure is WCAG 2.x: 21:1, 1:1, and the ratio tokens.json '
-      'quotes for text.accent on surface.raised in dark (4.95)', () {
+  test('the measure is WCAG 2.x: 21:1, 1:1', () {
     expect(contrast(0xFF000000, 0xFFFFFFFF, 0xFFFFFFFF), closeTo(21, 0.01));
     expect(contrast(0xFFF5F4ED, 0xFFF5F4ED, 0xFFF5F4ED), closeTo(1, 0.001));
     expect(contrast(0xFFDCA968, 0xFF2F4437, 0xFF17251D), closeTo(4.95, 0.01));

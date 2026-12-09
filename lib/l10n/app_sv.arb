@@ -2715,15 +2715,6 @@
   "importStep1SelectIngredients": "Steg 1: Välj ingredienser",
   "importStep2SelectInstructions": "Steg 2: Välj instruktioner",
   "importStep3ReviewEdit": "Steg 3: Granska och redigera",
-  "importParseQualityWarning": "Receptet tolkades med {quality}% konfidens. Granska fälten nedan.",
-  "@importParseQualityWarning": {
-    "placeholders": {
-      "quality": {
-        "type": "int"
-      }
-    }
-  },
-  "importFieldsNeedReviewPrefix": "Kontrollera",
   "menuCardMoreRecipes": "+ {count} recept till",
   "@menuCardMoreRecipes": {
     "placeholders": {
@@ -2902,6 +2893,24 @@
   "importStep": "Steg",
   "importStepAnalyzing": "Analyserar …",
   "importStepCreating": "Skapar …",
+  "importReviewTitle": "Granska importerat recept",
+  "@importReviewTitle": {"description": "Title of the form when an imported recipe is reviewed"},
+  "importReviewFrom": "Från",
+  "@importReviewFrom": {"description": "Before the source site in the review summary"},
+  "importReviewIngredientCount": "{count, plural, =1{1 ingrediens} other{{count} ingredienser}}",
+  "@importReviewIngredientCount": {"description": "Ingredient count in the review summary", "placeholders": {"count": {"type": "int"}}},
+  "importReviewStepCount": "{count, plural, =1{1 steg} other{{count} steg}}",
+  "@importReviewStepCount": {"description": "Step count in the review summary", "placeholders": {"count": {"type": "int"}}},
+  "importReviewFieldsToCheck": "{count, plural, =1{1 fält att kontrollera} other{{count} fält att kontrollera}}",
+  "@importReviewFieldsToCheck": {"description": "Fields the import was unsure about", "placeholders": {"count": {"type": "int"}}},
+  "importReviewMarkedBelow": "märkta nedan.",
+  "@importReviewMarkedBelow": {"description": "After the count of fields to check"},
+  "importReviewDiscard": "Kasta importen",
+  "@importReviewDiscard": {"description": "Link under Spara that throws the imported draft away"},
+  "importPhaseFetchedHint": "Sidan är hämtad",
+  "@importPhaseFetchedHint": {"description": "Under the fetching phase once the page has been fetched"},
+  "importPhaseAnalyzingHint": "Vi letar efter ingredienser, steg och portioner",
+  "@importPhaseAnalyzingHint": {"description": "Under the analysing phase while it runs"},
   "importStepFetching": "Hämtar …",
   "invitationClearSearch": "Rensa sökning",
   "invitationCouldNotLoadTargets": "Kunde inte ladda mål",
@@ -3482,14 +3491,12 @@
   "recipeChangesSaved": "Ändringarna är sparade.",
   "recipeContinueEditing": "Fortsätt redigera",
   "recipeCopySaved": "Kopian av receptet är sparad.",
-  "recipeFromArchive": "Från arkiv",
   "recipeFromFile": "Från fil",
   "addSheetButlerysRecipes": "Butlerys recept",
   "addSheetMoreWays": "Fler sätt",
   "addSheetLinkOrText": "Länk eller text",
   "recipeFromImage": "Från bild",
   "recipeImportedFromShare": "Importerat från delning",
-  "recipeImportLink": "Importera länk",
   "recipeIngredient": "Ingrediens",
   "recipeInstruction": "Instruktion",
   "recipeAddIngredientHeading": "Lägg till rubrik",
@@ -4736,6 +4743,16 @@
   "shoppingCategoryOrderTitle": "Kategoriordning",
   "shoppingResetOrder": "Återställ",
   "shoppingSaveOrder": "Spara ordning",
+  "shoppingCategoryOrderHint": "Dra i handtaget. Varorna sorteras så här när du handlar.",
+  "shoppingCategoryOrderHintStore": "Dra i handtaget. Varorna sorteras så här när du handlar i {store}.",
+  "@shoppingCategoryOrderHintStore": {
+    "description": "Explains the category order sheet when the list has a store.",
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingStoreChipNone": "Välj butik",
   "shoppingStoreChip": "Butik: {name}",
   "@shoppingStoreChip": {
@@ -10520,10 +10537,6 @@
       }
     }
   },
-  "a11yDismissParseQualityWarning": "Stäng varning om importkvalitet",
-  "@a11yDismissParseQualityWarning": {
-    "description": "Semantics label for the close icon on the recipe import parse-quality warning banner."
-  },
   "a11yFiltersActive": "Filter aktiva",
   "@a11yFiltersActive": {
     "description": "Semantics value on the filter toggle button while filters are applied; read after the button name."
@@ -11162,13 +11175,10 @@
   "@shoppingRootTitle": {
     "description": "The shopping root bar's title (P4-U10)."
   },
-  "shoppingRootLine": "{listName} · {done} av {total, plural, =1{1 klar} other{{total} klara}}",
-  "@shoppingRootLine": {
-    "description": "The line under the shopping root bar's title (P4-U10).",
+  "shoppingRootLineShort": "{done} av {total, plural, =1{1 klar} other{{total} klara}}",
+  "@shoppingRootLineShort": {
+    "description": "The line under the open list's name in the shopping root bar.",
     "placeholders": {
-      "listName": {
-        "type": "String"
-      },
       "done": {
         "type": "int"
       },
@@ -11177,14 +11187,9 @@
       }
     }
   },
-  "shoppingRootLineEmpty": "{listName} · inga varor",
-  "@shoppingRootLineEmpty": {
-    "description": "The line under the root bar's title when the list is empty.",
-    "placeholders": {
-      "listName": {
-        "type": "String"
-      }
-    }
+  "shoppingRootLineEmptyShort": "inga varor",
+  "@shoppingRootLineEmptyShort": {
+    "description": "The line under the open list's name when the list is empty."
   },
   "shoppingEmptyTitle": "Inget att handla",
   "@shoppingEmptyTitle": {

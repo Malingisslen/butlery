@@ -4115,14 +4115,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importStep3ReviewEdit => 'Step 3: Review and edit';
 
   @override
-  String importParseQualityWarning(int quality) {
-    return 'Recipe parsed with $quality% confidence. Review the fields below.';
-  }
-
-  @override
-  String get importFieldsNeedReviewPrefix => 'Review';
-
-  @override
   String menuCardMoreRecipes(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4373,6 +4365,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importStepCreating => 'Creating …';
+
+  @override
+  String get importReviewTitle => 'Review imported recipe';
+
+  @override
+  String get importReviewFrom => 'From';
+
+  @override
+  String importReviewIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredients',
+      one: '1 ingredient',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '1 step',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewFieldsToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields to check',
+      one: '1 field to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importReviewMarkedBelow => 'marked below.';
+
+  @override
+  String get importReviewDiscard => 'Discard the import';
+
+  @override
+  String get importPhaseFetchedHint => 'The page is fetched';
+
+  @override
+  String get importPhaseAnalyzingHint =>
+      'We are looking for ingredients, steps and servings';
 
   @override
   String get importStepFetching => 'Fetching …';
@@ -5219,9 +5263,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCopySaved => 'The copy of the recipe has been saved.';
 
   @override
-  String get recipeFromArchive => 'From archive';
-
-  @override
   String get recipeFromFile => 'From file';
 
   @override
@@ -5238,9 +5279,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeImportedFromShare => 'Imported from sharing';
-
-  @override
-  String get recipeImportLink => 'Import link';
 
   @override
   String get recipeIngredient => 'Ingredient';
@@ -7164,6 +7202,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingSaveOrder => 'Save order';
+
+  @override
+  String get shoppingCategoryOrderHint =>
+      'Drag the handle. Items are sorted this way when you shop.';
+
+  @override
+  String shoppingCategoryOrderHintStore(String store) {
+    return 'Drag the handle. Items are sorted this way when you shop at $store.';
+  }
 
   @override
   String get shoppingStoreChipNone => 'Choose store';
@@ -15004,9 +15051,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get a11yDismissParseQualityWarning => 'Dismiss import quality warning';
-
-  @override
   String get a11yFiltersActive => 'Filters active';
 
   @override
@@ -15728,14 +15772,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingRootTitle => 'Shopping';
 
   @override
-  String shoppingRootLine(String listName, int done, int total) {
-    return '$listName · $done of $total done';
+  String shoppingRootLineShort(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total done',
+      one: '1 done',
+    );
+    return '$done of $_temp0';
   }
 
   @override
-  String shoppingRootLineEmpty(String listName) {
-    return '$listName · no items';
-  }
+  String get shoppingRootLineEmptyShort => 'no items';
 
   @override
   String get shoppingEmptyTitle => 'Nothing to buy';

@@ -391,7 +391,7 @@ class OverflowTray extends StatelessWidget {
 /// (48 px high, 1 px border, 12.5/600).
 ///
 /// Colours, both modes from the theme: surface.base (`colorScheme.surface`,
-/// #F5F4ED light, #17251D dark), border.control (`colorScheme.outline`,
+/// #F5F4ED light), border.control (`colorScheme.outline`,
 /// #7D897C light, paper 35 % dark), text.primary (`onSurface`) and the handle
 /// in text.secondary (`onSurfaceVariant`). The drawing's dark chip is ink
 /// #24382C; the delivered theme has no surface role for that on

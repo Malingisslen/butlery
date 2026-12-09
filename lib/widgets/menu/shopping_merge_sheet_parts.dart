@@ -317,7 +317,7 @@ class _PantryUnavailable extends StatelessWidget {
     return DecoratedBox(
       key: ShoppingMergeSheet.pantryUnavailableKey,
       // The partial-outcome form: surface.raised
-      // with a rust edge, #E6EAD9 / #2F4437 and cs.secondary in both modes.
+      // with a rust edge, cs.secondary in both modes.
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
         border: Border(left: BorderSide(color: cs.secondary, width: 3)),

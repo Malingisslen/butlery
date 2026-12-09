@@ -23,6 +23,9 @@ class ButleryPage extends StatelessWidget {
     this.secondaryLine,
     this.secondaryLineIsLive = true,
     this.titleStyle,
+    this.titleAction,
+    this.titleActionLabel,
+    this.progress,
     this.actions = const [],
     this.leading,
     this.trailing,
@@ -58,7 +61,10 @@ class ButleryPage extends StatelessWidget {
     this.showTabBar = true,
     this.ruleUnderBar = true,
     super.key,
-  }) : _pattern = ButleryTopBarPattern.undersida;
+  }) : titleAction = null,
+       titleActionLabel = null,
+       progress = null,
+       _pattern = ButleryTopBarPattern.undersida;
 
   final String title;
 
@@ -77,6 +83,12 @@ class ButleryPage extends StatelessWidget {
   /// Laid over the bar's title role, as the selection count does with
   /// tabular figures.
   final TextStyle? titleStyle;
+
+  /// Titeln som väljare, och en tunn mätstapel under sekundärraden. Se
+  /// [ButleryTopBar.titleAction] och [ButleryTopBar.progress]; bara rotnivån.
+  final VoidCallback? titleAction;
+  final String? titleActionLabel;
+  final double? progress;
   final List<Widget> actions;
 
   /// Replaces the back arrow, as the close button of a selection mode does.
@@ -102,6 +114,9 @@ class ButleryPage extends StatelessWidget {
         secondaryLine: secondaryLine,
         secondaryLineIsLive: secondaryLineIsLive,
         titleStyle: titleStyle,
+        titleAction: titleAction,
+        titleActionLabel: titleActionLabel,
+        progress: progress,
         actions: actions,
         leading: leading,
         trailing: trailing,

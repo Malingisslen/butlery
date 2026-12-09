@@ -489,7 +489,7 @@ void main() {
     // Q4-02 = A (produktbeslut 2026-09-24): on a friend's recipe "Börja
     // laga" is the ink button. Dark: no fill, a 1.5 px paper outline, as
     // the own recipe's ink button ('Receptdetalj — mörkt läge'), since ink
-    // on #17251D does not read as a button. The shopping list is a
+    // does not read as a button. The shopping list is a
     // paper-ring button on the photo.
     testWidgets("a friend's recipe: Börja laga is ink in light mode", (
       tester,

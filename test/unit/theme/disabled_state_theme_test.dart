@@ -137,7 +137,7 @@ void main() {
       test('the disabled branch leaves the enabled outline and ring alone', () {
         final style = t.outlinedButtonTheme.style!;
         final rest = style.side!.resolve({})!;
-        // Ink in light; paper 40 % in dark, where ink read 1.27:1
+        // Ink in light; paper 40 % in dark
         // (P5-DARK-THEME, --ram-kontroll-a).
         expect(
           rest.color,

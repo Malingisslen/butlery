@@ -1,6 +1,5 @@
 /// Megagenomgång A22: with no photo behind it a hero icon stands on the page,
-/// so in dark mode it must read against the page (it was ink on a dark
-/// surface, 1.27:1). Over a photo it keeps ink on the paper ring.
+/// so in dark mode it must read against the page. Over a photo it keeps ink on the paper ring.
 library;
 
 import 'package:flutter/gestures.dart';

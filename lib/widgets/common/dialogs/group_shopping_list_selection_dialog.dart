@@ -14,6 +14,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialog for selecting a shopping list to share with a group.
 /// Initializes the shopping service and handles loading/error/empty states.
@@ -88,7 +89,7 @@ class _GroupShoppingListSelectionDialogState
         height: MediaQuery.of(context).size.height * 0.5,
         child: _buildContent(),
       ),
-      actions: const [DialogCancelButton()],
+      actions: stackedDialogActions(const [DialogCancelButton()]),
     );
   }
 

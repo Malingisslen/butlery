@@ -226,7 +226,7 @@ void main() {
         final cs = theme.colorScheme;
         final card = tester.widget<HoverableCard>(find.byType(HoverableCard));
         final deco = card.restDecoration as BoxDecoration;
-        // surface.selected: #E6EAD9 light, #2F4437 dark (tokens.json:116-119),
+        // surface.selected,
         // fully opaque.
         expect(deco.color, cs.surfaceContainerHighest);
         expect(deco.color!.a, 1.0);

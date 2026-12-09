@@ -3,7 +3,7 @@
 // ColorScheme.primary is surface.ink #24382C in BOTH schemes
 // (lib/theme/app_colors.dart lightColorScheme and darkColorScheme;
 // tokens.json:112-115 surface.ink). As a foreground on the page it is ink on
-// the dark page #17251D (tokens.json:104-107): gone. text.primary is
+// the dark page: gone. text.primary is
 // onSurface, #24382C light and #F5F4ED dark (tokens.json:54-57), so a
 // foreground takes onSurface and cs.primary stays for what the drawing fills
 // with ink: filled buttons, ink bars and badges, and checked controls

@@ -13,8 +13,7 @@
 //   that carries both drawn values:
 //   - The #hemladdar skeleton and the #hemtom allergy note are drawn in
 //     --r04slot-836 / -832, #E6EAD9 light and #24382C dark. No token has
-//     that pair; they are built as surface.raised (primaryContainer, #E6EAD9
-//     / #2F4437, tokens.json:108-111).
+//     that pair; they are built as surface.raised (primaryContainer).
 library;
 
 import 'package:flutter/material.dart';
