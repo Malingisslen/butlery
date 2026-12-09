@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/services/shopping/dismissed_dietary_hints_store.dart';
 import 'package:butlery/services/shopping/store_order_learner.dart';
@@ -115,6 +116,27 @@ void main() {
       expect(prefs.containsKey('butlery_recipes'), isFalse);
       expect(prefs.containsKey('butlery_current_menu'), isFalse);
       expect(prefs.containsKey('butlery_last_updated'), isFalse);
+      expect(prefs.containsKey('unrelated_setting'), isTrue);
+    });
+  }
+
+  // Who changed which household dish is another member's activity, so the
+  // device's seen posts go on every sign-out, the automatic one included.
+  for (final reason in DeviceCleanupReason.values) {
+    test('a $reason clears every account\'s seen household changes', () async {
+      SharedPreferences.setMockInitialValues({
+        ..._everyDraft(),
+        '${SeenChangesStore.keyPrefix}alice': ['e1|1'],
+        '${SeenChangesStore.keyPrefix}bob': ['e2|2'],
+      });
+
+      await LocalUserDataRegistry.clearDrafts(userId: 'alice', reason: reason);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getKeys().where((k) => k.startsWith(SeenChangesStore.keyPrefix)),
+        isEmpty,
+      );
       expect(prefs.containsKey('unrelated_setting'), isTrue);
     });
   }

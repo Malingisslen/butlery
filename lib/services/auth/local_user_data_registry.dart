@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/menu/weekly_menu_draft_store.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
@@ -73,6 +74,9 @@ class LocalUserDataRegistry {
     // Health-adjacent and worthless to keep, so it goes on every sign-out,
     // the automatic one included (BUT-2494).
     await DismissedDietaryHintsStore.clearAll();
+    // Who changed which dish is another member's activity: it goes on every
+    // sign-out too.
+    await SeenChangesStore.clearAll();
     if (reason == DeviceCleanupReason.automaticSignOut) {
       await _clearLegacyPrefs();
       await FirestoreCacheWipe.cancel();
