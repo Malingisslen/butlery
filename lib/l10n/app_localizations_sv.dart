@@ -15636,6 +15636,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingFromWeekMenu => 'Från veckomenyn';
 
   @override
+  String get shoppingFromRecipe => 'Från ett recept';
+
+  @override
+  String get shoppingFromRecipeTitle => 'Välj recept';
+
+  @override
+  String get shoppingFromRecipeEmpty => 'Du har inga recept ännu.';
+
+  @override
+  String get shoppingEmptyWriteItem => 'Skriv en vara';
+
+  @override
   String get shoppingLoadingTemplates => 'Hämtar mallarna …';
 
   @override

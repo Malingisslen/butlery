@@ -24178,6 +24178,30 @@ abstract class AppLocalizations {
   /// **'Från veckomenyn'**
   String get shoppingFromWeekMenu;
 
+  /// The empty shopping list's action that adds a recipe's ingredients.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från ett recept'**
+  String get shoppingFromRecipe;
+
+  /// Title of the sheet that picks a recipe for an empty shopping list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj recept'**
+  String get shoppingFromRecipeTitle;
+
+  /// Shown in the recipe sheet when the user has no recipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inga recept ännu.'**
+  String get shoppingFromRecipeEmpty;
+
+  /// The empty shopping list's action that opens the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv en vara'**
+  String get shoppingEmptyWriteItem;
+
   /// What the plate line says while shopping templates load (P4-U10).
   ///
   /// In sv, this message translates to:

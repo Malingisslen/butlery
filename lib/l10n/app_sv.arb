@@ -11173,6 +11173,22 @@
   "@shoppingFromWeekMenu": {
     "description": "The empty shopping list's saffron action."
   },
+  "shoppingFromRecipe": "Från ett recept",
+  "@shoppingFromRecipe": {
+    "description": "The empty shopping list's action that adds a recipe's ingredients."
+  },
+  "shoppingFromRecipeTitle": "Välj recept",
+  "@shoppingFromRecipeTitle": {
+    "description": "Title of the sheet that picks a recipe for an empty shopping list."
+  },
+  "shoppingFromRecipeEmpty": "Du har inga recept ännu.",
+  "@shoppingFromRecipeEmpty": {
+    "description": "Shown in the recipe sheet when the user has no recipes."
+  },
+  "shoppingEmptyWriteItem": "Skriv en vara",
+  "@shoppingEmptyWriteItem": {
+    "description": "The empty shopping list's action that opens the add-item sheet."
+  },
   "shoppingLoadingTemplates": "Hämtar mallarna …",
   "@shoppingLoadingTemplates": {
     "description": "What the plate line says while shopping templates load (P4-U10)."

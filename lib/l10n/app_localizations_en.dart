@@ -15746,6 +15746,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingFromWeekMenu => 'From the week menu';
 
   @override
+  String get shoppingFromRecipe => 'From a recipe';
+
+  @override
+  String get shoppingFromRecipeTitle => 'Choose a recipe';
+
+  @override
+  String get shoppingFromRecipeEmpty => 'You have no recipes yet.';
+
+  @override
+  String get shoppingEmptyWriteItem => 'Type an item';
+
+  @override
   String get shoppingLoadingTemplates => 'Fetching the templates …';
 
   @override

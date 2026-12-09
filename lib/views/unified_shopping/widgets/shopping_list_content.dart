@@ -17,6 +17,7 @@ import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart'
 import 'package:butlery/views/unified_shopping/widgets/category_picker_sheet.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
+import 'package:butlery/widgets/shopping/shopping_from_recipe.dart';
 
 /// Main content area for shopping list.
 ///
@@ -260,8 +261,14 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
             ),
             ActionButtons.outlinedButton(
               context,
+              key: const ValueKey('shopping-empty-from-recipe'),
+              label: context.l10n.shoppingFromRecipe,
+              onPressed: () => addRecipeToEmptyShoppingList(context, viewModel),
+            ),
+            ActionButtons.outlinedButton(
+              context,
               key: const ValueKey('shopping-empty-add-item'),
-              label: context.l10n.shoppingAddItem,
+              label: context.l10n.shoppingEmptyWriteItem,
               onPressed: widget.onAddItem,
             ),
           ],

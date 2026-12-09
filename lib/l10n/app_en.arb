@@ -11034,6 +11034,22 @@
   "@shoppingFromWeekMenu": {
     "description": "The empty shopping list's saffron action."
   },
+  "shoppingFromRecipe": "From a recipe",
+  "@shoppingFromRecipe": {
+    "description": "The empty shopping list's action that adds a recipe's ingredients."
+  },
+  "shoppingFromRecipeTitle": "Choose a recipe",
+  "@shoppingFromRecipeTitle": {
+    "description": "Title of the sheet that picks a recipe for an empty shopping list."
+  },
+  "shoppingFromRecipeEmpty": "You have no recipes yet.",
+  "@shoppingFromRecipeEmpty": {
+    "description": "Shown in the recipe sheet when the user has no recipes."
+  },
+  "shoppingEmptyWriteItem": "Type an item",
+  "@shoppingEmptyWriteItem": {
+    "description": "The empty shopping list's action that opens the add-item sheet."
+  },
   "shoppingLoadingTemplates": "Fetching the templates …",
   "@shoppingLoadingTemplates": {
     "description": "What the plate line says while shopping templates load (P4-U10)."
