@@ -20,7 +20,6 @@ Future<void> showCommentAudienceDialog(
       final cs = Theme.of(ctx).colorScheme;
       return ButleryDialog.notice(
         title: ctx.l10n.recipeCommentAudienceTitle,
-        titleIcon: ButleryIcons.eye,
         scrollable: false,
         content: resolved.isEmpty
             ? Text(

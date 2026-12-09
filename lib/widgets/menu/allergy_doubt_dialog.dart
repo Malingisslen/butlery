@@ -59,7 +59,6 @@ class AllergyDoubtDialog extends StatelessWidget {
           ? l.menuAllergyDoubtTitle(doubt.phrase)
           : l.menuAllergyDoubtSuggestTitle(allergen),
       message: l.menuAllergyDoubtBody(doubt.phrase),
-      actionsOverflowDirection: VerticalDirection.up,
       actions: [
         ButleryTextButton(
           label: l.menuAllergyDoubtNotAllergy,

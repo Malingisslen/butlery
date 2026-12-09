@@ -34,7 +34,6 @@ Widget _trigger(VoidCallback onTap) => Builder(
 class _TestBaseDialog extends BaseDialog<String> {
   const _TestBaseDialog({
     required super.title,
-    super.titleIcon,
     super.subtitle,
     super.primaryActionText,
     super.secondaryActionText,
@@ -186,16 +185,28 @@ void main() {
       expect(find.text('OK'), findsNothing);
     });
 
-    testWidgets('renders titleIcon when provided', (tester) async {
+    testWidgets('stacks primary above Avbryt, full width, no title icon', (
+      tester,
+    ) async {
       await tester.pumpWidget(_wrap(_trigger(() {})));
       final ctx = tester.element(find.byType(ElevatedButton));
       showDialog<void>(
         context: ctx,
-        builder: (_) =>
-            const _TestBaseDialog(title: 't', titleIcon: ButleryIcons.info),
+        builder: (_) => const _TestBaseDialog(title: 't'),
       );
       await tester.pumpAndSettle();
-      expect(find.byIcon(ButleryIcons.info), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byIcon(ButleryIcons.info),
+        ),
+        findsNothing,
+      );
+      final cancel = tester.getRect(find.byType(TextButton));
+      final primary = tester.getRect(find.byType(FilledButton));
+      expect(primary.bottom, lessThanOrEqualTo(cancel.top));
+      expect(primary.width, cancel.width);
+      expect(primary.left, cancel.left);
     });
 
     testWidgets('renders subtitle above content', (tester) async {

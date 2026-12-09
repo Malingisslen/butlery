@@ -18,6 +18,8 @@ class RecipeActionBar extends StatelessWidget {
     required this.onAddToShoppingList,
     required this.addToShoppingListLabel,
     this.allAtHome = false,
+    this.hasSteps = true,
+    this.onWriteSteps,
   });
 
   final bool isOthersRecipe;
@@ -31,6 +33,11 @@ class RecipeActionBar extends StatelessWidget {
   /// Q6-09 = C: the pantry covers every ingredient, so the shopping button
   /// is replaced by the text "Allt finns hemma".
   final bool allAtHome;
+
+  /// A recipe of your own without steps has nothing to cook yet, so the
+  /// saffron action sends you to the editor instead of an empty cooking mode.
+  final bool hasSteps;
+  final VoidCallback? onWriteSteps;
 
   static const allAtHomeKey = ValueKey('test-recipe-detail-all-at-home');
 
@@ -46,10 +53,17 @@ class RecipeActionBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
 
+    final writeSteps = !hasSteps && !isOthersRecipe && onWriteSteps != null;
     final startCooking = Semantics(
-      identifier: 'btn-start-cooking',
+      identifier: writeSteps ? 'btn-write-steps' : 'btn-start-cooking',
       button: true,
-      child: isOthersRecipe
+      child: writeSteps
+          ? HeroButton(
+              key: const ValueKey('test-recipe-detail-write-steps'),
+              label: l10n.cookingNoStepsWrite,
+              onPressed: onWriteSteps,
+            )
+          : isOthersRecipe
           ? ButleryInkButton(
               key: const ValueKey('test-recipe-detail-start-cooking'),
               label: l10n.recipeStartCookingTooltip,

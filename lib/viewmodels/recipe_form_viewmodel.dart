@@ -227,6 +227,7 @@ class RecipeFormViewModel extends BaseViewModel
         if (parsed != null) {
           // Diff-on-save applies to every import path.
           _state.setImportCorrectionSnapshot(parsed);
+          _isImportReview = true;
           // Import-source analytics only apply to genuine multi-tier parses
           // (URL today), not the lighter snapshots the other strategies
           // store. A snapshot carrying per-line confidence still gets the
@@ -394,11 +395,20 @@ class RecipeFormViewModel extends BaseViewModel
   List<String> get instructions => _state.instructions;
   List<String> get tags => _state.tags;
 
-  // Parse quality for imported recipes (null when not an import)
-  bool get needsReview => _state.originalParsedRecipe?.needsReview ?? false;
-  double? get parseQuality => _state.originalParsedRecipe?.overallQuality;
   List<String> get fieldsNeedingImprovement =>
       _state.originalParsedRecipe?.fieldsNeedingImprovement ?? [];
+
+  bool _isImportReview = false;
+
+  /// True while a recipe that came from an import is being reviewed.
+  bool get isImportReview => _isImportReview;
+
+  /// Fields the import was unsure about, and one more when ingredient lines
+  /// could not be read at all.
+  int get importFieldsToCheck =>
+      fieldsNeedingImprovement.length + (unreadIngredientLinesLeft > 0 ? 1 : 0);
+
+  Future<void> discardCurrentDraft() => _state.clearCurrentDraft();
 
   /// Ingredient lines the import could not read and the user has not touched
   /// since. Spara stays enabled; the view asks before saving with any left.
@@ -505,8 +515,7 @@ class RecipeFormViewModel extends BaseViewModel
   /// There is deliberately no `mealTypes` re-export beside this one: binding a
   /// dropdown's `items:` to the bare vocabulary is the defect this replaced, so
   /// the wrong thing is not spellable through this class. The bare list still
-  /// exists as [RecipeFormState.mealTypes] for non-dropdown callers such as
-  /// `quick_capture_view.dart`'s ChoiceChips, which cannot assert.
+  /// exists as [RecipeFormState.mealTypes] for non-dropdown callers, which cannot assert.
   static ({List<String> values, String? selected}) mealTypeOptions(
     String storedValue,
   ) => RecipeFormState.mealTypeOptions(storedValue);

@@ -12,6 +12,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// The list of blocked people with unblock actions, as rows on the Blockerade
 /// personer page.
@@ -77,7 +78,7 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
       builder: (ctx) => AlertDialog(
         title: Text(context.l10n.blockedUsersUnblockTitle),
         content: Text(context.l10n.blockedUsersUnblockMessage(displayName)),
-        actions: [
+        actions: stackedDialogActions([
           DialogCancelButton(onPressed: () => Navigator.pop(ctx, false)),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -86,7 +87,7 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
             ),
             child: Text(context.l10n.blockedUsersUnblock),
           ),
-        ],
+        ]),
       ),
     );
 
@@ -125,7 +126,7 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
       builder: (ctx) => AlertDialog(
         title: Text(context.l10n.blockedUsersBulkUnblockTitle),
         content: Text(context.l10n.blockedUsersBulkUnblockMessage(ids.length)),
-        actions: [
+        actions: stackedDialogActions([
           DialogCancelButton(onPressed: () => Navigator.pop(ctx, false)),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -134,7 +135,7 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
             ),
             child: Text(context.l10n.blockedUsersUnblock),
           ),
-        ],
+        ]),
       ),
     );
     if (confirmed != true || !mounted) return;

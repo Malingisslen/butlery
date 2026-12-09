@@ -161,35 +161,39 @@ void main() {
   });
 
   group('ButleryDialog', () {
-    testWidgets('titleIcon sits on the dialog and primaryIcon on the button', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _app(
-          ButleryDialog.confirm(
-            title: 'Fortsätt där du slutade',
-            titleIcon: ButleryIcons.history,
-            primaryLabel: 'Fortsätt',
-            primaryIcon: ButleryIcons.camera,
+    testWidgets(
+      'primaryIcon sits on the button and the dialog has no icon above the title',
+      (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _app(
+            ButleryDialog.confirm(
+              title: 'Fortsätt där du slutade',
+              primaryLabel: 'Fortsätt',
+              primaryIcon: ButleryIcons.camera,
+            ),
           ),
-        ),
-      );
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.byIcon(ButleryIcons.history),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(FilledButton),
-          matching: find.byIcon(ButleryIcons.camera),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Fortsätt'), findsOneWidget);
-    });
+        );
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          tester.widget<AlertDialog>(find.byType(AlertDialog)).icon,
+          isNull,
+        );
+        expect(
+          tester.getTopLeft(find.byType(FilledButton)).dy,
+          lessThan(tester.getTopLeft(find.byType(TextButton)).dy),
+        );
+        expect(
+          find.descendant(
+            of: find.byType(FilledButton),
+            matching: find.byIcon(ButleryIcons.camera),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Fortsätt'), findsOneWidget);
+      },
+    );
   });
 
   group('AppIconButton', () {

@@ -106,8 +106,7 @@ class InputThemes {
   /// Icons, and the selected row's icon and label: text.primary through
   /// cs.onSurface, ink #24382C light and paper #F5F4ED dark (tokens.json:
   /// 54-57). They used to be cs.primary (and Material's selected default,
-  /// also cs.primary), ink in both schemes: 1.27:1 on the dark base #17251D
-  /// and about 1.5:1 on the dark tile, surface.raised #2F4437. Light is
+  /// also cs.primary), ink in both schemes. Light is
   /// unchanged: there cs.onSurface == cs.primary.
   ///
   /// Interpretation: the screens' dark variable set draws standalone icons
@@ -156,9 +155,8 @@ class InputThemes {
   /// Chip theme
   ///
   /// The chosen chip is an ink fill, control.checked.background #24382C in
-  /// both modes (tokens.json:145-148), drawn so in the dark panel too
-  /// On the dark base #17251D that fill is 1.27:1,
-  /// so dark mode edges it the way the panel draws it:
+  /// both modes, drawn so in the dark panel too.
+  /// Dark mode edges it the way the panel draws it:
   ///
   /// * chosen: a 1 px paper edge and a paper check;
   /// * resting: a 1 px paper edge at 40 %, overlay.paperWash, the screens'
@@ -166,8 +164,8 @@ class InputThemes {
   /// * disabled: a 1 px surface.disabled #4A5C50 edge, no fill and a
   ///   text.secondary label.
   ///
-  /// Interpretation: the panel draws the resting edge at paper 35 %
-  /// which is 2.98:1 on #17251D; the screens' 40 % clears 3:1 and
+  /// Interpretation: the panel draws the resting edge at paper 35 %;
+  /// the screens' 40 % clears 3:1 and
   /// has a generated member, as for the outlined button.
   ///
   /// Light mode: a resting chip has a 1 px

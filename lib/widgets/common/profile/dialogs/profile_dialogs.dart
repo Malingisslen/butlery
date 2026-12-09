@@ -13,6 +13,7 @@ import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// What the user chose when a sign-out met unsaved changes.
 enum PendingChangesChoice {
@@ -59,7 +60,6 @@ class ProfileDialogs {
               ...pendingChangeLines(dialogContext, pending),
             ],
           ),
-          actionsOverflowDirection: VerticalDirection.down,
           actions: [
             ButleryTextButton(
               key: const ValueKey('signOut.pendingChanges.discard'),
@@ -150,7 +150,7 @@ class ProfileDialogs {
         key: const ValueKey('accountDeletion.reauth'),
         title: Text(l10n.accountDeletionReauthTitle),
         content: Text(l10n.accountDeletionReauthBody),
-        actions: [
+        actions: stackedDialogActions([
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(l10n.accountDeletionReauthCancel),
@@ -159,7 +159,7 @@ class ProfileDialogs {
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(l10n.accountDeletionReauthConfirm),
           ),
-        ],
+        ]),
       ),
     );
     return result ?? false;
@@ -217,7 +217,7 @@ class ProfileDialogs {
                 Text(l10n.accountDeletionPartialNoAuditId),
             ],
           ),
-          actions: [
+          actions: stackedDialogActions([
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: Text(l10n.commonClose),
@@ -232,7 +232,7 @@ class ProfileDialogs {
               },
               child: Text(l10n.accountDeletionPartialContact),
             ),
-          ],
+          ]),
         );
       },
     );
@@ -247,7 +247,7 @@ class ProfileDialogs {
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.profileLogout),
         content: Text(l10n.profileLogoutConfirm),
-        actions: [
+        actions: stackedDialogActions([
           DialogCancelButton(
             onPressed: () => Navigator.pop(dialogContext, false),
           ),
@@ -257,7 +257,7 @@ class ProfileDialogs {
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(l10n.profileLogout),
           ),
-        ],
+        ]),
       ),
     );
   }
@@ -372,13 +372,13 @@ class ProfileDialogs {
             ),
           ],
         ),
-        actions: [
+        actions: stackedDialogActions([
           const DialogCancelButton(),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, controller.text),
             child: Text(l10n.profileConfirm),
           ),
-        ],
+        ]),
       ),
     );
   }
@@ -517,7 +517,7 @@ class ProfileDialogs {
                     ],
                   )
                 : null,
-            actions: [
+            actions: stackedDialogActions([
               if (!expanded)
                 TextButton(
                   onPressed: () => setState(() => expanded = true),
@@ -527,7 +527,7 @@ class ProfileDialogs {
                 onPressed: () => Navigator.pop(dialogContext),
                 child: Text(l10n.commonClose),
               ),
-            ],
+            ]),
           );
         },
       ),
@@ -547,12 +547,12 @@ class ProfileDialogs {
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.profileError),
         content: Text(message ?? l10n.profileAccountDeleteFailed),
-        actions: [
+        actions: stackedDialogActions([
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.commonClose),
           ),
-        ],
+        ]),
       ),
     );
   }

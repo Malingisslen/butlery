@@ -1,8 +1,8 @@
 /// P5-DARK-THEME: the shared control themes read on the dark base.
 ///
 /// ColorScheme.primary is surface.ink #24382C in BOTH schemes, and the dark
-/// base is #17251D, so every control that painted cs.primary as a
-/// foreground read 1.27:1 in dark mode. Each control below is rendered under
+/// base is #0E1812, so every control that painted cs.primary as a
+/// foreground nearly vanished in dark mode. Each control below is rendered under
 /// the dark theme and its colours are checked against the dark base: 4.5:1
 /// for text, 3:1 for graphics (WCAG 1.4.3, 1.4.11).
 ///
@@ -20,8 +20,8 @@ import 'package:butlery/theme/components/button_themes.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 
-const _darkBase = Color(0xFF17251D);
-const _darkRaised = Color(0xFF2F4437);
+const _darkBase = Color(0xFF0E1812);
+const _darkRaised = Color(0xFF1E2E24);
 const _ink = Color(0xFF24382C);
 const _greenLight = Color(0xFF8FB89A);
 const _paper = Color(0xFFF5F4ED);
@@ -64,15 +64,15 @@ void main() {
   final dark = AppTheme.darkTheme;
   final light = AppTheme.lightTheme;
 
-  test('premise: primary is ink in both schemes, the dark base #17251D', () {
+  test('premise: primary is ink in both schemes, the dark base #0E1812', () {
     expect(dark.colorScheme.primary, _ink);
     expect(light.colorScheme.primary, _ink);
     expect(dark.colorScheme.surface, _darkBase);
     expect(dark.colorScheme.surfaceContainerHighest, _darkRaised);
-    expect(_contrast(_ink, _darkBase), lessThan(1.3));
+    expect(_contrast(_ink, _darkBase), lessThan(1.5));
   });
 
-  group('dark mode: every touched control reads on #17251D', () {
+  group('dark mode: every touched control reads on #0E1812', () {
     testWidgets('outlined button: paper text, paper 40 % outline', (
       tester,
     ) async {
@@ -198,7 +198,7 @@ void main() {
       );
     });
 
-    testWidgets('progress: saffron on paper 18 %', (tester) async {
+    testWidgets('progress: saffron on the line track', (tester) async {
       final ctx = await _pump(
         tester,
         dark,
@@ -208,11 +208,11 @@ void main() {
       expect(p.color, _saffron);
       expect(p.linearTrackColor, const Color(0x2EF5F4ED));
       expect(_contrast(p.color!, _darkBase), greaterThanOrEqualTo(3.0));
-      // Saffron on the paper 18 % track is 3.17:1, pinned here so a change
+      // Saffron on the paper 18 % track on the base is 3.71:1, pinned here so a change
       // is seen.
       expect(
         _contrast(p.color!, Color.alphaBlend(p.linearTrackColor!, _darkBase)),
-        closeTo(3.17, 0.01),
+        closeTo(3.71, 0.01),
       );
     });
 

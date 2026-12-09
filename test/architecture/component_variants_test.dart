@@ -129,7 +129,7 @@ void main() {
     'own_circle_boxes': 'final _p = BoxDecoration(shape: BoxShape.circle);',
     for (final r in rawWidgetSpecs) r.key: 'final _p = ${r.names.first}();',
   };
-  const probeFile = 'lib/views/quick_capture_view.dart';
+  const probeFile = 'lib/views/edit_recipe_view.dart';
 
   for (final e in probes.entries) {
     test('one more ${e.key} raises its count by one', () {

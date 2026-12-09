@@ -1167,6 +1167,10 @@
   "menuShared": "Weekly menu shared.",
   "menuGeneratingOverlay": "Generating your weekly menu …",
   "menuGeneratingSubtitle": "Finding recipes that match your preferences",
+  "commonFilter": "Filter",
+  "@commonFilter": {
+    "description": "Label of the filter control in the library chips row"
+  },
   "commonSort": "Sort",
   "commonHide": "Hide",
   "commonShowAllCount": "Show all ({count})",
@@ -2705,15 +2709,6 @@
   "importStep1SelectIngredients": "Step 1: Select ingredients",
   "importStep2SelectInstructions": "Step 2: Select instructions",
   "importStep3ReviewEdit": "Step 3: Review and edit",
-  "importParseQualityWarning": "Recipe parsed with {quality}% confidence. Review the fields below.",
-  "@importParseQualityWarning": {
-    "placeholders": {
-      "quality": {
-        "type": "int"
-      }
-    }
-  },
-  "importFieldsNeedReviewPrefix": "Review",
   "menuCardMoreRecipes": "+ {count, plural, =1{1 more recipe} other{{count} more recipes}}",
   "@menuCardMoreRecipes": {
     "placeholders": {
@@ -2892,6 +2887,24 @@
   "importStep": "Step",
   "importStepAnalyzing": "Analysing …",
   "importStepCreating": "Creating …",
+  "importReviewTitle": "Review imported recipe",
+  "@importReviewTitle": {"description": "Title of the form when an imported recipe is reviewed"},
+  "importReviewFrom": "From",
+  "@importReviewFrom": {"description": "Before the source site in the review summary"},
+  "importReviewIngredientCount": "{count, plural, =1{1 ingredient} other{{count} ingredients}}",
+  "@importReviewIngredientCount": {"description": "Ingredient count in the review summary", "placeholders": {"count": {"type": "int"}}},
+  "importReviewStepCount": "{count, plural, =1{1 step} other{{count} steps}}",
+  "@importReviewStepCount": {"description": "Step count in the review summary", "placeholders": {"count": {"type": "int"}}},
+  "importReviewFieldsToCheck": "{count, plural, =1{1 field to check} other{{count} fields to check}}",
+  "@importReviewFieldsToCheck": {"description": "Fields the import was unsure about", "placeholders": {"count": {"type": "int"}}},
+  "importReviewMarkedBelow": "marked below.",
+  "@importReviewMarkedBelow": {"description": "After the count of fields to check"},
+  "importReviewDiscard": "Discard the import",
+  "@importReviewDiscard": {"description": "Link under Save that throws the imported draft away"},
+  "importPhaseFetchedHint": "The page is fetched",
+  "@importPhaseFetchedHint": {"description": "Under the fetching phase once the page has been fetched"},
+  "importPhaseAnalyzingHint": "We are looking for ingredients, steps and servings",
+  "@importPhaseAnalyzingHint": {"description": "Under the analysing phase while it runs"},
   "importStepFetching": "Fetching …",
   "invitationClearSearch": "Clear search",
   "invitationCouldNotLoadTargets": "Could not load targets",
@@ -3473,11 +3486,12 @@
   "recipeChangesSaved": "Changes saved.",
   "recipeContinueEditing": "Continue editing",
   "recipeCopySaved": "The copy of the recipe has been saved.",
-  "recipeFromArchive": "From archive",
   "recipeFromFile": "From file",
+  "addSheetButlerysRecipes": "Butlery's recipes",
+  "addSheetMoreWays": "More ways",
+  "addSheetLinkOrText": "Link or text",
   "recipeFromImage": "From image",
   "recipeImportedFromShare": "Imported from sharing",
-  "recipeImportLink": "Import link",
   "recipeIngredient": "Ingredient",
   "recipeInstruction": "Instruction",
   "recipeAddIngredientHeading": "Add heading",
@@ -4706,6 +4720,16 @@
   "shoppingCategoryOrderTitle": "Category order",
   "shoppingResetOrder": "Reset",
   "shoppingSaveOrder": "Save order",
+  "shoppingCategoryOrderHint": "Drag the handle. Items are sorted this way when you shop.",
+  "shoppingCategoryOrderHintStore": "Drag the handle. Items are sorted this way when you shop at {store}.",
+  "@shoppingCategoryOrderHintStore": {
+    "description": "Explains the category order sheet when the list has a store.",
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingStoreChipNone": "Choose store",
   "shoppingStoreChip": "Store: {name}",
   "@shoppingStoreChip": {
@@ -9129,11 +9153,6 @@
       }
     }
   },
-  "quickCaptureSave": "Save",
-  "quickCaptureSaved": "Recipe saved.",
-  "quickCaptureEditAction": "Edit",
-  "quickCaptureTitleHint": "What's the dish called?",
-  "quickCaptureHelp": "The recipe is saved as a card without details – you can import ingredients and steps whenever you like.",
   "a11ySwipeEditAction": "Edit recipe",
   "a11ySwipeDeleteAction": "Delete recipe",
   "a11yRecipeSelected": "{title}, selected",
@@ -9747,6 +9766,30 @@
   "@resetTimer": {
     "description": "BUT-406: reset-button label on the step timer widget."
   },
+  "timerAddMinute": "Add one minute",
+  "@timerAddMinute": {
+    "description": "Spår E: timer sheet nudge up."
+  },
+  "timerSubtractMinute": "Remove one minute",
+  "@timerSubtractMinute": {
+    "description": "Spår E: timer sheet nudge down."
+  },
+  "timerCancel": "Cancel timer",
+  "@timerCancel": {
+    "description": "Spår E: cancel button on the active timers strip."
+  },
+  "cookingTextSizeSmall": "Small",
+  "@cookingTextSizeSmall": {
+    "description": "Spår E: cooking text size menu option."
+  },
+  "cookingTextSizeMedium": "Medium",
+  "@cookingTextSizeMedium": {
+    "description": "Spår E: cooking text size menu option."
+  },
+  "cookingTextSizeLarge": "Large",
+  "@cookingTextSizeLarge": {
+    "description": "Spår E: cooking text size menu option."
+  },
   "timerDurationHint": "From “{source}”",
   "@timerDurationHint": {
     "description": "BUT-406: hint under the timer showing the instruction phrase the duration was parsed from.",
@@ -10299,10 +10342,6 @@
     }
   },
   "a11yFriendRequestSent": "Sent request, press to select",
-  "a11yFeedFilter": "Filter the feed",
-  "@a11yFeedFilter": {
-    "description": "Semantics label for a feed filter chip in the friends activity feed."
-  },
   "a11yFeedRecipePreview": "Open recipe",
   "@a11yFeedRecipePreview": {
     "description": "Semantics label for the recipe preview tile inside an activity feed event card."
@@ -10381,10 +10420,6 @@
         "type": "String"
       }
     }
-  },
-  "a11yDismissParseQualityWarning": "Dismiss import quality warning",
-  "@a11yDismissParseQualityWarning": {
-    "description": "Semantics label for the close icon on the recipe import parse-quality warning banner."
   },
   "a11yFiltersActive": "Filters active",
   "@a11yFiltersActive": {
@@ -11001,13 +11036,10 @@
   "@shoppingRootTitle": {
     "description": "The shopping root bar's title (P4-U10)."
   },
-  "shoppingRootLine": "{listName} · {done} of {total} done",
-  "@shoppingRootLine": {
-    "description": "The line under the shopping root bar's title (P4-U10).",
+  "shoppingRootLineShort": "{done} of {total, plural, =1{1 done} other{{total} done}}",
+  "@shoppingRootLineShort": {
+    "description": "The line under the open list's name in the shopping root bar.",
     "placeholders": {
-      "listName": {
-        "type": "String"
-      },
       "done": {
         "type": "int"
       },
@@ -11016,14 +11048,9 @@
       }
     }
   },
-  "shoppingRootLineEmpty": "{listName} · no items",
-  "@shoppingRootLineEmpty": {
-    "description": "The line under the root bar's title when the list is empty.",
-    "placeholders": {
-      "listName": {
-        "type": "String"
-      }
-    }
+  "shoppingRootLineEmptyShort": "no items",
+  "@shoppingRootLineEmptyShort": {
+    "description": "The line under the open list's name when the list is empty."
   },
   "shoppingEmptyTitle": "Nothing to buy",
   "@shoppingEmptyTitle": {
@@ -12265,14 +12292,6 @@
   "moreNotifications": "Notifications",
   "@moreNotifications": {
     "description": "P6-T6 (PQ-17, P4-U19): Mer row to the notifications."
-  },
-  "addSheetQuickSaveTitle": "Quick save",
-  "@addSheetQuickSaveTitle": {
-    "description": "P6-T6 (PQ-17): the hero choice in the plus sheet."
-  },
-  "addSheetQuickSaveSubtitle": "Just name and meal – import the details later",
-  "@addSheetQuickSaveSubtitle": {
-    "description": "P6-T6 (PQ-17): under Snabbspara in the plus sheet."
   },
   "syncQueueTitle": "Waiting to sync",
   "@syncQueueTitle": {

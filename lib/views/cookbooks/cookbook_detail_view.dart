@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/content_time_labels.dart';
 import 'package:clock/clock.dart';
+import 'package:butlery/widgets/cookbooks/cookbook_cover.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
@@ -97,6 +98,63 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
     );
   }
 
+  static const double _coverHeight = 160;
+
+  Widget _topActions(
+    BuildContext context, {
+    required CookbookViewModel vm,
+    required PersonalTag tag,
+    required bool canReorder,
+  }) {
+    final l10n = context.l10n;
+    final stacked = isLargeText(context);
+    Widget fit(Widget child) => stacked ? child : Expanded(child: child);
+    final buttons = [
+      fit(
+        KeyedSubtree(
+          key: CookbookDetailView.addKey,
+          child: ActionButtons.outlinedButton(
+            context,
+            label: l10n.cookbookAddRecipes,
+            icon: ButleryIcons.plus,
+            isExpanded: true,
+            onPressed: () => showAddRecipesSheet(context, vm: vm, tag: tag),
+          ),
+        ),
+      ),
+      if (canReorder)
+        fit(
+          KeyedSubtree(
+            key: CookbookDetailView.reorderKey,
+            child: ActionButtons.outlinedButton(
+              context,
+              label: _reordering
+                  ? l10n.cookbookReorderDone
+                  : l10n.cookbookReorder,
+              isExpanded: true,
+              onPressed: () => setState(() => _reordering = !_reordering),
+            ),
+          ),
+        ),
+    ];
+    final gap = SizedBox(
+      width: stacked ? 0 : AppDimensions.space8,
+      height: stacked ? AppDimensions.space8 : 0,
+    );
+    return Flex(
+      direction: stacked ? Axis.vertical : Axis.horizontal,
+      crossAxisAlignment: stacked
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
+      children: [
+        for (var i = 0; i < buttons.length; i++) ...[
+          if (i > 0) gap,
+          buttons[i],
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<CookbookViewModel>();
@@ -132,6 +190,20 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
                   padding: padding,
                   sliver: SliverList.list(
                     children: [
+                      SizedBox(
+                        height: _coverHeight,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            AppDimensions.radiusSharp,
+                          ),
+                          child: CookbookCoverView(
+                            name: tag.name,
+                            cover: cookbook.cover,
+                            imageUrl: vm.coverImageUrl(tag),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppDimensions.space16),
                       StatRow(
                         items: [
                           StatRowItem(
@@ -162,16 +234,11 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
                         ),
                         const SizedBox(height: AppDimensions.space16),
                       ],
-                      KeyedSubtree(
-                        key: CookbookDetailView.addKey,
-                        child: ActionButtons.outlinedButton(
-                          context,
-                          label: l10n.cookbookAddRecipes,
-                          icon: ButleryIcons.plus,
-                          isExpanded: true,
-                          onPressed: () =>
-                              showAddRecipesSheet(context, vm: vm, tag: tag),
-                        ),
+                      _topActions(
+                        context,
+                        vm: vm,
+                        tag: tag,
+                        canReorder: recipes.length > 1,
                       ),
                       const SizedBox(height: AppDimensions.space16),
                       _Toolbar(
@@ -179,11 +246,7 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
                             ? l10n.cookbookOrderHintCustom
                             : l10n.cookbookOrderHintAlphabetical,
                         hasCustomOrder: cookbook.hasCustomOrder,
-                        reordering: _reordering,
-                        canReorder: recipes.length > 1,
                         onSort: () => _sortAlphabetically(tag),
-                        onToggleReorder: () =>
-                            setState(() => _reordering = !_reordering),
                       ),
                       if (recipes.isEmpty)
                         StateWidget.empty(
@@ -223,18 +286,12 @@ class _Toolbar extends StatelessWidget {
   const _Toolbar({
     required this.hint,
     required this.hasCustomOrder,
-    required this.reordering,
-    required this.canReorder,
     required this.onSort,
-    required this.onToggleReorder,
   });
 
   final String hint;
   final bool hasCustomOrder;
-  final bool reordering;
-  final bool canReorder;
   final VoidCallback onSort;
-  final VoidCallback onToggleReorder;
 
   @override
   Widget build(BuildContext context) {
@@ -253,15 +310,6 @@ class _Toolbar extends StatelessWidget {
             context,
             label: l10n.cookbookSortAlphabetical,
             onPressed: onSort,
-          ),
-        ),
-      if (canReorder)
-        KeyedSubtree(
-          key: CookbookDetailView.reorderKey,
-          child: ActionButtons.textButton(
-            context,
-            label: reordering ? l10n.cookbookReorderDone : l10n.cookbookReorder,
-            onPressed: onToggleReorder,
           ),
         ),
     ];

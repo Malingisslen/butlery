@@ -9,6 +9,7 @@ import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_motion.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// BUT-406: Square, cream-bg widget shown in the bottom sheet triggered by
@@ -215,7 +216,31 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
                 ),
               ),
             ],
-            const SizedBox(height: AppDimensions.space24),
+            if (isRunning || isPaused) ...[
+              const SizedBox(height: AppDimensions.space4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ButleryTextButton(
+                    key: const ValueKey('timer-minus-minute'),
+                    label: context.l10n.timerSubtractMinute,
+                    onPressed: () => widget.service.adjustTimer(
+                      widget.timerId,
+                      const Duration(minutes: -1),
+                    ),
+                  ),
+                  ButleryTextButton(
+                    key: const ValueKey('timer-plus-minute'),
+                    label: context.l10n.timerAddMinute,
+                    onPressed: () => widget.service.adjustTimer(
+                      widget.timerId,
+                      const Duration(minutes: 1),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppDimensions.space16),
             _TimerControls(
               isRunning: isRunning,
               isPaused: isPaused,

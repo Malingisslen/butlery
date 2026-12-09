@@ -7,6 +7,7 @@ import 'package:butlery/theme/component_themes.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/error_sanitizer.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -19,7 +20,6 @@ export 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 /// Base dialog using template method pattern - provides unified scaffold with title, content, actions, loading/error states.
 abstract class BaseDialog<T> extends StatefulWidget {
   final String title;
-  final IconData? titleIcon;
   final String? subtitle;
   final String? primaryActionText;
   final String? secondaryActionText;
@@ -30,7 +30,6 @@ abstract class BaseDialog<T> extends StatefulWidget {
   const BaseDialog({
     super.key,
     required this.title,
-    this.titleIcon,
     this.subtitle,
     this.primaryActionText,
     this.secondaryActionText,
@@ -54,19 +53,11 @@ class _BaseDialogState<T> extends State<BaseDialog<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     // Back, Escape and the barrier do not close it mid-action, as Cancel
     // does not.
     return PopScope(
       canPop: !_isLoading,
       child: AlertDialog(
-        icon: widget.titleIcon != null
-            ? ButleryIcon(
-                widget.titleIcon!,
-                color: widget.isDangerous ? cs.error : cs.onSurface,
-                size: AppDimensions.iconSizeXxl,
-              )
-            : null,
         title: Text(widget.title),
         // Scrollable because the content is caller-supplied and some of it is
         // long by law rather than by choice: BUT-1693's Art. 9 consent copy has
@@ -97,13 +88,13 @@ class _BaseDialogState<T> extends State<BaseDialog<T>> {
             ],
           ),
         ),
-        actions: [
+        actions: stackedDialogActions([
           DialogCancelButton(
             label: widget.secondaryActionText,
             enabled: !_isLoading,
           ),
           _buildPrimaryButton(),
-        ],
+        ]),
       ),
     );
   }
@@ -197,7 +188,6 @@ abstract class BaseFormDialog<T> extends BaseDialog<T> {
   BaseFormDialog({
     super.key,
     required super.title,
-    super.titleIcon,
     super.subtitle,
     super.primaryActionText,
     super.secondaryActionText,
@@ -234,7 +224,6 @@ class ConfirmationDialog extends BaseDialog<bool> {
     required super.title,
     required this.message,
     this.customContent,
-    super.titleIcon,
     // The button says what happens (content-style-guide.md:77), so every
     // caller names it; there is no "OK" default.
     required String super.primaryActionText,
@@ -257,7 +246,6 @@ class ConfirmationDialog extends BaseDialog<bool> {
     required String title,
     required String message,
     Widget? customContent,
-    IconData? titleIcon,
     required String primaryActionText,
     String? secondaryActionText,
     IconData? primaryActionIcon,
@@ -268,7 +256,6 @@ class ConfirmationDialog extends BaseDialog<bool> {
         title: title,
         message: message,
         customContent: customContent,
-        titleIcon: titleIcon,
         primaryActionText: primaryActionText,
         secondaryActionText: secondaryActionText,
         primaryActionIcon: primaryActionIcon,
@@ -297,7 +284,6 @@ abstract class BaseActionDialog<T> extends StatefulWidget {
   Future<T> performAction(BuildContext context);
   bool validateBeforeAction() => true;
 
-  Widget? get dialogIcon => null;
   String dialogTitleText(BuildContext context);
   String? get cancelButtonText => null;
   String actionButtonLabel(BuildContext context);
@@ -318,7 +304,6 @@ class BaseActionDialogState<W extends BaseActionDialog<T>, T> extends State<W> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      icon: widget.dialogIcon,
       title: Text(widget.dialogTitleText(context)),
       // Scrollable for the same reason as the sibling above: caller-supplied
       // content, and content that is long by law does not get to overflow in
@@ -338,13 +323,13 @@ class BaseActionDialogState<W extends BaseActionDialog<T>, T> extends State<W> {
           ],
         ),
       ),
-      actions: [
+      actions: stackedDialogActions([
         DialogCancelButton(
           label: widget.cancelButtonText,
           enabled: !isLoading,
         ),
         _buildActionButton(),
-      ],
+      ]),
     );
   }
 

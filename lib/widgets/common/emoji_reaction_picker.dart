@@ -38,7 +38,7 @@ class EmojiReactionPicker extends StatelessWidget {
         color: cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
         border: Border.all(color: cs.outlineVariant),
-        boxShadow: AppShadows.card,
+        boxShadow: AppShadows.card(context),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -1,4 +1,4 @@
-/// Hosts for the sign-in, onboarding, quick capture, legal and FAQ views.
+/// Hosts for the sign-in, onboarding, legal and FAQ views.
 library;
 
 import 'package:flutter/services.dart';
@@ -18,10 +18,8 @@ import 'package:butlery/views/legal/privacy_policy_view.dart';
 import 'package:butlery/views/legal/terms_of_service_view.dart';
 import 'package:butlery/views/onboarding/onboarding_age_gate_blocked_view.dart';
 import 'package:butlery/views/onboarding/onboarding_view.dart';
-import 'package:butlery/views/quick_capture_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
-import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../state_host.dart';
 
@@ -99,11 +97,6 @@ final reviewAHosts = <String, StateHost>{
       TestServiceLocator.registerMock<AuthService>(MockAuthService());
       return const OnboardingAgeGateBlockedView();
     },
-  ),
-  'QuickCaptureView': StateHost(
-    build: (ctx) async => QuickCaptureView(
-      recipeService: MockFactory.createUnifiedRecipeService(),
-    ),
   ),
   'PrivacyPolicyView': StateHost(
     build: (ctx) async {

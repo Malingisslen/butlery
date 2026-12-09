@@ -1,7 +1,3 @@
-/// Simple 3-step progress indicator for the import process.
-///
-/// Shows progress through: Fetching → Analyzing → Creating
-/// with animated transitions between steps.
 library;
 
 import 'package:flutter/material.dart';
@@ -15,12 +11,13 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/theme/app_motion.dart';
 
-/// A simple 3-step progress indicator for import operations.
+/// Vertical phase list for import operations: what is being read and what
+/// has been done, one row per phase.
 class ImportProgressWidget extends StatelessWidget {
   /// Current step (0 = not started, 1 = fetching, 2 = analyzing, 3 = creating/done).
   final int currentStep;
 
-  /// Progress message to display below the indicator.
+  /// Progress message used as the screen-reader label of the plate line.
   final String message;
 
   /// Whether the import is currently in progress.
@@ -29,7 +26,7 @@ class ImportProgressWidget extends StatelessWidget {
   /// Whether to show the widget (hidden when step is 0 and not loading).
   final bool isVisible;
 
-  /// Elapsed time since import started. Shown next to the message when non-null and > 0.
+  /// Elapsed time since import started. Shown next to the active phase when non-null and > 0.
   final Duration? elapsed;
 
   const ImportProgressWidget({
@@ -41,74 +38,46 @@ class ImportProgressWidget extends StatelessWidget {
     this.elapsed,
   });
 
-  /// Builds message with elapsed time suffix using l10n.
-  String _buildDisplayMessage(BuildContext context) {
-    if (elapsed == null || elapsed!.inSeconds < 1) return message;
-    final elapsedText = context.l10n.importElapsedSeconds(elapsed!.inSeconds);
-    return '$message ($elapsedText)';
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!isVisible || (currentStep == 0 && !isLoading)) {
       return const SizedBox.shrink();
     }
 
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final elapsedText = elapsed != null && elapsed!.inSeconds >= 1
+        ? l10n.importElapsedSeconds(elapsed!.inSeconds)
+        : null;
 
     return AnimatedOpacity(
-      duration: AnimationUtils.getDuration(
-        context,
-        AppMotion.micro,
-      ),
+      duration: AnimationUtils.getDuration(context, AppMotion.micro),
       opacity: isVisible ? 1.0 : 0.0,
-      child: Container(
+      child: Padding(
         padding: AppDimensions.paddingAll16,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Step indicators
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _StepIndicator(
-                  step: 1,
-                  label: context.l10n.importStepFetching,
-                  isActive: currentStep >= 1,
-                  isComplete: currentStep > 1,
-                  isLoading: isLoading && currentStep == 1,
-                  colorScheme: colorScheme,
-                ),
-                _StepConnector(
-                  isActive: currentStep > 1,
-                  colorScheme: colorScheme,
-                ),
-                _StepIndicator(
-                  step: 2,
-                  label: context.l10n.importStepAnalyzing,
-                  isActive: currentStep >= 2,
-                  isComplete: currentStep > 2,
-                  isLoading: isLoading && currentStep == 2,
-                  colorScheme: colorScheme,
-                ),
-                _StepConnector(
-                  isActive: currentStep > 2,
-                  colorScheme: colorScheme,
-                ),
-                _StepIndicator(
-                  step: 3,
-                  label: context.l10n.importStepCreating,
-                  isActive: currentStep >= 3,
-                  isComplete: currentStep > 3,
-                  isLoading: isLoading && currentStep == 3,
-                  colorScheme: colorScheme,
-                ),
-              ],
+            _PhaseRow(
+              step: 1,
+              currentStep: currentStep,
+              label: l10n.importStepFetching,
+              hint: currentStep > 1 ? l10n.importPhaseFetchedHint : null,
+              elapsedText: elapsedText,
             ),
-
-            // Fetching and parsing: the plate line with text, never a
-            // spinner
+            _PhaseRow(
+              step: 2,
+              currentStep: currentStep,
+              label: l10n.importStepAnalyzing,
+              hint: currentStep == 2 ? l10n.importPhaseAnalyzingHint : null,
+              elapsedText: elapsedText,
+            ),
+            _PhaseRow(
+              step: 3,
+              currentStep: currentStep,
+              label: l10n.importStepCreating,
+              elapsedText: elapsedText,
+            ),
             if (isLoading) ...[
               const SizedBox(height: AppDimensions.space12),
               ConstrainedBox(
@@ -119,26 +88,7 @@ class ImportProgressWidget extends StatelessWidget {
                   key: const ValueKey('import-progress-plate-line'),
                   semanticLabel: message.isNotEmpty
                       ? message
-                      : context.l10n.importFetchingRecipe,
-                ),
-              ),
-            ],
-
-            // Progress message with optional elapsed time
-            if (message.isNotEmpty) ...[
-              const SizedBox(height: AppDimensions.space12),
-              AnimatedSwitcher(
-                duration: AnimationUtils.getDuration(
-                  context,
-                  AppMotion.micro,
-                ),
-                child: Text(
-                  _buildDisplayMessage(context),
-                  key: ValueKey('$message-${elapsed?.inSeconds ?? 0}'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
+                      : l10n.importFetchingRecipe,
                 ),
               ),
             ],
@@ -149,97 +99,81 @@ class ImportProgressWidget extends StatelessWidget {
   }
 }
 
-/// Individual step indicator circle.
-class _StepIndicator extends StatelessWidget {
+class _PhaseRow extends StatelessWidget {
   final int step;
+  final int currentStep;
   final String label;
-  final bool isActive;
-  final bool isComplete;
-  final bool isLoading;
-  final ColorScheme colorScheme;
+  final String? hint;
+  final String? elapsedText;
 
-  const _StepIndicator({
+  const _PhaseRow({
     required this.step,
+    required this.currentStep,
     required this.label,
-    required this.isActive,
-    required this.isComplete,
-    required this.isLoading,
-    required this.colorScheme,
+    this.hint,
+    this.elapsedText,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ButleryAnimatedDisc(
-          duration: AnimationUtils.getDuration(
-            context,
-            AppMotion.micro,
-          ),
-          size: 36,
-          color: isActive
-              ? colorScheme.primary
-              : colorScheme.surfaceContainerHighest,
-          borderColor: isActive ? colorScheme.onSurface : colorScheme.outline,
-          borderWidth: 2,
-          child: Center(
-            // The running step shows its number; the plate line under the
-            // steps says that it runs (B-18: no spinner).
-            child: isComplete
-                ? ButleryIcon(
-                    ButleryIcons.check,
-                    size: AppDimensions.iconSizeM,
-                    color: colorScheme.onPrimary,
-                  )
-                : Text(
-                    '$step',
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color: isActive
-                          ? colorScheme.onPrimary
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-          ),
-        ),
-        const SizedBox(height: AppDimensions.space4),
-        Text(
-          label,
-          style:
-              (isActive ? AppTextStyles.badgeLarge : AppTextStyles.labelSmall)
-                  .copyWith(
-                    color: isActive
-                        ? colorScheme.onSurface
-                        : colorScheme.onSurfaceVariant,
-                  ),
-        ),
-      ],
-    );
-  }
-}
+    final colorScheme = Theme.of(context).colorScheme;
+    final isComplete = currentStep > step;
+    final isActive = currentStep == step;
+    final reached = currentStep >= step;
 
-/// Connector line between steps.
-class _StepConnector extends StatelessWidget {
-  final bool isActive;
-  final ColorScheme colorScheme;
-
-  const _StepConnector({
-    required this.isActive,
-    required this.colorScheme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppDimensions.space16),
-      child: AnimatedContainer(
-        duration: AnimationUtils.getDuration(
-          context,
-          AppMotion.micro,
-        ),
-        width: 40,
-        height: 2,
-        color: isActive ? colorScheme.onSurface : colorScheme.outlineVariant,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ButleryAnimatedDisc(
+            duration: AnimationUtils.getDuration(context, AppMotion.micro),
+            size: 28,
+            color: isComplete ? colorScheme.primary : colorScheme.surface,
+            borderColor: isComplete
+                ? colorScheme.primary
+                : (reached ? colorScheme.tertiary : colorScheme.outline),
+            borderWidth: 2,
+            child: isComplete
+                ? Center(
+                    child: ButleryIcon(
+                      ButleryIcons.check,
+                      size: AppDimensions.iconSizeM,
+                      color: colorScheme.onPrimary,
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(width: AppDimensions.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isActive && elapsedText != null
+                      ? '$label ($elapsedText)'
+                      : label,
+                  style:
+                      (reached
+                              ? AppTextStyles.badgeLarge
+                              : AppTextStyles.labelLarge)
+                          .copyWith(
+                            color: reached
+                                ? colorScheme.onSurface
+                                : colorScheme.onSurfaceVariant,
+                          ),
+                ),
+                if (hint != null)
+                  Text(
+                    hint!,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
