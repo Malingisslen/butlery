@@ -8930,7 +8930,6 @@
   "@bulkMoreActions": {
     "description": "Tooltip for the kebab in the recipe list selection bar"
   },
-  "bulkDelete": "Radera valda",
   "bulkTagAction": "Tagga",
   "bulkDeleteCount": "Radera {count} recept",
   "@bulkDeleteCount": {
@@ -8940,10 +8939,8 @@
       }
     }
   },
-  "bulkShare": "Dela valda",
   "bulkShareFriendsLoadFailed": "Kunde inte läsa dina vänner",
   "bulkShareSelectionKept": "Recepten är fortfarande valda.",
-  "bulkTag": "Tagga valda",
   "bulkTagDialogTitle": "Lägg till tagg på {count} recept",
   "@bulkTagDialogTitle": {
     "placeholders": {
@@ -9162,6 +9159,7 @@
     "description": "Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout."
   },
   "seasonalForgottenFavorites": "Glömda favoriter",
+  "seasonalShelfTab": "I säsong",
   "seasonalHeroTitle": "just nu i säsong · {month}",
   "@seasonalHeroTitle": {
     "placeholders": {

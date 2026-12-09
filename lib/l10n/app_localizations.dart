@@ -20201,12 +20201,6 @@ abstract class AppLocalizations {
   /// **'Fler åtgärder'**
   String get bulkMoreActions;
 
-  /// No description provided for @bulkDelete.
-  ///
-  /// In sv, this message translates to:
-  /// **'Radera valda'**
-  String get bulkDelete;
-
   /// No description provided for @bulkTagAction.
   ///
   /// In sv, this message translates to:
@@ -20219,12 +20213,6 @@ abstract class AppLocalizations {
   /// **'Radera {count} recept'**
   String bulkDeleteCount(int count);
 
-  /// No description provided for @bulkShare.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela valda'**
-  String get bulkShare;
-
   /// No description provided for @bulkShareFriendsLoadFailed.
   ///
   /// In sv, this message translates to:
@@ -20236,12 +20224,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Recepten är fortfarande valda.'**
   String get bulkShareSelectionKept;
-
-  /// No description provided for @bulkTag.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tagga valda'**
-  String get bulkTag;
 
   /// No description provided for @bulkTagDialogTitle.
   ///
@@ -20920,6 +20902,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Glömda favoriter'**
   String get seasonalForgottenFavorites;
+
+  /// No description provided for @seasonalShelfTab.
+  ///
+  /// In sv, this message translates to:
+  /// **'I säsong'**
+  String get seasonalShelfTab;
 
   /// No description provided for @seasonalHeroTitle.
   ///

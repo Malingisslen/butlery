@@ -11,16 +11,27 @@ import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/recipe/recipe_initial_plate.dart';
 
 class RecipeShelf extends StatelessWidget {
-  final String title;
+  /// Null when the shelf sits under tabs that already name it.
+  final String? title;
   final List<Recipe> recipes;
   final void Function(Recipe) onRecipeTap;
 
   const RecipeShelf({
     super.key,
-    required this.title,
+    this.title,
     required this.recipes,
     required this.onRecipeTap,
   });
+
+  static const int _titleLines = 2;
+
+  /// How much taller the card's title lines get at the user's text size.
+  static double _titleGrowth(BuildContext context) {
+    final style = AppTextStyles.labelSmall;
+    final base = style.fontSize ?? 12;
+    final scaled = MediaQuery.textScalerOf(context).scale(base);
+    return (scaled - base) * (style.height ?? 1.0) * _titleLines;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,15 +40,20 @@ class RecipeShelf extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-            vertical: AppDimensions.space8,
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space16,
+              vertical: AppDimensions.space8,
+            ),
+            child: SectionHeading(title!),
           ),
-          child: SectionHeading(title),
-        ),
         SizedBox(
-          height: AppDimensions.thumbnailLargeSize + AppDimensions.space8,
+          // The card title takes two lines and grows with the text size.
+          height:
+              AppDimensions.thumbnailLargeSize +
+              AppDimensions.space8 +
+              _titleGrowth(context),
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(

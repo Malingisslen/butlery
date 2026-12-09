@@ -13239,9 +13239,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkMoreActions => 'More actions';
 
   @override
-  String get bulkDelete => 'Delete selected';
-
-  @override
   String get bulkTagAction => 'Tag';
 
   @override
@@ -13256,16 +13253,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get bulkShare => 'Share selected';
-
-  @override
   String get bulkShareFriendsLoadFailed => 'Could not load your friends';
 
   @override
   String get bulkShareSelectionKept => 'The recipes are still selected.';
-
-  @override
-  String get bulkTag => 'Tag selected';
 
   @override
   String bulkTagDialogTitle(int count) {
@@ -13663,6 +13654,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seasonalForgottenFavorites => 'Forgotten favourites';
+
+  @override
+  String get seasonalShelfTab => 'In season';
 
   @override
   String seasonalHeroTitle(String month) {
