@@ -244,9 +244,9 @@ void main() {
       expect(find.text('Till de här rätterna'), findsNothing);
     });
 
-    testWidgets('the menu has "Visa rätterna"', (tester) async {
+    testWidgets('the long-press sheet has "Visa rätterna"', (tester) async {
       await pump(tester, _item([_o('a', 'Tacos')]));
-      await tester.tap(find.byType(ShoppingRowMenu));
+      await tester.longPress(find.text('Grädde'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Visa rätterna').last);
       await tester.pumpAndSettle();

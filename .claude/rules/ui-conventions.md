@@ -95,11 +95,13 @@ Skip tests that need heavy ViewModel scaffolding — those are covered by the au
 A selectable list shows *Välj* in the top bar of the view that owns it (B-46), and long-press is the shortcut to the same mode. On **list-selection surfaces**, long-press enters multi-select (mirrors the pantry /
 shopping / personal-tags / group-member pattern: long-press → `enterSelection`, then a
 contextual bulk-action bar replaces the FAB). Canonical implementations:
-`pantry/pantry_item_card.dart`, `unified_shopping/widgets/shopping_item_tiles.dart`,
+`pantry/pantry_item_card.dart`,
 `personal_tags/personal_tag_widgets.dart`, `social/group_detail/group_member_card.dart`.
 
 **Documented exceptions** (long-press is a contextual menu or feature affordance, NOT
 multi-select — each carries a `// BUT-948 exception:` code comment):
+- **Shopping rows** (`unified_shopping/widgets/shopping_item_tiles.dart`) — opens the item's
+  actions sheet (Redigera, Flytta, Ta bort); several are selected with *Välj* in the top bar (Malin 2026-12-09).
 - **Conversations list** (`messaging/conversations_list/conversation_row.dart`) — opens the
   conversation action menu, the same sheet as the row's ⋯ button.
 - **Chat messages** (`messaging/chat_view/chat_message_stream.dart`) — opens the message
