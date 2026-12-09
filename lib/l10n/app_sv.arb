@@ -2684,7 +2684,8 @@
     }
   },
   "imagePermissionRequired": "Behörighet krävs",
-  "imagePrimary": "Primär",
+  "imageCover": "Omslag",
+  "imageReorderHint": "Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.",
   "imageSelectExistingFromGallery": "Välj en befintlig bild från ditt galleri",
   "imageSelectSource": "Välj bildkälla",
   "imageTapToLoad": "Tryck för att ladda",

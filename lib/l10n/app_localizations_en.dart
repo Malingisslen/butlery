@@ -4028,7 +4028,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imagePermissionRequired => 'Permission required';
 
   @override
-  String get imagePrimary => 'Primary';
+  String get imageCover => 'Cover';
+
+  @override
+  String get imageReorderHint =>
+      'Tap a small picture to make it the cover. Press and hold to drag and change the order.';
 
   @override
   String get imageSelectExistingFromGallery =>

@@ -2678,7 +2678,8 @@
     }
   },
   "imagePermissionRequired": "Permission required",
-  "imagePrimary": "Primary",
+  "imageCover": "Cover",
+  "imageReorderHint": "Tap a small picture to make it the cover. Press and hold to drag and change the order.",
   "imageSelectExistingFromGallery": "Select an existing image from your gallery",
   "imageSelectSource": "Select image source",
   "imageTapToLoad": "Tap to load",

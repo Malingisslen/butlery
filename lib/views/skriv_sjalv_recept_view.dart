@@ -11,6 +11,7 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:butlery/widgets/recipe/recipe_form/recipe_dictation_button.dart';
+import 'package:butlery/widgets/recipe/recipe_form/recipe_image_removal.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
@@ -523,7 +524,12 @@ class _SkrivSjalvReceptViewContentState
                         // Bildhantering med UniversalImageManager
                         UniversalImageManager.recipeEdit(
                           imageUrls: viewModel.imageUrls,
-                          onRemoveImage: viewModel.removeImageAt,
+                          onRemoveImage: (index) => removeRecipeImageWithUndo(
+                            context,
+                            viewModel,
+                            index,
+                          ),
+                          onReorder: viewModel.reorderImages,
                           onSetPrimary: (index) {
                             AppLogger.debug(
                               '🌟 RECIPE_VIEW: onSetPrimary called with index $index, imageUrls length: ${viewModel.imageUrls.length}',

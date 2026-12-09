@@ -6146,11 +6146,17 @@ abstract class AppLocalizations {
   /// **'Behörighet krävs'**
   String get imagePermissionRequired;
 
-  /// No description provided for @imagePrimary.
+  /// No description provided for @imageCover.
   ///
   /// In sv, this message translates to:
-  /// **'Primär'**
-  String get imagePrimary;
+  /// **'Omslag'**
+  String get imageCover;
+
+  /// No description provided for @imageReorderHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.'**
+  String get imageReorderHint;
 
   /// No description provided for @imageSelectExistingFromGallery.
   ///

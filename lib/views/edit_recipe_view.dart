@@ -28,6 +28,7 @@ import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:butlery/widgets/recipe/recipe_form/recipe_dictation_button.dart';
+import 'package:butlery/widgets/recipe/recipe_form/recipe_image_removal.dart';
 import 'package:butlery/widgets/recipe/recipe_form/save_blocked_hint.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/recipe/recipe_form/draft_save_indicator.dart';
@@ -446,7 +447,9 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
       if (!suggests) ...[
         UniversalImageManager.recipeEdit(
           imageUrls: viewModel.imageUrls,
-          onRemoveImage: viewModel.removeImageAt,
+          onRemoveImage: (index) =>
+              removeRecipeImageWithUndo(context, viewModel, index),
+          onReorder: viewModel.reorderImages,
           onSetPrimary: (index) {
             if (index < viewModel.imageUrls.length) {
               final imageUrl = viewModel.imageUrls[index];

@@ -3978,7 +3978,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get imagePermissionRequired => 'Behörighet krävs';
 
   @override
-  String get imagePrimary => 'Primär';
+  String get imageCover => 'Omslag';
+
+  @override
+  String get imageReorderHint =>
+      'Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.';
 
   @override
   String get imageSelectExistingFromGallery =>
