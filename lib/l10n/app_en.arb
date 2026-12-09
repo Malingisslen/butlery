@@ -2705,15 +2705,6 @@
   "importStep1SelectIngredients": "Step 1: Select ingredients",
   "importStep2SelectInstructions": "Step 2: Select instructions",
   "importStep3ReviewEdit": "Step 3: Review and edit",
-  "importParseQualityWarning": "Recipe parsed with {quality}% confidence. Review the fields below.",
-  "@importParseQualityWarning": {
-    "placeholders": {
-      "quality": {
-        "type": "int"
-      }
-    }
-  },
-  "importFieldsNeedReviewPrefix": "Review",
   "menuCardMoreRecipes": "+ {count, plural, =1{1 more recipe} other{{count} more recipes}}",
   "@menuCardMoreRecipes": {
     "placeholders": {
@@ -3490,14 +3481,12 @@
   "recipeChangesSaved": "Changes saved.",
   "recipeContinueEditing": "Continue editing",
   "recipeCopySaved": "The copy of the recipe has been saved.",
-  "recipeFromArchive": "From archive",
   "recipeFromFile": "From file",
   "addSheetButlerysRecipes": "Butlery's recipes",
   "addSheetMoreWays": "More ways",
   "addSheetLinkOrText": "Link or text",
   "recipeFromImage": "From image",
   "recipeImportedFromShare": "Imported from sharing",
-  "recipeImportLink": "Import link",
   "recipeIngredient": "Ingredient",
   "recipeInstruction": "Instruction",
   "recipeAddIngredientHeading": "Add heading",
@@ -10416,10 +10405,6 @@
         "type": "String"
       }
     }
-  },
-  "a11yDismissParseQualityWarning": "Dismiss import quality warning",
-  "@a11yDismissParseQualityWarning": {
-    "description": "Semantics label for the close icon on the recipe import parse-quality warning banner."
   },
   "a11yFiltersActive": "Filters active",
   "@a11yFiltersActive": {

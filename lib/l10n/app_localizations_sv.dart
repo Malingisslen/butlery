@@ -4063,14 +4063,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importStep3ReviewEdit => 'Steg 3: Granska och redigera';
 
   @override
-  String importParseQualityWarning(int quality) {
-    return 'Receptet tolkades med $quality% konfidens. Granska fälten nedan.';
-  }
-
-  @override
-  String get importFieldsNeedReviewPrefix => 'Kontrollera';
-
-  @override
   String menuCardMoreRecipes(int count) {
     return '+ $count recept till';
   }
@@ -5197,9 +5189,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeCopySaved => 'Kopian av receptet är sparad.';
 
   @override
-  String get recipeFromArchive => 'Från arkiv';
-
-  @override
   String get recipeFromFile => 'Från fil';
 
   @override
@@ -5216,9 +5205,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeImportedFromShare => 'Importerat från delning';
-
-  @override
-  String get recipeImportLink => 'Importera länk';
 
   @override
   String get recipeIngredient => 'Ingrediens';
@@ -14951,10 +14937,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String a11yHeroButton(String tooltip) {
     return '$tooltip';
   }
-
-  @override
-  String get a11yDismissParseQualityWarning =>
-      'Stäng varning om importkvalitet';
 
   @override
   String get a11yFiltersActive => 'Filter aktiva';

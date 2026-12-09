@@ -2711,15 +2711,6 @@
   "importStep1SelectIngredients": "Steg 1: Välj ingredienser",
   "importStep2SelectInstructions": "Steg 2: Välj instruktioner",
   "importStep3ReviewEdit": "Steg 3: Granska och redigera",
-  "importParseQualityWarning": "Receptet tolkades med {quality}% konfidens. Granska fälten nedan.",
-  "@importParseQualityWarning": {
-    "placeholders": {
-      "quality": {
-        "type": "int"
-      }
-    }
-  },
-  "importFieldsNeedReviewPrefix": "Kontrollera",
   "menuCardMoreRecipes": "+ {count} recept till",
   "@menuCardMoreRecipes": {
     "placeholders": {
@@ -3496,14 +3487,12 @@
   "recipeChangesSaved": "Ändringarna är sparade.",
   "recipeContinueEditing": "Fortsätt redigera",
   "recipeCopySaved": "Kopian av receptet är sparad.",
-  "recipeFromArchive": "Från arkiv",
   "recipeFromFile": "Från fil",
   "addSheetButlerysRecipes": "Butlerys recept",
   "addSheetMoreWays": "Fler sätt",
   "addSheetLinkOrText": "Länk eller text",
   "recipeFromImage": "Från bild",
   "recipeImportedFromShare": "Importerat från delning",
-  "recipeImportLink": "Importera länk",
   "recipeIngredient": "Ingrediens",
   "recipeInstruction": "Instruktion",
   "recipeAddIngredientHeading": "Lägg till rubrik",
@@ -10532,10 +10521,6 @@
         "type": "String"
       }
     }
-  },
-  "a11yDismissParseQualityWarning": "Stäng varning om importkvalitet",
-  "@a11yDismissParseQualityWarning": {
-    "description": "Semantics label for the close icon on the recipe import parse-quality warning banner."
   },
   "a11yFiltersActive": "Filter aktiva",
   "@a11yFiltersActive": {

@@ -4112,14 +4112,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importStep3ReviewEdit => 'Step 3: Review and edit';
 
   @override
-  String importParseQualityWarning(int quality) {
-    return 'Recipe parsed with $quality% confidence. Review the fields below.';
-  }
-
-  @override
-  String get importFieldsNeedReviewPrefix => 'Review';
-
-  @override
   String menuCardMoreRecipes(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5268,9 +5260,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCopySaved => 'The copy of the recipe has been saved.';
 
   @override
-  String get recipeFromArchive => 'From archive';
-
-  @override
   String get recipeFromFile => 'From file';
 
   @override
@@ -5287,9 +5276,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeImportedFromShare => 'Imported from sharing';
-
-  @override
-  String get recipeImportLink => 'Import link';
 
   @override
   String get recipeIngredient => 'Ingredient';
@@ -15048,9 +15034,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String a11yHeroButton(String tooltip) {
     return '$tooltip';
   }
-
-  @override
-  String get a11yDismissParseQualityWarning => 'Dismiss import quality warning';
 
   @override
   String get a11yFiltersActive => 'Filters active';
