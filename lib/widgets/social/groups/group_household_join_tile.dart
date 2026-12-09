@@ -106,7 +106,6 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
       context,
       title: l10n.householdJoinTitle,
       message: l10n.householdJoinConfirmBody,
-      titleIcon: ButleryIcons.house,
       primaryActionText: l10n.householdJoinAction,
       secondaryActionText: l10n.commonCancel,
     );

@@ -8,7 +8,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// The one confirmation before something is deleted, removed or left
 /// (BUT-2366, the drawn `#dialogradera`): the question as the title, Avbryt
-/// on the left and a red filled button on the right that names what
+/// below a red filled button on top that names what
 /// disappears ("Radera receptet", "Ta bort som vän"), so there is no default
 /// button text. Radera = the content stops existing; Ta bort = lifted out of a
 /// list or relation (content-style-guide.md, Knapptexter).
@@ -42,7 +42,7 @@ class DestructiveConfirmationDialog extends BaseDialog<bool> {
     required String super.primaryActionText,
     super.secondaryActionText,
     super.primaryActionIcon = ButleryIcons.trash2,
-  }) : super(titleIcon: ButleryIcons.triangleAlert, isDangerous: true);
+  }) : super(isDangerous: true);
 
   @override
   Widget buildContent(BuildContext context) {

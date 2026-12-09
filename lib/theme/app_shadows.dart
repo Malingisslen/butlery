@@ -1,9 +1,4 @@
-/// Predefined 2-layer shadow patterns for consistent elevation across the app.
-///
-/// Each level uses an ambient + key shadow pair, matching Material Design 3's
-/// dual-layer elevation model:
-/// - **Ambient**: softer, larger blur, lower opacity — surrounding glow
-/// - **Key**: sharper, smaller blur, higher opacity — directional depth
+/// Predefined shadow patterns for consistent elevation across the app.
 ///
 /// Usage:
 /// ```dart
@@ -16,38 +11,32 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/theme/app_colors.dart';
+
 /// Central repository for shadow definitions.
 /// Ensures consistent elevation patterns across the entire app.
 abstract class AppShadows {
   AppShadows._();
 
+  /// Malin's "Svagare" (2026-12-08): one shadow for cards, buttons and raised
+  /// elements, drawn in the ink green rather than black.
+  static const Color _ink = AppColors.forestGreen;
+
   /// Subtle shadow for minimal elevation (hover states, badges)
-  /// Equivalent to Material elevation ~1dp
-  static List<BoxShadow> get subtle => [
+  static List<BoxShadow> get subtle => card;
+
+  /// Standard card shadow (most common)
+  static List<BoxShadow> get card => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.04),
-      blurRadius: 3,
-      offset: const Offset(0, 1),
-    ),
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.08),
+      color: _ink.withValues(alpha: 0.14),
       blurRadius: 2,
       offset: const Offset(0, 1),
     ),
-  ];
-
-  /// Standard card shadow (most common)
-  /// Equivalent to Material elevation ~2dp
-  static List<BoxShadow> get card => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.04),
+      color: _ink.withValues(alpha: 0.12),
       blurRadius: 6,
-      offset: const Offset(0, 1),
-    ),
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.10),
-      blurRadius: 3,
-      offset: const Offset(0, 2),
+      spreadRadius: -2,
+      offset: const Offset(0, 3),
     ),
   ];
 
@@ -81,20 +70,8 @@ abstract class AppShadows {
     ),
   ];
 
-  /// Lifted card shadow — cards that "float" above the page
-  /// Stronger than standard card, used for recipe cards in lists
-  static List<BoxShadow> get cardLifted => [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.08),
-      blurRadius: 4,
-      offset: const Offset(0, 2),
-    ),
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.12),
-      blurRadius: 24,
-      offset: const Offset(0, 8),
-    ),
-  ];
+  /// Lifted card shadow: the same single card shadow.
+  static List<BoxShadow> get cardLifted => card;
 
   /// Active chip glow — green-tinted shadow for selected filter chips
   static List<BoxShadow> activeChip(Color primaryColor) => [

@@ -148,7 +148,6 @@ class _WeekTemplatePreviewSheetState extends State<WeekTemplatePreviewSheet> {
         return ButleryDialog(
           title: l.weekTemplateOverlapTitle(week),
           message: l.weekTemplateOverlapBody,
-          actionsOverflowDirection: VerticalDirection.down,
           actions: [
             const DialogCancelButton(),
             ButleryDialogPrimary(

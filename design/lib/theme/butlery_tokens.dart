@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:8a0484a4017052b9a43c3b82d637a6d6496f442ca3ca5b6e18df13102e893ebe (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:9360a8ab7b188a39cd19e30585382a8cbc86a1c0405f7a029a3892f7bcf07b5e (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -236,13 +236,14 @@ class ButleryControls {
 
 class ButleryMotion {
   const ButleryMotion._();
+  static const fast = Duration(milliseconds: 100);
   static const micro = Duration(milliseconds: 180);
-  static const standard = Duration(milliseconds: 320);
+  static const standard = Duration(milliseconds: 240);
   static const clocheLift = Duration(milliseconds: 400);
   static const clocheReturn = Duration(milliseconds: 200);
   static const splashLoop = Duration(milliseconds: 5000);
   static const pulse = Duration(milliseconds: 1200);
-  static const Curve curveStandard = Cubic(0.33, 0, 0.2, 1);
+  static const Curve curveStandard = Cubic(0.3, 0.9, 0.3, 1);
   static const Curve curveExit = Cubic(0.4, 0, 1, 1);
   static const Curve curveCeremony = Cubic(0.3, 0, 0.15, 1);
 }
