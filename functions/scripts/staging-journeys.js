@@ -157,6 +157,126 @@ async function journeyRevokeOtherSessions({ db, auth, uid, email, revoke, fetchF
   return { name, ok: problems.length === 0, detail: problems.join("; ") || `second session ends with "${bAfter}", new session works, notice written` };
 }
 
+/** A plain JS value as a Firestore REST `Value`. */
+function restValue(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (v instanceof Date) return { timestampValue: v.toISOString() };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(restValue) } };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "string") return { stringValue: v };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, restValue(x)])) } };
+}
+
+function restDocUrl(path) {
+  return `https://firestore.googleapis.com/v1/projects/${STAGING_PROJECT}/databases/(default)/documents/${path}`;
+}
+
+/** ISO week key ("2026-W50") of [date]. */
+function isoWeekKey(date) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return { key: `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`, monday: new Date(d.getTime() - 3 * 86400000) };
+}
+
+/**
+ * Del 3a (BUT-2561): an adult's OWN client write of a household week, signed
+ * in with a password like the app, must open the dish's recipe to the other
+ * member. This is the part the emulator cannot show: the auth type the
+ * deployed trigger sees for a real end-user write.
+ */
+async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, apiKey, runId, pollMs, maxPolls }) {
+  const name = "household-recipe-grant";
+  const problems = [];
+  const hid = `e2e-hh-${runId}`;
+  const recipeId = "e2e-hh-recipe";
+  const notInWeek = "e2e-hh-other-recipe";
+  const year = new Date().getUTCFullYear();
+  const members = [owner.uid, member.uid];
+  try {
+    for (const u of [owner, member]) {
+      await db.collection("users").doc(u.uid).set({ e2e: true, birthYear: year - 35, createdAt: new Date() });
+    }
+    for (const id of [recipeId, notInWeek]) {
+      await db.collection("users").doc(owner.uid).collection("recipes").doc(id)
+        .set({ title: `E2E ${id}`, createdBy: owner.uid, e2e: true });
+    }
+    await db.collection("households").doc(hid).set({
+      name: "E2E-hushållet",
+      members: members.map((userId) => ({ userId, permission: "view", addedAt: new Date() })),
+      memberUserIds: members,
+      memberPermissions: Object.fromEntries(members.map((u) => [u, "view"])),
+      createdBy: owner.uid,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      schemaVersion: 1,
+      e2e: true,
+    });
+
+    const sessions = {};
+    for (const u of [owner, member]) {
+      const password = `Pw-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}!`;
+      await auth.updateUser(u.uid, { password });
+      // The app's accounts get this claim from the age check at sign-up.
+      await auth.setCustomUserClaims(u.uid, { ageCompliant: true });
+      sessions[u.uid] = await restSession(fetchFn, { email: u.email, password }, apiKey);
+    }
+    const readRecipe = async (id) => (await fetchFn(
+      `${restDocUrl(`users/${owner.uid}/recipes/${id}`)}?key=${apiKey}`,
+      { headers: { authorization: `Bearer ${sessions[member.uid].idToken}`, referer: STAGING_REFERER } },
+    )).status;
+
+    if ((await readRecipe(recipeId)) !== 403) problems.push("member could read the recipe before any week named it");
+
+    const now = new Date();
+    const { key: weekKey, monday } = isoWeekKey(now);
+    const week = {
+      contributorUserIds: [owner.uid],
+      createdAt: now,
+      entries: [{
+        changedAt: now, changedBy: owner.uid, day: "wed", id: "e2e-e1",
+        recipeId, recipeOwnerId: owner.uid, recipeTitle: `E2E ${recipeId}`, slot: "middag",
+      }],
+      householdId: hid,
+      lastChangedAt: now,
+      lastChangedBy: owner.uid,
+      revId: `rev-e2e-${runId}`,
+      schemaVersion: 1,
+      updatedAt: now,
+      userId: hid,
+      weekStartDate: monday,
+    };
+    const write = await fetchFn(`${restDocUrl(`households/${hid}/weeks/${weekKey}`)}?key=${apiKey}`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${sessions[owner.uid].idToken}`, referer: STAGING_REFERER, "content-type": "application/json" },
+      body: JSON.stringify({ fields: restValue(week).mapValue.fields }),
+    });
+    if (!write.ok) {
+      problems.push(`owner's week write refused: http ${write.status} ${(await write.text()).slice(0, 200)}`);
+      return { name, ok: false, detail: problems.join("; ") };
+    }
+
+    const grant = db.collection("recipe_household_access").doc(owner.uid).collection("household_recipe_grants").doc(recipeId);
+    let readerUntil = null;
+    for (let i = 0; i < maxPolls && !readerUntil; i++) {
+      await sleep(pollMs);
+      readerUntil = (((await grant.get()).data() || {}).readerUntil || {})[member.uid] || null;
+    }
+    if (!readerUntil) problems.push(`no grant for the member ${maxPolls * pollMs / 1000} s after the owner's write`);
+    if (readerUntil && ((await grant.get()).data().readerUntil || {})[owner.uid]) problems.push("owner listed as their own reader");
+    const after = await readRecipe(recipeId);
+    if (after !== 200) problems.push(`member's read of the recipe answered ${after} after the grant`);
+    if ((await readRecipe(notInWeek)) !== 403) problems.push("member could read a recipe the week does not name");
+    return { name, ok: problems.length === 0, detail: problems.join("; ") || `owner's write in ${weekKey} opened the recipe to the member; a recipe outside the week stayed closed` };
+  } finally {
+    await db.recursiveDelete(db.collection("households").doc(hid)).catch(() => {});
+    await db.recursiveDelete(db.collection("recipe_household_access").doc(owner.uid)).catch(() => {});
+  }
+}
+
 async function withSyntheticAccount({ auth, db, runId, suffix }, body) {
   const email = syntheticEmail(`${runId}-${suffix}`);
   const user = await auth.createUser({ email, emailVerified: true, disabled: false });
@@ -196,6 +316,21 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
     await run("revoke-other-sessions", (uid, email) =>
       journeyRevokeOtherSessions({ db, auth, uid, email, revoke: sessions.revoke, fetchFn: sessions.fetchFn, pauseMs: sessions.pauseMs, apiKey: sessions.apiKey }),
     );
+  }
+  if (sessions) {
+    try {
+      results.push(await withSyntheticAccount({ auth, db, runId, suffix: "hh-owner" }, (ownerUid, ownerEmail) =>
+        withSyntheticAccount({ auth, db, runId, suffix: "hh-member" }, (memberUid, memberEmail) =>
+          journeyHouseholdRecipeGrant({
+            db, auth, runId,
+            owner: { uid: ownerUid, email: ownerEmail },
+            member: { uid: memberUid, email: memberEmail },
+            fetchFn: sessions.fetchFn, apiKey: sessions.apiKey,
+            pollMs: 2000, maxPolls: 45,
+          }))));
+    } catch (err) {
+      results.push({ name: "household-recipe-grant", ok: false, detail: `threw: ${err.message}` });
+    }
   }
   if (injectFailure) {
     results.push({ name: "injected-failure", ok: false, detail: "requested with --inject-failure" });
@@ -255,4 +390,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyHouseholdRecipeGrant, isoWeekKey, restValue, syntheticEmail, parseArgs };
