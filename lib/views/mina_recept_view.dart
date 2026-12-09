@@ -557,7 +557,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
             onHistoryTap: (query) => viewModel.updateSearch(query),
             onHistoryRemove: viewModel.removeFromSearchHistory,
             showFilters: _showFilters,
-            onToggleFilters: () => setState(() => _showFilters = !_showFilters),
             hasActiveFilters: viewModel.hasActiveFilters,
             onClearAllFilters: viewModel.clearAllFilters,
             resultCount: viewModel.matchingCount,
@@ -597,7 +596,18 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
               viewModel,
               filterId,
             ),
-            trailing: MinaReceptSortChip(viewModel: viewModel),
+            leading: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MinaReceptFilterChip(
+                  count: minaReceptPanelFilterCount(viewModel),
+                  open: _showFilters,
+                  onTap: () => setState(() => _showFilters = !_showFilters),
+                ),
+                const SizedBox(width: AppDimensions.space8),
+                MinaReceptSortChip(viewModel: viewModel),
+              ],
+            ),
           ),
         ),
       ),

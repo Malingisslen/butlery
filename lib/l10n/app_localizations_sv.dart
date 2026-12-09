@@ -1623,6 +1623,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Hittar recept som passar dina preferenser';
 
   @override
+  String get commonFilter => 'Filter';
+
+  @override
   String get commonSort => 'Sortera';
 
   @override
@@ -4063,14 +4066,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importStep3ReviewEdit => 'Steg 3: Granska och redigera';
 
   @override
-  String importParseQualityWarning(int quality) {
-    return 'Receptet tolkades med $quality% konfidens. Granska fälten nedan.';
-  }
-
-  @override
-  String get importFieldsNeedReviewPrefix => 'Kontrollera';
-
-  @override
   String menuCardMoreRecipes(int count) {
     return '+ $count recept till';
   }
@@ -5197,9 +5192,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeCopySaved => 'Kopian av receptet är sparad.';
 
   @override
-  String get recipeFromArchive => 'Från arkiv';
-
-  @override
   String get recipeFromFile => 'Från fil';
 
   @override
@@ -5216,9 +5208,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeImportedFromShare => 'Importerat från delning';
-
-  @override
-  String get recipeImportLink => 'Importera länk';
 
   @override
   String get recipeIngredient => 'Ingrediens';
@@ -7115,6 +7104,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingSaveOrder => 'Spara ordning';
+
+  @override
+  String get shoppingCategoryOrderHint =>
+      'Dra i handtaget. Varorna sorteras så här när du handlar.';
+
+  @override
+  String shoppingCategoryOrderHintStore(String store) {
+    return 'Dra i handtaget. Varorna sorteras så här när du handlar i $store.';
+  }
 
   @override
   String get shoppingStoreChipNone => 'Välj butik';
@@ -14953,10 +14951,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get a11yDismissParseQualityWarning =>
-      'Stäng varning om importkvalitet';
-
-  @override
   String get a11yFiltersActive => 'Filter aktiva';
 
   @override
@@ -15664,20 +15658,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingRootTitle => 'Inköp';
 
   @override
-  String shoppingRootLine(String listName, int done, int total) {
+  String shoppingRootLineShort(int done, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
       other: '$total klara',
       one: '1 klar',
     );
-    return '$listName · $done av $_temp0';
+    return '$done av $_temp0';
   }
 
   @override
-  String shoppingRootLineEmpty(String listName) {
-    return '$listName · inga varor';
-  }
+  String get shoppingRootLineEmptyShort => 'inga varor';
 
   @override
   String get shoppingEmptyTitle => 'Inget att handla';

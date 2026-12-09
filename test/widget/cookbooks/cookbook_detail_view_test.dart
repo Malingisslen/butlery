@@ -12,6 +12,7 @@ import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/services/tagging/cookbook_service.dart';
 import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
 import 'package:butlery/views/cookbooks/cookbook_detail_view.dart';
+import 'package:butlery/widgets/cookbooks/cookbook_cover.dart';
 
 import '../../infrastructure/helpers/announce_channel.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -60,6 +61,7 @@ void main() {
   Future<void> openBook(
     WidgetTester tester, {
     CookbookDetails details = const CookbookDetails(),
+    double textScale = 1,
   }) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1;
@@ -73,11 +75,15 @@ void main() {
             body: TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      ChangeNotifierProvider<CookbookViewModel>.value(
-                        value: vm,
-                        child: const CookbookDetailView(tagId: 'book'),
-                      ),
+                  builder: (routeContext) => MediaQuery(
+                    data: MediaQuery.of(
+                      routeContext,
+                    ).copyWith(textScaler: TextScaler.linear(textScale)),
+                    child: ChangeNotifierProvider<CookbookViewModel>.value(
+                      value: vm,
+                      child: const CookbookDetailView(tagId: 'book'),
+                    ),
+                  ),
                 ),
               ),
               child: const Text('open'),
@@ -216,6 +222,74 @@ void main() {
     // The row with a note offers to edit it; the others offer to write one.
     expect(find.byTooltip(l10n.cookbookEditNote), findsOneWidget);
     expect(find.byTooltip(l10n.cookbookWriteNote), findsNWidgets(2));
+  });
+
+  testWidgets('the cover with the book\'s name tops the open book', (
+    tester,
+  ) async {
+    await openBook(tester);
+
+    final cover = find.byType(CookbookCoverView);
+    expect(cover, findsOneWidget);
+    expect(
+      find.descendant(of: cover, matching: find.text(cookbookTag().name)),
+      findsOneWidget,
+    );
+    // Above the actions, so it is the first thing the book shows.
+    expect(
+      tester.getBottomLeft(cover).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byKey(CookbookDetailView.addKey)).dy,
+      ),
+    );
+  });
+
+  testWidgets(
+    '"Lägg till recept" and "Ändra ordning" share a row at normal text',
+    (tester) async {
+      await openBook(tester);
+      final add = find.byKey(CookbookDetailView.addKey);
+      final reorder = find.byKey(CookbookDetailView.reorderKey);
+      expect(add, findsOneWidget);
+      expect(reorder, findsOneWidget);
+      expect(tester.getCenter(reorder).dy, tester.getCenter(add).dy);
+      expect(
+        tester.getTopLeft(reorder).dx,
+        greaterThan(tester.getTopRight(add).dx),
+      );
+    },
+  );
+
+  testWidgets(
+    'under large text "Ändra ordning" sits below "Lägg till recept"',
+    (
+      tester,
+    ) async {
+      await openBook(tester, textScale: 2);
+      final add = find.byKey(CookbookDetailView.addKey);
+      final reorder = find.byKey(CookbookDetailView.reorderKey);
+      expect(add, findsOneWidget);
+      expect(reorder, findsOneWidget);
+      expect(
+        tester.getTopLeft(reorder).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(add).dy),
+      );
+    },
+  );
+
+  testWidgets('"Ändra ordning" is not offered for a book with one recipe', (
+    tester,
+  ) async {
+    when(() => service.libraryRecipes).thenAnswer(
+      (_) => <Recipe>[
+        cookbookRecipe('r1', titles[0], tagIds: ['book']),
+      ],
+    );
+    await openBook(tester);
+
+    expect(find.text(titles[0]), findsOneWidget);
+    expect(find.byKey(CookbookDetailView.addKey), findsOneWidget);
+    expect(find.byKey(CookbookDetailView.reorderKey), findsNothing);
   });
 
   testWidgets('the book closes when its tag stops being a cookbook', (

@@ -182,28 +182,31 @@ class _MoreWaysState extends State<_MoreWays> {
           identifier: 'btn-more-ways',
           button: true,
           expanded: _open,
-          child: InkWell(
-            key: const ValueKey('test-add-sheet-more-ways'),
-            onTap: () => setState(() => _open = !_open),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppDimensions.minTouchTarget,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.addSheetMoreWays,
-                      style: AppTextStyles.bodyBold.copyWith(
-                        color: cs.onSurface,
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              key: const ValueKey('test-add-sheet-more-ways'),
+              onTap: () => setState(() => _open = !_open),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppDimensions.minTouchTarget,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.addSheetMoreWays,
+                        style: AppTextStyles.bodyBold.copyWith(
+                          color: cs.onSurface,
+                        ),
                       ),
                     ),
-                  ),
-                  ButleryIcon(
-                    _open ? ButleryIcons.chevronUp : ButleryIcons.chevronDown,
-                    color: cs.onSurface,
-                  ),
-                ],
+                    ButleryIcon(
+                      _open ? ButleryIcons.chevronUp : ButleryIcons.chevronDown,
+                      color: cs.onSurface,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

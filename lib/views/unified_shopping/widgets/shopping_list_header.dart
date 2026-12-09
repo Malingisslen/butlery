@@ -2,9 +2,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
-import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_shadows.dart';
-import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -12,52 +9,12 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 
-/// Header section with the list selector.
-///
-/// The list's own actions (rename, convert, delete, clear bought, sort,
-/// uncheck all) live in the root bar's overflow menu (see
-/// [ShoppingAppBar.buildHeaderActions]).
+/// How a list is described where lists are chosen: icon, count and the
+/// signed-in user's permission. The choosing itself is
+/// [ShoppingListPickerSheet].
 class ShoppingListHeader {
-  static Widget build(
-    BuildContext context,
-    UnifiedShoppingViewModel viewModel, {
-    bool showListPicker = true,
-  }) {
-    // BUT-723: beside the tablet's list of lists the picker would say the
-    // same thing twice, and the list's actions now live in the root bar's
-    // menu, so nothing is left to draw.
-    if (!showListPicker) return const SizedBox.shrink();
-    final cs = Theme.of(context).colorScheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        boxShadow: AppShadows.subtle(context),
-      ),
-      child: _buildListSelector(context, viewModel),
-    );
-  }
-
-  static Widget _buildListSelector(
-    BuildContext context,
-    UnifiedShoppingViewModel viewModel,
-  ) {
-    return ButleryDropdown<String>(
-      semanticLabel: context.l10n.shoppingSelectList,
-      hint: context.l10n.shoppingSelectList,
-      value: viewModel.activeList?.id,
-      closedShowsSubtitle: true,
-      options: [
-        for (final list in viewModel.lists) _listOption(context, list),
-      ],
-      onChanged: viewModel.setActiveList,
-    );
-  }
-
   /// Build enhanced dropdown item with sharing status indicators
-  static ButleryDropdownOption<String> _listOption(
+  static ButleryDropdownOption<String> listOption(
     BuildContext context,
     UnifiedShoppingList list,
   ) {

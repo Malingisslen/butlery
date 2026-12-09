@@ -2486,6 +2486,12 @@ abstract class AppLocalizations {
   /// **'Hittar recept som passar dina preferenser'**
   String get menuGeneratingSubtitle;
 
+  /// Label of the filter control in the library chips row
+  ///
+  /// In sv, this message translates to:
+  /// **'Filter'**
+  String get commonFilter;
+
   /// No description provided for @commonSort.
   ///
   /// In sv, this message translates to:
@@ -6308,18 +6314,6 @@ abstract class AppLocalizations {
   /// **'Steg 3: Granska och redigera'**
   String get importStep3ReviewEdit;
 
-  /// No description provided for @importParseQualityWarning.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet tolkades med {quality}% konfidens. Granska fälten nedan.'**
-  String importParseQualityWarning(int quality);
-
-  /// No description provided for @importFieldsNeedReviewPrefix.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kontrollera'**
-  String get importFieldsNeedReviewPrefix;
-
   /// No description provided for @menuCardMoreRecipes.
   ///
   /// In sv, this message translates to:
@@ -8042,12 +8036,6 @@ abstract class AppLocalizations {
   /// **'Kopian av receptet är sparad.'**
   String get recipeCopySaved;
 
-  /// No description provided for @recipeFromArchive.
-  ///
-  /// In sv, this message translates to:
-  /// **'Från arkiv'**
-  String get recipeFromArchive;
-
   /// No description provided for @recipeFromFile.
   ///
   /// In sv, this message translates to:
@@ -8083,12 +8071,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Importerat från delning'**
   String get recipeImportedFromShare;
-
-  /// No description provided for @recipeImportLink.
-  ///
-  /// In sv, this message translates to:
-  /// **'Importera länk'**
-  String get recipeImportLink;
 
   /// No description provided for @recipeIngredient.
   ///
@@ -11149,6 +11131,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Spara ordning'**
   String get shoppingSaveOrder;
+
+  /// No description provided for @shoppingCategoryOrderHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra i handtaget. Varorna sorteras så här när du handlar.'**
+  String get shoppingCategoryOrderHint;
+
+  /// Explains the category order sheet when the list has a store.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra i handtaget. Varorna sorteras så här när du handlar i {store}.'**
+  String shoppingCategoryOrderHintStore(String store);
 
   /// No description provided for @shoppingStoreChipNone.
   ///
@@ -23110,12 +23104,6 @@ abstract class AppLocalizations {
   /// **'{tooltip}'**
   String a11yHeroButton(String tooltip);
 
-  /// Semantics label for the close icon on the recipe import parse-quality warning banner.
-  ///
-  /// In sv, this message translates to:
-  /// **'Stäng varning om importkvalitet'**
-  String get a11yDismissParseQualityWarning;
-
   /// Semantics value on the filter toggle button while filters are applied; read after the button name.
   ///
   /// In sv, this message translates to:
@@ -24232,17 +24220,17 @@ abstract class AppLocalizations {
   /// **'Inköp'**
   String get shoppingRootTitle;
 
-  /// The line under the shopping root bar's title (P4-U10).
+  /// The line under the open list's name in the shopping root bar.
   ///
   /// In sv, this message translates to:
-  /// **'{listName} · {done} av {total, plural, =1{1 klar} other{{total} klara}}'**
-  String shoppingRootLine(String listName, int done, int total);
+  /// **'{done} av {total, plural, =1{1 klar} other{{total} klara}}'**
+  String shoppingRootLineShort(int done, int total);
 
-  /// The line under the root bar's title when the list is empty.
+  /// The line under the open list's name when the list is empty.
   ///
   /// In sv, this message translates to:
-  /// **'{listName} · inga varor'**
-  String shoppingRootLineEmpty(String listName);
+  /// **'inga varor'**
+  String get shoppingRootLineEmptyShort;
 
   /// An empty shopping list's title.
   ///

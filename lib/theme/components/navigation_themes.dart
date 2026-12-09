@@ -64,8 +64,7 @@ class NavigationThemes {
   /// The selected tab carries the plate line under its word, saffron in both
   /// modes: token progressIndicator #D68523 (the drawing,
   /// has `background:#ce7c1e`). It used to be cs.primary,
-  /// which is surface.ink in both schemes and vanished on the dark page
-  /// (#17251D).
+  /// which is surface.ink in both schemes.
   ///
   /// A view that
   /// sets its own labelColor (friends_list_view.dart,

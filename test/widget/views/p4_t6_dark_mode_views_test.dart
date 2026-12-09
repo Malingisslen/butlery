@@ -2,7 +2,7 @@
 ///
 /// ColorScheme.primary is surface.ink #24382C in both schemes
 /// (lib/theme/app_colors.dart), so a view that drew text, a glyph or a line
-/// in cs.primary drew ink on the dark page #17251D (tokens.json:104-107).
+/// in cs.primary drew ink on the dark page.
 /// The foreground is text.primary, onSurface: #24382C light, #F5F4ED dark
 /// (tokens.json:54-57). Links are text.link, #8A5212 light and #DCA968 dark
 /// (tokens.json:228-232).

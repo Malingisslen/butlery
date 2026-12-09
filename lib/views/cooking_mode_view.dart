@@ -411,7 +411,7 @@ class CookingTimerGate {
 /// says the steps are written in the copy: the recipe itself is never the
 /// user's to edit.
 ///
-/// Colours on the cooking base (ink #24382C light / #17251D dark, paper text
+/// Colours on the cooking base (ink #24382C light, paper text
 /// on both): "Skriv stegen" is paper filled with ink text (cs.onPrimary /
 /// cs.primary, the same in both modes), "Till inköpslistan" is outlined in
 /// sage #93A48D (delivered as the dark text.disabled member) with paper text.
@@ -564,7 +564,7 @@ class _CookingModeContent extends StatelessWidget {
     final voiceController = context.watch<CookingVoiceController>();
 
     // Cooking mode stands on surface.ink in light mode and on dark-bg
-    // #17251D in dark mode (_cookingBase), so every focus ring in it is paper
+    // in dark mode (_cookingBase), so every focus ring in it is paper
     // (tokens.json:155-160).
     return PopScope<Object?>(
       canPop: !vm.needsExitConfirmation,
@@ -1421,7 +1421,7 @@ const double _onInkLine = 0.18;
 const double _quantityColumnWidth = 84;
 
 /// The cooking-mode base. Light mode: surface.ink #24382C (cs.primary).
-/// Dark mode: dark-bg #17251D (cs.surface), "så skärmen inte lyser i ett
+/// Dark mode: dark-bg (cs.surface), "så skärmen inte lyser i ett
 /// släckt kök". Paper (cs.onPrimary) reads
 /// on both.
 Color _cookingBase(ColorScheme cs) =>
@@ -1429,8 +1429,7 @@ Color _cookingBase(ColorScheme cs) =>
 
 /// A disabled control on the cooking-mode base, in both modes:
 /// text.disabled.onInk #93A48D, never paper at an opacity. It measures 4.73:1
-/// on ink #24382C (light base) and 5.9:1 on
-/// #17251D (dark base), above the 4.5:1 the P4-U06 test plan asks for and the
+/// on ink #24382C (light base), above the 4.5:1 the P4-U06 test plan asks for and the
 /// 3:1 disabled floor (tokens.json contrastPolicy).
 final Color _disabledOnInk = AppModeColors.textDisabledOnInk();
 
