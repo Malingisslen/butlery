@@ -22751,6 +22751,18 @@ abstract class AppLocalizations {
   /// **'Profilen tas bort från sök och vänlistor. Användaren kan fortfarande logga in men visas som en platshållare för andra. Du kan ångra det senare.'**
   String get moderatorHideConfirmBody;
 
+  /// Help area row that opens an email to the contact address
+  ///
+  /// In sv, this message translates to:
+  /// **'Kontakta oss'**
+  String get contactUsLabel;
+
+  /// Shown when the email app cannot be opened from Kontakta oss
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte öppna e-postappen. Skicka manuellt till info@butlery.se.'**
+  String get contactEmailLaunchFailed;
+
   /// BUT-556: settings tile label that opens the appeal mailto.
   ///
   /// In sv, this message translates to:

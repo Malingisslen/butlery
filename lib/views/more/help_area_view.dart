@@ -63,6 +63,14 @@ class _HelpAreaViewState extends State<HelpAreaView> {
               label: l10n.profileFaq,
               onTap: () => open(Routes.faq),
             ),
+            ButleryListRow(
+              label: l10n.contactUsLabel,
+              onTap: () => launchAppealMail(
+                context,
+                buildContactMailUri(),
+                failureText: l10n.contactEmailLaunchFailed,
+              ),
+            ),
           ],
         ),
         // Granska rapporter is there only for admins (admins/{uid} exists).

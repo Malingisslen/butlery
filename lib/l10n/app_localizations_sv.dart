@@ -14739,6 +14739,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Profilen tas bort från sök och vänlistor. Användaren kan fortfarande logga in men visas som en platshållare för andra. Du kan ångra det senare.';
 
   @override
+  String get contactUsLabel => 'Kontakta oss';
+
+  @override
+  String get contactEmailLaunchFailed =>
+      'Kunde inte öppna e-postappen. Skicka manuellt till info@butlery.se.';
+
+  @override
   String get appealEmailLinkLabel => 'Överklaga ett beslut';
 
   @override

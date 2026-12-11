@@ -14844,6 +14844,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The profile will be removed from search and friend lists. The user can still sign in but appears as a placeholder to others. You can reverse this later.';
 
   @override
+  String get contactUsLabel => 'Contact us';
+
+  @override
+  String get contactEmailLaunchFailed =>
+      'Could not open the email app. Please email info@butlery.se manually.';
+
+  @override
   String get appealEmailLinkLabel => 'Appeal a decision';
 
   @override

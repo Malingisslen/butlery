@@ -10241,6 +10241,14 @@
   "@moderatorHideConfirmBody": {
     "description": "BUT-729: confirmation dialog body before admin hides a profile."
   },
+  "contactUsLabel": "Kontakta oss",
+  "@contactUsLabel": {
+    "description": "Help area row that opens an email to the contact address"
+  },
+  "contactEmailLaunchFailed": "Kunde inte öppna e-postappen. Skicka manuellt till info@butlery.se.",
+  "@contactEmailLaunchFailed": {
+    "description": "Shown when the email app cannot be opened from Kontakta oss"
+  },
   "appealEmailLinkLabel": "Överklaga ett beslut",
   "@appealEmailLinkLabel": {
     "description": "BUT-556: settings tile label that opens the appeal mailto."
