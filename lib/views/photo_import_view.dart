@@ -486,25 +486,29 @@ class _PhotoImportViewContent extends StatelessWidget {
                     const SizedBox(height: AppDimensions.space16),
                   ],
 
-                  // BUT-684: handwritten-recipe opt-in. Set before picking a
-                  // photo — routes the import through the handwriting-tuned
-                  // OCR instead of the standard printed-text OCR.
-                  ButleryListSection(
-                    rows: [
-                      ButleryListRow.toggle(
-                        label: context.l10n.importHandwrittenToggle,
-                        subtitle: context.l10n.importHandwrittenToggleSubtitle,
-                        checked: viewModel.isHandwritten,
-                        // BUT-1460: switchable except while an import is
-                        // processing, and it cannot be switched on while
-                        // more than one page is staged (the handwriting
-                        // path reads one image; see canToggleHandwritten).
-                        enabled: viewModel.canToggleHandwritten,
-                        onChanged: viewModel.setHandwritten,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppDimensions.space16),
+                  // BUT-684: handwritten-recipe opt-in. It appears once a
+                  // picture is chosen (Malin, del 16 A) so the start has only
+                  // the two ways to pick; it routes the read through the
+                  // handwriting-tuned OCR instead of the printed-text OCR.
+                  if (viewModel.hasImage) ...[
+                    ButleryListSection(
+                      rows: [
+                        ButleryListRow.toggle(
+                          label: context.l10n.importHandwrittenToggle,
+                          subtitle:
+                              context.l10n.importHandwrittenToggleSubtitle,
+                          checked: viewModel.isHandwritten,
+                          // BUT-1460: switchable except while an import is
+                          // processing, and it cannot be switched on while
+                          // more than one page is staged (the handwriting
+                          // path reads one image; see canToggleHandwritten).
+                          enabled: viewModel.canToggleHandwritten,
+                          onChanged: viewModel.setHandwritten,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppDimensions.space16),
+                  ],
 
                   // BUT-410: heirloom toggle + form, only when an image
                   // exists, so the user sees it as a property of the photo.

@@ -2054,6 +2054,42 @@ abstract class AppLocalizations {
   /// **'Mikrofon för kommentarer'**
   String get voiceCommentMicRationaleTitle;
 
+  /// No description provided for @recipeDictateIngredients.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tala in ingredienser'**
+  String get recipeDictateIngredients;
+
+  /// No description provided for @recipeDictateSteps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tala in steg'**
+  String get recipeDictateSteps;
+
+  /// No description provided for @recipeDictateMicRationaleTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mikrofon för receptet'**
+  String get recipeDictateMicRationaleTitle;
+
+  /// No description provided for @recipeDictationAdded.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det du sa är tillagt'**
+  String get recipeDictationAdded;
+
+  /// No description provided for @recipeDictationNothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hörde inget att lägga till'**
+  String get recipeDictationNothing;
+
+  /// No description provided for @recipeDictationFull.
+  ///
+  /// In sv, this message translates to:
+  /// **'Listan är full, så allt du sa fick inte plats'**
+  String get recipeDictationFull;
+
   /// No description provided for @voiceMicRationaleBody.
   ///
   /// In sv, this message translates to:
@@ -6116,11 +6152,17 @@ abstract class AppLocalizations {
   /// **'Behörighet krävs'**
   String get imagePermissionRequired;
 
-  /// No description provided for @imagePrimary.
+  /// No description provided for @imageCover.
   ///
   /// In sv, this message translates to:
-  /// **'Primär'**
-  String get imagePrimary;
+  /// **'Omslag'**
+  String get imageCover;
+
+  /// No description provided for @imageReorderHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.'**
+  String get imageReorderHint;
 
   /// No description provided for @imageSelectExistingFromGallery.
   ///
@@ -26854,10 +26896,16 @@ abstract class AppLocalizations {
   /// **'Förslaget kunde inte skickas.'**
   String get recipeSuggestionSendFailed;
 
-  /// Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode.
+  /// Del 27 = B: heading of the note at the top of the editor in suggestion mode.
   ///
   /// In sv, this message translates to:
-  /// **'Ett förslag gäller receptets text: titel, beskrivning, måltid, portioner, tid, ingredienser och steg.'**
+  /// **'Du föreslår en ändring'**
+  String get recipeSuggestionBannerTitle;
+
+  /// Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields).
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren väljer om den tas in. Bilder, taggar, betyg och källa kan bara ägaren ändra.'**
   String get recipeSuggestionCoversText;
 
   /// Q6-12 = B (produktbeslut 2026-09-27b): confirmation after a member's edit replaced their suggestion that was still waiting for the owner.

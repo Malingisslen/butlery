@@ -2,6 +2,8 @@
 /// editor for review.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -209,5 +211,65 @@ void main() {
 
     expect(pushed.single.name, Routes.photoImport);
     expect(find.text('photo import'), findsOneWidget);
+  });
+
+  testWidgets('Avbryt while the link is read goes back to the link', (
+    tester,
+  ) async {
+    final hang = Completer<ImportManagerResult>();
+    when(
+      () =>
+          importManager.autoImport(link, onProgress: any(named: 'onProgress')),
+    ).thenAnswer((_) => hang.future);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('sv'),
+        home: const SmartImportView(initialUrl: link),
+        onGenerateRoute: (settings) {
+          pushed.add(settings);
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const Scaffold(body: Text('editor')),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('test-smart-import-url')));
+    await tester.pump();
+
+    final cancel = find.byKey(const ValueKey('import-progress-cancel'));
+    expect(cancel, findsOneWidget);
+
+    await tester.tap(cancel);
+    await tester.pump();
+    expect(cancel, findsNothing);
+    expect(find.text(link), findsOneWidget);
+
+    hang.complete(
+      ImportManagerResult.success(
+        Recipe(
+          core: RecipeCore(
+            id: '',
+            title: 'Pannkakor',
+            description: '',
+            ingredients: const ['3 ägg'],
+            instructions: const ['Stek.'],
+            mealType: 'Middag',
+            sourceUrl: link,
+          ),
+          type: RecipeType.personal,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(pushed, isEmpty);
+    expect(find.text('editor'), findsNothing);
   });
 }

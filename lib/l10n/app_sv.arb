@@ -948,6 +948,12 @@
   "voiceCommentStart": "Tala in en kommentar",
   "voiceSearchMicRationaleTitle": "Mikrofon för sökning",
   "voiceCommentMicRationaleTitle": "Mikrofon för kommentarer",
+  "recipeDictateIngredients": "Tala in ingredienser",
+  "recipeDictateSteps": "Tala in steg",
+  "recipeDictateMicRationaleTitle": "Mikrofon för receptet",
+  "recipeDictationAdded": "Det du sa är tillagt",
+  "recipeDictationNothing": "Vi hörde inget att lägga till",
+  "recipeDictationFull": "Listan är full, så allt du sa fick inte plats",
   "voiceMicRationaleBody": "Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.",
   "voiceAssistUnavailable": "Röstfunktionen är inte tillgänglig just nu",
   "voicePromptMicRationaleTitle": "Mikrofon för veckomenyn",
@@ -2682,7 +2688,8 @@
     }
   },
   "imagePermissionRequired": "Behörighet krävs",
-  "imagePrimary": "Primär",
+  "imageCover": "Omslag",
+  "imageReorderHint": "Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.",
   "imageSelectExistingFromGallery": "Välj en befintlig bild från ditt galleri",
   "imageSelectSource": "Välj bildkälla",
   "imageTapToLoad": "Tryck för att ladda",
@@ -12993,9 +13000,13 @@
   "@recipeSuggestionSendFailed": {
     "description": "Q6-08 = A: failure when the suggestion could not be kept; followed by what was kept and Försök igen (content-style-guide.md:90-93)."
   },
-  "recipeSuggestionCoversText": "Ett förslag gäller receptets text: titel, beskrivning, måltid, portioner, tid, ingredienser och steg.",
+  "recipeSuggestionBannerTitle": "Du föreslår en ändring",
+  "@recipeSuggestionBannerTitle": {
+    "description": "Del 27 = B: heading of the note at the top of the editor in suggestion mode."
+  },
+  "recipeSuggestionCoversText": "Ägaren väljer om den tas in. Bilder, taggar, betyg och källa kan bara ägaren ändra.",
   "@recipeSuggestionCoversText": {
-    "description": "Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode."
+    "description": "Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields)."
   },
   "recipeSuggestionReplaced": "Förslaget är skickat och ersatte ditt förra förslag.",
   "@recipeSuggestionReplaced": {

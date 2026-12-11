@@ -1306,6 +1306,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String get voiceCommentMicRationaleTitle => 'Mikrofon för kommentarer';
 
   @override
+  String get recipeDictateIngredients => 'Tala in ingredienser';
+
+  @override
+  String get recipeDictateSteps => 'Tala in steg';
+
+  @override
+  String get recipeDictateMicRationaleTitle => 'Mikrofon för receptet';
+
+  @override
+  String get recipeDictationAdded => 'Det du sa är tillagt';
+
+  @override
+  String get recipeDictationNothing => 'Vi hörde inget att lägga till';
+
+  @override
+  String get recipeDictationFull =>
+      'Listan är full, så allt du sa fick inte plats';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.';
 
@@ -3962,7 +3981,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get imagePermissionRequired => 'Behörighet krävs';
 
   @override
-  String get imagePrimary => 'Primär';
+  String get imageCover => 'Omslag';
+
+  @override
+  String get imageReorderHint =>
+      'Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.';
 
   @override
   String get imageSelectExistingFromGallery =>
@@ -17505,8 +17528,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSuggestionSendFailed => 'Förslaget kunde inte skickas.';
 
   @override
+  String get recipeSuggestionBannerTitle => 'Du föreslår en ändring';
+
+  @override
   String get recipeSuggestionCoversText =>
-      'Ett förslag gäller receptets text: titel, beskrivning, måltid, portioner, tid, ingredienser och steg.';
+      'Ägaren väljer om den tas in. Bilder, taggar, betyg och källa kan bara ägaren ändra.';
 
   @override
   String get recipeSuggestionReplaced =>

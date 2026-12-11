@@ -1330,6 +1330,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceCommentMicRationaleTitle => 'Microphone for comments';
 
   @override
+  String get recipeDictateIngredients => 'Speak the ingredients';
+
+  @override
+  String get recipeDictateSteps => 'Speak the steps';
+
+  @override
+  String get recipeDictateMicRationaleTitle => 'Microphone for the recipe';
+
+  @override
+  String get recipeDictationAdded => 'What you said was added';
+
+  @override
+  String get recipeDictationNothing => 'We did not hear anything to add';
+
+  @override
+  String get recipeDictationFull =>
+      'The list is full, so not everything you said fit';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.';
 
@@ -4012,7 +4031,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imagePermissionRequired => 'Permission required';
 
   @override
-  String get imagePrimary => 'Primary';
+  String get imageCover => 'Cover';
+
+  @override
+  String get imageReorderHint =>
+      'Tap a small picture to make it the cover. Press and hold to drag and change the order.';
 
   @override
   String get imageSelectExistingFromGallery =>
@@ -17630,8 +17653,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSendFailed => 'The suggestion could not be sent.';
 
   @override
+  String get recipeSuggestionBannerTitle => 'You are suggesting a change';
+
+  @override
   String get recipeSuggestionCoversText =>
-      'A suggestion covers the recipe\'s text: title, description, meal, portions, time, ingredients and steps.';
+      'The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.';
 
   @override
   String get recipeSuggestionReplaced =>

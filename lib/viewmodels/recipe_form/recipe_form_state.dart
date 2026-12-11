@@ -29,6 +29,10 @@ import 'package:butlery/viewmodels/recipe_form/embedded_part_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
 
+/// Where dictated lines were written, what was written, and how many did
+/// not fit.
+typedef SpokenLines = ({int start, List<String> lines, int skipped});
+
 /// Core state management for recipe form with intelligent auto-save
 class RecipeFormState extends ChangeNotifier {
   // FormFieldsManagers for dynamic fields
@@ -388,16 +392,16 @@ class RecipeFormState extends ChangeNotifier {
 
   /// The first missing piece, for the words beside a disabled Spara. Null
   /// when nothing the user can fill in is missing.
-  RecipeSaveBlocker? get saveBlocker {
-    if (_title.trim().isEmpty) return RecipeSaveBlocker.title;
-    if (!_ingredientsManager.values.any((i) => i.trim().isNotEmpty)) {
-      return RecipeSaveBlocker.ingredients;
-    }
-    if (!_instructionsManager.values.any((i) => i.trim().isNotEmpty)) {
-      return RecipeSaveBlocker.instructions;
-    }
-    return null;
-  }
+  RecipeSaveBlocker? get saveBlocker => saveBlockers.firstOrNull;
+
+  /// Everything missing at once, in the order the form shows it.
+  List<RecipeSaveBlocker> get saveBlockers => [
+    if (_title.trim().isEmpty) RecipeSaveBlocker.title,
+    if (!_ingredientsManager.values.any((i) => i.trim().isNotEmpty))
+      RecipeSaveBlocker.ingredients,
+    if (!_instructionsManager.values.any((i) => i.trim().isNotEmpty))
+      RecipeSaveBlocker.instructions,
+  ];
 
   /// Comprehensive validation using consistent state sources and manager validators
   bool _isFormValidWithConsistentSources() {
@@ -1070,6 +1074,101 @@ class RecipeFormState extends ChangeNotifier {
   void addIngredientLine() {
     _ingredientsManager.add('');
     _ingredientSectionState.onLineAppended();
+  }
+
+  /// Puts dictated [lines] after what is already written: the empty line at
+  /// the end is filled first, then lines are added.
+  SpokenLines appendSpokenIngredients(
+    List<String> lines,
+  ) => _appendSpoken(
+    lines,
+    manager: _ingredientsManager,
+    addLine: addIngredientLine,
+    max: maxIngredients,
+    onWritten: _ingredientSectionState.clearLineUnread,
+  );
+
+  SpokenLines appendSpokenInstructions(
+    List<String> lines,
+  ) => _appendSpoken(
+    lines,
+    manager: _instructionsManager,
+    addLine: addInstructionLine,
+    max: maxInstructions,
+  );
+
+  SpokenLines _appendSpoken(
+    List<String> lines, {
+    required FormFieldsManager manager,
+    required VoidCallback addLine,
+    required int max,
+    void Function(int index)? onWritten,
+  }) {
+    final spoken = [
+      for (final line in lines)
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    final lastIsEmpty =
+        manager.values.isNotEmpty && manager.values.last.trim().isEmpty;
+    final start = lastIsEmpty
+        ? manager.values.length - 1
+        : manager.values.length;
+    var written = 0;
+    final dictated = <String>[];
+    for (final line in spoken) {
+      final index = start + written;
+      if (index >= max) break;
+      if (index >= manager.values.length) addLine();
+      manager.updateValue(index, line);
+      onWritten?.call(index);
+      written++;
+      dictated.add(line);
+    }
+    _scheduleAutoSave(isQuickSave: true);
+    notifyListeners();
+    return (
+      start: start,
+      lines: dictated,
+      skipped: spoken.length - dictated.length,
+    );
+  }
+
+  /// Takes back what [appendSpokenIngredients] wrote.
+  void removeSpokenIngredients(SpokenLines written) {
+    _removeSpoken(
+      written,
+      manager: _ingredientsManager,
+      removeLine: removeIngredientLine,
+    );
+  }
+
+  void removeSpokenInstructions(SpokenLines written) {
+    _removeSpoken(
+      written,
+      manager: _instructionsManager,
+      removeLine: removeInstructionLine,
+    );
+  }
+
+  void _removeSpoken(
+    SpokenLines written, {
+    required FormFieldsManager manager,
+    required void Function(int index) removeLine,
+  }) {
+    // Only a line that still holds what was dictated is taken back: the form
+    // stays editable while Ångra is on screen.
+    for (var k = written.lines.length - 1; k >= 0; k--) {
+      final index = written.start + k;
+      if (index < manager.values.length &&
+          manager.values[index] == written.lines[k]) {
+        removeLine(index);
+      }
+    }
+    if (manager.values.isEmpty) {
+      manager.add('');
+    }
+    _scheduleAutoSave();
+    notifyListeners();
   }
 
   /// Removes the ingredient line at flat [index], keeping the sidecar aligned.
