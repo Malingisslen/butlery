@@ -490,8 +490,7 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
 
   Future<void> _markAsCooked(BuildContext context) async {
     // Delegate to the shared handler so the "vem åt?" picker and the family
-    // rating chain fire here too — this is the live "Lagat idag" button, and
-    // the handler is the single implementation of the cook flow.
+    // rating chain fire here too — this is the live "Lagat idag" button.
     await RecipeManagementHandler.markAsCooked(
       context,
       portions: widget.currentPortions,
