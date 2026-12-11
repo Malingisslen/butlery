@@ -69,7 +69,8 @@ async function write(
   menuId: string,
   before: Data | undefined,
   after: Data,
-  auth: { authType?: string; authId?: string } = { authType: "app_user", authId: WRITER },
+  // What a signed-in user's own client write carries (BUT-2574, staging run 48871972539).
+  auth: { authType?: string; authId?: string } = { authType: "api_key", authId: WRITER },
 ): Promise<MenuDishCreatorEvent> {
   await db.collection("shared_content").doc(menuId).set(after);
   return {
@@ -213,7 +214,7 @@ async function staleResaveAfterWithdrawal(): Promise<void> {
 
 async function skips(): Promise<void> {
   const forged = { Middag: [{ id: nextId("r"), createdBy: MALLORY, title: "Gryta" }] };
-  for (const authType of ["service_account", "system", "unauthenticated", undefined]) {
+  for (const authType of ["service_account", "system", "unauthenticated", "unknown", undefined]) {
     const menuId = nextId("m");
     const ev = await write(menuId, undefined, menuDoc(forged), { authType, authId: WRITER });
     const outcome = await handleMenuDishCreator(ev, deps);
@@ -239,7 +240,7 @@ async function skips(): Promise<void> {
     const ev: MenuDishCreatorEvent = {
       data: { before: { data: () => menuDoc(forged) }, after: { data: () => undefined } },
       params: { contentId: nextId("m") },
-      authType: "app_user",
+      authType: "api_key",
       authId: WRITER,
     };
     check("a delete is not checked", (await handleMenuDishCreator(ev, deps)) === "skipped");

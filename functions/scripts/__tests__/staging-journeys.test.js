@@ -177,6 +177,67 @@ const withAuth = (env, w) => Object.assign(env.auth, {
     assert.match(r.detail, /second session still refreshes/);
   });
 
+  // BUT-2574: [onPatch] stands in for the deployed trigger, run on the REST save.
+  const triggerWorld = (env, onPatch) => {
+    Object.assign(env.auth, { updateUser: async () => {}, setCustomUserClaims: async () => {} });
+    return async (url, init) => {
+      if (url.includes("signInWithPassword")) return { ok: true, json: async () => ({ idToken: "tok", refreshToken: "r" }) };
+      assert.strictEqual(init.method, "PATCH");
+      assert.match(url, /updateMask\.fieldPaths=/);
+      await onPatch(url, JSON.parse(init.body));
+      return { ok: true, status: 200, text: async () => "" };
+    };
+  };
+  const pairArgs = (env, fetchFn) => ({ db: env.db, auth: env.auth, fetchFn, apiKey: "k", runId: "r1", pollMs: 0, maxPolls: 2 });
+
+  await test("report-close-moderator: green when the close records its moderator, nothing left", async () => {
+    const env = makeEnv();
+    const fetchFn = triggerWorld(env, async () => {
+      await env.db.collection("moderation_decisions").doc("e2e-report-r1").set({ moderatorId: "mod1" });
+    });
+    const r = await journeys.journeyReportCloseModerator({ ...pairArgs(env, fetchFn),
+      moderator: { uid: "mod1", email: "m" }, reporter: { uid: "rep1", email: "r" } });
+    assert.ok(r.ok, r.detail);
+    assert.strictEqual(env.docs.size, 0, [...env.docs.keys()].join(","));
+  });
+
+  await test("report-close-moderator: red, without the uid, when the record names nobody", async () => {
+    const env = makeEnv();
+    const fetchFn = triggerWorld(env, async () => {
+      await env.db.collection("moderation_decisions").doc("e2e-report-r1").set({ moderatorId: null });
+    });
+    const r = await journeys.journeyReportCloseModerator({ ...pairArgs(env, fetchFn),
+      moderator: { uid: "mod1", email: "m" }, reporter: { uid: "rep1", email: "r" } });
+    assert.strictEqual(r.ok, false);
+    assert.match(r.detail, /moderator recorded: none/);
+    assert.doesNotMatch(r.detail, /mod1/);
+  });
+
+  await test("menu-forged-creator: green when only the forged name goes, nothing left", async () => {
+    const env = makeEnv();
+    const fetchFn = triggerWorld(env, async () => {
+      await env.db.collection("shared_content").doc("e2e-menu-r1").update({ menuSnapshot: { Middag: [
+        { id: "e2e-forged", title: "E2E Gryta" }, { id: "e2e-own", createdBy: "sharer1", title: "E2E Egen" }] } });
+    });
+    const r = await journeys.journeyMenuForgedCreator({ ...pairArgs(env, fetchFn),
+      sharer: { uid: "sharer1", email: "s" }, named: { uid: "named1", email: "n" } });
+    assert.ok(r.ok, r.detail);
+    assert.strictEqual(env.docs.size, 0);
+  });
+
+  await test("menu-forged-creator: red when the forged name stays", async () => {
+    const env = makeEnv();
+    const fetchFn = triggerWorld(env, async (url, body) => {
+      const dishes = body.fields.menuSnapshot.mapValue.fields.Middag.arrayValue.values.map((v) =>
+        Object.fromEntries(Object.entries(v.mapValue.fields).map(([k, x]) => [k, x.stringValue])));
+      await env.db.collection("shared_content").doc("e2e-menu-r1").update({ menuSnapshot: { Middag: dishes } });
+    });
+    const r = await journeys.journeyMenuForgedCreator({ ...pairArgs(env, fetchFn),
+      sharer: { uid: "sharer1", email: "s" }, named: { uid: "named1", email: "n" } });
+    assert.strictEqual(r.ok, false);
+    assert.match(r.detail, /forged name still on the menu/);
+  });
+
   await test("--inject-failure ends red even when everything else is green", async () => {
     const out = await run(makeEnv(), { injectFailure: true });
     assert.ok(out.some((r) => !r.ok));
