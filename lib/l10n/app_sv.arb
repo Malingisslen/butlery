@@ -20188,5 +20188,13 @@
   "weeklyMealEmptyPlacedUndo": "{dish} lades på {day}, {meal}",
   "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "weeklyMealSwappedUndo": "{dish} och {other} bytte plats",
-  "@weeklyMealSwappedUndo": {"description": "Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra", "placeholders": {"dish": {"type": "String"}, "other": {"type": "String"}}}
+  "@weeklyMealSwappedUndo": {"description": "Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra", "placeholders": {"dish": {"type": "String"}, "other": {"type": "String"}}},
+  "menuEatersConflict": "Rätten innehåller {allergens}, som {name} inte tål. Ta bort {name} eller byt rätt.",
+  "@menuEatersConflict": {"description": "Vilka äter sheet: one line under the person chips for a ticked person whose allergy the dish contains", "placeholders": {"allergens": {"type": "String"}, "name": {"type": "String"}}},
+  "menuEatersNoConflict": "Inget i rätten krockar med någons allergi.",
+  "@menuEatersNoConflict": {"description": "Vilka äter sheet: shown only when every ticked person was checked against a checked dish and none conflicts"},
+  "menuEatersUnknownPerson": "Vi vet inte vad {name} tål.",
+  "@menuEatersUnknownPerson": {"description": "Vilka äter sheet: a ticked person whose allergies the app cannot read", "placeholders": {"name": {"type": "String"}}},
+  "menuEatersUncheckedDish": "Rätten är inte kontrollerad för allt som {name} undviker.",
+  "@menuEatersUncheckedDish": {"description": "Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids", "placeholders": {"name": {"type": "String"}}}
 }

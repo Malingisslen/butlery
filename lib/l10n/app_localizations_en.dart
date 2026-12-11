@@ -24305,4 +24305,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMealSwappedUndo(String dish, String other) {
     return '$dish and $other swapped places';
   }
+
+  @override
+  String menuEatersConflict(String allergens, String name) {
+    return 'The dish contains $allergens, which $name cannot eat. Remove $name or change the dish.';
+  }
+
+  @override
+  String get menuEatersNoConflict =>
+      'Nothing in the dish clashes with anyone\'s allergy.';
+
+  @override
+  String menuEatersUnknownPerson(String name) {
+    return 'We don\'t know what $name can eat.';
+  }
+
+  @override
+  String menuEatersUncheckedDish(String name) {
+    return 'The dish has not been checked for everything $name avoids.';
+  }
 }
