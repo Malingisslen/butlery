@@ -7585,3 +7585,13 @@ as a list `variants` on the week document, a row per choice with its `entryId`.
 - Measured on facit 0d (100 recipes): allergens falsely FREE where the key says unknown 65 → 21,
   where it says contains 7 → 4. Across the 379 corpus recipes 62 recipes change, every change
   FREE → UNKNOWN or → CONTAINS.
+
+## SUPERSEDES "No allergen verdict reads the field" in the BUT-2483 week-choices entry, and "No screen reads `forHousehold` yet" in the BUT-2483 2026-12-08 entry, for the calendar (BUT-2483 del C, 2026-12-11)
+
+`MealAllergenScope.entryVerdicts` reads a dish's `variants` through `AllergenVerdict.forEntry`
+(`HouseholdChoiceVerdict.forEntry`): an allergen the meal avoids stops marking the dish when every
+choice line that may carry it has a stored row for that line as written now (same index and hash)
+naming a fully known alternative that does not carry it, the recipe's own verdict is the tagger's
+CONTAINS, and the rest of the recipe is known free of it. Every other allergen is judged as before.
+Search, filters, the recipe view, menu generation and lunchbox verdicts (a box that follows a middag
+included) still read the recipe without choices.

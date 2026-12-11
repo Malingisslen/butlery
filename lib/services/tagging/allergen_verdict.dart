@@ -1,5 +1,6 @@
 // lib/services/tagging/allergen_verdict.dart
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
@@ -67,6 +68,20 @@ class AllergenVerdict {
     required Set<String> diets,
   }) => HouseholdChoiceVerdict.resolve(
     recipe,
+    allergens: allergens,
+    diets: diets,
+  );
+
+  /// A week's dish read with the choices stored on it; see
+  /// [HouseholdChoiceVerdict.forEntry].
+  static HouseholdVerdict forEntry(
+    Recipe recipe,
+    List<EntryVariant> variants, {
+    required Set<String> allergens,
+    required Set<String> diets,
+  }) => HouseholdChoiceVerdict.forEntry(
+    recipe,
+    variants,
     allergens: allergens,
     diets: diets,
   );
