@@ -721,15 +721,15 @@
     },
     {
       "id": "v-account-password",
-      "label": "Lösenord (Konto & säkerhet)",
+      "label": "Lösenord (ark på Konto & säkerhet)",
       "context": "view",
-      "path": "lib/views/more/account_password_view.dart"
+      "path": "lib/views/more/account_password_sheet.dart"
     },
     {
       "id": "v-account-email",
-      "label": "E-postadress (Konto & säkerhet)",
+      "label": "E-postadress (ark på Konto & säkerhet)",
       "context": "view",
-      "path": "lib/views/more/account_email_view.dart"
+      "path": "lib/views/more/account_email_sheet.dart"
     },
     {
       "id": "vm-account-security",
@@ -1471,9 +1471,9 @@
     },
     {
       "id": "v-my-reports",
-      "label": "Mina rapporter",
+      "label": "Mina ärenden (flikarna Mina rapporter och Beslut)",
       "context": "view",
-      "path": "lib/views/settings/my_reports_view.dart"
+      "path": "lib/views/settings/my_cases_view.dart, lib/views/settings/my_cases_decisions_tab.dart"
     },
     {
       "id": "v-moderator-review",
@@ -3977,6 +3977,20 @@
         "SET-05"
       ],
       "steps": [
+        {
+          "from": "v-settings",
+          "to": "v-account-password",
+          "payload": "Konto & säkerhet → raden Lösenord (värde Finns/Saknas) öppnar arket; utan lösenord öppnar raden i stället arket Inloggningssätt",
+          "transport": "showButlerySheet",
+          "verified": true
+        },
+        {
+          "from": "v-settings",
+          "to": "v-account-email",
+          "payload": "Konto & säkerhet → raden E-postadress (värde: adressen) öppnar arket",
+          "transport": "showButlerySheet",
+          "verified": true
+        },
         {
           "from": "v-account-password",
           "to": "vm-account-security",
@@ -6594,7 +6608,7 @@
         {
           "from": "v-my-reports",
           "to": "vm-my-reports",
-          "payload": "load() → getMyReports()",
+          "payload": "load() → getMyReports(), första gången fliken Mina rapporter visas",
           "transport": "method call",
           "verified": true
         },

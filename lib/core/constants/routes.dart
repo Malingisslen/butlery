@@ -101,17 +101,14 @@ class Routes {
   static const String settingsAllergens = '/settings/allergens';
   static const String settingsPersonalTags = '/settings/personal-tags';
   static const String settingsNotifications = '/settings/notifications';
-  static const String settingsAccountEmail = '/settings/account/email';
-  static const String settingsAccountPassword = '/settings/account/password';
-  static const String settingsAccountSignInMethods =
-      '/settings/account/sign-in-methods';
   static const String settingsAccountTwoStep = '/settings/account/two-step';
-  // The old Kontosäkerhet page, split into the three above; its link opens
-  // Konto & säkerhet.
+  // The old Kontosäkerhet page; its link opens Konto & säkerhet.
   static const String settingsAccountSecurity = '/settings/account-security';
   static const String collectionStats = '/settings/collection-stats';
   static const String cookHistory = '/settings/cook-history';
   static const String moderatorReview = '/admin/moderation';
+  static const String myCases = '/settings/my-cases';
+  // The two pages Mina ärenden took over; each opens it on its own tab.
   static const String myReports = '/settings/my-reports';
   static const String myContentDecisions = '/settings/my-content-decisions';
   static const String decisionDetail = '/settings/decision';
@@ -177,13 +174,11 @@ class Routes {
     settingsPersonalTags,
     settingsNotifications,
     settingsAccountSecurity,
-    settingsAccountEmail,
-    settingsAccountPassword,
-    settingsAccountSignInMethods,
     settingsAccountTwoStep,
     collectionStats,
     cookHistory,
     settingsTrash,
+    myCases,
     myReports,
     myContentDecisions,
     decisionDetail,
@@ -234,9 +229,6 @@ class Routes {
     settingsPersonalTags,
     settingsNotifications,
     settingsAccountSecurity,
-    settingsAccountEmail,
-    settingsAccountPassword,
-    settingsAccountSignInMethods,
     settingsAccountTwoStep,
     collectionStats,
     cookHistory,
@@ -244,6 +236,7 @@ class Routes {
     settingsAbout,
     settingsLicenses,
     settingsTrash,
+    myCases,
     myReports,
     myContentDecisions,
     decisionDetail,
@@ -358,9 +351,6 @@ class Routes {
     settingsPersonalTags,
     settingsNotifications,
     settingsAccountSecurity,
-    settingsAccountEmail,
-    settingsAccountPassword,
-    settingsAccountSignInMethods,
     settingsAccountTwoStep,
     collectionStats,
     cookHistory,
@@ -368,6 +358,7 @@ class Routes {
     settingsAbout,
     settingsLicenses,
     settingsTrash,
+    myCases,
     myReports,
     myContentDecisions,
     decisionDetail,

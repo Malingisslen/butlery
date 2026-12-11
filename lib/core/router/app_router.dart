@@ -37,9 +37,6 @@ import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 
 // Settings views
 import 'package:butlery/views/more/account_area_view.dart';
-import 'package:butlery/views/more/account_email_view.dart';
-import 'package:butlery/views/more/account_password_view.dart';
-import 'package:butlery/views/more/account_sign_in_methods_view.dart';
 import 'package:butlery/views/more/app_settings_view.dart';
 import 'package:butlery/views/more/help_area_view.dart';
 import 'package:butlery/views/more/blocked_users_view.dart';
@@ -69,8 +66,7 @@ import 'package:butlery/views/legal/community_guidelines_view.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/views/settings/appeal_form_view.dart';
 import 'package:butlery/views/settings/decision_detail_view.dart';
-import 'package:butlery/views/settings/my_content_decisions_view.dart';
-import 'package:butlery/views/settings/my_reports_view.dart';
+import 'package:butlery/views/settings/my_cases_view.dart';
 import 'package:butlery/views/settings/trash_view.dart';
 import 'package:butlery/views/settings/licenses_view.dart';
 
@@ -419,27 +415,6 @@ class AppRouter {
             RouteAnimationType.slideFromRight,
           );
 
-        case Routes.settingsAccountEmail:
-          return _buildRoute(
-            const AccountEmailView(),
-            settings,
-            RouteAnimationType.slideFromRight,
-          );
-
-        case Routes.settingsAccountPassword:
-          return _buildRoute(
-            const AccountPasswordView(),
-            settings,
-            RouteAnimationType.slideFromRight,
-          );
-
-        case Routes.settingsAccountSignInMethods:
-          return _buildRoute(
-            const AccountSignInMethodsView(),
-            settings,
-            RouteAnimationType.slideFromRight,
-          );
-
         case Routes.settingsAccountTwoStep:
           return _buildRoute(
             const MfaSettingsView(),
@@ -489,16 +464,17 @@ class AppRouter {
             RouteAnimationType.slideFromRight,
           );
 
+        case Routes.myCases:
         case Routes.myReports:
           return _buildRoute(
-            const MyReportsView(),
+            const MyCasesView(),
             settings,
             RouteAnimationType.slideFromRight,
           );
 
         case Routes.myContentDecisions:
           return _buildRoute(
-            const MyContentDecisionsView(),
+            const MyCasesView(initialTab: MyCasesTab.decisions),
             settings,
             RouteAnimationType.slideFromRight,
           );
@@ -508,7 +484,7 @@ class AppRouter {
           return _buildRoute(
             detailArgs is DecisionDetailArgs
                 ? DecisionDetailView(args: detailArgs)
-                : const MyReportsView(),
+                : const MyCasesView(),
             settings,
             RouteAnimationType.slideFromRight,
           );
@@ -518,7 +494,7 @@ class AppRouter {
           return _buildRoute(
             formArgs is AppealFormArgs
                 ? AppealFormView(args: formArgs)
-                : const MyReportsView(),
+                : const MyCasesView(),
             settings,
             RouteAnimationType.slideFromRight,
           );

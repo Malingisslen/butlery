@@ -63,6 +63,29 @@ void main() {
     });
   });
 
+  group('account sheets are found from the search', () {
+    final entries = moreSearchEntries(_sv);
+
+    MoreSearchEntry single(String query, String id) => filterMoreSearch(
+      entries,
+      query,
+    ).singleWhere((e) => e.id == id);
+
+    test('e-post finds the email row under Konto & säkerhet', () {
+      final hit = single('e-post', 'email');
+      expect(hit.route, Routes.settingsAccount);
+      expect(hit.parent, _sv.settingsAccountAreaTitle);
+    });
+
+    test('byta lösenord finds the password row', () {
+      expect(single('byta lösenord', 'password').route, Routes.settingsAccount);
+    });
+
+    test('google finds the sign-in methods row', () {
+      expect(single('google', 'sign-in-methods').route, Routes.settingsAccount);
+    });
+  });
+
   Future<_Pushes> pump(WidgetTester tester, {bool guest = false}) async {
     tester.view.physicalSize = const Size(412, 1800);
     tester.view.devicePixelRatio = 1;
@@ -100,6 +123,17 @@ void main() {
     await tester.tap(hit);
     await tester.pumpAndSettle();
     expect(pushes.pushed, [Routes.settingsPrivacy]);
+  });
+
+  testWidgets('a hit for e-post opens the account page', (tester) async {
+    final pushes = await pump(tester);
+    await search(tester, 'e-post');
+
+    pushes.pushed.clear();
+    await tester.tap(find.byKey(const ValueKey('more-search-email')));
+    await tester.pumpAndSettle();
+
+    expect(pushes.pushed, [Routes.settingsAccount]);
   });
 
   testWidgets('clearing the field brings the hub back', (tester) async {

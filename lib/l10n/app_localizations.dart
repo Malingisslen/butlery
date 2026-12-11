@@ -9230,11 +9230,17 @@ abstract class AppLocalizations {
   /// **'Ny användare'**
   String get profileNewUser;
 
-  /// No description provided for @profilePrivacySettings.
+  /// No description provided for @profileGroupWhoFindsYou.
   ///
   /// In sv, this message translates to:
-  /// **'Integritet'**
-  String get profilePrivacySettings;
+  /// **'Vem hittar dig'**
+  String get profileGroupWhoFindsYou;
+
+  /// No description provided for @profileGroupWhatFriendsSee.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vänner ser'**
+  String get profileGroupWhatFriendsSee;
 
   /// No description provided for @profileResetChanges.
   ///
@@ -12967,6 +12973,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Avblockera'**
   String get blockedUsersUnblock;
+
+  /// The line under a blocked person: when the block was made.
+  ///
+  /// In sv, this message translates to:
+  /// **'Blockerad {date}'**
+  String blockedUsersBlockedOn(String date);
 
   /// No description provided for @blockedUsersTitle.
   ///
@@ -28186,6 +28198,18 @@ abstract class AppLocalizations {
   /// **'Lösenord'**
   String get settingsAccountPassword;
 
+  /// Mer del 5b: value of the Lösenord row when the account signs in with a password
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns'**
+  String get settingsAccountPasswordSet;
+
+  /// Mer del 5b: value of the Lösenord row when the account has no password (Google or Apple only)
+  ///
+  /// In sv, this message translates to:
+  /// **'Saknas'**
+  String get settingsAccountPasswordNotSet;
+
   /// Mer, omtänkt (2026-10-10): row on Konto & säkerhet
   ///
   /// In sv, this message translates to:
@@ -28360,11 +28384,23 @@ abstract class AppLocalizations {
   /// **'Regler och rapporter'**
   String get settingsRulesSection;
 
-  /// Mer, omtänkt (2026-10-10): subtitle of the Mina rapporter row
+  /// Mer del 5b: the page with Mina rapporter and Beslut as two tabs, and its row under Hjälp & om
   ///
   /// In sv, this message translates to:
-  /// **'Det du har rapporterat och hur det gick'**
-  String get settingsMyReportsSubtitle;
+  /// **'Mina ärenden'**
+  String get myCasesTitle;
+
+  /// Mer del 5b: the tab on Mina ärenden with decisions about the user's own content
+  ///
+  /// In sv, this message translates to:
+  /// **'Beslut'**
+  String get myCasesTabDecisions;
+
+  /// Mer del 5b: subtitle of the Mina ärenden row under Hjälp & om
+  ///
+  /// In sv, this message translates to:
+  /// **'Det du rapporterat och beslut om det du delat'**
+  String get settingsMyCasesSubtitle;
 
   /// Mer, omtänkt (2026-10-10): label of the static version row on Hjälp & om
   ///
@@ -30153,18 +30189,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Bilden kunde inte hämtas.'**
   String get moderatorAppealImagesFailed;
-
-  /// BUT-2353: title of the owner decision list and the row that opens it
-  ///
-  /// In sv, this message translates to:
-  /// **'Beslut om mitt innehåll'**
-  String get myContentDecisionsTitle;
-
-  /// BUT-2353: subtitle of the Beslut om mitt innehåll row
-  ///
-  /// In sv, this message translates to:
-  /// **'Beslut om det du har delat'**
-  String get settingsMyContentDecisionsSubtitle;
 
   /// BUT-2353: empty state of the owner decision list
   ///

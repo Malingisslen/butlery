@@ -1,8 +1,9 @@
 // lib/views/more/account_area_view.dart
 //
 // Konto & säkerhet under Mer: signing in, and what ends a session (Mer,
-// omtänkt, 2026-10-10). Each sign-in row opens its own page. Deleting the
-// account lives under Integritet och data (Mer del 1).
+// omtänkt, 2026-10-10). E-post, lösenord and inloggningssätt are one list,
+// each row with its state as the value and its own sheet (Mer del 5b).
+// Deleting the account lives under Integritet och data (Mer del 1).
 library;
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,9 @@ import 'package:butlery/services/auth/auth_provider_flows.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/views/more/account_email_sheet.dart';
+import 'package:butlery/views/more/account_password_sheet.dart';
+import 'package:butlery/views/more/account_sign_in_methods_sheet.dart';
 import 'package:butlery/views/more/more_area_scaffold.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -79,20 +83,16 @@ class _AccountAreaViewState extends State<AccountAreaView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    void open(String route) => Navigator.pushNamed(context, route);
-    // The page under this one links and unlinks sign-in methods, which
-    // changes the summary and whether the password row is shown.
+    // The sign-in methods sheet links and unlinks methods, which changes the
+    // summary and the password row's value.
     return ListenableBuilder(
       listenable: _authService ?? _unchanging,
-      builder: (context, _) => _page(context, l10n, open),
+      builder: (context, _) => _page(context, l10n),
     );
   }
 
-  Widget _page(
-    BuildContext context,
-    AppLocalizations l10n,
-    void Function(String route) open,
-  ) {
+  Widget _page(BuildContext context, AppLocalizations l10n) {
+    final hasPassword = _authService?.hasPasswordSignIn ?? true;
     return MoreAreaScaffold(
       title: l10n.settingsAccountAreaTitle,
       sections: [
@@ -100,22 +100,26 @@ class _AccountAreaViewState extends State<AccountAreaView> {
           title: l10n.settingsSignInSection,
           rows: [
             ButleryListRow(
-              label: l10n.settingsSignInMethodsTitle,
-              value: _signInMethodsSummary(l10n),
-              onTap: () => open(Routes.settingsAccountSignInMethods),
-            ),
-            ButleryListRow(
               label: l10n.settingsAccountEmail,
               value: _userService?.currentUserProfile?.email,
-              onTap: () => open(Routes.settingsAccountEmail),
+              onTap: () => showAccountEmailSheet(context),
             ),
             // An account made with Google or Apple has no password to
-            // change (BUT-916 C7).
-            if (_authService?.hasPasswordSignIn ?? true)
-              ButleryListRow(
-                label: l10n.settingsAccountPassword,
-                onTap: () => open(Routes.settingsAccountPassword),
-              ),
+            // change (BUT-916 C7); one is added among the sign-in methods.
+            ButleryListRow(
+              label: l10n.settingsAccountPassword,
+              value: hasPassword
+                  ? l10n.settingsAccountPasswordSet
+                  : l10n.settingsAccountPasswordNotSet,
+              onTap: () => hasPassword
+                  ? showAccountPasswordSheet(context)
+                  : showAccountSignInMethodsSheet(context),
+            ),
+            ButleryListRow(
+              label: l10n.settingsSignInMethodsTitle,
+              value: _signInMethodsSummary(l10n),
+              onTap: () => showAccountSignInMethodsSheet(context),
+            ),
             ButleryListRow(
               label: l10n.settingsAccountTwoStep,
               value: switch (_twoStepOn) {

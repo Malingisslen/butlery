@@ -3978,7 +3978,8 @@
   },
   "profileLoading": "Loading profile …",
   "profileNewUser": "New user",
-  "profilePrivacySettings": "Privacy",
+  "profileGroupWhoFindsYou": "Who can find you",
+  "profileGroupWhatFriendsSee": "What friends see",
   "profileResetChanges": "Reset changes",
   "profileSaved": "Profile saved.",
   "profileSaveProfile": "Save changes",
@@ -5625,7 +5626,16 @@
   "blockedUsersUnblockTitle": "Unblock user?",
   "blockedUsersUnblockMessage": "Do you want to unblock {name}?",
   "blockedUsersUnblock": "Unblock",
-  "blockedUsersTitle": "Blocked users",
+  "blockedUsersBlockedOn": "Blocked {date}",
+  "@blockedUsersBlockedOn": {
+    "description": "The line under a blocked person: when the block was made.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "blockedUsersTitle":"Blocked users",
   "blockedUsersEmpty": "No blocked users",
   "blockedUsersSharesHiddenNote": "Recipes, menus and shopping lists you have sent each other are hidden from both of you while the block lasts. Nothing is deleted.",
   "blockedUsersUnblockSelectedCount": "Unblock selected ({count})",
@@ -13537,6 +13547,14 @@
   "@settingsAccountPassword": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
   },
+  "settingsAccountPasswordSet": "Set",
+  "@settingsAccountPasswordSet": {
+    "description": "Mer del 5b: value of the Lösenord row when the account signs in with a password"
+  },
+  "settingsAccountPasswordNotSet": "Not set",
+  "@settingsAccountPasswordNotSet": {
+    "description": "Mer del 5b: value of the Lösenord row when the account has no password (Google or Apple only)"
+  },
   "settingsAccountTwoStep": "Two-step verification",
   "@settingsAccountTwoStep": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
@@ -13662,9 +13680,17 @@
   "@settingsRulesSection": {
     "description": "Mer, omtänkt (2026-10-10): section heading on Hjälp & om"
   },
-  "settingsMyReportsSubtitle": "What you reported and how it went",
-  "@settingsMyReportsSubtitle": {
-    "description": "Mer, omtänkt (2026-10-10): subtitle of the Mina rapporter row"
+  "myCasesTitle": "My cases",
+  "@myCasesTitle": {
+    "description": "Mer del 5b: the page with Mina rapporter and Beslut as two tabs, and its row under Hjälp & om"
+  },
+  "myCasesTabDecisions": "Decisions",
+  "@myCasesTabDecisions": {
+    "description": "Mer del 5b: the tab on Mina ärenden with decisions about the user's own content"
+  },
+  "settingsMyCasesSubtitle": "What you reported and decisions about what you shared",
+  "@settingsMyCasesSubtitle": {
+    "description": "Mer del 5b: subtitle of the Mina ärenden row under Hjälp & om"
   },
   "settingsVersionLabel": "Version",
   "@settingsVersionLabel": {
@@ -15132,14 +15158,6 @@
   "moderatorAppealImagesFailed": "The image could not be loaded.",
   "@moderatorAppealImagesFailed": {
     "description": "BUT-818: shown when the quarantined image could not be fetched"
-  },
-  "myContentDecisionsTitle": "Decisions about my content",
-  "@myContentDecisionsTitle": {
-    "description": "BUT-2353: title of the owner decision list and the row that opens it"
-  },
-  "settingsMyContentDecisionsSubtitle": "Decisions about what you have shared",
-  "@settingsMyContentDecisionsSubtitle": {
-    "description": "BUT-2353: subtitle of the Beslut om mitt innehåll row"
   },
   "myContentDecisionsEmpty": "There are no decisions about your content.",
   "@myContentDecisionsEmpty": {

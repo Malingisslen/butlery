@@ -4000,7 +4000,8 @@
   },
   "profileLoading": "Laddar profil …",
   "profileNewUser": "Ny användare",
-  "profilePrivacySettings": "Integritet",
+  "profileGroupWhoFindsYou": "Vem hittar dig",
+  "profileGroupWhatFriendsSee": "Vad vänner ser",
   "profileResetChanges": "Återställ ändringar",
   "profileSaved": "Profilen är sparad.",
   "profileSaveProfile": "Spara ändringar",
@@ -5659,6 +5660,15 @@
   "blockedUsersUnblockTitle": "Avblockera användare?",
   "blockedUsersUnblockMessage": "Vill du avblockera {name}?",
   "blockedUsersUnblock": "Avblockera",
+  "blockedUsersBlockedOn": "Blockerad {date}",
+  "@blockedUsersBlockedOn": {
+    "description": "The line under a blocked person: when the block was made.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "blockedUsersTitle": "Blockerade användare",
   "blockedUsersEmpty": "Inga blockerade användare",
   "blockedUsersSharesHiddenNote": "Recept, menyer och inköpslistor ni har skickat till varandra är dolda för er båda så länge blockeringen gäller. Inget raderas.",
@@ -14103,6 +14113,14 @@
   "@settingsAccountPassword": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
   },
+  "settingsAccountPasswordSet": "Finns",
+  "@settingsAccountPasswordSet": {
+    "description": "Mer del 5b: value of the Lösenord row when the account signs in with a password"
+  },
+  "settingsAccountPasswordNotSet": "Saknas",
+  "@settingsAccountPasswordNotSet": {
+    "description": "Mer del 5b: value of the Lösenord row when the account has no password (Google or Apple only)"
+  },
   "settingsAccountTwoStep": "Tvåstegsverifiering",
   "@settingsAccountTwoStep": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
@@ -14228,9 +14246,17 @@
   "@settingsRulesSection": {
     "description": "Mer, omtänkt (2026-10-10): section heading on Hjälp & om"
   },
-  "settingsMyReportsSubtitle": "Det du har rapporterat och hur det gick",
-  "@settingsMyReportsSubtitle": {
-    "description": "Mer, omtänkt (2026-10-10): subtitle of the Mina rapporter row"
+  "myCasesTitle": "Mina ärenden",
+  "@myCasesTitle": {
+    "description": "Mer del 5b: the page with Mina rapporter and Beslut as two tabs, and its row under Hjälp & om"
+  },
+  "myCasesTabDecisions": "Beslut",
+  "@myCasesTabDecisions": {
+    "description": "Mer del 5b: the tab on Mina ärenden with decisions about the user's own content"
+  },
+  "settingsMyCasesSubtitle": "Det du rapporterat och beslut om det du delat",
+  "@settingsMyCasesSubtitle": {
+    "description": "Mer del 5b: subtitle of the Mina ärenden row under Hjälp & om"
   },
   "settingsVersionLabel": "Version",
   "@settingsVersionLabel": {
@@ -15698,14 +15724,6 @@
   "moderatorAppealImagesFailed": "Bilden kunde inte hämtas.",
   "@moderatorAppealImagesFailed": {
     "description": "BUT-818: shown when the quarantined image could not be fetched"
-  },
-  "myContentDecisionsTitle": "Beslut om mitt innehåll",
-  "@myContentDecisionsTitle": {
-    "description": "BUT-2353: title of the owner decision list and the row that opens it"
-  },
-  "settingsMyContentDecisionsSubtitle": "Beslut om det du har delat",
-  "@settingsMyContentDecisionsSubtitle": {
-    "description": "BUT-2353: subtitle of the Beslut om mitt innehåll row"
   },
   "myContentDecisionsEmpty": "Det finns inga beslut om ditt innehåll.",
   "@myContentDecisionsEmpty": {

@@ -5970,7 +5970,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileNewUser => 'New user';
 
   @override
-  String get profilePrivacySettings => 'Privacy';
+  String get profileGroupWhoFindsYou => 'Who can find you';
+
+  @override
+  String get profileGroupWhatFriendsSee => 'What friends see';
 
   @override
   String get profileResetChanges => 'Reset changes';
@@ -8410,6 +8413,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedUsersUnblock => 'Unblock';
+
+  @override
+  String blockedUsersBlockedOn(String date) {
+    return 'Blocked $date';
+  }
 
   @override
   String get blockedUsersTitle => 'Blocked users';
@@ -18514,6 +18522,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAccountPassword => 'Password';
 
   @override
+  String get settingsAccountPasswordSet => 'Set';
+
+  @override
+  String get settingsAccountPasswordNotSet => 'Not set';
+
+  @override
   String get settingsAccountTwoStep => 'Two-step verification';
 
   @override
@@ -18614,7 +18628,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRulesSection => 'Rules and reports';
 
   @override
-  String get settingsMyReportsSubtitle => 'What you reported and how it went';
+  String get myCasesTitle => 'My cases';
+
+  @override
+  String get myCasesTabDecisions => 'Decisions';
+
+  @override
+  String get settingsMyCasesSubtitle =>
+      'What you reported and decisions about what you shared';
 
   @override
   String get settingsVersionLabel => 'Version';
@@ -19775,13 +19796,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moderatorAppealImagesFailed => 'The image could not be loaded.';
-
-  @override
-  String get myContentDecisionsTitle => 'Decisions about my content';
-
-  @override
-  String get settingsMyContentDecisionsSubtitle =>
-      'Decisions about what you have shared';
 
   @override
   String get myContentDecisionsEmpty =>

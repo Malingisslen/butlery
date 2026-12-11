@@ -1,6 +1,4 @@
 // BUT-2222: the appeal mail body is built from the four values it is given.
-// What the view passes in (privacy condition 5) is pinned in
-// test/widget/views/settings/my_reports_view_test.dart.
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/utils/appeal_mail.dart';

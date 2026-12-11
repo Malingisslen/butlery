@@ -5892,7 +5892,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get profileNewUser => 'Ny användare';
 
   @override
-  String get profilePrivacySettings => 'Integritet';
+  String get profileGroupWhoFindsYou => 'Vem hittar dig';
+
+  @override
+  String get profileGroupWhatFriendsSee => 'Vad vänner ser';
 
   @override
   String get profileResetChanges => 'Återställ ändringar';
@@ -8330,6 +8333,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get blockedUsersUnblock => 'Avblockera';
+
+  @override
+  String blockedUsersBlockedOn(String date) {
+    return 'Blockerad $date';
+  }
 
   @override
   String get blockedUsersTitle => 'Blockerade användare';
@@ -18367,6 +18375,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsAccountPassword => 'Lösenord';
 
   @override
+  String get settingsAccountPasswordSet => 'Finns';
+
+  @override
+  String get settingsAccountPasswordNotSet => 'Saknas';
+
+  @override
   String get settingsAccountTwoStep => 'Tvåstegsverifiering';
 
   @override
@@ -18467,8 +18481,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsRulesSection => 'Regler och rapporter';
 
   @override
-  String get settingsMyReportsSubtitle =>
-      'Det du har rapporterat och hur det gick';
+  String get myCasesTitle => 'Mina ärenden';
+
+  @override
+  String get myCasesTabDecisions => 'Beslut';
+
+  @override
+  String get settingsMyCasesSubtitle =>
+      'Det du rapporterat och beslut om det du delat';
 
   @override
   String get settingsVersionLabel => 'Version';
@@ -19620,12 +19640,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get moderatorAppealImagesFailed => 'Bilden kunde inte hämtas.';
-
-  @override
-  String get myContentDecisionsTitle => 'Beslut om mitt innehåll';
-
-  @override
-  String get settingsMyContentDecisionsSubtitle => 'Beslut om det du har delat';
 
   @override
   String get myContentDecisionsEmpty =>

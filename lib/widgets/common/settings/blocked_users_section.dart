@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/list/butlery_media_row.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -26,6 +31,7 @@ class BlockedUsersSection extends StatefulWidget {
 class _BlockedUsersSectionState extends State<BlockedUsersSection> {
   List<String> _blockedUserIds = [];
   Map<String, UserProfile> _userProfiles = {};
+  Map<String, DateTime> _blockedAt = {};
   bool _isLoading = true;
 
   // BUT-1039: multi-select bulk-unblock (mirrors the BUT-1038 group pattern).
@@ -50,8 +56,7 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
       for (final profile in result.profiles) {
         profiles[profile.uid] = profile;
       }
-      // `_unblockUser` already falls back to the bare userId when a name is
-      // missing, so an unresolved profile degrades gracefully; logged so the
+      // An unresolved profile shows as "Okänd användare"; logged so the
       // drop is not invisible (BUT-2027).
       if (result.unavailableIds.isNotEmpty) {
         AppLogger.warning(
@@ -61,9 +66,20 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
       }
     }
 
+    // The date is a nicety: any failure leaves the rows without one.
+    var blockedAt = <String, DateTime>{};
+    if (blocked.isNotEmpty) {
+      try {
+        blockedAt = await friendsService.management.getBlockedAtByUserId();
+      } catch (e) {
+        AppLogger.warning('Could not read when blocks were made: $e');
+      }
+    }
+
     if (mounted) {
       setState(() {
         _blockedUserIds = blocked;
+        _blockedAt = blockedAt;
         _userProfiles = profiles;
         _isLoading = false;
       });
@@ -71,7 +87,7 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
   }
 
   Future<void> _unblockUser(String userId) async {
-    final displayName = _userProfiles[userId]?.displayName ?? userId;
+    final displayName = _nameOf(userId);
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -230,23 +246,45 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
     );
   }
 
+  String _nameOf(String userId) =>
+      _userProfiles[userId]?.displayName ?? context.l10n.displayUnknownUser;
+
   Widget _buildRow(String userId) {
-    final displayName = _userProfiles[userId]?.displayName ?? userId;
+    final l10n = context.l10n;
+    final displayName = _nameOf(userId);
+    final blockedAt = _blockedAt[userId];
+    final leading = AvatarCircle(
+      imageUrl: _userProfiles[userId]?.avatarUrl,
+      displayName: displayName,
+    );
+    final date = blockedAt == null
+        ? null
+        : l10n.blockedUsersBlockedOn(
+            DateFormat.yMMMd(l10n.localeName).format(blockedAt),
+          );
     if (!_selectionMode) {
-      return ButleryListRow(
+      return ButleryMediaRow(
         key: ValueKey('blocked-user-$userId'),
-        label: displayName,
-        value: context.l10n.blockedUsersUnblock,
-        onTap: () => _unblockUser(userId),
+        leading: leading,
+        title: displayName,
+        subtitle: date,
+        trailing: ButleryTextButton(
+          label: l10n.blockedUsersUnblock,
+          dense: true,
+          onPressed: () => _unblockUser(userId),
+        ),
       );
     }
-    return ButleryListRow(
+    final picked = _selectedIds.contains(userId);
+    return ButleryMediaRow(
       key: ValueKey('blocked-user-$userId'),
-      label: displayName,
-      selected: _selectedIds.contains(userId),
-      leading: _selectedIds.contains(userId)
-          ? ButleryIcons.checkSquare
-          : ButleryIcons.square,
+      leading: leading,
+      title: displayName,
+      subtitle: date,
+      selected: picked,
+      trailing: ButleryIcon(
+        picked ? ButleryIcons.checkSquare : ButleryIcons.square,
+      ),
       onTap: () => _toggleSelection(userId),
     );
   }
