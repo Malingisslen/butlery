@@ -180,6 +180,7 @@ void main() {
         final warning = tester.widget<InlineWarning>(
           inAbout(find.byType(InlineWarning)),
         );
+        expect(inAbout(find.text(sv.taggingDegradedWarning)), findsOneWidget);
         expect(warning.text, sv.taggingDegradedWarning);
         expect(warning.color, theme.colorScheme.error);
       });
