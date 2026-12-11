@@ -24048,4 +24048,23 @@ class AppLocalizationsSv extends AppLocalizations {
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count till';
   }
+
+  @override
+  String get recipeAboutTitle => 'Om receptet';
+
+  @override
+  String recipeAllergenRowContains(String allergens) {
+    return 'Innehåller $allergens';
+  }
+
+  @override
+  String recipeAllergenRowUnchecked(String allergens) {
+    return 'Ej kontrollerat: $allergens';
+  }
+
+  @override
+  String get a11yRecipeAllergenRowOpen => 'Visa allergenbedömningen';
+
+  @override
+  String get a11yRecipeAboutToggle => 'Visa eller dölj';
 }

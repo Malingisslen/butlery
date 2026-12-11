@@ -28,10 +28,13 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
+import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -385,8 +388,32 @@ void main() {
     ) async {
       expect(untagged.tagResult, isNull);
       await pump(tester, untagged);
+      // Spår B 3c: the head of the page says it before anything is opened.
+      final uncheckedRow = find.byKey(RecipeAllergenRow.uncheckedKey);
+      expect(
+        find.descendant(
+          of: uncheckedRow,
+          matching: find.text(sv.allergenUncheckedLabel),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(uncheckedRow).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
+        ),
+      );
+      // The assessment itself sits in the collapsed Om receptet section.
+      await Scrollable.ensureVisible(
+        tester.element(find.text(sv.recipeAboutTitle)),
+        alignment: 0.3,
+      );
+      await tester.pump();
+      await tester.tap(find.text(sv.recipeAboutTitle));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text(sv.allergenUncheckedLabel), findsOneWidget);
+      expect(find.byType(AllergenUncheckedMark), findsOneWidget);
       expect(find.text(sv.allergenUncheckedDetail), findsOneWidget);
     });
 
@@ -397,8 +424,19 @@ void main() {
         UserAllergenPreferences.defaults.copyWith(showOnDetail: false),
       );
       await pump(tester, untagged);
+      // The section still holds the factory's description; open it so the
+      // absence below is measured where the assessment would be.
+      await Scrollable.ensureVisible(
+        tester.element(find.text(sv.recipeAboutTitle)),
+        alignment: 0.3,
+      );
+      await tester.pump();
+      await tester.tap(find.text(sv.recipeAboutTitle));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Otaggad'), findsOneWidget);
+      expect(find.byKey(RecipeAllergenRow.uncheckedKey), findsNothing);
       expect(find.text(sv.allergenUncheckedLabel), findsNothing);
       expect(find.text(sv.allergenUncheckedDetail), findsNothing);
     });

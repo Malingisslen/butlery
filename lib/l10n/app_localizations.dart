@@ -36569,6 +36569,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
+
+  /// Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment.
+  ///
+  /// In sv, this message translates to:
+  /// **'Om receptet'**
+  String get recipeAboutTitle;
+
+  /// Spår B 3c: the red row under the recipe page's fact row, naming the viewer's tracked allergens the recipe contains, comma-separated.
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {allergens}'**
+  String recipeAllergenRowContains(String allergens);
+
+  /// Spår B 3c: the neutral row under the recipe page's fact row, naming the viewer's tracked allergens the recipe has not settled, comma-separated. Opens the full assessment.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat: {allergens}'**
+  String recipeAllergenRowUnchecked(String allergens);
+
+  /// Spår B 3c: screen-reader action on the allergen row. Opens Om receptet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa allergenbedömningen'**
+  String get a11yRecipeAllergenRowOpen;
+
+  /// Spår B 3c: screen-reader action on the Om receptet heading; the visible heading names the section and Semantics(expanded:) announces the state.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa eller dölj'**
+  String get a11yRecipeAboutToggle;
 }
 
 class _AppLocalizationsDelegate

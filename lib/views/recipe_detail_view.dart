@@ -36,6 +36,7 @@ import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
+import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_tablet_content.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
@@ -896,75 +897,81 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   ) {
     return ButleryPageBody(
       width: PageWidth.wide,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          RecipeDetailSharedWidgets.buildTitleSection(
-            context: context,
-            recipe: recipe,
-            viewModel: viewModel,
-            actions: _actions,
-            canAddPhoto: _canAddPhoto(recipe),
-            publicCopy: widget.publicCopy,
-          ),
-          const SizedBox(height: AppDimensions.space16),
-          // BUT-410: render heirloom scan above recipe content so the
-          // "Farmors lapp" leads visually without losing the parsed text.
-          if (recipe.heirloom != null) ...[
-            HeirloomSection(heirloom: recipe.heirloom!),
-            const SizedBox(height: AppDimensions.space16),
-          ],
-          if (recipe.completenessScore < incompleteThreshold)
-            RecipeDetailSharedWidgets.buildCompletenessBanner(
-              context,
-              recipe,
-            ),
-          Selector<UserService, UserAllergenPreferences>(
-            selector: (_, svc) => svc.allergenPreferences,
-            builder: (context, allergenPrefs, _) {
-              return RecipeDetailContent(
-                viewModel: viewModel,
-                scaledIngredients: _actions.scaledIngredients,
-                currentPortions: _actions.currentPortions,
-                onPortionChanged: (portions, ingredients) {
-                  setState(() {
-                    _actions.onPortionChanged(portions, ingredients);
-                  });
-                },
-                onImageTap: (imageUrls, index) =>
-                    RecipeDetailSharedWidgets.showFullscreenImage(
-                      context,
-                      imageUrls,
-                      index,
-                    ),
-                userAllergenPrefs: allergenPrefs.showOnDetail
-                    ? allergenPrefs.trackedAllergens
-                    : null,
-                userDietaryPrefs: allergenPrefs.showOnDetail
-                    ? allergenPrefs.trackedDietary
-                    : null,
-                showCoverage: allergenPrefs.showCoverage,
-              );
-            },
-          ),
-          // Sharing state, cook snaps and comments belong to the owner's
-          // social data, which a public copy never shows.
-          if (!widget.publicCopy) ...[
-            RecipeDetailSharingStatus(
+      child: RecipeAboutScope(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RecipeDetailSharedWidgets.buildTitleSection(
+              context: context,
               recipe: recipe,
-              onSharingChanged: () => setState(() {}),
+              viewModel: viewModel,
+              actions: _actions,
+              canAddPhoto: _canAddPhoto(recipe),
+              publicCopy: widget.publicCopy,
             ),
             const SizedBox(height: AppDimensions.space16),
-            _buildCookSnapGallery(recipe),
-            const SizedBox(height: AppDimensions.space16),
-            RecipeDetailComments(
+            // BUT-410: render heirloom scan above recipe content so the
+            // "Farmors lapp" leads visually without losing the parsed text.
+            if (recipe.heirloom != null) ...[
+              HeirloomSection(heirloom: recipe.heirloom!),
+              const SizedBox(height: AppDimensions.space16),
+            ],
+            if (recipe.completenessScore < incompleteThreshold)
+              RecipeDetailSharedWidgets.buildCompletenessBanner(
+                context,
+                recipe,
+              ),
+            Selector<UserService, UserAllergenPreferences>(
+              selector: (_, svc) => svc.allergenPreferences,
+              builder: (context, allergenPrefs, _) {
+                return RecipeDetailContent(
+                  viewModel: viewModel,
+                  scaledIngredients: _actions.scaledIngredients,
+                  currentPortions: _actions.currentPortions,
+                  onPortionChanged: (portions, ingredients) {
+                    setState(() {
+                      _actions.onPortionChanged(portions, ingredients);
+                    });
+                  },
+                  onImageTap: (imageUrls, index) =>
+                      RecipeDetailSharedWidgets.showFullscreenImage(
+                        context,
+                        imageUrls,
+                        index,
+                      ),
+                  userAllergenPrefs: allergenPrefs.showOnDetail
+                      ? allergenPrefs.trackedAllergens
+                      : null,
+                  userDietaryPrefs: allergenPrefs.showOnDetail
+                      ? allergenPrefs.trackedDietary
+                      : null,
+                  showCoverage: allergenPrefs.showCoverage,
+                );
+              },
+            ),
+            RecipeDetailSharedWidgets.buildAboutSection(
               recipe: recipe,
-              initiallyExpanded: widget.scrollToComments,
-              onCommentPosted: () => setState(() {}),
+              viewModel: viewModel,
             ),
+            // Sharing state, cook snaps and comments belong to the owner's
+            // social data, which a public copy never shows.
+            if (!widget.publicCopy) ...[
+              RecipeDetailSharingStatus(
+                recipe: recipe,
+                onSharingChanged: () => setState(() {}),
+              ),
+              const SizedBox(height: AppDimensions.space16),
+              _buildCookSnapGallery(recipe),
+              const SizedBox(height: AppDimensions.space16),
+              RecipeDetailComments(
+                recipe: recipe,
+                initiallyExpanded: widget.scrollToComments,
+                onCommentPosted: () => setState(() {}),
+              ),
+            ],
+            SizedBox(height: bottomPadding + AppDimensions.space32),
           ],
-          SizedBox(height: bottomPadding + AppDimensions.space32),
-        ],
+        ),
       ),
     );
   }

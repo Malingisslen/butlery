@@ -407,6 +407,28 @@ void main() {
       expect(find.byType(AllergenDisclaimer), findsOneWidget);
     });
 
+    testWidgets('a page that shows the disclaimer itself can leave it out', (
+      tester,
+    ) async {
+      final result = TaggingTestHelper.createTagResult(
+        generatorVersion: '2.0.0',
+      );
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScrollView: true,
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+            showDisclaimer: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AllergenDisclaimer), findsNothing);
+    });
+
     // BUT-1821: warning text on paper takes text.warning; the gold warning
     // token is for icons only.
     testWidgets('the unknown-ingredients text is text.warning', (

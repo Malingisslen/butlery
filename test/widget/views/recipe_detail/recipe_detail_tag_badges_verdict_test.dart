@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -21,13 +22,18 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
+import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
+import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
+import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -41,6 +47,8 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
   Stream<List<CookSnap>> watchCookSnaps(String recipeId, {int limit = 20}) =>
       Stream.value(const <CookSnap>[]);
 }
+
+class _MockTaggingService extends Mock implements TaggingService {}
 
 void main() {
   late MockUnifiedRecipeService recipeService;
@@ -83,7 +91,26 @@ void main() {
     await ViewTestHelpers.teardownViewTestEnvironment();
   });
 
-  Future<void> pump(WidgetTester tester, {required double coverage}) async {
+  final sv = AppLocalizationsSv();
+
+  /// Spår B 3c: the badges sit in the collapsed Om receptet section.
+  Future<void> openAbout(WidgetTester tester) async {
+    await Scrollable.ensureVisible(
+      tester.element(find.text(sv.recipeAboutTitle)),
+      alignment: 0.3,
+    );
+    await tester.pump();
+    await tester.tap(find.text(sv.recipeAboutTitle));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> pump(
+    WidgetTester tester, {
+    required double coverage,
+    TriState gluten = TriState.free,
+    bool open = true,
+  }) async {
     final recipe =
         RecipeFactory.build(
           id: 'badges-1',
@@ -93,7 +120,7 @@ void main() {
         ).copyWith(
           tagResult: TagResult(
             tags: const {},
-            allergenStatus: const {'gluten': TriState.free},
+            allergenStatus: {'gluten': gluten},
             dietaryStatus: const {'vegetarisk': TriState.free},
             coverage: coverage,
             generatedAt: DateTime(2026, 1, 1),
@@ -124,6 +151,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+    if (open) await openAbout(tester);
   }
 
   TriState? dietBadge(WidgetTester tester) => tester
@@ -152,5 +180,98 @@ void main() {
 
     expect(dietBadge(tester), TriState.unknown);
     expect(glutenBadges(tester), isNot(contains(TriState.free)));
+  });
+
+  testWidgets('a contained allergen: the red row under the fact row with the '
+      'disclaimer under it, once on the page, opened or not', (tester) async {
+    await pump(tester, coverage: 1.0, gluten: TriState.contains, open: false);
+
+    final row = find.byKey(const ValueKey('recipe-allergen-row'));
+    expect(row, findsOneWidget);
+    expect(find.text(sv.recipeAllergenRowContains('gluten')), findsOneWidget);
+    // Directly under the fact row: below it, above the nutrition section.
+    final rowRect = tester.getRect(row);
+    expect(
+      rowRect.top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
+      ),
+    );
+    expect(
+      rowRect.bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byType(RecipeNutritionSection)).top,
+      ),
+    );
+    // The head carries the disclaimer, under the row, and not the
+    // assessment.
+    expect(find.byType(TagResultDisplay, skipOffstage: false), findsNothing);
+    final disclaimer = find.byType(AllergenDisclaimer, skipOffstage: false);
+    expect(disclaimer, findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(RecipeAllergenRow), matching: disclaimer),
+      findsOneWidget,
+    );
+    expect(
+      tester.getRect(disclaimer).top,
+      greaterThanOrEqualTo(rowRect.bottom),
+    );
+
+    await tester.tap(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(glutenBadges(tester), [TriState.contains]);
+    expect(disclaimer, findsOneWidget);
+  });
+
+  testWidgets('a partly read recipe: the unchecked row at the top of the page, '
+      'before anything is opened', (tester) async {
+    await pump(tester, coverage: 0.5, open: false);
+
+    final row = find.byKey(RecipeAllergenRow.uncheckedKey);
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.text(sv.recipeAllergenRowUnchecked('gluten')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(RecipeAllergenRow.containsKey), findsNothing);
+    expect(
+      tester.getRect(row).top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
+      ),
+    );
+    expect(
+      tester.getRect(row).bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byType(RecipeNutritionSection)).top,
+      ),
+    );
+  });
+
+  testWidgets('a degraded tagger: said at the top of a fully read FREE '
+      'recipe, before anything is opened', (tester) async {
+    final tagging = _MockTaggingService();
+    when(() => tagging.isInDegradedMode).thenReturn(true);
+    TestServiceLocator.registerMock<TaggingService>(tagging);
+    await pump(tester, coverage: 1.0, open: false);
+
+    // Premise: nothing else at the top says anything.
+    expect(find.byKey(RecipeAllergenRow.containsKey), findsNothing);
+    expect(find.byKey(RecipeAllergenRow.uncheckedKey), findsNothing);
+    final row = find.byKey(RecipeAllergenRow.degradedKey);
+    expect(
+      find.descendant(of: row, matching: find.text(sv.taggingDegradedWarning)),
+      findsOneWidget,
+    );
+    expect(
+      tester.getRect(row).bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byType(RecipeNutritionSection)).top,
+      ),
+    );
   });
 }

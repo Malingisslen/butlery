@@ -20082,5 +20082,35 @@
         "type": "int"
       }
     }
+  },
+  "recipeAboutTitle": "Om receptet",
+  "@recipeAboutTitle": {
+    "description": "Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment."
+  },
+  "recipeAllergenRowContains": "Innehåller {allergens}",
+  "@recipeAllergenRowContains": {
+    "description": "Spår B 3c: the red row under the recipe page's fact row, naming the viewer's tracked allergens the recipe contains, comma-separated.",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeAllergenRowUnchecked": "Ej kontrollerat: {allergens}",
+  "@recipeAllergenRowUnchecked": {
+    "description": "Spår B 3c: the neutral row under the recipe page's fact row, naming the viewer's tracked allergens the recipe has not settled, comma-separated. Opens the full assessment.",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yRecipeAllergenRowOpen": "Visa allergenbedömningen",
+  "@a11yRecipeAllergenRowOpen": {
+    "description": "Spår B 3c: screen-reader action on the allergen row. Opens Om receptet."
+  },
+  "a11yRecipeAboutToggle": "Visa eller dölj",
+  "@a11yRecipeAboutToggle": {
+    "description": "Spår B 3c: screen-reader action on the Om receptet heading; the visible heading names the section and Semantics(expanded:) announces the state."
   }
 }
