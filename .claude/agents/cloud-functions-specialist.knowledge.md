@@ -180,6 +180,8 @@ from `(err as {code?}).code`.
 - Don't trust a client-controlled field for a security decision unless the
   create/update RULE pins it to `request.auth.uid` — a PRESENCE requirement
   binds a tampered client, a CEL evaluation error only binds our own.
+- A signed-in app write reaches a `…WithAuthContext` trigger as `authType`
+  `api_key`, uid in `authId` (BUT-2574).
 
 ---
 
