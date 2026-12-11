@@ -7630,3 +7630,13 @@ included) still read the recipe without choices.
   (`OwnWeekChoices`). A copied dish gets a new choice, not the one it had on the week it was copied
   from. A meal with guests or another member's allergens can get a choice that does not free it;
   the calendar judges the dish against that meal.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.4" in the BUT-2572 entry above (BUT-2572, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.5.
+- `_unknownMakeProperties` also withholds FREE on mjölk and laktos for a breadcrumb row
+  (ströbröd, panko) and on sulfiter for a pickled row (name contains `ättiks` or starts with
+  `inlagd` or `picklad`; id contains `pickle` or `relish`). Default taken, asked for after
+  the eller-val measurement.
+- Facit 0d: one mjölk verdict the key calls free now reads unknown (a ströbröd line); the
+  pickled rows change no facit verdict.

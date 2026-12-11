@@ -168,7 +168,7 @@ class Phase1AllergenCalculator {
   }
 
   /// A bought product whose recipe varies by brand (bouillon, sausage,
-  /// sauce, chocolate) cannot prove these allergens absent, whatever its
+  /// sauce, chocolate, breadcrumbs, pickles) cannot prove these allergens absent, whatever its
   /// registry row says: every FREE on a key triggered by one of the returned
   /// properties becomes UNKNOWN. CONTAINS verdicts are left alone (BUT-2572,
   /// Malin 2026-12-07).
@@ -205,6 +205,17 @@ class Phase1AllergenCalculator {
         name.contains('remoulad') ||
         id == 'mayonnaise' ||
         id == 'remoulade';
+    final isBreadcrumbs =
+        name.contains('ströbröd') ||
+        name.contains('panko') ||
+        id.contains('breadcrumb') ||
+        id.contains('panko');
+    final isPickled =
+        name.contains('ättiks') ||
+        name.startsWith('inlagd') ||
+        name.startsWith('picklad') ||
+        id.contains('pickle') ||
+        id.contains('relish');
 
     // A row can belong to more than one family (remouladsås is a sauce and
     // a mayonnaise), so the families add up.
@@ -218,6 +229,8 @@ class Phase1AllergenCalculator {
         'soy',
       },
       if (isMayonnaise) 'mustard',
+      if (isBreadcrumbs) ...{'dairy', 'contains-lactose'},
+      if (isPickled) 'sulfites',
     };
   }
 
