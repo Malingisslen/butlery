@@ -5957,6 +5957,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeCouldNotMarkAsCooked => 'Kunde inte markera som lagat';
 
   @override
+  String get recipeCookUndoFailed => 'Kunde inte ångra lagningen';
+
+  @override
   String get recipeCouldNotOpenEditor => 'Kunde inte öppna redigeringsvy';
 
   @override
@@ -16929,20 +16932,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get a11yOpenSystemSettings => 'Öppna systeminställningarna';
 
   @override
-  String get cookingExitConfirmTitle => 'Avsluta matlagningen?';
-
-  @override
-  String cookingExitConfirmBody(int step, int total) {
-    return 'Du är på steg $step av $total. Receptet räknas inte som lagat förrän du trycker Klart.';
-  }
-
-  @override
-  String get cookingExitConfirmStay => 'Fortsätt laga';
-
-  @override
-  String get cookingExitConfirmLeave => 'Avsluta matlagningen';
-
-  @override
   String get cookingDone => 'Klart';
 
   @override
@@ -22580,6 +22569,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get cookDetailsSave => 'Spara';
+
+  @override
+  String get cookDetailsAddPhoto => 'Lägg till foto';
 
   @override
   String get cookDetailsSkip => 'Hoppa över';

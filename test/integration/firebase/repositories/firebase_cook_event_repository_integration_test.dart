@@ -154,7 +154,7 @@ void main() {
         'writes the event doc AND bumps recipe cookCount in one commit',
         () async {
           final ok = await repository.logCookEvent(recipeId, now);
-          expect(ok, isTrue);
+          expect(ok, isNotNull);
 
           // Event doc landed with the documented schema {recipeId, cookedAt}.
           final events = await fakeFirestore
@@ -196,7 +196,7 @@ void main() {
           final ok = await repository.logCookEvent('missing-recipe', now);
           expect(
             ok,
-            isFalse,
+            isNull,
             reason:
                 'a commit containing a failing counter bump must report '
                 'failure, never a half-success',
@@ -219,7 +219,7 @@ void main() {
           ),
         );
 
-        expect(await signedOutRepo.logCookEvent(recipeId, now), isFalse);
+        expect(await signedOutRepo.logCookEvent(recipeId, now), isNull);
 
         final events = await fakeFirestore
             .collection(FirestoreCollections.recipeCookEvents)
@@ -235,7 +235,7 @@ void main() {
 
       test('empty recipeId is rejected without writing', () async {
         final ok = await repository.logCookEvent('', now);
-        expect(ok, isFalse);
+        expect(ok, isNull);
 
         final events = await fakeFirestore
             .collection(FirestoreCollections.recipeCookEvents)
