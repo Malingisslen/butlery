@@ -25,7 +25,11 @@ void main() {
       findsOneWidget,
     );
     final rich = tester.widget<SelectableText>(find.byType(SelectableText));
-    final spans = rich.textSpan!.children!.cast<TextSpan>();
+    final spans = [
+      for (final span in rich.textSpan!.children!.cast<TextSpan>())
+        if (span.text != '\n') span,
+    ];
+    expect(spans.map((s) => s.text), ['2 dl mjöl', 'något oläsligt', 'Blanda']);
     expect(spans[0].style?.backgroundColor, isNull);
     expect(spans[1].style?.backgroundColor, isNotNull);
     expect(spans[2].style?.backgroundColor, isNull);

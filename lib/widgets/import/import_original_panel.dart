@@ -41,7 +41,7 @@ class ImportOriginalPanel extends StatelessWidget {
       for (final line in uncertainLines)
         if (line.trim().isNotEmpty) line.trim(),
     ];
-    final mark = context.modeColors.surfaceTintWarning;
+    final mark = context.modeColors.warning.withValues(alpha: 0.4);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,13 +64,16 @@ class ImportOriginalPanel extends StatelessWidget {
             TextSpan(
               style: body,
               children: [
-                for (final line in text.split('\n'))
+                for (final (i, line)
+                    in text.trimRight().split('\n').indexed) ...[
+                  if (i > 0) const TextSpan(text: '\n'),
                   TextSpan(
-                    text: '$line\n',
+                    text: line,
                     style: _isMarked(line, marked)
                         ? body.copyWith(backgroundColor: mark)
                         : null,
                   ),
+                ],
               ],
             ),
           ),
