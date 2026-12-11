@@ -7585,3 +7585,14 @@ as a list `variants` on the week document, a row per choice with its `entryId`.
 - Measured on facit 0d (100 recipes): allergens falsely FREE where the key says unknown 65 → 21,
   where it says contains 7 → 4. Across the 379 corpus recipes 62 recipes change, every change
   FREE → UNKNOWN or → CONTAINS.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.4" in the BUT-2572 entry above (BUT-2572, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.5.
+- `_unknownMakeProperties` also withholds FREE on mjölk and laktos for a breadcrumb row
+  (ströbröd, panko) and on sulfiter for a pickled row (name contains `ättiks` or starts with
+  `inlagd` or `picklad`; id contains `pickle` or `relish`). Default taken, asked for after
+  the eller-val measurement.
+- Facit 0d: one mjölk verdict the key calls free now reads unknown (a ströbröd line); the
+  pickled rows change no facit verdict.
+
