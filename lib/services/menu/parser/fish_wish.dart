@@ -18,7 +18,7 @@ const _fishAsDish = Lexicon({
   },
 });
 
-const _glueWords = {'med', 'på', 'pa', 'och', 'i', 'till'};
+const _glueWords = {'med', 'på', 'pa', 'och', 'i', 'till', 'något', 'nagot'};
 
 // The lexicon entries a plain word may come from, matched exactly: a fuzzy
 // match would read an unknown word ("dödar") as a known one.
@@ -41,6 +41,7 @@ bool _isPlainWord(String word, Lexicon lexicon) =>
     !isAllergyWord(word, lexicon) &&
     !lexicon.of(LexiconCategory.allergenNounStems).containsKey(word) &&
     (_glueWords.contains(word) ||
+        word.startsWith('snabb') ||
         _digits.hasMatch(word) ||
         _plainCategories.any((c) => lexicon.of(c).containsKey(word)));
 

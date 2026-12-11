@@ -108,6 +108,7 @@ class CalendarWeekTable extends StatelessWidget {
         // legend entry stay off.
         showPresence: false,
         showLunchbox: boxVerdicts.isNotEmpty,
+        showFixedDay: entries.any((e) => vm.isFixedDayBroken(e.id)),
         showUnjudged:
             entries.any((e) => vm.isAllergenUnchecked(e.id)) ||
             boxVerdicts.contains(LunchboxVerdict.unjudged),
@@ -250,6 +251,7 @@ class _DayCells {
         marks: CalendarCellMarks(
           isNew: vm.isRecentlyPlaced(entry.id),
           allergenUnsafe: vm.isAllergenUnsafe(entry.id),
+          fixedDayBroken: vm.isFixedDayBroken(entry.id),
           unjudged: vm.isAllergenUnchecked(entry.id),
           placementOrder: order,
         ),
@@ -356,6 +358,7 @@ class _DayCells {
         marks: CalendarCellMarks(
           isNew: entries.any((e) => vm.isRecentlyPlaced(e.id)),
           allergenUnsafe: entries.any((e) => vm.isAllergenUnsafe(e.id)),
+          fixedDayBroken: entries.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: entries.any((e) => vm.isAllergenUnchecked(e.id)),
           placementOrder: order,
         ),

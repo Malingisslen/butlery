@@ -7421,3 +7421,76 @@ the household is kept without its group.
   `deleteFamilyData` finds them only through the households the uid is a member of.
 - `guardianConsent.byUid` on a diner profile keeps the erased parent's uid as the record of their
   consent, and the child's allergens stay (Malin 2026-12-07 19:34).
+
+## BUT-2490 — fixed days as free text, and an allergen demand per cell (2026-12-09)
+
+SUPERSEDES, for an app that sends `fixedDays`, the BUT-2490 entry's "refuses the whole list
+unless it holds at most 14 rows, each a plain object with no key outside `id, weekday, meal,
+kind, value, quick, paused` … a non-quick kind with one of the six foods of `RecurringFood`
+under its own kind". That check (`checkRecurringDayRules`) still runs for a request that sends
+`rules`, and stores the list in `recurringDayRules` only.
+
+- **The shape.** `fixedDays` is a map of at most 21 cells keyed `<isoWeekday>-<meal>` (`1-7` ×
+  `lunch|middag|ovrigt`). A personal cell is `{text, paused}`; a group cell is `{text, paused}`
+  or `{text, paused, need}`. `text` is 1–80 characters matching
+  `^[A-Za-zÅÄÖåäöÉéÜü0-9 ,.\-/]+$` with no match for `[A-Za-z0-9]\.[A-Za-z]`; `paused` is
+  absent or a boolean. The same constants sit in `FixedDayText`, `recurring-day-rules.ts` and
+  `firestore.rules`, held together by `group_recurring_day_rules_drift_test.dart`.
+- **A group's map is checked by the callable.** `checkFixedDays(…, {group: true})` refuses the
+  whole map on any bad cell and stores cells rebuilt from the checked fields, `need` sorted; the
+  update sets `fixedDays` and deletes `recurringDayRules` in one `tx.update`. The log carries the
+  group id and a count. `firestore.rules`' `chat_groups` block is unchanged, so a client write of
+  `fixedDays` is refused like one of `recurringDayRules` (`chat-groups-rules.test.ts`).
+- **A user's map is checked by `firestore.rules`** (`fixedDaysBounded`), no `get()`. An absent
+  cell is checked as the valid cell `{text: 'x'}`, and a settings update re-checks `fixedDays`,
+  and `savedMenuWishes`/`lastMenuWish` (BUT-2529), only when the write changes them: measured in
+  the emulator, a per-key `in` test did not fit 21 full cells into the 1000-expression budget,
+  and the full fixed days and the full wishes together did not fit either. A value stored before
+  a check existed is therefore not re-checked by a write that leaves it alone.
+- **Reading and migration.** The text is read on the phone at each generation, and a text that
+  no longer reads adds no dish. The first save from a new app writes `fixedDays` and deletes
+  `recurringDayRules`; an older app then shows no fixed days, and its saves go to the old field,
+  which newer apps ignore. A v1 `kyckling` no longer takes duck or turkey.
+- **An allergen demand per cell.** A cell may carry one ("glutenfritt") for that day and meal
+  only, as `allergenFree` on its own constraint, never week-wide. It needs a trusted FREE, and
+  automatic placement leaves the place empty rather than break it. A doubt, an unread allergy
+  word or an untracked allergen is refused at save.
+- **In a group** the label shows "Anpassad kost", never the allergen. The demand is stored as
+  allergen key codes in the group's own cell (`need`: a non-empty list of unique keys from
+  `ALLERGEN_KEYS`, which the drift test holds to `AllergenPreferenceOptions.allergens`), with no
+  author. The callable requires `need` exactly when the text holds "anpassad kost" as whole
+  words. Every member can read the codes, minors included, and every member's Art. 15 export
+  carries them (`exportChatGroups`, `fixed_days`). That is the owner's decision against the
+  privacy recommendation of admin-only reading (Malin, 2026-12-09); Legal confirms before
+  launch.
+- **Allergy words in a group's text.** The callable refuses a whole word from
+  `GROUP_ALLERGEN_WORDS`, which the drift test holds to the code lexicon's allergen-free stems
+  ("glutenfritt", "nötfri"). Other wording passes: "nötfritt", "utan gluten", "nötallergi", and
+  any word only the Firestore lexicon knows.
+
+## Ångra after Klart: the owner may lower their own cookCount by one (spår E, Malin 2026-12-09)
+
+- Malin chose "change the rule, undo for real" on 2026-12-09. The stakeholder panel (Security
+  Architect, Data-layer Engineer, Privacy/DPO, Software Architect, Codebase Archaeologist)
+  approved with conditions.
+- The recipe update rule (`users/{uid}/recipes/{id}`) accepts `core.cookCount` going from an int
+  of at least 1 to that value minus one when the same write sets `core.undoneCookEventId` to the
+  id of a `recipe_cook_events/{uid}/events/{eventId}` document that existed before the batch,
+  carries this recipe's `recipeId`, and is gone after it (`cookCountUndoBoundToEventDelete`). The
+  write may change nothing outside `core`, and in `core` only `cookCount`, `lastCookedAt`,
+  `updatedAt` and `undoneCookEventId`. `lastCookedAt` may stay, be removed, or move back to a time
+  not after the stored one and not in the future. The owner, `tagResult` and `showOnProfile`
+  conjuncts apply as on every update.
+- The id of the deleted event stays on the recipe in `core.undoneCookEventId`. It is an opaque
+  document id and names no person.
+- `cookCount` stays client-written and untrusted, and must not be used for safety or moderation.
+  A hand-rolled client can still raise it by one per write. Unchanged by this entry (ad-hoc
+  emulator write, 2026-12-09): a write whose `core` has no `cookCount` is accepted, so a
+  hand-rolled client can already remove the count.
+- Ångra takes back the cook event, one step of `cookCount`, and `lastCookedAt`. Family rating,
+  cook details (rating mirror, note, snap id), pantry deductions and analytics are not taken back.
+- Residual race: Ångra reads the event and the recipe, then writes. A cook from another device
+  that lands between the read and the write keeps its count step, but its `lastCookedAt` can be
+  set back to the time before the undone cook.
+- Deploy `firestore.rules` before the client that sends the undo: the rules before this change
+  refuse the decrement, and with it the whole batch.

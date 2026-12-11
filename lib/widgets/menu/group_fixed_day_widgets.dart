@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/group_weekly_menu_viewmodel.dart';
@@ -16,6 +17,7 @@ import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import 'package:butlery/widgets/menu/fixed_days/fixed_day_label.dart';
 
 /// The "Fasta dagar" row under the face row. A member sees it only when the
 /// group has rules; an admin always, so the first one can be added.
@@ -63,23 +65,21 @@ class GroupRulesBand extends StatelessWidget {
   }
 }
 
-/// "Tacos", "Snabbt" or "Tacos · snabbt": what the rule asks for.
-String fixedDayKindLabel(BuildContext context, RecurringDayRule rule) {
-  final l = context.l10n;
-  final food = rule.food;
-  if (food == null) return l.recurringRuleQuickShort;
-  final name = l.recurringRuleFoodLabel(food.name);
-  return rule.quick
-      ? '$name · ${l.recurringRuleQuickShort.toLowerCase()}'
-      : name;
-}
-
 /// An empty lunch or middag place a rule governs. Tappable only where
 /// [onTap] is given; otherwise it just says what is expected.
 class GroupFixedDayCell extends StatelessWidget {
-  const GroupFixedDayCell({super.key, required this.rule, this.onTap});
+  const GroupFixedDayCell({
+    super.key,
+    required this.rule,
+    this.lexicon,
+    this.onTap,
+  });
 
   final RecurringDayRule rule;
+
+  /// Null shows the stored text, which for a group rule is already the
+  /// label: "Anpassad kost" for an allergen requirement, never the allergen.
+  final Lexicon? lexicon;
   final VoidCallback? onTap;
 
   @override
@@ -87,7 +87,7 @@ class GroupFixedDayCell extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final cellWidth = CalendarCellWidth.maybeOf(context);
     final text = WholeWordText(
-      context.l10n.groupMenuFixedDayCell(fixedDayKindLabel(context, rule)),
+      context.l10n.groupMenuFixedDayCell(fixedDayLabel(rule, lexicon)),
       style: AppTextStyles.calendarCell.copyWith(
         color: cs.onSurfaceVariant,
         height: 1.15,

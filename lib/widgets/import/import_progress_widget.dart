@@ -6,6 +6,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/animation_utils.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -29,6 +30,9 @@ class ImportProgressWidget extends StatelessWidget {
   /// Elapsed time since import started. Shown next to the active phase when non-null and > 0.
   final Duration? elapsed;
 
+  /// Shows "Avbryt" under the plate line while loading; null hides it.
+  final VoidCallback? onCancel;
+
   const ImportProgressWidget({
     super.key,
     required this.currentStep,
@@ -36,6 +40,7 @@ class ImportProgressWidget extends StatelessWidget {
     this.isLoading = false,
     this.isVisible = true,
     this.elapsed,
+    this.onCancel,
   });
 
   @override
@@ -91,6 +96,13 @@ class ImportProgressWidget extends StatelessWidget {
                       : l10n.importFetchingRecipe,
                 ),
               ),
+              if (onCancel != null)
+                ButleryTextButton(
+                  key: const ValueKey('import-progress-cancel'),
+                  label: l10n.commonCancel,
+                  onPressed: onCancel,
+                  tone: ButleryTextButtonTone.muted,
+                ),
             ],
           ],
         ),

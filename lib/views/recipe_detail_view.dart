@@ -15,9 +15,6 @@ import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
-import 'package:butlery/views/recipe_detail/cook_snap_visibility_dialog.dart';
-import 'package:butlery/views/recipe_detail/comment_visibility.dart';
-import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
@@ -25,9 +22,9 @@ import 'package:butlery/views/recipe_detail/fork_placement.dart';
 import 'package:butlery/views/recipe_detail/recipe_menu_role.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
+import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
-import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
@@ -59,7 +56,6 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
-import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/widgets/recipe/cook_snap_gallery.dart';
 import 'package:butlery/widgets/recipe/heirloom_section.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
@@ -377,19 +373,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               );
           if (!context.mounted) return;
           switch (exit) {
-            // "Klart" counts the recipe as cooked and the chip shows the new
-            // count. The per-day debounce stays:
-            // a second Klart the same day leaves the count, and the chip
-            // already says "Lagat idag". Klart never opens the who's-eating
-            // picker, and cooking mode knows no member ids, so none are
-            // passed (Q-P6-E18).
+            // "Klart": who ate, record the cook, pantry, then a snackbar with
+            // Ångra. The per-day debounce stays in the flow.
             case CookingModeExit.finished:
-              if (!widget.publicCopy &&
-                  await viewModel.markAsCooked() &&
-                  context.mounted) {
-                await RecipeManagementHandler.offerCookedPantry(
+              if (!widget.publicCopy) {
+                await CookedFinishFlow.run(
                   context,
-                  viewModel.recipe,
+                  viewModel,
                   _actions.currentPortions,
                 );
               }
@@ -1026,68 +1016,17 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     final source = await ImagePickerDialogs.showImageSourceDialog(context);
     if (source == null || !mounted) return;
 
-    // BUT-901: a cook snap inherits the recipe's visibility. Disclose who will
-    // see it before uploading — but only when there IS an audience beyond the
-    // author (public or shared recipes). Private recipes add no friction.
-    final audience = cookSnapAudience(
-      recipe,
-      ServiceLocator.get<PermissionService>().currentUserId.orEmpty(),
-      _friendDisplayNames(),
-    );
-    // BUT-1214: the disclosure doubles as the per-snap override choice —
-    // share with the recipe's audience (default) or keep the photo
-    // author-only. Private recipes skip the dialog; the audience is already
-    // just the author, so an override is meaningless there.
-    var visibility = CookSnapVisibility.sameAsRecipe;
-    if (audience.scope != CookSnapVisibilityScope.private) {
-      if (!context.mounted) return;
-      final choice = await _confirmSnapVisibility(context, audience);
-      if (choice == null || !mounted) return;
-      visibility = choice;
-    }
+    // BUT-901/BUT-1214: disclose who sees the photo and offer the per-snap
+    // override; a private recipe skips the dialog.
+    if (!context.mounted) return;
+    final choice = await askCookSnapVisibility(context, recipe);
+    if (choice == null || !mounted) return;
+    final visibility = choice.visibility;
 
     final outcome = await vm.addSnap(source: source, visibility: visibility);
     if (outcome == CookSnapAddOutcome.queuedOffline && context.mounted) {
       SnackBarUtils.showInfo(context, context.l10n.cookSnapQueuedOffline);
     }
-  }
-
-  Map<String, String> _friendDisplayNames() {
-    final names = <String, String>{};
-    try {
-      for (final f in ServiceLocator.get<FriendsReader>().friendsList) {
-        names[f.uid] = f.displayName;
-      }
-    } catch (_) {
-      // Friends unavailable — the disclosure falls back to a count.
-    }
-    return names;
-  }
-
-  /// BUT-901: confirmation that discloses the cook snap's audience (it inherits
-  /// the parent recipe's visibility) before upload. BUT-1214: also offers the
-  /// per-snap override — "Samma som receptet" (default) or "Bara jag". Returns
-  /// the chosen visibility, or null if cancelled.
-  Future<CookSnapVisibility?> _confirmSnapVisibility(
-    BuildContext context,
-    ({CookSnapVisibilityScope scope, List<String> resolvedNames, int total})
-    audience,
-  ) {
-    final String message;
-    if (audience.scope == CookSnapVisibilityScope.public) {
-      message = context.l10n.cookSnapVisibilityPublic;
-    } else {
-      // Shared: never under-state — formatCommentAudience discloses the true
-      // total (unresolved members counted), falling back to a count-only label.
-      final formatted = formatCommentAudience(
-        audience.resolvedNames,
-        audience.total,
-        countLabel: context.l10n.recipeCommentVisiblePeople,
-      );
-      message = context.l10n.cookSnapVisibleTo(formatted.orEmpty());
-    }
-
-    return showCookSnapVisibilityDialog(context, message: message);
   }
 
   /// BUT-937: confirm dialog, then a snackbar undo. The snap stays visible

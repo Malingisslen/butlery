@@ -390,7 +390,7 @@ class CodeLexiconProvider implements LexiconProvider {
     'gratang': 'gratäng',
     'paj': 'paj',
     'pajer': 'paj',
-    'pasta': 'pasta',
+    'pasta': 'pasta-dish',
     'pizza': 'pizza',
     'wok': 'wok',
     'wokrätt': 'wok',

@@ -190,6 +190,9 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
                                 elapsed: viewModel.isImporting
                                     ? viewModel.elapsed
                                     : null,
+                                onCancel: viewModel.isImporting
+                                    ? viewModel.cancelImport
+                                    : null,
                               ),
                             ],
 

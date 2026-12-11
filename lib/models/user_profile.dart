@@ -561,7 +561,7 @@ class UserProfile with JsonSerializableMixin {
       'showNutritionStrip': showNutritionStrip,
       'newRecipesShowOnProfile': newRecipesShowOnProfile,
       'pantryAutoAddPrompted': pantryAutoAddPrompted,
-      RecurringDayRules.field: RecurringDayRules.toFirestoreList(
+      RecurringDayRules.field: RecurringDayRules.toFirestoreMap(
         recurringDayRules,
       ),
       MenuWishes.field: MenuWishes.toFirestoreList(savedMenuWishes),
@@ -668,9 +668,7 @@ class UserProfile with JsonSerializableMixin {
         data,
         'pantryAutoAddPrompted',
       ),
-      recurringDayRules: RecurringDayRules.fromFirestoreList(
-        data[RecurringDayRules.field],
-      ),
+      recurringDayRules: RecurringDayRules.fromDocument(data),
       savedMenuWishes: MenuWishes.fromFirestoreList(data[MenuWishes.field]),
       lastMenuWish: LastMenuWish.fromFirestore(data[LastMenuWish.field]),
       householdSize: parseHouseholdSize(data['householdSize']),
@@ -795,9 +793,7 @@ class UserProfile with JsonSerializableMixin {
         json,
         'pantryAutoAddPrompted',
       ),
-      recurringDayRules: RecurringDayRules.fromFirestoreList(
-        json[RecurringDayRules.field],
-      ),
+      recurringDayRules: RecurringDayRules.fromDocument(json),
       savedMenuWishes: MenuWishes.fromFirestoreList(json[MenuWishes.field]),
       lastMenuWish: LastMenuWish.fromFirestore(json[LastMenuWish.field]),
       householdSize: parseHouseholdSize(json['householdSize']),

@@ -948,6 +948,12 @@
   "voiceCommentStart": "Tala in en kommentar",
   "voiceSearchMicRationaleTitle": "Mikrofon för sökning",
   "voiceCommentMicRationaleTitle": "Mikrofon för kommentarer",
+  "recipeDictateIngredients": "Tala in ingredienser",
+  "recipeDictateSteps": "Tala in steg",
+  "recipeDictateMicRationaleTitle": "Mikrofon för receptet",
+  "recipeDictationAdded": "Det du sa är tillagt",
+  "recipeDictationNothing": "Vi hörde inget att lägga till",
+  "recipeDictationFull": "Listan är full, så allt du sa fick inte plats",
   "voiceMicRationaleBody": "Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.",
   "voiceAssistUnavailable": "Röstfunktionen är inte tillgänglig just nu",
   "voicePromptMicRationaleTitle": "Mikrofon för veckomenyn",
@@ -2682,7 +2688,8 @@
     }
   },
   "imagePermissionRequired": "Behörighet krävs",
-  "imagePrimary": "Primär",
+  "imageCover": "Omslag",
+  "imageReorderHint": "Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.",
   "imageSelectExistingFromGallery": "Välj en befintlig bild från ditt galleri",
   "imageSelectSource": "Välj bildkälla",
   "imageTapToLoad": "Tryck för att ladda",
@@ -3009,6 +3016,7 @@
   "messagingGroupName": "Gruppnamn",
   "messagingGroupNameHint": "Till exempel Min familj, Jobbet, Bästa vännerna …",
   "messagingGroupNameUpdated": "Gruppnamn uppdaterat",
+  "chatGroupFixedDaysBothFields": "Den här versionen av appen kan inte spara fasta dagar. Uppdatera appen och försök igen.",
   "messagingGroupNoLongerExists": "Denna grupp finns inte längre",
   "messagingGroupNotFound": "Grupp hittades inte",
   "messagingLeaveGroupConfirm": "Är du säker på att du vill lämna denna grupp? Du kommer inte längre kunna se meddelanden i gruppen.",
@@ -4026,6 +4034,7 @@
   "profileYouHaveUnsavedChanges": "Du har osparade ändringar",
   "recipeCouldNotSave": "Kunde inte spara recept",
   "recipeCouldNotMarkAsCooked": "Kunde inte markera som lagat",
+  "recipeCookUndoFailed": "Kunde inte ångra lagningen",
   "recipeCouldNotOpenEditor": "Kunde inte öppna redigeringsvy",
   "recipeCouldNotShare": "Kunde inte dela recept",
   "recipeDeleted": "Receptet ligger i papperskorgen i 30 dagar",
@@ -12278,20 +12287,6 @@
   },
   "notifSystemOffRow": "Notiser är avstängda för Butlery i systemets inställningar. Inget nedan kan slås på förrän du ändrar det där.",
   "a11yOpenSystemSettings": "Öppna systeminställningarna",
-  "cookingExitConfirmTitle": "Avsluta matlagningen?",
-  "cookingExitConfirmBody": "Du är på steg {step} av {total}. Receptet räknas inte som lagat förrän du trycker Klart.",
-  "@cookingExitConfirmBody": {
-    "placeholders": {
-      "step": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "cookingExitConfirmStay": "Fortsätt laga",
-  "cookingExitConfirmLeave": "Avsluta matlagningen",
   "cookingDone": "Klart",
   "cookingNoStepsTitle": "Receptet har inga steg än",
   "cookingNoStepsBody": "Ingredienserna finns – men ingen har skrivit hur det görs. Skriv stegen, eller ta ingredienserna till inköpslistan.",
@@ -13005,9 +13000,13 @@
   "@recipeSuggestionSendFailed": {
     "description": "Q6-08 = A: failure when the suggestion could not be kept; followed by what was kept and Försök igen (content-style-guide.md:90-93)."
   },
-  "recipeSuggestionCoversText": "Ett förslag gäller receptets text: titel, beskrivning, måltid, portioner, tid, ingredienser och steg.",
+  "recipeSuggestionBannerTitle": "Du föreslår en ändring",
+  "@recipeSuggestionBannerTitle": {
+    "description": "Del 27 = B: heading of the note at the top of the editor in suggestion mode."
+  },
+  "recipeSuggestionCoversText": "Ägaren väljer om den tas in. Bilder, taggar, betyg och källa kan bara ägaren ändra.",
   "@recipeSuggestionCoversText": {
-    "description": "Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode."
+    "description": "Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields)."
   },
   "recipeSuggestionReplaced": "Förslaget är skickat och ersatte ditt förra förslag.",
   "@recipeSuggestionReplaced": {
@@ -13926,6 +13925,18 @@
   "menuAllergenUnsafeAtMeal": "Innehåller något som någon hemma inte tål",
   "@menuAllergenUnsafeAtMeal": {
     "description": "BUT-2362: tooltip and screen-reader label of the calendar warning on a lunch or dinner dish"
+  },
+  "menuFixedDayAllergenBroken": "Uppfyller inte allergikravet för den här dagen",
+  "@menuFixedDayAllergenBroken": {
+    "description": "BUT-2490: tooltip and screen-reader label of the calendar warning on a dish that does not clear the allergen demand of the fixed day on its place"
+  },
+  "weeklyMenuLegendFixedDay": "uppfyller inte dagens krav",
+  "@weeklyMenuLegendFixedDay": {
+    "description": "BUT-2490: calendar legend entry for the fixed-day allergen warning"
+  },
+  "groupMenuRuleNotMet": "Rätten är inte kontrollerad för rutans anpassade kost. Välj en annan rätt.",
+  "@groupMenuRuleNotMet": {
+    "description": "BUT-2490: shown when a dish picked for a group's fixed-day cell is not a trusted match for the cell's allergen demand; never names the allergen"
   },
   "menuAllergenUnsafeForHousehold": "passar inte alla i hushållet",
   "@menuAllergenUnsafeForHousehold": {
@@ -18561,6 +18572,7 @@
   "cookDetailsNoteLabel": "Anteckning",
   "cookDetailsNoteHint": "t.ex. mer lime nästa gång",
   "cookDetailsSave": "Spara",
+  "cookDetailsAddPhoto": "Lägg till foto",
   "cookDetailsSkip": "Hoppa över",
   "cookDetailsRateStars": "Sätt {count} av 5 stjärnor",
   "@cookDetailsRateStars": {
@@ -18781,52 +18793,24 @@
   "weekTemplateApplyFailed": "Mallen kunde inte läggas på",
   "weekTemplatePreviewFailed": "Veckan kunde inte läsas – försök igen",
   "weekTemplateUndoFailed": "Det gick inte att ångra",
-  "recurringRuleUnmatched": "Inget {food} hittades för {day, select, mon{måndag} tue{tisdag} wed{onsdag} thu{torsdag} fri{fredag} sat{lördag} sun{söndag} other{dagen}}",
+  "recurringRuleUnmatched": "Fast {day, select, mon{måndag} tue{tisdag} wed{onsdag} thu{torsdag} fri{fredag} sat{lördag} sun{söndag} other{dag}} {meal, select, lunch{lunch} middag{middag} ovrigt{övrigt} other{måltid}} blev inte av: {label}",
   "@recurringRuleUnmatched": {
-    "description": "BUT-2490: a saved weekly rule found no recipe this week. day is a DayOfWeek name.",
-    "placeholders": {"food": {"type": "String"}, "day": {"type": "String"}}
+    "description": "BUT-2490: a saved weekly rule found no recipe this week. day is a DayOfWeek name, meal a MealSlot name, label the rule's saved text.",
+    "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "label": {"type": "String"}}
   },
   "recurringRuleUnmatchedSeveral": "Några fasta dagar fick inget recept den här veckan",
-  "recurringRuleFoodNoun": "{food, select, fisk{fiskrecept} tacos{tacorecept} vegetariskt{vegetariskt recept} pasta{pastarecept} soppa{sopprecept} kyckling{kycklingrecept} other{recept}}",
-  "@recurringRuleFoodNoun": {
-    "description": "BUT-2490: the noun for a saved rule's food, read inside recurringRuleUnmatched.",
-    "placeholders": {"food": {"type": "String"}}
-  },
-  "recurringRuleQuickNoun": "snabbt {noun}",
-  "@recurringRuleQuickNoun": {
-    "placeholders": {"noun": {"type": "String"}}
-  },
   "recurringRulesTitle": "Fasta dagar",
-  "recurringRulesNew": "Ny fast dag",
-  "recurringRulesHint": "Pausa en regel med brytaren. Ta bort genom att svepa raden.",
-  "recurringRulesEmptyTitle": "Inga fasta dagar än",
-  "recurringRulesEmptyBody": "En fast dag väljer varje vecka ett matchande recept ur dina egna, till exempel fisk på måndagar.",
   "recurringRulesBandCount": "{count, plural, =1{1 fast dag} other{{count} fasta dagar}}",
   "@recurringRulesBandCount": {"placeholders": {"count": {"type": "int"}}},
   "recurringRuleDayLong": "{day, select, mon{Måndag} tue{Tisdag} wed{Onsdag} thu{Torsdag} fri{Fredag} sat{Lördag} sun{Söndag} other{dagen}}",
   "@recurringRuleDayLong": {"description": "BUT-2490: full weekday name, capitalised; day is a DayOfWeek name.", "placeholders": {"day": {"type": "String"}}},
   "recurringRuleDayShort": "{day, select, mon{Mån} tue{Tis} wed{Ons} thu{Tors} fri{Fre} sat{Lör} sun{Sön} other{-}}",
   "@recurringRuleDayShort": {"description": "BUT-2490: short weekday chip; day is a DayOfWeek name.", "placeholders": {"day": {"type": "String"}}},
-  "recurringRuleMealLunch": "Lunch",
-  "recurringRuleMealDinner": "Middag",
-  "recurringRuleFoodLabel": "{food, select, fisk{Fisk} tacos{Tacos} vegetariskt{Vegetariskt} pasta{Pasta} soppa{Soppa} kyckling{Kyckling} other{Recept}}",
-  "@recurringRuleFoodLabel": {"description": "BUT-2490: chip label for a rule's food; food is a RecurringFood name.", "placeholders": {"food": {"type": "String"}}},
-  "recurringRuleQuickLabel": "Snabbt (under 30 min)",
-  "recurringRuleQuickShort": "Snabbt",
-  "recurringRuleAnyEvening": "Spelar ingen roll",
-  "recurringRuleSectionDay": "Dag",
-  "recurringRuleSectionMeal": "Måltid",
-  "recurringRuleSectionFood": "Sorts mat",
-  "recurringRuleSectionEvening": "Typ av kväll",
-  "recurringRuleEditorNote": "Appen väljer ett matchande recept ur dina recept varje vecka. Hittas inget hoppas dagen över och du får veta det.",
-  "recurringRuleNeedChoice": "Välj en sorts mat eller Snabbt",
   "recurringRuleSaveFailed": "Fasta dagar kunde inte sparas",
   "recurringRuleLimit": "Du kan ha högst {max, plural, other{{max} fasta dagar}}",
   "@recurringRuleLimit": {"placeholders": {"max": {"type": "int"}}},
   "recurringRuleDeleted": "Fast dag borttagen",
   "recurringRuleMakeFixed": "Gör fast varje vecka",
-  "recurringRuleSheetTitle": "{day} middag",
-  "@recurringRuleSheetTitle": {"placeholders": {"day": {"type": "String"}}},
   "recurringRuleMarkLabel": "Fast dag",
   "recurringRuleShow": "Visa",
   "groupMenuFixedDayCell": "Fast dag: {kind}",
@@ -18836,11 +18820,120 @@
   "recurringRulesGroupTitle": "Fasta dagar · {name}",
   "@recurringRulesGroupTitle": {"description": "BUT-2490: title of a group's rule list; name is the group's name.", "placeholders": {"name": {"type": "String"}}},
   "recurringRulesGroupSection": "Gruppens regler",
-  "recurringRulesGroupEmptyBodyAdmin": "En fast dag visas för alla i gruppens veckomeny, till exempel tacos på fredagar.",
-  "recurringRulesGroupEmptyBodyMember": "Gruppens admin kan lägga till fasta dagar.",
   "recurringRulesGroupMemberInfo": "Gruppens fasta dagar. Bara admin ändrar dem.",
-  "recurringRuleEditorNoteGroup": "Alla i gruppen ser den här dagen i veckomenyn. Den som får ändra veckomenyn väljer rätten.",
   "recurringRulePausedShort": "pausad",
+  "fixedDaysIntro": "Skriv det du vill ha varje vecka, som i veckans önskemål.",
+  "fixedDaysIntroGroup": "Skriv det gruppen ska ha varje vecka. Alla i gruppen ser det i veckomenyn.",
+  "fixedDaysFieldLabel": "Vad vill du ha fast?",
+  "fixedDaysFieldHint": "fisk på måndagar, tacos på fredagar",
+  "fixedDaysApplied": "Fasta dagar sparade",
+  "fixedDaysNotUnderstood": "Förstod inte: {words}",
+  "@fixedDaysNotUnderstood": {
+    "description": "Shown under the field when part of the text was left out; words are the left-out words.",
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysMeal": "{meal, select, lunch{Lunch} middag{Middag} other{Övrigt}}",
+  "@fixedDaysMeal": {
+    "description": "Meal name for a column or a sheet; meal is a MealSlot name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysSheetTitle": "Fast {day} · {meal}",
+  "@fixedDaysSheetTitle": {
+    "description": "Title of the cell sheet; day is lower-case, meal is the capitalised meal name.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysCellTextLabel": "Vad ska det vara?",
+  "fixedDaysPause": "Pausa",
+  "fixedDaysResume": "Sätt på igen",
+  "fixedDaysCustomDiet": "Anpassad kost",
+  "fixedDaysGroupNeedNote": "Kravet sparas i gruppen och kan läsas av alla medlemmar, även barn. Appen visar bara ”Anpassad kost”.",
+  "fixedDaysErrorAllergen": "Vi kan inte kontrollera ”{word}” här. Skriv ”utan” och allergenet, till exempel ”utan sesam”.",
+  "@fixedDaysErrorAllergen": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorDay": "Skriv inte dagen i texten (”{text}”). Dagen väljer du i tabellen.",
+  "@fixedDaysErrorDay": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorCount": "”{text}” nämner ett antal. En fast dag gäller en maträtt.",
+  "@fixedDaysErrorCount": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorMeal": "”{text}” nämner en annan måltid än rutans.",
+  "@fixedDaysErrorMeal": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorNothing": "Vi förstod inte ”{text}”. Skriv till exempel fisk, vegetariskt eller snabbt.",
+  "@fixedDaysErrorNothing": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorNoDay": "Vi hittade ingen dag i ”{text}”. Skriv till exempel ”fisk på måndagar”.",
+  "@fixedDaysErrorNoDay": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFixedDayCellEdit": "Ändra fast dag {day} {meal}",
+  "@a11yFixedDayCellEdit": {
+    "description": "Screen-reader action on a filled cell in the fixed-days table; the visible text names the rule.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFixedDayCellAdd": "Lägg till fast dag {day} {meal}",
+  "@a11yFixedDayCellAdd": {
+    "description": "Screen-reader action on an empty cell in the fixed-days table.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingHintChooseLactoseFree": "Laktos i hushållet, välj laktosfri",
   "@shoppingHintChooseLactoseFree": {
     "description": "BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. Never names a person."
@@ -19442,10 +19535,6 @@
   "usualWeekLunchboxHint": "Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.",
   "@usualWeekLunchboxHint": {
     "description": "meny-inkop 3d: line under the lunchbox weekday chips in \"Fasta dagar\"."
-  },
-  "usualWeekFoodSection": "Sorts mat",
-  "@usualWeekFoodSection": {
-    "description": "meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own \"Fasta dagar\"."
   },
   "menuAutoPlacedWithBoxesToast": "{count, plural, =1{1 recept} other{{count} recept}} och {boxes, plural, =1{1 matlåda} other{{boxes} matlådor}} placerade i kalendern",
   "@menuAutoPlacedWithBoxesToast": {

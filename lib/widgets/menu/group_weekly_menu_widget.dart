@@ -112,6 +112,8 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
       // P6-U05: why the edit controls just went away.
       case GroupMenuEditProblem.roleLowered:
         return context.l10n.roleLoweredGroupMenu;
+      case GroupMenuEditProblem.ruleNotMet:
+        return context.l10n.groupMenuRuleNotMet;
       case GroupMenuEditProblem.none:
         // Filtered out by the caller; never rendered.
         return '';
@@ -211,7 +213,7 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
     if (rule != null) {
       return GroupFixedDayCell(
         rule: rule,
-        onTap: vm.canPickForRule
+        onTap: vm.canPickForRule && !vm.rules.isBlocked(rule)
             ? () => unawaited(_pickForRule(context, vm, day, slot))
             : null,
       );
