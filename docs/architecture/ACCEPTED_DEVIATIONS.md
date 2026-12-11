@@ -7605,3 +7605,15 @@ included) still read the recipe without choices.
   the eller-val measurement.
 - Facit 0d: one mjölk verdict the key calls free now reads unknown (a ströbröd line); the
   pickled rows change no facit verdict.
+
+## The diet `aip-vänlig` is hidden from users (BUT-2576, Malin 2026-12-11)
+
+- Malin chose "Dölj AIP tills vidare": the registry cannot tell grains, legumes, seeds, sugar,
+  cocoa or coffee, so a FREE on this diet can be a false "passar".
+- `DietaryConfig.hiddenFromUsers` holds the key. The tagger still computes it and stored
+  statuses still validate against `DietaryConfig.allKeys`.
+- `TagResultDisplay` and `RecipeSearchMatcher` walk `DietaryConfig.userVisible`;
+  `AllergenPreferenceOptions.dietary` does not offer it; `migrateLegacyDietary` drops it from a
+  profile's and a household share's tracked diets on read, so it filters nothing and the next
+  save writes the list without it.
+- No notice to users who had it ticked (ADR-0048). If it returns, those users tick it again.

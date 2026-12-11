@@ -140,6 +140,19 @@ class DietaryConfig {
   /// All dietary keys.
   static List<String> get allKeys => all.map((d) => d.key).toList();
 
+  /// Diets the tagger still computes but no user sees or tracks: the
+  /// registry cannot yet judge them, so a FREE here could be a false
+  /// "passar". Stored statuses keep validating against [allKeys] (BUT-2576).
+  static const Set<String> hiddenFromUsers = {'aip-vänlig'};
+
+  /// The diets a user may see on a recipe, search for, or track.
+  static List<DietaryEntry> get userVisible =>
+      all.where((d) => !hiddenFromUsers.contains(d.key)).toList();
+
+  /// Keys of [userVisible], in display order.
+  static List<String> get userVisibleKeys =>
+      userVisible.map((d) => d.key).toList();
+
   /// Gets entries that require full coverage.
   static List<DietaryEntry> get fullCoverageRequired =>
       all.where((d) => d.requiresFullCoverage).toList();
