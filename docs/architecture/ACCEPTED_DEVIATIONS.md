@@ -7595,3 +7595,13 @@ naming a fully known alternative that does not carry it, the recipe's own verdic
 CONTAINS, and the rest of the recipe is known free of it. Every other allergen is judged as before.
 Search, filters, the recipe view, menu generation and lunchbox verdicts (a box that follows a middag
 included) still read the recipe without choices.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.4" in the BUT-2572 entry above (BUT-2572, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.5.
+- `_unknownMakeProperties` also withholds FREE on mjölk and laktos for a breadcrumb row
+  (ströbröd, panko) and on sulfiter for a pickled row (name contains `ättiks` or starts with
+  `inlagd` or `picklad`; id contains `pickle` or `relish`). Default taken, asked for after
+  the eller-val measurement.
+- Facit 0d: one mjölk verdict the key calls free now reads unknown (a ströbröd line); the
+  pickled rows change no facit verdict.
