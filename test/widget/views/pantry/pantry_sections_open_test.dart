@@ -2,22 +2,27 @@
 // opens on arrival, so a stocked pantry never looks empty. Malin chose this
 // on 2026-10-09; the headings keep their drawn lowercase.
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/pantry/pantry_view.dart';
 import 'package:butlery/widgets/common/list/section_band.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/helpers/offline_banner_support.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../test_support/base_unit_test.dart';
 
 class _MockPantryViewModel extends Mock implements PantryViewModel {}
+
+class _MockRecipes extends Mock implements UnifiedRecipeService {}
 
 PantryItem _item(String id, String name, PantryLocation location) => PantryItem(
   id: id,
@@ -119,5 +124,34 @@ void main() {
     await tester.tap(bands.first);
     await tester.pumpAndSettle();
     expect(find.text('Ärtor'), findsOneWidget);
+  });
+
+  testWidgets('Visa recept lists the recipes the stocked pantry covers', (
+    tester,
+  ) async {
+    stock([peas, flour]);
+    final recipes = _MockRecipes();
+    when(() => recipes.recipes).thenReturn([
+      RecipeFactory.build(
+        id: 'soup',
+        title: 'Ärtsoppa',
+        ingredients: ['1 st ärtor'],
+      ),
+      RecipeFactory.build(
+        id: 'other',
+        title: 'Pannkakor',
+        ingredients: ['3 dl mjölk'],
+      ),
+    ]);
+    TestServiceLocator.registerMock<UnifiedRecipeService>(recipes);
+    await tester.pumpWidget(createLocalizedTestApp(child: const PantryView()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('pantry-show-recipes')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recept med det du har'), findsOneWidget);
+    expect(find.text('Ärtsoppa'), findsOneWidget);
+    expect(find.text('Pannkakor'), findsNothing);
   });
 }

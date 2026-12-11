@@ -14348,6 +14348,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantrySectionExpiring => 'Expiring soon';
 
   @override
+  String get pantryShowRecipes => 'Show recipes';
+
+  @override
+  String get pantryRecipesTitle => 'Recipes with what you have';
+
+  @override
+  String get pantryRecipesEmpty =>
+      'None of your recipes use anything you have at home yet.';
+
+  @override
+  String get pantryRecipeHaveAll => 'Everything is at home';
+
+  @override
+  String pantryRecipeMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items missing',
+      one: '1 item missing',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get pantrySectionFridge => 'Fridge';
 
   @override

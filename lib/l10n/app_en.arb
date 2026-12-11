@@ -9544,6 +9544,19 @@
   "weeklyMenuMoveFailed": "Couldn't move the recipes",
   "a11yWeeklyMenuSelectEntry": "Select to move",
   "pantrySectionExpiring": "Expiring soon",
+  "pantryShowRecipes": "Show recipes",
+  "pantryRecipesTitle": "Recipes with what you have",
+  "pantryRecipesEmpty": "None of your recipes use anything you have at home yet.",
+  "pantryRecipeHaveAll": "Everything is at home",
+  "pantryRecipeMissing": "{count, plural, =1{1 item missing} other{{count} items missing}}",
+  "@pantryRecipeMissing": {
+    "description": "Subtitle of a recipe in the pantry's recipe list: how many ingredients are still missing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pantrySectionFridge": "Fridge",
   "pantrySectionFreezer": "Freezer",
   "pantrySectionPantry": "Pantry",
