@@ -4432,6 +4432,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importReviewMarkedBelow => 'marked below.';
 
   @override
+  String get importReviewTabRecipe => 'Recipe';
+
+  @override
+  String get importReviewTabOriginal => 'Original';
+
+  @override
+  String get importOriginalCaption => 'The text the recipe was read from.';
+
+  @override
   String get importReviewDiscard => 'Discard the import';
 
   @override

@@ -612,6 +612,7 @@ class RecipeFormViewModel extends BaseViewModel
     isDisposed: () => _disposed,
   );
 
+  String? get originalSourceText => _state.originalSourceText;
   bool get hasStoredSourceText => _storedSourceText.isPresent;
   bool get isDeletingStoredSourceText => _storedSourceText.isDeleting;
   Future<bool> deleteStoredSourceText() => _storedSourceText.delete();

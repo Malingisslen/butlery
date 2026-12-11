@@ -6728,6 +6728,24 @@ abstract class AppLocalizations {
   /// **'märkta nedan.'**
   String get importReviewMarkedBelow;
 
+  /// Tab in the import review that shows the recipe form
+  ///
+  /// In sv, this message translates to:
+  /// **'Recept'**
+  String get importReviewTabRecipe;
+
+  /// Tab in the import review that shows the text the recipe was read from
+  ///
+  /// In sv, this message translates to:
+  /// **'Original'**
+  String get importReviewTabOriginal;
+
+  /// Line above the original text in the import review
+  ///
+  /// In sv, this message translates to:
+  /// **'Texten receptet lästes ur.'**
+  String get importOriginalCaption;
+
   /// Link under Spara that throws the imported draft away
   ///
   /// In sv, this message translates to:

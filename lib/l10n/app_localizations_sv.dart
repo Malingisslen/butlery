@@ -4383,6 +4383,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importReviewMarkedBelow => 'märkta nedan.';
 
   @override
+  String get importReviewTabRecipe => 'Recept';
+
+  @override
+  String get importReviewTabOriginal => 'Original';
+
+  @override
+  String get importOriginalCaption => 'Texten receptet lästes ur.';
+
+  @override
   String get importReviewDiscard => 'Kasta importen';
 
   @override

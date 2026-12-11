@@ -20,6 +20,7 @@ import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
+import 'package:butlery/core/keyboard/keyboard_submittable_form.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -190,6 +191,91 @@ void main() {
           expect(find.text('Kasta importen'), findsOneWidget);
         },
       );
+
+      Future<void> pumpWithSourceText(WidgetTester tester) async {
+        final recipe = RecipeFactory.build(
+          id: 'imported-recipe',
+          title: 'Dålig titel',
+          ingredients: const ['Mjöl'],
+          instructions: const ['Blanda'],
+        );
+        recipe.core.sourceText = 'Pannkakor\n2 dl mjöl\nBlanda och stek.';
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: SkrivSjalvReceptView(
+              initialRecipe: recipe,
+              isTemplate: true,
+            ),
+            wrapInScaffold: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('an import without original text has no Original tab', (
+        tester,
+      ) async {
+        await pumpBanner(tester);
+
+        expect(find.byKey(const ValueKey('importReviewTabs')), findsNothing);
+      });
+
+      testWidgets(
+        'the Original tab shows the text the recipe was read from, and Recept '
+        'brings the form back',
+        (tester) async {
+          await pumpWithSourceText(tester);
+
+          expect(
+            find.byKey(const ValueKey('importReviewTabs')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('importReviewOriginal')),
+            findsNothing,
+          );
+
+          await tester.tap(find.text('Original'));
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('importReviewOriginal')),
+            findsOneWidget,
+          );
+          expect(find.textContaining('2 dl mjöl'), findsOneWidget);
+          expect(find.text('Kasta importen'), findsOneWidget);
+          expect(find.byType(KeyboardSubmittableForm), findsNothing);
+
+          await tester.tap(find.text('Recept'));
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('importReviewOriginal')),
+            findsNothing,
+          );
+          expect(find.textContaining('2 dl mjöl'), findsNothing);
+          expect(find.byType(KeyboardSubmittableForm), findsOneWidget);
+        },
+      );
+
+      testWidgets('Spara on the Original tab brings the form back', (
+        tester,
+      ) async {
+        await pumpWithSourceText(tester);
+        await tester.tap(find.text('Original'));
+        await tester.pumpAndSettle();
+        expect(find.byType(KeyboardSubmittableForm), findsNothing);
+
+        await tester.tap(find.byKey(const ValueKey('test-skriv-sjalv-save')));
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          find.byKey(const ValueKey('importReviewOriginal')),
+          findsNothing,
+        );
+        expect(find.byType(KeyboardSubmittableForm), findsOneWidget);
+      });
     },
   );
 }
