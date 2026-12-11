@@ -24269,4 +24269,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String socialSentRequestsLink(int count) {
     return 'Sent requests ($count)';
   }
+
+  @override
+  String friendProfileShareRecipeRowOf(String name) {
+    return 'Share a recipe with $name';
+  }
 }

@@ -36599,6 +36599,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Skickade förfrågningar ({count})'**
   String socialSentRequestsLink(int count);
+
+  /// No description provided for @friendProfileShareRecipeRowOf.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela ett recept med {name}'**
+  String friendProfileShareRecipeRowOf(String name);
 }
 
 class _AppLocalizationsDelegate

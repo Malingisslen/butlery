@@ -29,6 +29,7 @@ import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/social/public_profile_friend_button.dart';
+import 'package:butlery/widgets/social/block_user_action.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 
 class PublicProfileView extends StatefulWidget {
@@ -204,24 +205,47 @@ class _PublicProfileContent extends StatelessWidget {
   }
 }
 
-/// "Fler åtgärder" in the top bar, as #publikprofil draws it: Rapportera.
+/// "Fler åtgärder" in the top bar: Rapportera, and Blockera unless the person
+/// is already blocked.
 class _MoreActions extends StatelessWidget {
   final UserProfile profile;
 
   const _MoreActions({required this.profile});
 
+  Future<void> _block(BuildContext context, FriendsViewModel friends) async {
+    final blocked = await BlockUserAction.confirmAndBlock(
+      context,
+      userId: profile.uid,
+      displayName: profile.displayName,
+      viewModel: friends,
+    );
+    // The profile of someone you just blocked has nothing left to show.
+    if (blocked && context.mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final friends = context.watch<FriendsViewModel>();
     return ButleryMenu<String>(
       semanticLabel: context.l10n.bulkMoreActions,
-      onSelected: (_) => ReportContentDialog.show(
-        context: context,
-        contentType: ContentType.profile,
-        contentId: profile.uid,
-        contentOwnerId: profile.uid,
-      ),
+      onSelected: (value) {
+        if (value == 'block') {
+          _block(context, friends);
+          return;
+        }
+        ReportContentDialog.show(
+          context: context,
+          contentType: ContentType.profile,
+          contentId: profile.uid,
+          contentOwnerId: profile.uid,
+        );
+      },
       choices: [
         ButleryMenuChoice(value: 'report', label: context.l10n.reportContent),
+        // isBlocked, not the friendship status (BUT-2022): the status answers
+        // `friends` before `blocked`.
+        if (!friends.isBlocked(profile.uid))
+          ButleryMenuChoice(value: 'block', label: context.l10n.socialBlock),
       ],
     );
   }

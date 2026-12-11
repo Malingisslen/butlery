@@ -24075,4 +24075,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String socialSentRequestsLink(int count) {
     return 'Skickade förfrågningar ($count)';
   }
+
+  @override
+  String friendProfileShareRecipeRowOf(String name) {
+    return 'Dela ett recept med $name';
+  }
 }

@@ -20183,5 +20183,13 @@
         "type": "int"
       }
     }
+  },
+  "friendProfileShareRecipeRowOf": "Dela ett recept med {name}",
+  "@friendProfileShareRecipeRowOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

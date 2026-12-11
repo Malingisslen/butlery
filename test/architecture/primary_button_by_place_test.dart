@@ -30,7 +30,6 @@ const _flowStarts = <String>{
 // the friend profile). B-169 keeps them saffron as drawn; the pins keep the
 // list from growing.
 const _friendButtons = <String, int>{
-  'lib/views/social/friend_profile_view.dart': 1,
   'lib/views/social/friend_requests/friend_request_card.dart': 1,
   'lib/views/social/friend_requests/friend_requests_view.dart': 1,
   'lib/widgets/social/public_profile_friend_button.dart': 2,

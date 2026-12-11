@@ -20169,5 +20169,13 @@
         "type": "int"
       }
     }
+  },
+  "friendProfileShareRecipeRowOf": "Share a recipe with {name}",
+  "@friendProfileShareRecipeRowOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
