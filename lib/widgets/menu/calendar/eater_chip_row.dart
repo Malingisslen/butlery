@@ -119,7 +119,7 @@ class _EaterChip extends StatelessWidget {
                     ExcludeSemantics(
                       child: ButleryIcon(
                         ButleryIcons.triangleAlert,
-                        size: 18,
+                        size: AppDimensions.iconSize18,
                         color: cs.error,
                       ),
                     ),
