@@ -21666,3 +21666,15 @@ The coordinator staged `family/on-household-written.ts`, its test and `household
 From that staged-only tree: `test:on-household-written` 15/15, cascade suite 35/35. The fixture `serialized_week.json` is committed with stamps.
 Leaver-scrub probes, all red: tx without `lastChangedDeletes()` (1); null check without `!removeLastChanged` (1; NOT equivalent here, it is the only flag);
 stamp match not flagged (3); `changedAt` kept (2). The emulator payload rules test was not run: no firebase CLI in the environment.
+
+### 2026-12-11 — household grant `authType` gate: `api_key` for a signed-in write [review, BUT-2561]
+Commit-gate review of `writerUid` replacing `isPersonAuth` in `on-household-week-written.ts`.
+Evidence is the caller's, not re-run by me: staging run 48871972539 logged `authType: "api_key"` for the
+owner's own password-session REST PATCH of `households/{hid}/weeks/{key}`, and no grant was written.
+SDK `AuthType` doc calls `api_key` "a non-user client API key"; `NON_USER_AUTH` in
+`moderation/report-decision.ts` lists it. The old log line had no `authId` field, so that `authId` is the
+uid under `api_key` is still unmeasured; `ownerMatch` was added to measure it. `isPersonAuth` callers
+(`on-menu-dish-creator.ts`, report decisions) left unchanged on purpose. Grant still needs
+`authId === recipeOwnerId`, owner in `members` (`applyWeekChange`), dish new in this write.
+`tsc --noEmit` clean. Verdict pass; Info: the two empty-`authId` integration cases cannot redden under
+removal of the length check (`undefined`/`""` never equal an owner id).

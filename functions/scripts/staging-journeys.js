@@ -205,7 +205,7 @@ async function readFunctionLogs(fetchFn, getToken, service, since) {
     if (!res.ok) return `unreadable (http ${res.status} ${(body.error && body.error.status) || ""})`;
     const lines = (body.entries || []).map((e) => {
       const p = e.jsonPayload || {};
-      const fields = ["authType", "person", "pairs", "written"].filter((k) => k in p).map((k) => `${k}=${JSON.stringify(p[k])}`);
+      const fields = ["authType", "person", "ownerMatch", "pairs", "written"].filter((k) => k in p).map((k) => `${k}=${JSON.stringify(p[k])}`);
       return `${e.severity || "?"} ${p.message || (e.textPayload || "").slice(0, 120)} ${fields.join(" ")}`.trim();
     });
     return lines.length ? lines.join(" | ") : "no log entries (did the trigger run?)";
