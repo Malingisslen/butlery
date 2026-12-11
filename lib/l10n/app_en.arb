@@ -1504,7 +1504,6 @@
       }
     }
   },
-  "personalTagNoUsage": "Not used",
   "personalTagEnableAllRules": "Enable all rules",
   "personalTagDisableAllRules": "Disable all rules",
   "personalTagMoveToGroup": "Move to group",
@@ -1787,8 +1786,8 @@
   "ruleMatchModeLabel": "Match mode",
   "ruleMatchModeAllConditions": "All conditions (AND)",
   "ruleMatchModeAnyCondition": "Any condition (OR)",
-  "ruleMatchModeAllShort": "All (AND)",
-  "ruleMatchModeAnyShort": "Any (OR)",
+  "ruleMatchModeAllShort": "All conditions",
+  "ruleMatchModeAnyShort": "Any condition",
   "ruleConditionsLabel": "Conditions",
   "ruleEnabledTitle": "Rule enabled",
   "ruleEnabledSubtitle": "Rule is applied to recipes",
@@ -13981,9 +13980,30 @@
   "@tagDetailGroupLabel": {
     "description": "Section title and row label for the group of a tag"
   },
-  "tagDetailRunRulesAll": "Run the rules now",
-  "@tagDetailRunRulesAll": {
-    "description": "Secondary button on the tag page that applies the rules to existing recipes"
+  "tagDetailRunTagRules": "Run the rules for {name}",
+  "@tagDetailRunTagRules": {
+    "description": "Button on the tag page that runs only this tag's rules over saved recipes; nameGenitive is the Swedish genitive and unused in English",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "nameGenitive": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDetailRuleSavedMatches": "Rule saved. {count, plural, =1{1 saved recipe matches} other{{count} saved recipes match}}.",
+  "@tagDetailRuleSavedMatches": {
+    "description": "Snackbar after a rule is saved, offering to tag the saved recipes it matches",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagDetailTagNow": "Tag now",
+  "@tagDetailTagNow": {
+    "description": "Action on the snackbar after a rule is saved"
   },
   "tagDetailShareTag": "Share tag",
   "@tagDetailShareTag": {
@@ -16830,9 +16850,43 @@
       }
     }
   },
-  "personalTagUnusedHeading": "Unused ({count})",
-  "@personalTagUnusedHeading": {
-    "description": "Skiss spår 9 (v84): heading over the unused tags shown as pills",
+  "ruleMatchCount": "{count, plural, =1{1 recipe matches} other{{count} recipes match}}",
+  "@ruleMatchCount": {
+    "description": "Live counter under the conditions of the rule sheet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personalTagNoRules": "No rules",
+  "@personalTagNoRules": {
+    "description": "Subtitle of a tag row for a tag without rules"
+  },
+  "personalTagSearchHint": "Search tags",
+  "@personalTagSearchHint": {
+    "description": "Hint of the search box on the personal tags page"
+  },
+  "personalTagSortLabel": "Sort: {sort}",
+  "@personalTagSortLabel": {
+    "description": "Sort control on the personal tags page",
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "personalTagNoSearchMatch": "No tags match the search",
+  "@personalTagNoSearchMatch": {
+    "description": "Empty result of the search on the personal tags page"
+  },
+  "personalTagUnusedTitle": "Unused",
+  "@personalTagUnusedTitle": {
+    "description": "Row on the personal tags page and title of the page it opens"
+  },
+  "personalTagUnusedRowSubtitle": "{count, plural, =1{1 tag without recipes} other{{count} tags without recipes}}",
+  "@personalTagUnusedRowSubtitle": {
+    "description": "Subtitle of the unused-tags row",
     "placeholders": {
       "count": {
         "type": "int"

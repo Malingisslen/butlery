@@ -2029,9 +2029,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get personalTagNoUsage => 'Ingen användning';
-
-  @override
   String get personalTagEnableAllRules => 'Aktivera alla regler';
 
   @override
@@ -2496,10 +2493,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ruleMatchModeAnyCondition => 'Något villkor (OR)';
 
   @override
-  String get ruleMatchModeAllShort => 'Alla (AND)';
+  String get ruleMatchModeAllShort => 'Alla villkor';
 
   @override
-  String get ruleMatchModeAnyShort => 'Något (OR)';
+  String get ruleMatchModeAnyShort => 'Något villkor';
 
   @override
   String get ruleConditionsLabel => 'Villkor';
@@ -18724,7 +18721,23 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tagDetailGroupLabel => 'Grupp';
 
   @override
-  String get tagDetailRunRulesAll => 'Kör reglerna nu';
+  String tagDetailRunTagRules(String name, String nameGenitive) {
+    return 'Kör $nameGenitive regler';
+  }
+
+  @override
+  String tagDetailRuleSavedMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sparade recept passar',
+      one: '1 sparat recept passar',
+    );
+    return 'Regeln sparad. $_temp0.';
+  }
+
+  @override
+  String get tagDetailTagNow => 'Tagga nu';
 
   @override
   String get tagDetailShareTag => 'Dela taggen';
@@ -20937,8 +20950,42 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String personalTagUnusedHeading(int count) {
-    return 'Oanvända ($count)';
+  String ruleMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recept matchar',
+      one: '1 recept matchar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personalTagNoRules => 'Inga regler';
+
+  @override
+  String get personalTagSearchHint => 'Sök tagg';
+
+  @override
+  String personalTagSortLabel(String sort) {
+    return 'Sortera: $sort';
+  }
+
+  @override
+  String get personalTagNoSearchMatch => 'Inga taggar matchar sökningen';
+
+  @override
+  String get personalTagUnusedTitle => 'Oanvända';
+
+  @override
+  String personalTagUnusedRowSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count taggar utan recept',
+      one: '1 tagg utan recept',
+    );
+    return '$_temp0';
   }
 
   @override

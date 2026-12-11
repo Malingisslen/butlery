@@ -1510,7 +1510,6 @@
       }
     }
   },
-  "personalTagNoUsage": "Ingen användning",
   "personalTagEnableAllRules": "Aktivera alla regler",
   "personalTagDisableAllRules": "Inaktivera alla regler",
   "personalTagMoveToGroup": "Flytta till grupp",
@@ -1793,8 +1792,8 @@
   "ruleMatchModeLabel": "Matchningsläge",
   "ruleMatchModeAllConditions": "Alla villkor (AND)",
   "ruleMatchModeAnyCondition": "Något villkor (OR)",
-  "ruleMatchModeAllShort": "Alla (AND)",
-  "ruleMatchModeAnyShort": "Något (OR)",
+  "ruleMatchModeAllShort": "Alla villkor",
+  "ruleMatchModeAnyShort": "Något villkor",
   "ruleConditionsLabel": "Villkor",
   "ruleEnabledTitle": "Regel aktiverad",
   "ruleEnabledSubtitle": "Regeln tillämpas på recept",
@@ -14547,9 +14546,30 @@
   "@tagDetailGroupLabel": {
     "description": "Section title and row label for the group of a tag"
   },
-  "tagDetailRunRulesAll": "Kör reglerna nu",
-  "@tagDetailRunRulesAll": {
-    "description": "Secondary button on the tag page that applies the rules to existing recipes"
+  "tagDetailRunTagRules": "Kör {nameGenitive} regler",
+  "@tagDetailRunTagRules": {
+    "description": "Button on the tag page that runs only this tag's rules over saved recipes; nameGenitive is the tag name with the Swedish genitive s",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "nameGenitive": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDetailRuleSavedMatches": "Regeln sparad. {count, plural, =1{1 sparat recept passar} other{{count} sparade recept passar}}.",
+  "@tagDetailRuleSavedMatches": {
+    "description": "Snackbar after a rule is saved, offering to tag the saved recipes it matches",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagDetailTagNow": "Tagga nu",
+  "@tagDetailTagNow": {
+    "description": "Action on the snackbar after a rule is saved"
   },
   "tagDetailShareTag": "Dela taggen",
   "@tagDetailShareTag": {
@@ -17397,9 +17417,43 @@
       }
     }
   },
-  "personalTagUnusedHeading": "Oanvända ({count})",
-  "@personalTagUnusedHeading": {
-    "description": "Skiss spår 9 (v84): heading over the unused tags shown as pills",
+  "ruleMatchCount": "{count, plural, =1{1 recept matchar} other{{count} recept matchar}}",
+  "@ruleMatchCount": {
+    "description": "Live counter under the conditions of the rule sheet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personalTagNoRules": "Inga regler",
+  "@personalTagNoRules": {
+    "description": "Subtitle of a tag row for a tag without rules"
+  },
+  "personalTagSearchHint": "Sök tagg",
+  "@personalTagSearchHint": {
+    "description": "Hint of the search box on the personal tags page"
+  },
+  "personalTagSortLabel": "Sortera: {sort}",
+  "@personalTagSortLabel": {
+    "description": "Sort control on the personal tags page",
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "personalTagNoSearchMatch": "Inga taggar matchar sökningen",
+  "@personalTagNoSearchMatch": {
+    "description": "Empty result of the search on the personal tags page"
+  },
+  "personalTagUnusedTitle": "Oanvända",
+  "@personalTagUnusedTitle": {
+    "description": "Row on the personal tags page and title of the page it opens"
+  },
+  "personalTagUnusedRowSubtitle": "{count, plural, =1{1 tagg utan recept} other{{count} taggar utan recept}}",
+  "@personalTagUnusedRowSubtitle": {
+    "description": "Subtitle of the unused-tags row",
     "placeholders": {
       "count": {
         "type": "int"

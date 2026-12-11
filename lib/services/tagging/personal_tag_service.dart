@@ -239,6 +239,44 @@ class PersonalTagService extends BaseService {
     );
   }
 
+  /// Same evaluation as [evaluateRulesWithSourcesForRecipes], but only the
+  /// enabled rules of [tagId], so running one tag never applies another's.
+  Future<Map<String, Map<String, List<String>>>>
+  evaluateTagRulesWithSourcesForRecipes(
+    List<Recipe> recipes,
+    String tagId,
+  ) async {
+    final tagRulePairs = (await getEnabledRules())
+        .where((pair) => pair.tag.id == tagId)
+        .toList();
+    if (tagRulePairs.isEmpty || recipes.isEmpty) return {};
+
+    final allTags = await getAllTags();
+    final allGroups = await getAllGroups();
+    return _evaluator.evaluateRulesWithSourcesForRecipes(
+      recipes,
+      tagRulePairs,
+      allTags,
+      allGroups,
+    );
+  }
+
+  /// How many of [recipes] a rule being built would tag. The draft is
+  /// evaluated as enabled so a paused rule still shows its reach.
+  Future<int> countRecipesMatchingRule(
+    List<Recipe> recipes,
+    PersonalTag tag,
+    PersonalTagRule rule,
+  ) async {
+    final matches = await _evaluator.evaluateRulesForRecipes(
+      recipes,
+      [TagRulePair(tag, rule.copyWith(isEnabled: true))],
+      const [],
+      const [],
+    );
+    return matches.length;
+  }
+
   Future<List<PersonalTag>> suggestTagsForRecipe(Recipe recipe) async {
     final tagRulePairs = await getEnabledRules();
     if (tagRulePairs.isEmpty) return [];

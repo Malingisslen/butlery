@@ -3146,12 +3146,6 @@ abstract class AppLocalizations {
   /// **'{enabled} av {total} {total, plural, =1{regel} other{regler}} på'**
   String personalTagRuleCountActive(int enabled, int total);
 
-  /// No description provided for @personalTagNoUsage.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ingen användning'**
-  String get personalTagNoUsage;
-
   /// No description provided for @personalTagEnableAllRules.
   ///
   /// In sv, this message translates to:
@@ -3875,13 +3869,13 @@ abstract class AppLocalizations {
   /// No description provided for @ruleMatchModeAllShort.
   ///
   /// In sv, this message translates to:
-  /// **'Alla (AND)'**
+  /// **'Alla villkor'**
   String get ruleMatchModeAllShort;
 
   /// No description provided for @ruleMatchModeAnyShort.
   ///
   /// In sv, this message translates to:
-  /// **'Något (OR)'**
+  /// **'Något villkor'**
   String get ruleMatchModeAnyShort;
 
   /// No description provided for @ruleConditionsLabel.
@@ -28786,11 +28780,23 @@ abstract class AppLocalizations {
   /// **'Grupp'**
   String get tagDetailGroupLabel;
 
-  /// Secondary button on the tag page that applies the rules to existing recipes
+  /// Button on the tag page that runs only this tag's rules over saved recipes; nameGenitive is the tag name with the Swedish genitive s
   ///
   /// In sv, this message translates to:
-  /// **'Kör reglerna nu'**
-  String get tagDetailRunRulesAll;
+  /// **'Kör {nameGenitive} regler'**
+  String tagDetailRunTagRules(String name, String nameGenitive);
+
+  /// Snackbar after a rule is saved, offering to tag the saved recipes it matches
+  ///
+  /// In sv, this message translates to:
+  /// **'Regeln sparad. {count, plural, =1{1 sparat recept passar} other{{count} sparade recept passar}}.'**
+  String tagDetailRuleSavedMatches(int count);
+
+  /// Action on the snackbar after a rule is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Tagga nu'**
+  String get tagDetailTagNow;
 
   /// Row in the menu of the tag page
   ///
@@ -32074,11 +32080,47 @@ abstract class AppLocalizations {
   /// **'{total, plural, =1{regel på} other{regler på}}'**
   String tagDetailStatRules(int total);
 
-  /// Skiss spår 9 (v84): heading over the unused tags shown as pills
+  /// Live counter under the conditions of the rule sheet
   ///
   /// In sv, this message translates to:
-  /// **'Oanvända ({count})'**
-  String personalTagUnusedHeading(int count);
+  /// **'{count, plural, =1{1 recept matchar} other{{count} recept matchar}}'**
+  String ruleMatchCount(int count);
+
+  /// Subtitle of a tag row for a tag without rules
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga regler'**
+  String get personalTagNoRules;
+
+  /// Hint of the search box on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök tagg'**
+  String get personalTagSearchHint;
+
+  /// Sort control on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Sortera: {sort}'**
+  String personalTagSortLabel(String sort);
+
+  /// Empty result of the search on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga taggar matchar sökningen'**
+  String get personalTagNoSearchMatch;
+
+  /// Row on the personal tags page and title of the page it opens
+  ///
+  /// In sv, this message translates to:
+  /// **'Oanvända'**
+  String get personalTagUnusedTitle;
+
+  /// Subtitle of the unused-tags row
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 tagg utan recept} other{{count} taggar utan recept}}'**
+  String personalTagUnusedRowSubtitle(int count);
 
   /// Skiss spår 9 (v84): red link at the end of the unused-tags heading
   ///

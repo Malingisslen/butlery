@@ -2059,9 +2059,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get personalTagNoUsage => 'Not used';
-
-  @override
   String get personalTagEnableAllRules => 'Enable all rules';
 
   @override
@@ -2531,10 +2528,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleMatchModeAnyCondition => 'Any condition (OR)';
 
   @override
-  String get ruleMatchModeAllShort => 'All (AND)';
+  String get ruleMatchModeAllShort => 'All conditions';
 
   @override
-  String get ruleMatchModeAnyShort => 'Any (OR)';
+  String get ruleMatchModeAnyShort => 'Any condition';
 
   @override
   String get ruleConditionsLabel => 'Conditions';
@@ -18871,7 +18868,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagDetailGroupLabel => 'Group';
 
   @override
-  String get tagDetailRunRulesAll => 'Run the rules now';
+  String tagDetailRunTagRules(String name, String nameGenitive) {
+    return 'Run the rules for $name';
+  }
+
+  @override
+  String tagDetailRuleSavedMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved recipes match',
+      one: '1 saved recipe matches',
+    );
+    return 'Rule saved. $_temp0.';
+  }
+
+  @override
+  String get tagDetailTagNow => 'Tag now';
 
   @override
   String get tagDetailShareTag => 'Share tag';
@@ -21102,8 +21115,42 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String personalTagUnusedHeading(int count) {
-    return 'Unused ($count)';
+  String ruleMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes match',
+      one: '1 recipe matches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personalTagNoRules => 'No rules';
+
+  @override
+  String get personalTagSearchHint => 'Search tags';
+
+  @override
+  String personalTagSortLabel(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String get personalTagNoSearchMatch => 'No tags match the search';
+
+  @override
+  String get personalTagUnusedTitle => 'Unused';
+
+  @override
+  String personalTagUnusedRowSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags without recipes',
+      one: '1 tag without recipes',
+    );
+    return '$_temp0';
   }
 
   @override
