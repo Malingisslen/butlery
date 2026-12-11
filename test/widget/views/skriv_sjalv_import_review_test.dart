@@ -21,6 +21,7 @@ import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
@@ -173,12 +174,12 @@ void main() {
           find.byKey(const ValueKey('importOriginalText')),
           findsOneWidget,
         );
-        expect(find.text('Dålig titel'), findsNothing);
+        expect(find.byType(ButleryDropdown<String>), findsNothing);
 
         await tester.tap(find.text('Recept'));
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('importOriginalText')), findsNothing);
-        expect(find.text('Dålig titel'), findsOneWidget);
+        expect(find.byType(ButleryDropdown<String>), findsOneWidget);
       });
 
       testWidgets('Spara on the Original tab brings the form back first', (
@@ -201,7 +202,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Original'));
         await tester.pumpAndSettle();
-        expect(find.text('Dålig titel'), findsNothing);
+        expect(find.byType(ButleryDropdown<String>), findsNothing);
 
         await tester.tap(find.byKey(const ValueKey('test-skriv-sjalv-save')));
         await tester.pump();

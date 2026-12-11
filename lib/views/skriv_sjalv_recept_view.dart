@@ -531,383 +531,358 @@ class _SkrivSjalvReceptViewContentState
                             sourceText: viewModel.originalSourceText!,
                             uncertainLines: viewModel.uncertainSourceLines,
                           ),
-                        // Offstage, not removed.
-                        Offstage(
-                          offstage: _hasOriginal(viewModel) && _showOriginal,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                        if (!(_hasOriginal(viewModel) && _showOriginal)) ...[
+                          // BUT-1845: options and value must come from ONE read of the
+                          // stored value — the dropdown's constructor assert re-checks the
+                          // match on every build.
+                          ButleryDropdown<String>(
+                            label: context.l10n.recipeMealType,
+                            semanticLabel: context.l10n.recipeMealType,
+                            value: mealTypeOptions.selected,
+                            options: [
+                              for (final mt in mealTypeOptions.values)
+                                ButleryDropdownOption<String>(
+                                  value: mt,
+                                  label: mt,
+                                ),
+                            ],
+                            onChanged: viewModel.setMealType,
+                          ),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Bildhantering med UniversalImageManager
+                          UniversalImageManager.recipeEdit(
+                            imageUrls: viewModel.imageUrls,
+                            onRemoveImage: (index) => removeRecipeImageWithUndo(
+                              context,
+                              viewModel,
+                              index,
+                            ),
+                            onReorder: viewModel.reorderImages,
+                            onSetPrimary: (index) {
+                              AppLogger.debug(
+                                '🌟 RECIPE_VIEW: onSetPrimary called with index $index, imageUrls length: ${viewModel.imageUrls.length}',
+                              );
+                              if (index < viewModel.imageUrls.length) {
+                                final imageUrl = viewModel.imageUrls[index];
+                                AppLogger.debug(
+                                  '🌟 RECIPE_VIEW: Setting primary image to: $imageUrl',
+                                );
+                                viewModel.setPrimaryImage(imageUrl);
+                              } else {
+                                AppLogger.warning(
+                                  '⚠️ RECIPE_VIEW: Index $index out of bounds for imageUrls (length: ${viewModel.imageUrls.length})',
+                                );
+                              }
+                            },
+                            userId:
+                                ServiceLocator.get<PermissionService>()
+                                    .currentUserId ??
+                                '',
+                            onPickImage: () => _pickImage(viewModel),
+                            maxImages: 5,
+                            isLoading: viewModel
+                                .isUploadingImage, // Add loading indicator
+                            // Enhanced Upload Progress Parameters
+                            uploadStatuses: viewModel.imageUploadStatuses,
+                            onRetryUpload: viewModel.retryImageUpload,
+                            onCancelUpload: (pathOrUrl) async {
+                              // BUT-932: wrap remove with undo SnackBar. The
+                              // VM defers Storage deletion until save, so undo
+                              // restores the image without re-uploading.
+                              await viewModel.cancelImageUpload(pathOrUrl);
+                              if (!context.mounted) return;
+                              if (!viewModel.hasPendingImageDeletion) {
+                                return;
+                              }
+                              SnackBarUtils.showUndo(
+                                context,
+                                context.l10n.imageRemovedUndoMessage,
+                                onUndo: viewModel.restoreLastImageDeletion,
+                              );
+                            },
+                            uploadQueueStatus: viewModel.uploadQueueStatusText,
+                            // Bulk Upload Management Parameters
+                            uploadManagementSummary:
+                                viewModel.uploadManagementSummary,
+                            onRetryAllFailed: viewModel.retryAllFailedUploads,
+                            onCancelAllActive: viewModel.cancelAllActiveUploads,
+                            onClearAllFailed: viewModel.clearAllFailedUploads,
+                          ),
+                          RecipeImagePermissionNotice(viewModel: viewModel),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Titel
+                          StyledInput(
+                            controller: _titleController,
+                            label: context.l10n.recipeTitle,
+                            textInputAction: TextInputAction.next,
+                            onChanged: viewModel.setTitle,
+                            showWarning: viewModel.fieldsNeedingImprovement
+                                .contains('title'),
+                            validator: FormValidators.combine([
+                              FormValidators.required(
+                                context.l10n.recipeTitle,
+                              ),
+                              FormValidators.minLength(
+                                3,
+                                context.l10n.recipeTitle,
+                              ),
+                              FormValidators.maxLength(
+                                100,
+                                context.l10n.recipeTitle,
+                              ),
+                              // BUT-517: block profanity at validator level
+                              // (BEFORE the API call).
+                              FormValidators.contentFilter(
+                                context.l10n.recipeTitle,
+                              ),
+                            ]),
+                          ),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Beskrivning
+                          StyledInput(
+                            controller: _descriptionController,
+                            label: context.l10n.recipeDescriptionOptional,
+                            maxLines: 2,
+                            minLines: 2,
+                            textInputAction: TextInputAction.next,
+                            onChanged: viewModel.setDescription,
+                            validator: FormValidators.combine([
+                              FormValidators.maxLength(
+                                500,
+                                context.l10n.recipeDescription,
+                              ),
+                              // BUT-517
+                              FormValidators.contentFilter(
+                                context.l10n.recipeDescription,
+                              ),
+                            ]),
+                          ),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Portioner och tid
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // BUT-1845: options and value must come from ONE read of the
-                              // stored value — the dropdown's constructor assert re-checks the
-                              // match on every build.
-                              ButleryDropdown<String>(
-                                label: context.l10n.recipeMealType,
-                                semanticLabel: context.l10n.recipeMealType,
-                                value: mealTypeOptions.selected,
-                                options: [
-                                  for (final mt in mealTypeOptions.values)
-                                    ButleryDropdownOption<String>(
-                                      value: mt,
-                                      label: mt,
-                                    ),
-                                ],
-                                onChanged: viewModel.setMealType,
-                              ),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Bildhantering med UniversalImageManager
-                              UniversalImageManager.recipeEdit(
-                                imageUrls: viewModel.imageUrls,
-                                onRemoveImage: (index) =>
-                                    removeRecipeImageWithUndo(
-                                      context,
-                                      viewModel,
-                                      index,
-                                    ),
-                                onReorder: viewModel.reorderImages,
-                                onSetPrimary: (index) {
-                                  AppLogger.debug(
-                                    '🌟 RECIPE_VIEW: onSetPrimary called with index $index, imageUrls length: ${viewModel.imageUrls.length}',
-                                  );
-                                  if (index < viewModel.imageUrls.length) {
-                                    final imageUrl = viewModel.imageUrls[index];
-                                    AppLogger.debug(
-                                      '🌟 RECIPE_VIEW: Setting primary image to: $imageUrl',
-                                    );
-                                    viewModel.setPrimaryImage(imageUrl);
-                                  } else {
-                                    AppLogger.warning(
-                                      '⚠️ RECIPE_VIEW: Index $index out of bounds for imageUrls (length: ${viewModel.imageUrls.length})',
-                                    );
-                                  }
-                                },
-                                userId:
-                                    ServiceLocator.get<PermissionService>()
-                                        .currentUserId ??
-                                    '',
-                                onPickImage: () => _pickImage(viewModel),
-                                maxImages: 5,
-                                isLoading: viewModel
-                                    .isUploadingImage, // Add loading indicator
-                                // Enhanced Upload Progress Parameters
-                                uploadStatuses: viewModel.imageUploadStatuses,
-                                onRetryUpload: viewModel.retryImageUpload,
-                                onCancelUpload: (pathOrUrl) async {
-                                  // BUT-932: wrap remove with undo SnackBar. The
-                                  // VM defers Storage deletion until save, so undo
-                                  // restores the image without re-uploading.
-                                  await viewModel.cancelImageUpload(pathOrUrl);
-                                  if (!context.mounted) return;
-                                  if (!viewModel.hasPendingImageDeletion) {
-                                    return;
-                                  }
-                                  SnackBarUtils.showUndo(
-                                    context,
-                                    context.l10n.imageRemovedUndoMessage,
-                                    onUndo: viewModel.restoreLastImageDeletion,
-                                  );
-                                },
-                                uploadQueueStatus:
-                                    viewModel.uploadQueueStatusText,
-                                // Bulk Upload Management Parameters
-                                uploadManagementSummary:
-                                    viewModel.uploadManagementSummary,
-                                onRetryAllFailed:
-                                    viewModel.retryAllFailedUploads,
-                                onCancelAllActive:
-                                    viewModel.cancelAllActiveUploads,
-                                onClearAllFailed:
-                                    viewModel.clearAllFailedUploads,
-                              ),
-                              RecipeImagePermissionNotice(viewModel: viewModel),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Titel
-                              StyledInput(
-                                controller: _titleController,
-                                label: context.l10n.recipeTitle,
-                                textInputAction: TextInputAction.next,
-                                onChanged: viewModel.setTitle,
-                                showWarning: viewModel.fieldsNeedingImprovement
-                                    .contains('title'),
-                                validator: FormValidators.combine([
-                                  FormValidators.required(
-                                    context.l10n.recipeTitle,
+                              Expanded(
+                                child: StyledInput(
+                                  controller: _portionsController,
+                                  label: context.l10n.recipePortions,
+                                  keyboardType: TextInputType.number,
+                                  textInputAction: TextInputAction.next,
+                                  onChanged: (value) => viewModel.setPortions(
+                                    int.tryParse(value),
                                   ),
-                                  FormValidators.minLength(
-                                    3,
-                                    context.l10n.recipeTitle,
-                                  ),
-                                  FormValidators.maxLength(
-                                    100,
-                                    context.l10n.recipeTitle,
-                                  ),
-                                  // BUT-517: block profanity at validator level
-                                  // (BEFORE the API call).
-                                  FormValidators.contentFilter(
-                                    context.l10n.recipeTitle,
-                                  ),
-                                ]),
-                              ),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Beskrivning
-                              StyledInput(
-                                controller: _descriptionController,
-                                label: context.l10n.recipeDescriptionOptional,
-                                maxLines: 2,
-                                minLines: 2,
-                                textInputAction: TextInputAction.next,
-                                onChanged: viewModel.setDescription,
-                                validator: FormValidators.combine([
-                                  FormValidators.maxLength(
-                                    500,
-                                    context.l10n.recipeDescription,
-                                  ),
-                                  // BUT-517
-                                  FormValidators.contentFilter(
-                                    context.l10n.recipeDescription,
-                                  ),
-                                ]),
-                              ),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Portioner och tid
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: StyledInput(
-                                      controller: _portionsController,
-                                      label: context.l10n.recipePortions,
-                                      keyboardType: TextInputType.number,
-                                      textInputAction: TextInputAction.next,
-                                      onChanged: (value) =>
-                                          viewModel.setPortions(
-                                            int.tryParse(value),
-                                          ),
-                                      showWarning: viewModel
-                                          .fieldsNeedingImprovement
-                                          .contains('portions'),
-                                      validator: FormValidators.portions(),
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppDimensions.space12),
-                                  Expanded(
-                                    child: StyledInput(
-                                      controller: _timeMinutesController,
-                                      label: context.l10n.recipeTimeMinutes,
-                                      keyboardType: TextInputType.number,
-                                      textInputAction: TextInputAction.next,
-                                      onChanged: (value) =>
-                                          viewModel.setTimeMinutes(
-                                            int.tryParse(value),
-                                          ),
-                                      showWarning: viewModel
-                                          .fieldsNeedingImprovement
-                                          .contains('totalTime'),
-                                      validator: FormValidators.cookingTime(),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Explains the empty list and the greyed-out save
-                              // button; gone as soon as one ingredient exists.
-                              if (widget.importedWithoutIngredients &&
-                                  !viewModel.ingredients.any(
-                                    (i) => i.trim().isNotEmpty,
-                                  )) ...[
-                                InlineWarning(
-                                  key: const ValueKey(
-                                    'importNoIngredientsNotice',
-                                  ),
-                                  icon: ButleryIcons.info,
-                                  color: context.modeColors.info,
-                                  text: context
-                                      .l10n
-                                      .recipeImportNoIngredientsNotice,
+                                  showWarning: viewModel
+                                      .fieldsNeedingImprovement
+                                      .contains('portions'),
+                                  validator: FormValidators.portions(),
                                 ),
-                                const SizedBox(height: AppDimensions.space8),
-                              ],
-
-                              // Ingredienser — sectioned editor (PR #211)
-                              KeyedSubtree(
-                                key: _ingredientsKey,
-                                child: SectionedIngredientListBuilder(
-                                  label: context.l10n.recipeIngredient,
-                                  rows: viewModel
-                                      .state
-                                      .ingredientSectionState
-                                      .rows,
-                                  lineControllers:
-                                      viewModel.ingredientControllers,
-                                  headingControllerFor: viewModel
-                                      .state
-                                      .ingredientSectionState
-                                      .headingController,
-                                  onLineChanged: viewModel.updateIngredient,
-                                  onAddLine: viewModel.addIngredient,
-                                  onLastLineFilled:
-                                      viewModel.ensureTrailingIngredientLine,
-                                  onRemoveLine: viewModel.removeIngredient,
-                                  onReorder: viewModel.moveIngredientRow,
-                                  onAddHeading: viewModel.addIngredientHeading,
-                                  onRemoveHeading:
-                                      viewModel.removeIngredientHeading,
-                                  onMoveLineToSection:
-                                      viewModel.moveIngredientLineToSection,
-                                  canAddHeading: viewModel
-                                      .state
-                                      .ingredientSectionState
-                                      .canAddHeading,
-                                  headingSubtitleFor: (id) =>
-                                      EmbeddedPartFlow.subtitle(
-                                        context,
-                                        viewModel,
-                                        id,
+                              ),
+                              const SizedBox(width: AppDimensions.space12),
+                              Expanded(
+                                child: StyledInput(
+                                  controller: _timeMinutesController,
+                                  label: context.l10n.recipeTimeMinutes,
+                                  keyboardType: TextInputType.number,
+                                  textInputAction: TextInputAction.next,
+                                  onChanged: (value) =>
+                                      viewModel.setTimeMinutes(
+                                        int.tryParse(value),
                                       ),
-                                  headingTrailingFor: (id) =>
-                                      EmbeddedPartFlow.menu(viewModel, id),
-                                  footer: EmbeddedPartFlow.addButton(
-                                    context,
-                                    viewModel,
-                                  ),
-                                  headerTrailing: RecipeDictationButton(
-                                    viewModel: viewModel,
-                                    part: RecipeDictationPart.ingredients,
-                                  ),
+                                  showWarning: viewModel
+                                      .fieldsNeedingImprovement
+                                      .contains('totalTime'),
+                                  validator: FormValidators.cookingTime(),
                                 ),
-                              ),
-
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Instruktioner, with step headings (BUT-2518)
-                              SectionedIngredientListBuilder(
-                                title: context.l10n.recipeMethodHeading,
-                                label: context.l10n.recipeInstruction,
-                                keyPrefix: 'step_',
-                                removeLineLabel: context.l10n.commonRemoveLabel(
-                                  context.l10n.recipeInstruction,
-                                ),
-                                rows: viewModel
-                                    .state
-                                    .instructionSectionState
-                                    .rows,
-                                lineControllers:
-                                    viewModel.instructionControllers,
-                                headingControllerFor: viewModel
-                                    .state
-                                    .instructionSectionState
-                                    .headingController,
-                                onLineChanged: viewModel.updateInstruction,
-                                onAddLine: viewModel.addInstruction,
-                                // No auto-grow here: a new empty step popping in
-                                // mid-type was jarring; "+ Lägg till" adds one.
-                                onLastLineFilled: () {},
-                                onRemoveLine: viewModel.removeInstruction,
-                                onReorder: viewModel.moveInstructionRow,
-                                onAddHeading: viewModel.addInstructionHeading,
-                                onRemoveHeading:
-                                    viewModel.removeInstructionHeading,
-                                onMoveLineToSection:
-                                    viewModel.moveInstructionLineToSection,
-                                canAddHeading: viewModel
-                                    .state
-                                    .instructionSectionState
-                                    .canAddHeading,
-                                onMergeWithNext: (i) =>
-                                    StepMergeLink.mergeWithUndo(
-                                      context,
-                                      viewModel,
-                                      i,
-                                    ),
-                                headerTrailing: RecipeDictationButton(
-                                  viewModel: viewModel,
-                                  part: RecipeDictationPart.steps,
-                                ),
-                              ),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Personal tags selector
-                              PersonalTagSelector(
-                                selectedTagIds: viewModel.tags
-                                    .where((t) => t.isNotEmpty)
-                                    .toList(),
-                                onChanged: viewModel.setPersonalTagNames,
-                                title: context.l10n.recipePersonalTags,
-                                showManageButton: true,
-                              ),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Betyg
-                              StyledInput(
-                                controller: _ratingController,
-                                label: context.l10n.recipeRating,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: const [
-                                  SwedishDecimalInputFormatter(),
-                                ],
-                                textInputAction: TextInputAction.next,
-                                // BUT-1910: `double.tryParse` returns null on a
-                                // comma, so "8,5" set no rating at all and said
-                                // nothing. The validator was never the problem —
-                                // `FormValidators.rating()` does its own
-                                // comma-aware parse, so the field looked valid
-                                // while the value was silently dropped.
-                                onChanged: (value) => viewModel.setRating(
-                                  parseSwedishDecimal(value),
-                                ),
-                                validator: FormValidators.rating(),
-                              ),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
-                              ),
-
-                              // Source URL field
-                              StyledInput(
-                                controller: _sourceUrlController,
-                                label: context.l10n.recipeSourceUrl,
-                                hint: context.l10n.recipeSourceUrlHint,
-                                helperText:
-                                    viewModel.sourceUrl ==
-                                        context.l10n.recipeSharedFromApp
-                                    ? context.l10n.recipeImportedFromShare
-                                    : context.l10n.recipeSourceUrlHelper,
-                                prefixIcon: const ButleryIcon(
-                                  ButleryIcons.link,
-                                  size: AppDimensions.iconSizeM,
-                                ),
-                                keyboardType: TextInputType.url,
-                                onChanged: viewModel.setSourceUrl,
-                                validator: FormValidators.recipeSourceUrl(),
-                              ),
-                              const SizedBox(
-                                height: AppDimensions.formBlockGap,
                               ),
                             ],
                           ),
-                        ),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Explains the empty list and the greyed-out save
+                          // button; gone as soon as one ingredient exists.
+                          if (widget.importedWithoutIngredients &&
+                              !viewModel.ingredients.any(
+                                (i) => i.trim().isNotEmpty,
+                              )) ...[
+                            InlineWarning(
+                              key: const ValueKey(
+                                'importNoIngredientsNotice',
+                              ),
+                              icon: ButleryIcons.info,
+                              color: context.modeColors.info,
+                              text:
+                                  context.l10n.recipeImportNoIngredientsNotice,
+                            ),
+                            const SizedBox(height: AppDimensions.space8),
+                          ],
+
+                          // Ingredienser — sectioned editor (PR #211)
+                          KeyedSubtree(
+                            key: _ingredientsKey,
+                            child: SectionedIngredientListBuilder(
+                              label: context.l10n.recipeIngredient,
+                              rows: viewModel.state.ingredientSectionState.rows,
+                              lineControllers: viewModel.ingredientControllers,
+                              headingControllerFor: viewModel
+                                  .state
+                                  .ingredientSectionState
+                                  .headingController,
+                              onLineChanged: viewModel.updateIngredient,
+                              onAddLine: viewModel.addIngredient,
+                              onLastLineFilled:
+                                  viewModel.ensureTrailingIngredientLine,
+                              onRemoveLine: viewModel.removeIngredient,
+                              onReorder: viewModel.moveIngredientRow,
+                              onAddHeading: viewModel.addIngredientHeading,
+                              onRemoveHeading:
+                                  viewModel.removeIngredientHeading,
+                              onMoveLineToSection:
+                                  viewModel.moveIngredientLineToSection,
+                              canAddHeading: viewModel
+                                  .state
+                                  .ingredientSectionState
+                                  .canAddHeading,
+                              headingSubtitleFor: (id) =>
+                                  EmbeddedPartFlow.subtitle(
+                                    context,
+                                    viewModel,
+                                    id,
+                                  ),
+                              headingTrailingFor: (id) =>
+                                  EmbeddedPartFlow.menu(viewModel, id),
+                              footer: EmbeddedPartFlow.addButton(
+                                context,
+                                viewModel,
+                              ),
+                              headerTrailing: RecipeDictationButton(
+                                viewModel: viewModel,
+                                part: RecipeDictationPart.ingredients,
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Instruktioner, with step headings (BUT-2518)
+                          SectionedIngredientListBuilder(
+                            title: context.l10n.recipeMethodHeading,
+                            label: context.l10n.recipeInstruction,
+                            keyPrefix: 'step_',
+                            removeLineLabel: context.l10n.commonRemoveLabel(
+                              context.l10n.recipeInstruction,
+                            ),
+                            rows: viewModel.state.instructionSectionState.rows,
+                            lineControllers: viewModel.instructionControllers,
+                            headingControllerFor: viewModel
+                                .state
+                                .instructionSectionState
+                                .headingController,
+                            onLineChanged: viewModel.updateInstruction,
+                            onAddLine: viewModel.addInstruction,
+                            // No auto-grow here: a new empty step popping in
+                            // mid-type was jarring; "+ Lägg till" adds one.
+                            onLastLineFilled: () {},
+                            onRemoveLine: viewModel.removeInstruction,
+                            onReorder: viewModel.moveInstructionRow,
+                            onAddHeading: viewModel.addInstructionHeading,
+                            onRemoveHeading: viewModel.removeInstructionHeading,
+                            onMoveLineToSection:
+                                viewModel.moveInstructionLineToSection,
+                            canAddHeading: viewModel
+                                .state
+                                .instructionSectionState
+                                .canAddHeading,
+                            onMergeWithNext: (i) => StepMergeLink.mergeWithUndo(
+                              context,
+                              viewModel,
+                              i,
+                            ),
+                            headerTrailing: RecipeDictationButton(
+                              viewModel: viewModel,
+                              part: RecipeDictationPart.steps,
+                            ),
+                          ),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Personal tags selector
+                          PersonalTagSelector(
+                            selectedTagIds: viewModel.tags
+                                .where((t) => t.isNotEmpty)
+                                .toList(),
+                            onChanged: viewModel.setPersonalTagNames,
+                            title: context.l10n.recipePersonalTags,
+                            showManageButton: true,
+                          ),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Betyg
+                          StyledInput(
+                            controller: _ratingController,
+                            label: context.l10n.recipeRating,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            inputFormatters: const [
+                              SwedishDecimalInputFormatter(),
+                            ],
+                            textInputAction: TextInputAction.next,
+                            // BUT-1910: `double.tryParse` returns null on a
+                            // comma, so "8,5" set no rating at all and said
+                            // nothing. The validator was never the problem —
+                            // `FormValidators.rating()` does its own
+                            // comma-aware parse, so the field looked valid
+                            // while the value was silently dropped.
+                            onChanged: (value) => viewModel.setRating(
+                              parseSwedishDecimal(value),
+                            ),
+                            validator: FormValidators.rating(),
+                          ),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+
+                          // Source URL field
+                          StyledInput(
+                            controller: _sourceUrlController,
+                            label: context.l10n.recipeSourceUrl,
+                            hint: context.l10n.recipeSourceUrlHint,
+                            helperText:
+                                viewModel.sourceUrl ==
+                                    context.l10n.recipeSharedFromApp
+                                ? context.l10n.recipeImportedFromShare
+                                : context.l10n.recipeSourceUrlHelper,
+                            prefixIcon: const ButleryIcon(
+                              ButleryIcons.link,
+                              size: AppDimensions.iconSizeM,
+                            ),
+                            keyboardType: TextInputType.url,
+                            onChanged: viewModel.setSourceUrl,
+                            validator: FormValidators.recipeSourceUrl(),
+                          ),
+                          const SizedBox(
+                            height: AppDimensions.formBlockGap,
+                          ),
+                        ],
                       ],
                     ),
                   ),
