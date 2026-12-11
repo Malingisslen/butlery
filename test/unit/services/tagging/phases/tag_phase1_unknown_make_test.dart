@@ -180,6 +180,34 @@ void main() {
         expect(allergens([remoulad])['senap'], TriState.unknown);
       });
 
+      test('ströbröd withholds mjölk and laktos and keeps gluten', () {
+        final strobrod = _row('breadcrumbs', 'ströbröd', {
+          'contains-gluten',
+          'plant-based',
+          'vegan-friendly',
+        });
+        final status = allergens([strobrod]);
+        expect(status['mjölk'], TriState.unknown);
+        expect(status['laktos'], TriState.unknown);
+        expect(status['soja'], TriState.free);
+        expect(status['gluten'], TriState.contains);
+        expect(status['selleri'], TriState.free);
+      });
+
+      test('a pickled cucumber withholds sulfiter, a fresh one does not', () {
+        final pickled = _row('pickled-cucumber', 'inlagd gurka', {
+          'plant-based',
+          'vegan-friendly',
+        });
+        final fresh = _row('cucumber', 'gurka', {
+          'plant-based',
+          'vegan-friendly',
+        });
+        expect(allergens([pickled])['sulfiter'], TriState.unknown);
+        expect(allergens([pickled])['mjölk'], TriState.free);
+        expect(allergens([fresh])['sulfiter'], TriState.free);
+      });
+
       test('majonnäs withholds senap only', () {
         final status = allergens([_majonnas]);
         expect(status['senap'], TriState.unknown);
