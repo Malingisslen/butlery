@@ -183,21 +183,14 @@ function isoWeekKey(date) {
 }
 
 /**
- * Del 3a (BUT-2561): an adult's OWN client write of a household week, signed
- * in with a password like the app, must open the dish's recipe to the other
- * member. This is the part the emulator cannot show: the auth type the
- * deployed trigger sees for a real end-user write.
- */
-/**
  * The function's log lines since [since], one per line, for a red journey to
- * show what the deployed trigger saw. Needs logging read access; says so
- * when it has none.
+ * show what the deployed trigger saw. [getToken] is the admin app's own
+ * credential, so no second auth client picks its own project. Needs logging
+ * read access; says so when it has none.
  */
-async function readFunctionLogs(fetchFn, service, since) {
+async function readFunctionLogs(fetchFn, getToken, service, since) {
   try {
-    const { GoogleAuth } = require("google-auth-library");
-    const client = await new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/logging.read"] }).getClient();
-    const { token } = await client.getAccessToken();
+    const token = await getToken();
     const res = await fetchFn("https://logging.googleapis.com/v2/entries:list", {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -221,6 +214,12 @@ async function readFunctionLogs(fetchFn, service, since) {
   }
 }
 
+/**
+ * Del 3a (BUT-2561): an adult's OWN client write of a household week, signed
+ * in with a password like the app, must open the dish's recipe to the other
+ * member. This is the part the emulator cannot show: the auth type the
+ * deployed trigger sees for a real end-user write.
+ */
 async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, apiKey, runId, pollMs, maxPolls, readLogs }) {
   const name = "household-recipe-grant";
   const problems = [];
@@ -384,7 +383,7 @@ async function main() {
   const { requireProject } = require("../lib/admin/require-project");
   const project = requireProject({ allowed: [STAGING_PROJECT] });
 
-  const { initializeApp } = require("firebase-admin/app");
+  const { initializeApp, applicationDefault } = require("firebase-admin/app");
   const { getAuth } = require("firebase-admin/auth");
   const { getFirestore } = require("firebase-admin/firestore");
   const { getStorage } = require("firebase-admin/storage");
@@ -411,7 +410,8 @@ async function main() {
       fetchFn: fetch,
       apiKey: stagingWebApiKey(),
       pauseMs: 1500,
-      readLogs: (service, since) => readFunctionLogs(fetch, service, since),
+      readLogs: (service, since) =>
+        readFunctionLogs(fetch, async () => (await applicationDefault().getAccessToken()).access_token, service, since),
     },
   });
 
