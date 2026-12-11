@@ -240,6 +240,13 @@ export const USER_SUBCOLLECTIONS: readonly string[] = [
   // firebase_meal_box_repository.dart and with the week save. Exported in the
   // account-subcollections section, so EXPORT ⊇ DELETION holds.
   "meal_boxes",
+  // Källtext (Malin 2026-12-09): the page text of each link-imported recipe,
+  // one row per recipe, readable by the owner only, written by
+  // recipe_source_text_operations.dart after the recipe. `onRecipeDeleted`
+  // and `onTrashItemDeleted` remove a row with its recipe; this entry erases
+  // what is left, a failed trigger's row included, when the account goes. Exported
+  // in the account-subcollections section, so EXPORT ⊇ DELETION holds.
+  "recipe_source_texts",
   // BUT-907: the user's own deleted recipes in the trash, written by the
   // trash repository in the same batch that deletes the recipe. A TTL policy
   // on `expireAt` removes each row; this entry erases them at once when the

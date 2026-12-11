@@ -81,6 +81,39 @@ class RecipeSerialization {
     return dish;
   }
 
+  /// The key the device's own copy of a recipe keeps the page text under
+  /// ([RecipeCore.sourceText]), beside [toJson]'s keys.
+  static const String deviceSourceTextKey = 'sourceText';
+
+  /// The device's own copy of [recipe], the offline queue's row: [toJson]
+  /// plus the page text, which nothing else serializes. Read back with
+  /// [fromDeviceJson] by the queue's sender, so a recipe saved offline right
+  /// after its import still writes its page text when it reaches the server.
+  static Map<String, dynamic> toDeviceJson(Recipe recipe) {
+    final json = toJson(recipe);
+    final text = recipe.core.sourceText;
+    if (text != null) json[deviceSourceTextKey] = text;
+    return json;
+  }
+
+  /// [fromJson] plus the page text [toDeviceJson] kept.
+  static Recipe fromDeviceJson(Map<String, dynamic> json) {
+    final recipe = fromJson(json);
+    final text = json[deviceSourceTextKey];
+    if (text is! String) return recipe;
+    return Recipe(
+      core: recipe.core.copyWith(
+        sourceText: text,
+        updatedAt: recipe.core.updatedAt,
+      ),
+      type: recipe.type,
+      socialData: recipe.socialData,
+      realtimeData: recipe.realtimeData,
+      offlineData: recipe.offlineData,
+      rev: recipe.rev,
+    );
+  }
+
   /// Deserialize recipe from repository data map (removes Firebase dependency)
   static Recipe fromMap(String id, Map<String, dynamic> data) {
     // Handle both nested and flat structures for backward compatibility

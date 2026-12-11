@@ -5347,6 +5347,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSourceUrlHint => 'Optional: link to the original recipe';
 
   @override
+  String get sourceTextSavedLabel => 'Saved text from the page';
+
+  @override
+  String get sourceTextDeleteSemantic => 'Remove saved text from the page';
+
+  @override
+  String get sourceTextDeleteConfirmTitle => 'Remove the text from the page?';
+
+  @override
+  String get sourceTextDeleteConfirmBody => 'The recipe is not changed.';
+
+  @override
+  String get sourceTextDeleteConfirmAction => 'Remove text';
+
+  @override
+  String get sourceTextDeleted => 'The text from the page has been removed';
+
+  @override
+  String get sourceTextDeleteFailed =>
+      'Could not remove the text from the page';
+
+  @override
+  String get sourceTextDeleteFailedPreserved => 'The text is still saved.';
+
+  @override
   String get recipeSwipeHintText => 'Tip: swipe right to edit, left to delete';
 
   @override
@@ -14266,6 +14291,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMenuWeekTitle(int weekNum) {
     return 'Week $weekNum';
   }
+
+  @override
+  String get weeklyMenuThisWeekLabel => 'This week';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Next week';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Last week';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Go to today';
 
   @override
   String weeklyMenuWeekRange(String start, String end) {
@@ -23931,9 +23968,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Swap dish';
-
-  @override
   String get weeklyMealActionsRemove => 'Remove';
 
   @override
@@ -24292,4 +24326,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yRecipeAboutToggle => 'Show or hide';
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count eating';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Swap for';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Search all recipes';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String weeklyMealEmptyTitle(String meal) {
+    return 'Add to $meal';
+  }
+
+  @override
+  String get weeklyMealEmptyWish =>
+      'What do you fancy? For example something quick with fish';
+
+  @override
+  String get weeklyMealEmptyWishMissed =>
+      'Nothing in your recipes matched. Here are other suggestions.';
+
+  @override
+  String get weeklyMealEmptyLunchbox => 'Lunchbox from the fridge or freezer';
+
+  @override
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
+    return '$dish added to $day, $meal';
+  }
 }
