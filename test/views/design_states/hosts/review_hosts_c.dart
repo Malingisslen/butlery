@@ -1,5 +1,4 @@
-/// Hosts for the inbox-style views: feedback, conversations, notifications
-/// and the shared shopping lists.
+/// Hosts for the inbox-style views: feedback, conversations, notifications.
 library;
 
 import 'dart:async';
@@ -11,18 +10,14 @@ import 'package:butlery/models/feedback_entry.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/models/notification_history_entry.dart';
-import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/interfaces/feedback_repository.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
-import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/viewmodels/conversations_viewmodel.dart';
 import 'package:butlery/views/admin/feedback_inbox_view.dart';
 import 'package:butlery/views/messaging/conversations_list_view.dart';
 import 'package:butlery/views/notifications/notifications_view.dart';
-import 'package:butlery/views/social/shared_shopping_lists_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
-import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/service_mocks.dart';
 import '../state_host.dart';
@@ -101,34 +96,6 @@ NotificationHistoryEntry _notification(
   delivered: true,
   opened: opened,
 );
-
-UnifiedShoppingList _sharedList(String id, String name, List<String> items) =>
-    ShoppingListFactory.build(
-      id: id,
-      name: name,
-      ownerId: _me,
-      ownerDisplayName: 'Malin',
-      type: ListType.collaborative,
-      memberPermissions: const {
-        _me: SharedListPermission.admin,
-        'u-per': SharedListPermission.edit,
-        'u-anna': SharedListPermission.edit,
-      },
-      items: [
-        for (final (i, n) in items.indexed)
-          ShoppingListFactory.buildItem(
-            id: '$id-$i',
-            name: n,
-            amount: 1,
-            unit: 'st',
-            category: 'Torrvaror',
-            bought: i == 0,
-            addedAt: DateTime(2026, 9, 20),
-          ),
-      ],
-      createdAt: DateTime(2026, 9, 20),
-      updatedAt: DateTime(2026, 9, 20),
-    );
 
 final reviewCHosts = <String, StateHost>{
   'FeedbackInboxView': StateHost(
@@ -255,21 +222,4 @@ final reviewCHosts = <String, StateHost>{
     },
   ),
   'CollaborativeShoppingView': sharedListSketchHost,
-  'SharedShoppingListsView': StateHost(
-    build: (ctx) async {
-      final lists = [
-        _sharedList('l1', 'Veckans inköp', ['Röda linser', 'Kokosmjölk']),
-        _sharedList('l2', 'Midsommarfesten', [
-          'Jordgubbar',
-          'Gräddfil',
-          'Sill',
-        ]),
-      ];
-      final service = MockUnifiedShoppingService()
-        ..setShoppingState(lists: lists, collaborativeLists: lists);
-      when(service.loadLists).thenAnswer((_) async {});
-      TestServiceLocator.registerMock<UnifiedShoppingService>(service);
-      return const SharedShoppingListsView();
-    },
-  ),
 };

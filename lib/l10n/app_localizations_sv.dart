@@ -5750,9 +5750,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get loadingPantry => 'Hämtar skafferiet …';
 
   @override
-  String get loadingSharedShoppingLists => 'Hämtar delade inköpslistor …';
-
-  @override
   String get loadingFeed => 'Hämtar flödet …';
 
   @override
@@ -6278,9 +6275,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingYourList => 'din inköpslista';
-
-  @override
-  String get shoppingSharedLists => 'Delade inköpslistor';
 
   @override
   String get sharedLoadingContent => 'Laddar delat innehåll …';
@@ -7033,12 +7027,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingDeleteList => 'Radera listan';
 
   @override
-  String get shoppingDescriptionHint => 'Lägg till en beskrivning …';
-
-  @override
-  String get shoppingDescriptionOptional => 'Beskrivning (valfritt)';
-
-  @override
   String get shoppingItemNameHint => 'Varunamn …';
 
   @override
@@ -7128,9 +7116,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingSharedList => 'Delad lista';
-
-  @override
-  String get shoppingSharedListTitleHint => 'Namn på delad lista …';
 
   @override
   String get shoppingShareExternally => 'Dela externt';
@@ -9785,15 +9770,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get errorNoRecipientsFound => 'Inga mottagare hittades';
 
   @override
-  String get errorFormIncomplete => 'Formuläret är inte komplett';
-
-  @override
-  String get errorMustCreateProfileFirst => 'Du måste skapa en profil först';
-
-  @override
-  String get errorTitleRequiredNotEmpty => 'Titel krävs och får inte vara tom';
-
-  @override
   String get errorDescriptionTooLong => 'Beskrivning för lång';
 
   @override
@@ -11673,11 +11649,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeFormPermissionsError => 'Kunde inte läsa behörigheterna';
 
   @override
-  String createSharedListError(String error) {
-    return 'Den delade listan kunde inte skapas. Försök igen.';
-  }
-
-  @override
   String get userStatusOnline => 'Online';
 
   @override
@@ -11954,17 +11925,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get selectionNoFriendsSelected => 'Inga vänner valda';
 
   @override
-  String selectionFriendsSelected(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count vänner valda',
-      one: '1 vän vald',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get selectionNoRecipesSelected => 'Inga recept valda';
 
   @override
@@ -11977,12 +11937,6 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get buttonCreating => 'Skapar …';
-
-  @override
-  String get buttonCreateAndShare => 'Skapa och dela';
 
   @override
   String get labelNoCategories => 'Inga kategorier';
@@ -14168,6 +14122,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuThisWeekLabel => 'Denna vecka';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Nästa vecka';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Förra veckan';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Till i dag';
+
+  @override
   String weeklyMenuWeekRange(String start, String end) {
     return '$start–$end';
   }
@@ -15725,6 +15691,18 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingFromWeekMenu => 'Från veckomenyn';
+
+  @override
+  String get shoppingFromRecipe => 'Från ett recept';
+
+  @override
+  String get shoppingFromRecipeTitle => 'Välj recept';
+
+  @override
+  String get shoppingFromRecipeEmpty => 'Du har inga recept ännu.';
+
+  @override
+  String get shoppingEmptyWriteItem => 'Skriv en vara';
 
   @override
   String get shoppingLoadingTemplates => 'Hämtar mallarna …';
@@ -17831,10 +17809,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get pantryRestoreItemsFailed => 'Kunde inte återställa varorna';
-
-  @override
-  String get sharedShoppingListsLoadFailed =>
-      'Kunde inte ladda delade inköpslistor';
 
   @override
   String get activityFeedLoadFailed => 'Kunde inte ladda flödet';
@@ -21089,36 +21063,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importFetchRecipe => 'Hämta receptet';
 
   @override
-  String get shoppingNewSharedListTitle => 'Ny delad lista';
-
-  @override
-  String get shoppingSharedListNameLabel => 'Listans namn';
-
-  @override
-  String get shoppingShareWithHeading => 'Dela med';
-
-  @override
-  String get shoppingPermissionHeading => 'Behörighet';
-
-  @override
-  String get shoppingPermissionCanEdit => 'Kan redigera';
-
-  @override
-  String get shoppingPermissionReadOnlyTab => 'Bara läsning';
-
-  @override
-  String get shoppingPermissionCanEditHelp =>
-      'Alla kan lägga till och bocka av varor i realtid.';
-
-  @override
-  String get shoppingPermissionViewOnlyHelp =>
-      'De du delar med kan se listan men inte ändra den.';
-
-  @override
-  String get shoppingNoFriendsToShareWith =>
-      'Du har inga vänner att dela med än.';
-
-  @override
   String get importMoreFilters => 'Fler';
 
   @override
@@ -23875,9 +23819,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Byt rätt';
-
-  @override
   String get weeklyMealActionsRemove => 'Ta bort';
 
   @override
@@ -24216,5 +24157,47 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count till';
+  }
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count äter';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Byt mot';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Sök bland alla recept';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String weeklyMealEmptyTitle(String meal) {
+    return 'Lägg till i $meal';
+  }
+
+  @override
+  String get weeklyMealEmptyWish =>
+      'Vad vill du ha? Till exempel något snabbt med fisk';
+
+  @override
+  String get weeklyMealEmptyWishMissed =>
+      'Inget i dina recept matchade önskemålet. Här är andra förslag.';
+
+  @override
+  String get weeklyMealEmptyLunchbox => 'Matlåda från kylen eller frysen';
+
+  @override
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
+    return '$dish lades på $day, $meal';
   }
 }

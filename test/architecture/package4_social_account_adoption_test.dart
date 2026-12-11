@@ -60,7 +60,6 @@ const _files = [
   'lib/views/social/add_members_to_group_view.dart',
   'lib/views/social/collaborative_shopping/collaborative_shopping_actions.dart',
   'lib/views/social/collaborative_shopping/collaborative_shopping_header.dart',
-  'lib/views/social/create_shared_shopping_list_view.dart',
   'lib/views/social/friend_profile_view.dart',
   'lib/views/social/friend_requests/friend_request_builders.dart',
   'lib/views/social/friend_requests/friend_request_card.dart',

@@ -8993,12 +8993,6 @@ abstract class AppLocalizations {
   /// Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk.
   ///
   /// In sv, this message translates to:
-  /// **'Hämtar delade inköpslistor …'**
-  String get loadingSharedShoppingLists;
-
-  /// Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk.
-  ///
-  /// In sv, this message translates to:
   /// **'Hämtar flödet …'**
   String get loadingFeed;
 
@@ -9829,12 +9823,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'din inköpslista'**
   String get shoppingYourList;
-
-  /// No description provided for @shoppingSharedLists.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delade inköpslistor'**
-  String get shoppingSharedLists;
 
   /// No description provided for @sharedLoadingContent.
   ///
@@ -10988,18 +10976,6 @@ abstract class AppLocalizations {
   /// **'Radera listan'**
   String get shoppingDeleteList;
 
-  /// No description provided for @shoppingDescriptionHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägg till en beskrivning …'**
-  String get shoppingDescriptionHint;
-
-  /// No description provided for @shoppingDescriptionOptional.
-  ///
-  /// In sv, this message translates to:
-  /// **'Beskrivning (valfritt)'**
-  String get shoppingDescriptionOptional;
-
   /// No description provided for @shoppingItemNameHint.
   ///
   /// In sv, this message translates to:
@@ -11173,12 +11149,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Delad lista'**
   String get shoppingSharedList;
-
-  /// No description provided for @shoppingSharedListTitleHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Namn på delad lista …'**
-  String get shoppingSharedListTitleHint;
 
   /// No description provided for @shoppingShareExternally.
   ///
@@ -15416,24 +15386,6 @@ abstract class AppLocalizations {
   /// **'Inga mottagare hittades'**
   String get errorNoRecipientsFound;
 
-  /// No description provided for @errorFormIncomplete.
-  ///
-  /// In sv, this message translates to:
-  /// **'Formuläret är inte komplett'**
-  String get errorFormIncomplete;
-
-  /// No description provided for @errorMustCreateProfileFirst.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du måste skapa en profil först'**
-  String get errorMustCreateProfileFirst;
-
-  /// No description provided for @errorTitleRequiredNotEmpty.
-  ///
-  /// In sv, this message translates to:
-  /// **'Titel krävs och får inte vara tom'**
-  String get errorTitleRequiredNotEmpty;
-
   /// No description provided for @errorDescriptionTooLong.
   ///
   /// In sv, this message translates to:
@@ -18205,12 +18157,6 @@ abstract class AppLocalizations {
   /// **'Kunde inte läsa behörigheterna'**
   String get recipeFormPermissionsError;
 
-  /// No description provided for @createSharedListError.
-  ///
-  /// In sv, this message translates to:
-  /// **'Den delade listan kunde inte skapas. Försök igen.'**
-  String createSharedListError(String error);
-
   /// No description provided for @userStatusOnline.
   ///
   /// In sv, this message translates to:
@@ -18577,12 +18523,6 @@ abstract class AppLocalizations {
   /// **'Inga vänner valda'**
   String get selectionNoFriendsSelected;
 
-  /// No description provided for @selectionFriendsSelected.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vän vald} other{{count} vänner valda}}'**
-  String selectionFriendsSelected(int count);
-
   /// No description provided for @selectionNoRecipesSelected.
   ///
   /// In sv, this message translates to:
@@ -18594,18 +18534,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{1 recept valt} other{{count} recept valda}}'**
   String selectionRecipesSelected(int count);
-
-  /// No description provided for @buttonCreating.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapar …'**
-  String get buttonCreating;
-
-  /// No description provided for @buttonCreateAndShare.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapa och dela'**
-  String get buttonCreateAndShare;
 
   /// No description provided for @labelNoCategories.
   ///
@@ -21833,6 +21761,30 @@ abstract class AppLocalizations {
   /// **'Vecka {weekNum}'**
   String weeklyMenuWeekTitle(int weekNum);
 
+  /// No description provided for @weeklyMenuThisWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Denna vecka'**
+  String get weeklyMenuThisWeekLabel;
+
+  /// No description provided for @weeklyMenuNextWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka'**
+  String get weeklyMenuNextWeekLabel;
+
+  /// No description provided for @weeklyMenuLastWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckan'**
+  String get weeklyMenuLastWeekLabel;
+
+  /// No description provided for @weeklyMenuToTodayAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till i dag'**
+  String get weeklyMenuToTodayAction;
+
   /// No description provided for @weeklyMenuWeekRange.
   ///
   /// In sv, this message translates to:
@@ -24321,6 +24273,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Från veckomenyn'**
   String get shoppingFromWeekMenu;
+
+  /// The empty shopping list's action that adds a recipe's ingredients.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från ett recept'**
+  String get shoppingFromRecipe;
+
+  /// Title of the sheet that picks a recipe for an empty shopping list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj recept'**
+  String get shoppingFromRecipeTitle;
+
+  /// Shown in the recipe sheet when the user has no recipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inga recept ännu.'**
+  String get shoppingFromRecipeEmpty;
+
+  /// The empty shopping list's action that opens the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv en vara'**
+  String get shoppingEmptyWriteItem;
 
   /// What the plate line says while shopping templates load (P4-U10).
   ///
@@ -27387,12 +27363,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte återställa varorna'**
   String get pantryRestoreItemsFailed;
-
-  /// P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kunde inte ladda delade inköpslistor'**
-  String get sharedShoppingListsLoadFailed;
 
   /// P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces.
   ///
@@ -32302,60 +32272,6 @@ abstract class AppLocalizations {
   /// **'Hämta receptet'**
   String get importFetchRecipe;
 
-  /// No description provided for @shoppingNewSharedListTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny delad lista'**
-  String get shoppingNewSharedListTitle;
-
-  /// No description provided for @shoppingSharedListNameLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'Listans namn'**
-  String get shoppingSharedListNameLabel;
-
-  /// No description provided for @shoppingShareWithHeading.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela med'**
-  String get shoppingShareWithHeading;
-
-  /// No description provided for @shoppingPermissionHeading.
-  ///
-  /// In sv, this message translates to:
-  /// **'Behörighet'**
-  String get shoppingPermissionHeading;
-
-  /// No description provided for @shoppingPermissionCanEdit.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kan redigera'**
-  String get shoppingPermissionCanEdit;
-
-  /// No description provided for @shoppingPermissionReadOnlyTab.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bara läsning'**
-  String get shoppingPermissionReadOnlyTab;
-
-  /// No description provided for @shoppingPermissionCanEditHelp.
-  ///
-  /// In sv, this message translates to:
-  /// **'Alla kan lägga till och bocka av varor i realtid.'**
-  String get shoppingPermissionCanEditHelp;
-
-  /// No description provided for @shoppingPermissionViewOnlyHelp.
-  ///
-  /// In sv, this message translates to:
-  /// **'De du delar med kan se listan men inte ändra den.'**
-  String get shoppingPermissionViewOnlyHelp;
-
-  /// No description provided for @shoppingNoFriendsToShareWith.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har inga vänner att dela med än.'**
-  String get shoppingNoFriendsToShareWith;
-
   /// No description provided for @importMoreFilters.
   ///
   /// In sv, this message translates to:
@@ -36330,12 +36246,6 @@ abstract class AppLocalizations {
   /// **'Lådan kan bara ligga efter {day}, då rätten lagas.'**
   String boxMoveBlocked(String day);
 
-  /// Meal actions sheet: pick another dish for the same day and meal
-  ///
-  /// In sv, this message translates to:
-  /// **'Byt rätt'**
-  String get weeklyMealActionsReplace;
-
   /// Meal actions sheet: take the dish off the week, with Ångra
   ///
   /// In sv, this message translates to:
@@ -36821,6 +36731,66 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
+
+  /// Dish sheet subtitle: day and meal
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal}'**
+  String weeklyMealSheetSubtitle(String day, String meal);
+
+  /// Dish sheet subtitle with the number of eaters
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal} · {count} äter'**
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count);
+
+  /// Dish sheet: heading over the suggested swaps
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt mot'**
+  String get weeklyMealSheetSwapHeading;
+
+  /// Dish sheet: opens the full recipe picker to swap the dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök bland alla recept'**
+  String get weeklyMealSheetSearchAll;
+
+  /// Dish sheet: cooking time on a suggestion
+  ///
+  /// In sv, this message translates to:
+  /// **'{minutes} min'**
+  String weeklyMealSheetMinutes(int minutes);
+
+  /// Empty place sheet title
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till i {meal}'**
+  String weeklyMealEmptyTitle(String meal);
+
+  /// Empty place sheet: wish field hint
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vill du ha? Till exempel något snabbt med fisk'**
+  String get weeklyMealEmptyWish;
+
+  /// Empty place sheet: shown when the wish matched no recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i dina recept matchade önskemålet. Här är andra förslag.'**
+  String get weeklyMealEmptyWishMissed;
+
+  /// Empty place sheet: lunchbox row on a lunch place
+  ///
+  /// In sv, this message translates to:
+  /// **'Matlåda från kylen eller frysen'**
+  String get weeklyMealEmptyLunchbox;
+
+  /// Snackbar after a dish was placed on an empty place, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} lades på {day}, {meal}'**
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal);
 }
 
 class _AppLocalizationsDelegate

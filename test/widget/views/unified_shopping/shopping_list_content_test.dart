@@ -131,7 +131,7 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  group('moving through the row menu', () {
+  group('moving through the row actions sheet', () {
     final milk = ShoppingListFactory.buildItem(
       id: 'm1',
       name: 'Mjölk',
@@ -181,7 +181,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.byTooltip('Fler val för Mjölk'));
+      await tester.longPress(find.textContaining('Mjölk').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Flytta till kategori'));
       await tester.pumpAndSettle();

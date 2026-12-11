@@ -27,6 +27,9 @@ import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 
 const double _kNavIconWidth = 48;
 
+/// A text button is wider than the icon button the estimate counts it as.
+const double _kTodayExtraWidth = 48;
+
 enum _WeekAction { select, copy, clear }
 
 /// Measured text can come out a pixel or two narrower than it paints.
@@ -65,6 +68,9 @@ class WeekNavHeader extends StatelessWidget {
   /// multi-select mode. Shown when there are entries to select+move.
   final VoidCallback? onSelectMode;
 
+  /// Shown only when the visible week is not the current one.
+  final VoidCallback? onToday;
+
   const WeekNavHeader({
     super.key,
     required this.title,
@@ -74,10 +80,14 @@ class WeekNavHeader extends StatelessWidget {
     this.onClearWeek,
     this.onCopyWeek,
     this.onSelectMode,
+    this.onToday,
   });
 
   /// Key of the week label.
   static const Key labelKey = ValueKey('week-nav-label');
+
+  /// Key of the "Till i dag" button.
+  static const Key todayKey = ValueKey('week-nav-today');
 
   /// Key of the week's overflow menu.
   static const Key weekActionsKey = ValueKey('week-nav-more');
@@ -98,6 +108,12 @@ class WeekNavHeader extends StatelessWidget {
     // What is done seldom shares one overflow menu, as in the root bar, so
     // the label keeps its room.
     final actions = <Widget>[
+      if (onToday != null)
+        ButleryTextButton(
+          key: todayKey,
+          label: context.l10n.weeklyMenuToTodayAction,
+          onPressed: onToday,
+        ),
       if (onSelectMode != null || onCopyWeek != null || onClearWeek != null)
         ButleryMenu<_WeekAction>(
           key: weekActionsKey,
@@ -161,7 +177,9 @@ class WeekNavHeader extends StatelessWidget {
             widthOf(range, rangeStyle),
           );
           final roomInline =
-              constraints.maxWidth - (2 + actions.length) * _kNavIconWidth;
+              constraints.maxWidth -
+              (2 + actions.length) * _kNavIconWidth -
+              (onToday != null ? _kTodayExtraWidth : 0);
           final inline = roomInline >= labelWidth + _kLabelSlack;
 
           final label = Column(

@@ -5827,9 +5827,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadingPantry => 'Loading the pantry …';
 
   @override
-  String get loadingSharedShoppingLists => 'Loading shared shopping lists …';
-
-  @override
   String get loadingFeed => 'Loading the feed …';
 
   @override
@@ -6362,9 +6359,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingYourList => 'your shopping list';
-
-  @override
-  String get shoppingSharedLists => 'Shared shopping lists';
 
   @override
   String get sharedLoadingContent => 'Loading shared content …';
@@ -7129,12 +7123,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingDeleteList => 'Delete list';
 
   @override
-  String get shoppingDescriptionHint => 'Add a description …';
-
-  @override
-  String get shoppingDescriptionOptional => 'Description (optional)';
-
-  @override
   String get shoppingItemNameHint => 'Item name …';
 
   @override
@@ -7224,9 +7212,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingSharedList => 'Shared list';
-
-  @override
-  String get shoppingSharedListTitleHint => 'Name for shared list …';
 
   @override
   String get shoppingShareExternally => 'Share externally';
@@ -9823,16 +9808,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorNoRecipientsFound => 'No recipients found';
 
   @override
-  String get errorFormIncomplete => 'The form is not complete';
-
-  @override
-  String get errorMustCreateProfileFirst => 'You must create a profile first';
-
-  @override
-  String get errorTitleRequiredNotEmpty =>
-      'Title is required and cannot be empty';
-
-  @override
   String get errorDescriptionTooLong => 'Description is too long';
 
   @override
@@ -11722,11 +11697,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeFormPermissionsError => 'Could not read the permissions';
 
   @override
-  String createSharedListError(String error) {
-    return 'The shared list could not be created. Try again.';
-  }
-
-  @override
   String get userStatusOnline => 'Online';
 
   @override
@@ -12002,17 +11972,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectionNoFriendsSelected => 'No friends selected';
 
   @override
-  String selectionFriendsSelected(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count friends selected',
-      one: '1 friend selected',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get selectionNoRecipesSelected => 'No recipes selected';
 
   @override
@@ -12025,12 +11984,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get buttonCreating => 'Creating …';
-
-  @override
-  String get buttonCreateAndShare => 'Create and share';
 
   @override
   String get labelNoCategories => 'No categories';
@@ -14274,6 +14227,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuThisWeekLabel => 'This week';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Next week';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Last week';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Go to today';
+
+  @override
   String weeklyMenuWeekRange(String start, String end) {
     return '$start–$end';
   }
@@ -15843,6 +15808,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingFromWeekMenu => 'From the week menu';
+
+  @override
+  String get shoppingFromRecipe => 'From a recipe';
+
+  @override
+  String get shoppingFromRecipeTitle => 'Choose a recipe';
+
+  @override
+  String get shoppingFromRecipeEmpty => 'You have no recipes yet.';
+
+  @override
+  String get shoppingEmptyWriteItem => 'Type an item';
 
   @override
   String get shoppingLoadingTemplates => 'Fetching the templates …';
@@ -17956,10 +17933,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pantryRestoreItemsFailed => 'Couldn\'t restore the items';
-
-  @override
-  String get sharedShoppingListsLoadFailed =>
-      'Couldn\'t load shared shopping lists';
 
   @override
   String get activityFeedLoadFailed => 'Couldn\'t load the feed';
@@ -21256,36 +21229,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFetchRecipe => 'Get the recipe';
 
   @override
-  String get shoppingNewSharedListTitle => 'New shared list';
-
-  @override
-  String get shoppingSharedListNameLabel => 'List name';
-
-  @override
-  String get shoppingShareWithHeading => 'Share with';
-
-  @override
-  String get shoppingPermissionHeading => 'Permission';
-
-  @override
-  String get shoppingPermissionCanEdit => 'Can edit';
-
-  @override
-  String get shoppingPermissionReadOnlyTab => 'Read only';
-
-  @override
-  String get shoppingPermissionCanEditHelp =>
-      'Everyone can add and tick off items in real time.';
-
-  @override
-  String get shoppingPermissionViewOnlyHelp =>
-      'The people you share with can see the list but not change it.';
-
-  @override
-  String get shoppingNoFriendsToShareWith =>
-      'You have no friends to share with yet.';
-
-  @override
   String get importMoreFilters => 'More';
 
   @override
@@ -24070,9 +24013,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Swap dish';
-
-  @override
   String get weeklyMealActionsRemove => 'Remove';
 
   @override
@@ -24411,5 +24351,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count more';
+  }
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count eating';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Swap for';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Search all recipes';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String weeklyMealEmptyTitle(String meal) {
+    return 'Add to $meal';
+  }
+
+  @override
+  String get weeklyMealEmptyWish =>
+      'What do you fancy? For example something quick with fish';
+
+  @override
+  String get weeklyMealEmptyWishMissed =>
+      'Nothing in your recipes matched. Here are other suggestions.';
+
+  @override
+  String get weeklyMealEmptyLunchbox => 'Lunchbox from the fridge or freezer';
+
+  @override
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
+    return '$dish added to $day, $meal';
   }
 }

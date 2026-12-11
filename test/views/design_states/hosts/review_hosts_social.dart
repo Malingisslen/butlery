@@ -12,11 +12,9 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
-import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/viewmodels/social/activity_feed_viewmodel.dart';
-import 'package:butlery/views/social/create_shared_shopping_list_view.dart';
 import 'package:butlery/views/social/friend_requests/friend_requests_view.dart';
 import 'package:butlery/views/social/friends_list_view.dart';
 
@@ -168,15 +166,6 @@ final reviewSocialHosts = <String, StateHost>{
         ),
       );
       return const FriendRequestsView();
-    },
-  ),
-  'CreateSharedShoppingListView': StateHost(
-    build: (ctx) async {
-      _friendsService(friends: [_anna, _per]);
-      final vm = _friendsModel([_anna, _per]);
-      ctx.disposers.add(vm.dispose);
-      TestServiceLocator.get<UnifiedShoppingService>();
-      return const CreateSharedShoppingListView();
     },
   ),
 };

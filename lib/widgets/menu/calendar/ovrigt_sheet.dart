@@ -1,6 +1,6 @@
 /// The sheet behind an Övrigt cell: every dish in the place, and a way to add
 /// one. The cell shows the first dish and "+N", so this is where the rest are
-/// reached.
+/// reached; a dish opens the same actions as a dish in any other place.
 library;
 
 import 'package:flutter/material.dart';
@@ -20,10 +20,10 @@ sealed class OvrigtSheetResult {
   const OvrigtSheetResult();
 }
 
-/// A dish was chosen.
-class OvrigtOpenDish extends OvrigtSheetResult {
-  const OvrigtOpenDish(this.recipeId);
-  final String recipeId;
+/// A dish was chosen; what to do with it is asked next, as for any dish.
+class OvrigtPickDish extends OvrigtSheetResult {
+  const OvrigtPickDish(this.entry);
+  final WeeklyMenuPlanEntry entry;
 }
 
 /// "Lägg till rätt".
@@ -75,7 +75,7 @@ Future<OvrigtSheetResult?> showOvrigtSheet(
                         child: InkWell(
                           onTap: () => Navigator.pop(
                             sheetContext,
-                            OvrigtOpenDish(entries[i].recipeId),
+                            OvrigtPickDish(entries[i]),
                           ),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(

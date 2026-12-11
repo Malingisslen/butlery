@@ -22,8 +22,6 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/shopping/shopping_row_extras.dart';
 
-export 'package:butlery/widgets/shopping/shopping_row_menu.dart';
-
 class ShoppingRow extends StatefulWidget {
   const ShoppingRow({
     required this.name,
@@ -59,7 +57,7 @@ class ShoppingRow extends StatefulWidget {
   final String? note;
   final bool checked;
 
-  /// Whatever the list puts at the right: a claim, a name badge, the menu.
+  /// Whatever the list puts at the right: a claim, a name badge.
   final Widget? trailing;
 
   final VoidCallback? onTap;

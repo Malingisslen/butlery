@@ -448,6 +448,9 @@ void main() {
       // for the current ISO week. Because `nowWeekStart ==
       // weekStartOf(DateTime.now())`, exactly one day carries it.
       expect(find.text('I DAG'), findsOneWidget);
+      // The week row names the current week and has no way back to today.
+      expect(find.text('Denna vecka'), findsOneWidget);
+      expect(find.text('Till i dag'), findsNothing);
     });
 
     testWidgets(
@@ -489,6 +492,19 @@ void main() {
         // Premise: the past week is on screen, so the absence means something.
         expect(find.text('MÅN'), findsOneWidget);
         expect(find.text('I DAG'), findsNothing);
+        // Another week offers the way back, and is not named "Denna vecka".
+        expect(find.text('Till i dag'), findsOneWidget);
+        expect(find.text('Denna vecka'), findsNothing);
+
+        clearInteractions(service);
+        await tester.tap(find.text('Till i dag'));
+        await tester.pumpAndSettle();
+        // The tap asks for the week that holds today.
+        final asked = verify(() => service.readWeek(captureAny())).captured;
+        expect(
+          asked.map((d) => IsoWeekUtils.weekStartOf(d as DateTime)),
+          contains(IsoWeekUtils.weekStartOf(DateTime.now())),
+        );
       },
     );
 
@@ -1064,6 +1080,30 @@ void main() {
       tearDown(() async {
         await TestServiceLocator.reset();
         prod_di.ServiceLocator.reset();
+      });
+
+      testWidgets('the week as a list names how many eat, from the household '
+          'the view loaded', (tester) async {
+        when(() => service.readWeek(any())).thenAnswer(
+          (_) async =>
+              WeeklyMenuPlanRead(plan: presenceWeekPlan, readFailed: false),
+        );
+        final vm = WeeklyMenuPlanViewModel(
+          service: service,
+          recipeService: recipeService,
+          shoppingListGenerator: _MockMenuShoppingListGenerator(),
+        );
+        addTearDown(vm.dispose);
+        await tester.pumpWidget(
+          _host(
+            vm: vm,
+            child: const CalendarWeeklyMenuWidget(asList: true),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pasta'), findsOneWidget);
+        expect(find.text('· 2 äter'), findsOneWidget);
       });
 
       /// Pumps a week that already has a dish (so `hadMenu` is true — the
@@ -1660,7 +1700,8 @@ void main() {
         expect(find.text('Fika'), findsOneWidget);
       });
 
-      testWidgets('a dish chosen in the övrigt sheet is opened', (
+      testWidgets('a dish chosen in the övrigt sheet offers the dish actions, '
+          'and "Visa receptet" opens it', (
         tester,
       ) async {
         when(
@@ -1678,6 +1719,11 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Fika'));
+        await tester.pumpAndSettle();
+        expect(find.text('Flytta'), findsOneWidget);
+        expect(find.text('Ta bort'), findsOneWidget);
+
+        await tester.tap(find.text('Visa receptet'));
         await tester.pumpAndSettle();
 
         expect(pushed?.name, Routes.recipeDetail);
@@ -1704,8 +1750,10 @@ void main() {
         expect(find.text('Fika'), findsNothing);
       });
 
-      testWidgets('the picker for an empty middag cell offers "Få förslag", '
-          'and the övrigt picker does not', (tester) async {
+      testWidgets('an empty middag cell opens the wish sheet, whose search row '
+          'opens the picker, and the övrigt picker has no suggestions', (
+        tester,
+      ) async {
         prod_di.ServiceLocator.initialize(DIContainer());
         addTearDown(prod_di.ServiceLocator.reset);
         TestServiceLocator.registerMock<RecipeListViewModel>(
@@ -1718,10 +1766,16 @@ void main() {
           find.byKey(const ValueKey('test-menu-slot-mon-middag')),
         );
         await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('empty-cell-wish')),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Sök bland alla recept'));
+        await tester.pumpAndSettle();
         expect(find.byType(MenuRecipeSelectionDialog), findsOneWidget);
         expect(
           find.byKey(const ValueKey('menu-selector-suggest')),
-          findsOneWidget,
+          findsNothing,
         );
 
         await tester.tap(find.text('Avbryt'));
@@ -1737,8 +1791,9 @@ void main() {
         );
       });
 
-      testWidgets('"Få förslag" closes the picker and opens the suggestion '
-          'sheet for that day', (tester) async {
+      testWidgets('an empty middag cell opens a sheet, not the recipe picker', (
+        tester,
+      ) async {
         prod_di.ServiceLocator.initialize(DIContainer());
         addTearDown(prod_di.ServiceLocator.reset);
         TestServiceLocator.registerMock<RecipeListViewModel>(
@@ -1751,15 +1806,13 @@ void main() {
           find.byKey(const ValueKey('test-menu-slot-mon-middag')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('menu-selector-suggest')));
-        await tester.pumpAndSettle();
 
         expect(find.byType(MenuRecipeSelectionDialog), findsNothing);
         expect(find.byType(BottomSheet), findsOneWidget);
       });
 
-      testWidgets('the picker for an empty lunch offers "Matlåda", which '
-          'opens the lunchbox sheet; the middag picker does not (BUT-2486)', (
+      testWidgets('the sheet for an empty lunch offers the lunchbox, which '
+          'opens the lunchbox sheet; the middag sheet does not (BUT-2486)', (
         tester,
       ) async {
         prod_di.ServiceLocator.initialize(DIContainer());
@@ -1775,18 +1828,15 @@ void main() {
           find.byKey(const ValueKey('test-menu-slot-mon-middag')),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('menu-selector-lunchbox')),
-          findsNothing,
-        );
-        await tester.tap(find.text('Avbryt'));
+        expect(find.text('Matlåda från kylen eller frysen'), findsNothing);
+        await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
 
         await tester.tap(
           find.byKey(const ValueKey('test-menu-slot-tue-lunch')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('menu-selector-lunchbox')));
+        await tester.tap(find.text('Matlåda från kylen eller frysen'));
         await tester.pumpAndSettle();
 
         expect(find.byType(MenuRecipeSelectionDialog), findsNothing);
@@ -1853,7 +1903,7 @@ void main() {
           find.byKey(const ValueKey('test-menu-slot-tue-lunch')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('menu-selector-lunchbox')));
+        await tester.tap(find.text('Matlåda från kylen eller frysen'));
         await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('lunchbox-source-leftovers')),
@@ -2036,7 +2086,7 @@ void main() {
       Future<void> pickPastaForTheMiddag(WidgetTester tester) async {
         await tester.tap(find.text('Linsgryta'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Byt rätt'));
+        await tester.tap(find.text('Sök bland alla recept'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pasta'));
         await tester.pumpAndSettle();
@@ -2105,7 +2155,7 @@ void main() {
 
         await tester.tap(find.text('Linsgryta'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Byt rätt'));
+        await tester.tap(find.text('Sök bland alla recept'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Surdegsbröd'));
         await tester.pumpAndSettle();
