@@ -7614,3 +7614,19 @@ included) still read the recipe without choices.
   placement and ÄNDRA do not offer admitted dishes.
 - Swap, re-roll, search, filters, the recipe view and lunchbox verdicts still read the recipe
   without choices.
+
+## SUPERSEDES "on the paths that show the week before saving it" in the BUT-2483 week-choices entry (BUT-2483 del C D3, 2026-12-11)
+
+- The placement guide (`MenuPlacementViewModel.confirm`) sets choices on every dish placed in the
+  session, by hand or by "Placera resten automatiskt", against the allergen scope it read with the
+  week; it reads that scope only with the per-meal choice on, so with it off no dish gets a choice
+  there.
+- Putting a template on a week (`WeekTemplateViewModel.apply`) sets them against the scope its
+  preview read for that week.
+- "Lägg i menyn" from a recipe (`assignRecipeToTargets`), the multi-select (`bulkAssignRecipes`)
+  and "Kopiera veckan" (`copyWeek`) set them against the signed-in person's own allergens and diets
+  (`HouseholdService.ownMenuPreferences` of `currentUserProfile`, which is the common-allergen
+  floor when the profile's settings were not read), from memory with no Firestore read
+  (`OwnWeekChoices`). A copied dish gets a new choice, not the one it had on the week it was copied
+  from. A meal with guests or another member's allergens can get a choice that does not free it;
+  the calendar judges the dish against that meal.

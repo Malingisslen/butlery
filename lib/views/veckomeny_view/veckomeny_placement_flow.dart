@@ -383,8 +383,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     final result = await Navigator.of(context).push<PlacementSaveResult>(
       MaterialPageRoute(
         builder: (_) => MenuPlacementView(
-          // BUT-2483 D2: hand placement saves no choice yet, so a dish the
-          // suggestion took only for its choice stays out of it.
+          // BUT-2483 D2: hand placement does not drop a dish whose saved
+          // choice fails to free it (`WeekEntryChoices.keepChosen`), so a
+          // dish the suggestion took only for its choice stays out of it.
           generated: menuVm.menuWithoutChoiceAdmitted,
           weekStart: calendarVm.currentWeekStart,
           parsedRequest: parsed,
