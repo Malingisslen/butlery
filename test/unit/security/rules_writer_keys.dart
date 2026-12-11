@@ -24,6 +24,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_signup_allowlist_repository.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 
@@ -210,6 +211,15 @@ const allowlists = <Allowlist>[
     writer:
         'lib/repositories/firebase/firebase_meal_box_repository.dart '
         'FirebaseMealBoxRepository.toFirestore and takeWriteMap',
+  ),
+  // Källtext: the owner-only page text of a link-imported recipe.
+  Allowlist(
+    label: 'users/{uid}/recipe_source_texts',
+    mustContain: 'text',
+    anchor: 'function recipeSourceTextWriteValid',
+    writer:
+        'lib/repositories/firebase/modules/recipe_source_text_operations.dart '
+        'RecipeSourceTextOperations.writeMap',
   ),
   // Admin ingredient proposals: the document's keys on create, and the
   // editable CSV columns allowed inside `changes`.
@@ -474,6 +484,10 @@ Map<String, Set<String>> writtenKeys() => {
       ...FirebaseMealBoxRepository.takeWriteMap(take).keys,
     };
   }(),
+  // The one map the page text is written with.
+  'users/{uid}/recipe_source_texts': RecipeSourceTextOperations.writeMap(
+    'x',
+  ).keys.toSet(),
   // WIDEST set: every optional key present.
   'ingredient_change_requests create': IngredientChangeRequest(
     ingredientId: 'garlic',

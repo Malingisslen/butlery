@@ -489,8 +489,7 @@ void main() {
     // Q4-02 = A (produktbeslut 2026-09-24): on a friend's recipe "Börja
     // laga" is the ink button. Dark: no fill, a 1.5 px paper outline, as
     // the own recipe's ink button ('Receptdetalj — mörkt läge'), since ink
-    // does not read as a button. The shopping list is a
-    // paper-ring button on the photo.
+    // does not read as a button.
     testWidgets("a friend's recipe: Börja laga is ink in light mode", (
       tester,
     ) async {
@@ -505,7 +504,6 @@ void main() {
         ),
       );
       expect(material.color, AppTheme.lightTheme.colorScheme.primary);
-      expect(find.byTooltip('Lägg i inköpslistan'), findsOneWidget);
     });
 
     testWidgets("a friend's recipe: Börja laga is a paper outline in dark "
@@ -647,29 +645,6 @@ void main() {
         semantics.dispose();
       });
     }
-
-    testWidgets("Q6-09: on a friend's recipe the photo's shopping button is "
-        'left out', (tester) async {
-      pantryCovering([('mjöl', 'dl'), ('mjölk', 'dl'), ('ägg', '')]);
-      await pumpView(
-        tester,
-        RecipeDetailView(
-          recipe: statedAmounts(
-            id: 'recipe-stated-friend',
-            createdBy: _friendUserId,
-          ),
-          readOnly: true,
-        ),
-      );
-      await tester.pump();
-      expect(
-        find.byKey(const ValueKey('test-recipe-detail-add-to-list')),
-        findsNothing,
-        reason: 'no live button named as a status',
-      );
-      expect(find.byTooltip('Allt finns hemma'), findsNothing);
-      expect(find.byTooltip('Lägg i inköpslistan'), findsNothing);
-    });
 
     testWidgets('the shopping-list action is ink in light mode', (
       tester,

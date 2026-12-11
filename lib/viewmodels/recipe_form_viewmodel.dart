@@ -22,6 +22,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
 import 'package:butlery/viewmodels/recipe_form/part_as_own_recipe.dart';
 import 'package:butlery/viewmodels/recipe_form/related_from_import.dart';
+import 'package:butlery/viewmodels/recipe_form/stored_source_text.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/errors/unified_error_coordinator.dart';
 import 'package:butlery/core/form/form_fields_manager.dart';
@@ -185,6 +186,13 @@ class RecipeFormViewModel extends BaseViewModel
 
       // BUT-1057: seed the mutable related-recipe list from the initial recipe.
       _relatedRecipeIds.addAll(initialRecipe.core.relatedRecipeIds ?? const []);
+
+      // Källtext: the owner sees, and can delete, the page text kept for
+      // their own recipe. A suggestion edits someone else's, whose text is
+      // never readable here.
+      if (_suggestionOwnerId == null) {
+        unawaited(_storedSourceText.load(initialRecipe.id));
+      }
     }
 
     // An import opens as a template, so the block above is skipped for it. The
@@ -596,6 +604,17 @@ class RecipeFormViewModel extends BaseViewModel
   /// the recipe: it sends the edit to the owner as a suggestion
   /// ([saveRecipe]).
   bool get suggestsChange => _suggestionOwnerId != null;
+
+  late final StoredSourceText _storedSourceText = StoredSourceText(
+    state: _state,
+    recipeService: _recipeService,
+    notify: notifyListeners,
+    isDisposed: () => _disposed,
+  );
+
+  bool get hasStoredSourceText => _storedSourceText.isPresent;
+  bool get isDeletingStoredSourceText => _storedSourceText.isDeleting;
+  Future<bool> deleteStoredSourceText() => _storedSourceText.delete();
 
   Future<Recipe?> saveRecipe() async {
     _lastSaveFailure = null;

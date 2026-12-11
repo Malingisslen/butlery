@@ -339,6 +339,10 @@ void main() {
       final pageText = result.metadata?['pageText'] as String;
       expect(pageText, contains('Köttbullar'));
       expect(pageText, isNot(contains('<')));
+      // The recipe keeps the page text so its owner can compare.
+      final sourceText = result.recipe!.core.sourceText!;
+      expect(sourceText, contains('Köttbullar'));
+      expect(sourceText, isNot(contains('<')));
     });
 
     /// BUT-1077: pure prose (no ingredients, no instructions detectable) must
@@ -413,12 +417,60 @@ void main() {
       expect(result.metadata?['tier'], 5);
       expect(result.metadata?['successfulTier'], 'HtmlTextParse');
       expect(result.metadata?['pageText'], contains('3 dl vetemjöl'));
+      expect(result.recipe!.core.sourceText, contains('3 dl vetemjöl'));
+      expect(result.recipe!.core.sourceText, isNot(contains('<')));
       expect(
         result.warnings,
         contains('Extracted from HTML text - quality may vary'),
         reason:
             'Tier 5 must warn the user that this is a low-quality extraction',
       );
+    });
+
+    /// The recipe keeps the page text scrubbed of personal details, while the
+    /// raw `pageText` metadata stays untouched: the scrub happens in
+    /// `UrlImportStrategy.import`, not upstream.
+    test('page text with e-mail and phone → sourceText scrubbed, metadata '
+        'pageText still raw', () async {
+      const recipeHtml = '''
+<!doctype html>
+<html><head><title>Pannkakor</title></head>
+<body>
+<h1>Pannkakor</h1>
+<p>Hör av dig till anna@blogg.se eller ring 070-123 45 67.</p>
+<h2>Ingredienser</h2>
+<ul>
+  <li>3 ägg</li>
+  <li>5 dl mjölk</li>
+  <li>3 dl vetemjöl</li>
+  <li>1 krm salt</li>
+  <li>2 msk smör</li>
+</ul>
+<h2>Gör så här</h2>
+<ol>
+  <li>Vispa ihop ägg och mjölk i en bunke.</li>
+  <li>Tillsätt vetemjöl och salt under omrörning tills smeten är slät.</li>
+  <li>Hetta upp smör i en stekpanna och stek pannkakor på medelvärme.</li>
+</ol>
+</body>
+</html>
+''';
+      final strategy = _strategyWith(
+        (req) async => _htmlResponse(recipeHtml),
+      );
+
+      final result = await strategy.import('http://8.8.8.8/pannkakor');
+
+      expect(result.isSuccess, isTrue);
+      final pageText = result.metadata?['pageText'] as String;
+      expect(pageText, contains('anna@blogg.se'));
+      expect(pageText, contains('070-123 45 67'));
+      final sourceText = result.recipe!.core.sourceText!;
+      expect(sourceText, contains('[EMAIL]'));
+      expect(sourceText, contains('[PHONE]'));
+      expect(sourceText, isNot(contains('anna@blogg.se')));
+      expect(sourceText, isNot(contains('070-123 45 67')));
+      expect(sourceText, contains('3 dl vetemjöl'));
     });
 
     test('BUT-2501: a text-tier recipe takes the page\'s og:image only when '
@@ -1499,6 +1551,7 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       final pageText = result.metadata?['pageText'] as String;
       expect(pageText.trim(), isNotEmpty);
       expect(pageText, isNot(contains('<')));
+      expect(result.recipe!.core.sourceText, contains('An afternoon'));
     });
 
     /// Control: an ABOVE-threshold enhanced parse must still short-circuit at
@@ -1520,6 +1573,7 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       );
       expect(result.recipe!.core.title, 'Rough Dish');
       expect(result.metadata?['pageText'], contains('Pannkakor'));
+      expect(result.recipe!.core.sourceText, contains('Pannkakor'));
     });
 
     test('a Tier 1 recipe is stored for correction in the cache the strategy '
@@ -1609,6 +1663,22 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       expect(llm.seen, hasLength(1));
       expect(llm.seen.single.length, LlmExtractionFallback.maxInputChars);
       expect(llm.seen.single, isNot(contains('<')));
+    });
+
+    test('a recipe the AI read keeps the page text it was read from', () async {
+      final answering = _AnsweringLlm();
+      _linkedLlm = answering;
+      final strategy = _strategyWith(
+        (req) async => _htmlResponse(_unstructuredHtml()),
+      );
+      final result = await strategy.import('http://8.8.8.8/blog');
+
+      expect(answering.seen, hasLength(1), reason: 'the premise');
+      expect(result.metadata?['successfulTier'], 'LLM');
+      expect(result.recipe!.core.title, 'AI-rätt');
+      final sourceText = result.recipe!.core.sourceText!;
+      expect(sourceText, contains('An afternoon at the park'));
+      expect(sourceText, isNot(contains('<')));
     });
 
     test('"utan AI" makes no call', () async {
@@ -1789,6 +1859,35 @@ class _CountingLlm extends Fake implements LlmEnhancementService {
       message: 'nej',
       errorCode: ImportErrorCode.parsingFailed,
       llmCost: 0.0012,
+    );
+  }
+}
+
+class _AnsweringLlm extends _CountingLlm {
+  @override
+  Future<ImportResultV2> extractFromPageText(
+    String pageText,
+    String url, {
+    int currentTier = 3,
+  }) async {
+    seen.add(pageText);
+    return ImportSuccess(
+      recipe: Recipe(
+        core: RecipeCore(
+          title: 'AI-rätt',
+          description: '',
+          ingredients: const ['2 dl mjöl'],
+          instructions: const ['Rör ihop.'],
+          mealType: 'Middag',
+          sourceUrl: url,
+        ),
+        type: RecipeType.personal,
+      ),
+      confidence: 0.8,
+      pipeline: 'website',
+      tier: 3,
+      method: 'llm',
+      usedLlm: true,
     );
   }
 }

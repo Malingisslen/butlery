@@ -92,6 +92,12 @@ class RecipeFormState extends ChangeNotifier {
   late final EmbeddedPartFormState _parts;
   // Who wrote the recipe at [_sourceUrl]; no field shows it either.
   String? _sourceAuthor;
+  // The page text a link import read; no field shows it, and a new source
+  // address keeps it, since it records what the recipe was read from.
+  String? _sourceText;
+  // A page text read back from the owner's stored copy
+  // ([attachStoredSourceText]): shown as the original, never saved again.
+  String? _storedSourceText;
 
   // CRITICAL FIX: Remove internal arrays to eliminate dual state inconsistency
   // Single source of truth is now FormFieldsManager values only
@@ -272,6 +278,8 @@ class RecipeFormState extends ChangeNotifier {
     _tagOverrides = recipe.tagOverrides;
     _sourceArtefact = recipe.core.sourceArtefact;
     _sourceAuthor = recipe.core.sourceAuthor;
+    _sourceText = recipe.core.sourceText;
+    _storedSourceText = null;
 
     // CRITICAL FIX: Update FormFieldsManagers directly as single source of truth
     // CRITICAL FIX: Always add an empty field at the end for auto-add behavior when editing
@@ -360,6 +368,36 @@ class RecipeFormState extends ChangeNotifier {
   double? get rating => _rating;
   List<String> get imageUrls => List<String>.from(_imageUrls);
   String? get sourceUrl => _sourceUrl;
+  String? get sourceText => _sourceText;
+  String? get originalSourceText => RecipeCore.originalTextOf(
+    _sourceText ?? _storedSourceText,
+    _sourceArtefact,
+  );
+
+  /// Shows [text], the page text read back from the owner's stored copy
+  /// (`UnifiedRecipeService.readSourceText`), as [originalSourceText] when the
+  /// form holds no page text of its own. It leaves [sourceText] alone, so the
+  /// saved recipe does not carry it and a save does not write it again.
+  void attachStoredSourceText(String? text) {
+    final value = text == null || text.isEmpty ? null : text;
+    if (value == _storedSourceText) return;
+    _storedSourceText = value;
+    notifyListeners();
+  }
+
+  /// The text [attachStoredSourceText] attached, or null.
+  String? get storedSourceText => _storedSourceText;
+
+  /// Drops the page text once the owner has deleted the stored copy. The
+  /// form's own [sourceText] goes too, so a later save does not write the
+  /// deleted text back.
+  void forgetSourceText() {
+    if (_sourceText == null && _storedSourceText == null) return;
+    _sourceText = null;
+    _storedSourceText = null;
+    notifyListeners();
+  }
+
   List<String> get ingredients => List<String>.from(_ingredientsManager.values);
   List<String> get instructions =>
       List<String>.from(_instructionsManager.values);
@@ -809,6 +847,7 @@ class RecipeFormState extends ChangeNotifier {
       'rating': _rating,
       'sourceUrl': _sourceUrl,
       'sourceAuthor': _sourceAuthor,
+      'sourceText': _sourceText,
       'imageUrls': _imageUrls,
       'ingredients': _ingredientsManager.values,
       'instructions': _instructionsManager.values,
@@ -841,6 +880,10 @@ class RecipeFormState extends ChangeNotifier {
       _rating = draftData['rating'];
       _sourceUrl = draftData['sourceUrl'];
       _sourceAuthor = draftData['sourceAuthor'] as String?;
+      if (draftData.containsKey('sourceText')) {
+        final draftSourceText = draftData['sourceText'];
+        _sourceText = draftSourceText is String ? draftSourceText : null;
+      }
       _imageUrls = List<String>.from(
         (draftData['imageUrls'] as List?).orEmpty(),
       );
@@ -1012,6 +1055,7 @@ class RecipeFormState extends ChangeNotifier {
         thumbnailUrl: thumbnailUrl ?? _originalRecipe?.core.thumbnailUrl,
         sourceUrl: _sourceUrl?.trim(),
         sourceAuthor: _sourceAuthor,
+        sourceText: _sourceText,
         createdBy: _originalRecipe?.core.createdBy,
         createdAt: (_originalRecipe?.createdAt).orNow(),
         updatedAt: clock.now(),
@@ -1053,6 +1097,8 @@ class RecipeFormState extends ChangeNotifier {
     _sourceArtefact = null;
     _parts.clear();
     _sourceAuthor = null;
+    _sourceText = null;
+    _storedSourceText = null;
 
     _ingredientsManager.updateItems(['']);
     _instructionsManager.updateItems(['']);

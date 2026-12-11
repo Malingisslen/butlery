@@ -3518,6 +3518,14 @@
   "recipeSourceUrl": "Källa (URL)",
   "recipeSourceUrlHelper": "Länk till originalreceptet",
   "recipeSourceUrlHint": "Valfritt: länk till originalreceptet",
+  "sourceTextSavedLabel": "Sparad text från sidan",
+  "sourceTextDeleteSemantic": "Ta bort sparad text från sidan",
+  "sourceTextDeleteConfirmTitle": "Ta bort texten från sidan?",
+  "sourceTextDeleteConfirmBody": "Receptet ändras inte.",
+  "sourceTextDeleteConfirmAction": "Ta bort texten",
+  "sourceTextDeleted": "Texten från sidan är borttagen",
+  "sourceTextDeleteFailed": "Kunde inte ta bort texten från sidan",
+  "sourceTextDeleteFailedPreserved": "Texten finns kvar.",
   "recipeSwipeHintText": "Tips: svep åt höger för att redigera, åt vänster för att radera",
   "cookingStepHintText": "Tips: håll inne ett steg för att starta en timer",
   "shoppingClaimHintText": "Tips: svep en vara för att markera att du köper den",
@@ -9562,6 +9570,10 @@
       }
     }
   },
+  "weeklyMenuThisWeekLabel": "Denna vecka",
+  "weeklyMenuNextWeekLabel": "Nästa vecka",
+  "weeklyMenuLastWeekLabel": "Förra veckan",
+  "weeklyMenuToTodayAction": "Till i dag",
   "weeklyMenuWeekRange": "{start}–{end}",
   "@weeklyMenuWeekRange": {
     "placeholders": {
@@ -18578,6 +18590,14 @@
   "cookHistoryLoadMore": "Visa fler",
   "cookHistoryLoadError": "Historiken kunde inte hämtas. Försök igen.",
   "cookHistoryRetry": "Försök igen",
+  "recipeMenuWeekMenu": "Veckomeny",
+  "@recipeMenuWeekMenu": {
+    "description": "Short label under the icon of the week-menu button in the recipe menu."
+  },
+  "recipeMenuShoppingList": "Inköpslista",
+  "@recipeMenuShoppingList": {
+    "description": "Short label under the icon of the shopping-list button in the recipe menu."
+  },
   "recipeLastCookedMeta": "Senast lagad {date}",
   "@recipeLastCookedMeta": {
     "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
@@ -19622,8 +19642,6 @@
   "@boxMovedUndo": {"description": "Snackbar after a box moved, with Ångra", "placeholders": {"box": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "boxMoveBlocked": "Lådan kan bara ligga efter {day}, då rätten lagas.",
   "@boxMoveBlocked": {"description": "Why a day is not offered for a box of leftovers", "placeholders": {"day": {"type": "String"}}},
-  "weeklyMealActionsReplace": "Byt rätt",
-  "@weeklyMealActionsReplace": {"description": "Meal actions sheet: pick another dish for the same day and meal"},
   "weeklyMealActionsRemove": "Ta bort",
   "@weeklyMealActionsRemove": {"description": "Meal actions sheet: take the dish off the week, with Ångra"},
   "weeklyMealReplacedUndo": "{dish} bytt mot {newDish}",
@@ -20137,5 +20155,25 @@
         "type": "int"
       }
     }
-  }
+  },
+  "weeklyMealSheetSubtitle": "{day} · {meal}",
+  "@weeklyMealSheetSubtitle": {"description": "Dish sheet subtitle: day and meal", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}}},
+  "weeklyMealSheetSubtitleEaters": "{day} · {meal} · {count} äter",
+  "@weeklyMealSheetSubtitleEaters": {"description": "Dish sheet subtitle with the number of eaters", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "count": {"type": "int"}}},
+  "weeklyMealSheetSwapHeading": "Byt mot",
+  "@weeklyMealSheetSwapHeading": {"description": "Dish sheet: heading over the suggested swaps"},
+  "weeklyMealSheetSearchAll": "Sök bland alla recept",
+  "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
+  "weeklyMealSheetMinutes": "{minutes} min",
+  "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
+  "weeklyMealEmptyTitle": "Lägg till i {meal}",
+  "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
+  "weeklyMealEmptyWish": "Vad vill du ha? Till exempel något snabbt med fisk",
+  "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
+  "weeklyMealEmptyWishMissed": "Inget i dina recept matchade önskemålet. Här är andra förslag.",
+  "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},
+  "weeklyMealEmptyLunchbox": "Matlåda från kylen eller frysen",
+  "@weeklyMealEmptyLunchbox": {"description": "Empty place sheet: lunchbox row on a lunch place"},
+  "weeklyMealEmptyPlacedUndo": "{dish} lades på {day}, {meal}",
+  "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}}
 }

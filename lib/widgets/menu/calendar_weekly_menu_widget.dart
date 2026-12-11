@@ -29,15 +29,15 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rule_sheet.dart';
-import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/cards/empty_notice_card.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
 import 'package:butlery/widgets/menu/calendar/box_actions.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
-import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/empty_cell_flow.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
 import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
+import 'package:butlery/widgets/menu/calendar/week_nav_title.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_flow.dart';
 import 'package:butlery/widgets/menu/calendar/move_target_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
@@ -189,12 +189,13 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
           )
         else
           WeekNavHeader(
-            title: context.l10n.weeklyMenuWeekTitle(
-              IsoWeekUtils.isoWeekNumber(vm.currentWeekStart),
-            ),
+            title: weekNavTitle(context, vm.currentWeekStart, now),
             range: formatWeekRange(context, vm.currentWeekStart),
             onPrev: vm.previousWeek,
             onNext: vm.nextWeek,
+            onToday: isCurrentWeek(vm.currentWeekStart, now)
+                ? null
+                : () => vm.loadWeek(now),
             onClearWeek: vm.hasEntries || vm.hasOverflow
                 ? () => clearWeekWithUndo(context, vm)
                 : null,
@@ -235,6 +236,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onTapMeal: (d, s) => _onTapMeal(context, vm, d, s),
             onTapBox: (d, s) => _openLunchbox(context, vm, d, s),
             onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
+            roster: _roster,
           )
         else
           CalendarWeekTable(
@@ -349,27 +351,14 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     DayOfWeek day,
     MealSlot slot,
   ) async {
-    final picked = await RecipeSelectionDialogs.showMenuRecipeSelector(
+    await showEmptyCellFlow(
       context,
-      categoryName: slot.displayLabel,
-      onLunchbox: slot == MealSlot.lunch
-          ? () => _openLunchbox(context, vm, day, slot)
-          : null,
-      onSuggest: slot.isMulti || vm.plan == null
-          ? null
-          : () async {
-              final dish = await DaySuggestionSheet.show(
-                context,
-                plan: vm.plan!,
-                day: day,
-                slot: slot,
-              );
-              if (dish == null || !context.mounted) return;
-              await _placePicked(context, vm, day, slot, [dish]);
-            },
+      vm: vm,
+      day: day,
+      slot: slot,
+      place: (picked) => _placePicked(context, vm, day, slot, picked),
+      openLunchbox: () => _openLunchbox(context, vm, day, slot),
     );
-    if (picked == null || picked.isEmpty || !context.mounted) return;
-    await _placePicked(context, vm, day, slot, picked);
   }
 
   Future<void> _openLunchbox(
@@ -419,7 +408,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
   }
 
   /// A tap on an Övrigt cell lists its dishes: the cell only has room for the
-  /// first, and this is where a dish is opened or another added.
+  /// first, and this is where a dish is reached or another added.
   Future<void> _onTapOvrigt(
     BuildContext context,
     WeeklyMenuPlanViewModel vm,
@@ -436,8 +425,17 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     );
     if (!context.mounted) return;
     switch (result) {
-      case OvrigtOpenDish(:final recipeId):
-        await _navigateToRecipe(context, recipeId);
+      case OvrigtPickDish(:final entry):
+        await showEntryActions(
+          context,
+          vm: vm,
+          entry: entry,
+          openPresence: _roster.length > 1
+              ? (d, s) => _onTapPresence(context, vm, d, s)
+              : null,
+          openRecipe: (id, {presentServings}) =>
+              _navigateToRecipe(context, id, presentServings: presentServings),
+        );
       case OvrigtAddDish():
         await _onTapEmptySlot(context, vm, day, MealSlot.ovrigt);
       case null:

@@ -132,6 +132,7 @@ function recipe(uid: string, core: Data = {}, top: Data = {}): Data {
       familyAverage: 4,
       tagResult: { tags: [] },
       isPublic: true,
+      sourceText: "Kanelbullar\n5 dl vetemjöl\nBlanda och grädda.",
       updatedAt: OLD,
       createdAt: OLD,
       ...core,
@@ -165,7 +166,7 @@ function keysDeep(value: unknown, out: Set<string> = new Set()): Set<string> {
 const PERSONAL = [
   "rating", "personalTags", "personalTagIds", "tagOverrides", "isFavorite", "lastCookedAt",
   "cookCount", "averageRating", "familyAverage", "tagResult", "sourceArtefact", "socialData",
-  "memberPermissions", "ingredientId", "showOnProfile", "isPublic", "createdBy",
+  "memberPermissions", "ingredientId", "showOnProfile", "isPublic", "createdBy", "sourceText",
 ];
 
 async function pure(): Promise<void> {
@@ -200,6 +201,10 @@ async function pure(): Promise<void> {
     !copyInputsChanged(recipe(uid), recipe(uid, { cookCount: 8, lastCookedAt: Timestamp.now() })),
   );
   check("a title change needs work", copyInputsChanged(recipe(uid), recipe(uid, { title: "Bullar" })));
+  check(
+    "a page text change alone needs no work",
+    !copyInputsChanged(recipe(uid), recipe(uid, { sourceText: "Annan sidtext" })),
+  );
   check(
     "sharing the recipe with a member needs work",
     copyInputsChanged(recipe(uid), recipe(uid, {}, { socialData: { memberPermissions: { friend: "view" } } })),

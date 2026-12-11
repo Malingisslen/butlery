@@ -169,6 +169,30 @@ class RecipeCore with JsonSerializableMixin {
   /// them. Shown beside the source so the credit goes to the writer.
   String? sourceAuthor;
 
+  /// The page text a link import read the recipe from, so the owner can
+  /// compare the recipe with its original. Held in memory after an import
+  /// only: [toJson], [toFirestore], [RecipeCore.fromJson] and
+  /// [RecipeCore.fromMap] leave it out, so no copy, menu, share or backup
+  /// built from them carries it. The owner's stored copy lives in
+  /// `users/{uid}/recipe_source_texts` (`RecipeSourceTextOperations`), and
+  /// the offline queue's device row keeps it through
+  /// `RecipeSerialization.toDeviceJson`.
+  String? sourceText;
+
+  /// The text the recipe was read from: the page text of a link import, or
+  /// the pasted, photographed, spoken or captioned text its [sourceArtefact]
+  /// already carries. Null for a link import without page text.
+  String? get originalSourceText => originalTextOf(sourceText, sourceArtefact);
+
+  /// [originalSourceText] for a form that holds the two fields apart.
+  static String? originalTextOf(String? sourceText, SourceArtefact? artefact) {
+    if (sourceText != null) return sourceText;
+    if (artefact == null || artefact.type == SourceArtefactType.url) {
+      return null;
+    }
+    return artefact.payload.isEmpty ? null : artefact.payload;
+  }
+
   /// True for the owner's own copy of a shared recipe. Replaces the
   /// " (Min kopia)" text that used to be appended to [title].
   bool isOwnerCopy;
@@ -418,6 +442,7 @@ class RecipeCore with JsonSerializableMixin {
     required this.mealType,
     this.sourceUrl,
     this.sourceAuthor,
+    this.sourceText,
     this.isOwnerCopy = false,
     this.ratingPoolKey,
     this.relatedRecipeIds,
@@ -493,6 +518,7 @@ class RecipeCore with JsonSerializableMixin {
     String? mealType,
     Object? sourceUrl = _sentinel,
     Object? sourceAuthor = _sentinel,
+    Object? sourceText = _sentinel,
     bool? isOwnerCopy,
     Object? ratingPoolKey = _sentinel,
     Object? relatedRecipeIds = _sentinel,
@@ -581,6 +607,9 @@ class RecipeCore with JsonSerializableMixin {
       sourceAuthor: sourceAuthor == _sentinel
           ? this.sourceAuthor
           : sourceAuthor as String?,
+      sourceText: sourceText == _sentinel
+          ? this.sourceText
+          : sourceText as String?,
       isOwnerCopy: isOwnerCopy ?? this.isOwnerCopy,
       ratingPoolKey: ratingPoolKey == _sentinel
           ? this.ratingPoolKey
@@ -1651,6 +1680,8 @@ class Recipe {
   String get mealType => core.mealType;
   String? get sourceUrl => core.sourceUrl;
   String? get sourceAuthor => core.sourceAuthor;
+  String? get sourceText => core.sourceText;
+  String? get originalSourceText => core.originalSourceText;
   bool get isOwnerCopy => core.isOwnerCopy;
   List<String> get imageUrls => core.imageUrls;
   DateTime get createdAt => core.createdAt;
@@ -1883,6 +1914,9 @@ class Recipe {
 
   factory Recipe.fromJson(Map<String, dynamic> json) =>
       RecipeSerialization.fromJson(json);
+  Map<String, dynamic> toDeviceJson() => RecipeSerialization.toDeviceJson(this);
+  factory Recipe.fromDeviceJson(Map<String, dynamic> json) =>
+      RecipeSerialization.fromDeviceJson(json);
   factory Recipe.fromMap(String id, Map<String, dynamic> data) =>
       RecipeSerialization.fromMap(id, data);
   factory Recipe.fromFirestore(DocumentSnapshot doc) =>
@@ -1902,6 +1936,7 @@ class Recipe {
     String? mealType,
     Object? sourceUrl = _sentinel,
     Object? sourceAuthor = _sentinel,
+    Object? sourceText = _sentinel,
     bool? isOwnerCopy,
     Object? relatedRecipeIds = _sentinel,
     Object? sourceArtefact = _sentinel,
@@ -1949,6 +1984,7 @@ class Recipe {
         mealType: mealType,
         sourceUrl: sourceUrl,
         sourceAuthor: sourceAuthor,
+        sourceText: sourceText,
         isOwnerCopy: isOwnerCopy,
         relatedRecipeIds: relatedRecipeIds,
         sourceArtefact: sourceArtefact,

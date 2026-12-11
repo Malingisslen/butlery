@@ -79,6 +79,13 @@ final _requiredLists = <_Required>[
     mustContain: 'sourceId',
     writer: 'TrashItem.toFirestore',
   ),
+  // Källtext: the page text and its server time, both required.
+  const _Required(
+    label: 'users/{uid}/recipe_source_texts',
+    anchor: 'function recipeSourceTextWriteValid',
+    mustContain: 'text',
+    writer: 'RecipeSourceTextOperations.writeMap',
+  ),
   const _Required(
     label: 'recipe_suggestions',
     anchor: 'match /recipe_suggestions/{suggestionId}',

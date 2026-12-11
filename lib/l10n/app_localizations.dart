@@ -8198,6 +8198,54 @@ abstract class AppLocalizations {
   /// **'Valfritt: länk till originalreceptet'**
   String get recipeSourceUrlHint;
 
+  /// No description provided for @sourceTextSavedLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparad text från sidan'**
+  String get sourceTextSavedLabel;
+
+  /// No description provided for @sourceTextDeleteSemantic.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort sparad text från sidan'**
+  String get sourceTextDeleteSemantic;
+
+  /// No description provided for @sourceTextDeleteConfirmTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort texten från sidan?'**
+  String get sourceTextDeleteConfirmTitle;
+
+  /// No description provided for @sourceTextDeleteConfirmBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet ändras inte.'**
+  String get sourceTextDeleteConfirmBody;
+
+  /// No description provided for @sourceTextDeleteConfirmAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort texten'**
+  String get sourceTextDeleteConfirmAction;
+
+  /// No description provided for @sourceTextDeleted.
+  ///
+  /// In sv, this message translates to:
+  /// **'Texten från sidan är borttagen'**
+  String get sourceTextDeleted;
+
+  /// No description provided for @sourceTextDeleteFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ta bort texten från sidan'**
+  String get sourceTextDeleteFailed;
+
+  /// No description provided for @sourceTextDeleteFailedPreserved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Texten finns kvar.'**
+  String get sourceTextDeleteFailedPreserved;
+
   /// No description provided for @recipeSwipeHintText.
   ///
   /// In sv, this message translates to:
@@ -21755,6 +21803,30 @@ abstract class AppLocalizations {
   /// **'Vecka {weekNum}'**
   String weeklyMenuWeekTitle(int weekNum);
 
+  /// No description provided for @weeklyMenuThisWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Denna vecka'**
+  String get weeklyMenuThisWeekLabel;
+
+  /// No description provided for @weeklyMenuNextWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka'**
+  String get weeklyMenuNextWeekLabel;
+
+  /// No description provided for @weeklyMenuLastWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckan'**
+  String get weeklyMenuLastWeekLabel;
+
+  /// No description provided for @weeklyMenuToTodayAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till i dag'**
+  String get weeklyMenuToTodayAction;
+
   /// No description provided for @weeklyMenuWeekRange.
   ///
   /// In sv, this message translates to:
@@ -34614,6 +34686,18 @@ abstract class AppLocalizations {
   /// **'Försök igen'**
   String get cookHistoryRetry;
 
+  /// Short label under the icon of the week-menu button in the recipe menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckomeny'**
+  String get recipeMenuWeekMenu;
+
+  /// Short label under the icon of the shopping-list button in the recipe menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslista'**
+  String get recipeMenuShoppingList;
+
   /// Grey meta line under the fact pills on a recipe: when it was last cooked.
   ///
   /// In sv, this message translates to:
@@ -36006,12 +36090,6 @@ abstract class AppLocalizations {
   /// **'Lådan kan bara ligga efter {day}, då rätten lagas.'**
   String boxMoveBlocked(String day);
 
-  /// Meal actions sheet: pick another dish for the same day and meal
-  ///
-  /// In sv, this message translates to:
-  /// **'Byt rätt'**
-  String get weeklyMealActionsReplace;
-
   /// Meal actions sheet: take the dish off the week, with Ångra
   ///
   /// In sv, this message translates to:
@@ -36497,6 +36575,66 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
+
+  /// Dish sheet subtitle: day and meal
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal}'**
+  String weeklyMealSheetSubtitle(String day, String meal);
+
+  /// Dish sheet subtitle with the number of eaters
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal} · {count} äter'**
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count);
+
+  /// Dish sheet: heading over the suggested swaps
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt mot'**
+  String get weeklyMealSheetSwapHeading;
+
+  /// Dish sheet: opens the full recipe picker to swap the dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök bland alla recept'**
+  String get weeklyMealSheetSearchAll;
+
+  /// Dish sheet: cooking time on a suggestion
+  ///
+  /// In sv, this message translates to:
+  /// **'{minutes} min'**
+  String weeklyMealSheetMinutes(int minutes);
+
+  /// Empty place sheet title
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till i {meal}'**
+  String weeklyMealEmptyTitle(String meal);
+
+  /// Empty place sheet: wish field hint
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vill du ha? Till exempel något snabbt med fisk'**
+  String get weeklyMealEmptyWish;
+
+  /// Empty place sheet: shown when the wish matched no recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i dina recept matchade önskemålet. Här är andra förslag.'**
+  String get weeklyMealEmptyWishMissed;
+
+  /// Empty place sheet: lunchbox row on a lunch place
+  ///
+  /// In sv, this message translates to:
+  /// **'Matlåda från kylen eller frysen'**
+  String get weeklyMealEmptyLunchbox;
+
+  /// Snackbar after a dish was placed on an empty place, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} lades på {day}, {meal}'**
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal);
 }
 
 class _AppLocalizationsDelegate
