@@ -188,7 +188,40 @@ function isoWeekKey(date) {
  * member. This is the part the emulator cannot show: the auth type the
  * deployed trigger sees for a real end-user write.
  */
-async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, apiKey, runId, pollMs, maxPolls }) {
+/**
+ * The function's log lines since [since], one per line, for a red journey to
+ * show what the deployed trigger saw. Needs logging read access; says so
+ * when it has none.
+ */
+async function readFunctionLogs(fetchFn, service, since) {
+  try {
+    const { GoogleAuth } = require("google-auth-library");
+    const client = await new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/logging.read"] }).getClient();
+    const { token } = await client.getAccessToken();
+    const res = await fetchFn("https://logging.googleapis.com/v2/entries:list", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        resourceNames: [`projects/${STAGING_PROJECT}`],
+        filter: `resource.type="cloud_run_revision" AND resource.labels.service_name="${service}" AND timestamp>="${since.toISOString()}"`,
+        orderBy: "timestamp asc",
+        pageSize: 20,
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) return `unreadable (http ${res.status} ${(body.error && body.error.status) || ""})`;
+    const lines = (body.entries || []).map((e) => {
+      const p = e.jsonPayload || {};
+      const fields = ["authType", "person", "pairs", "written"].filter((k) => k in p).map((k) => `${k}=${JSON.stringify(p[k])}`);
+      return `${e.severity || "?"} ${p.message || (e.textPayload || "").slice(0, 120)} ${fields.join(" ")}`.trim();
+    });
+    return lines.length ? lines.join(" | ") : "no log entries (did the trigger run?)";
+  } catch (err) {
+    return `unreadable (${err.message})`;
+  }
+}
+
+async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, apiKey, runId, pollMs, maxPolls, readLogs }) {
   const name = "household-recipe-grant";
   const problems = [];
   const hid = `e2e-hh-${runId}`;
@@ -265,7 +298,10 @@ async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, a
       await sleep(pollMs);
       readerUntil = (((await grant.get()).data() || {}).readerUntil || {})[member.uid] || null;
     }
-    if (!readerUntil) problems.push(`no grant for the member ${maxPolls * pollMs / 1000} s after the owner's write`);
+    if (!readerUntil) {
+      problems.push(`no grant for the member ${maxPolls * pollMs / 1000} s after the owner's write`);
+      if (readLogs) problems.push(`trigger log: ${await readLogs("onhouseholdweekwritten", now)}`);
+    }
     if (readerUntil && ((await grant.get()).data().readerUntil || {})[owner.uid]) problems.push("owner listed as their own reader");
     const after = await readRecipe(recipeId);
     if (after !== 200) problems.push(`member's read of the recipe answered ${after} after the grant`);
@@ -327,6 +363,7 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
             member: { uid: memberUid, email: memberEmail },
             fetchFn: sessions.fetchFn, apiKey: sessions.apiKey,
             pollMs: 2000, maxPolls: 45,
+            readLogs: sessions.readLogs,
           }))));
     } catch (err) {
       results.push({ name: "household-recipe-grant", ok: false, detail: `threw: ${err.message}` });
@@ -374,6 +411,7 @@ async function main() {
       fetchFn: fetch,
       apiKey: stagingWebApiKey(),
       pauseMs: 1500,
+      readLogs: (service, since) => readFunctionLogs(fetch, service, since),
     },
   });
 

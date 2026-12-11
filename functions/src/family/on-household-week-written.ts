@@ -47,14 +47,16 @@ export async function handleHouseholdWeekWritten(
     personUid,
     now,
   });
-  if (written > 0) {
-    logger.info("[onHouseholdWeekWritten] recipe grants updated", {
-      householdId: params.householdId,
-      weekKey: params.weekKey,
-      pairs,
-      written,
-    });
-  }
+  // authType is logged: whether a person's write is recognised
+  // is decided by it, and the staging journey reads this line.
+  logger.info("[onHouseholdWeekWritten] week written", {
+    householdId: params.householdId,
+    weekKey: params.weekKey,
+    authType: auth.authType ?? null,
+    person: personUid !== null,
+    pairs,
+    written,
+  });
 }
 
 export const onHouseholdWeekWritten = onDocumentWrittenWithAuthContext(
