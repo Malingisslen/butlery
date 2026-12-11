@@ -29,6 +29,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
+import 'package:butlery/models/tagging/personal_tag_rule.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/theme/app_colors.dart';
@@ -71,6 +72,7 @@ class _ApplyingVm extends FakePersonalTagViewModel {
 
   @override
   Future<BatchApplyResult> applyRulesToExistingRecipes({
+    String? onlyTagId,
     void Function(int completed, int total)? onProgress,
   }) => run.future;
 }
@@ -285,7 +287,22 @@ void main() {
     ) async {
       final getIt = GetIt.instance;
       final vm = _ApplyingVm();
-      final tag = PersonalTag.create(name: 'Vardagsmat');
+      // The run button is only offered to a tag that has a rule to run.
+      final tag = PersonalTag.create(name: 'Vardagsmat').copyWith(
+        rules: [
+          PersonalTagRule.create(
+            tagId: 'x',
+            name: 'Pasta',
+            conditions: const [
+              RuleCondition(
+                type: ConditionType.ingredient,
+                operator: ConditionOperator.contains,
+                value: 'pasta',
+              ),
+            ],
+          ),
+        ],
+      );
       vm.setState(tags: [tag]);
       final offline = MockOfflineService();
       when(() => offline.isOnline).thenReturn(true);
@@ -320,7 +337,9 @@ void main() {
 
       await tester.pumpWidget(_app(TagDetailView(tagId: tag.id)));
       await tester.pump();
-      await tester.tap(find.text(_sv.tagDetailRunRulesAll));
+      await tester.tap(
+        find.text(_sv.tagDetailRunTagRules(tag.name, '${tag.name}s')),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

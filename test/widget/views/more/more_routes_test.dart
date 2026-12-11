@@ -74,13 +74,11 @@ void main() {
       Routes.settings,
       Routes.settingsAccount,
       Routes.settingsAccountSecurity,
-      Routes.settingsAccountEmail,
-      Routes.settingsAccountPassword,
-      Routes.settingsAccountSignInMethods,
       Routes.settingsAccountTwoStep,
       Routes.settingsPrivacy,
       Routes.settingsBlocked,
       Routes.settingsHelp,
+      Routes.myCases,
     ]) {
       expect(Routes.isValidRoute(route), isTrue, reason: route);
       expect(Routes.requiresAuth(route), isTrue, reason: route);
@@ -89,6 +87,17 @@ void main() {
         RouteAnimationType.slideFromRight,
         reason: route,
       );
+    }
+  });
+
+  test('e-post, lösenord and inloggningssätt are sheets on Konto & säkerhet, '
+      'not routes of their own (Mer del 5b)', () {
+    for (final path in [
+      '/settings/account/email',
+      '/settings/account/password',
+      '/settings/account/sign-in-methods',
+    ]) {
+      expect(Routes.isValidRoute(path), isFalse, reason: path);
     }
   });
 

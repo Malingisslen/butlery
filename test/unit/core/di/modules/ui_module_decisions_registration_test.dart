@@ -1,6 +1,6 @@
 /// BUT-2353: the decisions list resolves its ViewModel through the container
 /// (`ServiceLocator.get<MyContentDecisionsViewModel>()`), so losing the
-/// registration turns "Beslut om mitt innehåll" into a crash on open while
+/// registration turns "Mina ärenden" into a crash on open while
 /// every view test, which registers its own, stays green. Resolves nothing:
 /// the entry is a factory, so no Firebase is needed.
 library;

@@ -13,11 +13,14 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/providers/locale_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/notification_preferences.dart';
+import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/theme_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/views/more/app_settings_view.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
+import '../../../infrastructure/mocks/production_mocks.dart';
 
 class _MockUserService extends Mock implements UserService {}
 
@@ -181,6 +184,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pushed, [Routes.settingsNotifications]);
+  });
+
+  for (final enabled in [true, false]) {
+    testWidgets('the notification row says ${enabled ? 'På' : 'Av'} from the '
+        'stored preference', (tester) async {
+      final service = MockNotificationService();
+      final base = NotificationPreferences.defaults();
+      when(service.getPreferences).thenAnswer(
+        (_) async => NotificationPreferences(
+          enabled: enabled,
+          categorySettings: base.categorySettings,
+          typeSettings: base.typeSettings,
+          allowBatching: base.allowBatching,
+          digestFrequency: base.digestFrequency,
+          lastUpdated: base.lastUpdated,
+        ),
+      );
+      GetIt.instance.registerSingleton<NotificationService>(service);
+      await pump(tester);
+
+      expect(
+        rowValue(
+          sv.settingsNotificationSettings,
+          enabled ? sv.settingsNotificationsOn : sv.settingsNotificationsOff,
+        ),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('the notification row shows no value when the preference '
+      'cannot be read', (tester) async {
+    final service = MockNotificationService();
+    when(service.getPreferences).thenThrow(Exception('offline'));
+    GetIt.instance.registerSingleton<NotificationService>(service);
+    await pump(tester);
+
+    expect(
+      rowValue(sv.settingsNotificationSettings, sv.settingsNotificationsOn),
+      findsNothing,
+    );
+    expect(
+      rowValue(sv.settingsNotificationSettings, sv.settingsNotificationsOff),
+      findsNothing,
+    );
   });
 
   testWidgets('carries the pantry switch', (tester) async {

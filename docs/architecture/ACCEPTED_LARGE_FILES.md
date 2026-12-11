@@ -97,7 +97,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `tagging_service.dart` | 565 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
 | `text_import_strategy.dart` | 1420 | Text-based recipe import strategy. Row refreshed 2026-10-30. |
-| `friends_management_operations.dart` | 780 | Add/remove/block friends operations |
+| `friends_management_operations.dart` | 809 | Add/remove/block friends operations |
 | `friend_categories_operations.dart` | 681 | Friend category CRUD operations |
 | `social_menu_coordinator.dart` | 626 | Social menu sharing coordinator |
 | `rating_statistics.dart` | 682 | Recipe rating stats calculations |
@@ -181,7 +181,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
 | `recipe_detail_view.dart` | 1342 | Recipe detail screen (source-artefact sheet in recipe_detail/recipe_source_artefact_sheet.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
 | `weekly_menu_plan_viewmodel.dart` | 1998 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
-| `personal_tag_viewmodel.dart` | 792 | Personal tag management VM |
+| `personal_tag_viewmodel.dart` | 824 | Personal tag management VM |
 | `recipe_detail_content.dart` | 994 | Body content widget for recipe detail |
 | `butlery_top_bar.dart` | 778 | The shared top bar; a split is not yet designed (BUT-2394) |
 | `mina_recept_view.dart` | 909 | Main recipe list screen, the Hem tab — facade-extracted to `lib/views/mina_recept/` per BUT-441; the Hem top (greeting, tonight, empty state) lives in `lib/views/hem/` (HEM-HERO) |

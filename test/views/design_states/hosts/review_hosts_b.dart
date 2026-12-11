@@ -3,10 +3,12 @@
 library;
 
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/providers/locale_provider.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/models/diner_profile.dart';
 import 'package:butlery/models/notification_preferences.dart';
@@ -16,6 +18,7 @@ import 'package:butlery/repositories/firebase/firebase_household_repository.dart
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/notifications/notification_permission_service.dart';
@@ -28,7 +31,6 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/min_familj_view.dart';
 import 'package:butlery/views/more/account_area_view.dart';
-import 'package:butlery/views/more/account_sign_in_methods_view.dart';
 import 'package:butlery/views/more/app_settings_view.dart';
 import 'package:butlery/views/more/blocked_users_view.dart';
 import 'package:butlery/views/more/privacy_area_view.dart';
@@ -43,6 +45,8 @@ import '../../../infrastructure/mocks/production_mocks.dart';
 import '../state_host.dart';
 
 class _MockAuth extends Mock with ChangeNotifier implements AuthService {}
+
+class _MockMfa extends Mock implements AuthMfaService {}
 
 class _MockNotifications extends Mock implements NotificationService {}
 
@@ -76,6 +80,24 @@ _MockAuth _auth() {
   }
   return auth;
 }
+
+final _sv = AppLocalizationsSv();
+
+/// Konto & säkerhet with the sheet under [row] open.
+StateHost _accountSheet(String row) => StateHost(
+  build: (ctx) async {
+    TestServiceLocator.registerMock<AuthService>(_auth());
+    TestServiceLocator.registerMock<UserService>(_users());
+    final mfa = _MockMfa();
+    when(mfa.hasMfaEnabled).thenAnswer((_) async => false);
+    TestServiceLocator.registerMock<AuthMfaService>(mfa);
+    return const AccountAreaView();
+  },
+  reach: (tester, ctx) async {
+    await tester.tap(find.text(row));
+    await tester.pumpAndSettle();
+  },
+);
 
 MockUserService _users({UserProfile? current}) {
   final users = MockUserService();
@@ -147,15 +169,17 @@ final reviewBHosts = <String, StateHost>{
     build: (ctx) async {
       TestServiceLocator.registerMock<AuthService>(_auth());
       TestServiceLocator.registerMock<UserService>(_users());
+      final mfa = _MockMfa();
+      when(mfa.hasMfaEnabled).thenAnswer((_) async => true);
+      TestServiceLocator.registerMock<AuthMfaService>(mfa);
       return const AccountAreaView();
     },
   ),
-  'AccountSignInMethodsView': StateHost(
-    build: (ctx) async {
-      TestServiceLocator.registerMock<AuthService>(_auth());
-      return const AccountSignInMethodsView();
-    },
-  ),
+  // E-post, lösenord and inloggningssätt are sheets over Konto & säkerhet
+  // (Mer del 5b), each opened from its row.
+  'AccountEmailSheet': _accountSheet(_sv.settingsAccountEmail),
+  'AccountPasswordSheet': _accountSheet(_sv.settingsAccountPassword),
+  'AccountSignInMethodsSheet': _accountSheet(_sv.settingsSignInMethodsTitle),
   'AppSettingsView': StateHost(
     build: (ctx) async {
       TestServiceLocator.registerSingleton<LocaleProvider>(LocaleProvider());

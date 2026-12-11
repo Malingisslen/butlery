@@ -75,20 +75,26 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the subtitle joins recipe and rule counts', (tester) async {
-    await pump(tester, [
-      _tag('a', 'Aktiv', rules: [_rule('r1'), _rule('r2', enabled: false)]),
-    ]);
+  testWidgets(
+    'the subtitle gives active of total rules, the count sits right',
+    (
+      tester,
+    ) async {
+      await pump(tester, [
+        _tag('a', 'Aktiv', rules: [_rule('r1'), _rule('r2', enabled: false)]),
+      ]);
 
-    expect(find.text('34 recept · 1 av 2 regler på'), findsOneWidget);
-  });
+      expect(find.text('1 av 2 regler på'), findsOneWidget);
+      expect(find.text('34'), findsOneWidget);
+    },
+  );
 
-  testWidgets('a tag nothing uses says so instead of an empty subtitle', (
+  testWidgets('a tag without rules says so instead of an empty subtitle', (
     tester,
   ) async {
     await pump(tester, [_tag('b', 'Utan')]);
 
-    expect(find.text('Ingen användning'), findsOneWidget);
+    expect(find.text('Inga regler'), findsOneWidget);
   });
 
   testWidgets('a tap in selection mode toggles the tag, not its page', (

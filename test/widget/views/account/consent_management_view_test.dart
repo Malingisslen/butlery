@@ -1,8 +1,11 @@
 // Samtycken under Integritet & data: the switches change a draft and "Spara
 // mina val" writes one consent record, a failed save shows what is really
-// stored, and "Återkalla allt valfritt" confirms before it revokes.
+// stored, and "Återkalla allt valfritt" confirms before it revokes. The
+// choices come first; the terms that cannot be switched off fold away below
+// them, with the sentence saying so always in sight.
 
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +19,7 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/viewmodels/account/consent_viewmodel.dart';
 import 'package:butlery/views/account/consent_management_view.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -74,8 +78,13 @@ void main() {
     await ViewTestHelpers.teardownViewTestEnvironment();
   });
 
-  Future<void> pump(WidgetTester tester, {String? backTo}) async {
-    tester.view.physicalSize = const Size(800, 2400);
+  Future<void> pump(
+    WidgetTester tester, {
+    String? backTo,
+    bool startWithTermsOpen = false,
+    Size size = const Size(800, 2400),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -84,12 +93,18 @@ void main() {
         wrapInScaffold: false,
         child: ChangeNotifierProvider<ConsentViewModel>.value(
           value: viewModel,
-          child: ConsentManagementView(backTo: backTo),
+          child: ConsentManagementView(
+            backTo: backTo,
+            startWithTermsOpen: startWithTermsOpen,
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  Finder requiredNote() =>
+      find.textContaining(sv.consentRequiredNoteBefore.trim());
 
   Finder switchOf(String label) => find.descendant(
     of: find.ancestor(of: find.text(label), matching: find.byType(InkWell)),
@@ -102,9 +117,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the two locked purposes in a note and the five optional '
-      'ones as switches, with Spara mina val', (tester) async {
-    await pump(tester);
+  testWidgets('shows the five optional purposes as switches, with Spara mina '
+      'val, and the two locked ones once the terms are open', (tester) async {
+    await pump(tester, startWithTermsOpen: true);
 
     expect(find.text(sv.consentEssentialTitle), findsOneWidget);
     expect(find.text(sv.consentDataProcessing), findsOneWidget);
@@ -286,5 +301,119 @@ void main() {
     verify(service.revokeOptionalConsents).called(1);
     expect(find.text(sv.consentAllRevoked), findsOneWidget);
     expect(tester.widget<Switch>(switchOf(sv.consentAnalytics)).value, isFalse);
+  });
+
+  group('Villkor för att appen finns', () {
+    testWidgets('comes after Dina val, the saved line and the two sheets', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      final terms = tester.getTopLeft(find.text(sv.consentTermsHeading)).dy;
+      for (final above in [
+        find.text(sv.consentYourChoices.toUpperCase()),
+        find.text(sv.consentAnalytics),
+        find.text(sv.consentAiProcessing),
+        find.text(sv.consentSavedVersion('1.1.0', '1 januari', ' · test')),
+        find.text(sv.consentHistory),
+        find.text(sv.consentWhatWeLog),
+      ]) {
+        expect(above, findsOneWidget);
+        expect(tester.getTopLeft(above).dy, lessThan(terms));
+      }
+    });
+
+    testWidgets('is folded by default, and the heading, its summary and the '
+        'note that these cannot be switched off and the way out is deleting '
+        'the account all stay in sight', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester);
+
+      expect(find.text(sv.consentTermsHeading), findsOneWidget);
+      expect(find.text(sv.consentTermsSummary), findsOneWidget);
+      expect(find.byIcon(ButleryIcons.chevronDown), findsOneWidget);
+      expect(requiredNote(), findsOneWidget);
+      final note = tester.widget<Text>(requiredNote());
+      expect(
+        note.textSpan!.toPlainText(),
+        sv.consentRequiredNoteBefore +
+            sv.consentRequiredNoteBold +
+            sv.consentRequiredNoteAfter,
+      );
+      // Positive control for the fold: these show once it is opened.
+      expect(find.text(sv.consentEssentialTitle), findsNothing);
+      expect(find.text(sv.consentDataProcessingBody), findsNothing);
+
+      final row = tester
+          .getSemantics(find.text(sv.consentTermsHeading))
+          .getSemanticsData();
+      expect(row.flagsCollection.isButton, isTrue);
+      expect(row.flagsCollection.isExpanded, ui.Tristate.isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('opens unfolded when asked to, as the renewal dialog does', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, startWithTermsOpen: true);
+
+      expect(find.text(sv.consentEssentialTitle), findsOneWidget);
+      expect(find.text(sv.consentEssentialBody), findsOneWidget);
+      expect(find.text(sv.consentDataProcessingBody), findsOneWidget);
+      expect(requiredNote(), findsOneWidget);
+      final row = tester
+          .getSemantics(find.text(sv.consentTermsHeading))
+          .getSemanticsData();
+      expect(row.flagsCollection.isExpanded, ui.Tristate.isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('a tap opens and folds it, keeps the note, and saves '
+        'nothing', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester);
+
+      await tester.ensureVisible(find.text(sv.consentTermsHeading));
+      await tester.tap(find.text(sv.consentTermsHeading));
+      await tester.pumpAndSettle();
+      expect(find.text(sv.consentEssentialTitle), findsOneWidget);
+      expect(requiredNote(), findsOneWidget);
+      expect(
+        tester
+            .getSemantics(find.text(sv.consentTermsHeading))
+            .getSemanticsData()
+            .flagsCollection
+            .isExpanded,
+        ui.Tristate.isTrue,
+      );
+
+      await tester.tap(find.text(sv.consentTermsHeading));
+      await tester.pumpAndSettle();
+      expect(find.text(sv.consentEssentialTitle), findsNothing);
+      expect(requiredNote(), findsOneWidget);
+
+      verifyNever(() => service.saveConsent(any()));
+      expect(viewModel.hasUnsavedChanges, isFalse);
+      handle.dispose();
+    });
+
+    for (final open in [false, true]) {
+      testWidgets('lays out at 200 % text on a narrow phone, '
+          '${open ? 'open' : 'folded'}', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pump(
+          tester,
+          startWithTermsOpen: open,
+          size: const Size(320, 6000),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.text(sv.consentTermsHeading), findsOneWidget);
+        expect(find.text(sv.consentTermsSummary), findsOneWidget);
+        expect(requiredNote(), findsOneWidget);
+      });
+    }
   });
 }

@@ -114,6 +114,29 @@ void main() {
     expect(find.text('Ta bort'), findsOneWidget);
   });
 
+  testWidgets('controlsOnly leaves the circle to the header and keeps the '
+      'change and remove actions', (tester) async {
+    await build(storedAvatar: 'https://img/old.jpg');
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ProfileAvatarSection(
+            viewModel: viewModel,
+            onUploadAvatar: () {},
+            controlsOnly: true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(AvatarCircle), findsNothing);
+    expect(find.text('Ändra bild'), findsOneWidget);
+    expect(find.text('Ta bort'), findsOneWidget);
+  });
+
   testWidgets('a picture kept for later is previewed with the line that says '
       'when it is saved, and can still be removed even with no stored '
       'picture', (tester) async {

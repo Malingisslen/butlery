@@ -789,6 +789,57 @@ void main() {
 
     // ---- Batch apply ----
 
+    group('rule match count', () {
+      setUp(() {
+        mockPermissionService.setPermissionState(currentUserId: 'user-1');
+        when(
+          () => mockService.countRecipesMatchingRule(any(), any(), any()),
+        ).thenAnswer(
+          (inv) async => (inv.positionalArguments[0] as List).length,
+        );
+      });
+
+      test('one sheet session fetches the recipes once, however often it '
+          'counts', () async {
+        when(
+          () => mockRecipeRepo.fetchAllUserRecipes('user-1'),
+        ).thenAnswer((_) async => [_createMockRecipe('r1')]);
+
+        await viewModel.countRecipesMatchingRule(testTagWithRule, testRule);
+        await viewModel.countRecipesMatchingRule(testTagWithRule, testRule);
+        await viewModel.countRecipesMatchingRule(testTagWithRule, testRule);
+
+        verify(() => mockRecipeRepo.fetchAllUserRecipes('user-1')).called(1);
+      });
+
+      test('a recipe added between two sheet sessions is counted in the '
+          'second', () async {
+        final saved = [_createMockRecipe('r1')];
+        when(
+          () => mockRecipeRepo.fetchAllUserRecipes('user-1'),
+        ).thenAnswer((_) async => List.of(saved));
+
+        viewModel.resetRuleCountCache();
+        expect(
+          await viewModel.countRecipesMatchingRule(testTagWithRule, testRule),
+          1,
+        );
+
+        saved.add(_createMockRecipe('r2'));
+        // Without a reset the singleton keeps answering from the first fetch.
+        expect(
+          await viewModel.countRecipesMatchingRule(testTagWithRule, testRule),
+          1,
+        );
+
+        viewModel.resetRuleCountCache();
+        expect(
+          await viewModel.countRecipesMatchingRule(testTagWithRule, testRule),
+          2,
+        );
+      });
+    });
+
     group('batch apply', () {
       test('should return zero-result when no recipes exist', () async {
         when(
@@ -840,6 +891,55 @@ void main() {
         expect(result.recipesProcessed, 1);
         expect(result.recipesModified, 0);
         expect(result.tagsApplied, 0);
+      });
+
+      test('onlyTagId evaluates just that tag and saves just that tag on the '
+          'recipe', () async {
+        when(
+          () => mockService.getAllTags(),
+        ).thenAnswer((_) async => [testTag1, testTag2]);
+        when(() => mockService.getAllGroups()).thenAnswer((_) async => []);
+        await viewModel.initialize();
+
+        mockPermissionService.setPermissionState(currentUserId: 'user-1');
+        final recipe = _createMockRecipe('r1');
+        when(
+          () => mockRecipeRepo.fetchAllUserRecipes('user-1'),
+        ).thenAnswer((_) async => [recipe]);
+        when(
+          () => mockService.getCurrentTagVersion(),
+        ).thenAnswer((_) async => 100);
+        when(
+          () => mockService.evaluateTagRulesWithSourcesForRecipes(any(), any()),
+        ).thenAnswer(
+          (_) async => {
+            'r1': {
+              testTag1.id: ['rule-a'],
+            },
+          },
+        );
+        when(() => mockRecipeRepo.update(any())).thenAnswer((_) async {});
+
+        final result = await viewModel.applyRulesToExistingRecipes(
+          onlyTagId: testTag1.id,
+        );
+
+        verify(
+          () => mockService.evaluateTagRulesWithSourcesForRecipes(
+            any(),
+            testTag1.id,
+          ),
+        ).called(1);
+        // The all-tags evaluation never runs for a scoped run.
+        verifyNever(
+          () => mockService.evaluateRulesWithSourcesForRecipes(any()),
+        );
+        final saved =
+            verify(() => mockRecipeRepo.update(captureAny())).captured.single
+                as Recipe;
+        expect(saved.personalTagIds, [testTag1.id]);
+        expect(saved.personalTagIds, isNot(contains(testTag2.id)));
+        expect(result.recipesModified, 1);
       });
 
       test('should return empty result when userId is null', () async {

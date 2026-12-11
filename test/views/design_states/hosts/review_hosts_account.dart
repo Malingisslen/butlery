@@ -25,12 +25,13 @@ import 'package:butlery/viewmodels/account/consent_viewmodel.dart';
 import 'package:butlery/viewmodels/account/data_export_viewmodel.dart';
 import 'package:butlery/viewmodels/account/pending_deletion_viewmodel.dart';
 import 'package:butlery/viewmodels/profile/profile_viewmodel.dart';
+import 'package:butlery/viewmodels/settings/my_content_decisions_viewmodel.dart';
 import 'package:butlery/viewmodels/settings/my_reports_viewmodel.dart';
 import 'package:butlery/views/account/consent_management_view.dart';
 import 'package:butlery/views/account/data_export_view.dart';
 import 'package:butlery/views/account/pending_deletion_view.dart';
 import 'package:butlery/views/settings/mfa_settings_view.dart';
-import 'package:butlery/views/settings/my_reports_view.dart';
+import 'package:butlery/views/settings/my_cases_view.dart';
 import 'package:butlery/views/settings/trash_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -136,7 +137,7 @@ final reviewAccountHosts = <String, StateHost>{
       return const MfaSettingsView();
     },
   ),
-  'MyReportsView': StateHost(
+  'MyCasesView': StateHost(
     build: (ctx) async {
       final service = _MockReportService();
       final outcomes = _MockOutcomes();
@@ -161,7 +162,11 @@ final reviewAccountHosts = <String, StateHost>{
           reportOutcomesService: outcomes,
         ),
       );
-      return const MyReportsView();
+      // Mina ärenden builds both tabs' models; it opens on Mina rapporter.
+      TestServiceLocator.registerFactory<MyContentDecisionsViewModel>(
+        () => MyContentDecisionsViewModel(reportOutcomesService: outcomes),
+      );
+      return const MyCasesView();
     },
   ),
   'TrashView': StateHost(

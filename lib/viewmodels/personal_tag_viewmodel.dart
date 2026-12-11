@@ -596,7 +596,11 @@ class PersonalTagViewModel extends ChangeNotifier
   /// Applies all enabled rules to existing recipes.
   ///
   /// Returns a result with the number of recipes processed and tags applied.
+  ///
+  /// With [onlyTagId] only that tag's enabled rules run; every other tag is
+  /// left alone.
   Future<BatchApplyResult> applyRulesToExistingRecipes({
+    String? onlyTagId,
     void Function(int completed, int total)? onProgress,
   }) async {
     final recipeRepo = ServiceLocator.get<RecipeRepository>();
@@ -616,9 +620,12 @@ class PersonalTagViewModel extends ChangeNotifier
       final tagVersion = await _service.getCurrentTagVersion();
 
       // Evaluate rules with source tracking for all recipes
-      final matchingSources = await _service.evaluateRulesWithSourcesForRecipes(
-        recipes,
-      );
+      final matchingSources = onlyTagId == null
+          ? await _service.evaluateRulesWithSourcesForRecipes(recipes)
+          : await _service.evaluateTagRulesWithSourcesForRecipes(
+              recipes,
+              onlyTagId,
+            );
       if (matchingSources.isEmpty) {
         onProgress?.call(recipes.length, recipes.length);
         return BatchApplyResult(
@@ -703,6 +710,31 @@ class PersonalTagViewModel extends ChangeNotifier
     } catch (e, stack) {
       AppLogger.error('Failed to batch apply rules', stack);
       rethrow;
+    }
+  }
+
+  List<Recipe>? _recipesForRuleCount;
+
+  /// Drops the recipes kept for rule counts; call when a rule sheet opens so
+  /// the counts reflect recipes added since the last one.
+  void resetRuleCountCache() => _recipesForRuleCount = null;
+
+  /// How many saved recipes [rule] would tag, or null when that cannot be
+  /// worked out. The recipes are fetched once and kept, so building a rule
+  /// costs one fetch however often the count is asked for.
+  Future<int?> countRecipesMatchingRule(
+    PersonalTag tag,
+    PersonalTagRule rule,
+  ) async {
+    try {
+      final recipes = _recipesForRuleCount ??= await _getAllUserRecipes(
+        ServiceLocator.get<RecipeRepository>(),
+      );
+      return await _service.countRecipesMatchingRule(recipes, tag, rule);
+    } catch (e, stack) {
+      _recipesForRuleCount = null;
+      AppLogger.error('Failed to count recipes matching rule', stack);
+      return null;
     }
   }
 

@@ -1,8 +1,8 @@
-// lib/views/more/account_sign_in_methods_view.dart
+// lib/views/more/account_sign_in_methods_sheet.dart
 //
 // Inloggningssätt under Konto & säkerhet: what the account signs in with,
 // and adding or taking away Google, Apple and a password (BUT-916 slice B,
-// mockup screens 5 and 6).
+// mockup screens 5 and 6), in a sheet over the account page.
 library;
 
 import 'package:flutter/material.dart';
@@ -15,21 +15,39 @@ import 'package:butlery/services/auth/auth_provider_flows.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/account_sign_in_methods_viewmodel.dart';
-import 'package:butlery/views/more/more_area_scaffold.dart';
+import 'package:butlery/views/more/account_form_parts.dart';
 import 'package:butlery/views/more/sign_in_method_dialogs.dart';
+import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
-class AccountSignInMethodsView extends StatefulWidget {
-  const AccountSignInMethodsView({super.key});
-
-  @override
-  State<AccountSignInMethodsView> createState() =>
-      _AccountSignInMethodsViewState();
+/// Opens the list; after a change the sheet closes and the page says what
+/// changed.
+Future<void> showAccountSignInMethodsSheet(BuildContext context) async {
+  final done = await showButlerySheet<String>(
+    context: context,
+    builder: (_) => const AccountSignInMethodsSheet(),
+  );
+  if (done != null && context.mounted) {
+    SnackBarUtils.showSuccess(context, done);
+  }
 }
 
-class _AccountSignInMethodsViewState extends State<AccountSignInMethodsView> {
+class AccountSignInMethodsSheet extends StatefulWidget {
+  const AccountSignInMethodsSheet({super.key});
+
+  @override
+  State<AccountSignInMethodsSheet> createState() =>
+      _AccountSignInMethodsSheetState();
+}
+
+class _AccountSignInMethodsSheetState extends State<AccountSignInMethodsSheet> {
   final _viewModel = AccountSignInMethodsViewModel();
+
+  /// Shown in the sheet rather than as a snackbar: a modal sheet covers the
+  /// bottom of the page, where snackbars are drawn.
+  String? _problem;
 
   @override
   void dispose() {
@@ -37,11 +55,20 @@ class _AccountSignInMethodsViewState extends State<AccountSignInMethodsView> {
     super.dispose();
   }
 
+  void _showProblem(String what) {
+    if (!mounted) return;
+    setState(() => _problem = what);
+  }
+
   void _failed() {
     final reason = _viewModel.error;
     if (reason == null || !mounted) return;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    SnackBarUtils.showFailure(context, what: reason);
+    _showProblem(reason);
+  }
+
+  void _done(String message) {
+    if (!mounted) return;
+    Navigator.of(context).pop(message);
   }
 
   Future<void> _link(SignInProvider provider) async {
@@ -49,8 +76,7 @@ class _AccountSignInMethodsViewState extends State<AccountSignInMethodsView> {
     final name = AuthProviderFlows.providerName(provider);
     if (!await _confirmItIsYou()) return;
     if (!await _viewModel.link(provider)) return _failed();
-    if (!mounted) return;
-    SnackBarUtils.showSuccess(context, l10n.signInMethodsLinked(name));
+    _done(l10n.signInMethodsLinked(name));
   }
 
   Future<void> _unlink(SignInProvider provider) async {
@@ -92,8 +118,7 @@ class _AccountSignInMethodsViewState extends State<AccountSignInMethodsView> {
       return;
     }
     if (!await _viewModel.unlink(provider)) return _failed();
-    if (!mounted) return;
-    SnackBarUtils.showSuccess(context, l10n.signInMethodsUnlinked(name));
+    _done(l10n.signInMethodsUnlinked(name));
   }
 
   /// Changing how the account signs in needs a fresh sign-in, so a borrowed
@@ -102,7 +127,7 @@ class _AccountSignInMethodsViewState extends State<AccountSignInMethodsView> {
     final confirmed = await AuthActionHandler.reauthenticate(
       context,
       through: through,
-      onError: (reason) => SnackBarUtils.showFailure(context, what: reason),
+      onError: _showProblem,
     );
     return confirmed && mounted;
   }
@@ -116,8 +141,7 @@ class _AccountSignInMethodsViewState extends State<AccountSignInMethodsView> {
     if (password == null || !mounted) return;
     if (!await _confirmItIsYou()) return;
     if (!await _viewModel.addPassword(password)) return _failed();
-    if (!mounted) return;
-    SnackBarUtils.showSuccess(context, l10n.signInMethodsPasswordSet);
+    _done(l10n.signInMethodsPasswordSet);
   }
 
   Widget _providerRow(SignInProvider provider) {
@@ -159,55 +183,53 @@ class _AccountSignInMethodsViewState extends State<AccountSignInMethodsView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return MoreAreaScaffold.backTo(
-      l10n.settingsAccountAreaTitle,
+    return AccountSheetFrame(
       title: l10n.settingsSignInMethodsTitle,
-      sections: [
-        ListenableBuilder(
-          listenable: _viewModel,
-          builder: (context, _) {
-            final only = _viewModel.onlyProvider;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ButleryListSection(
-                  rows: [
-                    if (_viewModel.hasPassword)
-                      ButleryListRow.info(
-                        label: l10n.signInMethodsPassword,
-                        value: l10n.signInMethodsOn,
-                      )
-                    else
-                      ButleryListRow(
-                        label: l10n.signInMethodsPassword,
-                        value: l10n.signInMethodsSetPassword,
-                        onTap: _viewModel.canAddPassword
-                            ? _setPassword
-                            : () => _failedNoAddress(),
+      child: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) {
+          final only = _viewModel.onlyProvider;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ButleryListSection(
+                rows: [
+                  if (_viewModel.hasPassword)
+                    ButleryListRow.info(
+                      label: l10n.signInMethodsPassword,
+                      value: l10n.signInMethodsOn,
+                    )
+                  else
+                    ButleryListRow(
+                      label: l10n.signInMethodsPassword,
+                      value: l10n.signInMethodsSetPassword,
+                      onTap: _viewModel.canAddPassword
+                          ? _setPassword
+                          : () => _showProblem(l10n.signInMethodsNoAddress),
+                    ),
+                  for (final provider in SignInProvider.values)
+                    if (_viewModel.isLinked(provider) ||
+                        _viewModel.isOffered(provider))
+                      _providerRow(provider),
+                ],
+              ),
+              _note(
+                only == null
+                    ? l10n.signInMethodsLastOne
+                    : l10n.signInMethodsOnlyProvider(
+                        AuthProviderFlows.providerName(only),
                       ),
-                    for (final provider in SignInProvider.values)
-                      if (_viewModel.isLinked(provider) ||
-                          _viewModel.isOffered(provider))
-                        _providerRow(provider),
-                  ],
+              ),
+              if (_problem != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppDimensions.space12),
+                  child: InlineError(what: _problem!),
                 ),
-                _note(
-                  only == null
-                      ? l10n.signInMethodsLastOne
-                      : l10n.signInMethodsOnlyProvider(
-                          AuthProviderFlows.providerName(only),
-                        ),
-                ),
-              ],
-            );
-          },
-        ),
-      ],
+            ],
+          );
+        },
+      ),
     );
   }
-
-  void _failedNoAddress() => SnackBarUtils.showFailure(
-    context,
-    what: context.l10n.signInMethodsNoAddress,
-  );
 }
