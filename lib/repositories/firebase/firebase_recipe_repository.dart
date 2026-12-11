@@ -660,6 +660,32 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     });
   }
 
+  /// The undo of [addIncrementCookCountToBatch], for the batch that deletes
+  /// the cook event [undoneEventId] (FirebaseCookEventRepository.undoCookEvent).
+  /// The rules accept the decrement only when this write names that event
+  /// and the same batch deletes it. [restoreLastCookedAt] false leaves
+  /// `core.lastCookedAt` alone; true writes [previousLastCookedAt], or removes
+  /// the field when it is null. Caller owns the batch lifecycle.
+  void addDecrementCookCountToBatch(
+    WriteBatch batch,
+    String userId,
+    String recipeId, {
+    required String undoneEventId,
+    required DateTime updatedAt,
+    required bool restoreLastCookedAt,
+    DateTime? previousLastCookedAt,
+  }) {
+    batch.update(getCollectionForUser(userId).doc(recipeId), {
+      'core.cookCount': FieldValue.increment(-1),
+      if (restoreLastCookedAt)
+        'core.lastCookedAt': previousLastCookedAt == null
+            ? FieldValue.delete()
+            : Timestamp.fromDate(previousLastCookedAt),
+      'core.updatedAt': Timestamp.fromDate(updatedAt),
+      'core.undoneCookEventId': undoneEventId,
+    });
+  }
+
   @override
   Future<void> addRecipes(List<Recipe> recipes) async {
     // Use the base class batch method

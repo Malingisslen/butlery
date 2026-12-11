@@ -7467,3 +7467,30 @@ under its own kind". That check (`checkRecurringDayRules`) still runs for a requ
   `GROUP_ALLERGEN_WORDS`, which the drift test holds to the code lexicon's allergen-free stems
   ("glutenfritt", "nötfri"). Other wording passes: "nötfritt", "utan gluten", "nötallergi", and
   any word only the Firestore lexicon knows.
+
+## Ångra after Klart: the owner may lower their own cookCount by one (spår E, Malin 2026-12-09)
+
+- Malin chose "change the rule, undo for real" on 2026-12-09. The stakeholder panel (Security
+  Architect, Data-layer Engineer, Privacy/DPO, Software Architect, Codebase Archaeologist)
+  approved with conditions.
+- The recipe update rule (`users/{uid}/recipes/{id}`) accepts `core.cookCount` going from an int
+  of at least 1 to that value minus one when the same write sets `core.undoneCookEventId` to the
+  id of a `recipe_cook_events/{uid}/events/{eventId}` document that existed before the batch,
+  carries this recipe's `recipeId`, and is gone after it (`cookCountUndoBoundToEventDelete`). The
+  write may change nothing outside `core`, and in `core` only `cookCount`, `lastCookedAt`,
+  `updatedAt` and `undoneCookEventId`. `lastCookedAt` may stay, be removed, or move back to a time
+  not after the stored one and not in the future. The owner, `tagResult` and `showOnProfile`
+  conjuncts apply as on every update.
+- The id of the deleted event stays on the recipe in `core.undoneCookEventId`. It is an opaque
+  document id and names no person.
+- `cookCount` stays client-written and untrusted, and must not be used for safety or moderation.
+  A hand-rolled client can still raise it by one per write. Unchanged by this entry (ad-hoc
+  emulator write, 2026-12-09): a write whose `core` has no `cookCount` is accepted, so a
+  hand-rolled client can already remove the count.
+- Ångra takes back the cook event, one step of `cookCount`, and `lastCookedAt`. Family rating,
+  cook details (rating mirror, note, snap id), pantry deductions and analytics are not taken back.
+- Residual race: Ångra reads the event and the recipe, then writes. A cook from another device
+  that lands between the read and the write keeps its count step, but its `lastCookedAt` can be
+  set back to the time before the undone cook.
+- Deploy `firestore.rules` before the client that sends the undo: the rules before this change
+  refuse the decrement, and with it the whole batch.
