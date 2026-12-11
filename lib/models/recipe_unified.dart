@@ -707,14 +707,9 @@ class RecipeCore with JsonSerializableMixin {
   Map<String, int>? get _ratingDistributionSerialized =>
       ratingDistribution?.map((stars, tally) => MapEntry('$stars', tally));
 
-  @override
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'title': title,
-    'description': description,
-    'portions': portions,
-    'timeMinutes': timeMinutes,
-    'ingredients': ingredients,
+  // Same entries, same order, in toJson and toFirestore: only the timestamps
+  // that follow them differ between the two.
+  Map<String, dynamic> _sharedContentFields() => {
     // Omit when null so legacy/manual recipes stay legacy — readers
     // treat absence as "no structured data" and fall back to raw.
     if (structuredIngredients != null)
@@ -738,6 +733,17 @@ class RecipeCore with JsonSerializableMixin {
       'embeddedParts': embeddedParts!.map((p) => p.toMap()).toList(),
     'imageUrls': imageUrls,
     'thumbnailUrl': thumbnailUrl,
+  };
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'portions': portions,
+    'timeMinutes': timeMinutes,
+    'ingredients': ingredients,
+    ..._sharedContentFields(),
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
     'createdBy': createdBy,
@@ -778,28 +784,7 @@ class RecipeCore with JsonSerializableMixin {
     'portions': portions,
     'timeMinutes': timeMinutes,
     'ingredients': ingredients,
-    // Omit when null — see toJson.
-    if (structuredIngredients != null)
-      'structuredIngredients': structuredIngredients!
-          .map((i) => i.toJson())
-          .toList(),
-    'instructions': instructions,
-    'personalTagIds': personalTagIds,
-    'personalTags': personalTags?.map((t) => t.toMap()).toList(),
-    'rating': rating,
-    'mealType': mealType,
-    'sourceUrl': sourceUrl,
-    'sourceAuthor': sourceAuthor,
-    // Omitted when false so ordinary recipes stay byte-identical.
-    if (isOwnerCopy) 'isOwnerCopy': true,
-    'ratingPoolKey': ratingPoolKey,
-    'relatedRecipeIds': relatedRecipeIds,
-    'sourceArtefact': sourceArtefact?.toJson(),
-    if (instructionSections != null) 'instructionSections': instructionSections,
-    if (embeddedParts != null)
-      'embeddedParts': embeddedParts!.map((p) => p.toMap()).toList(),
-    'imageUrls': imageUrls,
-    'thumbnailUrl': thumbnailUrl,
+    ..._sharedContentFields(),
     'createdAt': Timestamp.fromDate(createdAt),
     'updatedAt': Timestamp.fromDate(updatedAt),
     'createdBy': createdBy,
