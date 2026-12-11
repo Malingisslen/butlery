@@ -7605,3 +7605,20 @@ included) still read the recipe without choices.
   the eller-val measurement.
 - Facit 0d: one mjölk verdict the key calls free now reads unknown (a ströbröd line); the
   pickled rows change no facit verdict.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.5" in the entry above (BUT-2573, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.6.
+- `FirebaseIngredientRepository._fuzzyMatch` counts a registry name found inside the line's name
+  only as that word's head (`CompoundHead.keyIsHeadOfInput`: a stem of none or at least three
+  letters before it, an inflection after it, or a part word such as `pulver` or `skivor`), and the
+  line's name inside a longer registry name only as that name's last word
+  (`CompoundHead.inputNamesKeyHead`). With no candidate it tries the line's last word alone, unless
+  a word of the line matches `CompoundHead._freeOf` ("laktosfri", "vegansk"). A row that matches
+  nothing reads UNKNOWN, as any unmatched row does.
+- A head match is dropped when an earlier part of the line names a registry food
+  (`CompoundHead.leadingFoodForms`) whose properties, beyond the head's and the diet-neutral ones,
+  are not empty, so "jordnötsglaserad kyckling" is not matched to kyckling.
+- `scripts/crf/data/firebase_ingredients.json` is rebuilt from
+  `docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv` by `tools/ingredient_snapshot.dart`, and
+  `test/tools/ingredient_snapshot_test.dart` fails when the two differ.

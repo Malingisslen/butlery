@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:butlery/utils/text/compound_head.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
@@ -472,6 +473,41 @@ class FirebaseIngredientRepository
     return _fuzzyMatch(normalized);
   }
 
+  /// Properties a first part can add without changing any allergen or diet
+  /// verdict.
+  static const _verdictNeutral = {
+    'plant-based',
+    'vegan-friendly',
+    'needs-cooking',
+    'doesnt-freeze-well',
+    'processed',
+  };
+
+  /// Whether a food named before the head carries something the head does
+  /// not ("valnöts" in "valnötsrågbröd", "jordnöts" in "jordnötsglaserad
+  /// kyckling"): the head alone would then read FREE of what the row holds,
+  /// so the row is left unmatched instead (BUT-2573).
+  bool _earlierFoodAddsTo(String input, int headStart, String headId) {
+    if (headStart <= 0) return false;
+    final head = _cache[headId]?.properties ?? const <String>{};
+    for (final form in CompoundHead.leadingFoodForms(input, headStart)) {
+      final id = _swedishNameIndex[form] ?? _aliasIndex[form];
+      if (id == null || id == headId) continue;
+      final extra = _cache[id]?.properties
+          .difference(head)
+          .difference(_verdictNeutral);
+      if (extra != null && extra.isNotEmpty) return true;
+    }
+    return false;
+  }
+
+  bool _stemAddsToHead(String key, String input, String headId) =>
+      _earlierFoodAddsTo(
+        input,
+        CompoundHead.headStart(key, input),
+        headId,
+      );
+
   /// M1/H1: Attempts fuzzy matching for compound ingredient names using scoring.
   ///
   /// Returns the best match based on a scoring algorithm:
@@ -479,6 +515,10 @@ class FirebaseIngredientRepository
   /// - Prefix match: high priority (0.9 - length penalty)
   /// - Suffix match: medium-high priority (0.8 - length penalty)
   /// - Substring match: medium priority (0.5 or 0.4), requires min 3 chars
+  ///
+  /// A partial match counts only where `CompoundHead` finds the registry name
+  /// as the head of the word, and not when the word's first part is a food
+  /// that carries more than that head.
   ///
   /// H1: Requires minimum 3 characters for substring matching to prevent
   /// false positives like "ris" matching "rädisor".
@@ -508,24 +548,29 @@ class FirebaseIngredientRepository
         return _cache[entry.value];
       }
 
-      // Prefix match (high priority): "kyckling" matches "kycklingbröst"
+      // Prefix match (high priority): "oliv" matches "oliver"
       if (indexKey.startsWith(normalized)) {
+        if (!CompoundHead.inputNamesKeyHead(normalized, indexKey)) continue;
         // Score decreases slightly with length difference
         score = 0.9 - (indexKey.length - normalized.length) * 0.01;
       }
-      // Reverse prefix: "kycklingbröst" matches "kyckling"
+      // Reverse prefix: "vindruvor gröna" matches "vindruvor"
       else if (normalized.startsWith(indexKey)) {
+        if (!CompoundHead.keyIsHeadOfInput(indexKey, normalized)) continue;
         score = 0.8 - (normalized.length - indexKey.length) * 0.01;
       }
       // Substring match: input contains ingredient name
       // H1: Require minimum 3 characters to avoid false positives
       else if (indexKey.length >= 3 && normalized.contains(indexKey)) {
+        if (!CompoundHead.keyIsHeadOfInput(indexKey, normalized)) continue;
+        if (_stemAddsToHead(indexKey, normalized, entry.value)) continue;
         // Longer ingredient names get higher scores when found as substring
         score = 0.4 + (indexKey.length * 0.01).clamp(0.0, 0.1);
       }
       // Reverse substring: ingredient contains input
       // H1: Require minimum 3 characters to avoid false positives
       else if (normalized.length >= 3 && indexKey.contains(normalized)) {
+        if (!CompoundHead.inputNamesKeyHead(normalized, indexKey)) continue;
         score = 0.5;
       }
 
@@ -540,14 +585,19 @@ class FirebaseIngredientRepository
       final indexKey = entry.key;
 
       if (indexKey.startsWith(normalized)) {
+        if (!CompoundHead.inputNamesKeyHead(normalized, indexKey)) continue;
         score = 0.85 - (indexKey.length - normalized.length) * 0.01;
       } else if (normalized.startsWith(indexKey)) {
+        if (!CompoundHead.keyIsHeadOfInput(indexKey, normalized)) continue;
         score = 0.75 - (normalized.length - indexKey.length) * 0.01;
       } else if (indexKey.length >= 3 && normalized.contains(indexKey)) {
         // H1: Require minimum 3 characters
+        if (!CompoundHead.keyIsHeadOfInput(indexKey, normalized)) continue;
+        if (_stemAddsToHead(indexKey, normalized, entry.value)) continue;
         score = 0.35 + (indexKey.length * 0.01).clamp(0.0, 0.1);
       } else if (normalized.length >= 3 && indexKey.contains(normalized)) {
         // H1: Require minimum 3 characters
+        if (!CompoundHead.inputNamesKeyHead(normalized, indexKey)) continue;
         score = 0.45;
       }
 
@@ -556,7 +606,16 @@ class FirebaseIngredientRepository
       }
     }
 
-    if (candidates.isEmpty) return null;
+    if (candidates.isEmpty) {
+      // Words before the food describe it ("nymald svartpepp"), so the last
+      // word is tried on its own before giving up.
+      final lastWord = CompoundHead.lastWord(normalized);
+      if (lastWord == null) return null;
+      final found = _fuzzyMatch(lastWord);
+      if (found == null) return null;
+      final start = normalized.lastIndexOf(lastWord);
+      return _earlierFoodAddsTo(normalized, start, found.id) ? null : found;
+    }
 
     // Sort by score descending and return best match
     candidates.sort((a, b) => b.value.compareTo(a.value));
