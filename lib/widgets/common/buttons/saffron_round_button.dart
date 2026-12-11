@@ -7,10 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'package:butlery/theme/app_mode_colors.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/common/buttons/saffron_glyph_button.dart';
 
 class SaffronRoundButton extends StatelessWidget {
   const SaffronRoundButton({
@@ -35,38 +32,13 @@ class SaffronRoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Semantics(
-      label: semanticLabel,
-      button: true,
-      enabled: onPressed != null,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: diameter,
-        child: SaffronPress(
-          shape: const CircleBorder(),
-          onTap: busy ? PlateLineButton.ignore : onPressed,
-          builder: (context, pressed) {
-            final color = pressed
-                ? AppModeColors.onActionPrimaryPressed(brightness)
-                : AppModeColors.onActionPrimary(brightness);
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Center(child: ButleryIcon(icon, color: color)),
-                if (busy)
-                  PositionedDirectional(
-                    start: 0,
-                    end: 0,
-                    bottom: 0,
-                    child: ButtonPlateLine(color: color),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
+    return SaffronGlyphButton(
+      icon: icon,
+      semanticLabel: semanticLabel,
+      onPressed: onPressed,
+      shape: const CircleBorder(),
+      dimension: diameter,
+      busy: busy,
     );
   }
 }
