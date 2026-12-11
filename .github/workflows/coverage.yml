@@ -26,19 +26,27 @@ env:
   FLUTTER_VERSION: '3.44.9'
 
 jobs:
-  # Sharded 4 ways (--total-shards) at --concurrency=4, like the unit lane in
-  # test.yml. One job running all of test/unit hit the 60-min cap (issue #1177).
+  # Sharded 8 ways at --concurrency=4. One job running all of test/unit hit the
+  # 60-min cap (issue #1177). Files are dealt round-robin by
+  # scripts/unit_shard_files.sh, as in test.yml: `--shard-index` cuts
+  # contiguous slices, so a heavy directory lands in one shard.
+  # Measured 2026-12-11 on main runs 48868448267, 48870442591 and 48857284118:
+  # at 4 shards a shard ran 30 to 55 min against the 45-min cap, and the
+  # shards that ended in "The runner has received a shutdown signal" or
+  # `getSourceReport: Service connection disposed` were all in that range,
+  # while the same suite without coverage runs in ~6 min per shard in
+  # test.yml. Twice the shards halves the time each runner is exposed.
   # Each shard uploads its raw lcov; the merge job unions them with `lcov -a`
   # (hit counts add) and only the merged file is held to the floors. Gating a
   # single shard's partial lcov is the BUT-1182 trap, so no floor runs here.
   unit-shards:
-    name: coverage shard ${{ matrix.shard }}/4
+    name: coverage shard ${{ matrix.shard }}/8
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
 
     steps:
       - uses: actions/checkout@v6
@@ -51,10 +59,11 @@ jobs:
 
       - run: flutter pub get
 
-      - name: Run unit tests (shard ${{ matrix.shard }}/4, with coverage)
+      - name: Run unit tests (shard ${{ matrix.shard }}/8, with coverage)
         run: |
-          flutter test test/unit --coverage \
-            --total-shards 4 --shard-index ${{ matrix.shard }} \
+          mapfile -t files < <(bash scripts/unit_shard_files.sh 8 ${{ matrix.shard }})
+          echo "${#files[@]} files"
+          flutter test "${files[@]}" --coverage \
             --concurrency=4 --reporter=expanded
 
       - name: Upload shard lcov
