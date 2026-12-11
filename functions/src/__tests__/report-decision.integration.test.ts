@@ -70,7 +70,8 @@ async function closedReport(
 async function decide(
   id: string,
   data: DocumentData,
-  authType: string | undefined = "app_user",
+  // What a signed-in moderator's close carries (BUT-2574, staging run 48871972539).
+  authType: string | undefined = "api_key",
   authId: string | undefined = MODERATOR,
 ) {
   return recordModerationDecision(db, {
@@ -171,11 +172,17 @@ async function decisions(): Promise<void> {
 }
 
 async function moderators(): Promise<void> {
-  for (const authType of ["service_account", "system", "api_key", "unauthenticated", "unknown"]) {
+  for (const authType of ["service_account", "system", "unauthenticated", "unknown"]) {
     const { id, data } = await closedReport();
     await decide(id, data, authType, "some-principal");
     check(`a ${authType} close names no moderator`, (await record(id))?.moderatorId === null);
   }
+  const signedIn = await closedReport();
+  await decide(signedIn.id, signedIn.data, "api_key", "moderator-uid");
+  check("an api_key close names its moderator", (await record(signedIn.id))?.moderatorId === "moderator-uid");
+  const noId = await closedReport();
+  await decide(noId.id, noId.data, "api_key", "");
+  check("an api_key close with an empty id names no moderator", (await record(noId.id))?.moderatorId === null);
   const missing = await closedReport();
   // Not through `decide`, whose defaults would fill the two undefineds in.
   await recordModerationDecision(db, {
