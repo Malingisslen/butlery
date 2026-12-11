@@ -70,10 +70,8 @@ class Routes {
   static const String shared = '/shared';
   static const String collaborativeShopping = '/collaborative-shopping';
   static const String menuPreview = '/menu-preview';
-  static const String createSharedShopping = '/create-shared-shopping';
   static const String friendProfile = '/friend-profile';
   static const String publicProfile = '/public-profile';
-  static const String sharedShoppingLists = '/shared-shopping-lists';
   static const String groupDetail = '/group-detail';
 
   // Messaging routes
@@ -158,10 +156,8 @@ class Routes {
     shared,
     collaborativeShopping,
     menuPreview,
-    createSharedShopping,
     friendProfile,
     publicProfile,
-    sharedShoppingLists,
     groupDetail,
     messages,
     chat,
@@ -214,10 +210,8 @@ class Routes {
     shared,
     collaborativeShopping,
     menuPreview,
-    createSharedShopping,
     friendProfile,
     publicProfile,
-    sharedShoppingLists,
     groupDetail,
     messages,
     chat,
@@ -337,10 +331,8 @@ class Routes {
     shared,
     collaborativeShopping,
     menuPreview,
-    createSharedShopping,
     friendProfile,
     publicProfile,
-    sharedShoppingLists,
     groupDetail,
 
     // Messaging
@@ -422,9 +414,7 @@ class Routes {
       shared,
       collaborativeShopping,
       menuPreview,
-      createSharedShopping,
       friendProfile,
-      sharedShoppingLists,
     ]) {
       buffer.writeln('  $route');
     }

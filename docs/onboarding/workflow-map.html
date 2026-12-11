@@ -1380,18 +1380,6 @@
       "path": "lib/services/shopping/dismissed_dietary_hints_store.dart"
     },
     {
-      "id": "v-create-shared-shopping-list",
-      "label": "Skapa delad inköpslista",
-      "context": "view",
-      "path": "lib/views/social/create_shared_shopping_list_view.dart"
-    },
-    {
-      "id": "vm-create-shared-list",
-      "label": "Skapa delad lista-VM",
-      "context": "viewmodel",
-      "path": "lib/viewmodels/create_shared_list_viewmodel.dart"
-    },
-    {
       "id": "v-collaborative-shopping",
       "label": "Kollaborativ inköpsvy",
       "context": "view",
@@ -1420,18 +1408,6 @@
       "label": "Aktiva shoppare (Firestore)",
       "context": "datastore",
       "path": "shoppingPresence"
-    },
-    {
-      "id": "v-shared-shopping-lists",
-      "label": "Delade inköpslistor-vy",
-      "context": "view",
-      "path": "lib/views/social/shared_shopping_lists_view.dart"
-    },
-    {
-      "id": "vm-shared-shopping-lists",
-      "label": "Delade inköpslistor-VM",
-      "context": "viewmodel",
-      "path": "lib/viewmodels/shared_shopping_lists_viewmodel.dart"
     },
     {
       "id": "vm-shopping-share",
@@ -5644,12 +5620,10 @@
     {
       "id": "flow-menu-5",
       "label": "Inköpslistor",
-      "description": "Enhetlig hantering av inköpslistor: skapa en delad lista, handla tillsammans i realtid (ta/lämna varor, närvaroindikator för vem som handlar just nu), bläddra bland delade listor, och dela en redan befintlig lista med fler vänner. BUT-1665 (2026-07-26): samtidiga ändringar på en delad lista slår inte längre ut varandra — varje enskild varuändring skrivs transaktionellt mot serverns version av listan i stället för mot klientens cache, så två personer som bockar av var sin vara i butiken båda får sina bockar kvar. BUT-1696/BUT-1697 (2026-07-26): när en avbockning ändå misslyckas visas numera VARFÖR — nekad behörighet, borttagen lista eller tappad anslutning — i stället för att bocken bara hoppar tillbaka tyst. Samma gäller \"Bocka ur alla\".",
+      "description": "Enhetlig hantering av inköpslistor: handla tillsammans i realtid (ta/lämna varor, närvaroindikator för vem som handlar just nu), och dela en redan befintlig lista med fler vänner. BUT-1665 (2026-07-26): samtidiga ändringar på en delad lista slår inte längre ut varandra — varje enskild varuändring skrivs transaktionellt mot serverns version av listan i stället för mot klientens cache, så två personer som bockar av var sin vara i butiken båda får sina bockar kvar. BUT-1696/BUT-1697 (2026-07-26): när en avbockning ändå misslyckas visas numera VARFÖR — nekad behörighet, borttagen lista eller tappad anslutning — i stället för att bocken bara hoppar tillbaka tyst. Samma gäller \"Bocka ur alla\".",
       "features": [
         "MENU-11",
-        "MENU-12",
         "MENU-13",
-        "MENU-14",
         "MENU-15"
       ],
       "steps": [
@@ -5679,41 +5653,6 @@
           "to": "ds-shopping-lists",
           "payload": "skriv listdokument",
           "transport": "Firestore write",
-          "verified": true
-        },
-        {
-          "from": "v-shopping-list",
-          "to": "v-create-shared-shopping-list",
-          "payload": "\"Ny lista\"-flödet: skapa en delad lista med valda vänner (ev. från en meny)",
-          "transport": "navigation",
-          "verified": true
-        },
-        {
-          "from": "v-create-shared-shopping-list",
-          "to": "vm-create-shared-list",
-          "payload": "createSharedList(titel, beskrivning, valda vänner)",
-          "transport": "method call",
-          "verified": true
-        },
-        {
-          "from": "vm-create-shared-list",
-          "to": "svc-unified-shopping",
-          "payload": "skapa listan och dela den direkt med de valda vännerna",
-          "transport": "method call",
-          "verified": true
-        },
-        {
-          "from": "v-shared-shopping-lists",
-          "to": "vm-shared-shopping-lists",
-          "payload": "bläddra bland listor jag delar och listor delade med mig",
-          "transport": "method call",
-          "verified": true
-        },
-        {
-          "from": "v-shared-shopping-lists",
-          "to": "v-collaborative-shopping",
-          "payload": "öppna en delad lista",
-          "transport": "navigation",
           "verified": true
         },
         {

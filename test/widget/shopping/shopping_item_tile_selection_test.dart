@@ -1,7 +1,6 @@
-/// BUT-948: gates the shopping tile's multi-select behaviour — long-press enters
-/// selection (showing the selection circle and reading as selected to a11y), tap
-/// toggles, and the per-item menu (edit/move/delete) hides while
-/// selecting. With no selection manager in scope the tile degrades to the plain
+/// BUT-948: gates the shopping tile's multi-select behaviour — a selected row
+/// shows the selection circle and reads as selected to a11y, tap toggles, and
+/// the per-item swipe is off while selecting; long-press opens the actions sheet. With no selection manager in scope the tile degrades to the plain
 /// check-off tile (nullable provider).
 library;
 
@@ -15,7 +14,6 @@ import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/viewmodels/shopping/shopping_selection_manager.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/shopping/shopping_row.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/semantics_announcement.dart';
@@ -51,7 +49,7 @@ void main() {
     return selection;
   }
 
-  testWidgets('long-press enters selection and shows the selection circle', (
+  testWidgets('long-press opens the actions sheet and does not select', (
     tester,
   ) async {
     final selection = await pumpTile(tester);
@@ -59,11 +57,34 @@ void main() {
     await tester.longPress(find.byType(InkWell).first);
     await tester.pumpAndSettle();
 
-    expect(selection.isSelectionMode, isTrue);
+    expect(selection.isSelectionMode, isFalse);
+    expect(find.text('Redigera'), findsOneWidget);
+    expect(find.text('Ta bort'), findsOneWidget);
+  });
+
+  testWidgets('long-press in selection mode opens no sheet', (tester) async {
+    final selection = await pumpTile(tester);
+    selection.enterSelectionMode('s_1');
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.byType(InkWell).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Redigera'), findsNothing);
+  });
+
+  testWidgets('a row in selection mode shows the selection circle and has no '
+      'swipe', (tester) async {
+    final selection = await pumpTile(tester);
+    selection.enterSelectionMode('s_1');
+    await tester.pumpAndSettle();
+
     expect(selection.isSelected('s_1'), isTrue);
     expect(find.byIcon(ButleryIcons.circleCheck), findsOneWidget);
-    // Per-item actions are hidden while selecting.
-    expect(find.byType(ShoppingRowMenu), findsNothing);
+    expect(
+      tester.widget<Dismissible>(find.byType(Dismissible)).direction,
+      DismissDirection.none,
+    );
   });
 
   testWidgets('a row in selection mode says "Markera" once, names the item '
@@ -96,31 +117,6 @@ void main() {
     expect(
       tester.getSemantics(row).getSemanticsData().flagsCollection.isSelected,
       ui.Tristate.isTrue,
-    );
-    handle.dispose();
-  });
-
-  testWidgets('the row\'s menu is its own node that names the item once, '
-      'and the row does not read the menu', (tester) async {
-    final handle = tester.ensureSemantics();
-    await pumpTile(tester);
-
-    final menu = find.byTooltip('Fler val för Mjölk');
-    expect(menu, findsOneWidget);
-    final lines = announcedLines(tester, menu);
-    expect(
-      lines.where((l) => l.contains('Mjölk')),
-      hasLength(1),
-      reason: '$lines',
-    );
-    expectNothingAnnouncedTwice(tester, menu);
-    expectActivatable(tester, menu);
-
-    final row = find.bySemanticsLabel(RegExp('^Bocka av'));
-    expect(row, findsOneWidget);
-    expect(
-      announcedLines(tester, row).where((l) => l.contains('Fler val')),
-      isEmpty,
     );
     handle.dispose();
   });

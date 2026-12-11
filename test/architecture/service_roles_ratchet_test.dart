@@ -72,7 +72,6 @@ const _friendsServiceImporters = <String>{
   'lib/views/personal_tags/personal_tag_dialogs.dart',
   'lib/views/recipe_detail/handlers/recipe_management_handler.dart',
   'lib/views/recipe_detail/handlers/recipe_social_handler.dart',
-  'lib/views/social/create_shared_shopping_list_view.dart',
   'lib/views/social/friends_list/groups_tab.dart',
   'lib/views/social/friends_list_view.dart',
   'lib/views/social/group_detail_view.dart',

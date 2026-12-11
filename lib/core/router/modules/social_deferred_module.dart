@@ -17,12 +17,8 @@ import 'package:butlery/views/social/collaborative_shopping_view.dart'
     deferred as collab_shopping;
 import 'package:butlery/views/social/menu_preview_view.dart'
     deferred as menu_preview;
-import 'package:butlery/views/social/create_shared_shopping_list_view.dart'
-    deferred as create_shared_shopping;
 import 'package:butlery/views/social/friend_profile_view.dart'
     deferred as friend_profile;
-import 'package:butlery/views/social/shared_shopping_lists_view.dart'
-    deferred as shared_shopping_lists;
 import 'package:butlery/views/social/group_detail_view.dart'
     deferred as group_detail;
 import 'package:butlery/views/social/public_profile_view.dart'
@@ -44,10 +40,8 @@ class SocialDeferredModule implements DeferredModule {
     Routes.shared,
     Routes.collaborativeShopping,
     Routes.menuPreview,
-    Routes.createSharedShopping,
     Routes.friendProfile,
     Routes.publicProfile,
-    Routes.sharedShoppingLists,
     Routes.groupDetail,
   };
 
@@ -64,10 +58,8 @@ class SocialDeferredModule implements DeferredModule {
         shared_with_me.loadLibrary(),
         collab_shopping.loadLibrary(),
         menu_preview.loadLibrary(),
-        create_shared_shopping.loadLibrary(),
         friend_profile.loadLibrary(),
         public_profile.loadLibrary(),
-        shared_shopping_lists.loadLibrary(),
         group_detail.loadLibrary(),
       ]);
     } on Exception catch (e) {
@@ -110,9 +102,6 @@ class SocialDeferredModule implements DeferredModule {
         }
         return menu_preview.MenuPreviewView(sharedMenu: menu);
 
-      case Routes.createSharedShopping:
-        return create_shared_shopping.CreateSharedShoppingListView();
-
       case Routes.friendProfile:
         final userProfile = settings.arguments as UserProfile?;
         if (userProfile == null) {
@@ -126,9 +115,6 @@ class SocialDeferredModule implements DeferredModule {
           throw ArgumentError('User ID argument missing for public profile');
         }
         return public_profile.PublicProfileView(userId: userId);
-
-      case Routes.sharedShoppingLists:
-        return shared_shopping_lists.SharedShoppingListsView();
 
       case Routes.groupDetail:
         final groupId = settings.arguments as String?;
