@@ -34722,6 +34722,18 @@ abstract class AppLocalizations {
   /// **'Försök igen'**
   String get cookHistoryRetry;
 
+  /// Short label under the icon of the week-menu button in the recipe menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckomeny'**
+  String get recipeMenuWeekMenu;
+
+  /// Short label under the icon of the shopping-list button in the recipe menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslista'**
+  String get recipeMenuShoppingList;
+
   /// Grey meta line under the fact pills on a recipe: when it was last cooked.
   ///
   /// In sv, this message translates to:

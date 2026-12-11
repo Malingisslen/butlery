@@ -22654,6 +22654,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookHistoryRetry => 'Försök igen';
 
   @override
+  String get recipeMenuWeekMenu => 'Veckomeny';
+
+  @override
+  String get recipeMenuShoppingList => 'Inköpslista';
+
+  @override
   String recipeLastCookedMeta(String date) {
     return 'Senast lagad $date';
   }

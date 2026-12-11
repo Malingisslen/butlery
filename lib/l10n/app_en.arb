@@ -18590,6 +18590,14 @@
   "cookHistoryLoadMore": "Show more",
   "cookHistoryLoadError": "The history could not be loaded. Try again.",
   "cookHistoryRetry": "Try again",
+  "recipeMenuWeekMenu": "Week menu",
+  "@recipeMenuWeekMenu": {
+    "description": "Short label under the icon of the week-menu button in the recipe menu."
+  },
+  "recipeMenuShoppingList": "Shopping list",
+  "@recipeMenuShoppingList": {
+    "description": "Short label under the icon of the shopping-list button in the recipe menu."
+  },
   "recipeLastCookedMeta": "Last cooked {date}",
   "@recipeLastCookedMeta": {
     "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",

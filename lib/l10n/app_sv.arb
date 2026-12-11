@@ -18604,6 +18604,14 @@
   "cookHistoryLoadMore": "Visa fler",
   "cookHistoryLoadError": "Historiken kunde inte hämtas. Försök igen.",
   "cookHistoryRetry": "Försök igen",
+  "recipeMenuWeekMenu": "Veckomeny",
+  "@recipeMenuWeekMenu": {
+    "description": "Short label under the icon of the week-menu button in the recipe menu."
+  },
+  "recipeMenuShoppingList": "Inköpslista",
+  "@recipeMenuShoppingList": {
+    "description": "Short label under the icon of the shopping-list button in the recipe menu."
+  },
   "recipeLastCookedMeta": "Senast lagad {date}",
   "@recipeLastCookedMeta": {
     "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",

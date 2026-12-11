@@ -3,14 +3,17 @@
 Källor: `/mnt/project-files/sparb/spar-b-plan.md`, minnena appkansla-designriktning, -kokbocker, -sista, receptdetalj-design-beslut. PR:er går bara mot `redesign/hela-appen`.
 
 ## Skiva 3a: faktaraden (denna PR)
-- Ny delad komponent `ButleryFactPill` (lib/widgets/common/buttons/): pillerform, tonad yta, 48 dp tryckyta via `ButleryTapTarget`.
+- Ny delad komponent `ButleryFactButton` (lib/widgets/common/buttons/): pillerform, tonad yta, 48 dp tryckyta via `ButleryTapTarget`.
 - `RecipeDetailMetadata`: tre pillerknappar (portioner öppnar näringsarket, betyg öppnar betygsarket, Lagat N gånger markerar som lagat) och en grå metarad "45 min · Senast lagad 1 december" som öppnar lagningshistoriken.
 - "Betygsätt som hushåll" flyttar in i betygsarket (samma hanterare, `RecipeManagementHandler.rateAsFamily`).
 - Ny ARB-nyckel `recipeLastCookedMeta` (sv, en), infogad textuellt.
 - Ingen ändring av vad som visas om allergener; Firestore, auth och Cloud Functions rörs inte.
 
-## Skiva 3b-3c (egna PR:er)
-- Bara kameran på bilden, tre prickar som ruta med fyra knappar, notisrad "N saker väntar på dig".
+## Skiva 3b: tre prickar som ruta (denna PR)
+- `ButleryMenuChoice.featured` ritar de första valen som stora knappar i en rad överst i menyrutan (Redigera, Veckomeny, Inköpslista, Dela); resten förblir listrader. Dela öppnar ett litet ark (vänner / utanför appen). Hjärtat och de tre prickarna är kvar i toppen; dela-knapparna och kundvagnen i bildraden flyttar in i menyn.
+
+## Skiva 3c och senare (egna PR:er)
+- Kameran på bilden (oklart vad den gör i appen i dag; frågas), notisrad "N saker väntar på dig".
 - Allergenrad (röd, bara när hushållet berörs) under faktaraden och hela bedömningen under "Om receptet". Känsligt: bara var allergenerna visas, aldrig vad. Friskrivningen visas en gång. Byggs av `opus-builder`, router + stakeholder-review före.
 
 ## Skiva 4 och Kokböcker
