@@ -183,12 +183,44 @@ function isoWeekKey(date) {
 }
 
 /**
+ * The function's log lines since [since], one per line, for a red journey to
+ * show what the deployed trigger saw. [getToken] is the admin app's own
+ * credential, so no second auth client picks its own project. Needs logging
+ * read access; says so when it has none.
+ */
+async function readFunctionLogs(fetchFn, getToken, service, since) {
+  try {
+    const token = await getToken();
+    const res = await fetchFn("https://logging.googleapis.com/v2/entries:list", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        resourceNames: [`projects/${STAGING_PROJECT}`],
+        filter: `resource.type="cloud_run_revision" AND resource.labels.service_name="${service}" AND timestamp>="${since.toISOString()}"`,
+        orderBy: "timestamp asc",
+        pageSize: 20,
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) return `unreadable (http ${res.status} ${(body.error && body.error.status) || ""})`;
+    const lines = (body.entries || []).map((e) => {
+      const p = e.jsonPayload || {};
+      const fields = ["authType", "person", "pairs", "written"].filter((k) => k in p).map((k) => `${k}=${JSON.stringify(p[k])}`);
+      return `${e.severity || "?"} ${p.message || (e.textPayload || "").slice(0, 120)} ${fields.join(" ")}`.trim();
+    });
+    return lines.length ? lines.join(" | ") : "no log entries (did the trigger run?)";
+  } catch (err) {
+    return `unreadable (${err.message})`;
+  }
+}
+
+/**
  * Del 3a (BUT-2561): an adult's OWN client write of a household week, signed
  * in with a password like the app, must open the dish's recipe to the other
  * member. This is the part the emulator cannot show: the auth type the
  * deployed trigger sees for a real end-user write.
  */
-async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, apiKey, runId, pollMs, maxPolls }) {
+async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, apiKey, runId, pollMs, maxPolls, readLogs }) {
   const name = "household-recipe-grant";
   const problems = [];
   const hid = `e2e-hh-${runId}`;
@@ -265,7 +297,10 @@ async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, a
       await sleep(pollMs);
       readerUntil = (((await grant.get()).data() || {}).readerUntil || {})[member.uid] || null;
     }
-    if (!readerUntil) problems.push(`no grant for the member ${maxPolls * pollMs / 1000} s after the owner's write`);
+    if (!readerUntil) {
+      problems.push(`no grant for the member ${maxPolls * pollMs / 1000} s after the owner's write`);
+      if (readLogs) problems.push(`trigger log: ${await readLogs("onhouseholdweekwritten", now)}`);
+    }
     if (readerUntil && ((await grant.get()).data().readerUntil || {})[owner.uid]) problems.push("owner listed as their own reader");
     const after = await readRecipe(recipeId);
     if (after !== 200) problems.push(`member's read of the recipe answered ${after} after the grant`);
@@ -327,6 +362,7 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
             member: { uid: memberUid, email: memberEmail },
             fetchFn: sessions.fetchFn, apiKey: sessions.apiKey,
             pollMs: 2000, maxPolls: 45,
+            readLogs: sessions.readLogs,
           }))));
     } catch (err) {
       results.push({ name: "household-recipe-grant", ok: false, detail: `threw: ${err.message}` });
@@ -347,7 +383,7 @@ async function main() {
   const { requireProject } = require("../lib/admin/require-project");
   const project = requireProject({ allowed: [STAGING_PROJECT] });
 
-  const { initializeApp } = require("firebase-admin/app");
+  const { initializeApp, applicationDefault } = require("firebase-admin/app");
   const { getAuth } = require("firebase-admin/auth");
   const { getFirestore } = require("firebase-admin/firestore");
   const { getStorage } = require("firebase-admin/storage");
@@ -374,6 +410,8 @@ async function main() {
       fetchFn: fetch,
       apiKey: stagingWebApiKey(),
       pauseMs: 1500,
+      readLogs: (service, since) =>
+        readFunctionLogs(fetch, async () => (await applicationDefault().getAccessToken()).access_token, service, since),
     },
   });
 
