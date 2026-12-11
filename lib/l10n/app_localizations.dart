@@ -36635,6 +36635,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{dish} lades på {day}, {meal}'**
   String weeklyMealEmptyPlacedUndo(String dish, String day, String meal);
+
+  /// Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} och {other} bytte plats'**
+  String weeklyMealSwappedUndo(String dish, String other);
 }
 
 class _AppLocalizationsDelegate

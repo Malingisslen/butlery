@@ -24280,4 +24280,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
     return '$dish added to $day, $meal';
   }
+
+  @override
+  String weeklyMealSwappedUndo(String dish, String other) {
+    return '$dish and $other swapped places';
+  }
 }

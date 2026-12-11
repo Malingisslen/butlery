@@ -24086,4 +24086,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
     return '$dish lades på $day, $meal';
   }
+
+  @override
+  String weeklyMealSwappedUndo(String dish, String other) {
+    return '$dish och $other bytte plats';
+  }
 }
