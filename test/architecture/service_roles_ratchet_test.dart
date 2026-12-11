@@ -40,7 +40,6 @@ const _userServiceImporters = <String>{
   'lib/views/mina_recept_view.dart',
   'lib/views/more/app_settings_view.dart',
   'lib/views/recipe_detail/recipe_detail_shared_widgets.dart',
-  'lib/views/recipe_detail/recipe_detail_tablet_content.dart',
   'lib/views/recipe_detail_view.dart',
   'lib/views/settings/widgets/household_allergen_filter_tile.dart',
   'lib/views/settings/widgets/household_allergen_sharing_tile.dart',
