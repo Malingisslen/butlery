@@ -289,10 +289,10 @@ final reviewMiscHosts = <String, StateHost>{
             createdAt: DateTime.utc(2026, 1, 1),
             updatedAt: DateTime.utc(2026, 1, 1),
             recurringDayRules: [
-              RecurringDayRule.create(
+              RecurringDayRule(
                 day: DayOfWeek.fri,
                 meal: MealSlot.middag,
-                food: RecurringFood.tacos,
+                text: 'Tacos',
               ),
             ],
           ),

@@ -423,6 +423,9 @@ void main() {
       await pump(tester);
       expect(find.byType(RecipeDetailComments), findsOneWidget);
       expect(find.byType(CookSnapGallery), findsOneWidget);
+      // The household rating entry lives in the rating sheet since the fact pills.
+      await tester.tap(ratingSummary(tester).first);
+      await tester.pumpAndSettle();
       expect(find.text(l10n(tester).familyRatingManualButton), findsOneWidget);
     });
 

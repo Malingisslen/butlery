@@ -1,40 +1,50 @@
+import 'dart:async';
+
 import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/fixed_days/fixed_day_field_reader.dart';
+import 'package:butlery/services/menu/fixed_days/fixed_day_reading.dart';
+import 'package:butlery/services/menu/fixed_days/fixed_day_text.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
+import 'package:butlery/viewmodels/recurring_day_rules/fixed_day_apply.dart';
 import 'package:butlery/viewmodels/recurring_day_rules/recurring_day_rule_store.dart';
 
-/// "Fasta dagar" (BUT-2490): the list and the editor share this model.
+/// "Fasta dagar" (BUT-2490): the field, the table and the cell sheet share this
+/// model. Reading the text is the services' work; this only orders it.
 class RecurringDayRulesViewModel extends BaseViewModel with ErrorHandlingMixin {
   /// [store] decides whose rules these are; without one it is the signed-in
-  /// user's own, read through [reader] and saved through [editor].
+  /// user's own. [group] makes a saved cell carry the phrase "anpassad kost"
+  /// and its allergen keys as `need`, never the allergen words.
   RecurringDayRulesViewModel({
     RecurringDayRuleStore? store,
     OwnProfileReader? reader,
     OwnProfileEditor? editor,
-  }) : _store = store ?? ProfileRuleStore(reader: reader, editor: editor) {
+    LexiconProvider? lexiconProvider,
+    this.group = false,
+  }) : _store = store ?? ProfileRuleStore(reader: reader, editor: editor),
+       _lexiconProvider =
+           lexiconProvider ?? ServiceLocator.get<LexiconProvider>() {
     _store.addListener(notifyListeners);
+    unawaited(_ensureLexicon());
   }
 
   final RecurringDayRuleStore _store;
+  final LexiconProvider _lexiconProvider;
+  final bool group;
 
   /// False for a member reading their group's rules: every write is refused.
   bool get canEdit => _store.canEdit;
 
-  // A swiped row must leave the tree in the same frame, before the write
-  // has reached the profile, so a delete hides its rule while it saves.
-  final Set<String> _hiding = {};
+  List<RecurringDayRule> get rules => _store.rules;
 
-  List<RecurringDayRule> get _stored => _store.rules;
-
-  List<RecurringDayRule> get rules => _hiding.isEmpty
-      ? _stored
-      : [
-          for (final rule in _stored)
-            if (!_hiding.contains(rule.id)) rule,
-        ];
+  /// Null until loaded; a label then shows the raw text.
+  Lexicon? get lexicon => _lexicon;
+  Lexicon? _lexicon;
 
   RecurringDayRule? ruleAt(DayOfWeek day, MealSlot meal) {
     final id = RecurringDayRule.idFor(day, meal);
@@ -44,41 +54,151 @@ class RecurringDayRulesViewModel extends BaseViewModel with ErrorHandlingMixin {
     return null;
   }
 
-  /// Saves [rule] over the one on the same day and meal. False when it was
-  /// refused or did not save; [error] then holds the Swedish message.
-  Future<bool> save(RecurringDayRule rule) async {
-    final next = RecurringDayRules.upsert(_stored, rule);
-    if (next == null) {
-      setError(
-        AppLocale.current.recurringRuleLimit(RecurringDayRules.maxRules),
-      );
-      return false;
+  Future<Lexicon?> _ensureLexicon() async {
+    if (_lexicon?.isComplete ?? false) return _lexicon;
+    try {
+      _lexicon = await _lexiconProvider.load();
+    } on Object {
+      // The raw text still shows, and the next save tries again.
     }
-    return _write(next);
+    notifyListeners();
+    return _lexicon;
+  }
+
+  /// How [text] reads in a [meal] cell, for the sheet's live hints.
+  FixedDayReading? reading(String text, MealSlot meal, {Set<String>? need}) {
+    final lexicon = _lexicon;
+    if (lexicon == null) return null;
+    return FixedDayReader.read(text, meal, lexicon, need: need ?? const {});
+  }
+
+  /// Saves what the field says.
+  Future<FixedDayApply> applyField(String input) async {
+    final lexicon = await _ensureLexicon();
+    final split = FixedDayFieldReader.read(input);
+    final issues = <FixedDayIssue>[
+      if (split.cells.isEmpty)
+        for (final s in split.noDay) FixedDayIssue(FixedDayFault.noDay, s),
+    ];
+    final built = <RecurringDayRule>[];
+    final words = <String>[...split.noDay];
+    if (lexicon != null) {
+      for (final cell in split.cells.entries) {
+        final parts = cell.key.split('-');
+        final day = DayOfWeek.values[int.parse(parts[0]) - 1];
+        final meal = MealSlot.values.byName(parts[1]);
+        final r = _build(day, meal, cell.value, lexicon, const {});
+        if (r.issue != null) issues.add(r.issue!);
+        if (r.rule != null) built.add(r.rule!);
+        words.addAll(r.words);
+      }
+    }
+    return _commit(built, issues, lexicon, words);
+  }
+
+  /// Saves one cell from the sheet. [need] is the allergen keys picked there.
+  Future<FixedDayApply> saveCell(
+    DayOfWeek day,
+    MealSlot meal,
+    String text, {
+    Set<String> need = const {},
+  }) async {
+    final lexicon = await _ensureLexicon();
+    if (lexicon == null) return _commit(const [], const [], null, const []);
+    final r = _build(day, meal, text, lexicon, need);
+    return _commit(
+      [if (r.rule != null) r.rule!],
+      [if (r.issue != null) r.issue!],
+      lexicon,
+      r.words,
+    );
+  }
+
+  ({RecurringDayRule? rule, FixedDayIssue? issue, List<String> words}) _build(
+    DayOfWeek day,
+    MealSlot meal,
+    String raw,
+    Lexicon lexicon,
+    Set<String> need,
+  ) {
+    final text = FixedDayText.normalize(raw);
+    final r = FixedDayReader.read(text, meal, lexicon, need: need);
+    FixedDayIssue? issue;
+    if (!r.isOk) {
+      issue = FixedDayIssue(
+        FixedDayFault.of(r.outcome),
+        r.outcome == FixedDayOutcome.allergenUnclear
+            ? (r.unclearWord ?? text)
+            : text,
+      );
+    }
+    final saved = group ? FixedDayReader.groupLabel(r, lexicon) : text;
+    if (issue == null && !FixedDayText.isValid(saved)) {
+      issue = FixedDayIssue(FixedDayFault.nothingUnderstood, text);
+    }
+    if (issue != null) return (rule: null, issue: issue, words: const []);
+    final keys = r.constraint.allergenFree.toList()..sort();
+    return (
+      rule: RecurringDayRule(
+        day: day,
+        meal: meal,
+        text: saved,
+        need: group ? keys : const [],
+      ),
+      issue: null,
+      words: r.notUnderstood,
+    );
+  }
+
+  Future<FixedDayApply> _commit(
+    List<RecurringDayRule> built,
+    List<FixedDayIssue> issues,
+    Lexicon? lexicon,
+    List<String> words,
+  ) async {
+    final before = rules;
+    if (lexicon == null) {
+      setError(AppLocale.current.recurringRuleSaveFailed);
+      return FixedDayApply(saved: false, before: before);
+    }
+    if (issues.isNotEmpty || built.isEmpty) {
+      return FixedDayApply(saved: false, issues: issues, before: before);
+    }
+    List<RecurringDayRule>? next = before;
+    for (final rule in built) {
+      next = RecurringDayRules.upsert(next!, rule);
+      if (next == null) {
+        setError(
+          AppLocale.current.recurringRuleLimit(RecurringDayRules.maxRules),
+        );
+        return FixedDayApply(saved: false, before: before);
+      }
+    }
+    final ok = await restore(next!);
+    return FixedDayApply(
+      saved: ok,
+      notUnderstood: ok ? words : const [],
+      before: before,
+    );
   }
 
   Future<bool> setPaused(RecurringDayRule rule, bool paused) async {
     final next = RecurringDayRules.upsert(
-      _stored,
+      rules,
       rule.copyWith(paused: paused),
     );
     if (next == null) {
       setError(AppLocale.current.recurringRuleSaveFailed);
       return false;
     }
-    return _write(next);
+    return restore(next);
   }
 
-  Future<bool> delete(RecurringDayRule rule) async {
-    _hiding.add(rule.id);
-    notifyListeners();
-    final ok = await _write(RecurringDayRules.remove(_stored, rule.id));
-    _hiding.remove(rule.id);
-    notifyListeners();
-    return ok;
-  }
+  Future<bool> deleteCell(RecurringDayRule rule) =>
+      restore(RecurringDayRules.remove(rules, rule.id));
 
-  Future<bool> _write(List<RecurringDayRule> next) async {
+  /// Writes [next] over the stored list; also the undo of every change.
+  Future<bool> restore(List<RecurringDayRule> next) async {
     clearError();
     if (!canEdit) {
       setError(AppLocale.current.recurringRuleSaveFailed);

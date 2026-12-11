@@ -234,13 +234,13 @@ void main() {
     expect(find.text('4,5'), findsOneWidget);
   });
 
-  testWidgets('cook and family-rating buttons are announced once, as buttons '
+  testWidgets('the cook pill is announced once, as a button '
       'with an action', (tester) async {
     final handle = tester.ensureSemantics();
     setFlag(enabled: false);
     await pump(tester);
 
-    for (final text in ['Markera som lagat', 'Betygsätt som hushåll']) {
+    for (final text in ['Markera som lagat']) {
       final nodes = find.bySemanticsLabel(RegExp(text));
       expect(nodes, findsOneWidget, reason: '$text must be one focus stop');
       expect(announcedLines(tester, nodes), [text]);

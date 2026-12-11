@@ -1,5 +1,6 @@
 // lib/repositories/firebase/firebase_user_repository.dart
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
@@ -351,9 +352,7 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
               'newRecipesShowOnProfile',
             ),
             // BUT-2490: same settings sub-doc; an unreadable row is skipped.
-            recurringDayRules: RecurringDayRules.fromFirestoreList(
-              s[RecurringDayRules.field],
-            ),
+            recurringDayRules: RecurringDayRules.fromDocument(s),
             // BUT-2529: same settings sub-doc, parsed as untrusted input.
             savedMenuWishes: MenuWishes.fromFirestoreList(
               s[MenuWishes.field],
@@ -1001,6 +1000,22 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
     );
   }
 
+  /// The v1 list is deleted in the same write, so an older app's list never
+  /// shadows or resurrects what this version saved.
+  @visibleForTesting
+  static Map<String, Object?> fixedDaysSettingsWrite(
+    List<RecurringDayRule> rules,
+  ) => {
+    RecurringDayRules.field: RecurringDayRules.toFirestoreMap(rules),
+    RecurringDayRules.legacyField: FieldValue.delete(),
+  };
+
+  /// `mergeFields`, not `merge`: a deep merge would keep cells the user removed.
+  @visibleForTesting
+  static final SetOptions fixedDaysWriteOptions = SetOptions(
+    mergeFields: [RecurringDayRules.field, RecurringDayRules.legacyField],
+  );
+
   @override
   Future<void> setRecurringDayRules(
     String userId,
@@ -1014,9 +1029,10 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
     );
 
     await awaitOrLeaveQueued(
-      _settingsDoc(userId).set({
-        RecurringDayRules.field: RecurringDayRules.toFirestoreList(rules),
-      }, SetOptions(merge: true)),
+      _settingsDoc(userId).set(
+        fixedDaysSettingsWrite(rules),
+        fixedDaysWriteOptions,
+      ),
       what: 'recurring day rules',
     );
 

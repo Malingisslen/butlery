@@ -1,0 +1,181 @@
+// Klart in cooking mode started from Hem runs the same finish flow as the
+// recipe page: the cook is recorded and the one "Hur blev det?" sheet opens.
+// The real Mina recept view runs over the golden host; cooking mode itself is
+// a stub route that returns its exit.
+
+import 'package:clock/clock.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/recipe/recipe_cooking_service.dart';
+import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
+import 'package:butlery/views/hem/hem_section.dart';
+
+import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../views/design_states/state_harness.dart';
+import '../../../views/design_states/state_host.dart';
+import '../../../views/design_states/state_hosts.dart'
+    show registerHostFallbacks;
+import '../../../views/design_states/state_runner.dart';
+import '../../../views/golden_linux/golden_hosts.dart';
+
+final _row = StateRow(
+  view: 'mina_recept',
+  state: 'DEFAULT',
+  drawing: '-',
+  evidence: '-',
+  host: '-',
+  hostFile: '-',
+  hostNote: null,
+  block288Category: '-',
+  ownerNow: null,
+);
+
+void main() {
+  late MockRecipeCookingService cooking;
+
+  setUpAll(registerHostFallbacks);
+
+  setUp(() {
+    cooking = MockRecipeCookingService();
+    when(
+      () => cooking.markAsCooked(
+        any(),
+        attendeeMemberIds: any(named: 'attendeeMemberIds'),
+        previousLastCookedAt: any(named: 'previousLastCookedAt'),
+      ),
+    ).thenAnswer((_) async => cookUndoTokenForTest());
+  });
+
+  StateHost hemHost() {
+    final base = minaReceptHostWith();
+    return StateHost(
+      build: (ctx) async {
+        final home = await base.build(ctx);
+        TestServiceLocator.registerMock<RecipeCookingService>(cooking);
+        final analytics = MockAnalyticsService();
+        when(
+          () => analytics.logRecipeCooked(
+            recipeId: any(named: 'recipeId'),
+            mealType: any(named: 'mealType'),
+            isFirstTime: any(named: 'isFirstTime'),
+          ),
+        ).thenAnswer((_) async {});
+        TestServiceLocator.registerMock<AnalyticsService>(analytics);
+        return _CookingModeStub(home: home);
+      },
+      reach: base.reach,
+    );
+  }
+
+  Future<void> withHemClock(
+    WidgetTester tester,
+    Future<void> Function() body,
+  ) {
+    final start = tester.binding.clock.now();
+    return withClock(
+      Clock(() => goldenNow.add(tester.binding.clock.now().difference(start))),
+      body,
+    );
+  }
+
+  testWidgets('Klart from Hem records the cook and opens "Hur blev det?"', (
+    tester,
+  ) async {
+    await withHemClock(tester, () async {
+      final run = await pumpState(
+        tester,
+        _row,
+        Brightness.light,
+        size: const Size(400, 1600),
+        host: hemHost(),
+      );
+
+      await tester.tap(find.byKey(HemTonightCard.startCookingKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('stub Klart'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      verify(
+        () => cooking.markAsCooked(
+          any(),
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+        ),
+      ).called(1);
+      expect(find.text('Hur blev det?'), findsOneWidget);
+      await finishState(tester, run);
+    });
+  });
+
+  testWidgets('leaving cooking mode without Klart records nothing', (
+    tester,
+  ) async {
+    await withHemClock(tester, () async {
+      final run = await pumpState(
+        tester,
+        _row,
+        Brightness.light,
+        size: const Size(400, 1600),
+        host: hemHost(),
+      );
+
+      await tester.tap(find.byKey(HemTonightCard.startCookingKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('stub Avsluta'));
+      await tester.pumpAndSettle();
+
+      verifyNever(
+        () => cooking.markAsCooked(
+          any(),
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+        ),
+      );
+      expect(find.text('Hur blev det?'), findsNothing);
+      await finishState(tester, run);
+    });
+  });
+}
+
+/// Hem inside its own navigator whose cooking-mode route is a stub.
+class _CookingModeStub extends StatelessWidget {
+  const _CookingModeStub({required this.home});
+
+  final Widget home;
+
+  @override
+  Widget build(BuildContext context) {
+    return Navigator(
+      onGenerateRoute: (settings) {
+        if (settings.name == Routes.cookingMode) {
+          return MaterialPageRoute<Object?>(
+            settings: settings,
+            builder: (context) => Scaffold(
+              body: Column(
+                children: [
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pop(CookingModeExit.finished),
+                    child: const Text('stub Klart'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('stub Avsluta'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return MaterialPageRoute<void>(builder: (_) => home);
+      },
+    );
+  }
+}

@@ -942,6 +942,12 @@
   "voiceCommentStart": "Speak a comment",
   "voiceSearchMicRationaleTitle": "Microphone for search",
   "voiceCommentMicRationaleTitle": "Microphone for comments",
+  "recipeDictateIngredients": "Speak the ingredients",
+  "recipeDictateSteps": "Speak the steps",
+  "recipeDictateMicRationaleTitle": "Microphone for the recipe",
+  "recipeDictationAdded": "What you said was added",
+  "recipeDictationNothing": "We did not hear anything to add",
+  "recipeDictationFull": "The list is full, so not everything you said fit",
   "voiceMicRationaleBody": "Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.",
   "voiceAssistUnavailable": "The voice feature isn't available right now",
   "voicePromptMicRationaleTitle": "Microphone for the weekly menu",
@@ -2676,7 +2682,8 @@
     }
   },
   "imagePermissionRequired": "Permission required",
-  "imagePrimary": "Primary",
+  "imageCover": "Cover",
+  "imageReorderHint": "Tap a small picture to make it the cover. Press and hold to drag and change the order.",
   "imageSelectExistingFromGallery": "Select an existing image from your gallery",
   "imageSelectSource": "Select image source",
   "imageTapToLoad": "Tap to load",
@@ -3003,6 +3010,7 @@
   "messagingGroupName": "Group name",
   "messagingGroupNameHint": "E.g. My family, Work, Best friends …",
   "messagingGroupNameUpdated": "Group name updated",
+  "chatGroupFixedDaysBothFields": "This version of the app cannot save fixed days. Update the app and try again.",
   "messagingGroupNoLongerExists": "This group no longer exists",
   "messagingGroupNotFound": "Group not found",
   "messagingLeaveGroupConfirm": "Are you sure you want to leave this group? You will no longer be able to see messages in the group.",
@@ -4000,6 +4008,7 @@
   "profileYouHaveUnsavedChanges": "You have unsaved changes",
   "recipeCouldNotSave": "Could not save recipe",
   "recipeCouldNotMarkAsCooked": "Could not mark as cooked",
+  "recipeCookUndoFailed": "Could not undo the cook",
   "recipeCouldNotOpenEditor": "Could not open editor",
   "recipeCouldNotShare": "Could not share recipe",
   "recipeDeleted": "Recipe moved to the trash for 30 days",
@@ -11959,20 +11968,6 @@
   },
   "notifSystemOffRow": "Notifications are off for Butlery in the system settings. Nothing below can be switched on until you change that there.",
   "a11yOpenSystemSettings": "Open the system settings",
-  "cookingExitConfirmTitle": "Stop cooking?",
-  "cookingExitConfirmBody": "You are on step {step} of {total}. The recipe does not count as cooked until you tap Done.",
-  "@cookingExitConfirmBody": {
-    "placeholders": {
-      "step": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "cookingExitConfirmStay": "Keep cooking",
-  "cookingExitConfirmLeave": "Stop cooking",
   "cookingDone": "Done",
   "cookingNoStepsTitle": "The recipe has no steps yet",
   "cookingNoStepsBody": "The ingredients are there, but nobody has written how to make it. Write the steps, or take the ingredients to the shopping list.",
@@ -12666,9 +12661,13 @@
   "@recipeSuggestionSendFailed": {
     "description": "Q6-08 = A: failure when the suggestion could not be kept; followed by what was kept and Försök igen (content-style-guide.md:90-93)."
   },
-  "recipeSuggestionCoversText": "A suggestion covers the recipe's text: title, description, meal, portions, time, ingredients and steps.",
+  "recipeSuggestionBannerTitle": "You are suggesting a change",
+  "@recipeSuggestionBannerTitle": {
+    "description": "Del 27 = B: heading of the note at the top of the editor in suggestion mode."
+  },
+  "recipeSuggestionCoversText": "The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.",
   "@recipeSuggestionCoversText": {
-    "description": "Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode."
+    "description": "Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields)."
   },
   "recipeSuggestionReplaced": "The suggestion is sent and replaced your earlier one.",
   "@recipeSuggestionReplaced": {
@@ -13343,6 +13342,18 @@
   "menuAllergenUnsafeAtMeal": "Contains something someone at home can't eat",
   "@menuAllergenUnsafeAtMeal": {
     "description": "BUT-2362: tooltip and screen-reader label of the calendar warning on a lunch or dinner dish"
+  },
+  "menuFixedDayAllergenBroken": "Does not meet the allergy requirement for this day",
+  "@menuFixedDayAllergenBroken": {
+    "description": "BUT-2490: tooltip and screen-reader label of the calendar warning on a dish that does not clear the allergen demand of the fixed day on its place"
+  },
+  "weeklyMenuLegendFixedDay": "does not meet the day's requirement",
+  "@weeklyMenuLegendFixedDay": {
+    "description": "BUT-2490: calendar legend entry for the fixed-day allergen warning"
+  },
+  "groupMenuRuleNotMet": "This dish is not checked for the cell's special diet. Pick another dish.",
+  "@groupMenuRuleNotMet": {
+    "description": "BUT-2490: shown when a dish picked for a group's fixed-day cell is not a trusted match for the cell's allergen demand; never names the allergen"
   },
   "menuAllergenUnsafeForHousehold": "not for everyone in the household",
   "@menuAllergenUnsafeForHousehold": {
@@ -18521,6 +18532,7 @@
   "cookDetailsNoteLabel": "Note",
   "cookDetailsNoteHint": "e.g. more lime next time",
   "cookDetailsSave": "Save",
+  "cookDetailsAddPhoto": "Add photo",
   "cookDetailsSkip": "Skip",
   "cookDetailsRateStars": "Give {count} of 5 stars",
   "@cookDetailsRateStars": {
@@ -18552,6 +18564,13 @@
   "cookHistoryLoadMore": "Show more",
   "cookHistoryLoadError": "The history could not be loaded. Try again.",
   "cookHistoryRetry": "Try again",
+  "recipeLastCookedMeta": "Last cooked {date}",
+  "@recipeLastCookedMeta": {
+    "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
   "cookHistoryRecipeSummary": "{count, plural, =1{Once} other{{count} times}} · last {date}",
   "@cookHistoryRecipeSummary": {
     "placeholders": {
@@ -18726,52 +18745,24 @@
   "weekTemplateApplyFailed": "The template could not be applied",
   "weekTemplatePreviewFailed": "The week could not be read – try again",
   "weekTemplateUndoFailed": "Could not undo",
-  "recurringRuleUnmatched": "No {food} found for {day, select, mon{Monday} tue{Tuesday} wed{Wednesday} thu{Thursday} fri{Friday} sat{Saturday} sun{Sunday} other{that day}}",
+  "recurringRuleUnmatched": "Fixed {day, select, mon{Monday} tue{Tuesday} wed{Wednesday} thu{Thursday} fri{Friday} sat{Saturday} sun{Sunday} other{day}} {meal, select, lunch{lunch} middag{dinner} ovrigt{other meal} other{meal}} did not happen: {label}",
   "@recurringRuleUnmatched": {
-    "description": "BUT-2490: a saved weekly rule found no recipe this week. day is a DayOfWeek name.",
-    "placeholders": {"food": {"type": "String"}, "day": {"type": "String"}}
+    "description": "BUT-2490: a saved weekly rule found no recipe this week. day is a DayOfWeek name, meal a MealSlot name, label the rule's saved text.",
+    "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "label": {"type": "String"}}
   },
   "recurringRuleUnmatchedSeveral": "Some fixed days got no recipe this week",
-  "recurringRuleFoodNoun": "{food, select, fisk{fish recipe} tacos{taco recipe} vegetariskt{vegetarian recipe} pasta{pasta recipe} soppa{soup recipe} kyckling{chicken recipe} other{recipe}}",
-  "@recurringRuleFoodNoun": {
-    "description": "BUT-2490: the noun for a saved rule's food, read inside recurringRuleUnmatched.",
-    "placeholders": {"food": {"type": "String"}}
-  },
-  "recurringRuleQuickNoun": "quick {noun}",
-  "@recurringRuleQuickNoun": {
-    "placeholders": {"noun": {"type": "String"}}
-  },
   "recurringRulesTitle": "Fixed days",
-  "recurringRulesNew": "New fixed day",
-  "recurringRulesHint": "Pause a rule with the switch. Delete it by swiping the row.",
-  "recurringRulesEmptyTitle": "No fixed days yet",
-  "recurringRulesEmptyBody": "A fixed day picks a matching recipe from your own every week, for example fish on Mondays.",
   "recurringRulesBandCount": "{count, plural, =1{1 fixed day} other{{count} fixed days}}",
   "@recurringRulesBandCount": {"placeholders": {"count": {"type": "int"}}},
   "recurringRuleDayLong": "{day, select, mon{Monday} tue{Tuesday} wed{Wednesday} thu{Thursday} fri{Friday} sat{Saturday} sun{Sunday} other{the day}}",
   "@recurringRuleDayLong": {"description": "BUT-2490: full weekday name, capitalised; day is a DayOfWeek name.", "placeholders": {"day": {"type": "String"}}},
   "recurringRuleDayShort": "{day, select, mon{Mon} tue{Tue} wed{Wed} thu{Thu} fri{Fri} sat{Sat} sun{Sun} other{-}}",
   "@recurringRuleDayShort": {"description": "BUT-2490: short weekday chip; day is a DayOfWeek name.", "placeholders": {"day": {"type": "String"}}},
-  "recurringRuleMealLunch": "Lunch",
-  "recurringRuleMealDinner": "Dinner",
-  "recurringRuleFoodLabel": "{food, select, fisk{Fish} tacos{Tacos} vegetariskt{Vegetarian} pasta{Pasta} soppa{Soup} kyckling{Chicken} other{Recipe}}",
-  "@recurringRuleFoodLabel": {"description": "BUT-2490: chip label for a rule's food; food is a RecurringFood name.", "placeholders": {"food": {"type": "String"}}},
-  "recurringRuleQuickLabel": "Quick (under 30 min)",
-  "recurringRuleQuickShort": "Quick",
-  "recurringRuleAnyEvening": "Doesn't matter",
-  "recurringRuleSectionDay": "Day",
-  "recurringRuleSectionMeal": "Meal",
-  "recurringRuleSectionFood": "Kind of food",
-  "recurringRuleSectionEvening": "Kind of evening",
-  "recurringRuleEditorNote": "The app picks a matching recipe from yours every week. If none is found the day is skipped and you are told.",
-  "recurringRuleNeedChoice": "Pick a kind of food or Quick",
   "recurringRuleSaveFailed": "Fixed days could not be saved",
   "recurringRuleLimit": "You can have at most {max, plural, other{{max} fixed days}}",
   "@recurringRuleLimit": {"placeholders": {"max": {"type": "int"}}},
   "recurringRuleDeleted": "Fixed day removed",
   "recurringRuleMakeFixed": "Make fixed every week",
-  "recurringRuleSheetTitle": "{day} dinner",
-  "@recurringRuleSheetTitle": {"placeholders": {"day": {"type": "String"}}},
   "recurringRuleMarkLabel": "Fixed day",
   "recurringRuleShow": "Show",
   "groupMenuFixedDayCell": "Fixed day: {kind}",
@@ -18781,11 +18772,120 @@
   "recurringRulesGroupTitle": "Fixed days · {name}",
   "@recurringRulesGroupTitle": {"description": "BUT-2490: title of a group's rule list; name is the group's name.", "placeholders": {"name": {"type": "String"}}},
   "recurringRulesGroupSection": "The group's rules",
-  "recurringRulesGroupEmptyBodyAdmin": "A fixed day shows for everyone in the group's week menu, for example tacos on Fridays.",
-  "recurringRulesGroupEmptyBodyMember": "The group's admin can add fixed days.",
   "recurringRulesGroupMemberInfo": "The group's fixed days. Only an admin changes them.",
-  "recurringRuleEditorNoteGroup": "Everyone in the group sees this day in the week menu. Whoever may edit the week menu picks the dish.",
   "recurringRulePausedShort": "paused",
+  "fixedDaysIntro": "Write what you want every week, as in the week's wishes.",
+  "fixedDaysIntroGroup": "Write what the group should have every week. Everyone in the group sees it in the week menu.",
+  "fixedDaysFieldLabel": "What do you want fixed?",
+  "fixedDaysFieldHint": "fish on Mondays, tacos on Fridays",
+  "fixedDaysApplied": "Fixed days saved",
+  "fixedDaysNotUnderstood": "We did not understand: {words}",
+  "@fixedDaysNotUnderstood": {
+    "description": "Shown under the field when part of the text was left out; words are the left-out words.",
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysMeal": "{meal, select, lunch{Lunch} middag{Dinner} other{Other}}",
+  "@fixedDaysMeal": {
+    "description": "Meal name for a column or a sheet; meal is a MealSlot name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysSheetTitle": "Fixed {day} · {meal}",
+  "@fixedDaysSheetTitle": {
+    "description": "Title of the cell sheet; day is lower-case, meal is the capitalised meal name.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysCellTextLabel": "What should it be?",
+  "fixedDaysPause": "Pause",
+  "fixedDaysResume": "Turn back on",
+  "fixedDaysCustomDiet": "Custom diet",
+  "fixedDaysGroupNeedNote": "We save the requirement in the group, and every member, children included, can read it. The app only shows “Custom diet”.",
+  "fixedDaysErrorAllergen": "We cannot check “{word}” here. Write “without” and the allergen, for example “utan sesam”.",
+  "@fixedDaysErrorAllergen": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorDay": "Do not write the day in the text (“{text}”). You pick the day in the table.",
+  "@fixedDaysErrorDay": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorCount": "“{text}” mentions a number. A fixed day is for one dish.",
+  "@fixedDaysErrorCount": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorMeal": "“{text}” names a different meal from the cell's.",
+  "@fixedDaysErrorMeal": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorNothing": "We did not understand “{text}”. Write for example fisk, vegetariskt or snabbt.",
+  "@fixedDaysErrorNothing": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedDaysErrorNoDay": "We found no day in “{text}”. Write for example “fisk på måndagar”.",
+  "@fixedDaysErrorNoDay": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFixedDayCellEdit": "Edit fixed day {day} {meal}",
+  "@a11yFixedDayCellEdit": {
+    "description": "Screen-reader action on a filled cell in the fixed-days table; the visible text names the rule.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFixedDayCellAdd": "Add fixed day {day} {meal}",
+  "@a11yFixedDayCellAdd": {
+    "description": "Screen-reader action on an empty cell in the fixed-days table.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingHintChooseLactoseFree": "Lactose in the household, choose lactose-free",
   "@shoppingHintChooseLactoseFree": {
     "description": "BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. Never names a person."
@@ -19387,10 +19487,6 @@
   "usualWeekLunchboxHint": "Filled from the fridge and freezer first, then with extra portions of a dinner. In the wish you can write, for example, “no lunchbox on Thursday” or “no dinner on Friday”.",
   "@usualWeekLunchboxHint": {
     "description": "meny-inkop 3d: line under the lunchbox weekday chips in \"Fasta dagar\"."
-  },
-  "usualWeekFoodSection": "Kind of food",
-  "@usualWeekFoodSection": {
-    "description": "meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own \"Fasta dagar\"."
   },
   "menuAutoPlacedWithBoxesToast": "{count, plural, =1{1 recipe} other{{count} recipes}} and {boxes, plural, =1{1 lunchbox} other{{boxes} lunchboxes}} placed in the calendar",
   "@menuAutoPlacedWithBoxesToast": {

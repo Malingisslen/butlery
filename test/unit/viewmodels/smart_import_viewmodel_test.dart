@@ -361,6 +361,45 @@ void main() {
     });
   });
 
+  group('cancelImport', () {
+    test(
+      'goes back to idle, keeps the input and drops the late answer',
+      () async {
+        viewModel.updateInput('https://example.com/r');
+        final hang = Completer<ImportManagerResult>();
+        when(
+          () => mockImportManager.autoImport(
+            any(),
+            onProgress: any(named: 'onProgress'),
+          ),
+        ).thenAnswer((_) => hang.future);
+
+        final running = viewModel.startImport();
+        expect(viewModel.isImporting, isTrue);
+
+        viewModel.cancelImport();
+        expect(viewModel.isImporting, isFalse);
+        expect(viewModel.phase, ImportPhase.idle);
+        expect(viewModel.input, 'https://example.com/r');
+
+        hang.complete(
+          ImportManagerResult.success(RecipeFactory.build(), strategy: 'url'),
+        );
+        final result = await running;
+
+        expect(result, isA<ImportFailed>());
+        expect(viewModel.phase, ImportPhase.idle);
+        expect(viewModel.importedRecipe, isNull);
+      },
+    );
+
+    test('does nothing when no import is running', () {
+      viewModel.updateInput('https://example.com/r');
+      viewModel.cancelImport();
+      expect(viewModel.phase, ImportPhase.idle);
+    });
+  });
+
   group('startImport — several pasted recipes', () {
     const twoRecipes = '''
 Kycklinggryta

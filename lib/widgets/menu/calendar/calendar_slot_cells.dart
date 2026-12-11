@@ -160,10 +160,15 @@ class CalendarCellMarks {
     this.placementOrder,
     this.lunchbox = false,
     this.unjudged = false,
+    this.fixedDayBroken = false,
   });
 
   final bool isNew;
   final bool allergenUnsafe;
+
+  /// The dish does not clear the allergen demand of the fixed day on its
+  /// place (BUT-2490).
+  final bool fixedDayBroken;
 
   /// The lunch is a lunchbox (BUT-2486).
   final bool lunchbox;
@@ -185,6 +190,7 @@ class CalendarCellMarks {
   double get reservedWidth =>
       (allergenUnsafe ? 18.0 : 0) +
       (unjudged ? 18.0 : 0) +
+      (fixedDayBroken ? 18.0 : 0) +
       (lunchbox ? 18.0 : 0) +
       (presentCount != null ? 28.0 : 0) +
       (placementOrder != null ? 14.0 : 0);
@@ -263,6 +269,7 @@ class CalendarDishCell extends StatelessWidget {
         PlacementOrderNumber(order: marks.placementOrder!),
       if (marks.lunchbox) const CalendarLunchboxMark(),
       if (marks.allergenUnsafe) const CalendarAllergenMark(),
+      if (marks.fixedDayBroken) const CalendarFixedDayMark(),
       if (marks.unjudged) const CalendarUnjudgedMark(),
       if (marks.presentCount != null)
         CalendarPresenceMark(count: marks.presentCount!),

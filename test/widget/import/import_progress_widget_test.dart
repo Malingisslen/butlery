@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/widgets/import/import_progress_widget.dart';
 
@@ -33,6 +34,29 @@ void main() {
       expect(find.text('Skapar …'), findsOneWidget);
     },
   );
+
+  testWidgets('Avbryt shows only when a cancel action is given', (
+    tester,
+  ) async {
+    var cancelled = 0;
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: ImportProgressWidget(
+          currentStep: 1,
+          message: 'Hämtar …',
+          isLoading: true,
+          onCancel: () => cancelled++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('import-progress-cancel')));
+    expect(cancelled, 1);
+    expect(find.text('Avbryt'), findsOneWidget);
+
+    await pump(tester, 1);
+    expect(find.byKey(const ValueKey('import-progress-cancel')), findsNothing);
+  });
 
   testWidgets('the fetching phase shows no hints yet', (tester) async {
     await pump(tester, 1);
