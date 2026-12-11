@@ -30,12 +30,10 @@ jobs:
   # 60-min cap (issue #1177). Files are dealt round-robin by
   # scripts/unit_shard_files.sh, as in test.yml: `--shard-index` cuts
   # contiguous slices, so a heavy directory lands in one shard.
-  # Measured 2026-12-11 on main runs 48868448267, 48870442591 and 48857284118:
-  # at 4 shards a shard ran 30 to 55 min against the 45-min cap, and the
-  # shards that ended in "The runner has received a shutdown signal" or
-  # `getSourceReport: Service connection disposed` were all in that range,
-  # while the same suite without coverage runs in ~6 min per shard in
-  # test.yml. Twice the shards halves the time each runner is exposed.
+  # At 4 shards, main runs 48868448267, 48870442591 and 48857284118 had
+  # shards that ended in "The runner has received a shutdown signal" (with
+  # `getSourceReport: Service connection disposed` after it) after 31 to 43
+  # min, and shards cancelled at the 45-min cap.
   # Each shard uploads its raw lcov; the merge job unions them with `lcov -a`
   # (hit counts add) and only the merged file is held to the floors. Gating a
   # single shard's partial lcov is the BUT-1182 trap, so no floor runs here.
