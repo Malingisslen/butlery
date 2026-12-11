@@ -23725,9 +23725,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Byt rätt';
-
-  @override
   String get weeklyMealActionsRemove => 'Ta bort';
 
   @override

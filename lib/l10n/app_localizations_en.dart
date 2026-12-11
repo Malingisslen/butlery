@@ -23919,9 +23919,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Swap dish';
-
-  @override
   String get weeklyMealActionsRemove => 'Remove';
 
   @override

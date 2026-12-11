@@ -123,24 +123,30 @@ class _WeekMealListState extends State<WeekMealList> {
               child: ButleryItemRow(
                 leading: ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 40),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${_cap(day.displayLabel)} ${date.day}',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: isPast ? cs.onSurfaceVariant : null,
-                        ),
-                      ),
-                      if (isToday)
+                  // The gutter keeps its width, so a large text size must not
+                  // squeeze the dish title into breaking mid-word.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         Text(
-                          context.l10n.weeklyMenuTodayBadge.toUpperCase(),
-                          style: AppTextStyles.labelSmallBold.copyWith(
-                            color: cs.onSecondaryContainer,
-                          ),
+                          '${_cap(day.displayLabel)} ${date.day}',
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: isPast ? cs.onSurfaceVariant : null,
+                              ),
                         ),
-                    ],
+                        if (isToday)
+                          Text(
+                            context.l10n.weeklyMenuTodayBadge.toUpperCase(),
+                            style: AppTextStyles.labelSmallBold.copyWith(
+                              color: cs.onSecondaryContainer,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 subtitleWidget: entry == null

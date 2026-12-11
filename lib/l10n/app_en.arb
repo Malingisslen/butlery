@@ -19639,8 +19639,6 @@
   "@boxMovedUndo": {"description": "Snackbar after a box moved, with Undo", "placeholders": {"box": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "boxMoveBlocked": "The box can only come after {day}, when the dish is cooked.",
   "@boxMoveBlocked": {"description": "Why a day is not offered for a box of leftovers", "placeholders": {"day": {"type": "String"}}},
-  "weeklyMealActionsReplace": "Swap dish",
-  "@weeklyMealActionsReplace": {"description": "Meal actions sheet: pick another dish for the same day and meal"},
   "weeklyMealActionsRemove": "Remove",
   "@weeklyMealActionsRemove": {"description": "Meal actions sheet: take the dish off the week, with Ångra"},
   "weeklyMealReplacedUndo": "{dish} swapped for {newDish}",

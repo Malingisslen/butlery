@@ -19653,8 +19653,6 @@
   "@boxMovedUndo": {"description": "Snackbar after a box moved, with Ångra", "placeholders": {"box": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "boxMoveBlocked": "Lådan kan bara ligga efter {day}, då rätten lagas.",
   "@boxMoveBlocked": {"description": "Why a day is not offered for a box of leftovers", "placeholders": {"day": {"type": "String"}}},
-  "weeklyMealActionsReplace": "Byt rätt",
-  "@weeklyMealActionsReplace": {"description": "Meal actions sheet: pick another dish for the same day and meal"},
   "weeklyMealActionsRemove": "Ta bort",
   "@weeklyMealActionsRemove": {"description": "Meal actions sheet: take the dish off the week, with Ångra"},
   "weeklyMealReplacedUndo": "{dish} bytt mot {newDish}",

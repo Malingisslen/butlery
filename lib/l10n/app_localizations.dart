@@ -36102,12 +36102,6 @@ abstract class AppLocalizations {
   /// **'Lådan kan bara ligga efter {day}, då rätten lagas.'**
   String boxMoveBlocked(String day);
 
-  /// Meal actions sheet: pick another dish for the same day and meal
-  ///
-  /// In sv, this message translates to:
-  /// **'Byt rätt'**
-  String get weeklyMealActionsReplace;
-
   /// Meal actions sheet: take the dish off the week, with Ångra
   ///
   /// In sv, this message translates to:
