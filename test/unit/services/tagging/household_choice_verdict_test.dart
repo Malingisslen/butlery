@@ -345,12 +345,23 @@ void main() {
     // "korv" is looked up as hot-dog buns: free of milk by the registry, but
     // not the food as written, so the line may still carry milk.
     final verdict = (await household(
-      [...rest, '50 g smör eller olja', '2 dl buljong eller korv'],
+      [...rest, '50 g smör eller olja', '2 dl vatten eller korv'],
       allergens: {'mjölk'},
     )).allergens['mjölk']!;
     expect(verdict.verdict, ChoiceVerdict.freeWithChoice);
-    expect(verdict.picks.values.map((a) => a.name), ['olja', 'buljong']);
+    expect(verdict.picks.values.map((a) => a.name), ['olja', 'vatten']);
   });
+
+  test(
+    'a bought bouillon is never picked as free of milk (BUT-2572)',
+    () async {
+      final verdict = (await household(
+        [...rest, '50 g smör eller olja', '2 dl buljong eller korv'],
+        allergens: {'mjölk'},
+      )).allergens['mjölk']!;
+      expect(verdict.verdict, ChoiceVerdict.contains);
+    },
+  );
 
   test('a household with several needs gets one pick per line that fits '
       'them all', () async {

@@ -7568,3 +7568,20 @@ as a list `variants` on the week document, a row per choice with its `entryId`.
 - **Household weeks.** The household week's rule refuses the key, its serialisation never writes
   it and its reader drops it. Malin: a choice shows with a name in the household's week only once
   the person's allergies are shared under the consent in BUT-2494, built in the household thread.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.3" in the BUT-2483 entry of 2026-12-08 (BUT-2572, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.4.
+- `Phase1AllergenCalculator` turns FREE into UNKNOWN, never touching CONTAINS, when a matched
+  row is a bought product of unknown make (`_unknownMakeProperties`): a bouillon, fond, sausage
+  or sauce row (soy sauce and fish sauce excepted) for gluten, mjölk, laktos, soja and selleri;
+  a chocolate row for gluten, mjölk, laktos and soja; a mayonnaise or remoulade row for senap.
+  It goes by the row's name and id, whatever properties the row carries. Malin decided the
+  bouillon, sausage and sauce half on 2026-12-07; chocolate and mayonnaise are defaults taken.
+- `Phase1DietaryCalculator` turns FREE into UNKNOWN on every diet that excludes `meat` when a
+  matched row is named only buljong, buljongtärning, buljongpulver, fond or sås and has no
+  `meat`; and makes `kosheranpassad` CONTAINS when one matched row has `meat` and another
+  `dairy`.
+- Measured on facit 0d (100 recipes): allergens falsely FREE where the key says unknown 65 → 21,
+  where it says contains 7 → 4. Across the 379 corpus recipes 62 recipes change, every change
+  FREE → UNKNOWN or → CONTAINS.

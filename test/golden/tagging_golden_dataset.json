@@ -169,7 +169,7 @@
     ],
     "unmatched": [],
     "expected": {
-      "allergens": {"selleri": "contains", "senap": "contains", "gluten": "free"},
+      "allergens": {"selleri": "contains", "senap": "contains", "gluten": "unknown"},
       "dietary": {"vegetarisk": "free", "vegansk": "free"},
       "minCoverage": 1.0
     }

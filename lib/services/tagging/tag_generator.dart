@@ -47,7 +47,10 @@ typedef ConfigBackedPhases = ({
 /// 2.4.3: a recipe's choice lines are kept with what each alternative
 /// carries (`lineChoices`, BUT-2483) — retag gives every recipe them, and
 /// recipes stored as `all_unknown` are read again once.
-const String kTagGeneratorVersion = '2.4.3';
+/// 2.4.4: bought bouillon, sausage, sauce and chocolate of unknown make no
+/// longer prove allergens absent, and meat with milk breaks kosher
+/// (BUT-2572) — retag replaces the "fri från" they gave.
+const String kTagGeneratorVersion = '2.4.4';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
