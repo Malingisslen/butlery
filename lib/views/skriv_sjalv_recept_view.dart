@@ -122,6 +122,10 @@ class _SkrivSjalvReceptViewContentState
   bool _triedIncompleteSave = false;
   bool _showOriginal = false;
 
+  bool _hasOriginal(RecipeFormViewModel viewModel) =>
+      viewModel.isImportReview &&
+      (viewModel.originalSourceText?.trim().isNotEmpty ?? false);
+
   // Enhanced upload notification system
   StreamSubscription<UploadNotificationEvent>? _uploadNotificationSubscription;
 
@@ -506,7 +510,7 @@ class _SkrivSjalvReceptViewContentState
                                 .length,
                             fieldsToCheck: viewModel.importFieldsToCheck,
                           ),
-                        if (viewModel.isImportReview)
+                        if (_hasOriginal(viewModel))
                           UnderlineTabs<bool>(
                             key: const ValueKey('importReviewTabs'),
                             values: const [false, true],
@@ -516,14 +520,14 @@ class _SkrivSjalvReceptViewContentState
                             selected: _showOriginal,
                             onChanged: (v) => setState(() => _showOriginal = v),
                           ),
-                        if (viewModel.isImportReview && _showOriginal)
+                        if (_hasOriginal(viewModel) && _showOriginal)
                           ImportOriginalPanel(
-                            sourceText: viewModel.originalSourceText,
+                            sourceText: viewModel.originalSourceText!,
                             uncertainLines: viewModel.uncertainSourceLines,
                           ),
                         // Offstage, not removed.
                         Offstage(
-                          offstage: viewModel.isImportReview && _showOriginal,
+                          offstage: _hasOriginal(viewModel) && _showOriginal,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [

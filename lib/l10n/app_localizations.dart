@@ -6752,12 +6752,6 @@ abstract class AppLocalizations {
   /// **'Det som är markerat är det vi är osäkra på.'**
   String get importOriginalCaption;
 
-  /// Granska importerat recept, Original tab
-  ///
-  /// In sv, this message translates to:
-  /// **'Ingen källtext sparades för det här receptet.'**
-  String get importOriginalEmpty;
-
   /// Under the fetching phase once the page has been fetched
   ///
   /// In sv, this message translates to:

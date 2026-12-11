@@ -2914,8 +2914,6 @@
   "@importTabOriginal": {"description": "Granska importerat recept, Original tab"},
   "importOriginalCaption": "What is marked is what we are unsure about.",
   "@importOriginalCaption": {"description": "Granska importerat recept, Original tab"},
-  "importOriginalEmpty": "No source text was saved for this recipe.",
-  "@importOriginalEmpty": {"description": "Granska importerat recept, Original tab"},
   "importPhaseFetchedHint": "The page is fetched",
   "@importPhaseFetchedHint": {"description": "Under the fetching phase once the page has been fetched"},
   "importPhaseAnalyzingHint": "We are looking for ingredients, steps and servings",

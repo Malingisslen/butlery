@@ -140,23 +140,45 @@ void main() {
         expect(find.text('Granska importerat recept'), findsNothing);
       });
 
-      testWidgets('the Original tab shows its empty state and Recept returns', (
+      testWidgets('an import with no source text shows no tabs', (
         tester,
       ) async {
         await pumpBanner(tester);
 
+        expect(find.byKey(const ValueKey('importReviewTabs')), findsNothing);
+      });
+
+      testWidgets('with source text the Original tab swaps the form for it', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: SkrivSjalvReceptView(
+              initialRecipe: RecipeFactory.build(
+                id: 'imported-recipe',
+                title: 'Dålig titel',
+                ingredients: const ['Mjöl'],
+                instructions: const ['Blanda'],
+              ).copyWith(sourceText: 'Pannkakor\n2 dl mjöl'),
+              isTemplate: true,
+            ),
+            wrapInScaffold: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+
         await tester.tap(find.text('Original'));
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey('importOriginalEmpty')),
+          find.byKey(const ValueKey('importOriginalText')),
           findsOneWidget,
         );
         expect(find.text('Dålig titel'), findsNothing);
 
         await tester.tap(find.text('Recept'));
         await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('importOriginalText')), findsNothing);
         expect(find.text('Dålig titel'), findsOneWidget);
-        expect(find.byKey(const ValueKey('importOriginalEmpty')), findsNothing);
       });
 
       testWidgets('a recipe written from scratch is not a review', (

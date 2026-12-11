@@ -2920,8 +2920,6 @@
   "@importTabOriginal": {"description": "Granska importerat recept, Original tab"},
   "importOriginalCaption": "Det som är markerat är det vi är osäkra på.",
   "@importOriginalCaption": {"description": "Granska importerat recept, Original tab"},
-  "importOriginalEmpty": "Ingen källtext sparades för det här receptet.",
-  "@importOriginalEmpty": {"description": "Granska importerat recept, Original tab"},
   "importPhaseFetchedHint": "Sidan är hämtad",
   "@importPhaseFetchedHint": {"description": "Under the fetching phase once the page has been fetched"},
   "importPhaseAnalyzingHint": "Vi letar efter ingredienser, steg och portioner",

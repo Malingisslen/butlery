@@ -4396,10 +4396,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Det som är markerat är det vi är osäkra på.';
 
   @override
-  String get importOriginalEmpty =>
-      'Ingen källtext sparades för det här receptet.';
-
-  @override
   String get importPhaseFetchedHint => 'Sidan är hämtad';
 
   @override

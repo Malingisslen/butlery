@@ -4445,9 +4445,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'What is marked is what we are unsure about.';
 
   @override
-  String get importOriginalEmpty => 'No source text was saved for this recipe.';
-
-  @override
   String get importPhaseFetchedHint => 'The page is fetched';
 
   @override

@@ -6,7 +6,7 @@ import 'package:butlery/widgets/import/import_original_panel.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, String? text, List<String> lines) =>
+  Future<void> pump(WidgetTester tester, String text, List<String> lines) =>
       tester.pumpWidget(
         createLocalizedTestApp(
           child: SingleChildScrollView(
@@ -33,12 +33,5 @@ void main() {
     expect(spans[0].style?.backgroundColor, isNull);
     expect(spans[1].style?.backgroundColor, isNotNull);
     expect(spans[2].style?.backgroundColor, isNull);
-  });
-
-  testWidgets('shows an empty state when no text was kept', (tester) async {
-    await pump(tester, null, const []);
-
-    expect(find.byKey(const ValueKey('importOriginalEmpty')), findsOneWidget);
-    expect(find.byType(SelectableText), findsNothing);
   });
 }

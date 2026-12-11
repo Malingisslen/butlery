@@ -8,7 +8,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 /// The Original tab of an imported recipe: the text the import was read from,
 /// with the lines it was unsure about marked.
 class ImportOriginalPanel extends StatelessWidget {
-  final String? sourceText;
+  final String sourceText;
   final List<String> uncertainLines;
 
   const ImportOriginalPanel({
@@ -25,17 +25,6 @@ class ImportOriginalPanel extends StatelessWidget {
       color: colorScheme.onSurface,
     );
     final text = sourceText;
-
-    if (text == null || text.trim().isEmpty) {
-      return Padding(
-        key: const ValueKey('importOriginalEmpty'),
-        padding: const EdgeInsets.symmetric(vertical: AppDimensions.space16),
-        child: Text(
-          l10n.importOriginalEmpty,
-          style: body.copyWith(color: colorScheme.onSurfaceVariant),
-        ),
-      );
-    }
 
     final marked = [
       for (final line in uncertainLines)
