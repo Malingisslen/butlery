@@ -287,4 +287,52 @@ abstract class RecipeSiteParser {
 
     return buffer.toString();
   }
+
+  /// First selector whose element has trimmed text longer than [minLength];
+  /// the text comes back cleaned. Order of [selectors] is the priority.
+  String? firstText(Document doc, List<String> selectors, int minLength) {
+    for (final selector in selectors) {
+      final element = doc.querySelector(selector);
+      if (element != null) {
+        final text = element.text.trim();
+        if (text.isNotEmpty && text.length > minLength) {
+          return cleanSwedishText(text);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Non-empty cleaned texts of the first selector that yields any.
+  List<String> listTexts(Document doc, List<String> selectors) {
+    final texts = <String>[];
+    for (final selector in selectors) {
+      final elements = doc.querySelectorAll(selector);
+      if (elements.isNotEmpty) {
+        for (final element in elements) {
+          final text = element.text.trim();
+          if (text.isNotEmpty) texts.add(cleanSwedishText(text));
+        }
+        if (texts.isNotEmpty) break;
+      }
+    }
+    return texts;
+  }
+
+  /// Time from the first selector that carries one: an ISO `PT…` attribute
+  /// as is, else its Swedish text converted.
+  String? firstTime(Document doc, List<String> selectors) {
+    for (final selector in selectors) {
+      final element = doc.querySelector(selector);
+      if (element != null) {
+        final timeAttr =
+            element.attributes['content'] ?? element.attributes['datetime'];
+        if (timeAttr != null && timeAttr.startsWith('PT')) return timeAttr;
+
+        final timeText = element.text.trim();
+        if (timeText.isNotEmpty) return swedishTimeToIso8601(timeText);
+      }
+    }
+    return null;
+  }
 }

@@ -248,6 +248,97 @@ void main() {
     });
   });
 
+  group('firstText', () {
+    final parser = _NoopParser();
+
+    test(
+      'text exactly at the minimum length is refused, one longer passes',
+      () {
+        final doc = html_parser.parse('<h1>abc</h1>');
+        expect(parser.firstText(doc, ['h1'], 3), isNull);
+        expect(
+          parser.firstText(html_parser.parse('<h1>abcd</h1>'), ['h1'], 3),
+          'abcd',
+        );
+      },
+    );
+
+    test('a too-short match falls through to the next selector, cleaned', () {
+      final doc = html_parser.parse(
+        '<h1 class="t">Hej</h1><p class="d">  En   lång  rubrik </p>',
+      );
+      expect(parser.firstText(doc, ['.t', '.d'], 3), 'En lång rubrik');
+    });
+  });
+
+  group('listTexts', () {
+    final parser = _NoopParser();
+
+    test('a selector matching only empty elements falls through', () {
+      final doc = html_parser.parse(
+        '<ul class="a"><li> </li><li></li></ul>'
+        '<ul class="b"><li>2  dl mjölk</li><li> </li><li>1 ägg</li></ul>',
+      );
+      expect(parser.listTexts(doc, ['.a li', '.b li']), [
+        '2 dl mjölk',
+        '1 ägg',
+      ]);
+    });
+
+    test('stops at the first selector that yields text', () {
+      final doc = html_parser.parse(
+        '<ul class="a"><li>smör</li></ul><ul class="b"><li>salt</li></ul>',
+      );
+      expect(parser.listTexts(doc, ['.a li', '.b li']), ['smör']);
+    });
+
+    test('nothing matched is an empty, growable list', () {
+      final result = parser.listTexts(html_parser.parse('<p>x</p>'), ['li']);
+      expect(result, isEmpty);
+      result.add('ok');
+      expect(result, ['ok']);
+    });
+  });
+
+  group('firstTime', () {
+    final parser = _NoopParser();
+
+    test('an ISO content attribute is returned as is', () {
+      final doc = html_parser.parse(
+        '<meta itemprop="totalTime" content="PT1H15M">',
+      );
+      expect(parser.firstTime(doc, ['[itemprop="totalTime"]']), 'PT1H15M');
+    });
+
+    test('an ISO datetime attribute beats the element text', () {
+      final doc = html_parser.parse(
+        '<time class="t" datetime="PT20M">45 min</time>',
+      );
+      expect(parser.firstTime(doc, ['.t']), 'PT20M');
+    });
+
+    test('a non-ISO attribute falls back to converting the Swedish text', () {
+      final doc = html_parser.parse(
+        '<span class="t" content="30 min">1 timme 30 min</span>',
+      );
+      expect(parser.firstTime(doc, ['.t']), 'PT1H30M');
+    });
+
+    test('an empty match moves on to the next selector', () {
+      final doc = html_parser.parse(
+        '<span class="a"> </span><span class="b">45 min</span>',
+      );
+      expect(parser.firstTime(doc, ['.a', '.b']), 'PT45M');
+    });
+
+    test('text with no recognisable time stops the search with null', () {
+      final doc = html_parser.parse(
+        '<span class="a">en stund</span><span class="b">45 min</span>',
+      );
+      expect(parser.firstTime(doc, ['.a', '.b']), isNull);
+    });
+  });
+
   group('cleanCirkaFormatting', () {
     final parser = _NoopParser();
 
