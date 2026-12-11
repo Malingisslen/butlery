@@ -1,7 +1,7 @@
 // Q6-16 = B: Hem has no "Mina recept"
 // top bar. "Välj", the ingredient search and the grid/list toggle stand in
 // the library's header row, "Dina recept · N"; in selection mode the row
-// shows the counter and Avbryt instead, without changing height
+// shows Avbryt instead, without changing height
 // (B-46 on Hem).
 
 import 'package:flutter/material.dart';
@@ -111,10 +111,6 @@ void main() {
         shown(tester, find.byKey(MinaReceptLibraryHeader.headingKey)),
         isTrue,
       );
-      expect(
-        shown(tester, find.byKey(MinaReceptLibraryHeader.counterKey)),
-        isFalse,
-      );
 
       // The shared section heading, not a style of its own.
       expect(
@@ -208,7 +204,7 @@ void main() {
   });
 
   for (final width in [412.0, 320.0]) {
-    testWidgets('selection mode: the counter and Avbryt, at the same height '
+    testWidgets('selection mode: Avbryt only, at the same height '
         '(${width.toInt()} dp)', (tester) async {
       await pump(tester, width: width);
       final before = tester.getSize(row()).height;
@@ -219,14 +215,13 @@ void main() {
       await pump(tester, width: width);
 
       expect(tester.takeException(), isNull);
+      // The count is drawn once, in the box at the bottom.
+      expect(find.text('2 valda'), findsNothing);
       expect(
-        tester
-            .widget<Text>(find.byKey(MinaReceptLibraryHeader.counterKey))
-            .data,
-        '2 valda',
-      );
-      expect(
-        shown(tester, find.byKey(MinaReceptLibraryHeader.counterKey)),
+        shown(
+          tester,
+          find.byKey(const ValueKey('mina-recept-selection-cancel')),
+        ),
         isTrue,
       );
       expect(
@@ -234,22 +229,20 @@ void main() {
         isFalse,
       );
       expect(shown(tester, find.byType(ButlerySelectButton)), isFalse);
+      // The actions live in the box at the bottom, not in this row.
       expect(
-        shown(
-          tester,
-          find.byKey(const ValueKey('mina-recept-bulk-add-to-menu')),
-        ),
-        isTrue,
+        find.byKey(const ValueKey('mina-recept-bulk-add-to-menu')),
+        findsNothing,
       );
       expect(
-        shown(tester, find.byKey(const ValueKey('mina-recept-bulk-more'))),
-        isTrue,
+        find.byKey(const ValueKey('mina-recept-bulk-more')),
+        findsNothing,
       );
       // The hidden heading is not read out.
       final semantics = tester.ensureSemantics();
       await tester.pump();
       expect(find.semantics.byLabel('DINA RECEPT · 3'), findsNothing);
-      expect(find.semantics.byLabel('2 valda'), findsOne);
+      expect(find.semantics.byLabel('2 valda'), findsNothing);
       semantics.dispose();
       expect(tester.getSize(row()).height, before, reason: 'no height jump');
 

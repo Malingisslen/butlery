@@ -222,7 +222,7 @@ const wishFacit = <WishCase>[
   WishCase('något med kyckling', tags: {'kyckling'}),
   WishCase('mycket kyckling den här veckan', tags: {'kyckling'}),
   WishCase('kyckling två gånger', c: {'middag': 2}, tags: {'kyckling'}),
-  WishCase('pasta', tags: {'pasta'}),
+  WishCase('pasta', tags: {'pasta-dish'}),
   WishCase('tacos', tags: {'taco'}),
   WishCase('pizza', tags: {'pizza'}),
   WishCase('lasagne', tags: {'lasagne'}),
@@ -250,7 +250,7 @@ const wishFacit = <WishCase>[
   WishCase(
     'pasta på måndag och soppa på onsdag',
     days: {
-      1: {'pasta'},
+      1: {'pasta-dish'},
       3: {'soppa'},
     },
   ),
@@ -287,7 +287,7 @@ const wishFacit = <WishCase>[
   WishCase(
     'middag på måndag med pasta',
     days: {
-      1: {'pasta'},
+      1: {'pasta-dish'},
     },
   ),
   WishCase(
@@ -330,7 +330,7 @@ const wishFacit = <WishCase>[
   WishCase(
     'pasta mån, soppa ons',
     days: {
-      1: {'pasta'},
+      1: {'pasta-dish'},
       3: {'soppa'},
     },
   ),
@@ -366,7 +366,7 @@ const wishFacit = <WishCase>[
   WishCase(
     'pasta på måndag, ingen fisk',
     days: {
-      1: {'pasta'},
+      1: {'pasta-dish'},
     },
     avoid: {'fisk'},
   ),

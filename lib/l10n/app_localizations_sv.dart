@@ -4526,6 +4526,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get messagingGroupNameUpdated => 'Gruppnamn uppdaterat';
 
   @override
+  String get chatGroupFixedDaysBothFields =>
+      'Den här versionen av appen kan inte spara fasta dagar. Uppdatera appen och försök igen.';
+
+  @override
   String get messagingGroupNoLongerExists => 'Denna grupp finns inte längre';
 
   @override
@@ -13223,19 +13227,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get bulkMoreActions => 'Fler åtgärder';
 
   @override
-  String get bulkDelete => 'Radera valda';
+  String get bulkTagAction => 'Tagga';
 
   @override
-  String get bulkShare => 'Dela valda';
+  String bulkDeleteCount(int count) {
+    return 'Radera $count recept';
+  }
 
   @override
   String get bulkShareFriendsLoadFailed => 'Kunde inte läsa dina vänner';
 
   @override
   String get bulkShareSelectionKept => 'Recepten är fortfarande valda.';
-
-  @override
-  String get bulkTag => 'Tagga valda';
 
   @override
   String bulkTagDialogTitle(int count) {
@@ -13612,6 +13615,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get seasonalForgottenFavorites => 'Glömda favoriter';
+
+  @override
+  String get seasonalShelfTab => 'I säsong';
 
   @override
   String seasonalHeroTitle(String month) {
@@ -14585,6 +14591,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyPresenceTitle => 'Online just nu';
+
+  @override
+  String get hushallNuTitle => 'Hushållet just nu';
+
+  @override
+  String hushallNuRowCooking(String line) {
+    return '$line just nu';
+  }
 
   @override
   String familyPresenceOverflow(int count) {
@@ -18232,6 +18246,17 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get menuAllergenUnsafeAtMeal =>
       'Innehåller något som någon hemma inte tål';
+
+  @override
+  String get menuFixedDayAllergenBroken =>
+      'Uppfyller inte allergikravet för den här dagen';
+
+  @override
+  String get weeklyMenuLegendFixedDay => 'uppfyller inte dagens krav';
+
+  @override
+  String get groupMenuRuleNotMet =>
+      'Rätten är inte kontrollerad för rutans anpassade kost. Välj en annan rätt.';
 
   @override
   String get menuAllergenUnsafeForHousehold => 'passar inte alla i hushållet';
@@ -22851,7 +22876,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weekTemplateUndoFailed => 'Det gick inte att ångra';
 
   @override
-  String recurringRuleUnmatched(String food, String day) {
+  String recurringRuleUnmatched(String day, String meal, String label) {
     String _temp0 = intl.Intl.selectLogic(
       day,
       {
@@ -22862,10 +22887,19 @@ class AppLocalizationsSv extends AppLocalizations {
         'fri': 'fredag',
         'sat': 'lördag',
         'sun': 'söndag',
-        'other': 'dagen',
+        'other': 'dag',
       },
     );
-    return 'Inget $food hittades för $_temp0';
+    String _temp1 = intl.Intl.selectLogic(
+      meal,
+      {
+        'lunch': 'lunch',
+        'middag': 'middag',
+        'ovrigt': 'övrigt',
+        'other': 'måltid',
+      },
+    );
+    return 'Fast $_temp0 $_temp1 blev inte av: $label';
   }
 
   @override
@@ -22873,43 +22907,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Några fasta dagar fick inget recept den här veckan';
 
   @override
-  String recurringRuleFoodNoun(String food) {
-    String _temp0 = intl.Intl.selectLogic(
-      food,
-      {
-        'fisk': 'fiskrecept',
-        'tacos': 'tacorecept',
-        'vegetariskt': 'vegetariskt recept',
-        'pasta': 'pastarecept',
-        'soppa': 'sopprecept',
-        'kyckling': 'kycklingrecept',
-        'other': 'recept',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String recurringRuleQuickNoun(String noun) {
-    return 'snabbt $noun';
-  }
-
-  @override
   String get recurringRulesTitle => 'Fasta dagar';
-
-  @override
-  String get recurringRulesNew => 'Ny fast dag';
-
-  @override
-  String get recurringRulesHint =>
-      'Pausa en regel med brytaren. Ta bort genom att svepa raden.';
-
-  @override
-  String get recurringRulesEmptyTitle => 'Inga fasta dagar än';
-
-  @override
-  String get recurringRulesEmptyBody =>
-      'En fast dag väljer varje vecka ett matchande recept ur dina egna, till exempel fisk på måndagar.';
 
   @override
   String recurringRulesBandCount(int count) {
@@ -22959,57 +22957,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get recurringRuleMealLunch => 'Lunch';
-
-  @override
-  String get recurringRuleMealDinner => 'Middag';
-
-  @override
-  String recurringRuleFoodLabel(String food) {
-    String _temp0 = intl.Intl.selectLogic(
-      food,
-      {
-        'fisk': 'Fisk',
-        'tacos': 'Tacos',
-        'vegetariskt': 'Vegetariskt',
-        'pasta': 'Pasta',
-        'soppa': 'Soppa',
-        'kyckling': 'Kyckling',
-        'other': 'Recept',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get recurringRuleQuickLabel => 'Snabbt (under 30 min)';
-
-  @override
-  String get recurringRuleQuickShort => 'Snabbt';
-
-  @override
-  String get recurringRuleAnyEvening => 'Spelar ingen roll';
-
-  @override
-  String get recurringRuleSectionDay => 'Dag';
-
-  @override
-  String get recurringRuleSectionMeal => 'Måltid';
-
-  @override
-  String get recurringRuleSectionFood => 'Sorts mat';
-
-  @override
-  String get recurringRuleSectionEvening => 'Typ av kväll';
-
-  @override
-  String get recurringRuleEditorNote =>
-      'Appen väljer ett matchande recept ur dina recept varje vecka. Hittas inget hoppas dagen över och du får veta det.';
-
-  @override
-  String get recurringRuleNeedChoice => 'Välj en sorts mat eller Snabbt';
-
-  @override
   String get recurringRuleSaveFailed => 'Fasta dagar kunde inte sparas';
 
   @override
@@ -23027,11 +22974,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recurringRuleMakeFixed => 'Gör fast varje vecka';
-
-  @override
-  String recurringRuleSheetTitle(String day) {
-    return '$day middag';
-  }
 
   @override
   String get recurringRuleMarkLabel => 'Fast dag';
@@ -23056,23 +22998,107 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recurringRulesGroupSection => 'Gruppens regler';
 
   @override
-  String get recurringRulesGroupEmptyBodyAdmin =>
-      'En fast dag visas för alla i gruppens veckomeny, till exempel tacos på fredagar.';
-
-  @override
-  String get recurringRulesGroupEmptyBodyMember =>
-      'Gruppens admin kan lägga till fasta dagar.';
-
-  @override
   String get recurringRulesGroupMemberInfo =>
       'Gruppens fasta dagar. Bara admin ändrar dem.';
 
   @override
-  String get recurringRuleEditorNoteGroup =>
-      'Alla i gruppen ser den här dagen i veckomenyn. Den som får ändra veckomenyn väljer rätten.';
+  String get recurringRulePausedShort => 'pausad';
 
   @override
-  String get recurringRulePausedShort => 'pausad';
+  String get fixedDaysIntro =>
+      'Skriv det du vill ha varje vecka, som i veckans önskemål.';
+
+  @override
+  String get fixedDaysIntroGroup =>
+      'Skriv det gruppen ska ha varje vecka. Alla i gruppen ser det i veckomenyn.';
+
+  @override
+  String get fixedDaysFieldLabel => 'Vad vill du ha fast?';
+
+  @override
+  String get fixedDaysFieldHint => 'fisk på måndagar, tacos på fredagar';
+
+  @override
+  String get fixedDaysApplied => 'Fasta dagar sparade';
+
+  @override
+  String fixedDaysNotUnderstood(String words) {
+    return 'Förstod inte: $words';
+  }
+
+  @override
+  String fixedDaysMeal(String meal) {
+    String _temp0 = intl.Intl.selectLogic(
+      meal,
+      {
+        'lunch': 'Lunch',
+        'middag': 'Middag',
+        'other': 'Övrigt',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fixedDaysSheetTitle(String day, String meal) {
+    return 'Fast $day · $meal';
+  }
+
+  @override
+  String get fixedDaysCellTextLabel => 'Vad ska det vara?';
+
+  @override
+  String get fixedDaysPause => 'Pausa';
+
+  @override
+  String get fixedDaysResume => 'Sätt på igen';
+
+  @override
+  String get fixedDaysCustomDiet => 'Anpassad kost';
+
+  @override
+  String get fixedDaysGroupNeedNote =>
+      'Kravet sparas i gruppen och kan läsas av alla medlemmar, även barn. Appen visar bara ”Anpassad kost”.';
+
+  @override
+  String fixedDaysErrorAllergen(String word) {
+    return 'Vi kan inte kontrollera ”$word” här. Skriv ”utan” och allergenet, till exempel ”utan sesam”.';
+  }
+
+  @override
+  String fixedDaysErrorDay(String text) {
+    return 'Skriv inte dagen i texten (”$text”). Dagen väljer du i tabellen.';
+  }
+
+  @override
+  String fixedDaysErrorCount(String text) {
+    return '”$text” nämner ett antal. En fast dag gäller en maträtt.';
+  }
+
+  @override
+  String fixedDaysErrorMeal(String text) {
+    return '”$text” nämner en annan måltid än rutans.';
+  }
+
+  @override
+  String fixedDaysErrorNothing(String text) {
+    return 'Vi förstod inte ”$text”. Skriv till exempel fisk, vegetariskt eller snabbt.';
+  }
+
+  @override
+  String fixedDaysErrorNoDay(String text) {
+    return 'Vi hittade ingen dag i ”$text”. Skriv till exempel ”fisk på måndagar”.';
+  }
+
+  @override
+  String a11yFixedDayCellEdit(String day, String meal) {
+    return 'Ändra fast dag $day $meal';
+  }
+
+  @override
+  String a11yFixedDayCellAdd(String day, String meal) {
+    return 'Lägg till fast dag $day $meal';
+  }
 
   @override
   String get shoppingHintChooseLactoseFree =>
@@ -23520,9 +23546,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get usualWeekLunchboxHint =>
       'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.';
-
-  @override
-  String get usualWeekFoodSection => 'Sorts mat';
 
   @override
   String menuAutoPlacedWithBoxesToast(int count, int boxes) {

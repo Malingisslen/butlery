@@ -952,6 +952,53 @@ service cloud.firestore {
                 && request.resource.data.recurringDayRules.size() <= 14);
         }
 
+        // BUT-2490: the fixed days, a map of at most 21 cells keyed
+        // `<isoWeekday>-<meal>`, each exactly {text, paused} as
+        // `RecurringDayRules` and `FixedDayText` in the app: 1-80 characters
+        // from the app's set and no dotted word. Absent passes, so every other
+        // settings write is unaffected.
+        function fixedDayOk(c) {
+          return c.keys().hasOnly(['text', 'paused'])
+            && c.text.matches('^[A-Za-zÅÄÖåäöÉéÜü0-9 ,.\\-/]{1,80}$')
+            && !c.text.matches('.*[A-Za-z0-9][.][A-Za-z].*')
+            && c.get('paused', false) is bool;
+        }
+
+        // An absent cell is read as the valid cell {text: 'x'}: measured in the
+        // emulator, a `k in m` test per key does not fit 21 full cells into
+        // the rules' 1000-expression budget, and this does.
+        function fixedDaysMapOk(m) {
+          return m is map
+            && m.keys().hasOnly([
+                  '1-lunch', '1-middag', '1-ovrigt',
+                  '2-lunch', '2-middag', '2-ovrigt',
+                  '3-lunch', '3-middag', '3-ovrigt',
+                  '4-lunch', '4-middag', '4-ovrigt',
+                  '5-lunch', '5-middag', '5-ovrigt',
+                  '6-lunch', '6-middag', '6-ovrigt',
+                  '7-lunch', '7-middag', '7-ovrigt'
+               ])
+            && fixedDayOk(m.get('1-lunch', {'text': 'x'})) && fixedDayOk(m.get('1-middag', {'text': 'x'})) && fixedDayOk(m.get('1-ovrigt', {'text': 'x'}))
+            && fixedDayOk(m.get('2-lunch', {'text': 'x'})) && fixedDayOk(m.get('2-middag', {'text': 'x'})) && fixedDayOk(m.get('2-ovrigt', {'text': 'x'}))
+            && fixedDayOk(m.get('3-lunch', {'text': 'x'})) && fixedDayOk(m.get('3-middag', {'text': 'x'})) && fixedDayOk(m.get('3-ovrigt', {'text': 'x'}))
+            && fixedDayOk(m.get('4-lunch', {'text': 'x'})) && fixedDayOk(m.get('4-middag', {'text': 'x'})) && fixedDayOk(m.get('4-ovrigt', {'text': 'x'}))
+            && fixedDayOk(m.get('5-lunch', {'text': 'x'})) && fixedDayOk(m.get('5-middag', {'text': 'x'})) && fixedDayOk(m.get('5-ovrigt', {'text': 'x'}))
+            && fixedDayOk(m.get('6-lunch', {'text': 'x'})) && fixedDayOk(m.get('6-middag', {'text': 'x'})) && fixedDayOk(m.get('6-ovrigt', {'text': 'x'}))
+            && fixedDayOk(m.get('7-lunch', {'text': 'x'})) && fixedDayOk(m.get('7-middag', {'text': 'x'})) && fixedDayOk(m.get('7-ovrigt', {'text': 'x'}));
+        }
+
+        function fixedDaysBounded() {
+          return !('fixedDays' in request.resource.data)
+            || fixedDaysMapOk(request.resource.data.get('fixedDays', {}));
+        }
+
+        // On update, a field group is re-checked only when the write changes
+        // it: measured in the emulator, the full fixed days and the full
+        // wishes together exceed the budget.
+        function settingsChanged(keys) {
+          return request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+        }
+
         // BUT-2529: the week menu's saved wishes, at most 12 as
         // `MenuWishes.maxWishes`, each {id, name, text} within the app's
         // lengths; and the last wish, {text, pantryFocus}. The text is free
@@ -990,6 +1037,7 @@ service cloud.firestore {
           && request.resource.data.get('birthYear', null) == null
           && request.resource.data.get('isMinor', null) == null
           && recurringDayRulesBounded()
+          && fixedDaysBounded()
           && menuWishesBounded();
 
         // Client update must leave birthYear and isMinor exactly as the CF set
@@ -1001,7 +1049,9 @@ service cloud.firestore {
           && request.resource.data.get('isMinor', null)
              == resource.data.get('isMinor', null)
           && recurringDayRulesBounded()
-          && menuWishesBounded();
+          && (!settingsChanged(['fixedDays']) || fixedDaysBounded())
+          && (!settingsChanged(['savedMenuWishes', 'lastMenuWish'])
+              || menuWishesBounded());
 
         allow delete: if isOwner(userId);
       }

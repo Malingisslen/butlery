@@ -44,12 +44,15 @@ class MenuService extends BaseService {
   /// so a rule saved a second ago counts. Null or throwing means none.
   final List<RecurringDayRule> Function()? _recurringRules;
 
-  List<RecurringDayRule> _rulesNow() {
+  List<RecurringDayRule> _rulesNow() =>
+      _orElse(_recurringRules, const [], 'Recurring day rules');
+
+  static T _orElse<T>(T Function()? read, T fallback, String what) {
     try {
-      return _recurringRules?.call() ?? const [];
+      return read?.call() ?? fallback;
     } catch (e) {
-      AppLogger.warning('Recurring day rules skipped (${e.runtimeType})');
-      return const [];
+      AppLogger.warning('$what skipped (${e.runtimeType})');
+      return fallback;
     }
   }
 
@@ -57,28 +60,26 @@ class MenuService extends BaseService {
   /// Null means every day.
   final Set<int> Function()? _usualDinnerDays;
 
-  Set<int> _dinnerDaysNow() {
-    try {
-      return _usualDinnerDays?.call() ?? _everyDay;
-    } catch (e) {
-      AppLogger.warning('Usual week skipped (${e.runtimeType})');
-      return _everyDay;
-    }
-  }
+  Set<int> _dinnerDaysNow() =>
+      _orElse(_usualDinnerDays, _everyDay, 'Usual week');
 
   static const Set<int> _everyDay = {1, 2, 3, 4, 5, 6, 7};
 
   // The usual week goes first: a fixed middag day on a day without middag
   // this week gets no pin.
-  ParsedMenuRequest _withRules(ParsedMenuRequest parsed, MenuWeekScope? s) =>
-      RecurringRulePins.merge(
-        UsualWeek.apply(
-          parsed,
-          s?.dinnerDays ?? _dinnerDaysNow(),
-          todayWeekday: s?.fromWeekday ?? clock.now().weekday,
-        ),
-        _rulesNow(),
-      );
+  ParsedMenuRequest _withRules(
+    ParsedMenuRequest parsed,
+    MenuWeekScope? s,
+    Lexicon lexicon,
+  ) => RecurringRulePins.merge(
+    UsualWeek.apply(
+      parsed,
+      s?.dinnerDays ?? _dinnerDaysNow(),
+      todayWeekday: s?.fromWeekday ?? clock.now().weekday,
+    ),
+    _rulesNow(),
+    lexicon,
+  );
   Lexicon? _cachedLexicon;
 
   /// RNG for weighted recipe selection. Injectable + seedable so tests can make
@@ -164,9 +165,11 @@ class MenuService extends BaseService {
       scope: scope,
     );
     if (parsed.isEmpty) return MenuGenerationOutcome.empty;
-    final unmatched = <String>[];
+    final unmatched = [
+      if (applyRules) ...RecurringRulePins.unreadableIds(_rulesNow(), lexicon),
+    ];
     final menu = await _generateGuarded(
-      applyRules ? _withRules(parsed, scope) : parsed,
+      applyRules ? _withRules(parsed, scope, lexicon) : parsed,
       allRecipes,
       recentlyUsedRecipeIds,
       scoringContext,
@@ -174,7 +177,7 @@ class MenuService extends BaseService {
     );
     return MenuGenerationOutcome(
       menu: menu,
-      unmatchedRuleIds: List.unmodifiable(unmatched),
+      unmatchedRuleIds: List.unmodifiable({...unmatched}),
     );
   }
 
@@ -195,6 +198,7 @@ class MenuService extends BaseService {
         scope: scope,
       ),
       scope,
+      lexicon,
     );
   }
 
@@ -638,6 +642,7 @@ class MenuService extends BaseService {
                 !usedIds.contains(r.id),
           )
           .toList();
+      if (pin.holdsSlot) pool = [];
       if (pool.isEmpty) {
         if (pin.fromRule && pin.ruleId != null) {
           unmatchedRuleIds?.add(pin.ruleId!);

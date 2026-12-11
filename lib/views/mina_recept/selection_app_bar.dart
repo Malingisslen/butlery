@@ -1,7 +1,7 @@
-/// Selection-mode actions extracted from `mina_recept_view.dart` per
-/// BUT-441. Active when the user is in bulk-selection mode; provides
-/// close, select-all, and bulk-delete actions. Bulk-delete confirmation
-/// + undo SnackBar live here (`SnackBarUtils.showUndoDeferred`).
+/// Selection-mode helpers extracted from `mina_recept_view.dart` per
+/// BUT-441: the bulk handlers the selection box calls, and the
+/// Avbryt and Välj entries of Hem's library header row. Bulk-delete
+/// confirmation + undo SnackBar live here (`SnackBarUtils.showUndoDeferred`).
 library;
 
 import 'package:flutter/material.dart';
@@ -40,13 +40,11 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
-import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
 
-/// "Avbryt", which leaves selection mode. Shared by
-/// the selection bar and Hem's library header row (Q6-16 = B).
+/// "Avbryt", which leaves selection mode, in Hem's library header row.
 Widget buildMinaReceptSelectionCancel(
   BuildContext context,
   RecipeListViewModel viewModel,
@@ -57,52 +55,6 @@ Widget buildMinaReceptSelectionCancel(
     onPressed: viewModel.clearSelection,
     dense: true,
   );
-}
-
-/// The selection mode's actions. Shared by the selection bar and Hem's
-/// library header row (Q6-16 = B).
-List<Widget> buildMinaReceptSelectionActions(
-  BuildContext context,
-  RecipeListViewModel viewModel,
-) {
-  // Interpretation: #flerbar is drawn at 412 dp. Below 360 dp the counter,
-  // Avbryt and three actions plus the kebab do not fit one row, so share
-  // moves to the top of the kebab ("högst tre").
-  final narrow = MediaQuery.sizeOf(context).width < _narrowBar;
-  // Six 48 dp actions do not fit a phone.
-  return [
-    // BUT-1013: bulk-add-to-menu — open SlotPickerDialog (BUT-1029),
-    // then loop selected recipes into chosen slot (single-slot
-    // distributes day-by-day; multi-slot stacks).
-    AppIconButton(
-      key: const ValueKey('mina-recept-bulk-add-to-menu'),
-      icon: ButleryIcons.calendar,
-      semanticLabel: context.l10n.bulkAddToMenu,
-      onPressed: viewModel.selectedCount == 0
-          ? null
-          : () => _openBulkAddToMenu(context, viewModel),
-    ),
-    // BUT-1012: bulk-tag.
-    AppIconButton(
-      key: const ValueKey('mina-recept-bulk-tag'),
-      icon: ButleryIcons.tag,
-      semanticLabel: context.l10n.bulkTag,
-      onPressed: viewModel.selectedCount == 0
-          ? null
-          : () => _openBulkTagPicker(context, viewModel),
-    ),
-    // BUT-933: bulk-share.
-    if (!narrow)
-      AppIconButton(
-        key: const ValueKey('mina-recept-bulk-share'),
-        icon: ButleryIcons.share2,
-        semanticLabel: context.l10n.bulkShare,
-        onPressed: viewModel.selectedCount == 0
-            ? null
-            : () => _openBulkShareDialog(context, viewModel),
-      ),
-    _BulkMoreMenu(viewModel: viewModel, withShare: narrow),
-  ];
 }
 
 /// "Välj" for the recipe list's own top bar
@@ -130,81 +82,7 @@ List<Widget> buildMinaReceptSelectEntry(
   ];
 }
 
-/// Below this width share leaves the bar for the kebab.
-const double _narrowBar = 360;
-
-enum _BulkMoreAction { share, selectAll, export, delete }
-
-/// Actions that need a selection are off at zero with
-/// the name still readable.
-class _BulkMoreMenu extends StatelessWidget {
-  const _BulkMoreMenu({required this.viewModel, required this.withShare});
-
-  final RecipeListViewModel viewModel;
-  final bool withShare;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final hasSelection = viewModel.selectedCount > 0;
-    return ButleryMenu<_BulkMoreAction>(
-      key: const ValueKey('mina-recept-bulk-more'),
-      semanticLabel: l10n.bulkMoreActions,
-      onSelected: (action) {
-        switch (action) {
-          case _BulkMoreAction.share:
-            _openBulkShareDialog(context, viewModel);
-          case _BulkMoreAction.selectAll:
-            // A toggle that can untick.
-            if (viewModel.allSelected) {
-              viewModel.deselectAll();
-            } else {
-              viewModel.selectAll();
-            }
-          case _BulkMoreAction.export:
-            _openBulkExport(context, viewModel);
-          case _BulkMoreAction.delete:
-            _confirmBulkDelete(context, viewModel);
-        }
-      },
-      choices: [
-        if (withShare)
-          ButleryMenuChoice(
-            value: _BulkMoreAction.share,
-            label: l10n.bulkShare,
-            enabled: hasSelection,
-          ),
-        // "Markera alla 24", a toggle: when
-        // every recipe is ticked it unticks them. Interpretation: the second
-        // label is not drawn, so it takes the app's "Avmarkera alla".
-        ButleryMenuChoice(
-          itemKey: const ValueKey('mina-recept-bulk-select-all'),
-          value: _BulkMoreAction.selectAll,
-          label: viewModel.allSelected
-              ? l10n.commonDeselectAll
-              : l10n.selectionSelectAllCount(viewModel.matchingCount),
-          tabularFigures: true,
-        ),
-        // BUT-1014: bulk-export — clipboard markdown or share-sheet file.
-        ButleryMenuChoice(
-          value: _BulkMoreAction.export,
-          label: l10n.bulkExport,
-          enabled: hasSelection,
-        ),
-        ButleryMenuChoice(
-          itemKey: const ValueKey('mina-recept-bulk-delete'),
-          value: _BulkMoreAction.delete,
-          label: l10n.bulkDelete,
-          enabled: hasSelection,
-          danger: true,
-          dividerBefore: true,
-        ),
-      ],
-    );
-  }
-}
-
-Future<void> _confirmBulkDelete(
+Future<void> minaReceptBulkDelete(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) async {
@@ -227,7 +105,7 @@ Future<void> _confirmBulkDelete(
 }
 
 /// BUT-933: open the bulk-share dialog with the selected recipes.
-Future<void> _openBulkShareDialog(
+Future<void> minaReceptBulkShare(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) async {
@@ -279,7 +157,7 @@ Future<void> _openBulkShareDialog(
 /// BUT-2153: when the week cannot hold them all, the picker asks what
 /// happens to the rest before anything is written ([SlotSelection.spill]);
 /// the snackbar only reports.
-Future<void> _openBulkAddToMenu(
+Future<void> minaReceptBulkAddToMenu(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) async {
@@ -386,7 +264,7 @@ Future<void> _runBulkAddToMenu(
 /// clipboard markdown (single tap) or share-sheet file via `share_plus`.
 /// Markdown format is the same for both paths so users can switch between
 /// outputs without re-formatting; file extension is `.md`.
-Future<void> _openBulkExport(
+Future<void> minaReceptBulkExport(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) async {
@@ -489,7 +367,7 @@ String _formatRecipesAsMarkdown(List<Recipe> recipes) {
 /// restores per-recipe snapshots. Bulk semantic is "add this one tag to many
 /// recipes" — multi-tag bulk edits would raise merge/replace questions that
 /// are out of scope for this ticket.
-Future<void> _openBulkTagPicker(
+Future<void> minaReceptBulkTag(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) async {
