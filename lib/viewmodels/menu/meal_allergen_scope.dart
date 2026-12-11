@@ -9,6 +9,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/menu/present_diner_prefs_resolver.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
@@ -74,14 +76,44 @@ class MealAllergenScope {
     final unchecked = <String>{};
     for (final entry in plan.entries) {
       final recipe = recipeFor(entry.recipeId);
-      if (recipe == null || safeAt(recipe, entry.day, entry.slot)) continue;
-      if (_unknownPasses.safeAt(recipe, entry.day, entry.slot)) {
+      if (recipe == null || _entrySafe(this, recipe, entry)) continue;
+      if (_entrySafe(_unknownPasses, recipe, entry)) {
         unchecked.add(entry.id);
       } else {
         unsafe.add(entry.id);
       }
     }
     return (unsafe: unsafe, unchecked: unchecked);
+  }
+
+  /// Whether [scope] keeps [entry]'s dish in as cooked: an allergen the
+  /// dish's stored choices make free (BUT-2483, [AllergenVerdict.forEntry])
+  /// no longer keeps it out; every other allergen is judged as [safeAt] does.
+  static bool _entrySafe(
+    MealAllergenScope scope,
+    Recipe recipe,
+    WeeklyMenuPlanEntry entry,
+  ) {
+    final prefs = scope.prefsAt(entry.day, entry.slot);
+    final asWritten = _passes(recipe, prefs);
+    if (asWritten || entry.variants.isEmpty) return asWritten;
+    final verdict = AllergenVerdict.forEntry(
+      recipe,
+      entry.variants,
+      allergens: prefs.trackedAllergens,
+      diets: const {},
+    );
+    final freed = {
+      for (final MapEntry(:key, :value) in verdict.allergens.entries)
+        if (value.verdict == ChoiceVerdict.freeWithChoice) key,
+    };
+    if (freed.isEmpty) return false;
+    return _passes(
+      recipe,
+      prefs.copyWith(
+        trackedAllergens: prefs.trackedAllergens.difference(freed),
+      ),
+    );
   }
 
   /// This scope with every unknown allergen let through, so that what it

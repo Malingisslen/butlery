@@ -1,3 +1,4 @@
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -59,6 +60,59 @@ abstract final class HouseholdChoiceVerdict {
     final picks = <int, LineAlternative>{
       for (final line in lines) line.index: ?_pick(line, allergens, diets),
     };
+    return _judgeAll(recipe, choices, allergens, diets, (line, _) {
+      return picks[line.index];
+    });
+  }
+
+  /// A dish on a week, read with the choices it carries ([variants]): a key
+  /// reads [ChoiceVerdict.freeWithChoice] under the same conditions as
+  /// [resolve], except that each choice line that may carry the key must
+  /// have a stored choice, for that line as it is written now, naming a
+  /// fully known alternative free of that key. A line without one keeps the
+  /// recipe's own verdict.
+  static HouseholdVerdict forEntry(
+    Recipe recipe,
+    List<EntryVariant> variants, {
+    required Set<String> allergens,
+    required Set<String> diets,
+  }) {
+    final choices = _currentChoices(recipe);
+    final chosen = <int, LineAlternative>{};
+    for (final line in choices?.lines ?? const <ChoosableLine>[]) {
+      // A swap, or a choice made for one person, does not speak for the
+      // whole meal; rows that disagree on a line leave it without a choice.
+      final names = {
+        for (final v in variants)
+          if (v.ingredientIndex == line.index &&
+              v.lineHash == line.hash &&
+              v.kind == EntryVariantKind.choice &&
+              v.personId == null)
+            v.chosen,
+      };
+      if (names.length != 1) continue;
+      for (final a in line.alternatives) {
+        if (a.name == names.single && a.known) chosen[line.index] = a;
+      }
+    }
+    return _judgeAll(recipe, choices, allergens, diets, (line, keyOf) {
+      final pick = chosen[line.index];
+      return pick == null || keyOf(pick) ? null : pick;
+    });
+  }
+
+  static HouseholdVerdict _judgeAll(
+    Recipe recipe,
+    LineChoices? choices,
+    Set<String> allergens,
+    Set<String> diets,
+    LineAlternative? Function(
+      ChoosableLine line,
+      bool Function(LineAlternative) carries,
+    )
+    pickFor,
+  ) {
+    final lines = choices?.lines ?? const <ChoosableLine>[];
 
     KeyChoiceVerdict judge(
       AllergenVerdict own,
@@ -82,12 +136,14 @@ abstract final class HouseholdChoiceVerdict {
             line,
       ];
       if (carriers.isEmpty) return contains;
-      if (carriers.any((line) => !picks.containsKey(line.index))) {
-        return contains;
+      bool carries(LineAlternative a) => keysOf(a).contains(key);
+      final picks = <int, LineAlternative>{};
+      for (final line in carriers) {
+        final pick = pickFor(line, carries);
+        if (pick == null) return contains;
+        picks[line.index] = pick;
       }
-      return KeyChoiceVerdict(ChoiceVerdict.freeWithChoice, {
-        for (final line in carriers) line.index: picks[line.index]!,
-      });
+      return KeyChoiceVerdict(ChoiceVerdict.freeWithChoice, picks);
     }
 
     return HouseholdVerdict(
