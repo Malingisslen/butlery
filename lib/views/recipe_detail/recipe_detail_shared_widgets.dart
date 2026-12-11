@@ -16,6 +16,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
@@ -201,6 +202,46 @@ abstract final class RecipeDetailSharedWidgets {
             ServiceLocator.tryGet<TaggingService>()?.isInDegradedMode ?? false,
       ),
     );
+  }
+
+  /// Completeness banner, recipe content and "Om receptet": the run of
+  /// children both layouts place in a column, in this order. [onChanged]
+  /// rebuilds the caller after a portion change.
+  static List<Widget> buildBodyBlock({
+    required BuildContext context,
+    required Recipe recipe,
+    required RecipeDetailViewModel viewModel,
+    required RecipeDetailActions actions,
+    required VoidCallback onChanged,
+  }) {
+    return [
+      if (recipe.completenessScore < incompleteThreshold)
+        buildCompletenessBanner(context, recipe),
+      Selector<UserService, UserAllergenPreferences>(
+        selector: (_, svc) => svc.allergenPreferences,
+        builder: (context, allergenPrefs, _) {
+          return RecipeDetailContent(
+            viewModel: viewModel,
+            scaledIngredients: actions.scaledIngredients,
+            currentPortions: actions.currentPortions,
+            onPortionChanged: (portions, ingredients) {
+              actions.onPortionChanged(portions, ingredients);
+              onChanged();
+            },
+            onImageTap: (imageUrls, index) =>
+                showFullscreenImage(context, imageUrls, index),
+            userAllergenPrefs: allergenPrefs.showOnDetail
+                ? allergenPrefs.trackedAllergens
+                : null,
+            userDietaryPrefs: allergenPrefs.showOnDetail
+                ? allergenPrefs.trackedDietary
+                : null,
+            showCoverage: allergenPrefs.showCoverage,
+          );
+        },
+      ),
+      buildAboutSection(recipe: recipe, viewModel: viewModel),
+    ];
   }
 
   /// The brand line and the category heading above the title of a recipe

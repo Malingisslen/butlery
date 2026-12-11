@@ -15,7 +15,6 @@ import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
-import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/fork_placement.dart';
@@ -25,7 +24,6 @@ import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
 import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
@@ -50,7 +48,6 @@ import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/tagging/tagging_widgets.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
@@ -906,42 +903,12 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               HeirloomSection(heirloom: recipe.heirloom!),
               const SizedBox(height: AppDimensions.space16),
             ],
-            if (recipe.completenessScore < incompleteThreshold)
-              RecipeDetailSharedWidgets.buildCompletenessBanner(
-                context,
-                recipe,
-              ),
-            Selector<UserService, UserAllergenPreferences>(
-              selector: (_, svc) => svc.allergenPreferences,
-              builder: (context, allergenPrefs, _) {
-                return RecipeDetailContent(
-                  viewModel: viewModel,
-                  scaledIngredients: _actions.scaledIngredients,
-                  currentPortions: _actions.currentPortions,
-                  onPortionChanged: (portions, ingredients) {
-                    setState(() {
-                      _actions.onPortionChanged(portions, ingredients);
-                    });
-                  },
-                  onImageTap: (imageUrls, index) =>
-                      RecipeDetailSharedWidgets.showFullscreenImage(
-                        context,
-                        imageUrls,
-                        index,
-                      ),
-                  userAllergenPrefs: allergenPrefs.showOnDetail
-                      ? allergenPrefs.trackedAllergens
-                      : null,
-                  userDietaryPrefs: allergenPrefs.showOnDetail
-                      ? allergenPrefs.trackedDietary
-                      : null,
-                  showCoverage: allergenPrefs.showCoverage,
-                );
-              },
-            ),
-            RecipeDetailSharedWidgets.buildAboutSection(
+            ...RecipeDetailSharedWidgets.buildBodyBlock(
+              context: context,
               recipe: recipe,
               viewModel: viewModel,
+              actions: _actions,
+              onChanged: () => setState(() {}),
             ),
             // Sharing state, cook snaps and comments belong to the owner's
             // social data, which a public copy never shows.

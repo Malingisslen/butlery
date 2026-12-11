@@ -4,18 +4,13 @@
 // from the mobile layout — only the spatial arrangement changes.
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/services/user_service.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/widgets/recipe/heirloom_section.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 
@@ -118,42 +113,12 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (recipe.completenessScore < incompleteThreshold)
-                    RecipeDetailSharedWidgets.buildCompletenessBanner(
-                      context,
-                      recipe,
-                    ),
-                  Selector<UserService, UserAllergenPreferences>(
-                    selector: (_, svc) => svc.allergenPreferences,
-                    builder: (context, allergenPrefs, _) {
-                      return RecipeDetailContent(
-                        viewModel: widget.viewModel,
-                        scaledIngredients: _actions.scaledIngredients,
-                        currentPortions: _actions.currentPortions,
-                        onPortionChanged: (portions, ingredients) {
-                          setState(() {
-                            _actions.onPortionChanged(portions, ingredients);
-                          });
-                        },
-                        onImageTap: (imageUrls, index) =>
-                            RecipeDetailSharedWidgets.showFullscreenImage(
-                              context,
-                              imageUrls,
-                              index,
-                            ),
-                        userAllergenPrefs: allergenPrefs.showOnDetail
-                            ? allergenPrefs.trackedAllergens
-                            : null,
-                        userDietaryPrefs: allergenPrefs.showOnDetail
-                            ? allergenPrefs.trackedDietary
-                            : null,
-                        showCoverage: allergenPrefs.showCoverage,
-                      );
-                    },
-                  ),
-                  RecipeDetailSharedWidgets.buildAboutSection(
+                  ...RecipeDetailSharedWidgets.buildBodyBlock(
+                    context: context,
                     recipe: recipe,
                     viewModel: widget.viewModel,
+                    actions: _actions,
+                    onChanged: () => setState(() {}),
                   ),
                 ],
               ),
