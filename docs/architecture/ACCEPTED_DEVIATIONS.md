@@ -7596,11 +7596,20 @@ CONTAINS, and the rest of the recipe is known free of it. Every other allergen i
 Search, filters, the recipe view, menu generation and lunchbox verdicts (a box that follows a middag
 included) still read the recipe without choices.
 
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.4" in the BUT-2572 entry above (BUT-2572, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.5.
+- `_unknownMakeProperties` also withholds FREE on mjölk and laktos for a breadcrumb row
+  (ströbröd, panko) and on sulfiter for a pickled row (name contains `ättiks` or starts with
+  `inlagd` or `picklad`; id contains `pickle` or `relish`). Default taken, asked for after
+  the eller-val measurement.
+- Facit 0d: one mjölk verdict the key calls free now reads unknown (a ströbröd line); the
+  pickled rows change no facit verdict.
+
 ## SUPERSEDES the auth type in "Household recipe grants" (BUT-2561 del 3a, 2026-12-11)
 
 Retires "`authType` is not on `isPersonAuth`'s deny list" in the del 3a entry. `writerUid` in
 `functions/src/family/on-household-week-written.ts` refuses only `service_account`, `system`,
 `unauthenticated` and `unknown`; any other type, `api_key` included, passes with a non-empty
 `authId`, and the grant still needs `authId` to equal the dish's `recipeOwnerId`. Staging run
-48871972539 reported an adult's own signed-in write as `api_key`. `isPersonAuth` and its other
-callers are unchanged.
+48871972539 reported an adult's own signed-in write as `api_key`.
