@@ -251,6 +251,61 @@ void main() {
       expect(added, 1);
     });
 
+    testWidgets('"Från en tidigare lista" opens the list picker', (
+      tester,
+    ) async {
+      final vm = _MockVm();
+      when(() => vm.isLoading).thenReturn(false);
+      when(() => vm.hasError).thenReturn(false);
+      when(() => vm.activeList).thenReturn(
+        ShoppingListFactory.build(
+          id: 'list',
+          items: const [],
+          createdAt: DateTime(2026, 10, 5),
+          updatedAt: DateTime(2026, 10, 5),
+        ),
+      );
+      when(() => vm.hasItems).thenReturn(false);
+      when(() => vm.canEditActiveList).thenReturn(true);
+      when(() => vm.lists).thenReturn([
+        ShoppingListFactory.build(
+          id: 'old',
+          name: 'Förra veckan',
+          items: [
+            ShoppingListFactory.buildItem(
+              id: 'o1',
+              name: 'Smör',
+              category: ShoppingCategory.dairy,
+              addedAt: DateTime(2026, 10, 1),
+            ),
+          ],
+          createdAt: DateTime(2026, 10, 1),
+          updatedAt: DateTime(2026, 10, 1),
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: ShoppingListContentWidget(
+            viewModel: vm,
+            onItemTap: (_) {},
+            onEditItem: (_) {},
+            onDeleteItem: (_) {},
+            onCreateList: () {},
+            onAddItem: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('shopping-empty-from-previous-list')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Välj lista'), findsOneWidget);
+      expect(find.byKey(const ValueKey('previous-list-old')), findsOneWidget);
+    });
+
     testWidgets('"Från veckomenyn" opens Meny and then asks the week for its '
         'shopping flow (BUT-2535)', (tester) async {
       final vm = _MockVm();

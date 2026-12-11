@@ -14,7 +14,6 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 enum _ShoppingRootAction {
   newList,
-  templates,
   shareWithFriends,
   shareExternally,
   sharingStatus,
@@ -39,7 +38,6 @@ class ShoppingAppBar {
     VoidCallback onShowShareDialog,
     VoidCallback onShareExternally,
     VoidCallback onShowSyncStatus, {
-    VoidCallback? onBrowseTemplates,
     VoidCallback? onSortCategories,
     VoidCallback? onUncheckAll,
     VoidCallback? onRestoreItems,
@@ -71,8 +69,6 @@ class ShoppingAppBar {
           switch (action) {
             case _ShoppingRootAction.newList:
               onCreateList();
-            case _ShoppingRootAction.templates:
-              onBrowseTemplates?.call();
             case _ShoppingRootAction.shareWithFriends:
               onShowShareDialog();
             case _ShoppingRootAction.shareExternally:
@@ -122,13 +118,6 @@ class ShoppingAppBar {
               icon: ButleryIcons.history,
               label: context.l10n.shoppingRestoreItems,
               dividerBefore: !hasBoughtItems,
-            ),
-          if (onBrowseTemplates != null)
-            ButleryMenuChoice<_ShoppingRootAction>(
-              value: _ShoppingRootAction.templates,
-              icon: ButleryIcons.list,
-              label: context.l10n.shoppingTemplateBrowse,
-              dividerBefore: !hasBoughtItems && !canRestore,
             ),
           // Ordning
           if (hasActiveList && onSortCategories != null)

@@ -4477,7 +4477,6 @@
   "collaborativeViewOnly": "Kan bara se",
   "collaborativeWaitingForOthers": "Väntar på andra …",
   "commonShowMore": "Visa mer",
-  "commonType": "Typ",
   "commonUnknownError": "Ett okänt fel inträffade",
   "commonView": "Visa",
   "groupCancelInvitation": "Avbryt inbjudan",
@@ -4697,10 +4696,7 @@
       }
     }
   },
-  "shoppingAdminOwner": "Admin/Ägare",
-  "shoppingAdminOwnerDescription": "Full åtkomst och hantering",
   "shoppingAllFriendsAreMembers": "Alla vänner är redan medlemmar",
-  "shoppingBy": "Av",
   "shoppingCategoryHint": "Välj kategori …",
   "shoppingClear": "Ta bort",
   "shoppingClearPurchasedTitle": "Ta bort köpta varor?",
@@ -4711,12 +4707,8 @@
   "shoppingCouldNotUpdatePermission": "Kunde inte uppdatera behörighet",
   "shoppingCreateNewList": "Skapa ny lista",
   "shoppingCreateNewListHint": "Namn på ny inköpslista …",
-  "shoppingCreator": "Skapare",
   "shoppingDeleteList": "Radera listan",
   "shoppingItemNameHint": "Varunamn …",
-  "shoppingJustNow": "Just nu",
-  "shoppingListInfo": "Listinformation",
-  "shoppingManageSharing": "Hantera delning",
   "shoppingNewNameHint": "Nytt namn …",
   "shoppingNoFriends": "Inga vänner",
   "shoppingNoFriendsDescription": "Lägg till vänner för att dela inköpslistor",
@@ -4731,14 +4723,11 @@
   "shoppingPermissionOwner": "Ägare",
   "shoppingPermissionShared": "Delad",
   "shoppingPermissionTemplate": "Mall",
-  "shoppingPermissionUnspecified": "Ospecificerad",
-  "shoppingPermissionUnspecifiedDescription": "Behörighet ej specificerad",
   "shoppingPermissionView": "Läsare",
   "shoppingPermissionViewDescription": "Kan se varor men inte ändra",
   "shoppingPermissionViewOnly": "Läsare",
   "shoppingPersonalList": "Personlig lista",
   "shoppingPurchasedCleared": "Köpta varor borttagna",
-  "shoppingRecentActivity": "Senaste aktivitet",
   "shoppingRemoveMember": "Ta bort medlem",
   "shoppingSearchFriends": "Sök vänner …",
   "shoppingSharedList": "Delad lista",
@@ -4827,8 +4816,6 @@
   },
   "shoppingUnitHint": "Enhet …",
   "shoppingUnknownUser": "Okänd användare",
-  "shoppingWhen": "När",
-  "shoppingYourPermission": "Din behörighet",
   "shoppingBoughtCount": "Köpt ({count})",
   "@shoppingBoughtCount": {
     "description": "Heading over the bought/checked-off section of the shopping list, with the item count.",
@@ -4882,27 +4869,11 @@
       }
     }
   },
-  "shoppingCurrentMembers": "Nuvarande medlemmar ({count})",
-  "@shoppingCurrentMembers": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "shoppingCurrentName": "Nuvarande namn: {name}",
   "@shoppingCurrentName": {
     "placeholders": {
       "name": {
         "type": "String"
-      }
-    }
-  },
-  "shoppingDaysAgo": "{days, plural, =1{1 dag} other{{days} dagar}} sedan",
-  "@shoppingDaysAgo": {
-    "placeholders": {
-      "days": {
-        "type": "int"
       }
     }
   },
@@ -4938,14 +4909,6 @@
     "placeholders": {
       "error": {
         "type": "String"
-      }
-    }
-  },
-  "shoppingHoursAgo": "{hours, plural, =1{1 timme} other{{hours} timmar}} sedan",
-  "@shoppingHoursAgo": {
-    "placeholders": {
-      "hours": {
-        "type": "int"
       }
     }
   },
@@ -4989,22 +4952,15 @@
       }
     }
   },
-  "shoppingMembersCount": "{count, plural, =0{Inga medlemmar} =1{1 medlem} other{{count} medlemmar}}",
-  "@shoppingMembersCount": {
+  "shoppingSharingSheetTitle": "Delning · {count, plural, =1{1 medlem} other{{count} medlemmar}}",
+  "@shoppingSharingSheetTitle": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "shoppingMinutesAgo": "{minutes, plural, =1{1 minut} other{{minutes} minuter}} sedan",
-  "@shoppingMinutesAgo": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "shoppingRemoveFromList": "Ta bort från listan",
   "shoppingPermissionUpdated": "Behörighet uppdaterad för {name}",
   "@shoppingPermissionUpdated": {
     "placeholders": {
@@ -8138,24 +8094,8 @@
   },
   "recipeSharingFriends": "Vänner",
   "recipeSharingGroups": "Grupper",
-  "shoppingTemplates": "Inköpsmallar",
-  "shoppingTemplateBrowse": "Visa mallar",
-  "shoppingTemplateEmpty": "Inga sparade mallar",
-  "shoppingTemplateEmptyDescription": "Spara en inköpslista som mall för snabb återskapning",
-  "shoppingTemplateUse": "Använd mall",
-  "shoppingTemplateDelete": "Ta bort mall",
-  "shoppingTemplateDeleted": "Mall borttagen",
-  "shoppingTemplateCreated": "Lista skapad från mall",
-  "shoppingTemplateItemCount": "{count, plural, =1{1 vara} other{{count} varor}}",
-  "@shoppingTemplateItemCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingTemplateUsedCount": "Använd {count, plural, =1{1 gång} other{{count} gånger}}",
-  "@shoppingTemplateUsedCount": {
+  "shoppingPreviousListItemCount": "{count, plural, =1{1 vara} other{{count} varor}}",
+  "@shoppingPreviousListItemCount": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -11226,13 +11166,19 @@
   "@shoppingFromRecipeEmpty": {
     "description": "Shown in the recipe sheet when the user has no recipes."
   },
+  "shoppingFromPreviousList": "Från en tidigare lista",
+  "@shoppingFromPreviousList": { "description": "The empty shopping list's action that copies another list." },
+  "shoppingFromPreviousListTitle": "Välj lista",
+  "@shoppingFromPreviousListTitle": { "description": "Title of the sheet that picks an earlier list to copy." },
+  "shoppingFromPreviousListEmpty": "Du har inga andra listor med varor.",
+  "@shoppingFromPreviousListEmpty": { "description": "Shown in the list sheet when there is nothing to copy from." },
+  "shoppingCategorySuggested": "föreslagen",
+  "@shoppingCategorySuggested": { "description": "Under the category field while it holds the app's own suggestion." },
+  "shoppingAddNote": "Lägg till anteckning",
+  "@shoppingAddNote": { "description": "Link in the add-item sheet that opens the note field." },
   "shoppingEmptyWriteItem": "Skriv en vara",
   "@shoppingEmptyWriteItem": {
     "description": "The empty shopping list's action that opens the add-item sheet."
-  },
-  "shoppingLoadingTemplates": "Hämtar mallarna …",
-  "@shoppingLoadingTemplates": {
-    "description": "What the plate line says while shopping templates load (P4-U10)."
   },
   "importFetchingRecipe": "Hämtar receptet …",
   "@importFetchingRecipe": {
@@ -17546,10 +17492,6 @@
         "type": "String"
       }
     }
-  },
-  "shoppingCreateFromTemplate": "Skapa lista från mall",
-  "@shoppingCreateFromTemplate": {
-    "description": "Replaces the English contextAction in unified_shopping_view.dart."
   },
   "errorCouldNotLoadNotificationSettings": "Notisinställningarna kunde inte laddas. Försök igen.",
   "@errorCouldNotLoadNotificationSettings": {

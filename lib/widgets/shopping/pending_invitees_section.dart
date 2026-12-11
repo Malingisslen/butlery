@@ -1,3 +1,5 @@
+// lib/widgets/shopping/pending_invitees_section.dart
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -13,8 +15,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 
-/// Pending invitations to one shared list (BUT-2089), shown in the member
-/// dialog. The `social_requests` read rule lets a sender see only their own
+/// Pending invitations to one shared list (BUT-2089). The `social_requests` read rule lets a sender see only their own
 /// rows, so the list is the signed-in user's invitations; the same rule lets
 /// only the sender delete one, which is why every row here is revocable.
 class PendingInviteesSection extends StatefulWidget {

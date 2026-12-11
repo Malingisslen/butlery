@@ -70,12 +70,9 @@ const _allowlist = <String, String>{
       'reader: shared-from subtitle',
   'lib/views/social/shared_with_me/shared_shopping_list_card.dart':
       'reader: shared-from subtitle',
-  'lib/views/unified_shopping/widgets/dialogs/shopping_member_management_dialog.dart':
-      'reader: member rows',
-  'lib/views/unified_shopping/widgets/dialogs/shopping_sharing_status_dialog.dart':
-      'reader: owner row',
-  'lib/views/unified_shopping/widgets/dialogs/shopping_sharing_status_dialog/shopping_member_row.dart':
-      'reader: member rows',
+  'lib/widgets/shopping/shopping_invite_sheet.dart':
+      'reader: friend and invitee rows',
+  'lib/widgets/shopping/shopping_sharing_sheet.dart': 'reader: member rows',
   'lib/widgets/messaging/conversation_list_item.dart':
       'reader: last-message preview',
   'lib/widgets/messaging/message_bubble.dart':

@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -28,11 +27,10 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/views/unified_shopping/widgets/dialogs/shopping_member_management_dialog.dart';
-import 'package:butlery/views/unified_shopping/widgets/dialogs/shopping_sharing_status_dialog.dart';
+import 'package:butlery/widgets/shopping/shopping_invite_sheet.dart';
+import 'package:butlery/widgets/shopping/shopping_sharing_sheet.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import '../../helpers/user_profile_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -66,12 +64,6 @@ class _RefusingService extends Fake implements UnifiedShoppingService {
 
   @override
   String? consumeMutationError() => null;
-}
-
-double _contrast(Color a, Color b) {
-  final la = a.computeLuminance();
-  final lb = b.computeLuminance();
-  return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
 }
 
 Widget _app(Widget child, Brightness brightness) => MaterialApp(
@@ -145,164 +137,14 @@ void main() {
 
   for (final brightness in Brightness.values) {
     final cs = _scheme(brightness);
-    final editGlyph = brightness == Brightness.dark
-        ? AppColors.darkColorScheme.secondary
-        : AppColors.lightColorScheme.onSurface;
 
     group('shopping surfaces in ${brightness.name} mode', () {
-      testWidgets('the sharing dialog cards are paper, the avatars ink', (
+      testWidgets('the sharing sheet draws its member avatars in ink', (
         tester,
       ) async {
         await tester.pumpWidget(
           _app(
-            ShoppingShareStatusDialog(
-              list: _sharedList(),
-              userDisplayNames: const {_ownerId: 'Malin', 'bob': 'Bob'},
-            ),
-            brightness,
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        // Info, your permission, members, recent activity.
-        expect(find.byType(StyledCard), findsNWidgets(4));
-        expect(
-          Theme.of(
-            tester.element(find.byType(StyledCard).first),
-          ).cardTheme.color,
-          cs.surface,
-        );
-
-        // The card is paper with a border, so the avatar is the ink circle.
-        final avatars = tester
-            .widgetList<AvatarCircle>(find.byType(AvatarCircle))
-            .toList();
-        expect(avatars, hasLength(2));
-        for (final avatar in avatars) {
-          expect(avatar.tone, AvatarCircleTone.ink);
-        }
-      });
-
-      testWidgets(
-        'the member rows draw ink avatars, the friend row a paper one',
-        (
-          tester,
-        ) async {
-          tester.view.physicalSize = const Size(1000, 1800);
-          tester.view.devicePixelRatio = 1.0;
-          addTearDown(() {
-            tester.view.resetPhysicalSize();
-            tester.view.resetDevicePixelRatio();
-          });
-          final UserProfile friend = testUserProfile(
-            uid: 'cecilia',
-            displayName: 'Cecilia',
-          );
-
-          await tester.pumpWidget(
-            _app(
-              ShoppingMemberManagementDialog(
-                list: _sharedList(),
-                userDisplayNames: const {
-                  _ownerId: 'Malin',
-                  'bob': 'Bob',
-                  'cecilia': 'Cecilia',
-                },
-                availableFriends: [friend],
-                invitations: _NoInvitations(),
-              ),
-              brightness,
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          // Owner row, Bob's row and the friend row.
-          final avatars = tester
-              .widgetList<AvatarCircle>(find.byType(AvatarCircle))
-              .toList();
-          expect(avatars, hasLength(3));
-          // The member rows have no fill of their own, so a paper circle would
-          // vanish into the dialog; the friend row is a card.
-          for (final avatar in avatars.take(2)) {
-            expect(avatar.tone, AvatarCircleTone.ink);
-          }
-          expect(avatars.last.tone, AvatarCircleTone.paper);
-          expect(_circleColor(tester, avatars.last), cs.surface);
-        },
-      );
-
-      testWidgets(
-        'the sharing dialog draws the Redigera role in ink, its glyph '
-        'in ink in light and saffron in dark',
-        (tester) async {
-          await tester.pumpWidget(
-            _app(
-              ShoppingShareStatusDialog(
-                list: _sharedList(),
-                userDisplayNames: const {_ownerId: 'Malin', 'bob': 'Bob'},
-              ),
-              brightness,
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          expect(
-            tester.widget<Text>(find.text('Redigerare')).style?.color,
-            cs.onSurface,
-          );
-          expect(
-            tester.widget<Icon>(find.byIcon(ButleryIcons.pencil)).color,
-            editGlyph,
-          );
-          expect(
-            _contrast(editGlyph, cs.surfaceContainerHighest),
-            greaterThanOrEqualTo(3),
-          );
-          expect(
-            _contrast(editGlyph, cs.surface),
-            greaterThanOrEqualTo(3),
-          );
-        },
-      );
-
-      testWidgets('the sharing dialog draws the own-permission Redigera '
-          'permission glyph the same way', (tester) async {
-        GetIt.instance.unregister<PermissionService>();
-        GetIt.instance.registerSingleton<PermissionService>(
-          FakePermissionService()..setPermissionState(currentUserId: 'bob'),
-        );
-        await tester.pumpWidget(
-          _app(
-            ShoppingShareStatusDialog(
-              list: _sharedList(),
-              userDisplayNames: const {_ownerId: 'Malin', 'bob': 'Bob'},
-            ),
-            brightness,
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        final glyphs = tester
-            .widgetList<Icon>(find.byIcon(ButleryIcons.pencil))
-            .toList();
-        expect(glyphs, hasLength(2));
-        for (final glyph in glyphs) {
-          expect(glyph.color, editGlyph);
-        }
-      });
-
-      testWidgets('the member dialog draws the Redigera role in ink, its glyph '
-          'in ink in light and saffron in dark', (tester) async {
-        tester.view.physicalSize = const Size(1000, 1800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
-        await tester.pumpWidget(
-          _app(
-            ShoppingMemberManagementDialog(
+            ShoppingSharingSheet(
               list: _sharedList(),
               userDisplayNames: const {_ownerId: 'Malin', 'bob': 'Bob'},
               availableFriends: const [],
@@ -313,29 +155,39 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Scoped to the member's role picker: the invite-level picker below
-        // also reads "Redigera".
-        final role = find
-            .descendant(
-              of: find.byType(DropdownButton<SharedListPermission>),
-              matching: find.text('Redigerare'),
-            )
-            .hitTestable();
-        expect(role, findsOneWidget);
-        final style = DefaultTextStyle.of(tester.element(role)).style;
-        expect(style.color, cs.onSurface);
-        expect(
-          tester.widget<Icon>(find.byIcon(ButleryIcons.pencil)).color,
-          editGlyph,
+        final avatars = tester
+            .widgetList<AvatarCircle>(find.byType(AvatarCircle))
+            .toList();
+        expect(avatars, hasLength(2));
+        for (final avatar in avatars) {
+          expect(avatar.tone, AvatarCircleTone.ink);
+        }
+      });
+
+      testWidgets('the friend row of the invite sheet draws a paper avatar', (
+        tester,
+      ) async {
+        final UserProfile friend = testUserProfile(
+          uid: 'cecilia',
+          displayName: 'Cecilia',
         );
-        expect(
-          _contrast(editGlyph, cs.surfaceContainerHighest),
-          greaterThanOrEqualTo(3),
+        await tester.pumpWidget(
+          _app(
+            ShoppingInviteSheet(
+              list: _sharedList(),
+              userDisplayNames: const {_ownerId: 'Malin', 'bob': 'Bob'},
+              availableFriends: [friend],
+              memberIds: const {_ownerId, 'bob'},
+              invitations: _NoInvitations(),
+            ),
+            brightness,
+          ),
         );
-        expect(
-          _contrast(editGlyph, cs.surface),
-          greaterThanOrEqualTo(3),
-        );
+        await tester.pumpAndSettle();
+
+        final avatar = tester.widget<AvatarCircle>(find.byType(AvatarCircle));
+        expect(avatar.tone, AvatarCircleTone.paper);
+        expect(_circleColor(tester, avatar), cs.surface);
       });
 
       testWidgets('a refused change is the shared error box, with its text', (
@@ -350,7 +202,7 @@ void main() {
 
         await tester.pumpWidget(
           _app(
-            ShoppingMemberManagementDialog(
+            ShoppingSharingSheet(
               list: _sharedList(),
               userDisplayNames: const {_ownerId: 'Malin', 'bob': 'Bob'},
               availableFriends: const [],
@@ -361,7 +213,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byIcon(ButleryIcons.userMinus));
+        await tester.tap(find.text('Bob'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('member-permission-remove')),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text('Ta bort').last);
         await tester.pumpAndSettle();

@@ -335,9 +335,9 @@
    "VY": "inköpslista",
    "TILLSTAND": "LOADING",
    "RITNING": "ABSENT",
-   "BEVIS": "lib/views/unified_shopping/widgets/dialogs/shopping_member_management_dialog.dart",
-   "HOST": "ShoppingMemberManagementDialog",
-   "HOST_FILE": "lib/views/unified_shopping/widgets/dialogs/shopping_member_management_dialog.dart",
+   "BEVIS": "lib/widgets/shopping/shopping_invite_sheet.dart",
+   "HOST": "ShoppingInviteSheet",
+   "HOST_FILE": "lib/widgets/shopping/shopping_invite_sheet.dart",
    "HOST_NOTE": "Adding a friend to the shared list, the add pending.",
    "BLOCK288_KATEGORI": "PRODUCT_REMEDIATION_REQUIRED",
    "AGARE_NU": null

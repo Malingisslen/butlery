@@ -47,7 +47,6 @@ const _userServiceImporters = <String>{
   'lib/views/settings/widgets/meal_allergen_scope_tile.dart',
   'lib/views/settings/widgets/nutrition_strip_tile.dart',
   'lib/views/social/group_detail_view.dart',
-  'lib/views/unified_shopping/widgets/dialogs/shopping_sharing_status_dialog.dart',
 };
 
 const _friendsServiceImporters = <String>{
@@ -79,7 +78,7 @@ const _friendsServiceImporters = <String>{
   'lib/views/social/menu_preview_view.dart',
   'lib/views/social/public_profile_view.dart',
   'lib/views/unified_shopping/widgets/dialogs/shopping_list_operations.dart',
-  'lib/views/unified_shopping/widgets/dialogs/shopping_sharing_status_dialog.dart',
+  'lib/widgets/shopping/shopping_sharing_sheet.dart',
   'lib/views/unified_shopping/widgets/shopping_dialogs.dart',
   'lib/widgets/menu/veckomeny_dialogs.dart',
   'lib/widgets/social/groups/create_group_dialog.dart',
