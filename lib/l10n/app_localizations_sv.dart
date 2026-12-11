@@ -4386,6 +4386,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importReviewDiscard => 'Kasta importen';
 
   @override
+  String get importTabRecipe => 'Recept';
+
+  @override
+  String get importTabOriginal => 'Original';
+
+  @override
+  String get importOriginalCaption =>
+      'Det som är markerat är det vi är osäkra på.';
+
+  @override
+  String get importOriginalEmpty =>
+      'Ingen källtext sparades för det här receptet.';
+
+  @override
   String get importPhaseFetchedHint => 'Sidan är hämtad';
 
   @override

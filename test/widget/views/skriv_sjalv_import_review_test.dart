@@ -140,6 +140,25 @@ void main() {
         expect(find.text('Granska importerat recept'), findsNothing);
       });
 
+      testWidgets('the Original tab shows its empty state and Recept returns', (
+        tester,
+      ) async {
+        await pumpBanner(tester);
+
+        await tester.tap(find.text('Original'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('importOriginalEmpty')),
+          findsOneWidget,
+        );
+        expect(find.text('Dålig titel'), findsNothing);
+
+        await tester.tap(find.text('Recept'));
+        await tester.pumpAndSettle();
+        expect(find.text('Dålig titel'), findsOneWidget);
+        expect(find.byKey(const ValueKey('importOriginalEmpty')), findsNothing);
+      });
+
       testWidgets('a recipe written from scratch is not a review', (
         tester,
       ) async {
