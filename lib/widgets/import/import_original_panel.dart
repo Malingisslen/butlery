@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 
 /// The Original tab of an imported recipe: the text the import was read from,
@@ -30,7 +31,9 @@ class ImportOriginalPanel extends StatelessWidget {
       for (final line in uncertainLines)
         if (line.trim().isNotEmpty) line.trim(),
     ];
-    final mark = context.modeColors.warning.withValues(alpha: 0.4);
+    final mark = context.modeColors.warning.withValues(
+      alpha: AppOpacity.onPaper40,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -181,6 +181,35 @@ void main() {
         expect(find.text('Dålig titel'), findsOneWidget);
       });
 
+      testWidgets('Spara on the Original tab brings the form back first', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: SkrivSjalvReceptView(
+              initialRecipe: RecipeFactory.build(
+                id: 'imported-recipe',
+                title: 'Dålig titel',
+                ingredients: const ['Mjöl'],
+                instructions: const ['Blanda'],
+              ).copyWith(sourceText: 'Pannkakor\n2 dl mjöl'),
+              isTemplate: true,
+            ),
+            wrapInScaffold: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Original'));
+        await tester.pumpAndSettle();
+        expect(find.text('Dålig titel'), findsNothing);
+
+        await tester.tap(find.byKey(const ValueKey('test-skriv-sjalv-save')));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byKey(const ValueKey('importOriginalText')), findsNothing);
+      });
+
       testWidgets('a recipe written from scratch is not a review', (
         tester,
       ) async {

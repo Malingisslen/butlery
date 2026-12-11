@@ -244,6 +244,12 @@ class _SkrivSjalvReceptViewContentState
 
   Future<void> _onSavePressed() async {
     final viewModel = context.read<RecipeFormViewModel>();
+    if (_showOriginal) {
+      // A save problem is shown on the form, so the form comes back first.
+      setState(() => _showOriginal = false);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
     if (!viewModel.isValid) {
       setState(() => _triedIncompleteSave = true);
       final fieldsOk = _formKey.currentState?.validate() ?? false;
