@@ -1,5 +1,6 @@
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/firebase_tag_config.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -156,8 +157,98 @@ class Phase1AllergenCalculator {
       decisions: decisions,
       triggersByKey: triggersByKey,
     );
+    _withholdFreeOnUnknownMake(
+      lookup: lookup,
+      status: status,
+      decisions: decisions,
+      triggersByKey: triggersByKey,
+    );
 
     return StatusWithDecisions(status: status, decisions: decisions);
+  }
+
+  /// A bought product whose recipe varies by brand (bouillon, sausage,
+  /// sauce, chocolate) cannot prove these allergens absent, whatever its
+  /// registry row says: every FREE on a key triggered by one of the returned
+  /// properties becomes UNKNOWN. CONTAINS verdicts are left alone (BUT-2572,
+  /// Malin 2026-12-07).
+  static Set<String> _unknownMakeProperties(IngredientData row) {
+    final name = row.swedish.toLowerCase();
+    final id = row.id.toLowerCase();
+    const brothKeys = {
+      'contains-gluten',
+      'dairy',
+      'contains-lactose',
+      'soy',
+      'celery',
+    };
+    final isBroth =
+        name.contains('buljong') ||
+        name.endsWith('fond') ||
+        id.contains('broth') ||
+        id.contains('bouillon') ||
+        id.contains('stock');
+    final isSausage = name.endsWith('korv') || id.contains('sausage');
+    // Fruit purées (äppelmos, päronmos) carry "sauce" in their registry id.
+    final isSauce =
+        name == 'sås' ||
+        name.endsWith('sås') ||
+        (id.contains('sauce') && !name.endsWith('mos'));
+    final isSingleKnownSauce =
+        id.contains('soy-sauce') ||
+        id == 'fish-sauce' ||
+        name.startsWith('sojasås') ||
+        name == 'fisksås';
+    final isChocolate = name.contains('choklad') || id.contains('chocolate');
+    final isMayonnaise =
+        name.contains('majonn') ||
+        name.contains('remoulad') ||
+        id == 'mayonnaise' ||
+        id == 'remoulade';
+
+    // A row can belong to more than one family (remouladsås is a sauce and
+    // a mayonnaise), so the families add up.
+    return {
+      if (isBroth || isSausage || (isSauce && !isSingleKnownSauce))
+        ...brothKeys,
+      if (isChocolate) ...{
+        'contains-gluten',
+        'dairy',
+        'contains-lactose',
+        'soy',
+      },
+      if (isMayonnaise) 'mustard',
+    };
+  }
+
+  static void _withholdFreeOnUnknownMake({
+    required IngredientLookupResult lookup,
+    required Map<String, TriState> status,
+    required List<TagDecision> decisions,
+    required Map<String, List<String>> triggersByKey,
+  }) {
+    for (final entry in triggersByKey.entries) {
+      final key = entry.key;
+      if (status[key] != TriState.free) continue;
+      final rows = lookup.matched
+          .where(
+            (i) => _unknownMakeProperties(i).any(entry.value.contains),
+          )
+          .map((i) => i.swedish)
+          .toList();
+      if (rows.isEmpty) continue;
+
+      status[key] = TriState.unknown;
+      decisions.removeWhere((d) => d.type == 'allergen' && d.key == key);
+      decisions.add(
+        TagDecision.allergen(
+          key: key,
+          result: TriState.unknown,
+          reason: 'Bought product of unknown make - contents vary by brand',
+          triggeringIngredients: rows,
+        ),
+      );
+    }
   }
 
   /// A matched row that says only "marine" cannot prove any marine allergen
