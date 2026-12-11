@@ -1330,6 +1330,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceCommentMicRationaleTitle => 'Microphone for comments';
 
   @override
+  String get recipeDictateIngredients => 'Speak the ingredients';
+
+  @override
+  String get recipeDictateSteps => 'Speak the steps';
+
+  @override
+  String get recipeDictateMicRationaleTitle => 'Microphone for the recipe';
+
+  @override
+  String get recipeDictationAdded => 'What you said was added';
+
+  @override
+  String get recipeDictationNothing => 'We did not hear anything to add';
+
+  @override
+  String get recipeDictationFull =>
+      'The list is full, so not everything you said fit';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.';
 
@@ -4012,7 +4031,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imagePermissionRequired => 'Permission required';
 
   @override
-  String get imagePrimary => 'Primary';
+  String get imageCover => 'Cover';
+
+  @override
+  String get imageReorderHint =>
+      'Tap a small picture to make it the cover. Press and hold to drag and change the order.';
 
   @override
   String get imageSelectExistingFromGallery =>
@@ -6058,6 +6081,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeCouldNotMarkAsCooked => 'Could not mark as cooked';
+
+  @override
+  String get recipeCookUndoFailed => 'Could not undo the cook';
 
   @override
   String get recipeCouldNotOpenEditor => 'Could not open editor';
@@ -17074,20 +17100,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yOpenSystemSettings => 'Open the system settings';
 
   @override
-  String get cookingExitConfirmTitle => 'Stop cooking?';
-
-  @override
-  String cookingExitConfirmBody(int step, int total) {
-    return 'You are on step $step of $total. The recipe does not count as cooked until you tap Done.';
-  }
-
-  @override
-  String get cookingExitConfirmStay => 'Keep cooking';
-
-  @override
-  String get cookingExitConfirmLeave => 'Stop cooking';
-
-  @override
   String get cookingDone => 'Done';
 
   @override
@@ -17666,8 +17678,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSendFailed => 'The suggestion could not be sent.';
 
   @override
+  String get recipeSuggestionBannerTitle => 'You are suggesting a change';
+
+  @override
   String get recipeSuggestionCoversText =>
-      'A suggestion covers the recipe\'s text: title, description, meal, portions, time, ingredients and steps.';
+      'The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.';
 
   @override
   String get recipeSuggestionReplaced =>
@@ -22799,6 +22814,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookDetailsSave => 'Save';
 
   @override
+  String get cookDetailsAddPhoto => 'Add photo';
+
+  @override
   String get cookDetailsSkip => 'Skip';
 
   @override
@@ -22851,6 +22869,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cookHistoryRetry => 'Try again';
+
+  @override
+  String recipeLastCookedMeta(String date) {
+    return 'Last cooked $date';
+  }
 
   @override
   String cookHistoryRecipeSummary(int count, String date) {

@@ -104,8 +104,7 @@ mixin PhotoImportStateMixin on ImportBaseViewModel, PhotoImportAiOfferMixin {
   bool get canToggleHandwritten =>
       !isProcessing && (handwrittenMode || photoPages.length <= 1);
 
-  /// BUT-684: flip handwritten mode. Applies to the NEXT capture — the toggle
-  /// sits next to the pick action so the user sets it before choosing a photo.
+  /// BUT-684: flip handwritten mode.
   /// Ignored while an import is processing (see [canToggleHandwritten]).
   void setHandwritten(bool value) {
     if (isDisposed || handwrittenMode == value || !canToggleHandwritten) return;

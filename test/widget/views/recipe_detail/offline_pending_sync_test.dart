@@ -31,7 +31,7 @@ import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -190,8 +190,12 @@ void main() {
       final l10n = l10nOf(tester, find.byType(RecipeDetailMetadata));
       // The stars live in the sheet the rating summary opens.
       await tester.tap(
-        find.ancestor(
-          of: find.byType(ButleryChevron),
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) =>
+                w is ButleryFactButton &&
+                w.semanticLabel == l10n.recipeRatingSheetTitle,
+          ),
           matching: find.byType(ButleryTapTarget),
         ),
       );
@@ -308,8 +312,9 @@ void main() {
         () => cooking.markAsCooked(
           any(),
           attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
-      ).thenAnswer((_) async => true);
+      ).thenAnswer((_) async => cookUndoTokenForTest());
       TestServiceLocator.registerMock<RecipeCookingService>(cooking);
 
       // The who-eating sheet loads the roster first; a solo/empty roster skips
@@ -358,6 +363,11 @@ void main() {
       await pumpCook(tester);
       await tester.tap(find.text('cook'));
       await tester.pumpAndSettle();
+      // The "Hur blev det?" sheet comes before the notice; skip it.
+      await tester.tap(
+        find.text(l10nOf(tester, find.text('cook')).cookDetailsSkip),
+      );
+      await tester.pumpAndSettle();
 
       final l10n = l10nOf(tester, find.text('cook'));
       expect(find.text(l10n.pendingSyncOffline), findsOneWidget);
@@ -368,6 +378,11 @@ void main() {
       registerOffline(online: true);
       await pumpCook(tester);
       await tester.tap(find.text('cook'));
+      await tester.pumpAndSettle();
+      // The "Hur blev det?" sheet comes before the notice; skip it.
+      await tester.tap(
+        find.text(l10nOf(tester, find.text('cook')).cookDetailsSkip),
+      );
       await tester.pumpAndSettle();
 
       final l10n = l10nOf(tester, find.text('cook'));

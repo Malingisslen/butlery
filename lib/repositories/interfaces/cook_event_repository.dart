@@ -1,6 +1,31 @@
 import 'package:butlery/models/cook_event.dart';
 import 'package:butlery/repositories/interfaces/repository.dart';
 
+/// What [CookEventRepository.logCookEvent] wrote, enough to take it back.
+class CookEventReceipt {
+  final String eventId;
+  final String recipeId;
+  final DateTime cookedAt;
+
+  const CookEventReceipt({
+    required this.eventId,
+    required this.recipeId,
+    required this.cookedAt,
+  });
+}
+
+enum CookUndoOutcome {
+  undone,
+
+  /// The event was deleted before this call; nothing was written.
+  alreadyGone,
+  denied,
+  failed;
+
+  /// The cook record is gone either way, so the caller may show the undo.
+  bool get isUndone => this == undone || this == alreadyGone;
+}
+
 /// Per-user cook-event log (BUT-838).
 ///
 /// Replaces the in-memory distinct-recipe proxy for `cooksLast14Days`:
@@ -14,14 +39,14 @@ abstract class CookEventRepository extends Repository<CookEvent> {
   /// same WriteBatch — either both land or neither does, so the event log
   /// and the counter can never drift.
   ///
-  /// Returns true on commit, false on auth-missing / write failure
-  /// (the boolean contract `RecipeCookingService` builds its retry-safe
-  /// session guard on).
+  /// Returns the written event's receipt on commit, null on auth-missing /
+  /// write failure (`RecipeCookingService` builds its retry-safe session
+  /// guard on that distinction, and the receipt is what [undoCookEvent] needs).
   ///
   /// [attendeeMemberIds] records who was eating (the "who's eating today" pick,
   /// roster member ids). Defaults to empty — when empty the stored doc keeps its
   /// original `{recipeId, cookedAt}` shape.
-  Future<bool> logCookEvent(
+  Future<CookEventReceipt?> logCookEvent(
     String recipeId,
     DateTime cookedAt, {
     List<String> attendeeMemberIds = const [],
@@ -29,7 +54,23 @@ abstract class CookEventRepository extends Repository<CookEvent> {
 
   /// Document id of the event the latest successful [logCookEvent] on this
   /// repository wrote, so the after-cook details can be attached to it.
+  /// Cleared when [undoCookEvent] removes that event.
   String? get lastLoggedEventId;
+
+  /// Takes back one cook (Ångra): deletes the signed-in user's event
+  /// [eventId] and, in the same WriteBatch, lowers [recipeId]'s
+  /// `core.cookCount` by one. `core.lastCookedAt` goes back to
+  /// [previousLastCookedAt] (removed when null) only while the recipe still
+  /// shows the undone event's `cookedAt`; a later cook keeps its time.
+  ///
+  /// An event that is already gone writes nothing and returns
+  /// [CookUndoOutcome.alreadyGone], so a second tap cannot lower the count
+  /// twice. An event of another recipe is refused ([CookUndoOutcome.denied]).
+  Future<CookUndoOutcome> undoCookEvent(
+    String eventId,
+    String recipeId, {
+    DateTime? previousLastCookedAt,
+  });
 
   /// Adds the after-cook details to the signed-in user's own event
   /// [eventId]. Only the fields passed are written; the rules refuse any
