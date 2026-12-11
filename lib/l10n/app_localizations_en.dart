@@ -16899,6 +16899,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mfaTurnOn => 'Switch on two-step verification';
 
   @override
+  String get mfaStepDownloadApp => 'Download an authenticator app';
+
+  @override
+  String get mfaStepAddKey => 'Add the key in the app';
+
+  @override
+  String get mfaStepEnterCode => 'Enter the code';
+
+  @override
+  String get mfaStepSaveBackupCodes => 'Save the backup codes';
+
+  @override
   String get mfaSetupTitle => 'Add Butlery to your authenticator app';
 
   @override

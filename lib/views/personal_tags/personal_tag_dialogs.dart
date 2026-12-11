@@ -37,12 +37,12 @@ enum _TagsBarAction { sort, applyRules }
 
 /// Static helper class for all dialogs and bottom sheets in PersonalTagsView.
 abstract final class PersonalTagDialogs {
-  /// BUT-1185: merge dialog for the multi-select flow. Delegates to
+  /// BUT-1185: merge sheet for the multi-select flow. Delegates to
   /// [PersonalTagBulkDialogs] (kept separate to respect the 500-line limit).
-  static Future<void> showMergeDialog(
+  static Future<void> showMergeSheet(
     BuildContext context,
     List<PersonalTag> selectedTags,
-  ) => PersonalTagBulkDialogs.showMergeDialog(context, selectedTags);
+  ) => PersonalTagBulkDialogs.showMergeSheet(context, selectedTags);
 
   /// BUT-1185: bulk-delete confirmation for the multi-select flow.
   static Future<void> showBulkDeleteDialog(
@@ -198,58 +198,49 @@ abstract final class PersonalTagDialogs {
     }
   }
 
-  /// Shows a dialog to create a new tag.
-  static Future<void> showCreateTagDialog(BuildContext context) async {
+  static Future<void> showCreateTagSheet(BuildContext context) async {
     final l10n = context.l10n;
     final viewModel = context.read<PersonalTagViewModel>();
-    final created = await showButleryDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PersonalTagNameDialog(
-        title: l10n.personalTagCreateTag,
-        fieldLabel: l10n.personalTagNameLabel,
-        hint: l10n.personalTagNameHint,
-        confirmLabel: l10n.commonCreate,
-        emptyMessage: l10n.validationTagNameRequired,
-        submit: (name) async {
-          final invalid = viewModel.validateTagName(name);
-          if (invalid != null) return invalid;
-          if (await viewModel.tagNameExists(name)) {
-            return l10n.tagAlreadyExists;
-          }
-          if (await viewModel.createTag(name: name)) return null;
-          return viewModel.error ?? l10n.personalTagCouldNotCreate;
-        },
-      ),
+    final created = await showPersonalTagNameSheet(
+      context,
+      title: l10n.personalTagCreateTag,
+      fieldLabel: l10n.personalTagNameLabel,
+      hint: l10n.personalTagNameHint,
+      confirmLabel: l10n.commonCreate,
+      emptyMessage: l10n.validationTagNameRequired,
+      submit: (name) async {
+        final invalid = viewModel.validateTagName(name);
+        if (invalid != null) return invalid;
+        if (await viewModel.tagNameExists(name)) {
+          return l10n.tagAlreadyExists;
+        }
+        if (await viewModel.createTag(name: name)) return null;
+        return viewModel.error ?? l10n.personalTagCouldNotCreate;
+      },
     );
     if (created == null || !context.mounted) return;
     SnackBarUtils.showSuccess(context, l10n.personalTagCreated);
   }
 
-  /// Shows a dialog to create a new group.
-  static Future<void> showCreateGroupDialog(BuildContext context) async {
+  static Future<void> showCreateGroupSheet(BuildContext context) async {
     final l10n = context.l10n;
     final viewModel = context.read<PersonalTagViewModel>();
-    final created = await showButleryDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PersonalTagNameDialog(
-        title: l10n.personalTagCreateGroup,
-        fieldLabel: l10n.personalTagGroupNameLabel,
-        hint: l10n.personalTagGroupNameHint,
-        confirmLabel: l10n.commonCreate,
-        emptyMessage: l10n.validationGroupNameRequired,
-        submit: (name) async {
-          if (await viewModel.createGroup(name: name)) return null;
-          return viewModel.error ?? l10n.personalTagCouldNotCreateGroup;
-        },
-      ),
+    final created = await showPersonalTagNameSheet(
+      context,
+      title: l10n.personalTagCreateGroup,
+      fieldLabel: l10n.personalTagGroupNameLabel,
+      hint: l10n.personalTagGroupNameHint,
+      confirmLabel: l10n.commonCreate,
+      emptyMessage: l10n.validationGroupNameRequired,
+      submit: (name) async {
+        if (await viewModel.createGroup(name: name)) return null;
+        return viewModel.error ?? l10n.personalTagCouldNotCreateGroup;
+      },
     );
     if (created == null || !context.mounted) return;
     SnackBarUtils.showSuccess(context, l10n.personalTagGroupCreated);
   }
 
-  /// Shows a dialog to move a tag to a different group.
   static Future<void> showMoveTagToGroupDialog(
     BuildContext context,
     PersonalTag tag,
@@ -284,7 +275,7 @@ abstract final class PersonalTagDialogs {
     if (selectedGroupId == null || !context.mounted) return;
 
     if (selectedGroupId == createNewSentinel) {
-      await _showCreateGroupAndMoveTagDialog(context, tag);
+      await _showCreateGroupAndMoveTagSheet(context, tag);
       return;
     }
 
@@ -309,43 +300,40 @@ abstract final class PersonalTagDialogs {
   ) async {
     switch (action) {
       case 'rename':
-        await _showRenameGroupDialog(context, group);
+        await _showRenameGroupSheet(context, group);
       case 'delete':
         await _showDeleteGroupDialog(context, group);
     }
   }
 
-  static Future<void> _showCreateGroupAndMoveTagDialog(
+  static Future<void> _showCreateGroupAndMoveTagSheet(
     BuildContext context,
     PersonalTag tag,
   ) async {
     final l10n = context.l10n;
     final viewModel = context.read<PersonalTagViewModel>();
-    final created = await showButleryDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PersonalTagNameDialog(
-        title: l10n.personalTagCreateNewGroup,
-        fieldLabel: l10n.personalTagGroupNameLabel,
-        hint: l10n.personalTagGroupNameHint,
-        confirmLabel: l10n.commonCreate,
-        emptyMessage: l10n.validationGroupNameRequired,
-        submit: (name) async {
-          // A retry after a failed move must not create the group again.
-          var group = viewModel.groups.where((g) => g.name == name).lastOrNull;
-          if (group == null) {
-            if (!await viewModel.createGroup(name: name)) {
-              return viewModel.error ?? l10n.personalTagCouldNotCreateGroup;
-            }
-            group = viewModel.groups.where((g) => g.name == name).lastOrNull;
+    final created = await showPersonalTagNameSheet(
+      context,
+      title: l10n.personalTagCreateNewGroup,
+      fieldLabel: l10n.personalTagGroupNameLabel,
+      hint: l10n.personalTagGroupNameHint,
+      confirmLabel: l10n.commonCreate,
+      emptyMessage: l10n.validationGroupNameRequired,
+      submit: (name) async {
+        // A retry after a failed move must not create the group again.
+        var group = viewModel.groups.where((g) => g.name == name).lastOrNull;
+        if (group == null) {
+          if (!await viewModel.createGroup(name: name)) {
+            return viewModel.error ?? l10n.personalTagCouldNotCreateGroup;
           }
-          if (group == null ||
-              !await viewModel.moveTagToGroup(tag.id, group.id)) {
-            return viewModel.error ?? l10n.personalTagCouldNotMove;
-          }
-          return null;
-        },
-      ),
+          group = viewModel.groups.where((g) => g.name == name).lastOrNull;
+        }
+        if (group == null ||
+            !await viewModel.moveTagToGroup(tag.id, group.id)) {
+          return viewModel.error ?? l10n.personalTagCouldNotMove;
+        }
+        return null;
+      },
     );
     if (created == null || !context.mounted) return;
     SnackBarUtils.showSuccess(
@@ -354,28 +342,25 @@ abstract final class PersonalTagDialogs {
     );
   }
 
-  static Future<void> _showRenameGroupDialog(
+  static Future<void> _showRenameGroupSheet(
     BuildContext context,
     PersonalTagGroup group,
   ) async {
     final l10n = context.l10n;
     final viewModel = context.read<PersonalTagViewModel>();
-    final renamed = await showButleryDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PersonalTagNameDialog(
-        title: l10n.personalTagRenameGroup,
-        fieldLabel: l10n.personalTagGroupNameLabel,
-        initialName: group.name,
-        confirmLabel: l10n.commonSave,
-        emptyMessage: l10n.validationGroupNameRequired,
-        submit: (name) async {
-          if (await viewModel.updateGroup(group.copyWith(name: name))) {
-            return null;
-          }
-          return viewModel.error ?? l10n.errorCouldNotUpdateGroup;
-        },
-      ),
+    final renamed = await showPersonalTagNameSheet(
+      context,
+      title: l10n.personalTagRenameGroup,
+      fieldLabel: l10n.personalTagGroupNameLabel,
+      initialName: group.name,
+      confirmLabel: l10n.commonSave,
+      emptyMessage: l10n.validationGroupNameRequired,
+      submit: (name) async {
+        if (await viewModel.updateGroup(group.copyWith(name: name))) {
+          return null;
+        }
+        return viewModel.error ?? l10n.errorCouldNotUpdateGroup;
+      },
     );
     if (renamed == null || !context.mounted) return;
     SnackBarUtils.showSuccess(context, l10n.personalTagGroupUpdated);

@@ -71,7 +71,13 @@ class _AccountSignInMethodsSheetState extends State<AccountSignInMethodsSheet> {
     Navigator.of(context).pop(message);
   }
 
+  /// A new attempt starts without the last one's failure.
+  void _clearProblem() {
+    if (_problem != null) setState(() => _problem = null);
+  }
+
   Future<void> _link(SignInProvider provider) async {
+    _clearProblem();
     final l10n = context.l10n;
     final name = AuthProviderFlows.providerName(provider);
     if (!await _confirmItIsYou()) return;
@@ -80,6 +86,7 @@ class _AccountSignInMethodsSheetState extends State<AccountSignInMethodsSheet> {
   }
 
   Future<void> _unlink(SignInProvider provider) async {
+    _clearProblem();
     final l10n = context.l10n;
     final name = AuthProviderFlows.providerName(provider);
     final others = [
@@ -133,8 +140,9 @@ class _AccountSignInMethodsSheetState extends State<AccountSignInMethodsSheet> {
   }
 
   Future<void> _setPassword() async {
+    _clearProblem();
     final l10n = context.l10n;
-    final password = await showSetPasswordDialog(
+    final password = await showSetPasswordSheet(
       context,
       email: _viewModel.passwordEmail.orEmpty(),
     );

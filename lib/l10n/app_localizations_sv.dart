@@ -16780,6 +16780,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get mfaTurnOn => 'Slå på tvåstegsverifiering';
 
   @override
+  String get mfaStepDownloadApp => 'Ladda ned en autentiseringsapp';
+
+  @override
+  String get mfaStepAddKey => 'Lägg till nyckeln i appen';
+
+  @override
+  String get mfaStepEnterCode => 'Skriv in koden';
+
+  @override
+  String get mfaStepSaveBackupCodes => 'Spara reservkoderna';
+
+  @override
   String get mfaSetupTitle => 'Lägg till Butlery i din autentiseringsapp';
 
   @override

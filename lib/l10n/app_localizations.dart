@@ -25786,6 +25786,30 @@ abstract class AppLocalizations {
   /// **'Slå på tvåstegsverifiering'**
   String get mfaTurnOn;
 
+  /// No description provided for @mfaStepDownloadApp.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ladda ned en autentiseringsapp'**
+  String get mfaStepDownloadApp;
+
+  /// No description provided for @mfaStepAddKey.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till nyckeln i appen'**
+  String get mfaStepAddKey;
+
+  /// No description provided for @mfaStepEnterCode.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv in koden'**
+  String get mfaStepEnterCode;
+
+  /// No description provided for @mfaStepSaveBackupCodes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara reservkoderna'**
+  String get mfaStepSaveBackupCodes;
+
   /// No description provided for @mfaSetupTitle.
   ///
   /// In sv, this message translates to:

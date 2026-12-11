@@ -107,11 +107,17 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
       ),
     );
 
-    if (confirmed == true) {
-      final friendsService = ServiceLocator.get<FriendsActions>();
-      await friendsService.management.unblockUser(userId);
-      await _loadBlockedUsers();
+    if (confirmed != true || !mounted) return;
+    final friendsService = ServiceLocator.get<FriendsActions>();
+    final unblocked = await friendsService.management.unblockUser(userId);
+    if (!mounted) return;
+    if (!unblocked) {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.socialCouldNotUnblockUser,
+      );
     }
+    await _loadBlockedUsers();
   }
 
   void _startSelection() {
