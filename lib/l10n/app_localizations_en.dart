@@ -1330,6 +1330,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceCommentMicRationaleTitle => 'Microphone for comments';
 
   @override
+  String get recipeDictateIngredients => 'Speak the ingredients';
+
+  @override
+  String get recipeDictateSteps => 'Speak the steps';
+
+  @override
+  String get recipeDictateMicRationaleTitle => 'Microphone for the recipe';
+
+  @override
+  String get recipeDictationAdded => 'What you said was added';
+
+  @override
+  String get recipeDictationNothing => 'We did not hear anything to add';
+
+  @override
+  String get recipeDictationFull =>
+      'The list is full, so not everything you said fit';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.';
 
@@ -4012,7 +4031,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imagePermissionRequired => 'Permission required';
 
   @override
-  String get imagePrimary => 'Primary';
+  String get imageCover => 'Cover';
+
+  @override
+  String get imageReorderHint =>
+      'Tap a small picture to make it the cover. Press and hold to drag and change the order.';
 
   @override
   String get imageSelectExistingFromGallery =>
@@ -5322,6 +5345,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSourceUrlHint => 'Optional: link to the original recipe';
+
+  @override
+  String get sourceTextSavedLabel => 'Saved text from the page';
+
+  @override
+  String get sourceTextDeleteSemantic => 'Remove saved text from the page';
+
+  @override
+  String get sourceTextDeleteConfirmTitle => 'Remove the text from the page?';
+
+  @override
+  String get sourceTextDeleteConfirmBody => 'The recipe is not changed.';
+
+  @override
+  String get sourceTextDeleteConfirmAction => 'Remove text';
+
+  @override
+  String get sourceTextDeleted => 'The text from the page has been removed';
+
+  @override
+  String get sourceTextDeleteFailed =>
+      'Could not remove the text from the page';
+
+  @override
+  String get sourceTextDeleteFailedPreserved => 'The text is still saved.';
 
   @override
   String get recipeSwipeHintText => 'Tip: swipe right to edit, left to delete';
@@ -14245,6 +14293,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuThisWeekLabel => 'This week';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Next week';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Last week';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Go to today';
+
+  @override
   String weeklyMenuWeekRange(String start, String end) {
     return '$start–$end';
   }
@@ -17630,8 +17690,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSendFailed => 'The suggestion could not be sent.';
 
   @override
+  String get recipeSuggestionBannerTitle => 'You are suggesting a change';
+
+  @override
   String get recipeSuggestionCoversText =>
-      'A suggestion covers the recipe\'s text: title, description, meal, portions, time, ingredients and steps.';
+      'The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.';
 
   @override
   String get recipeSuggestionReplaced =>
@@ -22820,6 +22883,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookHistoryRetry => 'Try again';
 
   @override
+  String get recipeMenuWeekMenu => 'Week menu';
+
+  @override
+  String get recipeMenuShoppingList => 'Shopping list';
+
+  @override
   String recipeLastCookedMeta(String date) {
     return 'Last cooked $date';
   }
@@ -23899,9 +23968,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Swap dish';
-
-  @override
   String get weeklyMealActionsRemove => 'Remove';
 
   @override
@@ -24265,5 +24331,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String friendProfileShareRecipeRowOf(String name) {
     return 'Share a recipe with $name';
+  }
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count eating';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Swap for';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Search all recipes';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String weeklyMealEmptyTitle(String meal) {
+    return 'Add to $meal';
+  }
+
+  @override
+  String get weeklyMealEmptyWish =>
+      'What do you fancy? For example something quick with fish';
+
+  @override
+  String get weeklyMealEmptyWishMissed =>
+      'Nothing in your recipes matched. Here are other suggestions.';
+
+  @override
+  String get weeklyMealEmptyLunchbox => 'Lunchbox from the fridge or freezer';
+
+  @override
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
+    return '$dish added to $day, $meal';
   }
 }

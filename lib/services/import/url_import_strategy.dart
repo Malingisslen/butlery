@@ -31,6 +31,7 @@ import 'package:butlery/services/import/heuristics/ingredient_line_detector.dart
 import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
+import 'package:butlery/services/import/source_text_capture.dart';
 
 /// Imports recipes from web URLs using multi-tier extraction (structured data, scraping, LLM fallback).
 class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
@@ -122,11 +123,27 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
   @override
   bool validateInput(String input) => canHandle(input);
 
+  /// Every tier that answers with a recipe carries the page text it read as
+  /// `pageText`; the recipe keeps it, captured, so the owner can compare the
+  /// recipe with its original.
   @override
   Future<ImportResult> import(
     String input, {
     Map<String, dynamic>? options,
   }) async {
+    final result = await _importFromPage(input, options);
+    final recipe = result.recipe;
+    final pageText = result.metadata?['pageText'];
+    if (recipe == null || pageText is! String) return result;
+    final sourceText = captureSourceText(pageText);
+    if (sourceText == null) return result;
+    return result.withRecipe(recipe.copyWith(sourceText: sourceText));
+  }
+
+  Future<ImportResult> _importFromPage(
+    String input,
+    Map<String, dynamic>? options,
+  ) async {
     try {
       final url = input.trim();
       final domain = _extractDomain(url);
@@ -236,7 +253,14 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         llm = await _llmFallback.tryExtraction(pageText, url, strategyName);
         final llmResult = llm.result;
         if (llmResult != null) {
-          return _atTier(_withPageImage(llmResult, bestHtml, url), 'LLM');
+          return _atTier(
+            _withPageImage(
+              llmResult.withMetadata({'pageText': pageText}),
+              bestHtml,
+              url,
+            ),
+            'LLM',
+          );
         }
       }
       // A call that found nothing was still paid for: whatever answers the

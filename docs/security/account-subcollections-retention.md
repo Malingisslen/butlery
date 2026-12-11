@@ -18,6 +18,7 @@ whether or not it is exported.
 | `rate_limits` | Burst stamps (a timestamp and the key of the guarded write, bounded by the rules to expire within 4 days, ADR-0020), import usage counters, the AI cost ledger `llm_cost` (cost today and this month, BUT-2243), a one-time migration flag | Anti-abuse throttling; the per-user AI cost ceiling | `firebase_activity_event_repository.dart` and others; `llm_cost` only by `functions/src/middleware/llm_cost_ledger.ts` | **Exempt** |
 | `counters` | Unread-badge totals over shared content | Render unread badges | `base_shared_content_repository.dart` | **Exempt** |
 | `report_throttle` | Cooldown between abuse reports | Anti-abuse throttling | `firebase_report_repository.dart` | **Exempt** |
+| `recipe_source_texts` | One document per recipe imported from a link, id = the recipe's id: the page text the import read (`text`, bounded by `kMaxSourceTextChars` in the app and the same number in `firestore.rules`, email addresses, phone numbers, personnummer and street addresses replaced before it is kept) and a server `updatedAt` | Let the owner compare a recipe with the page it was read from ("Original"); only the owner can read it (källtext, ADR-0048) | `lib/repositories/firebase/modules/recipe_source_text_operations.dart`, after the recipe is saved; deleted by `onRecipeDeleted` and `onTrashItemDeleted` with the recipe's photos | **Exported**, paged, under the `user_recipe_source_texts` cap with a truncation note |
 | `block_mirror` | The uids of everyone who has blocked this user, in one `current` document | Let `firestore.rules` refuse a blocked person's poll vote without a per-participant read of `blocks` | `sync-block-mirror.ts` (Admin SDK only; every client write is denied) | **Exempt** |
 
 ## Collections with no live writer
@@ -60,6 +61,9 @@ Consent (Art. 6(1)(a)), the `analytics` purpose, for `acquisition` (BUT-1997): t
 the row only with that consent, and `onAcquisitionCreated` counts it only when
 `users/{uid}/consent/current` has `purposes.analytics == true`. App versions from before
 BUT-1997 write the row without checking consent; such a row is not counted.
+Contract (Art. 6(1)(b)) for `recipe_source_texts`: the import the user asked for, kept for
+their own comparison. The page can carry personal data of people other than the user beyond
+what the scrub replaces; the Art. 14(5)(b) question for that text is open (ADR-0048).
 Legitimate interests (Art. 6(1)(f)) for `block_mirror` too, on a different interest: the
 safety of the person who placed the block, whose choice it enforces.
 
@@ -67,6 +71,11 @@ safety of the person who placed the block, whose choice it enforces.
 
 Erased on account deletion by `deleteUserSubcollections` in
 `functions/src/account/cascade/user-subcollections.ts`.
+
+A `recipe_source_texts` document is also deleted with its recipe: kept while the recipe is in
+the trash, deleted when `onRecipeDeleted` or `onTrashItemDeleted` deletes the photos. A
+trigger run that fails to delete it logs the failure and leaves the document until the
+account is deleted.
 
 `onAcquisitionCreated` counts `acquisition` into
 `analytics/acquisition/daily/{date}`, a uid-free tally of integer counts under allowlisted keys.

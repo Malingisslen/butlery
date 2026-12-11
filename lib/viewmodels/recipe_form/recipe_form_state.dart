@@ -29,6 +29,10 @@ import 'package:butlery/viewmodels/recipe_form/embedded_part_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
 
+/// Where dictated lines were written, what was written, and how many did
+/// not fit.
+typedef SpokenLines = ({int start, List<String> lines, int skipped});
+
 /// Core state management for recipe form with intelligent auto-save
 class RecipeFormState extends ChangeNotifier {
   // FormFieldsManagers for dynamic fields
@@ -88,6 +92,12 @@ class RecipeFormState extends ChangeNotifier {
   late final EmbeddedPartFormState _parts;
   // Who wrote the recipe at [_sourceUrl]; no field shows it either.
   String? _sourceAuthor;
+  // The page text a link import read; no field shows it, and a new source
+  // address keeps it, since it records what the recipe was read from.
+  String? _sourceText;
+  // A page text read back from the owner's stored copy
+  // ([attachStoredSourceText]): shown as the original, never saved again.
+  String? _storedSourceText;
 
   // CRITICAL FIX: Remove internal arrays to eliminate dual state inconsistency
   // Single source of truth is now FormFieldsManager values only
@@ -268,6 +278,8 @@ class RecipeFormState extends ChangeNotifier {
     _tagOverrides = recipe.tagOverrides;
     _sourceArtefact = recipe.core.sourceArtefact;
     _sourceAuthor = recipe.core.sourceAuthor;
+    _sourceText = recipe.core.sourceText;
+    _storedSourceText = null;
 
     // CRITICAL FIX: Update FormFieldsManagers directly as single source of truth
     // CRITICAL FIX: Always add an empty field at the end for auto-add behavior when editing
@@ -356,6 +368,36 @@ class RecipeFormState extends ChangeNotifier {
   double? get rating => _rating;
   List<String> get imageUrls => List<String>.from(_imageUrls);
   String? get sourceUrl => _sourceUrl;
+  String? get sourceText => _sourceText;
+  String? get originalSourceText => RecipeCore.originalTextOf(
+    _sourceText ?? _storedSourceText,
+    _sourceArtefact,
+  );
+
+  /// Shows [text], the page text read back from the owner's stored copy
+  /// (`UnifiedRecipeService.readSourceText`), as [originalSourceText] when the
+  /// form holds no page text of its own. It leaves [sourceText] alone, so the
+  /// saved recipe does not carry it and a save does not write it again.
+  void attachStoredSourceText(String? text) {
+    final value = text == null || text.isEmpty ? null : text;
+    if (value == _storedSourceText) return;
+    _storedSourceText = value;
+    notifyListeners();
+  }
+
+  /// The text [attachStoredSourceText] attached, or null.
+  String? get storedSourceText => _storedSourceText;
+
+  /// Drops the page text once the owner has deleted the stored copy. The
+  /// form's own [sourceText] goes too, so a later save does not write the
+  /// deleted text back.
+  void forgetSourceText() {
+    if (_sourceText == null && _storedSourceText == null) return;
+    _sourceText = null;
+    _storedSourceText = null;
+    notifyListeners();
+  }
+
   List<String> get ingredients => List<String>.from(_ingredientsManager.values);
   List<String> get instructions =>
       List<String>.from(_instructionsManager.values);
@@ -388,16 +430,16 @@ class RecipeFormState extends ChangeNotifier {
 
   /// The first missing piece, for the words beside a disabled Spara. Null
   /// when nothing the user can fill in is missing.
-  RecipeSaveBlocker? get saveBlocker {
-    if (_title.trim().isEmpty) return RecipeSaveBlocker.title;
-    if (!_ingredientsManager.values.any((i) => i.trim().isNotEmpty)) {
-      return RecipeSaveBlocker.ingredients;
-    }
-    if (!_instructionsManager.values.any((i) => i.trim().isNotEmpty)) {
-      return RecipeSaveBlocker.instructions;
-    }
-    return null;
-  }
+  RecipeSaveBlocker? get saveBlocker => saveBlockers.firstOrNull;
+
+  /// Everything missing at once, in the order the form shows it.
+  List<RecipeSaveBlocker> get saveBlockers => [
+    if (_title.trim().isEmpty) RecipeSaveBlocker.title,
+    if (!_ingredientsManager.values.any((i) => i.trim().isNotEmpty))
+      RecipeSaveBlocker.ingredients,
+    if (!_instructionsManager.values.any((i) => i.trim().isNotEmpty))
+      RecipeSaveBlocker.instructions,
+  ];
 
   /// Comprehensive validation using consistent state sources and manager validators
   bool _isFormValidWithConsistentSources() {
@@ -805,6 +847,7 @@ class RecipeFormState extends ChangeNotifier {
       'rating': _rating,
       'sourceUrl': _sourceUrl,
       'sourceAuthor': _sourceAuthor,
+      'sourceText': _sourceText,
       'imageUrls': _imageUrls,
       'ingredients': _ingredientsManager.values,
       'instructions': _instructionsManager.values,
@@ -837,6 +880,10 @@ class RecipeFormState extends ChangeNotifier {
       _rating = draftData['rating'];
       _sourceUrl = draftData['sourceUrl'];
       _sourceAuthor = draftData['sourceAuthor'] as String?;
+      if (draftData.containsKey('sourceText')) {
+        final draftSourceText = draftData['sourceText'];
+        _sourceText = draftSourceText is String ? draftSourceText : null;
+      }
       _imageUrls = List<String>.from(
         (draftData['imageUrls'] as List?).orEmpty(),
       );
@@ -1008,6 +1055,7 @@ class RecipeFormState extends ChangeNotifier {
         thumbnailUrl: thumbnailUrl ?? _originalRecipe?.core.thumbnailUrl,
         sourceUrl: _sourceUrl?.trim(),
         sourceAuthor: _sourceAuthor,
+        sourceText: _sourceText,
         createdBy: _originalRecipe?.core.createdBy,
         createdAt: (_originalRecipe?.createdAt).orNow(),
         updatedAt: clock.now(),
@@ -1049,6 +1097,8 @@ class RecipeFormState extends ChangeNotifier {
     _sourceArtefact = null;
     _parts.clear();
     _sourceAuthor = null;
+    _sourceText = null;
+    _storedSourceText = null;
 
     _ingredientsManager.updateItems(['']);
     _instructionsManager.updateItems(['']);
@@ -1070,6 +1120,101 @@ class RecipeFormState extends ChangeNotifier {
   void addIngredientLine() {
     _ingredientsManager.add('');
     _ingredientSectionState.onLineAppended();
+  }
+
+  /// Puts dictated [lines] after what is already written: the empty line at
+  /// the end is filled first, then lines are added.
+  SpokenLines appendSpokenIngredients(
+    List<String> lines,
+  ) => _appendSpoken(
+    lines,
+    manager: _ingredientsManager,
+    addLine: addIngredientLine,
+    max: maxIngredients,
+    onWritten: _ingredientSectionState.clearLineUnread,
+  );
+
+  SpokenLines appendSpokenInstructions(
+    List<String> lines,
+  ) => _appendSpoken(
+    lines,
+    manager: _instructionsManager,
+    addLine: addInstructionLine,
+    max: maxInstructions,
+  );
+
+  SpokenLines _appendSpoken(
+    List<String> lines, {
+    required FormFieldsManager manager,
+    required VoidCallback addLine,
+    required int max,
+    void Function(int index)? onWritten,
+  }) {
+    final spoken = [
+      for (final line in lines)
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    final lastIsEmpty =
+        manager.values.isNotEmpty && manager.values.last.trim().isEmpty;
+    final start = lastIsEmpty
+        ? manager.values.length - 1
+        : manager.values.length;
+    var written = 0;
+    final dictated = <String>[];
+    for (final line in spoken) {
+      final index = start + written;
+      if (index >= max) break;
+      if (index >= manager.values.length) addLine();
+      manager.updateValue(index, line);
+      onWritten?.call(index);
+      written++;
+      dictated.add(line);
+    }
+    _scheduleAutoSave(isQuickSave: true);
+    notifyListeners();
+    return (
+      start: start,
+      lines: dictated,
+      skipped: spoken.length - dictated.length,
+    );
+  }
+
+  /// Takes back what [appendSpokenIngredients] wrote.
+  void removeSpokenIngredients(SpokenLines written) {
+    _removeSpoken(
+      written,
+      manager: _ingredientsManager,
+      removeLine: removeIngredientLine,
+    );
+  }
+
+  void removeSpokenInstructions(SpokenLines written) {
+    _removeSpoken(
+      written,
+      manager: _instructionsManager,
+      removeLine: removeInstructionLine,
+    );
+  }
+
+  void _removeSpoken(
+    SpokenLines written, {
+    required FormFieldsManager manager,
+    required void Function(int index) removeLine,
+  }) {
+    // Only a line that still holds what was dictated is taken back: the form
+    // stays editable while Ångra is on screen.
+    for (var k = written.lines.length - 1; k >= 0; k--) {
+      final index = written.start + k;
+      if (index < manager.values.length &&
+          manager.values[index] == written.lines[k]) {
+        removeLine(index);
+      }
+    }
+    if (manager.values.isEmpty) {
+      manager.add('');
+    }
+    _scheduleAutoSave();
+    notifyListeners();
   }
 
   /// Removes the ingredient line at flat [index], keeping the sidecar aligned.

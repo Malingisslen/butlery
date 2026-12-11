@@ -55,6 +55,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `lib/services/import/missing_part_seeder.dart` (pure functions — which page references
   name a part the dish needs or a side dish, and the missing part that goes on the
   imported recipe for each; no async, no Firebase)
+- `lib/services/import/source_text_capture.dart` (pure function — the page text a link
+  import keeps, personal details scrubbed and length capped; no async,
+  no Firebase)
 - `lib/services/recipe/embedded_part_baker.dart` (pure functions — which rows a baked-in
   part brings, how its amounts scale, and the three-way update from a changed original;
   no async, no Firebase)
@@ -100,6 +103,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/account/pending_retention_notice_store.dart` (pure local storage —
   `shared_preferences` read/write/clear for the Art. 12(4) notice that must outlive a missed
   dialog; no Firebase, no async service lifecycle)
+- `lib/services/offline/deleted_source_texts_store.dart` (pure local storage — the recipe ids
+  whose page text the owner deleted and the server has not yet confirmed, so a queued write
+  does not write the text again; same category as the purge store)
 - `lib/services/offline/offline_purge_store.dart` (pure local storage — the uids whose
   offline data is owed a purge after a failed clear, BUT-2298; same category as the notice
   store)

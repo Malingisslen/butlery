@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+
+/// The line under a dish in the list: what needs a second look first (an
+/// allergen the household cannot eat, or one nobody has checked), then the
+/// quiet facts. Null when there is nothing to say, so the row stays one line.
+Widget? weekMealRowMeta(
+  BuildContext context, {
+  required WeeklyMenuPlanViewModel vm,
+  required WeeklyMenuPlan plan,
+  required WeeklyMenuPlanEntry entry,
+  required List<HouseholdRosterMember> roster,
+}) {
+  final l10n = context.l10n;
+  final cs = Theme.of(context).colorScheme;
+  final quiet = AppTextStyles.labelSmall.copyWith(color: cs.onSurfaceVariant);
+  final unsafe = vm.isAllergenUnsafe(entry.id);
+  // An unsafe verdict wins: "not checked" is never shown beside "contains".
+  final unchecked = !unsafe && vm.isAllergenUnchecked(entry.id);
+  final facts = <String>[
+    if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,
+    ?_eatersAndBoxes(l10n, plan, entry, roster),
+  ];
+  if (!unsafe && !unchecked && facts.isEmpty) return null;
+  return Wrap(
+    spacing: AppDimensions.space8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      if (unsafe)
+        _AllergenLine(
+          text: l10n.menuAllergenUnsafeAtMeal,
+          color: cs.error,
+          bold: true,
+          showIcon: true,
+        )
+      else if (unchecked)
+        _AllergenLine(
+          text: l10n.lunchboxUnjudgedMark,
+          color: cs.onSurfaceVariant,
+          bold: true,
+          showIcon: false,
+        ),
+      for (final fact in facts) Text('· $fact', style: quiet),
+    ],
+  );
+}
+
+String? _eatersAndBoxes(
+  AppLocalizations l10n,
+  WeeklyMenuPlan plan,
+  WeeklyMenuPlanEntry entry,
+  List<HouseholdRosterMember> roster,
+) {
+  int? eaters;
+  if (roster.length > 1) {
+    eaters = plan.eaterCountFor(entry.day, entry.slot);
+    if (eaters == null) {
+      final ids = plan.presentMemberIdsFor(entry.day, entry.slot);
+      eaters = ids == null
+          ? roster.length
+          : roster.where((m) => ids.contains(m.memberId)).length;
+    }
+  }
+  final boxes = entry.slot == MealSlot.middag
+      ? plan.lunchboxes.values
+            .where((b) => b.followsMiddag && b.fromDay == entry.day)
+            .fold(0, (sum, b) => sum + b.portions)
+      : 0;
+  if (boxes > 0) {
+    return eaters == null
+        ? l10n.weeklyMenuCellBoxesOnly(boxes)
+        : l10n.weeklyMenuCellEatersAndBoxes(eaters, boxes);
+  }
+  return eaters == null ? null : l10n.weeklyMenuCellEaters(eaters);
+}
+
+class _AllergenLine extends StatelessWidget {
+  const _AllergenLine({
+    required this.text,
+    required this.color,
+    required this.bold,
+    required this.showIcon,
+  });
+
+  final String text;
+  final Color color;
+  final bool bold;
+  final bool showIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final style =
+        (bold ? AppTextStyles.labelSmallBold : AppTextStyles.labelSmall)
+            .copyWith(color: color);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppDimensions.space4,
+      children: [
+        if (showIcon)
+          ButleryIcon(
+            ButleryIcons.triangleAlert,
+            size: AppDimensions.iconSize14,
+            color: color,
+          ),
+        Flexible(child: Text(text, style: style)),
+      ],
+    );
+  }
+}

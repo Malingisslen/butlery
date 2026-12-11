@@ -942,6 +942,12 @@
   "voiceCommentStart": "Speak a comment",
   "voiceSearchMicRationaleTitle": "Microphone for search",
   "voiceCommentMicRationaleTitle": "Microphone for comments",
+  "recipeDictateIngredients": "Speak the ingredients",
+  "recipeDictateSteps": "Speak the steps",
+  "recipeDictateMicRationaleTitle": "Microphone for the recipe",
+  "recipeDictationAdded": "What you said was added",
+  "recipeDictationNothing": "We did not hear anything to add",
+  "recipeDictationFull": "The list is full, so not everything you said fit",
   "voiceMicRationaleBody": "Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.",
   "voiceAssistUnavailable": "The voice feature isn't available right now",
   "voicePromptMicRationaleTitle": "Microphone for the weekly menu",
@@ -2676,7 +2682,8 @@
     }
   },
   "imagePermissionRequired": "Permission required",
-  "imagePrimary": "Primary",
+  "imageCover": "Cover",
+  "imageReorderHint": "Tap a small picture to make it the cover. Press and hold to drag and change the order.",
   "imageSelectExistingFromGallery": "Select an existing image from your gallery",
   "imageSelectSource": "Select image source",
   "imageTapToLoad": "Tap to load",
@@ -3505,6 +3512,14 @@
   "recipeSourceUrl": "Source (URL)",
   "recipeSourceUrlHelper": "Link to the original recipe",
   "recipeSourceUrlHint": "Optional: link to the original recipe",
+  "sourceTextSavedLabel": "Saved text from the page",
+  "sourceTextDeleteSemantic": "Remove saved text from the page",
+  "sourceTextDeleteConfirmTitle": "Remove the text from the page?",
+  "sourceTextDeleteConfirmBody": "The recipe is not changed.",
+  "sourceTextDeleteConfirmAction": "Remove text",
+  "sourceTextDeleted": "The text from the page has been removed",
+  "sourceTextDeleteFailed": "Could not remove the text from the page",
+  "sourceTextDeleteFailedPreserved": "The text is still saved.",
   "recipeSwipeHintText": "Tip: swipe right to edit, left to delete",
   "cookingStepHintText": "Tip: long-press a step to start a timer",
   "shoppingClaimHintText": "Tip: swipe an item to mark that you'll buy it",
@@ -9500,6 +9515,10 @@
       }
     }
   },
+  "weeklyMenuThisWeekLabel": "This week",
+  "weeklyMenuNextWeekLabel": "Next week",
+  "weeklyMenuLastWeekLabel": "Last week",
+  "weeklyMenuToTodayAction": "Go to today",
   "weeklyMenuWeekRange": "{start}–{end}",
   "@weeklyMenuWeekRange": {
     "placeholders": {
@@ -12667,9 +12686,13 @@
   "@recipeSuggestionSendFailed": {
     "description": "Q6-08 = A: failure when the suggestion could not be kept; followed by what was kept and Försök igen (content-style-guide.md:90-93)."
   },
-  "recipeSuggestionCoversText": "A suggestion covers the recipe's text: title, description, meal, portions, time, ingredients and steps.",
+  "recipeSuggestionBannerTitle": "You are suggesting a change",
+  "@recipeSuggestionBannerTitle": {
+    "description": "Del 27 = B: heading of the note at the top of the editor in suggestion mode."
+  },
+  "recipeSuggestionCoversText": "The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.",
   "@recipeSuggestionCoversText": {
-    "description": "Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode."
+    "description": "Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields)."
   },
   "recipeSuggestionReplaced": "The suggestion is sent and replaced your earlier one.",
   "@recipeSuggestionReplaced": {
@@ -18579,6 +18602,14 @@
   "cookHistoryLoadMore": "Show more",
   "cookHistoryLoadError": "The history could not be loaded. Try again.",
   "cookHistoryRetry": "Try again",
+  "recipeMenuWeekMenu": "Week menu",
+  "@recipeMenuWeekMenu": {
+    "description": "Short label under the icon of the week-menu button in the recipe menu."
+  },
+  "recipeMenuShoppingList": "Shopping list",
+  "@recipeMenuShoppingList": {
+    "description": "Short label under the icon of the shopping-list button in the recipe menu."
+  },
   "recipeLastCookedMeta": "Last cooked {date}",
   "@recipeLastCookedMeta": {
     "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
@@ -19623,8 +19654,6 @@
   "@boxMovedUndo": {"description": "Snackbar after a box moved, with Undo", "placeholders": {"box": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "boxMoveBlocked": "The box can only come after {day}, when the dish is cooked.",
   "@boxMoveBlocked": {"description": "Why a day is not offered for a box of leftovers", "placeholders": {"day": {"type": "String"}}},
-  "weeklyMealActionsReplace": "Swap dish",
-  "@weeklyMealActionsReplace": {"description": "Meal actions sheet: pick another dish for the same day and meal"},
   "weeklyMealActionsRemove": "Remove",
   "@weeklyMealActionsRemove": {"description": "Meal actions sheet: take the dish off the week, with Ångra"},
   "weeklyMealReplacedUndo": "{dish} swapped for {newDish}",
@@ -20165,5 +20194,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "weeklyMealSheetSubtitle": "{day} · {meal}",
+  "@weeklyMealSheetSubtitle": {"description": "Dish sheet subtitle: day and meal", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}}},
+  "weeklyMealSheetSubtitleEaters": "{day} · {meal} · {count} eating",
+  "@weeklyMealSheetSubtitleEaters": {"description": "Dish sheet subtitle with the number of eaters", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "count": {"type": "int"}}},
+  "weeklyMealSheetSwapHeading": "Swap for",
+  "@weeklyMealSheetSwapHeading": {"description": "Dish sheet: heading over the suggested swaps"},
+  "weeklyMealSheetSearchAll": "Search all recipes",
+  "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
+  "weeklyMealSheetMinutes": "{minutes} min",
+  "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
+  "weeklyMealEmptyTitle": "Add to {meal}",
+  "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
+  "weeklyMealEmptyWish": "What do you fancy? For example something quick with fish",
+  "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
+  "weeklyMealEmptyWishMissed": "Nothing in your recipes matched. Here are other suggestions.",
+  "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},
+  "weeklyMealEmptyLunchbox": "Lunchbox from the fridge or freezer",
+  "@weeklyMealEmptyLunchbox": {"description": "Empty place sheet: lunchbox row on a lunch place"},
+  "weeklyMealEmptyPlacedUndo": "{dish} added to {day}, {meal}",
+  "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}}
 }

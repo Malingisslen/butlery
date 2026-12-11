@@ -55,6 +55,7 @@ void main() {
       sv.recipeSuggestionIntroOwnerUpdated('Olle', '3 okt'),
       sv.recipeSuggestionIntroMineUpdated('3 okt'),
       sv.conflictBannerBodySuggestionReplaced('Olle'),
+      sv.recipeSuggestionBannerTitle,
       sv.recipeSuggestionCoversText,
       sv.conflictBannerBodyMemberNotSent('Olle'),
       sv.conflictBannerBodyMemberNotSentUnnamed,

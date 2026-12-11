@@ -6,12 +6,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as prod_di;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
+
+import '../../infrastructure/factories/recipe_factory.dart';
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
@@ -53,44 +60,50 @@ void main() {
     ).thenAnswer((_) async => true);
   });
 
-  Widget host({bool family = false, DayOfWeek day = DayOfWeek.mon}) =>
-      MaterialApp(
-        locale: const Locale('sv'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: AppTheme.lightTheme,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showMealActions(
-                context,
-                vm: vm,
-                day: day,
-                slot: MealSlot.middag,
-                openPresence: family
-                    ? (d, s) => calls.add('presence-${d.name}')
-                    : null,
-                openRecipe: (id, {presentServings}) => calls.add(id),
-              ),
-              child: const Text('open'),
-            ),
+  Widget host({
+    bool family = false,
+    DayOfWeek day = DayOfWeek.mon,
+    Future<List<Recipe>> Function()? swaps,
+  }) => MaterialApp(
+    locale: const Locale('sv'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    theme: AppTheme.lightTheme,
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showMealActions(
+            context,
+            vm: vm,
+            day: day,
+            slot: MealSlot.middag,
+            openPresence: family
+                ? (d, s) => calls.add('presence-${d.name}')
+                : null,
+            openRecipe: (id, {presentServings}) => calls.add(id),
+            swapSuggestions: swaps,
           ),
+          child: const Text('open'),
         ),
-      );
+      ),
+    ),
+  );
 
   Future<void> open(WidgetTester tester) async {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a household of one sees Visa receptet and Flytta only', (
+  testWidgets('a household of one sees the dish rows and the swap section', (
     tester,
   ) async {
     await tester.pumpWidget(host());
     await open(tester);
 
     expect(find.text('Visa receptet'), findsOneWidget);
-    expect(find.text('Byt rätt'), findsOneWidget);
+    expect(find.text('Sök bland alla recept'), findsOneWidget);
+    expect(find.text('Byt mot'), findsOneWidget);
+    expect(find.text('Byt rätt'), findsNothing);
     expect(find.text('Flytta'), findsOneWidget);
     expect(find.text('Ta bort'), findsOneWidget);
     expect(find.text('Vilka äter?'), findsNothing);
@@ -250,5 +263,83 @@ void main() {
     verify(() => vm.removeEntry(soppa.id)).called(1);
     expect(find.textContaining('borttagen'), findsNothing);
     expect(find.text('Ångra'), findsNothing);
+  });
+
+  testWidgets('a tapped suggestion swaps the dish in one save, and Ångra '
+      'restores the old one', (tester) async {
+    final pasta = RecipeFactory.build(id: 'pasta', title: 'Pasta');
+    final replaced = <String>[];
+    when(
+      () => vm.replaceEntryRecipe(
+        entryId: any(named: 'entryId'),
+        recipeId: any(named: 'recipeId'),
+        recipeTitle: any(named: 'recipeTitle'),
+        recipeImageUrl: any(named: 'recipeImageUrl'),
+      ),
+    ).thenAnswer((inv) async {
+      replaced.add(inv.namedArguments[#recipeId] as String);
+      return true;
+    });
+    await tester.pumpWidget(host(swaps: () async => [pasta]));
+    await open(tester);
+
+    await tester.tap(find.text('Pasta'));
+    await tester.pumpAndSettle();
+
+    expect(replaced, ['pasta']);
+    expect(find.textContaining('Soppa bytt mot Pasta'), findsOneWidget);
+
+    await tester.tap(find.text('Ångra'));
+    await tester.pumpAndSettle();
+
+    expect(replaced, ['pasta', 'r-soppa']);
+  });
+
+  testWidgets('the sheet names the day, the meal and who eats', (tester) async {
+    when(() => vm.eaterCountFor(DayOfWeek.mon, MealSlot.middag)).thenReturn(3);
+    await tester.pumpWidget(host(swaps: () async => const []));
+    await open(tester);
+
+    expect(find.textContaining('3 äter'), findsOneWidget);
+  });
+
+  testWidgets('a suggested dish with a tracked allergen is confirmed first, '
+      'and Avbryt leaves the dish as it was', (tester) async {
+    prod_di.ServiceLocator.initialize(DIContainer());
+    addTearDown(prod_di.ServiceLocator.reset);
+    final base = RecipeFactory.build(id: 'bread', title: 'Surdegsbröd');
+    final bread = Recipe(
+      core: base.core.copyWith(
+        tagResult: TagResult(
+          tags: const {},
+          allergenStatus: const {'gluten': TriState.contains},
+          dietaryStatus: const {},
+          coverage: 1.0,
+          generatedAt: DateTime(2026),
+        ),
+      ),
+      type: base.type,
+    );
+    var replaced = 0;
+    when(
+      () => vm.replaceEntryRecipe(
+        entryId: any(named: 'entryId'),
+        recipeId: any(named: 'recipeId'),
+        recipeTitle: any(named: 'recipeTitle'),
+        recipeImageUrl: any(named: 'recipeImageUrl'),
+      ),
+    ).thenAnswer((_) async => ++replaced > 0);
+    await tester.pumpWidget(host(swaps: () async => [bread]));
+    await open(tester);
+
+    await tester.tap(find.text('Surdegsbröd'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lägg till ändå?'), findsOneWidget);
+
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+
+    expect(replaced, 0);
   });
 }
