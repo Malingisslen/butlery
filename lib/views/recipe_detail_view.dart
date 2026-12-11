@@ -15,9 +15,6 @@ import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
-import 'package:butlery/views/recipe_detail/cook_snap_visibility_dialog.dart';
-import 'package:butlery/views/recipe_detail/comment_visibility.dart';
-import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
@@ -25,9 +22,9 @@ import 'package:butlery/views/recipe_detail/fork_placement.dart';
 import 'package:butlery/views/recipe_detail/recipe_menu_role.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
+import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
-import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
@@ -43,6 +40,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
@@ -57,7 +55,6 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
-import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/widgets/recipe/cook_snap_gallery.dart';
 import 'package:butlery/widgets/recipe/heirloom_section.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
@@ -81,8 +78,6 @@ import 'package:butlery/widgets/guest/guest_gate.dart';
 /// BUT-403 identifier scheme for this view (browser a11y tree hooks):
 ///  - `btn-edit-recipe`     → overflow menu → Edit
 ///  - `btn-delete-recipe`   → overflow menu → Delete
-///  - `btn-share-recipe`    → hero bar external share
-///  - `btn-share-friends`   → hero bar friend share
 ///  - `btn-start-cooking`   → hero bar start cooking-mode
 ///  - `btn-mark-cooked`     → "Lagat idag" chip in metadata (handled in
 ///     recipe_detail_metadata.dart)
@@ -94,6 +89,7 @@ enum _MenuAction {
   fork,
   addToMenu,
   generateShoppingList,
+  share,
   reTag,
   editTags,
   profileVisibility,
@@ -293,8 +289,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   /// pantry is loading or cannot be read it says "Lägg i inköpslistan".
   /// Q6-09 = C (produktbeslut 2026-09-27b): when the pantry covers
   /// everything there is no button; the action bar says "Allt finns
-  /// hemma", and the photo's shopping button (someone else's recipe) is
-  /// left out.
+  /// hemma".
   String _addToListLabel(BuildContext context, Recipe recipe) {
     if (_actions.pantryCoversAll(recipe, _pantry.pantry)) {
       return context.l10n.recipeAllAtHome;
@@ -377,19 +372,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               );
           if (!context.mounted) return;
           switch (exit) {
-            // "Klart" counts the recipe as cooked and the chip shows the new
-            // count. The per-day debounce stays:
-            // a second Klart the same day leaves the count, and the chip
-            // already says "Lagat idag". Klart never opens the who's-eating
-            // picker, and cooking mode knows no member ids, so none are
-            // passed (Q-P6-E18).
+            // "Klart": who ate, record the cook, pantry, then a snackbar with
+            // Ångra. The per-day debounce stays in the flow.
             case CookingModeExit.finished:
-              if (!widget.publicCopy &&
-                  await viewModel.markAsCooked() &&
-                  context.mounted) {
-                await RecipeManagementHandler.offerCookedPantry(
+              if (!widget.publicCopy) {
+                await CookedFinishFlow.run(
                   context,
-                  viewModel.recipe,
+                  viewModel,
                   _actions.currentPortions,
                 );
               }
@@ -624,60 +613,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                           ),
                         ),
                       ),
-                    // Internal sharing writes the recipe's social data, which a
-                    // public copy does not own.
-                    if (!widget.publicCopy)
-                      Padding(
-                        key: const ValueKey('test-recipe-detail-share-friends'),
-                        padding: AppDimensions.paddingVertical4,
-                        child: Semantics(
-                          identifier: 'btn-share-friends',
-                          button: true,
-                          child: RecipeHeroButton(
-                            ringVisible: recipe.imageUrls.isNotEmpty,
-                            icon: ButleryIcons.users,
-                            onPressed: () =>
-                                _actions.showSocialShareDialog(context),
-                            tooltip: context.l10n.recipeShareWithFriends,
-                          ),
-                        ),
-                      ),
-                    // External sharing
-                    Padding(
-                      key: const ValueKey('test-recipe-detail-share-recipe'),
-                      padding: AppDimensions.paddingVertical4,
-                      child: Semantics(
-                        identifier: 'btn-share-recipe',
-                        button: true,
-                        child: RecipeHeroButton(
-                          ringVisible: recipe.imageUrls.isNotEmpty,
-                          icon: ButleryIcons.share2,
-                          onPressed: () => _actions.shareRecipe(context),
-                          tooltip: context.l10n.recipeShareExternal,
-                        ),
-                      ),
-                    ),
-                    // "Spara till mitt kök" is the saffron action in the
-                    // bar below on someone else's recipe (BUT-972), so the
-                    // shopping list moves up here as a paper-ring button.
-                    // Q6-09 = C (produktbeslut 2026-09-27b): when the pantry
-                    // covers everything there is no button to promise an
-                    // add that adds nothing, so it is left out here too.
-                    if (isOthersRecipe &&
-                        !_actions.pantryCoversAll(recipe, _pantry.pantry))
-                      Padding(
-                        key: const ValueKey('test-recipe-detail-add-to-list'),
-                        padding: AppDimensions.paddingVertical4,
-                        child: RecipeHeroButton(
-                          ringVisible: recipe.imageUrls.isNotEmpty,
-                          icon: ButleryIcons.shoppingCart,
-                          onPressed: () => _actions.showAddToCartConfirmation(
-                            context,
-                            pantry: _pantry.pantry,
-                          ),
-                          tooltip: _addToListLabel(context, recipe),
-                        ),
-                      ),
                     // More actions menu
                     Padding(
                       key: const ValueKey('test-recipe-detail-more'),
@@ -701,6 +636,8 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               ),
                               value: _MenuAction.edit,
                               icon: ButleryIcons.pencil,
+                              featured: true,
+                              featuredLabel: context.l10n.recipeEdit,
                               label: context.l10n.recipeEdit,
                             ),
                           // Q6-08 = A: a member of someone else's shared
@@ -737,12 +674,26 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                             ),
                             value: _MenuAction.addToMenu,
                             icon: ButleryIcons.calendar,
+                            featured: true,
+                            featuredLabel: context.l10n.recipeMenuWeekMenu,
                             label: context.l10n.bulkAddToMenu,
                           ),
                           ButleryMenuChoice(
                             value: _MenuAction.generateShoppingList,
                             icon: ButleryIcons.shoppingCart,
+                            featured: true,
+                            featuredLabel: context.l10n.recipeMenuShoppingList,
                             label: context.l10n.recipeCreateShoppingList,
+                          ),
+                          ButleryMenuChoice(
+                            itemKey: const ValueKey(
+                              'test-recipe-detail-share-recipe',
+                            ),
+                            value: _MenuAction.share,
+                            icon: ButleryIcons.share2,
+                            featured: true,
+                            featuredLabel: context.l10n.commonShare,
+                            label: context.l10n.commonShare,
                           ),
                           // reTag/editTags/delete — owner-only: each writes
                           // the recipe.
@@ -1058,68 +1009,17 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     final source = await ImagePickerDialogs.showImageSourceDialog(context);
     if (source == null || !mounted) return;
 
-    // BUT-901: a cook snap inherits the recipe's visibility. Disclose who will
-    // see it before uploading — but only when there IS an audience beyond the
-    // author (public or shared recipes). Private recipes add no friction.
-    final audience = cookSnapAudience(
-      recipe,
-      ServiceLocator.get<PermissionService>().currentUserId.orEmpty(),
-      _friendDisplayNames(),
-    );
-    // BUT-1214: the disclosure doubles as the per-snap override choice —
-    // share with the recipe's audience (default) or keep the photo
-    // author-only. Private recipes skip the dialog; the audience is already
-    // just the author, so an override is meaningless there.
-    var visibility = CookSnapVisibility.sameAsRecipe;
-    if (audience.scope != CookSnapVisibilityScope.private) {
-      if (!context.mounted) return;
-      final choice = await _confirmSnapVisibility(context, audience);
-      if (choice == null || !mounted) return;
-      visibility = choice;
-    }
+    // BUT-901/BUT-1214: disclose who sees the photo and offer the per-snap
+    // override; a private recipe skips the dialog.
+    if (!context.mounted) return;
+    final choice = await askCookSnapVisibility(context, recipe);
+    if (choice == null || !mounted) return;
+    final visibility = choice.visibility;
 
     final outcome = await vm.addSnap(source: source, visibility: visibility);
     if (outcome == CookSnapAddOutcome.queuedOffline && context.mounted) {
       SnackBarUtils.showInfo(context, context.l10n.cookSnapQueuedOffline);
     }
-  }
-
-  Map<String, String> _friendDisplayNames() {
-    final names = <String, String>{};
-    try {
-      for (final f in ServiceLocator.get<FriendsReader>().friendsList) {
-        names[f.uid] = f.displayName;
-      }
-    } catch (_) {
-      // Friends unavailable — the disclosure falls back to a count.
-    }
-    return names;
-  }
-
-  /// BUT-901: confirmation that discloses the cook snap's audience (it inherits
-  /// the parent recipe's visibility) before upload. BUT-1214: also offers the
-  /// per-snap override — "Samma som receptet" (default) or "Bara jag". Returns
-  /// the chosen visibility, or null if cancelled.
-  Future<CookSnapVisibility?> _confirmSnapVisibility(
-    BuildContext context,
-    ({CookSnapVisibilityScope scope, List<String> resolvedNames, int total})
-    audience,
-  ) {
-    final String message;
-    if (audience.scope == CookSnapVisibilityScope.public) {
-      message = context.l10n.cookSnapVisibilityPublic;
-    } else {
-      // Shared: never under-state — formatCommentAudience discloses the true
-      // total (unresolved members counted), falling back to a count-only label.
-      final formatted = formatCommentAudience(
-        audience.resolvedNames,
-        audience.total,
-        countLabel: context.l10n.recipeCommentVisiblePeople,
-      );
-      message = context.l10n.cookSnapVisibleTo(formatted.orEmpty());
-    }
-
-    return showCookSnapVisibilityDialog(context, message: message);
   }
 
   /// BUT-937: confirm dialog, then a snackbar undo. The snap stays visible
@@ -1182,6 +1082,14 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         await _actions.addToMenu(context);
       case _MenuAction.generateShoppingList:
         await _actions.generateShoppingListFromRecipe(context);
+      case _MenuAction.share:
+        await showRecipeShareSheet(
+          context,
+          onFriends: widget.publicCopy
+              ? null
+              : () => _actions.showSocialShareDialog(context),
+          onExternal: () => _actions.shareRecipe(context),
+        );
       case _MenuAction.reTag:
         assert(!widget.readOnly, 'reTag must be unreachable in readOnly mode');
         await _actions.retagRecipe(context);

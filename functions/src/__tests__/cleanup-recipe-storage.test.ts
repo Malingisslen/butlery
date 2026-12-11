@@ -5,7 +5,8 @@
  * The recipe's photos stay only while a FRESH trash copy holds them; an open
  * report sends recipe, copy and photos away together; everything else deletes
  * as before. The guard cases pin that a URL the user wrote can only reach
- * their own `users/{uid}/recipes/` files.
+ * their own `users/{uid}/recipes/` files. The recipe's stored page text
+ * (källtext) goes where the photos go and stays where they stay.
  *
  * Run: npx ts-node src/__tests__/cleanup-recipe-storage.test.ts
  */
@@ -173,6 +174,21 @@ const recipeData = {
   type: 0,
 };
 const ts = (ms: number) => ({ toMillis: () => ms });
+const TEXT = `users/${UID}/recipe_source_texts/${RECIPE}`;
+
+// The page text's delete throws; every other call behaves.
+class TextDeleteFails extends FakeDb {
+  doc(path: string) {
+    const inner = super.doc(path);
+    if (path !== TEXT) return inner;
+    return {
+      ...inner,
+      delete: async () => {
+        throw new Error("unavailable");
+      },
+    };
+  }
+}
 
 function world(copyDeletedAtMs?: number) {
   const db = new FakeDb();
@@ -285,6 +301,17 @@ async function main(): Promise<void> {
       `outcome=${out} deleted=${bucket.deleted}`);
   }
   {
+    const db = new RestoreDuringReportQuery(UID, RECIPE, recipeData);
+    db.docs.set(`users/${UID}/trash/${RECIPE}`, {
+      kind: "recipe", sourceId: RECIPE, deletedAt: ts(NOW - 1000),
+    });
+    db.docs.set(TEXT, { text: "Sidtext" });
+    db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "new" });
+    const out = await handleRecipeDeleted({ db, bucket: new FakeBucket([PHOTO, THUMB]) }, UID, RECIPE, recipeData, NOW);
+    check("reported, restored during the check: the page text stays",
+      out === "restored" && db.docs.has(TEXT), `outcome=${out}`);
+  }
+  {
     // The same race with no report: the restore takes the copy with it.
     const db = new RestoreDuringReportQuery(UID, RECIPE, recipeData);
     db.docs.set(`users/${UID}/trash/${RECIPE}`, {
@@ -353,6 +380,74 @@ async function main(): Promise<void> {
     check("a fresh trash copy keeps the heirloom scan too",
       out === "kept-for-trash" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
+  }
+
+  // ── the stored page text (källtext) ──
+  const withText = (copyDeletedAtMs?: number) => {
+    const w = world(copyDeletedAtMs);
+    w.db.docs.set(TEXT, { text: "Sidtext", updatedAt: ts(NOW) });
+    return w;
+  };
+  {
+    const { db, bucket } = withText();
+    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    check("deleted: the page text goes with the photos",
+      out === "deleted" && !db.docs.has(TEXT) && bucket.deleted.includes(PHOTO),
+      `outcome=${out} text=${db.docs.has(TEXT)}`);
+  }
+  {
+    const { db, bucket } = withText(NOW - 1000);
+    db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "new" });
+    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    check("reported: the page text goes with the photos",
+      out === "reported" && !db.docs.has(TEXT), `outcome=${out} text=${db.docs.has(TEXT)}`);
+  }
+  {
+    const { db, bucket } = withText(NOW - 2000);
+    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    check("kept-for-trash: the page text stays",
+      out === "kept-for-trash" && db.docs.has(TEXT), `outcome=${out} text=${db.docs.has(TEXT)}`);
+  }
+  {
+    const { db, bucket } = withText();
+    db.docs.set(`users/${UID}/recipes/${RECIPE}`, recipeData);
+    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    check("restored: the page text stays",
+      out === "restored" && db.docs.has(TEXT), `outcome=${out} text=${db.docs.has(TEXT)}`);
+  }
+  {
+    const { db, bucket } = withText(NOW - FRESH_COPY_WINDOW_MS - 1000);
+    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    check("a copy older than the window: the text goes although that copy stays (known gap)",
+      out === "deleted" && !db.docs.has(TEXT) && db.docs.has(`users/${UID}/trash/${RECIPE}`),
+      `outcome=${out} text=${db.docs.has(TEXT)}`);
+  }
+  {
+    const { db, bucket } = withText();
+    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, undefined, NOW);
+    check("no-data: the page text stays", out === "no-data" && db.docs.has(TEXT),
+      `outcome=${out}`);
+  }
+  {
+    const { db, bucket } = world();
+    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    check("no page text: nothing fails (a redelivery deletes nothing twice)",
+      out === "deleted" && bucket.deleted.includes(PHOTO), `outcome=${out}`);
+  }
+  {
+    const db = new TextDeleteFails();
+    db.docs.set(TEXT, { text: "Sidtext" });
+    const bucket = new FakeBucket([PHOTO, THUMB]);
+    let threw = false;
+    let out = "";
+    try {
+      out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    } catch {
+      threw = true;
+    }
+    check("a failed page-text delete is logged, not thrown, and the photos still go",
+      !threw && out === "deleted" && bucket.deleted.includes(PHOTO) && db.docs.has(TEXT),
+      `threw=${threw} outcome=${out} deleted=${bucket.deleted}`);
   }
 
   // ── guard ──

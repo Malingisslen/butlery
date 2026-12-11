@@ -82,8 +82,9 @@ void main() {
       () => cooking.markAsCooked(
         any(),
         attendeeMemberIds: any(named: 'attendeeMemberIds'),
+        previousLastCookedAt: any(named: 'previousLastCookedAt'),
       ),
-    ).thenAnswer((_) async => true);
+    ).thenAnswer((_) async => cookUndoTokenForTest());
     TestServiceLocator.registerMock<RecipeCookingService>(cooking);
 
     final users = MockUserService();
@@ -199,6 +200,7 @@ void main() {
         () => cooking.markAsCooked(
           recipe.id,
           attendeeMemberIds: const <String>[],
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
       ).called(1);
     });
@@ -240,6 +242,7 @@ void main() {
         () => cooking.markAsCooked(
           any(),
           attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
       );
       expect(find.text('Markera som lagat'), findsOneWidget);

@@ -1,8 +1,11 @@
 // Duplicate-detection and post-import navigation extracted from
 // smart_import_view.dart to keep the parent under the 620-line baseline.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/router/manual_entry_route.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
@@ -150,7 +153,12 @@ abstract final class ImportResultHandler {
 
         case DuplicateMergeChoice.replaceWithNew:
           final merged = result.buildReplacedRecipe();
-          await saveMergeAndOpen(context, recipeService, merged);
+          await saveMergeAndOpen(
+            context,
+            recipeService,
+            merged,
+            clearStoredSourceText: merged.sourceText?.isNotEmpty != true,
+          );
           return false;
 
         case DuplicateMergeChoice.saveAsNew:
@@ -177,12 +185,18 @@ abstract final class ImportResultHandler {
   /// P5-U06: a refused save is three-part (content-style-guide.md:87-97):
   /// what happened, that the existing recipe is unchanged (the write was
   /// refused), and Försök igen, which saves the same merge again.
+  ///
+  /// [clearStoredSourceText]: "Ersätt" with an import that kept no page
+  /// text deletes the replaced page's stored text once the save went
+  /// through, so it does not stay with the new content. Not awaited: offline,
+  /// the delete answers only when the server does.
   @visibleForTesting
   static Future<void> saveMergeAndOpen(
     BuildContext context,
     UnifiedRecipeService recipeService,
-    Recipe merged,
-  ) async {
+    Recipe merged, {
+    bool clearStoredSourceText = false,
+  }) async {
     final saved = await recipeService.updateRecipe(merged);
     if (!context.mounted) return;
     if (!saved) {
@@ -191,10 +205,27 @@ abstract final class ImportResultHandler {
         what: context.l10n.duplicateMergeFailed,
         preserved: context.l10n.duplicateMergeFailedPreserved,
         action: FailureAction.retry(
-          () => saveMergeAndOpen(context, recipeService, merged),
+          () => saveMergeAndOpen(
+            context,
+            recipeService,
+            merged,
+            clearStoredSourceText: clearStoredSourceText,
+          ),
         ),
       );
       return;
+    }
+    if (clearStoredSourceText) {
+      unawaited(
+        Future.sync(() => recipeService.deleteSourceText(merged.id)).catchError(
+          (Object e) {
+            AppLogger.warning(
+              'Replaced recipe page text not deleted: ${e.runtimeType}',
+            );
+            return false;
+          },
+        ),
+      );
     }
     SnackBarUtils.showSuccess(context, context.l10n.duplicateMergeSuccess);
     // BUT-1779: pass the just-persisted Recipe — a bare id decodes to null on

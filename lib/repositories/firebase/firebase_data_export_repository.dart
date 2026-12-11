@@ -38,6 +38,8 @@ enum ExportResourceType {
   userTrash('users/{uid}/trash'),
   // BUT-2486 part 5: fridge and freezer boxes.
   userMealBoxes('users/{uid}/meal_boxes'),
+  // Källtext: the owner-only page text of each link-imported recipe.
+  userRecipeSourceTexts('users/{uid}/recipe_source_texts'),
   // Steg 10E: the profile copies of recipes the user chose to show.
   userPublicRecipes('users/{uid}/public_recipes'),
   userNotifications('user_notifications'),
@@ -796,6 +798,42 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
     ExportResourceType.userMealBoxes,
     limit: maxDocuments,
   );
+
+  /// `users/{uid}/recipe_source_texts` — the page text of each recipe the
+  /// user imported from a link, readable by the user only (källtext).
+  /// Exported because the deletion cascade erases it (Art. 15 ⊇ Art. 17).
+  /// A row can hold a long text, so it is read [pageSize] rows at a time,
+  /// up to [maxDocuments].
+  Future<List<Map<String, dynamic>>> exportRecipeSourceTexts(
+    String userId, {
+    int maxDocuments = 2000,
+    int pageSize = 100,
+  }) async {
+    await _guardSelfExport(userId, ExportResourceType.userRecipeSourceTexts);
+    final texts = firestore
+        .collection(FirestoreCollections.users)
+        .doc(userId)
+        .collection(FirestoreCollections.recipeSourceTexts)
+        .orderBy(FieldPath.documentId);
+    final rows = <Map<String, dynamic>>[];
+    DocumentSnapshot<Map<String, dynamic>>? last;
+    while (rows.length < maxDocuments) {
+      final left = maxDocuments - rows.length;
+      final size = left < pageSize ? left : pageSize;
+      // The cursor before the limit: fake_cloud_firestore applies them in
+      // call order, Firestore in either.
+      final snapshot =
+          await (last == null ? texts : texts.startAfterDocument(last))
+              .limit(size)
+              .get();
+      rows.addAll(
+        snapshot.docs.map((doc) => {'id': doc.id, 'data': doc.data()}),
+      );
+      if (snapshot.docs.length < size) break;
+      last = snapshot.docs.last;
+    }
+    return rows;
+  }
 
   /// `users/{uid}/public_recipes` — what other signed-in users see on the
   /// profile, one row per recipe shown there, with `syncedAt` saying since

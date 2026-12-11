@@ -11,6 +11,7 @@ import 'package:butlery/repositories/firebase/modules/recipe_gdpr_export_operati
 import 'package:butlery/repositories/firebase/modules/recipe_legacy_validator.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_query_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_revision_operations.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_tag_operations.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -74,6 +75,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
   late final RecipeGdprExportOperations _gdprExportOperations;
   late final RecipeQueryOperations _queryOperations;
   late final RecipeRevisionOperations _revisions;
+  late final RecipeSourceTextOperations _sourceTexts;
 
   FirebaseRecipeRepository({
     super.firestore,
@@ -109,6 +111,10 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         resourceType: 'recipe',
         resourceId: existing.id,
       ),
+    );
+    _sourceTexts = RecipeSourceTextOperations(
+      firestore: firestore,
+      requireCurrentUserId: requireCurrentUserId,
     );
   }
   @override
@@ -256,6 +262,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         final recipeToSave = await _prepareCreate(entity);
 
         final result = await super.create(recipeToSave);
+        unawaited(_sourceTexts.writeAfterRecipe(recipeToSave));
 
         // Add performance metrics
         trace.setMetric('ingredient_count', entity.core.ingredients.length);
@@ -354,10 +361,12 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
       ) async {
         final recipeToSave = await _prepareCreate(entity);
         await _checkAllowed(requireCurrentUserId(), recipeToSave, 'create');
-        return _revisions.createOnce(
+        final rev = await _revisions.createOnce(
           getCollectionRef().doc(entity.id),
           recipeToSave,
         );
+        unawaited(_sourceTexts.writeAfterRecipe(recipeToSave));
+        return rev;
       });
 
   @override
@@ -396,6 +405,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         await getCollectionRef()
             .doc(entity.id)
             .update(_revisions.bumped(recipeToSave));
+        unawaited(_sourceTexts.writeAfterRecipe(recipeToSave));
 
         // Add performance metrics
         trace.setMetric('ingredient_count', entity.core.ingredients.length);
@@ -424,12 +434,25 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         _enforceShareCap(entity);
         final recipeToSave = RecipeRevisionOperations.prepare(entity);
         await _checkAllowed(currentUser, recipeToSave, 'update');
-        return _revisions.writeAtRevision(
+        final rev = await _revisions.writeAtRevision(
           getCollectionRef().doc(entity.id),
           recipeToSave,
           expectedRev: expectedRev,
         );
+        unawaited(_sourceTexts.writeAfterRecipe(recipeToSave));
+        return rev;
       });
+
+  /// The signed-in user's stored page text for [recipeId]
+  /// ([RecipeSourceTextOperations.read]).
+  @override
+  Future<String?> readSourceText(String recipeId) =>
+      _sourceTexts.read(recipeId);
+
+  /// ([RecipeSourceTextOperations.delete]).
+  @override
+  Future<bool> deleteSourceText(String recipeId) =>
+      _sourceTexts.delete(recipeId);
 
   /// What `BaseFirebaseRepository.create` and `update` check and audit
   /// before they write.
@@ -657,6 +680,32 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
       'core.cookCount': FieldValue.increment(1),
       'core.lastCookedAt': Timestamp.fromDate(cookedAt),
       'core.updatedAt': Timestamp.fromDate(cookedAt),
+    });
+  }
+
+  /// The undo of [addIncrementCookCountToBatch], for the batch that deletes
+  /// the cook event [undoneEventId] (FirebaseCookEventRepository.undoCookEvent).
+  /// The rules accept the decrement only when this write names that event
+  /// and the same batch deletes it. [restoreLastCookedAt] false leaves
+  /// `core.lastCookedAt` alone; true writes [previousLastCookedAt], or removes
+  /// the field when it is null. Caller owns the batch lifecycle.
+  void addDecrementCookCountToBatch(
+    WriteBatch batch,
+    String userId,
+    String recipeId, {
+    required String undoneEventId,
+    required DateTime updatedAt,
+    required bool restoreLastCookedAt,
+    DateTime? previousLastCookedAt,
+  }) {
+    batch.update(getCollectionForUser(userId).doc(recipeId), {
+      'core.cookCount': FieldValue.increment(-1),
+      if (restoreLastCookedAt)
+        'core.lastCookedAt': previousLastCookedAt == null
+            ? FieldValue.delete()
+            : Timestamp.fromDate(previousLastCookedAt),
+      'core.updatedAt': Timestamp.fromDate(updatedAt),
+      'core.undoneCookEventId': undoneEventId,
     });
   }
 

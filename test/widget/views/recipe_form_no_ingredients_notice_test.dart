@@ -1,5 +1,6 @@
 // BUT-2285: an import that found no ingredients explains the empty list.
-// The same harness pins that both recipe editors say why Spara is greyed.
+// The same harness pins that both recipe editors name what is missing when
+// Spara is tapped on an unfinished recipe.
 
 import 'dart:convert';
 
@@ -22,6 +23,7 @@ import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/views/edit_recipe_view.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
+import 'package:butlery/widgets/common/buttons/hero_button.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
@@ -177,14 +179,37 @@ void main() {
         ),
       );
 
-      testWidgets('skriv själv: names the missing ingredient, gone once '
-          'it is added', (tester) async {
+      final skrivSave = find.byKey(const ValueKey('test-skriv-sjalv-save'));
+      final editSave = find.byKey(const ValueKey('edit-recipe-save'));
+
+      Future<void> tapSave(WidgetTester tester, Finder save) async {
+        await tester.ensureVisible(save);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('skriv själv: Spara is never locked, shows nothing until '
+          'tapped, then names the missing ingredient until it is added', (
+        tester,
+      ) async {
         await pumpEditor(tester, child: skrivSjalv(const []));
 
+        expect(hint, findsNothing);
+        expect(
+          tester.widget<FormButton>(find.byType(FormButton).last).onPressed,
+          isNotNull,
+        );
+
+        await tapSave(tester, skrivSave);
         expect(hint, findsOneWidget);
         expect(
-          tester.widget<Text>(hint).data,
-          'Lägg till minst en ingrediens för att kunna spara.',
+          find.descendant(
+            of: hint,
+            matching: find.text(
+              'Lägg till minst en ingrediens för att kunna spara.',
+            ),
+          ),
+          findsOneWidget,
         );
 
         await tester.enterText(
@@ -195,8 +220,9 @@ void main() {
         expect(hint, findsNothing);
       });
 
-      testWidgets('skriv själv: an empty title is named before the missing '
-          'ingredient', (tester) async {
+      testWidgets('skriv själv: everything missing is listed at once', (
+        tester,
+      ) async {
         await pumpEditor(
           tester,
           child: SkrivSjalvReceptView(
@@ -210,15 +236,22 @@ void main() {
           ),
         );
 
-        expect(hint, findsOneWidget);
-        expect(
-          tester.widget<Text>(hint).data,
+        await tapSave(tester, skrivSave);
+        for (final line in const [
           'Skriv en titel för att kunna spara.',
-        );
+          'Lägg till minst en ingrediens för att kunna spara.',
+          'Lägg till minst ett steg för att kunna spara.',
+        ]) {
+          expect(
+            find.descendant(of: hint, matching: find.text(line)),
+            findsOneWidget,
+            reason: line,
+          );
+        }
       });
 
       testWidgets('skriv själv: a restored draft shows its title in the '
-          'field the hint is judging', (tester) async {
+          'field', (tester) async {
         await pumpEditor(
           tester,
           child: SkrivSjalvReceptView(
@@ -230,10 +263,6 @@ void main() {
             ),
             isTemplate: true,
           ),
-        );
-        expect(
-          tester.widget<Text>(hint).data,
-          'Skriv en titel för att kunna spara.',
         );
 
         SharedPreferences.setMockInitialValues({
@@ -255,10 +284,18 @@ void main() {
           find.widgetWithText(TextFormField, 'Köttbullar'),
           findsOneWidget,
         );
-        expect(
-          tester.widget<Text>(hint).data,
-          'Lägg till minst en ingrediens för att kunna spara.',
-        );
+      });
+
+      testWidgets('both editors offer Tala in beside ingredients and steps', (
+        tester,
+      ) async {
+        await pumpEditor(tester, child: skrivSjalv(const ['6 dl mjölk']));
+        expect(find.byTooltip('Tala in ingredienser'), findsOneWidget);
+        expect(find.byTooltip('Tala in steg'), findsOneWidget);
+
+        await pumpEditor(tester, child: editView(const ['6 dl mjölk']));
+        expect(find.byTooltip('Tala in ingredienser'), findsOneWidget);
+        expect(find.byTooltip('Tala in steg'), findsOneWidget);
       });
 
       testWidgets('skriv själv: a valid recipe shows no hint', (tester) async {
@@ -267,14 +304,21 @@ void main() {
         expect(hint, findsNothing);
       });
 
-      testWidgets('edit: names the missing ingredient, gone once it is '
-          'added', (tester) async {
+      testWidgets('edit: Spara is never locked and names the missing '
+          'ingredient after a tap, gone once it is added', (tester) async {
         await pumpEditor(tester, child: editView(const []));
 
+        expect(hint, findsNothing);
+        await tapSave(tester, editSave);
         expect(hint, findsOneWidget);
         expect(
-          tester.widget<Text>(hint).data,
-          'Lägg till minst en ingrediens för att kunna spara.',
+          find.descendant(
+            of: hint,
+            matching: find.text(
+              'Lägg till minst en ingrediens för att kunna spara.',
+            ),
+          ),
+          findsOneWidget,
         );
 
         await tester.enterText(

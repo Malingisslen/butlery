@@ -344,6 +344,11 @@ void main() {
     testWidgets(
       'Tab walks the edit-recipe form controls in visual (reading) order',
       (tester) async {
+        // Tall enough for the suggestion note plus the first fields.
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(800, 800);
+        addTearDown(tester.view.reset);
+
         final Recipe recipe = RecipeFactory.build(
           id: 'recipe-but-1309',
           title: 'Testrecept',

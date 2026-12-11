@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -10,6 +11,7 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/analytics/trackers/recipe_events_tracker.dart';
 import 'package:butlery/services/analytics/lifecycle_stage_classifier.dart';
 import 'package:butlery/services/analytics/user_property_bootstrap.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
@@ -27,6 +29,27 @@ class _MockCookEventRepository extends Mock implements CookEventRepository {}
 
 class _MockUserPropertyBootstrap extends Mock
     implements UserPropertyBootstrap {}
+
+class _RecordingRecipeTracker extends MockRecipeEventsTracker {
+  final viewed = <String>[];
+
+  @override
+  Future<void> logRecipeViewed({
+    required String recipeId,
+    required String recipeType,
+    String? source,
+  }) async {
+    viewed.add(recipeId);
+  }
+}
+
+class _AnalyticsWithTracker extends MockAnalyticsService {
+  _AnalyticsWithTracker(this._tracker);
+  final RecipeEventsTracker _tracker;
+
+  @override
+  RecipeEventsTracker get recipe => _tracker;
+}
 
 void main() {
   group('RecipeDetailViewModel - Ultrathink Enhanced Tests', () {
@@ -189,6 +212,24 @@ void main() {
         expect(viewModel.portionsDisplay, equals('4'));
         expect(viewModel.timeDisplay, equals('45'));
         expect(viewModel.ratingDisplay, equals('4.5'));
+      });
+
+      test('logs one recipe view, and none when logView is false', () {
+        final tracker = _RecordingRecipeTracker();
+        final analytics = _AnalyticsWithTracker(tracker);
+        RecipeDetailViewModel build(String id, {bool logView = true}) =>
+            RecipeDetailViewModel(
+              recipe: RecipeBuilder().withId(id).withTitle(id).build(),
+              recipeService: mockRecipeService,
+              analyticsService: analytics,
+              cookingService: mockCookingService,
+              logView: logView,
+            );
+
+        build('viewed').dispose();
+        build('cooked', logView: false).dispose();
+
+        expect(tracker.viewed, ['viewed']);
       });
 
       test('should handle missing data with default displays', () {
@@ -369,7 +410,13 @@ void main() {
 
         // Assert
         expect(result, isTrue);
-        verify(() => mockCookingService.markAsCooked(testRecipeId)).called(1);
+        verify(
+          () => mockCookingService.markAsCooked(
+            testRecipeId,
+            attendeeMemberIds: any(named: 'attendeeMemberIds'),
+            previousLastCookedAt: any(named: 'previousLastCookedAt'),
+          ),
+        ).called(1);
         verify(
           () => mockAnalyticsService.logRecipeCooked(
             recipeId: testRecipeId,
@@ -390,13 +437,19 @@ void main() {
             lastCookedAt: DateTime.now(),
             updatedAt: DateTime.now().add(const Duration(seconds: 1)),
           );
-          when(() => mockCookingService.markAsCooked(any())).thenAnswer((
+          when(
+            () => mockCookingService.markAsCooked(
+              any(),
+              attendeeMemberIds: any(named: 'attendeeMemberIds'),
+              previousLastCookedAt: any(named: 'previousLastCookedAt'),
+            ),
+          ).thenAnswer((
             _,
           ) async {
             mockRecipeService.setRecipeState(recipes: [written]);
             mockRecipeService.emitState(RecipeStateData(recipes: [written]));
             await Future<void>.delayed(Duration.zero);
-            return true;
+            return cookUndoTokenForTest();
           });
 
           await viewModel.markAsCooked();
@@ -406,8 +459,8 @@ void main() {
       );
 
       test('should handle mark as cooked failure', () async {
-        // Arrange — cooking service returns false (write rejected by
-        // session guard or underlying repo failure).
+        // Arrange — write rejected by
+        // session guard or underlying repo failure.
         mockCookingService.setMarkAsCookedResult(false);
 
         // Act — executeAsync rethrows, so wrap in try/catch.
@@ -420,6 +473,62 @@ void main() {
 
         // Assert
         expect(result, isFalse);
+        expect(viewModel.cookUndoToken, isNull);
+      });
+
+      group('Ångra after Klart', () {
+        setUpAll(() => registerFallbackValue(cookUndoTokenForTest()));
+
+        void stubCookToday() {
+          when(
+            () => mockCookingService.markAsCooked(
+              any(),
+              attendeeMemberIds: any(named: 'attendeeMemberIds'),
+              previousLastCookedAt: any(named: 'previousLastCookedAt'),
+            ),
+          ).thenAnswer(
+            (_) async => cookUndoTokenForTest(
+              recipeId: testRecipeId,
+              cookedAt: clock.now(),
+            ),
+          );
+        }
+
+        test('undo restores the count and reopens Markera som lagat', () async {
+          stubCookToday();
+          final countBefore = viewModel.recipe.core.cookCount;
+          await viewModel.markAsCooked();
+          // Premise: the cook is shown and offered for undo.
+          expect(viewModel.wasCookedToday, isTrue);
+          final token = viewModel.cookUndoToken;
+          expect(token, isNotNull);
+          when(
+            () => mockCookingService.undoCooked(any()),
+          ).thenAnswer((_) async => CookUndoOutcome.undone);
+
+          final undone = await viewModel.undoMarkAsCooked();
+
+          expect(undone, isTrue);
+          expect(viewModel.recipe.core.cookCount, countBefore ?? 0);
+          expect(viewModel.wasCookedToday, isFalse);
+          expect(viewModel.cookUndoToken, isNull);
+          verify(() => mockCookingService.undoCooked(token!)).called(1);
+        });
+
+        test('a failed undo leaves the cook shown', () async {
+          stubCookToday();
+          await viewModel.markAsCooked();
+          final shownAfterCook = viewModel.recipe.core.cookCount;
+          when(
+            () => mockCookingService.undoCooked(any()),
+          ).thenAnswer((_) async => CookUndoOutcome.failed);
+
+          final undone = await viewModel.undoMarkAsCooked();
+
+          expect(undone, isFalse);
+          expect(viewModel.recipe.core.cookCount, shownAfterCook);
+          expect(viewModel.wasCookedToday, isTrue);
+        });
       });
 
       test('should track first time cooking correctly', () async {
@@ -753,7 +862,11 @@ void main() {
         await viewModel.markAsCooked();
 
         verifyInOrder([
-          () => mockCookingService.markAsCooked(any()),
+          () => mockCookingService.markAsCooked(
+            any(),
+            attendeeMemberIds: any(named: 'attendeeMemberIds'),
+            previousLastCookedAt: any(named: 'previousLastCookedAt'),
+          ),
           () => mockCookEvents.countSince(any(), any()),
         ]);
       });
@@ -898,7 +1011,11 @@ void main() {
       test('should handle update recipe exception', () async {
         // Arrange — VM delegates to RecipeCookingService; throw from there.
         when(
-          () => mockCookingService.markAsCooked(any()),
+          () => mockCookingService.markAsCooked(
+            any(),
+            attendeeMemberIds: any(named: 'attendeeMemberIds'),
+            previousLastCookedAt: any(named: 'previousLastCookedAt'),
+          ),
         ).thenThrow(Exception('Cook failed'));
 
         // Act - executeAsync rethrows, so wrap in try/catch

@@ -7422,6 +7422,197 @@ the household is kept without its group.
 - `guardianConsent.byUid` on a diner profile keeps the erased parent's uid as the record of their
   consent, and the child's allergens stay (Malin 2026-12-07 19:34).
 
+## A link import's page text: readable by the recipe's recipients, bounded in the app only (källtext, 2026-12-09, default taken, awaiting Malin)
+
+- A link import keeps the page text it read on the recipe as `core.sourceText`
+  (`UrlImportStrategy.import` through `captureSourceText`). `firestore.rules` lets every uid in
+  `socialData.memberPermissions` read the whole recipe document, and rules cannot hide one
+  field, so the people the owner shared that recipe with can read the page text, as they can
+  already read `sourceArtefact`. Default taken, awaiting Malin.
+- The owner-only keys are `RecipeCore.ownerOnlyKeys`. They are removed by
+  `RecipeSerialization.toMenuDish` (shared, live and voting menus), `toSharedJson`
+  (`shareMenuWithFriends` into `shared_content`) and the realtime `serializeRecipe` (live recipes
+  and edit suggestions); `SharedRecipe.createImportRecipe` clears the field, and
+  `RecipeFactory.newPersonalFrom` and `ownCopyOfRecipeJson` clear it for a recipe someone else
+  created. The profile copy's allowlist (`PUBLIC_COPY_KEYS` in
+  `functions/src/recipes/public-recipe-copy.ts`) does not name it, and it is not in
+  `COPY_INPUT_FIELDS`.
+- The bound lives in `captureSourceText` only: unbroken runs of 300 or more characters are
+  dropped, `scrubPii` runs on at most the first 40 000 UTF-16 code units, and the result is cut
+  at `kMaxSourceTextChars` (20 000) after the scrub. `firestore.rules` does not check the field,
+  as it does not check `sourceArtefact.payload`, so a hand-rolled client can write more, to its
+  own recipe only; the server's bound is Firestore's 1 MiB document limit.
+
+## SUPERSEDES: a link import's page text is owner-only (källtext, ADR-0048, Malin 2026-12-09)
+
+Retires, in the entry above and its one-liner: "is readable by everyone the owner shared that
+recipe with, as `sourceArtefact` is"; "The owner-only keys are `RecipeCore.ownerOnlyKeys`. They
+are removed by `RecipeSerialization.toMenuDish` (shared, live and voting menus), `toSharedJson`
+(`shareMenuWithFriends` into `shared_content`) and the realtime `serializeRecipe` (live recipes
+and edit suggestions)"; "`RecipeFactory.newPersonalFrom` and `ownCopyOfRecipeJson` clear it for a
+recipe someone else created"; "`firestore.rules` does not check the field, as it does not check
+`sourceArtefact.payload`, so a hand-rolled client can write more, to its own recipe only; the
+server's bound is Firestore's 1 MiB document limit"; and "default taken, awaiting Malin".
+
+- The page text is stored in `users/{uid}/recipe_source_texts/{recipeId}` (id = the recipe's id)
+  by `RecipeSourceTextOperations.writeAfterRecipe`
+  (`lib/repositories/firebase/modules/recipe_source_text_operations.dart`), called by
+  `FirebaseRecipeRepository.create`, `createOnce`, `update` and `updateAtRevision` after the
+  recipe's own write succeeded, unawaited. A failed or refused text write is logged and the recipe
+  stays saved. A recipe that carries no text leaves a stored one as it is.
+- `firestore.rules` (`recipeSourceTextWriteValid`): read and delete `isOwner(userId)`; create and
+  update `isOwner(userId)` with exactly `text` and `updatedAt`, `text` a non-empty string of at
+  most `kMaxSourceTextChars` UTF-16 units (`string.size()` counts UTF-16 units, measured in
+  `recipe-source-texts-rules.test.ts`), `updatedAt == request.time`, and the recipe existing after
+  the write. No `isAdmin()` and no collection-group rule. `source_text_rules_bound_test.dart` pins
+  the rules number to `kMaxSourceTextChars`.
+- `RecipeCore.toJson` and `toFirestore` do not write `sourceText`; `RecipeCore.fromJson` and
+  `fromMap` do not read it. The field is set in memory by a link import and read back on request
+  with `RecipeRepository.readSourceText` / `UnifiedRecipeService.readSourceText`;
+  `RecipeFormState.attachStoredSourceText` shows such a text as the original without saving it.
+  `RecipeFactory.newPersonalFrom` and `ownCopyOfRecipeJson` build a recipe without it, own recipe
+  or not; `SharedRecipe.createImportRecipe` still sets it to null.
+- The offline queue's device row is `Recipe.toDeviceJson` (`toJson` plus `sourceText`), read by the
+  sender with `Recipe.fromDeviceJson`. While the row is unsent, a save over it that carries no
+  text keeps the row's text (`OfflineUserStorage._withRevisionBase`). `clearUserData` deletes the
+  row.
+- `onRecipeDeleted` deletes the text in the `reported` and `deleted` branches, after the recipe is
+  read again and found gone; `kept-for-trash`, `restored` and `no-data` leave it.
+  `onTrashItemDeleted` deletes the text of the copy's `sourceId` in the `deleted` branch. A failed
+  text delete is logged and the photos are still deleted. A trash copy older than
+  `FRESH_COPY_WINDOW_MS` reads as `deleted`, so the text goes although that copy stays.
+- Account erasure deletes the collection (`USER_SUBCOLLECTIONS`), and the account-subcollections
+  section of the data export carries it as `recipe_source_texts`, read in pages under the
+  `user_recipe_source_texts` cap with a `_truncated` note.
+- "Ersätt" on a duplicate with an import that kept no page text saves a recipe without one, so the
+  earlier recipe's text stays until the recipe is deleted.
+- The owner's own client can still write `core.sourceText` on the recipe document; the rules do
+  not deny the key, and recipients read it. That is the owner disclosing their own text.
+- Takedown: no admin or moderator read exists. The text goes when the recipe is deleted (a
+  moderator's delete with an open report runs the `reported` branch) or the account is. An
+  operator removes one directly by deleting `users/{uid}/recipe_source_texts/{recipeId}` with the
+  Admin SDK or the Firebase console.
+
+## SUPERSEDES: "Ersätt" without page text deletes the stored text; the owner can delete it (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the owner-only entry above: "\"Ersätt\" on a duplicate with an import that kept no page
+text saves a recipe without one, so the earlier recipe's text stays until the recipe is deleted",
+and in its one-liner "a duplicate replaced by an import without page text keeps the earlier text".
+
+- `ImportResultHandler` (`lib/views/smart_import/import_result_handler.dart`): on
+  `DuplicateMergeChoice.replaceWithNew`, when the replacing recipe's `sourceText` is null or empty,
+  `saveMergeAndOpen` calls `UnifiedRecipeService.deleteSourceText` on the recipe's id after
+  `updateRecipe` returned true, unawaited, with an error logged. A refused save deletes nothing.
+  A replacing import that carries text is written by the save itself.
+  `mergeBestFields` does not delete.
+- The recipe editor (`EditRecipeView`) reads the stored text through
+  `UnifiedRecipeService.readSourceText` when the signed-in user's own saved recipe opens
+  (`StoredSourceText.load`; not for an import template, not in suggestion mode) and shows
+  `StoredSourceTextRow` while one is held. "Ta bort" opens `DestructiveConfirmationDialog`
+  (`irreversible: true`); confirmed, `RecipeSourceTextOperations.delete` deletes
+  `users/{uid}/recipe_source_texts/{recipeId}` and the form drops the text, its own `sourceText`
+  included, so a later save of the form does not write it again. A failed read hides the row; a
+  failed delete keeps the row and shows a failure with "Försök igen". The delete waits for the server at most 2 s (`awaitOrLeaveQueued`), then stays queued; a refusal after that is logged, not shown.
+- A recipe write still in the device queue whose row carries the text
+  (`OfflineUserStorage._withRevisionBase` keeps it on the row) writes the text again when the queue
+  sends it, after either delete.
+
+## SUPERSEDES: the owner's delete also takes the page text off the device queue (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the "Ersätt" entry above: "A recipe write still in the device queue whose row carries
+the text (`OfflineUserStorage._withRevisionBase` keeps it on the row) writes the text again when
+the queue sends it, after either delete.", and in its one-liner "a recipe write still waiting in
+the device queue with the text on its row writes the text again when it is sent".
+
+- `UnifiedRecipeService.deleteSourceText`, which both the editor's "Ta bort" and "Ersätt" call,
+  first calls `OfflineUserStorage.clearQueuedSourceText` for the signed-in user when the queue is
+  ready (`clearDeviceSourceText`, `lib/services/offline/queued_source_text.dart`): in one
+  transaction it removes `RecipeSerialization.deviceSourceTextKey` from that user's device row of
+  the recipe and writes nothing else, so `needsSync` and the queue entries stay. A failure there is
+  logged; the method's result is still the server delete's, and the row is stripped also when that
+  delete then fails.
+- A write of the recipe still waiting in the queue reads the row without the text and sends none;
+  an edit saved over the row afterwards has no text to keep. A "Spara som kopia" row never carried
+  the text (`ownCopyOfRecipeJson` reads through `Recipe.fromJson`).
+- A send that had already read the row when the delete was made, and whose recipe write the server
+  answers after the delete, still writes the text: `writeAfterRecipe` is issued after that answer,
+  so it reaches the server after the delete.
+
+## SUPERSEDES: the owner's text delete also wins over a queued send (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "when the queue is ready" and "A send that had already read the row
+when the delete was made, and whose recipe write the server answers after the delete, still writes
+the text".
+
+- `UnifiedRecipeService.deleteSourceText` strips the device row whenever the device database is
+  open (`OfflineService.isInitialized`), not only when the sync manager is ready.
+- `RecipeSourceTextOperations` remembers, in the process, when the owner deleted each recipe's text:
+  `writeAfterRecipe` writes nothing for a recipe whose text the owner deleted earlier in this process. A send that
+  read the row before the delete therefore leaves no text.
+- Cost: a recipe whose text the owner deleted does not take a new page text through "Ersätt" in the
+  for the rest of the process (the safe direction); the memory is lost when the app closes, but
+  so is the send that read the row.
+
+## SUPERSEDES: the deleted-text list lives on the device until the server answers (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "for the rest of the process" and the cost "a recipe whose text the
+owner deleted does not take a new page text through "Ersätt" for the rest of the process".
+
+- `DeletedSourceTextsStore` (`lib/services/offline/deleted_source_texts_store.dart`,
+  shared_preferences, recipe ids per account) gets the id before the delete is issued and loses it
+  when the server answers the delete, however late; `RecipeSourceTextOperations.writeAfterRecipe`
+  writes nothing for an id on the list, so the list outlives a restart.
+- A delete the server refuses keeps its id: that recipe takes no new page text until the list is
+  cleared (sign-out, `LocalUserDataRegistry`, or reinstall).
+- After the answer a new page text for the recipe ("Ersätt" with text) is stored again.
+- Still possible, narrower: a send that read the device row before the strip and whose recipe write
+  the server answers after it confirmed the delete writes the text; and a sign-out with an
+  unanswered delete clears the list (the row on the device was already stripped).
+- Also possible, unlikely: a write whose list check ran a moment before a delete started writes the
+  text after it; and deleting the same recipe's text twice before the first answer lets that answer
+  take the id off the list while the second delete is still unanswered.
+
+## SUPERSEDES: an id leaves the deleted-texts list only in the process that deleted (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "however late" and "a restart included" for the removal of an id.
+
+- The id is taken off the list by the answer to the delete, which only the process that issued it
+  sees. If the app is closed while the delete is still unanswered, Firestore sends the delete
+  after the restart, but nothing notices the answer: the id stays on the list until an explicit
+  sign-out, and until then no page text is written for that recipe, "Ersätt" with a new text
+  included. Safe for privacy; the cost is a text that is not stored.
+- Dropping such an id after a restart (reading the server's copy of the text and removing the id
+  when it is gone) is not built.
+
+## SUPERSEDES: an id left from an earlier process is dropped when the server's copy is gone (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "the id stays on the list until an explicit sign-out" and "Dropping such
+an id after a restart ... is not built".
+
+- `RecipeSourceTextOperations.writeAfterRecipe` checks an id that was on the device from an
+  earlier process (`DeletedSourceTextsStore.heldInProcess` is false) against the server's own copy
+  of the text (`Source.server`): when it is gone the id is taken off the list and the write goes
+  on; when it is still there, or cannot be read (offline), no text is written and the id stays.
+- A recipe whose delete is still unanswered after a restart therefore takes no new text until the
+  server's copy is gone and a save is made while online.
+
+## SUPERSEDES: the server check waits for this device's own writes first (källtext, ADR-0048, 2026-12-09)
+
+Retires, in the entry above, "checks ... against the server's own copy of the text (`Source.server`):
+when it is gone the id is taken off the list": a read from the server shows this device's queued
+writes on top of the server's state, so a delete still queued from the earlier process would make
+the text look gone.
+
+- `_stillDeleted` first waits for this device's pending writes (`waitForPendingWrites`, at most
+  5 seconds) and only then reads the text from the server. Offline, or while a write still waits,
+  the wait or the read fails and the id stays.
+- After the read the list is checked again, so a delete asked for during the check keeps its id.
+- The id is dropped only when no write waits and the server shows the text gone. A delete the server
+  refused leaves the text there, so the id stays.
+- `waitForPendingWrites` is a constructor seam; the fake Firestore has no pending writes, so the
+  tests stage the wait itself and the server copy, not the SDK's queue. Nothing here has run against
+  a real queued delete across a restart.
+
 ## BUT-2490 — fixed days as free text, and an allergen demand per cell (2026-12-09)
 
 SUPERSEDES, for an app that sends `fixedDays`, the BUT-2490 entry's "refuses the whole list
@@ -7467,3 +7658,30 @@ under its own kind". That check (`checkRecurringDayRules`) still runs for a requ
   `GROUP_ALLERGEN_WORDS`, which the drift test holds to the code lexicon's allergen-free stems
   ("glutenfritt", "nötfri"). Other wording passes: "nötfritt", "utan gluten", "nötallergi", and
   any word only the Firestore lexicon knows.
+
+## Ångra after Klart: the owner may lower their own cookCount by one (spår E, Malin 2026-12-09)
+
+- Malin chose "change the rule, undo for real" on 2026-12-09. The stakeholder panel (Security
+  Architect, Data-layer Engineer, Privacy/DPO, Software Architect, Codebase Archaeologist)
+  approved with conditions.
+- The recipe update rule (`users/{uid}/recipes/{id}`) accepts `core.cookCount` going from an int
+  of at least 1 to that value minus one when the same write sets `core.undoneCookEventId` to the
+  id of a `recipe_cook_events/{uid}/events/{eventId}` document that existed before the batch,
+  carries this recipe's `recipeId`, and is gone after it (`cookCountUndoBoundToEventDelete`). The
+  write may change nothing outside `core`, and in `core` only `cookCount`, `lastCookedAt`,
+  `updatedAt` and `undoneCookEventId`. `lastCookedAt` may stay, be removed, or move back to a time
+  not after the stored one and not in the future. The owner, `tagResult` and `showOnProfile`
+  conjuncts apply as on every update.
+- The id of the deleted event stays on the recipe in `core.undoneCookEventId`. It is an opaque
+  document id and names no person.
+- `cookCount` stays client-written and untrusted, and must not be used for safety or moderation.
+  A hand-rolled client can still raise it by one per write. Unchanged by this entry (ad-hoc
+  emulator write, 2026-12-09): a write whose `core` has no `cookCount` is accepted, so a
+  hand-rolled client can already remove the count.
+- Ångra takes back the cook event, one step of `cookCount`, and `lastCookedAt`. Family rating,
+  cook details (rating mirror, note, snap id), pantry deductions and analytics are not taken back.
+- Residual race: Ångra reads the event and the recipe, then writes. A cook from another device
+  that lands between the read and the write keeps its count step, but its `lastCookedAt` can be
+  set back to the time before the undone cook.
+- Deploy `firestore.rules` before the client that sends the undo: the rules before this change
+  refuse the decrement, and with it the whole batch.

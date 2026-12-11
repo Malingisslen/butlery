@@ -535,11 +535,11 @@
       "flow": "04",
       "status": "TESTED",
       "test_file": "test/views/cooking_mode_flow04_test.dart",
-      "test_name": "back on step 3 asks; Fortsätt laga keeps the step, Avsluta leaves",
+      "test_name": "back on step 3 leaves at once, with no question",
       "tests": [
         {
           "file": "test/views/cooking_mode_flow04_test.dart",
-          "name": "back on step 3 asks; Fortsätt laga keeps the step, Avsluta leaves"
+          "name": "back on step 3 leaves at once, with no question"
         },
         {
           "file": "test/views/cooking_mode_flow04_test.dart",

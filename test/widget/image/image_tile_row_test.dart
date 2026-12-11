@@ -20,6 +20,7 @@ void main() {
     int maxImages = 5,
     bool isAdding = false,
     required List<String> calls,
+    bool reorder = false,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -31,12 +32,14 @@ void main() {
           body: ImageTileRow(
             imageUrls: imageUrls,
             config: ImageConfig.recipeEdit(maxImages: maxImages),
-            primaryIndex: 0,
             isAdding: isAdding,
             onAdd: () => calls.add('add'),
             onRemove: (i) => calls.add('remove $i'),
             onSetPrimary: (i) => calls.add('primary $i'),
             onOpen: (i) => calls.add('open $i'),
+            onReorder: reorder
+                ? (from, to) => calls.add('move $from $to')
+                : null,
           ),
         ),
       ),
@@ -50,7 +53,12 @@ void main() {
     await pump(tester, calls: calls);
 
     await tester.tap(find.byKey(const ValueKey('image-tile-0')));
-    await tester.tap(find.byKey(const ValueKey('image-tile-1')));
+    // The cross takes the top-right corner of a small tile; tap its
+    // bottom-left.
+    await tester.tapAt(
+      tester.getBottomLeft(find.byKey(const ValueKey('image-tile-1'))) +
+          const Offset(8, -8),
+    );
 
     expect(calls, ['open 0', 'primary 1']);
   });
@@ -68,19 +76,58 @@ void main() {
     expect(calls, ['remove 1']);
   });
 
-  testWidgets('only the first tile carries the primary marker', (
+  testWidgets('only the first tile is the large cover and carries the label', (
     tester,
   ) async {
     await pump(tester, calls: []);
 
-    expect(find.text('primär'), findsOneWidget);
+    expect(find.text('Omslag'), findsOneWidget);
+    expect(find.text('primär'), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('image-tile-0')),
-        matching: find.text('primär'),
+        matching: find.text('Omslag'),
       ),
       findsOneWidget,
     );
+    final cover = tester.getSize(find.byKey(const ValueKey('image-tile-0')));
+    final small = tester.getSize(find.byKey(const ValueKey('image-tile-1')));
+    expect(cover.width, greaterThan(small.width * 3));
+    expect(cover.height, greaterThan(small.height * 2));
+  });
+
+  testWidgets('holding a small picture and dropping it on the cover moves it '
+      'first', (tester) async {
+    final calls = <String>[];
+    await pump(tester, calls: calls, reorder: true);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('image-tile-1'))),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('image-tile-0'))),
+    );
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    expect(calls, ['move 1 0']);
+    expect(find.textContaining('Håll och dra'), findsOneWidget);
+  });
+
+  testWidgets('without onReorder, and with one picture, nothing can be '
+      'dragged', (tester) async {
+    await pump(tester, calls: []);
+    expect(find.byType(LongPressDraggable<int>), findsNothing);
+    expect(
+      find.textContaining('Håll och dra'),
+      findsNothing,
+    );
+
+    await pump(tester, imageUrls: [urls.first], calls: [], reorder: true);
+    expect(find.byType(LongPressDraggable<int>), findsNothing);
+    expect(find.textContaining('Håll och dra'), findsNothing);
   });
 
   testWidgets('the plus tile asks to add, and is gone at the limit', (

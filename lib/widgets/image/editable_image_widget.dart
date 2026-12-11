@@ -30,6 +30,7 @@ class EditableImageWidget extends StatefulWidget {
   final VoidCallback? onRetryAllFailed;
   final VoidCallback? onCancelAllActive;
   final VoidCallback? onClearAllFailed;
+  final void Function(int from, int to)? onReorder;
 
   const EditableImageWidget({
     super.key,
@@ -49,6 +50,7 @@ class EditableImageWidget extends StatefulWidget {
     this.onRetryAllFailed,
     this.onCancelAllActive,
     this.onClearAllFailed,
+    this.onReorder,
   });
 
   factory EditableImageWidget.recipeEdit({
@@ -72,6 +74,7 @@ class EditableImageWidget extends StatefulWidget {
     VoidCallback? onRetryAllFailed,
     VoidCallback? onCancelAllActive,
     VoidCallback? onClearAllFailed,
+    void Function(int from, int to)? onReorder,
   }) {
     return EditableImageWidget(
       key: key,
@@ -96,6 +99,7 @@ class EditableImageWidget extends StatefulWidget {
       onRetryAllFailed: onRetryAllFailed,
       onCancelAllActive: onCancelAllActive,
       onClearAllFailed: onClearAllFailed,
+      onReorder: onReorder,
     );
   }
 
@@ -119,12 +123,12 @@ class _EditableImageWidgetState extends State<EditableImageWidget> {
     final mainContent = ImageTileRow(
       imageUrls: widget.imageUrls,
       config: widget.config,
-      primaryIndex: widget.primaryIndex,
       isAdding: _isAddingImage || widget.isLoading,
       onAdd: _addImage,
       onRemove: _removeImageAtIndex,
       onSetPrimary: (index) => widget.onPrimaryImageChanged?.call(index),
       onOpen: (index) => widget.onImageTap?.call(index),
+      onReorder: widget.onReorder,
       uploadStatuses: widget.uploadStatuses,
       onRetryUpload: widget.onRetryUpload,
       onCancelUpload: widget.onCancelUpload,

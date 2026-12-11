@@ -624,12 +624,14 @@ service cloud.firestore {
           && isValidTagResult(request.resource.data.get('core', {}).get('tagResult', null))
           && (showOnProfileUnchangedOrOff(false) || mayShowRecipeOnProfile(userId));
 
-        // Update: tagResult valid AND cookCount, if present, only moves by +1
-        // or stays equal. Handles three legal cases:
+        // Update: tagResult valid AND cookCount, if present, stays equal,
+        // moves by +1, or goes down by one as the undo of a cook. Legal cases:
         //   1. new value absent (unchanged on this write) -> always fine
         //   2. legacy->1: resource.data.core.cookCount was null, new is 1
         //   3. normal bump: new == old + 1, or equal (no-op/other field edit)
-        // Arbitrary values (e.g. +5, reset to 0) are rejected.
+        //   4. undo: new == old - 1 in the batch that deletes a cook event
+        //      of this recipe (cookCountUndoBoundToEventDelete)
+        // Other moves (e.g. +5, -2) are rejected.
         // Owner only, whatever the member's permission (Q6-08 = A): a member's edit is a suggestion in
         // recipe_suggestions, and members' ratings, comments and cook marks
         // live in their own collections, not on this document.
@@ -645,7 +647,48 @@ service cloud.firestore {
                  == resource.data.get('core', {}).get('cookCount', null)
             || request.resource.data.core.cookCount
                  == resource.data.get('core', {}).get('cookCount', 0) + 1
+            // Last, so a write the limbs above accept reads no cook event.
+            || cookCountUndoBoundToEventDelete(userId, recipeId)
           );
+
+        // Ångra after Klart. The recipe document cannot see the other writes
+        // in its batch, so the undo write names the event it deletes in
+        // core.undoneCookEventId. The event must have existed before the batch,
+        // belong to this recipe, and be gone after it; a deleted event cannot
+        // back a second decrement, which is what refuses a replay.
+        function cookCountUndoBoundToEventDelete(userId, recipeId) {
+          let before = resource.data.get('core', {});
+          let after = request.resource.data.core;
+          let eventId = after.get('undoneCookEventId', '');
+          let eventPath = /databases/$(database)/documents/recipe_cook_events/$(userId)/events/$(eventId);
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['core'])
+            && after.diff(before).affectedKeys()
+                 .hasOnly(['cookCount', 'lastCookedAt', 'updatedAt', 'undoneCookEventId'])
+            && before.get('cookCount', null) is int
+            && before.cookCount >= 1
+            && after.cookCount == before.cookCount - 1
+            && cookUndoLastCookedAtValid(before, after)
+            && (after.get('updatedAt', null) == before.get('updatedAt', null)
+                || after.updatedAt is timestamp)
+            && eventId is string
+            && eventId.matches('[A-Za-z0-9]{1,128}')
+            && exists(eventPath)
+            && get(eventPath).data.get('recipeId', '') == recipeId
+            && !existsAfter(eventPath);
+        }
+
+        // An undo may leave lastCookedAt, remove it, or move it back to an
+        // earlier time that is not in the future.
+        function cookUndoLastCookedAtValid(before, after) {
+          let was = before.get('lastCookedAt', null);
+          let restored = after.get('lastCookedAt', null);
+          return restored == was
+            || restored == null
+            || (restored is timestamp
+                && restored <= request.time
+                && was is timestamp
+                && restored <= was);
+        }
 
         allow delete: if isOwner(userId);
 
@@ -1109,6 +1152,30 @@ service cloud.firestore {
         allow create, update: if request.auth != null
           && request.auth.uid == userId
           && mealBoxWriteValid();
+      }
+
+      // The page text a link import read, one document per recipe, id = the
+      // recipe's id (källtext, Malin 2026-12-09). Owner only, no admin read:
+      // the people a recipe is shared with read the recipe document, never
+      // this one. A text is written only while its recipe exists, so the
+      // recipe's deletion triggers find it. The size bound is
+      // `kMaxSourceTextChars` in lib/services/import/source_text_capture.dart,
+      // pinned to this number by test/unit/security/source_text_rules_bound_test.dart.
+      function recipeSourceTextWriteValid(userId, recipeId) {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['text', 'updatedAt'])
+          && data.keys().hasAll(['text', 'updatedAt'])
+          && data.text is string
+          && data.text.size() > 0
+          && data.text.size() <= 20000
+          && data.updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/recipes/$(recipeId));
+      }
+
+      match /recipe_source_texts/{recipeId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && recipeSourceTextWriteValid(userId, recipeId);
       }
 
       // User's shopping category preferences (BUT-379)

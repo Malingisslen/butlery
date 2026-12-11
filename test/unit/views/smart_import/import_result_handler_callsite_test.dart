@@ -52,6 +52,7 @@ Recipe _recipe({
   String title = 'Recepttitel',
   String? sourceUrl,
   String? sourceAuthor,
+  String? sourceText,
   List<String> ingredients = const ['ägg', 'mjöl', 'smör'],
 }) {
   return Recipe(
@@ -64,6 +65,7 @@ Recipe _recipe({
       mealType: 'Middag',
       sourceUrl: sourceUrl,
       sourceAuthor: sourceAuthor,
+      sourceText: sourceText,
     ),
     type: RecipeType.personal,
   );
@@ -152,6 +154,9 @@ void main() {
     when(
       () => mockRecipeService.findByTitle(any()),
     ).thenAnswer((_) async => []);
+    when(
+      () => mockRecipeService.deleteSourceText(any()),
+    ).thenAnswer((_) async => true);
   });
 
   tearDown(() async {
@@ -360,6 +365,7 @@ void main() {
     Future<(_RouteSpy, bool)> runBranch(
       WidgetTester tester, {
       required bool writeSucceeds,
+      String? candidateText,
     }) async {
       final existingRecipe = _recipe(
         id: 'existing',
@@ -381,6 +387,7 @@ void main() {
         title: 'Pannkakor',
         sourceUrl: 'https://ny.se/pannkakor',
         sourceAuthor: 'Ny Författare',
+        sourceText: candidateText,
         ingredients: const ['ägg', 'mjöl', 'smör'],
       );
 
@@ -486,8 +493,42 @@ void main() {
               'persisted — invisible until the next load',
         );
         expect(result, isFalse);
+        verifyNever(() => mockRecipeService.deleteSourceText(any()));
       },
     );
+
+    // Källtext: "Ersätt" with an import that kept no page text deletes the
+    // replaced page's stored text; one that kept text overwrites it through
+    // the save, and "Slå ihop" never deletes.
+    testWidgets(
+      '$branchName without page text '
+      '${branchName == 'replaceWithNew' ? 'deletes' : 'keeps'} the stored one',
+      (tester) async {
+        await runBranch(tester, writeSucceeds: true);
+        await tester.pump();
+
+        if (branchName == 'replaceWithNew') {
+          verify(
+            () => mockRecipeService.deleteSourceText('existing'),
+          ).called(1);
+        } else {
+          verifyNever(() => mockRecipeService.deleteSourceText(any()));
+        }
+      },
+    );
+
+    testWidgets('$branchName with page text deletes nothing', (tester) async {
+      await runBranch(tester, writeSucceeds: true, candidateText: 'Ny sida');
+      await tester.pump();
+
+      final saved =
+          verify(
+                () => mockRecipeService.updateRecipe(captureAny()),
+              ).captured.single
+              as Recipe;
+      expect(saved.sourceText, 'Ny sida');
+      verifyNever(() => mockRecipeService.deleteSourceText(any()));
+    });
   }
 
   // ── (e) URL match wins, and its display score is clamped to the floor ────

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
@@ -115,17 +116,17 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
   String? get lastLoggedEventId => _lastLoggedEventId;
 
   @override
-  Future<bool> logCookEvent(
+  Future<CookEventReceipt?> logCookEvent(
     String recipeId,
     DateTime cookedAt, {
     List<String> attendeeMemberIds = const [],
   }) async {
-    if (recipeId.isEmpty) return false;
+    if (recipeId.isEmpty) return null;
 
     final userId = currentUserId;
     if (userId == null) {
       AppLogger.warning('logCookEvent: no authenticated user, skipping');
-      return false;
+      return null;
     }
 
     try {
@@ -146,7 +147,7 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
         granted: canCreate,
         auditRepository: auditRepository,
       );
-      if (!canCreate) return false;
+      if (!canCreate) return null;
 
       // One batch: event doc + recipe counter bump. Either both land or
       // neither — the event log and core.cookCount can never drift.
@@ -162,11 +163,98 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
       _lastLoggedEventId = eventRef.id;
 
       AppLogger.info('Cook event logged: $recipeId at $cookedAt');
-      return true;
+      return CookEventReceipt(
+        eventId: eventRef.id,
+        recipeId: recipeId,
+        cookedAt: cookedAt,
+      );
     } catch (e, stackTrace) {
       AppLogger.error('Failed to log cook event for $recipeId: $e', stackTrace);
-      return false;
+      return null;
     }
+  }
+
+  @override
+  Future<CookUndoOutcome> undoCookEvent(
+    String eventId,
+    String recipeId, {
+    DateTime? previousLastCookedAt,
+  }) async {
+    if (eventId.isEmpty || recipeId.isEmpty) return CookUndoOutcome.failed;
+    final userId = currentUserId;
+    if (userId == null) {
+      AppLogger.warning('undoCookEvent: no authenticated user, skipping');
+      return CookUndoOutcome.failed;
+    }
+
+    try {
+      final eventRef = eventsCollectionForUser(userId).doc(eventId);
+      final recipeRef = _recipeRepository
+          .getCollectionForUser(userId)
+          .doc(recipeId);
+      final reads = await Future.wait([eventRef.get(), recipeRef.get()]);
+      final eventSnap = reads[0];
+      final recipeSnap = reads[1];
+
+      if (!eventSnap.exists) {
+        _forgetLoggedEvent(eventId);
+        return CookUndoOutcome.alreadyGone;
+      }
+      final event = fromFirestore(eventSnap);
+
+      final canDelete =
+          await validateDeletePermission(userId, eventId) &&
+          event.recipeId == recipeId;
+      logPermissionCheck(
+        userId: userId,
+        resource: '$collectionName/$eventId',
+        operation: 'undoCookEvent',
+        granted: canDelete,
+        auditRepository: auditRepository,
+      );
+      if (!canDelete) return CookUndoOutcome.denied;
+
+      final batch = firestore.batch();
+      batch.delete(eventRef);
+      final core = recipeSnap.data()?['core'];
+      final count = core is Map ? core['cookCount'] : null;
+      // The rules refuse a decrement from 0 or a legacy null, so then the
+      // event goes alone.
+      if (recipeSnap.exists && count is int && count >= 1) {
+        final shown = core is Map ? core['lastCookedAt'] : null;
+        final stillThisCook =
+            shown is Timestamp &&
+            shown.toDate().microsecondsSinceEpoch ==
+                event.cookedAt.microsecondsSinceEpoch;
+        final previous = previousLastCookedAt;
+        _recipeRepository.addDecrementCookCountToBatch(
+          batch,
+          userId,
+          recipeId,
+          undoneEventId: eventId,
+          updatedAt: clock.now(),
+          restoreLastCookedAt:
+              stillThisCook &&
+              (previous == null || !previous.isAfter(event.cookedAt)),
+          previousLastCookedAt: previous,
+        );
+      }
+      await batch.commit();
+      _forgetLoggedEvent(eventId);
+
+      AppLogger.info('Cook event undone: $recipeId');
+      return CookUndoOutcome.undone;
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Failed to undo cook event for $recipeId: $e',
+        stackTrace,
+      );
+      return CookUndoOutcome.failed;
+    }
+  }
+
+  void _forgetLoggedEvent(String eventId) {
+    if (_lastLoggedEventId == eventId) _lastLoggedEventId = null;
   }
 
   @override

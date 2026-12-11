@@ -1306,6 +1306,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String get voiceCommentMicRationaleTitle => 'Mikrofon för kommentarer';
 
   @override
+  String get recipeDictateIngredients => 'Tala in ingredienser';
+
+  @override
+  String get recipeDictateSteps => 'Tala in steg';
+
+  @override
+  String get recipeDictateMicRationaleTitle => 'Mikrofon för receptet';
+
+  @override
+  String get recipeDictationAdded => 'Det du sa är tillagt';
+
+  @override
+  String get recipeDictationNothing => 'Vi hörde inget att lägga till';
+
+  @override
+  String get recipeDictationFull =>
+      'Listan är full, så allt du sa fick inte plats';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.';
 
@@ -3959,7 +3978,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get imagePermissionRequired => 'Behörighet krävs';
 
   @override
-  String get imagePrimary => 'Primär';
+  String get imageCover => 'Omslag';
+
+  @override
+  String get imageReorderHint =>
+      'Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.';
 
   @override
   String get imageSelectExistingFromGallery =>
@@ -5250,6 +5273,30 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSourceUrlHint => 'Valfritt: länk till originalreceptet';
 
   @override
+  String get sourceTextSavedLabel => 'Sparad text från sidan';
+
+  @override
+  String get sourceTextDeleteSemantic => 'Ta bort sparad text från sidan';
+
+  @override
+  String get sourceTextDeleteConfirmTitle => 'Ta bort texten från sidan?';
+
+  @override
+  String get sourceTextDeleteConfirmBody => 'Receptet ändras inte.';
+
+  @override
+  String get sourceTextDeleteConfirmAction => 'Ta bort texten';
+
+  @override
+  String get sourceTextDeleted => 'Texten från sidan är borttagen';
+
+  @override
+  String get sourceTextDeleteFailed => 'Kunde inte ta bort texten från sidan';
+
+  @override
+  String get sourceTextDeleteFailedPreserved => 'Texten finns kvar.';
+
+  @override
   String get recipeSwipeHintText =>
       'Tips: svep åt höger för att redigera, åt vänster för att radera';
 
@@ -5955,6 +6002,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeCouldNotMarkAsCooked => 'Kunde inte markera som lagat';
+
+  @override
+  String get recipeCookUndoFailed => 'Kunde inte ångra lagningen';
 
   @override
   String get recipeCouldNotOpenEditor => 'Kunde inte öppna redigeringsvy';
@@ -16910,20 +16960,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get a11yOpenSystemSettings => 'Öppna systeminställningarna';
 
   @override
-  String get cookingExitConfirmTitle => 'Avsluta matlagningen?';
-
-  @override
-  String cookingExitConfirmBody(int step, int total) {
-    return 'Du är på steg $step av $total. Receptet räknas inte som lagat förrän du trycker Klart.';
-  }
-
-  @override
-  String get cookingExitConfirmStay => 'Fortsätt laga';
-
-  @override
-  String get cookingExitConfirmLeave => 'Avsluta matlagningen';
-
-  @override
   String get cookingDone => 'Klart';
 
   @override
@@ -17497,8 +17533,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSuggestionSendFailed => 'Förslaget kunde inte skickas.';
 
   @override
+  String get recipeSuggestionBannerTitle => 'Du föreslår en ändring';
+
+  @override
   String get recipeSuggestionCoversText =>
-      'Ett förslag gäller receptets text: titel, beskrivning, måltid, portioner, tid, ingredienser och steg.';
+      'Ägaren väljer om den tas in. Bilder, taggar, betyg och källa kan bara ägaren ändra.';
 
   @override
   String get recipeSuggestionReplaced =>
@@ -22688,6 +22727,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookDetailsSave => 'Spara';
 
   @override
+  String get cookDetailsAddPhoto => 'Lägg till foto';
+
+  @override
   String get cookDetailsSkip => 'Hoppa över';
 
   @override
@@ -22748,6 +22790,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get cookHistoryRetry => 'Försök igen';
+
+  @override
+  String get recipeMenuWeekMenu => 'Veckomeny';
+
+  @override
+  String get recipeMenuShoppingList => 'Inköpslista';
 
   @override
   String recipeLastCookedMeta(String date) {

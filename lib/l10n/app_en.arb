@@ -942,6 +942,12 @@
   "voiceCommentStart": "Speak a comment",
   "voiceSearchMicRationaleTitle": "Microphone for search",
   "voiceCommentMicRationaleTitle": "Microphone for comments",
+  "recipeDictateIngredients": "Speak the ingredients",
+  "recipeDictateSteps": "Speak the steps",
+  "recipeDictateMicRationaleTitle": "Microphone for the recipe",
+  "recipeDictationAdded": "What you said was added",
+  "recipeDictationNothing": "We did not hear anything to add",
+  "recipeDictationFull": "The list is full, so not everything you said fit",
   "voiceMicRationaleBody": "Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.",
   "voiceAssistUnavailable": "The voice feature isn't available right now",
   "voicePromptMicRationaleTitle": "Microphone for the weekly menu",
@@ -2675,7 +2681,8 @@
     }
   },
   "imagePermissionRequired": "Permission required",
-  "imagePrimary": "Primary",
+  "imageCover": "Cover",
+  "imageReorderHint": "Tap a small picture to make it the cover. Press and hold to drag and change the order.",
   "imageSelectExistingFromGallery": "Select an existing image from your gallery",
   "imageSelectSource": "Select image source",
   "imageTapToLoad": "Tap to load",
@@ -3504,6 +3511,14 @@
   "recipeSourceUrl": "Source (URL)",
   "recipeSourceUrlHelper": "Link to the original recipe",
   "recipeSourceUrlHint": "Optional: link to the original recipe",
+  "sourceTextSavedLabel": "Saved text from the page",
+  "sourceTextDeleteSemantic": "Remove saved text from the page",
+  "sourceTextDeleteConfirmTitle": "Remove the text from the page?",
+  "sourceTextDeleteConfirmBody": "The recipe is not changed.",
+  "sourceTextDeleteConfirmAction": "Remove text",
+  "sourceTextDeleted": "The text from the page has been removed",
+  "sourceTextDeleteFailed": "Could not remove the text from the page",
+  "sourceTextDeleteFailedPreserved": "The text is still saved.",
   "recipeSwipeHintText": "Tip: swipe right to edit, left to delete",
   "cookingStepHintText": "Tip: long-press a step to start a timer",
   "shoppingClaimHintText": "Tip: swipe an item to mark that you'll buy it",
@@ -4005,6 +4020,7 @@
   "profileYouHaveUnsavedChanges": "You have unsaved changes",
   "recipeCouldNotSave": "Could not save recipe",
   "recipeCouldNotMarkAsCooked": "Could not mark as cooked",
+  "recipeCookUndoFailed": "Could not undo the cook",
   "recipeCouldNotOpenEditor": "Could not open editor",
   "recipeCouldNotShare": "Could not share recipe",
   "recipeDeleted": "Recipe moved to the trash for 30 days",
@@ -11974,20 +11990,6 @@
   },
   "notifSystemOffRow": "Notifications are off for Butlery in the system settings. Nothing below can be switched on until you change that there.",
   "a11yOpenSystemSettings": "Open the system settings",
-  "cookingExitConfirmTitle": "Stop cooking?",
-  "cookingExitConfirmBody": "You are on step {step} of {total}. The recipe does not count as cooked until you tap Done.",
-  "@cookingExitConfirmBody": {
-    "placeholders": {
-      "step": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "cookingExitConfirmStay": "Keep cooking",
-  "cookingExitConfirmLeave": "Stop cooking",
   "cookingDone": "Done",
   "cookingNoStepsTitle": "The recipe has no steps yet",
   "cookingNoStepsBody": "The ingredients are there, but nobody has written how to make it. Write the steps, or take the ingredients to the shopping list.",
@@ -12681,9 +12683,13 @@
   "@recipeSuggestionSendFailed": {
     "description": "Q6-08 = A: failure when the suggestion could not be kept; followed by what was kept and Försök igen (content-style-guide.md:90-93)."
   },
-  "recipeSuggestionCoversText": "A suggestion covers the recipe's text: title, description, meal, portions, time, ingredients and steps.",
+  "recipeSuggestionBannerTitle": "You are suggesting a change",
+  "@recipeSuggestionBannerTitle": {
+    "description": "Del 27 = B: heading of the note at the top of the editor in suggestion mode."
+  },
+  "recipeSuggestionCoversText": "The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.",
   "@recipeSuggestionCoversText": {
-    "description": "Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode."
+    "description": "Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields)."
   },
   "recipeSuggestionReplaced": "The suggestion is sent and replaced your earlier one.",
   "@recipeSuggestionReplaced": {
@@ -18721,6 +18727,7 @@
   "cookDetailsNoteLabel": "Note",
   "cookDetailsNoteHint": "e.g. more lime next time",
   "cookDetailsSave": "Save",
+  "cookDetailsAddPhoto": "Add photo",
   "cookDetailsSkip": "Skip",
   "cookDetailsRateStars": "Give {count} of 5 stars",
   "@cookDetailsRateStars": {
@@ -18760,6 +18767,14 @@
   },
   "cookHistoryLoadError": "The history could not be loaded. Try again.",
   "cookHistoryRetry": "Try again",
+  "recipeMenuWeekMenu": "Week menu",
+  "@recipeMenuWeekMenu": {
+    "description": "Short label under the icon of the week-menu button in the recipe menu."
+  },
+  "recipeMenuShoppingList": "Shopping list",
+  "@recipeMenuShoppingList": {
+    "description": "Short label under the icon of the shopping-list button in the recipe menu."
+  },
   "recipeLastCookedMeta": "Last cooked {date}",
   "@recipeLastCookedMeta": {
     "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",

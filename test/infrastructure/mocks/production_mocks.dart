@@ -1945,11 +1945,31 @@ class MockAnalyticsService extends Mock implements AnalyticsService {
 /// AND override the return via `setMarkAsCookedResult`. The factory
 /// pre-stubs the default success case.
 class MockRecipeCookingService extends Mock implements RecipeCookingService {
-  /// Re-stub the value returned by `markAsCooked` (default: true via factory).
+  /// Re-stub `markAsCooked`: true answers [cookUndoTokenForTest], false
+  /// answers null (nothing recorded). The factory stubs true.
   void setMarkAsCookedResult(bool result) {
-    when(() => markAsCooked(any())).thenAnswer((_) async => result);
+    when(
+      () => markAsCooked(
+        any(),
+        attendeeMemberIds: any(named: 'attendeeMemberIds'),
+        previousLastCookedAt: any(named: 'previousLastCookedAt'),
+      ),
+    ).thenAnswer((_) async => result ? cookUndoTokenForTest() : null);
   }
 }
+
+/// A cook record as a mocked [RecipeCookingService.markAsCooked] returns it.
+CookUndoToken cookUndoTokenForTest({
+  String eventId = 'cook-event-1',
+  String recipeId = 'recipe-1',
+  DateTime? cookedAt,
+  DateTime? previousLastCookedAt,
+}) => CookUndoToken(
+  eventId: eventId,
+  recipeId: recipeId,
+  cookedAt: cookedAt ?? DateTime(2026, 12, 9, 18),
+  previousLastCookedAt: previousLastCookedAt,
+);
 
 // ============= IMPORT STRATEGY MOCKS =============
 
