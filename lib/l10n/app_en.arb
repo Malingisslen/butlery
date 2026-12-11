@@ -3875,10 +3875,6 @@
   "@loadingPantry": {
     "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
   },
-  "loadingSharedShoppingLists": "Loading shared shopping lists …",
-  "@loadingSharedShoppingLists": {
-    "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
-  },
   "loadingFeed": "Loading the feed …",
   "@loadingFeed": {
     "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
@@ -4175,7 +4171,6 @@
   "shoppingNoIngredientsToAdd": "The recipe has no ingredients to add",
   "shoppingSelectList": "Select shopping list",
   "shoppingYourList": "your shopping list",
-  "shoppingSharedLists": "Shared shopping lists",
   "sharedLoadingContent": "Loading shared content …",
   "sharedNoContentYet": "No shared recipes yet",
   "sharedEmptyStateExplanation": "When you or your friends share recipes and menus, they'll appear here. A recipe can be shared to begin.",
@@ -4695,8 +4690,6 @@
   "shoppingCreateNewListHint": "Name for new shopping list …",
   "shoppingCreator": "Creator",
   "shoppingDeleteList": "Delete list",
-  "shoppingDescriptionHint": "Add a description …",
-  "shoppingDescriptionOptional": "Description (optional)",
   "shoppingItemNameHint": "Item name …",
   "shoppingJustNow": "Just now",
   "shoppingListInfo": "List information",
@@ -4726,7 +4719,6 @@
   "shoppingRemoveMember": "Remove member",
   "shoppingSearchFriends": "Search friends …",
   "shoppingSharedList": "Shared list",
-  "shoppingSharedListTitleHint": "Name for shared list …",
   "shoppingShareExternally": "Share externally",
   "shoppingShareWithFriends": "Share with friends",
   "shoppingTemplateList": "Template",
@@ -6218,9 +6210,6 @@
   "errorMessageCannotBeEmpty": "Message cannot be empty",
   "errorNoFriendsOrGroupsSelected": "No friends or groups selected",
   "errorNoRecipientsFound": "No recipients found",
-  "errorFormIncomplete": "The form is not complete",
-  "errorMustCreateProfileFirst": "You must create a profile first",
-  "errorTitleRequiredNotEmpty": "Title is required and cannot be empty",
   "errorDescriptionTooLong": "Description is too long",
   "errorGroupNameRequired": "Group name is required",
   "errorGroupNameExists": "This group name already exists",
@@ -7577,14 +7566,6 @@
   "textImportSuggestionPortions": "Include number of portions if known",
   "textImportSuggestionLooksGood": "Text looks good for recipe interpretation",
   "recipeFormPermissionsError": "Could not read the permissions",
-  "createSharedListError": "The shared list could not be created. Try again.",
-  "@createSharedListError": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "userStatusOnline": "Online",
   "recipeCookTimeMinutes": "{minutes, plural, =1{1 minute} other{{minutes} minutes}}",
   "@recipeCookTimeMinutes": {
@@ -7800,14 +7781,6 @@
   "platformWebsite": "Website",
   "platformPastedText": "Pasted text",
   "selectionNoFriendsSelected": "No friends selected",
-  "selectionFriendsSelected": "{count, plural, =1{1 friend selected} other{{count} friends selected}}",
-  "@selectionFriendsSelected": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "selectionNoRecipesSelected": "No recipes selected",
   "selectionRecipesSelected": "{count, plural, =1{1 recipe selected} other{{count} recipes selected}}",
   "@selectionRecipesSelected": {
@@ -7817,8 +7790,6 @@
       }
     }
   },
-  "buttonCreating": "Creating …",
-  "buttonCreateAndShare": "Create and share",
   "labelNoCategories": "No categories",
   "labelAndNMore": "and {count} more",
   "@labelAndNMore": {
@@ -11104,6 +11075,22 @@
   "@shoppingFromWeekMenu": {
     "description": "The empty shopping list's saffron action."
   },
+  "shoppingFromRecipe": "From a recipe",
+  "@shoppingFromRecipe": {
+    "description": "The empty shopping list's action that adds a recipe's ingredients."
+  },
+  "shoppingFromRecipeTitle": "Choose a recipe",
+  "@shoppingFromRecipeTitle": {
+    "description": "Title of the sheet that picks a recipe for an empty shopping list."
+  },
+  "shoppingFromRecipeEmpty": "You have no recipes yet.",
+  "@shoppingFromRecipeEmpty": {
+    "description": "Shown in the recipe sheet when the user has no recipes."
+  },
+  "shoppingEmptyWriteItem": "Type an item",
+  "@shoppingEmptyWriteItem": {
+    "description": "The empty shopping list's action that opens the add-item sheet."
+  },
   "shoppingLoadingTemplates": "Fetching the templates …",
   "@shoppingLoadingTemplates": {
     "description": "What the plate line says while shopping templates load (P4-U10)."
@@ -13079,10 +13066,6 @@
   },
   "pantryRestoreItemsFailed": "Couldn't restore the items",
   "@pantryRestoreItemsFailed": {
-    "description": "P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces."
-  },
-  "sharedShoppingListsLoadFailed": "Couldn't load shared shopping lists",
-  "@sharedShoppingListsLoadFailed": {
     "description": "P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces."
   },
   "activityFeedLoadFailed": "Couldn't load the feed",
@@ -16807,15 +16790,6 @@
   "importCaptionWarningEmphasis": "you will often need to fix something",
   "importVideoNotRead": "The video itself is never read. What is not written in text does not exist for the import – and that should be said up front, not found out afterwards.",
   "importFetchRecipe": "Get the recipe",
-  "shoppingNewSharedListTitle": "New shared list",
-  "shoppingSharedListNameLabel": "List name",
-  "shoppingShareWithHeading": "Share with",
-  "shoppingPermissionHeading": "Permission",
-  "shoppingPermissionCanEdit": "Can edit",
-  "shoppingPermissionReadOnlyTab": "Read only",
-  "shoppingPermissionCanEditHelp": "Everyone can add and tick off items in real time.",
-  "shoppingPermissionViewOnlyHelp": "The people you share with can see the list but not change it.",
-  "shoppingNoFriendsToShareWith": "You have no friends to share with yet.",
   "importMoreFilters": "More",
   "importArchivedHeading": "Archived recipes · {count}",
   "@importArchivedHeading": {

@@ -3882,10 +3882,6 @@
   "@loadingPantry": {
     "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
   },
-  "loadingSharedShoppingLists": "Hämtar delade inköpslistor …",
-  "@loadingSharedShoppingLists": {
-    "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
-  },
   "loadingFeed": "Hämtar flödet …",
   "@loadingFeed": {
     "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
@@ -4197,7 +4193,6 @@
   "shoppingNoIngredientsToAdd": "Receptet har inga ingredienser att lägga till",
   "shoppingSelectList": "Välj inköpslista",
   "shoppingYourList": "din inköpslista",
-  "shoppingSharedLists": "Delade inköpslistor",
   "sharedLoadingContent": "Laddar delat innehåll …",
   "sharedNoContentYet": "Inga delade recept än",
   "sharedEmptyStateExplanation": "När du eller dina vänner delar recept och menyer visas de här. Dela ett recept för att komma igång.",
@@ -4718,8 +4713,6 @@
   "shoppingCreateNewListHint": "Namn på ny inköpslista …",
   "shoppingCreator": "Skapare",
   "shoppingDeleteList": "Radera listan",
-  "shoppingDescriptionHint": "Lägg till en beskrivning …",
-  "shoppingDescriptionOptional": "Beskrivning (valfritt)",
   "shoppingItemNameHint": "Varunamn …",
   "shoppingJustNow": "Just nu",
   "shoppingListInfo": "Listinformation",
@@ -4749,7 +4742,6 @@
   "shoppingRemoveMember": "Ta bort medlem",
   "shoppingSearchFriends": "Sök vänner …",
   "shoppingSharedList": "Delad lista",
-  "shoppingSharedListTitleHint": "Namn på delad lista …",
   "shoppingShareExternally": "Dela externt",
   "shoppingShareWithFriends": "Dela med vänner",
   "shoppingTemplateList": "Mall",
@@ -6252,9 +6244,6 @@
   "errorMessageCannotBeEmpty": "Meddelandet kan inte vara tomt",
   "errorNoFriendsOrGroupsSelected": "Inga vänner eller grupper valda",
   "errorNoRecipientsFound": "Inga mottagare hittades",
-  "errorFormIncomplete": "Formuläret är inte komplett",
-  "errorMustCreateProfileFirst": "Du måste skapa en profil först",
-  "errorTitleRequiredNotEmpty": "Titel krävs och får inte vara tom",
   "errorDescriptionTooLong": "Beskrivning för lång",
   "errorGroupNameRequired": "Gruppnamn krävs",
   "errorGroupNameExists": "Det här gruppnamnet finns redan",
@@ -7632,14 +7621,6 @@
   "textImportSuggestionPortions": "Inkludera antal portioner om känt",
   "textImportSuggestionLooksGood": "Texten ser bra ut för recepttolkning",
   "recipeFormPermissionsError": "Kunde inte läsa behörigheterna",
-  "createSharedListError": "Den delade listan kunde inte skapas. Försök igen.",
-  "@createSharedListError": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "userStatusOnline": "Online",
   "recipeCookTimeMinutes": "{minutes, plural, =1{1 minut} other{{minutes} minuter}}",
   "@recipeCookTimeMinutes": {
@@ -7855,14 +7836,6 @@
   "platformWebsite": "Webbsida",
   "platformPastedText": "Inklistrad text",
   "selectionNoFriendsSelected": "Inga vänner valda",
-  "selectionFriendsSelected": "{count, plural, =1{1 vän vald} other{{count} vänner valda}}",
-  "@selectionFriendsSelected": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "selectionNoRecipesSelected": "Inga recept valda",
   "selectionRecipesSelected": "{count, plural, =1{1 recept valt} other{{count} recept valda}}",
   "@selectionRecipesSelected": {
@@ -7872,8 +7845,6 @@
       }
     }
   },
-  "buttonCreating": "Skapar …",
-  "buttonCreateAndShare": "Skapa och dela",
   "labelNoCategories": "Inga kategorier",
   "labelAndNMore": "och {count} till",
   "@labelAndNMore": {
@@ -11243,6 +11214,22 @@
   "@shoppingFromWeekMenu": {
     "description": "The empty shopping list's saffron action."
   },
+  "shoppingFromRecipe": "Från ett recept",
+  "@shoppingFromRecipe": {
+    "description": "The empty shopping list's action that adds a recipe's ingredients."
+  },
+  "shoppingFromRecipeTitle": "Välj recept",
+  "@shoppingFromRecipeTitle": {
+    "description": "Title of the sheet that picks a recipe for an empty shopping list."
+  },
+  "shoppingFromRecipeEmpty": "Du har inga recept ännu.",
+  "@shoppingFromRecipeEmpty": {
+    "description": "Shown in the recipe sheet when the user has no recipes."
+  },
+  "shoppingEmptyWriteItem": "Skriv en vara",
+  "@shoppingEmptyWriteItem": {
+    "description": "The empty shopping list's action that opens the add-item sheet."
+  },
   "shoppingLoadingTemplates": "Hämtar mallarna …",
   "@shoppingLoadingTemplates": {
     "description": "What the plate line says while shopping templates load (P4-U10)."
@@ -13401,10 +13388,6 @@
   },
   "pantryRestoreItemsFailed": "Kunde inte återställa varorna",
   "@pantryRestoreItemsFailed": {
-    "description": "P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces."
-  },
-  "sharedShoppingListsLoadFailed": "Kunde inte ladda delade inköpslistor",
-  "@sharedShoppingListsLoadFailed": {
     "description": "P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces."
   },
   "activityFeedLoadFailed": "Kunde inte ladda flödet",
@@ -17374,15 +17357,6 @@
   "importCaptionWarningEmphasis": "du får ofta rätta något",
   "importVideoNotRead": "Videons innehåll läses aldrig. Det som inte står i text finns inte för importen – och det ska sägas innan, inte upptäckas efter.",
   "importFetchRecipe": "Hämta receptet",
-  "shoppingNewSharedListTitle": "Ny delad lista",
-  "shoppingSharedListNameLabel": "Listans namn",
-  "shoppingShareWithHeading": "Dela med",
-  "shoppingPermissionHeading": "Behörighet",
-  "shoppingPermissionCanEdit": "Kan redigera",
-  "shoppingPermissionReadOnlyTab": "Bara läsning",
-  "shoppingPermissionCanEditHelp": "Alla kan lägga till och bocka av varor i realtid.",
-  "shoppingPermissionViewOnlyHelp": "De du delar med kan se listan men inte ändra den.",
-  "shoppingNoFriendsToShareWith": "Du har inga vänner att dela med än.",
   "importMoreFilters": "Fler",
   "importArchivedHeading": "Arkiverade recept · {count}",
   "@importArchivedHeading": {

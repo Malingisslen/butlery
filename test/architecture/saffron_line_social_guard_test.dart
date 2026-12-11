@@ -36,11 +36,4 @@ void main() {
       }
     },
   );
-
-  test('Ny delad lista is a form and draws no bottom menu', () {
-    final source = File(
-      'lib/views/social/create_shared_shopping_list_view.dart',
-    ).readAsStringSync();
-    expect(source.contains('showTabBar: false'), isTrue);
-  });
 }
