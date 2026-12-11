@@ -222,6 +222,8 @@ void main() {
     );
     expect(grid.isSelected('ägg'), isTrue);
     expect(grid.isSelected('laktos'), isFalse);
+    expect(gridCell(egg), findsOneWidget);
+    expect(summaryText(tester), contains('ägg'));
   });
 
   testWidgets('the summary names each chosen allergen and diet on every tab, '

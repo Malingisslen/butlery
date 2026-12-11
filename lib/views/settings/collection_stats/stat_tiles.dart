@@ -5,7 +5,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 
-/// The four figures at the top of Min samling, side by side in one row.
+/// The four figures at the top of Min samling, in one row at normal text size.
 class StatTiles extends StatelessWidget {
   const StatTiles({
     required this.totalRecipes,
@@ -35,20 +35,35 @@ class StatTiles extends StatelessWidget {
         top: AppDimensions.space16,
         bottom: AppDimensions.space8,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final tile in tiles)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  end: AppDimensions.space8,
+      child: _rows(context, tiles),
+    );
+  }
+
+  /// Large text makes the labels wider than a quarter of the page, so the
+  /// figures pair up instead of breaking words.
+  Widget _rows(BuildContext context, List<(int, String)> tiles) {
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final perRow = large ? 2 : tiles.length;
+    return Column(
+      children: [
+        for (var start = 0; start < tiles.length; start += perRow) ...[
+          if (start > 0) const SizedBox(height: AppDimensions.space8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final tile in tiles.skip(start).take(perRow))
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      end: AppDimensions.space8,
+                    ),
+                    child: _StatTile(value: tile.$1, label: tile.$2),
+                  ),
                 ),
-                child: _StatTile(value: tile.$1, label: tile.$2),
-              ),
-            ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
