@@ -14293,6 +14293,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuThisWeekLabel => 'This week';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Next week';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Last week';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Go to today';
+
+  @override
   String weeklyMenuWeekRange(String start, String end) {
     return '$start–$end';
   }
@@ -23956,9 +23968,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Swap dish';
-
-  @override
   String get weeklyMealActionsRemove => 'Remove';
 
   @override
@@ -24297,5 +24306,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count more';
+  }
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count eating';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Swap for';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Search all recipes';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String weeklyMealEmptyTitle(String meal) {
+    return 'Add to $meal';
+  }
+
+  @override
+  String get weeklyMealEmptyWish =>
+      'What do you fancy? For example something quick with fish';
+
+  @override
+  String get weeklyMealEmptyWishMissed =>
+      'Nothing in your recipes matched. Here are other suggestions.';
+
+  @override
+  String get weeklyMealEmptyLunchbox => 'Lunchbox from the fridge or freezer';
+
+  @override
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
+    return '$dish added to $day, $meal';
   }
 }

@@ -14187,6 +14187,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuThisWeekLabel => 'Denna vecka';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Nästa vecka';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Förra veckan';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Till i dag';
+
+  @override
   String weeklyMenuWeekRange(String start, String end) {
     return '$start–$end';
   }
@@ -23761,9 +23773,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Byt rätt';
-
-  @override
   String get weeklyMealActionsRemove => 'Ta bort';
 
   @override
@@ -24102,5 +24111,47 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String shoppingRowDishesMore(String names, int count) {
     return '$names + $count till';
+  }
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count äter';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Byt mot';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Sök bland alla recept';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String weeklyMealEmptyTitle(String meal) {
+    return 'Lägg till i $meal';
+  }
+
+  @override
+  String get weeklyMealEmptyWish =>
+      'Vad vill du ha? Till exempel något snabbt med fisk';
+
+  @override
+  String get weeklyMealEmptyWishMissed =>
+      'Inget i dina recept matchade önskemålet. Här är andra förslag.';
+
+  @override
+  String get weeklyMealEmptyLunchbox => 'Matlåda från kylen eller frysen';
+
+  @override
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
+    return '$dish lades på $day, $meal';
   }
 }

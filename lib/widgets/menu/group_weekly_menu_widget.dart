@@ -25,6 +25,7 @@ import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_week_grid.dart';
 import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
+import 'package:butlery/widgets/menu/calendar/week_nav_title.dart';
 import 'package:butlery/widgets/menu/group_fixed_day_widgets.dart';
 import 'package:butlery/widgets/menu/group_menu_dish_sheet.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
@@ -149,9 +150,7 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         WeekNavHeader(
-          title: context.l10n.weeklyMenuWeekTitle(
-            IsoWeekUtils.isoWeekNumber(vm.weekStart),
-          ),
+          title: weekNavTitle(context, vm.weekStart, now),
           range: formatWeekRange(context, vm.weekStart),
           onPrev: vm.goToPreviousWeek,
           onNext: vm.goToNextWeek,
