@@ -19,6 +19,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 
@@ -193,23 +194,13 @@ Future<void> _moveDish(
         MovePickerSheet(title: title, from: (day: entry.day, slot: entry.slot)),
   );
   if (!context.mounted || target == null) return;
-  final (toDay, toSlot) = (target.day, target.slot);
-  final moved = await vm.moveEntry(
-    entryId: entry.id,
-    toDay: toDay,
-    toSlot: toSlot,
-  );
-  if (!moved || !context.mounted) return;
-  SnackBarUtils.showUndo(
+  await moveDishWithUndo(
     context,
-    context.l10n.weeklyMealMovedUndo(
-      title,
-      toDay.displayLabel,
-      mealName(context, toSlot),
-    ),
-    onUndo: () => unawaited(
-      vm.moveEntry(entryId: entry.id, toDay: entry.day, toSlot: entry.slot),
-    ),
+    vm,
+    entry: entry,
+    title: title,
+    toDay: target.day,
+    toSlot: target.slot,
   );
 }
 
