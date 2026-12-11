@@ -8198,6 +8198,54 @@ abstract class AppLocalizations {
   /// **'Valfritt: länk till originalreceptet'**
   String get recipeSourceUrlHint;
 
+  /// No description provided for @sourceTextSavedLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparad text från sidan'**
+  String get sourceTextSavedLabel;
+
+  /// No description provided for @sourceTextDeleteSemantic.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort sparad text från sidan'**
+  String get sourceTextDeleteSemantic;
+
+  /// No description provided for @sourceTextDeleteConfirmTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort texten från sidan?'**
+  String get sourceTextDeleteConfirmTitle;
+
+  /// No description provided for @sourceTextDeleteConfirmBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet ändras inte.'**
+  String get sourceTextDeleteConfirmBody;
+
+  /// No description provided for @sourceTextDeleteConfirmAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort texten'**
+  String get sourceTextDeleteConfirmAction;
+
+  /// No description provided for @sourceTextDeleted.
+  ///
+  /// In sv, this message translates to:
+  /// **'Texten från sidan är borttagen'**
+  String get sourceTextDeleted;
+
+  /// No description provided for @sourceTextDeleteFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ta bort texten från sidan'**
+  String get sourceTextDeleteFailed;
+
+  /// No description provided for @sourceTextDeleteFailedPreserved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Texten finns kvar.'**
+  String get sourceTextDeleteFailedPreserved;
+
   /// No description provided for @recipeSwipeHintText.
   ///
   /// In sv, this message translates to:

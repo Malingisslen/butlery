@@ -5,7 +5,7 @@
  * TTL policy after 30 days, by "Radera för gott" or "Töm", by a restore, by a
  * moderator, or by the account deletion cascade. The photos of a recipe in the
  * trash were left in place by `onRecipeDeleted`; this removes them, unless the
- * recipe came back.
+ * recipe came back. The recipe's stored page text goes with them.
  *
  * Trigger path: users/{userId}/trash/{itemId}
  * Event: onDelete
@@ -15,7 +15,7 @@ import { onDocumentDeleted } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
-import { CleanupDb } from "./cleanup-recipe-storage";
+import { CleanupDb, deleteRecipeSourceText } from "./cleanup-recipe-storage";
 import {
   deleteRecipePhotos,
   PhotoBucket,
@@ -70,6 +70,7 @@ export async function handleTrashItemDeleted(
     return "superseded";
   }
 
+  await deleteRecipeSourceText(deps.db, userId, sourceId, "onTrashItemDeleted");
   const urls = recipePhotoUrls(data.payload);
   if (typeof data.thumbnailUrl === "string") urls.push(data.thumbnailUrl);
   const result = await deleteRecipePhotos(

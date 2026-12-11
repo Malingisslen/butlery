@@ -132,6 +132,45 @@ void main() {
     );
   });
 
+  test('the privacy policy names the page text a link import keeps', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        'När du importerar från en länk sparar vi också sidans text, kortad '
+        'om den är mycket lång',
+      ),
+    );
+    expect(sv, isNot(contains('<!--')));
+    expect(en, isNot(contains('<!--')));
+    final fusedBullet = RegExp(r'\S- \*\*');
+    expect(fusedBullet.hasMatch(sv), isFalse);
+    expect(fusedBullet.hasMatch(en), isFalse);
+    expect(
+      sv,
+      contains(
+        'Texten sparas för sig och ingen annan användare kan läsa den, inte '
+        'heller de du delar receptet med.',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        "When you import from a link, we also save the page's text, "
+        'shortened if it is very long',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'The text is stored separately and other users cannot read it, not '
+        'even the people you share the recipe with.',
+      ),
+    );
+  });
+
   // BUT-2452: no real invite is entered before these lines are published.
   test('the privacy policy names the guest list, its basis and its retention', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();

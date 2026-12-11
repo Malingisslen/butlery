@@ -50,6 +50,7 @@ What follows if Butlery proceeds; any conditions the panel attached. Advisory on
 ## Index
 
 <!-- newest first; one line per ADR -->
+- [ADR-0048](ADR-0048-link-import-page-text-stored-owner-only.md) — a link import's page text is kept after the save, readable by the owner only; Legal, DPO, Product Manager and Software Architect favoured not storing it, Malin chose to store it with the cost shown — escalated to Malin (källtext, 2026-12-09).
 - [ADR-0046](ADR-0046-missing-part-no-kill-switch.md) — the import step that marks a referenced part as missing gets no kill switch and no counters; the Product Manager asked for both, Data / Integrations against counters, decided by priority order (BUT-2518/2519 del 5, 2026-12-05).
 - [ADR-0043](ADR-0043-a-429-keeps-its-internal-error-in-the-library-swap.md) — the Gemini library swap leaves the "rate limit" message check alone, so a 429 still reaches the app as `internal`; Security asked for a status check, the Codebase Archaeologist pointed at ADR-001 — CTO priority order (genai migration plan, 2026-11-22).
 - [ADR-0044](ADR-0044-shopping-allergy-reminder-scope.md) — the shopping-list allergy reminder counts diner profiles only under a new guardian consent and keeps the approved wording plus a "read the label" line; Privacy and Legal raised both, Malin decided (BUT-2494, 2026-11-24).

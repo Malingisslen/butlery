@@ -8,6 +8,9 @@
  * in the same batch that deletes it, and the photos stay for "Återställ".
  * `onTrashItemDeleted` removes them once that copy is gone. Other people's
  * comments, ratings, cook snaps and shares go too (`recipe-reference-cleanup`).
+ * The recipe's stored page text (`users/{uid}/recipe_source_texts/{recipeId}`)
+ * follows the photos: kept while the recipe is in the trash, deleted when
+ * they are.
  *
  * Trigger path: users/{userId}/recipes/{recipeId}
  * Event: onDelete
@@ -71,6 +74,31 @@ export function millisOf(value: unknown): number | null {
   return null;
 }
 
+/**
+ * Deletes the stored page text of recipe [recipeId] (källtext). A text that
+ * is not there is fine, so a redelivery deletes nothing twice. A failure is
+ * logged and not thrown, so the photos are deleted all the same; the text is
+ * then left until the account is deleted.
+ */
+export async function deleteRecipeSourceText(
+  db: CleanupDb,
+  userId: string,
+  recipeId: string,
+  caller: string,
+): Promise<boolean> {
+  try {
+    await db.doc(`users/${userId}/recipe_source_texts/${recipeId}`).delete();
+    return true;
+  } catch (err) {
+    logger.error(`[${caller}] page text not deleted`, {
+      recipeId,
+      errName: err instanceof Error ? err.name : typeof err,
+      errCode: (err as { code?: unknown }).code,
+    });
+    return false;
+  }
+}
+
 /** Whether a report on this recipe is still open (anything but `closed`). */
 export async function hasOpenRecipeReport(
   db: CleanupDb,
@@ -99,6 +127,10 @@ export type RecipeCleanupOutcome =
  * (b) A trash copy whose `deletedAt` lies within FRESH_COPY_WINDOW_MS of the
  *     deletion: the photos stay.
  * (c) Otherwise (no copy, or an old one): the photos are deleted.
+ * The page text goes wherever the photos go, (a) and (c), and stays in (b).
+ * A copy older than the window, from an earlier delete of the same recipe,
+ * reads as (c): the photos and the text go although that copy is still in the
+ * trash, and a restore from it brings the recipe back without them.
  * Before either delete the recipe is read again: a restore that won the race
  * (or a redelivery after one) means the photos belong to the live recipe. A
  * restore needs the copy (restoreRecipe's transaction), so the read comes
@@ -131,6 +163,7 @@ export async function handleRecipeDeleted(
   if (await hasOpenRecipeReport(deps.db, recipeId)) {
     await trashRef.delete();
     if (await liveAgain()) return "restored";
+    await deleteRecipeSourceText(deps.db, userId, recipeId, "onRecipeDeleted");
     const result = await deleteRecipePhotos(
       deps.bucket,
       userId,
@@ -159,6 +192,7 @@ export async function handleRecipeDeleted(
   }
 
   if (await liveAgain()) return "restored";
+  await deleteRecipeSourceText(deps.db, userId, recipeId, "onRecipeDeleted");
   const result = await deleteRecipePhotos(
     deps.bucket,
     userId,

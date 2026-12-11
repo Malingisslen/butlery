@@ -5347,6 +5347,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSourceUrlHint => 'Optional: link to the original recipe';
 
   @override
+  String get sourceTextSavedLabel => 'Saved text from the page';
+
+  @override
+  String get sourceTextDeleteSemantic => 'Remove saved text from the page';
+
+  @override
+  String get sourceTextDeleteConfirmTitle => 'Remove the text from the page?';
+
+  @override
+  String get sourceTextDeleteConfirmBody => 'The recipe is not changed.';
+
+  @override
+  String get sourceTextDeleteConfirmAction => 'Remove text';
+
+  @override
+  String get sourceTextDeleted => 'The text from the page has been removed';
+
+  @override
+  String get sourceTextDeleteFailed =>
+      'Could not remove the text from the page';
+
+  @override
+  String get sourceTextDeleteFailedPreserved => 'The text is still saved.';
+
+  @override
   String get recipeSwipeHintText => 'Tip: swipe right to edit, left to delete';
 
   @override
