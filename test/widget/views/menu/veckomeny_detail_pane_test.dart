@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -187,6 +188,57 @@ void main() {
         await tester.pump();
         expect(pane.isSelected('pick'), isTrue);
         expect(_shown(pane)?.id, 'r1');
+
+        run.capture.restore();
+        expect(run.capture.exceptions, isEmpty);
+        await finishState(tester, run);
+      }),
+    );
+
+    testWidgets(
+      "the page beside the week follows its dish's choices (BUT-2483)",
+      (tester) => onGoldenDay(tester, () async {
+        final pane = _SpyController();
+        addTearDown(pane.dispose);
+        final run = await pumpMeny(tester, pane);
+        await tester.pump();
+        await tester.pump();
+        final offered = pane.selected;
+        List<EntryVariant>? shownChoices() =>
+            (pane.selected?.arguments as Map?)?['weekVariants']
+                as List<EntryVariant>?;
+        expect(shownChoices(), isEmpty);
+
+        final vm = tester
+            .element(find.byType(CalendarWeeklyMenuWidget))
+            .read<WeeklyMenuPlanViewModel>();
+        const butter = EntryVariant(
+          ingredientIndex: 0,
+          lineHash: '0123456789abcdef',
+          chosen: 'smör',
+        );
+        vm.adoptPlan(
+          vm.plan!.copyWith(
+            entries: [
+              for (final e in vm.plan!.entries)
+                e.recipeId == 'r3' ? e.copyWith(variants: [butter]) : e,
+            ],
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(pane.selected, isNot(same(offered)));
+        expect(shownChoices()?.map((v) => v.chosen), ['smör']);
+        expect(pane.isSelected('r3'), isTrue);
+        expect(pane.offers, ['r3']);
+
+        // A rebuild with the same choices leaves the page alone.
+        final current = pane.selected;
+        pane.notifyListeners();
+        await tester.pump();
+        await tester.pump();
+        expect(pane.selected, same(current));
 
         run.capture.restore();
         expect(run.capture.exceptions, isEmpty);

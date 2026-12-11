@@ -74,6 +74,15 @@ class DetailPaneController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Rebuilds the page on the right from [settings] for the item already
+  /// shown, when that item changed under it; how it was chosen and the width
+  /// it has stay as they were.
+  void replaceShown(RouteSettings settings) {
+    if (_selected == null) return;
+    _selected = settings;
+    notifyListeners();
+  }
+
   /// Empties the right side, for when its last page has gone.
   void clear() {
     if (_selected == null && !_expanded) return;

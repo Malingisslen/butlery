@@ -5,6 +5,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/viewmodels/menu/household_recipe_opener.dart';
@@ -83,6 +84,8 @@ Future<void> openHouseholdRecipe(
           'householdRecipe': true,
           'householdOwnerName': ?name,
           'presentServings': ?presentServings,
+          // A household week carries no choices (BUT-2483).
+          'weekVariants': const <EntryVariant>[],
         },
       );
     case HouseholdRecipeTooFarAhead():

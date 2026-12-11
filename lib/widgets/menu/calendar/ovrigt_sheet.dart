@@ -22,8 +22,8 @@ sealed class OvrigtSheetResult {
 
 /// A dish was chosen.
 class OvrigtOpenDish extends OvrigtSheetResult {
-  const OvrigtOpenDish(this.recipeId);
-  final String recipeId;
+  const OvrigtOpenDish(this.entry);
+  final WeeklyMenuPlanEntry entry;
 }
 
 /// "Lägg till rätt".
@@ -75,7 +75,7 @@ Future<OvrigtSheetResult?> showOvrigtSheet(
                         child: InkWell(
                           onTap: () => Navigator.pop(
                             sheetContext,
-                            OvrigtOpenDish(entries[i].recipeId),
+                            OvrigtOpenDish(entries[i]),
                           ),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(

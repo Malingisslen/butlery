@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 8, 2026
-**Version:** 1.46
+**Last updated:** December 11, 2026
+**Version:** 1.47
 
 ---
 
@@ -41,6 +41,7 @@ We collect the following types of personal data when you use Butlery:
 - **A group's fixed days:** A group's admin can save fixed days for the group's weekly menu, for example tacos on Fridays. We store the weekday, the meal, the kind of food or evening chosen and whether the rule is paused, but not who saved it. Everyone in the group can see the group's fixed days. The app does not add any dishes by itself. When someone picks a dish from their own recipes, the week's history may show who picked it. The fixed days are included in the data export and are deleted when the admin removes them or when the group is deleted.
 - **Saved weekly-menu wishes:** If you save a wish for the weekly menu, for example “Child-friendly dinners, nothing spicy”, we store the name and the text you wrote. We also store your latest wish so that you can choose “Same as last week”. The text is free, so it can contain things you write yourself about diet or health, for example that someone eats gluten-free. The wishes are only used to fill in the weekly menu, only you see them, they are included in the data export and they are deleted when you remove them or delete the account. The latest wish is overwritten the next time you ask for a menu with a different wish.
 - **Meal boxes in the fridge and freezer:** If you save meal boxes, we store the dish's name and which recipe it comes from, whether the boxes are in the fridge or the freezer, when the food was cooked or frozen and how many boxes you have. When you choose a box as a lunch in the weekly menu, we store which day the box is taken, so that the count stays right. The meal boxes are only used to keep track of what you have at home and for the weekly menu's lunches. Only you see them, they are included in the data export and they are deleted when you remove them or delete the account. An empty box is deleted automatically after 30 days.
+- **Choices in recipes with “or”:** If a recipe in your own weekly menu says, for example, “butter or margarine”, the app can choose the alternative that suits the allergies and dietary choices that apply to the meal. We then store on the dish which alternative the app chose and which allergy or diet steered the choice. This is only stored in your own weekly menu, never in the household's or the group's. Only you see the choices, they are included in the data export and they are deleted with the weekly menu or when you delete the account.
 - **Communications:** Messages you send to us or other users
 - **Feedback:** When you send feedback in the app, we store what you write, the kind of feedback, your email address if you give it, and a screenshot if you attach one. We also store the last 20 screens and actions you used in the app before the feedback, with their times, and your platform, app version and time zone. Feedback is kept for about 12 months and is deleted earlier if you delete your account.
 
@@ -455,7 +456,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 8, 2026
+**Last change:** December 11, 2026
 **Version history:** Available upon request
 
 ---

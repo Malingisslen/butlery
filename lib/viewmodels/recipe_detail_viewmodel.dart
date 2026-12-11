@@ -59,6 +59,7 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'dart:async';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_operations.dart';
@@ -107,6 +108,10 @@ class RecipeDetailViewModel extends BaseViewModel {
   /// Deletion operation state for UI progress indication and interaction control.
   bool _isDeleting = false;
 
+  /// The chosen alternatives of the week's dish the recipe was opened from;
+  /// see `RecipeDetailRouteArgs.weekVariants`.
+  final List<EntryVariant>? weekVariants;
+
   /// Initializes recipe detail ViewModel with comprehensive service integration and reactive state coordination.
   /// [recipe] Recipe instance for detailed display and interaction management
   /// [recipeService] Optional UnifiedRecipeService instance for dependency injection
@@ -121,6 +126,7 @@ class RecipeDetailViewModel extends BaseViewModel {
     RecipeCookingService? cookingService,
     CookEventRepository? cookEventRepository,
     ImportManager? importManager,
+    this.weekVariants,
   }) : _recipe = recipe,
        _recipeService =
            recipeService ?? ServiceLocator.get<UnifiedRecipeService>(),

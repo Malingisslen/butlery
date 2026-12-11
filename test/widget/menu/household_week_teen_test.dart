@@ -9,9 +9,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
@@ -97,7 +97,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(rig.opened.map((r) => r.name), [Routes.recipeDetail]);
-        expect((rig.opened.single.arguments as Recipe).id, 'r-a');
+        final args = decodeRecipeDetailRouteArgs(rig.opened.single.arguments);
+        expect(args.recipe?.id, 'r-a');
+        // A household week carries no choices (BUT-2483).
+        expect(args.weekVariants, isEmpty);
         expect(find.text('Byt rätt'), findsNothing);
         await hhLeave(tester);
       });

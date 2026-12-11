@@ -7,7 +7,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
@@ -26,6 +25,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
+import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
 import 'package:butlery/widgets/menu/veckomeny_dialogs.dart'
     show VeckomenyDialogs;
 import 'package:butlery/widgets/menu/veckomeny_quick_picks.dart'
@@ -300,6 +300,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   // already made is never replaced by the controller.
   void _offerDish(WeeklyMenuPlanViewModel planVm) {
     final pane = DetailPaneScope.maybeOf(context);
+    WeekRecipeRoute.refreshPane(pane, planVm.plan);
     final entry = planVm.dishToOffer;
     if (pane == null ||
         entry == null ||
@@ -313,7 +314,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       pane.offerFirst(
-        RouteSettings(name: Routes.recipeDetail, arguments: recipe),
+        WeekRecipeRoute.settings(recipe, entry: entry),
         key: recipe.id,
       );
     });

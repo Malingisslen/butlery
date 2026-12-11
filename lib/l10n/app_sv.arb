@@ -20109,5 +20109,98 @@
   "householdRecipeOwnerNoteUnnamed": "Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.",
   "@householdRecipeOwnerNoteUnnamed": {
     "description": "Del 3a: same line when the owner's name is unknown"
+  },
+  "choiceFreeWith": "Fritt med {choices}",
+  "@choiceFreeWith": {
+    "description": "BUT-2483: an allergen or diet the recipe is free of only with the picked alternatives, on the recipe page and a filtered recipe tile. choices is one name or a list from choiceListAnd.",
+    "placeholders": {
+      "choices": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceListAnd": "{first} och {last}",
+  "@choiceListAnd": {
+    "description": "BUT-2483: joins the last item of a list of alternatives or recipe lines to the rest (margarin och havredryck). first may itself be a comma-separated list.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceQuotedLine": "”{line}”",
+  "@choiceQuotedLine": {
+    "description": "BUT-2483: a recipe line quoted in choiceWhyAllergen/choiceWhyDiet.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceWhyAllergen": "Receptet säger {lines}. Appen väljer {choices} när någon hemma undviker {allergen}.",
+  "@choiceWhyAllergen": {
+    "description": "BUT-2483: recipe page, under an allergen shown as choiceFreeWith. lines are quoted recipe lines (choiceQuotedLine), choices the picked alternatives, allergen the allergen name.",
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      },
+      "choices": {
+        "type": "String"
+      },
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceWhyDiet": "Receptet säger {lines}. Appen väljer {choices} så att rätten blir {diet}.",
+  "@choiceWhyDiet": {
+    "description": "BUT-2483: recipe page, under a diet shown as choiceFreeWith. diet is the diet's name (vegansk).",
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      },
+      "choices": {
+        "type": "String"
+      },
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceWhyCheckPackage": "{why} Läs förpackningen.",
+  "@choiceWhyCheckPackage": {
+    "description": "BUT-2483: recipe page, when a picked alternative (margarine) can still carry the allergen in some brands. why is the whole choiceWhyAllergen or choiceWhyDiet sentence. Shown on the recipe page only.",
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceChosenForWeek": "Valt för veckan: {choice}",
+  "@choiceChosenForWeek": {
+    "description": "BUT-2483: recipe page opened from the week, under an ingredient line offering a choice (smör eller margarin): the alternative stored on the week's dish.",
+    "placeholders": {
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yChoiceKeyRow": "{name}: {verdict}. {detail}",
+  "@a11yChoiceKeyRow": {
+    "description": "BUT-2483: screen-reader label for an allergen or diet row shown as free with a choice. name is the allergen or diet, verdict is choiceFreeWith, detail the explanation under it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "verdict": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
   }
 }
