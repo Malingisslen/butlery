@@ -16,7 +16,7 @@ whether or not it is exported.
 | `onboarding` | Progress flags through first-run setup | Resume onboarding where the user left off | `onboarding_progress_service.dart` | **Exported** |
 | `acquisition` | source, medium, campaign, first-seen stamp; `countedAt` once the daily tally has counted it | Growth measurement (BUT-612) | `firebase_acquisition_repository.dart`; `countedAt` only by `functions/src/analytics/acquisition-counter.ts` | **Exported, unprojected** |
 | `rate_limits` | Burst stamps (a timestamp and the key of the guarded write, bounded by the rules to expire within 4 days, ADR-0020), import usage counters, the AI cost ledger `llm_cost` (cost today and this month, BUT-2243), a one-time migration flag | Anti-abuse throttling; the per-user AI cost ceiling | `firebase_activity_event_repository.dart` and others; `llm_cost` only by `functions/src/middleware/llm_cost_ledger.ts` | **Exempt** |
-| `counters` | Unread-badge totals over shared content | Render unread badges | `base_shared_content_repository.dart` | **Exempt** |
+| `counters` | Unread-badge totals over shared content | Render unread badges | — | **Exempt** |
 | `report_throttle` | Cooldown between abuse reports | Anti-abuse throttling | `firebase_report_repository.dart` | **Exempt** |
 | `block_mirror` | The uids of everyone who has blocked this user, in one `current` document | Let `firestore.rules` refuse a blocked person's poll vote without a per-participant read of `blocks` | `sync-block-mirror.ts` (Admin SDK only; every client write is denied) | **Exempt** |
 

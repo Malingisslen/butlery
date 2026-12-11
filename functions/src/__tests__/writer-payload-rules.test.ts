@@ -12,9 +12,6 @@
  *   - `public_profiles` and `users/{uid}/settings/preferences`: the partial
  *     merges `saveProfile` sends since BUT-2513.
  *
- * The `users/{uid}/counters` writer has its own suite
- * (`shared-content-counters-rules.test.ts`).
- *
  * Each allow case has a deny control that differs from it by exactly one
  * thing, so a deny cannot pass for a second reason: the allowlist is what is
  * being exercised, not an auth or ownership check beside it.
