@@ -36696,12 +36696,6 @@ abstract class AppLocalizations {
   /// **'Innehåller {allergens}'**
   String recipeAllergenRowContains(String allergens);
 
-  /// Spår B 3c: the neutral row under the recipe page's fact row, naming the viewer's tracked allergens the recipe has not settled, comma-separated. Opens the full assessment.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ej kontrollerat: {allergens}'**
-  String recipeAllergenRowUnchecked(String allergens);
-
   /// Spår B 3c: screen-reader action on the allergen row. Opens Om receptet.
   ///
   /// In sv, this message translates to:

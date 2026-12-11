@@ -225,53 +225,61 @@ void main() {
     expect(disclaimer, findsOneWidget);
   });
 
-  testWidgets('a partly read recipe: the unchecked row at the top of the page, '
-      'before anything is opened', (tester) async {
+  Finder rowTexts() => find.descendant(
+    of: find.byType(RecipeAllergenRow),
+    matching: find.byType(Text),
+  );
+
+  testWidgets('a partly read recipe: nothing at the top of the page; opened, '
+      'Om receptet says "Ej kontrollerat" and carries the disclaimer once', (
+    tester,
+  ) async {
     await pump(tester, coverage: 0.5, open: false);
 
-    final row = find.byKey(RecipeAllergenRow.uncheckedKey);
+    // Malin 2026-12-11: the head carries only a red "Innehåller" line.
+    expect(rowTexts(), findsNothing);
+    expect(find.byKey(RecipeAllergenRow.containsKey), findsNothing);
+    final disclaimer = find.byType(AllergenDisclaimer, skipOffstage: false);
+    expect(disclaimer, findsNothing);
+
+    await openAbout(tester);
+
+    final mark = find.descendant(
+      of: find.byType(TagResultDisplay),
+      matching: find.byType(AllergenUncheckedMark),
+    );
+    expect(mark, findsOneWidget);
+    expect(disclaimer, findsOneWidget);
     expect(
-      find.descendant(
-        of: row,
-        matching: find.text(sv.recipeAllergenRowUnchecked('gluten')),
-      ),
+      find.descendant(of: find.byType(TagResultDisplay), matching: disclaimer),
       findsOneWidget,
     );
-    expect(find.byKey(RecipeAllergenRow.containsKey), findsNothing);
     expect(
-      tester.getRect(row).top,
+      tester.getRect(mark).top,
       greaterThanOrEqualTo(
-        tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
-      ),
-    );
-    expect(
-      tester.getRect(row).bottom,
-      lessThanOrEqualTo(
-        tester.getRect(find.byType(RecipeNutritionSection)).top,
+        tester.getRect(find.byType(RecipeNutritionSection)).bottom,
       ),
     );
   });
 
-  testWidgets('a degraded tagger: said at the top of a fully read FREE '
-      'recipe, before anything is opened', (tester) async {
+  testWidgets('a degraded tagger on a fully read FREE recipe: nothing at the '
+      'top; opened, Om receptet says it', (tester) async {
     final tagging = _MockTaggingService();
     when(() => tagging.isInDegradedMode).thenReturn(true);
     TestServiceLocator.registerMock<TaggingService>(tagging);
     await pump(tester, coverage: 1.0, open: false);
 
-    // Premise: nothing else at the top says anything.
-    expect(find.byKey(RecipeAllergenRow.containsKey), findsNothing);
-    expect(find.byKey(RecipeAllergenRow.uncheckedKey), findsNothing);
-    final row = find.byKey(RecipeAllergenRow.degradedKey);
+    expect(rowTexts(), findsNothing);
+    expect(find.text(sv.taggingDegradedWarning), findsNothing);
+
+    await openAbout(tester);
+
     expect(
-      find.descendant(of: row, matching: find.text(sv.taggingDegradedWarning)),
-      findsOneWidget,
-    );
-    expect(
-      tester.getRect(row).bottom,
-      lessThanOrEqualTo(
-        tester.getRect(find.byType(RecipeNutritionSection)).top,
+      find.descendant(
+        of: find.byType(TagResultDisplay),
+        matching: find.text(sv.taggingDegradedWarning),
       ),
+      findsOneWidget,
     );
   });
 }

@@ -1,8 +1,8 @@
-/// Spår B 3c: the recipe page moves WHERE its allergen information sits, never
-/// WHAT it says. Under the fact row a red row names the viewer's contained
-/// allergens and a neutral one the unchecked, with the disclaimer under
-/// them; the full assessment lives in the collapsed "Om receptet" section,
-/// which the rows open. The disclaimer is on the page exactly once.
+/// Spår B 3c: under the fact row a red row names the viewer's contained
+/// allergens, with the disclaimer under it; the full assessment lives in the
+/// collapsed "Om receptet" section, which the row opens. With no red row the
+/// disclaimer is inside the section (Malin 2026-12-11). It is on the page at
+/// most once.
 library;
 
 import 'package:flutter/material.dart';
@@ -138,6 +138,29 @@ void main() {
       expect(disclaimerAtHead, findsOneWidget);
     });
 
+    testWidgets('a tagged recipe with nothing contained: no row, and the '
+        'disclaimer once, inside the opened section', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpAbout(
+        tester,
+        aboutRecipe(
+          tagResult: tagsOf({'gluten': TriState.free, 'mjölk': TriState.free}),
+        ),
+      );
+
+      expect(rowTexts, findsNothing);
+      expect(disclaimer, findsNothing);
+
+      await openAbout(tester);
+      expect(disclaimer, findsOneWidget);
+      expect(disclaimerInAbout, findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp(RegExp.escape(sv.allergenDisclaimer))),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
     testWidgets('with allergens hidden on recipe pages it holds only the '
         'description', (tester) async {
       await pumpAbout(
@@ -166,7 +189,7 @@ void main() {
     });
   });
 
-  testWidgets('text at 2.0 on a 320 dp screen: both rows and the opened '
+  testWidgets('text at 2.0 on a 320 dp screen: the row and the opened '
       'section fit', (
     tester,
   ) async {
@@ -178,7 +201,7 @@ void main() {
         'ägg',
         'nötter',
         'jordnötter',
-        // No answer from the tagger: the unchecked row.
+        // No answer from the tagger: "Ej kontrollerat" in the section.
         'sesam',
         'fisk',
         'selleri',
@@ -212,10 +235,9 @@ void main() {
       ),
     );
     expect(row.height, greaterThan(label.height));
-    final unchecked = tester.getSize(find.byKey(uncheckedRowKey));
-    final uncheckedLabel = tester.getSize(
-      find.text(sv.recipeAllergenRowUnchecked('sesam, fisk, selleri')),
-    );
-    expect(unchecked.height, greaterThan(uncheckedLabel.height));
+    // The unchecked allergens are not named at the head; the opened section
+    // says "Ej kontrollerat".
+    expect(rowTexts, findsNWidgets(2));
+    expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
   });
 }

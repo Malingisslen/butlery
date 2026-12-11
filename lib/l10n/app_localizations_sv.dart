@@ -24122,11 +24122,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String recipeAllergenRowUnchecked(String allergens) {
-    return 'Ej kontrollerat: $allergens';
-  }
-
-  @override
   String get a11yRecipeAllergenRowOpen => 'Visa allergenbedömningen';
 
   @override

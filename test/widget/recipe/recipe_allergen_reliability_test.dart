@@ -1,66 +1,61 @@
-/// Spår B 3c: what the head of the recipe page said about how far its
-/// allergen information can be trusted stays at the head when the assessment
-/// moves into the collapsed "Om receptet": a degraded tagger, outdated tags
-/// and unverified ingredient data each get a line there.
+/// Spår B 3c: how far the recipe page's allergen information can be trusted
+/// (a degraded tagger, outdated tags, unverified ingredient data) is said in
+/// "Om receptet". The head of the page carries only the red "Innehåller"
+/// line (Malin 2026-12-11), so the disclaimer is there when that line is and
+/// in the section otherwise, once on the page either way.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/tagging/tri_state.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/widgets/common/feedback/inline_warning.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
+import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
 import 'recipe_about_harness.dart';
-
-const _allKeys = [
-  RecipeAllergenRow.containsKey,
-  RecipeAllergenRow.degradedKey,
-  RecipeAllergenRow.uncheckedKey,
-  RecipeAllergenRow.outdatedKey,
-  RecipeAllergenRow.draftKey,
-];
 
 void main() {
   group('reliability lines', () {
     final allFree = tagsOf({'gluten': TriState.free, 'mjölk': TriState.free});
 
-    testWidgets('a settled FREE recipe with a working tagger: no line, and '
-        'the disclaimer at the head', (tester) async {
+    testWidgets('a settled FREE recipe with a working tagger: nothing at the '
+        'head; the disclaimer once, inside the opened section', (
+      tester,
+    ) async {
       await pumpAbout(tester, aboutRecipe(tagResult: allFree));
 
-      for (final key in _allKeys) {
-        expect(find.byKey(key), findsNothing, reason: '$key');
-      }
-      expect(disclaimerAtHead, findsOne);
+      expect(rowTexts, findsNothing);
+      // Collapsed, the section builds nothing, so the page shows no
+      // disclaimer until it is opened (Malin 2026-12-11).
+      expect(disclaimer, findsNothing);
+
+      await openAbout(tester);
+      expect(disclaimerInAbout, findsOne);
       expect(disclaimer, findsOne);
     });
 
-    testWidgets('a degraded tagger is said at the head of a FREE recipe, '
-        'before anything is opened', (tester) async {
+    testWidgets('a degraded tagger on a FREE recipe: said in the opened '
+        'section, not at the head', (tester) async {
       await pumpAbout(tester, aboutRecipe(tagResult: allFree), degraded: true);
 
+      expect(rowTexts, findsNothing);
+      expect(find.text(sv.taggingDegradedWarning), findsNothing);
+
+      await openAbout(tester);
+      expect(inAbout(find.text(sv.taggingDegradedWarning)), findsOne);
       expect(
-        find.descendant(
-          of: find.byKey(RecipeAllergenRow.degradedKey),
-          matching: find.text(sv.taggingDegradedWarning),
+        inAbout(
+          find.byWidgetPredicate(
+            (w) => w is ButleryIcon && w.icon == ButleryIcons.triangleAlert,
+          ),
         ),
         findsOne,
       );
-      expect(
-        iconIn(RecipeAllergenRow.degradedKey, ButleryIcons.triangleAlert),
-        findsOne,
-      );
-      // The disclaimer stands under the lines, once.
       expect(disclaimer, findsOne);
-      expect(
-        tester.getRect(disclaimerAtHead).top,
-        greaterThanOrEqualTo(
-          tester.getRect(find.byKey(RecipeAllergenRow.degradedKey)).bottom,
-        ),
-      );
+      expect(disclaimerInAbout, findsOne);
     });
 
     testWidgets('a degraded tagger is said for a recipe never tagged too', (
@@ -68,35 +63,41 @@ void main() {
     ) async {
       await pumpAbout(tester, aboutRecipe(), degraded: true);
 
-      expect(find.byKey(RecipeAllergenRow.degradedKey), findsOne);
-      expect(find.byKey(uncheckedRowKey), findsOne);
+      expect(rowTexts, findsNothing);
+
+      await openAbout(tester);
+      expect(inAbout(find.text(sv.taggingDegradedWarning)), findsOne);
+      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOne);
+      // An untagged recipe with no red line never had a disclaimer.
+      expect(disclaimer, findsNothing);
     });
 
-    testWidgets('the degraded line opens Om receptet', (tester) async {
-      await pumpAbout(tester, aboutRecipe(tagResult: allFree), degraded: true);
+    testWidgets('a degraded tagger with a contained allergen: the red line at '
+        'the head opens the section that says it', (tester) async {
+      await pumpAbout(
+        tester,
+        aboutRecipe(
+          tagResult: tagsOf({
+            'gluten': TriState.contains,
+            'mjölk': TriState.free,
+          }),
+        ),
+        degraded: true,
+      );
 
-      await tester.tap(find.byKey(RecipeAllergenRow.degradedKey));
+      expect(rowTexts, findsNWidgets(2));
+      expect(find.text(sv.taggingDegradedWarning), findsNothing);
+
+      await tester.tap(find.byKey(containsRowKey));
       await tester.pumpAndSettle();
 
       expect(find.byType(TagResultDisplay), findsOne);
+      expect(inAbout(find.text(sv.taggingDegradedWarning)), findsOne);
       expect(disclaimer, findsOne);
+      expect(disclaimerAtHead, findsOne);
     });
 
-    testWidgets('the degraded line is one button, at least 48 dp tall', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await pumpAbout(tester, aboutRecipe(tagResult: allFree), degraded: true);
-
-      expectOneButton(
-        tester,
-        sv.taggingDegradedWarning,
-        RecipeAllergenRow.degradedKey,
-      );
-      handle.dispose();
-    });
-
-    testWidgets('unverified ingredient data is said at the head', (
+    testWidgets('unverified ingredient data is said in the opened section', (
       tester,
     ) async {
       await pumpAbout(
@@ -109,17 +110,15 @@ void main() {
         ),
       );
 
-      expect(
-        find.descendant(
-          of: find.byKey(RecipeAllergenRow.draftKey),
-          matching: find.text(sv.ingredientDataUnverified),
-        ),
-        findsOne,
-      );
+      expect(rowTexts, findsNothing);
+      expect(find.text(sv.ingredientDataUnverified), findsNothing);
+
+      await openAbout(tester);
+      expect(inAbout(find.text(sv.ingredientDataUnverified)), findsOne);
     });
 
-    testWidgets('outdated tags whose allergens all read CONTAINS: the outdated '
-        'line, since no unchecked line says it', (tester) async {
+    testWidgets('outdated tags whose allergens all read CONTAINS: the red '
+        'line at the head, the outdated line in the section', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(
@@ -130,18 +129,15 @@ void main() {
         ),
       );
 
-      expect(find.byKey(uncheckedRowKey), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byKey(RecipeAllergenRow.outdatedKey),
-          matching: find.text(sv.tagResultOutdated),
-        ),
-        findsOne,
-      );
+      expect(rowTexts, findsNWidgets(2));
+      expect(find.text(sv.tagResultOutdated), findsNothing);
+
+      await openAbout(tester);
+      expect(inAbout(find.text(sv.tagResultOutdated)), findsOne);
     });
 
-    testWidgets('outdated tags with a stale FREE: the unchecked line carries '
-        'it', (tester) async {
+    testWidgets('outdated tags with a stale FREE: nothing at the head; the '
+        'section says both unchecked and outdated', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(
@@ -152,15 +148,14 @@ void main() {
         ),
       );
 
-      expect(
-        find.text(sv.recipeAllergenRowUnchecked('gluten, mjölk')),
-        findsOne,
-      );
-      expect(find.byKey(RecipeAllergenRow.outdatedKey), findsNothing);
+      expect(rowTexts, findsNothing);
+
+      await openAbout(tester);
+      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOne);
+      expect(inAbout(find.text(sv.tagResultOutdated)), findsOne);
     });
 
-    testWidgets('a failed tagging is not called outdated, as in the '
-        'assessment', (tester) async {
+    testWidgets('a failed tagging is not called outdated', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(
@@ -171,59 +166,27 @@ void main() {
         ),
       );
 
-      expect(find.byKey(RecipeAllergenRow.outdatedKey), findsNothing);
+      await openAbout(tester);
+      expect(find.byType(TagResultDisplay), findsOne);
+      expect(find.text(sv.tagResultOutdated), findsNothing);
     });
 
     for (final (mode, theme) in themes) {
-      testWidgets('$mode: the warning pair from the theme, readable', (
-        tester,
-      ) async {
-        await pumpAbout(
-          tester,
-          aboutRecipe(
-            tagResult: tagsOf({
-              'gluten': TriState.free,
-              'mjölk': TriState.free,
-            }, hasDraftIngredients: true),
-          ),
-          theme: theme,
-        );
+      testWidgets('$mode: an untagged recipe\'s degraded warning is in the '
+          'theme\'s error colour, as in the assessment', (tester) async {
+        await pumpAbout(tester, aboutRecipe(), theme: theme, degraded: true);
+        await openAbout(tester);
 
-        final context = tester.element(find.byKey(RecipeAllergenRow.draftKey));
-        expectPair(
-          tester,
-          RecipeAllergenRow.draftKey,
-          sv.ingredientDataUnverified,
-          fill: context.modeColors.surfaceTintWarning,
-          ink: AppModeColors.textWarning(theme.colorScheme.brightness),
+        final warning = tester.widget<InlineWarning>(
+          inAbout(find.byType(InlineWarning)),
         );
-      });
-
-      testWidgets('$mode: the degraded line in the danger pair, readable', (
-        tester,
-      ) async {
-        await pumpAbout(
-          tester,
-          aboutRecipe(tagResult: allFree),
-          theme: theme,
-          degraded: true,
-        );
-
-        final context = tester.element(
-          find.byKey(RecipeAllergenRow.degradedKey),
-        );
-        expectPair(
-          tester,
-          RecipeAllergenRow.degradedKey,
-          sv.taggingDegradedWarning,
-          fill: context.modeColors.surfaceTintDanger,
-          ink: theme.colorScheme.onErrorContainer,
-        );
+        expect(warning.text, sv.taggingDegradedWarning);
+        expect(warning.color, theme.colorScheme.error);
       });
     }
 
     testWidgets('allergens hidden on recipe pages: no reliability line '
-        'either', (tester) async {
+        'anywhere', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(
@@ -235,12 +198,15 @@ void main() {
         degraded: true,
       );
 
-      for (final key in _allKeys) {
-        expect(find.byKey(key), findsNothing, reason: '$key');
-      }
+      expect(rowTexts, findsNothing);
+      await openAbout(tester);
+      expect(find.text(aboutDescription), findsOne);
+      expect(find.text(sv.taggingDegradedWarning), findsNothing);
+      expect(find.text(sv.ingredientDataUnverified), findsNothing);
     });
 
-    testWidgets('text at 2.0 on 320 dp: every line fits', (tester) async {
+    testWidgets('text at 2.0 on 320 dp: the head and the opened section '
+        'fit', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(
@@ -254,14 +220,19 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      for (final key in [
-        containsRowKey,
-        RecipeAllergenRow.degradedKey,
-        uncheckedRowKey,
-        RecipeAllergenRow.draftKey,
+      expect(find.byKey(containsRowKey), findsOne);
+
+      await tester.tap(find.byKey(containsRowKey));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      for (final text in [
+        sv.taggingDegradedWarning,
+        sv.ingredientDataUnverified,
       ]) {
-        expect(find.byKey(key), findsOne, reason: '$key');
+        expect(inAbout(find.text(text)), findsOne, reason: text);
       }
+      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOne);
     });
   });
 }

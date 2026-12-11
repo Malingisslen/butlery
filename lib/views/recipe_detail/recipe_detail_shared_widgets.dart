@@ -160,9 +160,6 @@ abstract final class RecipeDetailSharedWidgets {
               return RecipeAllergenRow(
                 recipe: recipe,
                 prefs: allergenPrefs,
-                isTaggingDegraded:
-                    ServiceLocator.tryGet<TaggingService>()?.isInDegradedMode ??
-                    false,
                 onOpenAssessment: about?.reveal,
               );
             },

@@ -20181,15 +20181,6 @@
       }
     }
   },
-  "recipeAllergenRowUnchecked": "Not checked: {allergens}",
-  "@recipeAllergenRowUnchecked": {
-    "description": "Spår B 3c: the neutral row under the recipe page's fact row, naming the viewer's tracked allergens the recipe has not settled, comma-separated. Opens the full assessment.",
-    "placeholders": {
-      "allergens": {
-        "type": "String"
-      }
-    }
-  },
   "a11yRecipeAllergenRowOpen": "Show the allergen assessment",
   "@a11yRecipeAllergenRowOpen": {
     "description": "Spår B 3c: screen-reader action on the allergen row. Opens About the recipe."

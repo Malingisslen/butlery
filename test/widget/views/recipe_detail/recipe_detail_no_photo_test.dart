@@ -388,22 +388,18 @@ void main() {
     ) async {
       expect(untagged.tagResult, isNull);
       await pump(tester, untagged);
-      // Spår B 3c: the head of the page says it before anything is opened.
-      final uncheckedRow = find.byKey(RecipeAllergenRow.uncheckedKey);
+      // Spår B 3c: the head of the page carries only a red "Innehåller"
+      // line (Malin 2026-12-11), so it says nothing here.
+      expect(find.byType(RecipeAllergenRow), findsOneWidget);
       expect(
         find.descendant(
-          of: uncheckedRow,
-          matching: find.text(sv.allergenUncheckedLabel),
+          of: find.byType(RecipeAllergenRow),
+          matching: find.byType(Text),
         ),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(
-        tester.getRect(uncheckedRow).top,
-        greaterThanOrEqualTo(
-          tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
-        ),
-      );
-      // The assessment itself sits in the collapsed Om receptet section.
+      expect(find.text(sv.allergenUncheckedLabel), findsNothing);
+      // It is said in the collapsed Om receptet section, under the fact row.
       await Scrollable.ensureVisible(
         tester.element(find.text(sv.recipeAboutTitle)),
         alignment: 0.3,
@@ -413,8 +409,15 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.byType(AllergenUncheckedMark), findsOneWidget);
+      final mark = find.byType(AllergenUncheckedMark);
+      expect(mark, findsOneWidget);
       expect(find.text(sv.allergenUncheckedDetail), findsOneWidget);
+      expect(
+        tester.getRect(mark).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
+        ),
+      );
     });
 
     testWidgets('says nothing when the user hides allergens on detail', (
@@ -436,7 +439,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Otaggad'), findsOneWidget);
-      expect(find.byKey(RecipeAllergenRow.uncheckedKey), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(RecipeAllergenRow),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
       expect(find.text(sv.allergenUncheckedLabel), findsNothing);
       expect(find.text(sv.allergenUncheckedDetail), findsNothing);
     });

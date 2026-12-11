@@ -24317,11 +24317,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recipeAllergenRowUnchecked(String allergens) {
-    return 'Not checked: $allergens';
-  }
-
-  @override
   String get a11yRecipeAllergenRowOpen => 'Show the allergen assessment';
 
   @override

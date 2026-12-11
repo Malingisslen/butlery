@@ -26,7 +26,6 @@ import 'package:butlery/widgets/tagging/tag_result_display.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 
 const containsRowKey = RecipeAllergenRow.containsKey;
-const uncheckedRowKey = RecipeAllergenRow.uncheckedKey;
 const aboutDescription = 'En varm gryta för kalla kvällar.';
 final sv = AppLocalizationsSv();
 
@@ -75,7 +74,6 @@ Widget aboutPage(
         RecipeAllergenRow(
           recipe: recipe,
           prefs: prefs,
-          isTaggingDegraded: degraded,
           onOpenAssessment: RecipeAboutScope.maybeOf(context)?.reveal,
         ),
         const SizedBox(height: 1400),
@@ -152,6 +150,17 @@ Finder get disclaimerInAbout => find.descendant(
   matching: find.byType(AllergenDisclaimer, skipOffstage: false),
   skipOffstage: false,
 );
+
+/// Every text the row at the head of the page draws; none when it draws
+/// nothing.
+Finder get rowTexts => find.descendant(
+  of: find.byType(RecipeAllergenRow),
+  matching: find.byType(Text),
+);
+
+/// [finder] inside "Om receptet".
+Finder inAbout(Finder finder) =>
+    find.descendant(of: find.byType(RecipeAboutSection), matching: finder);
 
 final themes = [('light', AppTheme.lightTheme), ('dark', AppTheme.darkTheme)];
 

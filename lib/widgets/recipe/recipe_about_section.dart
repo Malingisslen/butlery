@@ -17,9 +17,13 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/feedback/inline_warning.dart';
 import 'package:butlery/widgets/common/icons/butlery_expansion_chevron.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/recipe/recipe_allergen_row.dart'
+    show containedTrackedAllergens;
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
@@ -229,6 +233,14 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.isTaggingDegraded) ...[
+            InlineWarning(
+              icon: ButleryIcons.triangleAlert,
+              color: cs.error,
+              text: context.l10n.taggingDegradedWarning,
+            ),
+            const SizedBox(height: AppDimensions.space8),
+          ],
           const AllergenUncheckedMark(),
           const SizedBox(height: AppDimensions.space4),
           Text(
@@ -250,8 +262,11 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
       onResetAllergenOverride: widget.onResetAllergenOverride,
       showCoverage: tagResult.coverage < 1.0,
       isDegraded: widget.isTaggingDegraded,
-      // RecipeAllergenRow shows it at the head of the page.
-      showDisclaimer: false,
+      // Where RecipeAllergenRow draws, it carries the disclaimer.
+      showDisclaimer: containedTrackedAllergens(
+        recipe,
+        prefs.trackedAllergens,
+      ).isEmpty,
     );
   }
 }
