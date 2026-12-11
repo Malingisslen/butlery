@@ -129,7 +129,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `analytics_service.dart` | 578 | Explicit facade delegating to 7 specialized tracker modules |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
 | `social_shopping_coordinator.dart` | 492 | Direct-collaboration coordinator extending base; single shopping-list domain |
-| `menu_service.dart` | 874 | Single-algorithm service for Swedish NLP menu generation; coherent domain (grew with BUT-1320/1321/1324 personalization + combined cuisine/protein diversity pass) |
+| `menu_service.dart` | 949 | Single-algorithm service for Swedish NLP menu generation; coherent domain (grew with BUT-1320/1321/1324 personalization + combined cuisine/protein diversity pass) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
@@ -180,7 +180,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `recipe_parser_service.dart` | 802 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
 | `recipe_detail_view.dart` | 1386 | Recipe detail screen (source-artefact sheet in recipe_detail/recipe_source_artefact_sheet.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
-| `weekly_menu_plan_viewmodel.dart` | 1954 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c); a refused save and the household week's listener are handled in `week_conflict_manager.dart` (BUT-2561) |
+| `weekly_menu_plan_viewmodel.dart` | 1983 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c); a refused save and the household week's listener are handled in `week_conflict_manager.dart` (BUT-2561) |
 | `personal_tag_viewmodel.dart` | 792 | Personal tag management VM |
 | `recipe_detail_content.dart` | 994 | Body content widget for recipe detail |
 | `butlery_top_bar.dart` | 697 | The shared top bar; a split is not yet designed (BUT-2394) |
@@ -205,7 +205,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `shared_content_search_viewmodel.dart` | 565 | Shared content search VM |
 | `consent_management_view.dart` | 255 | GDPR consent management screen |
 | `tag_detail_view.dart` | 176 | Tag detail/editing screen |
-| `menu_viewmodel.dart` | 1155 | Weekly menu VM |
+| `menu_viewmodel.dart` | 1298 | Weekly menu VM |
 | `shopping_member_management_dialog.dart` | 684 | Shopping list member management dialog |
 | `photo_import_view.dart` | 664 | Photo import screen |
 | `layout_components.dart` | 171 | Common layout component widgets |

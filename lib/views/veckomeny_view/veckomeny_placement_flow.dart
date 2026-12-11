@@ -133,6 +133,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       pantryFocus: wantPantry,
       answeredDoubts: answeredDoubts,
       scope: scope,
+      admitByChoice: calendarVm.acceptsChoiceAdmission,
     );
     if (!mounted) return;
     if (end != MenuGenerationEnd.completed) {
@@ -307,6 +308,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       parsedRequest: parsed,
       lunchboxDays: lunchboxDaysFor(parsed),
       onPublished: onPublished,
+      choiceAdmitted: boxesOnly ? null : menuVm.choiceAdmitted,
     );
     if (placed == null && mounted) {
       final error = calendarVm.error;
@@ -381,7 +383,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     final result = await Navigator.of(context).push<PlacementSaveResult>(
       MaterialPageRoute(
         builder: (_) => MenuPlacementView(
-          generated: menuVm.menu,
+          // BUT-2483 D2: hand placement saves no choice yet, so a dish the
+          // suggestion took only for its choice stays out of it.
+          generated: menuVm.menuWithoutChoiceAdmitted,
           weekStart: calendarVm.currentWeekStart,
           parsedRequest: parsed,
           startFromEmptyWeek: redoAuto,

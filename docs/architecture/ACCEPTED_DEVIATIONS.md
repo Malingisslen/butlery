@@ -7595,3 +7595,22 @@ naming a fully known alternative that does not carry it, the recipe's own verdic
 CONTAINS, and the rest of the recipe is known free of it. Every other allergen is judged as before.
 Search, filters, the recipe view, menu generation and lunchbox verdicts (a box that follows a middag
 included) still read the recipe without choices.
+
+## SUPERSEDES "menu generation … still read the recipe without choices" in the BUT-2483 del C calendar entry (BUT-2483 del C D2, 2026-12-11)
+
+- The suggested week (`MenuGenerator.generateMenuFromPrompt` with `admitByChoice`, which only the
+  placement flow sets, from `WeeklyMenuPlanViewModel.acceptsChoiceAdmission`: the person's own
+  week, the per-meal choice off, the allergen scope loaded, and a `MenuWeekScope`) admits a recipe
+  the strict allergen pass refuses when its tracked allergens read `freeWithChoice`
+  (`MenuPoolPrefs.admittedByChoice`), and a week wish's `globalAllergenAvoid` admits one when one
+  `forHousehold` call over the household's allergens and the wish reads `freeWithChoice` for every
+  wish allergen not trusted free and `contains` for none (`MenuService._wishFreeWithChoice`).
+  Diets, a per-dish demand ("5 nötfria middagar") and untagged recipes are judged as before.
+- `WeeklyMenuPlanViewModel.applyGeneratedMenu` chooses against the meal's set and the wish, then
+  keeps such a dish only where `WeekEntryChoices.keepChosen` finds that the saved choice frees it at
+  its own meal; otherwise (no room under the 12-row cap, no scope at placement) it is dropped, and a
+  dish admitted this way never goes to the tray, so the week gets fewer dishes than were suggested.
+- On a household week or with the per-meal choice on, generation admits nothing by choice. Hand
+  placement and ÄNDRA do not offer admitted dishes.
+- Swap, re-roll, search, filters, the recipe view and lunchbox verdicts still read the recipe
+  without choices.

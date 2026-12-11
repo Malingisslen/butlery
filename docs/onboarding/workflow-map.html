@@ -3020,7 +3020,7 @@
         {
           "from": "vm-menu",
           "to": "vm-weekly-plan",
-          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten), placeras i innevarande vecka från båda flikarna",
+          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten; BUT-2483: en rätt som förslaget släppt in bara för att en ”eller”-rad kan väljas bort från allergenen (choiceAdmitted) stannar bara där det sparade valet frigör den mot måltidens allergener och veckans önskemål, annars tas den bort och hamnar aldrig på brickan; bara egen vecka utan val per måltid tar in sådana rätter), placeras i innevarande vecka från båda flikarna",
           "transport": "method call (applyGeneratedMenu)",
           "verified": true
         },
