@@ -76,6 +76,8 @@ const _allowlist = <String, String>{
       'reader: owner row',
   'lib/views/unified_shopping/widgets/dialogs/shopping_sharing_status_dialog/shopping_member_row.dart':
       'reader: member rows',
+  'lib/widgets/common/settings/blocked_users_section.dart':
+      'reader: blocked person row name when the profile cannot be read',
   'lib/widgets/messaging/conversation_list_item.dart':
       'reader: last-message preview',
   'lib/widgets/messaging/message_bubble.dart':
