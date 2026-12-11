@@ -1,7 +1,7 @@
 /// P6-U04 · Flow 04, cooking mode
 ///
-/// - Back and close leave at once until more than one step is done; after
-///   that they ask, and "Fortsätt laga" keeps the step.
+/// - Back and close leave at once, on any step, with no question.
+/// - The step you left on is where the same recipe opens again, until Klart.
 /// - The last step carries "Klart", which leaves with [CookingModeExit.finished]
 ///   so the recipe detail counts the recipe as cooked.
 /// - Landscape is forced only under 768 px on the shortest side.
@@ -9,8 +9,6 @@
 ///   kept-awake screen, no "lagar just nu" signal — and it offers "Skriv
 ///   stegen" and "Till inköpslistan".
 library;
-
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -32,6 +30,7 @@ import 'package:butlery/services/voice/tts_service.dart';
 import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
+import 'package:butlery/views/cooking_mode/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
 import 'package:butlery/widgets/cooking/voice_assist_button.dart';
 
@@ -125,6 +124,7 @@ void main() {
   late StepTimerService timers;
 
   setUp(() {
+    CookingStepMemory.reset();
     final getIt = GetIt.instance;
     if (getIt.isRegistered<PersistenceService>()) {
       getIt.unregister<PersistenceService>();
@@ -464,42 +464,86 @@ void main() {
       await navigator.maybePop();
       await tester.pumpAndSettle();
 
-      expect(find.text(sv.cookingExitConfirmTitle), findsNothing);
+      expect(find.text('Avsluta matlagningen?'), findsNothing);
       expect(results, [null]);
     });
 
-    testWidgets(
-      'back on step 3 asks; Fortsätt laga keeps the step, Avsluta leaves',
-      (tester) async {
-        final results = <Object?>[];
-        await openCooking(tester, results: results);
-        await next(tester);
-        await next(tester);
-        expect(
-          find.text(sv.cookingModeStepOf(3, 3).toUpperCase()),
-          findsOneWidget,
-        );
+    testWidgets('back on step 3 leaves at once, with no question', (
+      tester,
+    ) async {
+      final results = <Object?>[];
+      await openCooking(tester, results: results);
+      await next(tester);
+      await next(tester);
 
-        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-        unawaited(navigator.maybePop());
-        await tester.pumpAndSettle();
-        expect(find.text(sv.cookingExitConfirmTitle), findsOneWidget);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      await navigator.maybePop();
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.text(sv.cookingExitConfirmStay));
-        await tester.pumpAndSettle();
-        expect(
-          find.text(sv.cookingModeStepOf(3, 3).toUpperCase()),
-          findsOneWidget,
-        );
-        expect(results, isEmpty);
+      expect(find.text('Avsluta matlagningen?'), findsNothing);
+      expect(results, [null]);
+    });
 
-        unawaited(navigator.maybePop());
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(sv.cookingExitConfirmLeave));
-        await tester.pumpAndSettle();
-        expect(results, [null]);
-      },
-    );
+    testWidgets('X on step 3 leaves at once, with no question', (tester) async {
+      final results = <Object?>[];
+      await openCooking(tester, results: results);
+      await next(tester);
+      await next(tester);
+
+      await tester.tap(find.bySemanticsLabel(sv.a11yCookingModeClose));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Avsluta matlagningen?'), findsNothing);
+      expect(results, [null]);
+    });
+
+    testWidgets('leaving on step 2 and reopening returns to step 2', (
+      tester,
+    ) async {
+      await openCooking(tester, results: <Object?>[]);
+      await next(tester);
+      await tester.tap(find.bySemanticsLabel(sv.a11yCookingModeClose));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(sv.cookingModeStepOf(2, 3).toUpperCase()),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Klart clears the memory, so the next cook starts at step 1', (
+      tester,
+    ) async {
+      await openCooking(tester, results: <Object?>[]);
+      await next(tester);
+      await next(tester);
+      await tester.tap(find.text(sv.cookingDone));
+      await tester.pumpAndSettle();
+      expect(CookingStepMemory.recall('r1'), 0);
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(sv.cookingModeStepOf(1, 3).toUpperCase()),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('another recipe is not affected by the remembered step', (
+      tester,
+    ) async {
+      CookingStepMemory.remember('other', 2);
+      await openCooking(tester, results: <Object?>[]);
+
+      expect(
+        find.text(sv.cookingModeStepOf(1, 3).toUpperCase()),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('the last step carries Klart, which returns finished', (
       tester,
@@ -516,7 +560,7 @@ void main() {
       await tester.tap(find.text(sv.cookingDone));
       await tester.pumpAndSettle();
 
-      expect(find.text(sv.cookingExitConfirmTitle), findsNothing);
+      expect(find.text('Avsluta matlagningen?'), findsNothing);
       expect(results, [CookingModeExit.finished]);
     });
 

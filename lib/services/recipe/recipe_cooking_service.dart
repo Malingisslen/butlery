@@ -13,11 +13,13 @@ import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 /// 2. Per-session idempotency — rapid double-taps on the same recipe within
 ///    the same calendar day count once. Guard is process-local; a fresh app
 ///    launch on the next day naturally counts again.
+/// 3. Ångra: [undoCooked] takes one cook record back and reopens its day.
 class RecipeCookingService extends BaseService {
   final CookEventRepository _cookEventRepository;
 
-  /// Keyed by `recipeId|YYYY-MM-DD`. Presence = already counted today.
-  final Set<_CookEventKey> _cookedThisSession = <_CookEventKey>{};
+  /// `recipeId|YYYY-MM-DD` → the event id that day's cook wrote. Presence =
+  /// already counted today; the id lets [undoCooked] reopen only its own day.
+  final Map<_CookEventKey, String> _cookedThisSession = {};
 
   RecipeCookingService({required CookEventRepository cookEventRepository})
     : _cookEventRepository = cookEventRepository;
@@ -26,38 +28,63 @@ class RecipeCookingService extends BaseService {
   String get serviceName => 'RecipeCookingService';
 
   /// Atomically log a cook event + increment cook count / lastCookedAt.
-  /// Returns true if the write happened; false when rejected by the
+  /// Returns the undo token if the write happened; null when rejected by the
   /// session guard (already cooked today) or an underlying write failure.
   ///
   /// [attendeeMemberIds] records who was eating (the "who's eating today" pick);
   /// defaults to empty, leaving the historical no-attendance behavior intact.
-  Future<bool> markAsCooked(
+  /// [previousLastCookedAt] is the recipe's time as the caller showed it
+  /// before the cook; the token carries it so Ångra can put it back.
+  Future<CookUndoToken?> markAsCooked(
     String recipeId, {
     List<String> attendeeMemberIds = const [],
+    DateTime? previousLastCookedAt,
   }) async {
-    if (recipeId.isEmpty) return false;
+    if (recipeId.isEmpty) return null;
 
     final now = clock.now();
     final key = _CookEventKey(recipeId, now);
 
     // Session guard: rapid double-tap protection. Day-bucketed so the
     // counter can legitimately move again after midnight.
-    if (_cookedThisSession.contains(key)) {
+    if (_cookedThisSession.containsKey(key)) {
       AppLogger.info(
         'markAsCooked debounced: $recipeId already counted for ${key.day}',
       );
-      return false;
+      return null;
     }
 
-    final ok = await _cookEventRepository.logCookEvent(
+    final receipt = await _cookEventRepository.logCookEvent(
       recipeId,
       now,
       attendeeMemberIds: attendeeMemberIds,
     );
-    if (ok) {
-      _cookedThisSession.add(key);
+    if (receipt == null) return null;
+    _cookedThisSession[key] = receipt.eventId;
+    return CookUndoToken(
+      eventId: receipt.eventId,
+      recipeId: receipt.recipeId,
+      cookedAt: receipt.cookedAt,
+      previousLastCookedAt: previousLastCookedAt,
+    );
+  }
+
+  /// Takes back the cook record [token] names (Ångra). When the record is
+  /// gone, the day guard [markAsCooked] set for it is lifted so the recipe
+  /// can be marked again; a guard a different event set stays.
+  Future<CookUndoOutcome> undoCooked(CookUndoToken token) async {
+    final outcome = await _cookEventRepository.undoCookEvent(
+      token.eventId,
+      token.recipeId,
+      previousLastCookedAt: token.previousLastCookedAt,
+    );
+    if (outcome.isUndone) {
+      final key = _CookEventKey(token.recipeId, token.cookedAt);
+      if (_cookedThisSession[key] == token.eventId) {
+        _cookedThisSession.remove(key);
+      }
     }
-    return ok;
+    return outcome;
   }
 
   /// Attaches the after-cook details to the event [markAsCooked] just wrote.
@@ -82,6 +109,22 @@ class RecipeCookingService extends BaseService {
   Future<void> onDispose() async {
     _cookedThisSession.clear();
   }
+}
+
+/// One cook record as [RecipeCookingService.markAsCooked] wrote it, with the
+/// recipe's state before it, so Ångra can take exactly this cook back.
+class CookUndoToken {
+  final String eventId;
+  final String recipeId;
+  final DateTime cookedAt;
+  final DateTime? previousLastCookedAt;
+
+  const CookUndoToken({
+    required this.eventId,
+    required this.recipeId,
+    required this.cookedAt,
+    this.previousLastCookedAt,
+  });
 }
 
 /// Composite key for the session dedup set — recipe id plus calendar day.

@@ -16,8 +16,7 @@ import 'package:butlery/services/share_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/views/family/who_is_eating_sheet.dart';
-import 'package:butlery/views/recipe_detail/cook_details_sheet.dart';
+import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import 'package:butlery/views/family/family_rating_entry_view.dart';
 import 'package:butlery/views/pantry/cooked_pantry_flow.dart';
 
@@ -136,90 +135,17 @@ class RecipeManagementHandler {
     }
   }
 
-  /// Mark recipe as cooked, then offer to take what it used out of the pantry
-  /// at [portions] (the recipe's own count when null).
+  /// The "Lagat idag" chip: the same flow as "Klart" in cooking mode.
   static Future<void> markAsCooked(
     BuildContext context, {
     int? portions,
   }) async {
     if (!context.mounted) return;
-
-    final viewModel = context.read<RecipeDetailViewModel>();
-
-    // Already logged today → keep the neutral message and skip the picker.
-    if (viewModel.wasCookedToday) {
-      SnackBarUtils.showInfo(context, context.l10n.recipeAlreadyCookedToday);
-      return;
-    }
-
-    // Ask who ate. Returns null when dismissed (log nothing), a "skipped"
-    // result for "hoppa över" (log with no attendance), or the picked members.
-    final who = await showWhoIsEatingSheet(
+    await CookedFinishFlow.run(
       context,
-      recipeTitle: viewModel.recipe.title,
+      context.read<RecipeDetailViewModel>(),
+      portions,
     );
-    if (who == null || !context.mounted) return;
-
-    try {
-      // markAsCooked returns false when nothing was recorded — most commonly
-      // because the recipe was already logged today (per-day dedup). Only show
-      // success on a real write; otherwise a neutral "already logged" message.
-      final recorded = await viewModel.markAsCooked(
-        attendeeMemberIds: who.attendeeMemberIds,
-      );
-      if (!context.mounted) return;
-      if (recorded) {
-        // BUT-1360: offline, the cook event is queued locally — tell the user
-        // it'll sync rather than implying it already reached the server.
-        if (!SnackBarUtils.showPendingSyncIfOffline(context)) {
-          SnackBarUtils.showSuccess(context, context.l10n.recipeMarkedAsCooked);
-        }
-        // Auto-chain the family rating entry for the diners who ate. Only when
-        // attendance was actually picked — a solo household ("hoppa över" /
-        // skipped) gets no redundant rating screen.
-        if (!who.skipped && who.attendeeMemberIds.isNotEmpty) {
-          await showFamilyRatingEntry(
-            context,
-            recipeId: viewModel.recipe.id,
-            recipeTitle: viewModel.recipe.title,
-            presentMemberIds: who.attendeeMemberIds,
-          );
-        }
-        final ratedByFamily = !who.skipped && who.attendeeMemberIds.isNotEmpty;
-        if (!context.mounted) return;
-        final details = await showCookDetailsSheet(
-          context,
-          recipeTitle: viewModel.recipe.title,
-          askRating: !ratedByFamily,
-        );
-        var detailsSaved = true;
-        if (details != null && !details.isEmpty) {
-          detailsSaved = await viewModel.saveCookDetails(
-            rating: details.rating,
-            note: details.note,
-          );
-        }
-        // After the rating screen: opening a route clears snackbars, which
-        // would take the pantry's Ångra with it.
-        if (!context.mounted) return;
-        await offerCookedPantry(context, viewModel.recipe, portions);
-        // Shown after the offer for the same reason: its route would clear it.
-        if (!detailsSaved && context.mounted) {
-          SnackBarUtils.showFailure(
-            context,
-            what: context.l10n.cookDetailsSaveFailed,
-          );
-        }
-      } else {
-        SnackBarUtils.showInfo(context, context.l10n.recipeAlreadyCookedToday);
-      }
-    } catch (e) {
-      if (!context.mounted) return;
-      SnackBarUtils.showFailure(
-        context,
-        what: context.l10n.recipeCouldNotMarkAsCooked,
-      );
-    }
   }
 
   /// [portions] at or below zero, or null, falls back to the recipe's own

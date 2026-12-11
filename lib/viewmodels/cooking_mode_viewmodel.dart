@@ -59,7 +59,16 @@ class CookingModeViewModel extends ChangeNotifier {
   final int? presentServings;
   bool _presenceSourced = false;
 
-  CookingModeViewModel({required this.recipe, this.presentServings}) {
+  CookingModeViewModel({
+    required this.recipe,
+    this.presentServings,
+    int initialStepIndex = 0,
+  }) {
+    if (initialStepIndex > 0 && initialStepIndex < totalSteps) {
+      _currentStepIndex = initialStepIndex;
+      _maxVisitedIndex = initialStepIndex;
+      _stepsViewed.add(initialStepIndex);
+    }
     // BUT-1322/BUT-1613: open pre-scaled to the sharpest target available. The
     // recipe's own portions stay the scaling BASE; the manual scaler
     // (updatePortions) is the explicit override. Target priority (each clamped
@@ -236,8 +245,6 @@ class CookingModeViewModel extends ChangeNotifier {
   /// lower it.
   int get maxVisitedIndex => _maxVisitedIndex;
   int _maxVisitedIndex = 0;
-
-  bool get needsExitConfirmation => _maxVisitedIndex >= 2;
 
   void _recordVisit() {
     if (_currentStepIndex > _maxVisitedIndex) {

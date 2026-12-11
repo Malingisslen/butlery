@@ -26,7 +26,7 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { increment, serverTimestamp } from "firebase/firestore";
+import { deleteField, increment, serverTimestamp } from "firebase/firestore";
 
 const PROJECT_ID = "butlery-rules-recipes-users";
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
@@ -95,7 +95,7 @@ function validRecipeBody(extra: Record<string, unknown> = {}): Record<string, un
 const RUN = Date.now().toString(36);
 
 // ============================================================================
-// RECIPES (10 assertions across 8 tests)
+// RECIPES
 // ============================================================================
 
 // R1: owner can create their own recipe with a valid tagResult.
@@ -252,8 +252,6 @@ test(
   }
 );
 
-// R6: cookCount can only move by +1 or stay equal (covers two assertions:
-//     legal +1 succeeds, illegal +5 fails, on the same seeded doc).
 test(
   "recipes: cookCount may bump by +1 but not by +5",
   async () => {
@@ -289,6 +287,325 @@ test(
     );
   }
 );
+
+// Ångra after Klart. The owner may lower cookCount by one only in
+// the batch that deletes a cook event of the same recipe, naming that event
+// in core.undoneCookEventId. Each deny below differs from the first allow
+// test (or from the allow inside its own test) in the variable its name
+// states.
+const UNDO_COOKED_AT = new Date(Date.now() - 60_000);
+const UNDO_EARLIER = new Date(Date.now() - 3 * 86_400_000);
+
+async function seedCookedRecipe(
+  recipeId: string,
+  eventId: string,
+  opts: {
+    core?: Record<string, unknown>;
+    eventRecipeId?: string;
+  } = {}
+): Promise<void> {
+  await env.withSecurityRulesDisabled(async (admin) => {
+    await admin
+      .firestore()
+      .doc(`users/${OWNER_UID}/recipes/${recipeId}`)
+      .set({
+        core: {
+          title: "Cookable",
+          cookCount: 3,
+          lastCookedAt: UNDO_COOKED_AT,
+          updatedAt: UNDO_COOKED_AT,
+          ...opts.core,
+        },
+      });
+    await admin
+      .firestore()
+      .doc(`recipe_cook_events/${OWNER_UID}/events/${eventId}`)
+      .set({
+        recipeId: opts.eventRecipeId ?? recipeId,
+        cookedAt: UNDO_COOKED_AT,
+      });
+  });
+}
+
+/** The client's undo batch: decrement + restore + name the event, and delete it. */
+function undoBatch(
+  actorUid: string,
+  recipeId: string,
+  eventId: string,
+  opts: {
+    deleteEvent?: boolean;
+    recipeUpdate?: Record<string, unknown>;
+  } = {}
+): Promise<void> {
+  const db = env.authenticatedContext(actorUid).firestore();
+  const batch = db.batch();
+  batch.update(db.doc(`users/${OWNER_UID}/recipes/${recipeId}`), {
+    "core.cookCount": increment(-1),
+    "core.lastCookedAt": UNDO_EARLIER,
+    "core.updatedAt": new Date(),
+    "core.undoneCookEventId": eventId,
+    ...opts.recipeUpdate,
+  });
+  if (opts.deleteEvent ?? true) {
+    batch.delete(db.doc(`recipe_cook_events/${OWNER_UID}/events/${eventId}`));
+  }
+  return batch.commit();
+}
+
+test("recipes: undo lowers cookCount by one with its cook event deleted in the same batch", async () => {
+  const r = `r-undo-ok-${RUN}`;
+  const e = `evok${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertSucceeds(undoBatch(OWNER_UID, r, e));
+  await env.withSecurityRulesDisabled(async (admin) => {
+    const snap = await admin.firestore().doc(`users/${OWNER_UID}/recipes/${r}`).get();
+    if (snap.get("core.cookCount") !== 2) {
+      throw new Error(`expected cookCount 2, got ${snap.get("core.cookCount")}`);
+    }
+  });
+});
+
+test("recipes: undo may remove lastCookedAt", async () => {
+  const r = `r-undo-del-${RUN}`;
+  const e = `evdel${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertSucceeds(
+    undoBatch(OWNER_UID, r, e, {
+      recipeUpdate: { "core.lastCookedAt": deleteField() },
+    })
+  );
+});
+
+test("recipes: undo is denied when the batch does not delete the event", async () => {
+  const r = `r-undo-nodel-${RUN}`;
+  const e = `evnodel${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertFails(undoBatch(OWNER_UID, r, e, { deleteEvent: false }));
+});
+
+test("recipes: undo is denied when the write does not name the deleted event", async () => {
+  const r = `r-undo-noname-${RUN}`;
+  const e = `evnoname${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertFails(
+    undoBatch(OWNER_UID, r, e, {
+      recipeUpdate: { "core.undoneCookEventId": deleteField() },
+    })
+  );
+});
+
+test("recipes: undo is denied when cookCount drops by two", async () => {
+  const r = `r-undo-minus2-${RUN}`;
+  const e = `evminus2${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertFails(
+    undoBatch(OWNER_UID, r, e, {
+      recipeUpdate: { "core.cookCount": increment(-2) },
+    })
+  );
+});
+
+test("recipes: undo is denied when the stored cookCount is 0 or null", async () => {
+  const r0 = `r-undo-zero-${RUN}`;
+  const e0 = `evzero${RUN}`;
+  await seedCookedRecipe(r0, e0, { core: { cookCount: 0 } });
+  await assertFails(undoBatch(OWNER_UID, r0, e0));
+
+  const rNull = `r-undo-legacy-${RUN}`;
+  const eNull = `evlegacy${RUN}`;
+  await seedCookedRecipe(rNull, eNull, { core: { cookCount: null } });
+  await assertFails(undoBatch(OWNER_UID, rNull, eNull));
+
+  // Control, same seed shape at 1: the undo reaches 0.
+  const r1 = `r-undo-one-${RUN}`;
+  const e1 = `evone${RUN}`;
+  await seedCookedRecipe(r1, e1, { core: { cookCount: 1 } });
+  await assertSucceeds(undoBatch(OWNER_UID, r1, e1));
+});
+
+test("recipes: undo of recipe B while deleting a cook event of recipe A is denied", async () => {
+  const rB = `r-undo-b-${RUN}`;
+  const eA = `evofa${RUN}`;
+  await seedCookedRecipe(rB, eA, { eventRecipeId: `r-undo-a-${RUN}` });
+  await assertFails(undoBatch(OWNER_UID, rB, eA));
+});
+
+test("recipes: another user cannot undo the owner's cook", async () => {
+  const r = `r-undo-other-${RUN}`;
+  const e = `evother${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertFails(undoBatch(OTHER_UID, r, e));
+  // Control: the owner, same batch.
+  await assertSucceeds(undoBatch(OWNER_UID, r, e));
+});
+
+test("recipes: a replayed undo is denied once its event is gone", async () => {
+  const r = `r-undo-replay-${RUN}`;
+  const e = `evreplay${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertSucceeds(undoBatch(OWNER_UID, r, e));
+  await assertFails(undoBatch(OWNER_UID, r, e));
+});
+
+test("recipes: an undo that also changes the title is denied", async () => {
+  const r = `r-undo-title-${RUN}`;
+  const e = `evtitle${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertFails(
+    undoBatch(OWNER_UID, r, e, { recipeUpdate: { "core.title": "Annat" } })
+  );
+});
+
+test("recipes: an undo may not move lastCookedAt later than it was", async () => {
+  const r = `r-undo-later-${RUN}`;
+  const e = `evlater${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertFails(
+    undoBatch(OWNER_UID, r, e, {
+      recipeUpdate: {
+        "core.lastCookedAt": new Date(UNDO_COOKED_AT.getTime() + 30_000),
+      },
+    })
+  );
+});
+
+// The stored time sits in the future here, so the sent time is earlier than
+// it and only the not-in-the-future bound can refuse it.
+test("recipes: an undo may not move lastCookedAt into the future", async () => {
+  const storedAhead = new Date(Date.now() + 2 * 3_600_000);
+  const r = `r-undo-future-${RUN}`;
+  const e = `evfuture${RUN}`;
+  await seedCookedRecipe(r, e, { core: { lastCookedAt: storedAhead } });
+  await assertFails(
+    undoBatch(OWNER_UID, r, e, {
+      recipeUpdate: { "core.lastCookedAt": new Date(Date.now() + 3_600_000) },
+    })
+  );
+
+  // Control, same seed: a sent time in the past.
+  const rOk = `r-undo-future-ok-${RUN}`;
+  const eOk = `evfutureok${RUN}`;
+  await seedCookedRecipe(rOk, eOk, { core: { lastCookedAt: storedAhead } });
+  await assertSucceeds(
+    undoBatch(OWNER_UID, rOk, eOk, {
+      recipeUpdate: { "core.lastCookedAt": new Date(Date.now() - 3_600_000) },
+    })
+  );
+});
+
+test("recipes: an undo that also changes a key outside core is denied", async () => {
+  const r = `r-undo-root-${RUN}`;
+  const e = `evroot${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertFails(
+    undoBatch(OWNER_UID, r, e, {
+      recipeUpdate: { socialData: { memberPermissions: {} } },
+    })
+  );
+  // Control, same seed, without the outside key.
+  await assertSucceeds(undoBatch(OWNER_UID, r, e));
+});
+
+test("recipes: an undo whose updatedAt is not a timestamp is denied", async () => {
+  const r = `r-undo-upd-${RUN}`;
+  const e = `evupd${RUN}`;
+  await seedCookedRecipe(r, e);
+  await assertFails(
+    undoBatch(OWNER_UID, r, e, { recipeUpdate: { "core.updatedAt": "x" } })
+  );
+  // Control, same seed, updatedAt a timestamp.
+  await assertSucceeds(undoBatch(OWNER_UID, r, e));
+});
+
+test("recipes: an undo naming a malformed event id is denied", async () => {
+  // "ev-1" is a real event document, deleted in the batch.
+  const rDash = `r-undo-dash-${RUN}`;
+  await seedCookedRecipe(rDash, "ev-1");
+  await assertFails(undoBatch(OWNER_UID, rDash, "ev-1"));
+
+  // "a/b" names a path, while the batch deletes a real event.
+  const rSlash = `r-undo-slash-${RUN}`;
+  const eSlash = `evslash${RUN}`;
+  await seedCookedRecipe(rSlash, eSlash);
+  const db = env.authenticatedContext(OWNER_UID).firestore();
+  const batch = db.batch();
+  batch.update(db.doc(`users/${OWNER_UID}/recipes/${rSlash}`), {
+    "core.cookCount": increment(-1),
+    "core.updatedAt": new Date(),
+    "core.undoneCookEventId": "a/b",
+  });
+  batch.delete(db.doc(`recipe_cook_events/${OWNER_UID}/events/${eSlash}`));
+  await assertFails(batch.commit());
+
+  // Control, same seed as the slash case, naming the deleted event.
+  await assertSucceeds(undoBatch(OWNER_UID, rSlash, eSlash));
+});
+
+test("recipes: an undo from a stored non-integer cookCount is denied", async () => {
+  const r = `r-undo-float-${RUN}`;
+  const e = `evfloat${RUN}`;
+  await seedCookedRecipe(r, e, { core: { cookCount: 2.5 } });
+  await assertFails(undoBatch(OWNER_UID, r, e));
+
+  // Control, same seed shape with an integer.
+  const rOk = `r-undo-int-${RUN}`;
+  const eOk = `evint${RUN}`;
+  await seedCookedRecipe(rOk, eOk, { core: { cookCount: 2 } });
+  await assertSucceeds(undoBatch(OWNER_UID, rOk, eOk));
+});
+
+test("recipes: an undo on a recipe whose stored tagResult is invalid is denied", async () => {
+  const badTag = {
+    tags: [],
+    allergenStatus: {},
+    dietaryStatus: {},
+    coverage: 5,
+    unknownIngredients: [],
+    generatedAt: new Date(),
+    generatorVersion: "test",
+    schemaVersion: 1,
+  };
+  const r = `r-undo-badtag-${RUN}`;
+  const e = `evbadtag${RUN}`;
+  await seedCookedRecipe(r, e, { core: { tagResult: badTag } });
+  await assertFails(undoBatch(OWNER_UID, r, e));
+
+  // Control, same shape with a valid tagResult.
+  const rOk = `r-undo-goodtag-${RUN}`;
+  const eOk = `evgoodtag${RUN}`;
+  const goodTag = (validRecipeBody().core as Record<string, unknown>).tagResult;
+  await seedCookedRecipe(rOk, eOk, { core: { tagResult: goodTag } });
+  await assertSucceeds(undoBatch(OWNER_UID, rOk, eOk));
+});
+
+test("recipes: +1 and the legacy null->1 bump still pass beside the undo limb", async () => {
+  const r = `r-undo-plus-${RUN}`;
+  const e = `evplus${RUN}`;
+  await seedCookedRecipe(r, e);
+  const db = env.authenticatedContext(OWNER_UID).firestore();
+  await assertSucceeds(
+    db.doc(`users/${OWNER_UID}/recipes/${r}`).update({
+      "core.cookCount": increment(1),
+      "core.lastCookedAt": new Date(),
+      "core.updatedAt": new Date(),
+    })
+  );
+
+  const rLegacy = `r-undo-plus-legacy-${RUN}`;
+  await env.withSecurityRulesDisabled(async (admin) => {
+    await admin
+      .firestore()
+      .doc(`users/${OWNER_UID}/recipes/${rLegacy}`)
+      .set({ core: { title: "Legacy" } });
+  });
+  await assertSucceeds(
+    db.doc(`users/${OWNER_UID}/recipes/${rLegacy}`).update({
+      "core.cookCount": increment(1),
+      "core.lastCookedAt": new Date(),
+      "core.updatedAt": new Date(),
+    })
+  );
+});
 
 // R7: admin moderation override — admin can read + delete a flagged recipe
 //     even though they don't own it (moderation pipeline contract).
