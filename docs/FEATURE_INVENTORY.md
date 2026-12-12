@@ -611,12 +611,12 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Validation:** Prompt non-empty; allergen/dietary filtering optional (household-aggregated when enabled).
 - **Test coverage:** Verified — `menu_generator_test.dart`, `weekly_menu_plan_viewmodel_test.dart`, `menu_service_test.dart`, `menu_constraint_parser_test.dart`. *(LLM only in MenuService; distribution deterministic.)*
 
-#### MENU-02: Manual menu placement mode
-- **Entry:** From the generate flow → placement screen.
-- **User story:** As a planner who wants control, I want to hand-place each generated recipe onto specific days so that the week matches my preferences before anything is saved.
-- **Expected behavior:** Generated recipes become a placeable tray; tap-to-select then tap-a-cell to place (auto-advances). "Placera resten automatiskt" distributes the rest. All in-memory; `confirm()` does one batched save; backing out discards.
-- **Edge cases:** Blocks placing into an occupied single slot; ÄNDRA-after-auto starts from an empty week + disables week nav (avoids duplicate menu); DST-safe arithmetic.
-- **Test coverage:** Verified — `menu_placement_viewmodel_test.dart`.
+#### MENU-02: Place a dish yourself from the tray
+- **Entry:** The tray of chips above the week calendar (dishes that did not fit the week), then a chip's sheet.
+- **User story:** As a planner who wants control, I want to place a left-over dish on a day of my choosing so that the week matches my preferences.
+- **Expected behavior:** Each tray chip opens a sheet: replace a dish in the week, put it in week N, or throw it away. "Placera själv" lights the free cells and a tap on one places the dish. The receipt after an automatic placement carries Ångra, which takes the whole placement back.
+- **Edge cases:** A tray replace sets no "Bytt från" mark; Ångra of a tray replace puts the dish back in the tray even when the tray changed meanwhile.
+- **Test coverage:** Verified — `weekly_menu_place_self_test.dart`, `weekly_menu_tray_dish_test.dart`, `tray_dish_sheet_test.dart`.
 
 #### MENU-03: Edit weekly menu calendar (assign/move/remove/clear/undo)
 - **Entry:** `/veckomeny` cells, drag-and-drop, "Rensa veckan".
