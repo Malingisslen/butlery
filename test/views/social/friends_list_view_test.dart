@@ -19,7 +19,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -58,18 +57,18 @@ const _tabFeed = 'Flöde'; // l10n.socialFeed
 const _tabFriends = 'Vänner'; // l10n.socialFriends
 const _tabGroups = 'Grupper'; // l10n.socialGroups
 const _findFriends = 'Hitta vänner'; // l10n.socialFindFriends
-const _requestsRow = 'Vänförfrågningar'; // l10n.socialFriendRequestsTitle
+const _sentRequestsRow = 'Skickade förfrågningar (1)'; // socialSentRequestsLink
 const _createGroup = 'Skapa grupp'; // l10n.groupCreateGroup
 String _myGroupsHeader(int count) =>
     'MINA GRUPPER ($count)'; // groupMyGroupsCount, drawn uppercase
 String _invitationsHeader(int count) =>
     'GRUPPINBJUDNINGAR ($count)'; // groupInvitationsCount, drawn uppercase
-const _copyLink = 'Kopiera länk'; // l10n.commonCopyLink
-const _linkCopied = 'Länk kopierad'; // l10n.commonLinkCopied
 const _friendsEmptyHeadline =
     'Laga tillsammans med vänner'; // friendsEmptyHeadline
-const _friendsEmptyFindByUsername =
-    'Hitta vänner med användarnamn'; // friendsEmptyFindByUsername
+String _requestsHeader(int count) =>
+    'FÖRFRÅGNINGAR · $count'; // socialRequestsSectionCount, drawn uppercase
+const _inviteFriends = 'Bjud in vänner'; // l10n.socialInviteFriends
+const _searchHint = 'Sök bland vänner eller hitta nya';
 const _socialDisabled = 'Sociala funktioner är tillfälligt avstängda.';
 
 class _MockFeatureFlagService extends Mock implements FeatureFlagService {}
@@ -240,7 +239,14 @@ void main() {
         tester
             .widget<UnderlineTabs<int>>(find.byType(UnderlineTabs<int>))
             .values,
-        hasLength(3),
+        [1, 2, 0],
+      );
+      // The app opens on Vänner, with Flöde last.
+      expect(
+        tester
+            .widget<UnderlineTabs<int>>(find.byType(UnderlineTabs<int>))
+            .selected,
+        1,
       );
     });
 
@@ -267,78 +273,73 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text(_friendsEmptyHeadline), findsOneWidget);
-        expect(find.text(_friendsEmptyFindByUsername), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'Friends tab leads with the Vänförfrågningar row and its pending count',
-      (tester) async {
-        when(() => friendsViewModel.incomingRequests).thenReturn([
-          FriendRequest(
-            id: 'r1',
-            fromUserId: 'erik',
-            toUserId: 'me',
-            sentAt: DateTime.utc(2026, 10, 5),
-          ),
-          FriendRequest(
-            id: 'r2',
-            fromUserId: 'anna',
-            toUserId: 'me',
-            sentAt: DateTime.utc(2026, 10, 5),
-          ),
-        ]);
-        await pumpView(tester);
-        await tester.tap(find.text(_tabFriends));
-        await tester.pumpAndSettle();
-
-        expect(find.text(_requestsRow), findsOneWidget);
         expect(
-          find.descendant(
-            of: find.byType(ButleryListRow),
-            matching: find.text('2'),
-          ),
+          find.widgetWithText(ButleryListRow, _inviteFriends),
           findsOneWidget,
         );
       },
     );
 
-    testWidgets(
-      'tapping the Friends-empty "find by username" CTA opens the Hitta vänner sheet',
-      (tester) async {
-        await pumpView(tester);
-
-        await tester.tap(find.text(_tabFriends));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(_friendsEmptyFindByUsername));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Namn eller e-postadress'), findsOneWidget);
-        expect(find.text('Dela din profillänk'), findsOneWidget);
-        expect(
-          tester
-              .widget<UnderlineTabs<int>>(find.byType(UnderlineTabs<int>))
-              .selected,
-          1,
-        );
-      },
-    );
-
-    testWidgets('the top-bar search action opens the Hitta vänner sheet and '
-        'runs the friend search', (tester) async {
+    testWidgets('incoming requests are answered in the Vänner tab itself, '
+        'under a Förfrågningar heading', (tester) async {
+      when(() => friendsViewModel.incomingRequests).thenReturn([
+        FriendRequest(
+          id: 'r1',
+          fromUserId: 'erik',
+          toUserId: 'me',
+          sentAt: DateTime.utc(2026, 10, 5),
+        ),
+        FriendRequest(
+          id: 'r2',
+          fromUserId: 'anna',
+          toUserId: 'me',
+          sentAt: DateTime.utc(2026, 10, 5),
+        ),
+      ]);
+      when(() => friendsViewModel.getUserProfile(any())).thenReturn(null);
       await pumpView(tester);
 
-      await tester.tap(find.byTooltip(_findFriends));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Dela din profillänk'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).last, 'erik');
-      await tester.pump();
-      verify(() => friendsViewModel.updateSearch('erik')).called(1);
+      expect(find.text(_requestsHeader(2)), findsOneWidget);
+      expect(find.text('Acceptera'), findsNWidgets(2));
+      expect(find.text('Avböj'), findsNWidgets(2));
     });
 
-    testWidgets('tapping the Vänförfrågningar row opens the friend requests '
-        'page', (tester) async {
+    testWidgets('the Vänner tab always offers Bjud in vänner, and the search '
+        'box replaces the top-bar search action', (tester) async {
+      await pumpView(tester);
+
+      expect(
+        find.widgetWithText(ButleryListRow, _inviteFriends),
+        findsOneWidget,
+      );
+      expect(find.text(_searchHint), findsOneWidget);
+      expect(find.byTooltip(_findFriends), findsNothing);
+    });
+
+    testWidgets('typing in the search box runs the friend search, and leaving '
+        'the tab clears the query left in the view model', (tester) async {
+      await pumpView(tester);
+
+      await tester.enterText(find.byType(TextField), 'erik');
+      await tester.pump();
+      verify(() => friendsViewModel.updateSearch('erik')).called(1);
+      expect(find.text('HITTA NYA'), findsOneWidget);
+
+      await tester.tap(find.text(_tabGroups));
+      await tester.pumpAndSettle();
+      verify(() => friendsViewModel.updateSearch('')).called(1);
+    });
+
+    testWidgets('a sent request leaves a link to the requests page, where '
+        'Skickade and Välj live', (tester) async {
+      when(() => friendsViewModel.sentRequests).thenReturn([
+        FriendRequest(
+          id: 'r1',
+          fromUserId: 'me',
+          toUserId: 'erik',
+          sentAt: DateTime.utc(2026, 10, 5),
+        ),
+      ]);
       final pushed = <String?>[];
       tester.view.physicalSize = const Size(1200, 2600);
       tester.view.devicePixelRatio = 1.0;
@@ -358,10 +359,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(_tabFriends));
-      await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(ButleryListRow, _requestsRow));
+      await tester.tap(find.widgetWithText(ButleryListRow, _sentRequestsRow));
       await tester.pumpAndSettle();
 
       expect(pushed, [Routes.friendRequests]);
@@ -435,55 +434,6 @@ void main() {
       expect(pushed.single.arguments, same(online));
     });
 
-    testWidgets('closing the Hitta vänner sheet clears the search query left '
-        'in the view model', (tester) async {
-      await pumpView(tester);
-      await tester.tap(find.byTooltip(_findFriends));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'erik');
-      await tester.pump();
-      verifyNever(() => friendsViewModel.updateSearch(''));
-
-      // The barrier sits above the 85%-high sheet.
-      await tester.tapAt(const Offset(600, 10));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Dela din profillänk'), findsNothing);
-      verify(() => friendsViewModel.updateSearch('')).called(1);
-    });
-
-    testWidgets('Kopiera länk in the sheet puts a link on the clipboard and '
-        'confirms it', (tester) async {
-      when(() => friendsViewModel.currentUserId).thenReturn('me');
-      final copied = <String?>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            copied.add((call.arguments as Map)['text'] as String?);
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-      await pumpView(tester);
-      await tester.tap(find.byTooltip(_findFriends));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(ButleryListRow, _copyLink));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(copied, hasLength(1));
-      expect(Uri.parse(copied.single!).queryParameters['from'], 'me');
-      expect(find.text(_linkCopied), findsOneWidget);
-    });
-
     testWidgets('a Groups tab with only a pending invitation shows the '
         'invitations section and exactly one Skapa grupp row', (tester) async {
       when(() => invitationsOps.isLoading).thenReturn(false);
@@ -549,35 +499,40 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('Groups tab with a group ends with exactly one Skapa grupp row '
-        'that opens the create-group dialog', (tester) async {
-      final categoriesOps = MockFriendsCategoriesOperations()
-        ..setCategoriesState(
-          categories: [FriendCategory(id: 'g1', ownerId: 'me', name: 'Middag')],
+    testWidgets(
+      'Groups tab with a group has one Ny grupp action in the heading '
+      'row that opens the create-group dialog',
+      (tester) async {
+        final categoriesOps = MockFriendsCategoriesOperations()
+          ..setCategoriesState(
+            categories: [
+              FriendCategory(id: 'g1', ownerId: 'me', name: 'Middag'),
+            ],
+          );
+        friendsService.setFriendsState(
+          friends: const [],
+          categoriesList: const [],
+          categories: categoriesOps,
+          invitations: invitationsOps,
+          isLoading: false,
         );
-      friendsService.setFriendsState(
-        friends: const [],
-        categoriesList: const [],
-        categories: categoriesOps,
-        invitations: invitationsOps,
-        isLoading: false,
-      );
 
-      await pumpView(tester);
-      await tester.tap(find.text(_tabGroups));
-      await tester.pumpAndSettle();
+        await pumpView(tester);
+        await tester.tap(find.text(_tabGroups));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Middag'), findsOneWidget);
-      expect(find.text(_myGroupsHeader(1)), findsOneWidget);
-      final row = find.widgetWithText(ButleryListRow, _createGroup);
-      expect(row, findsOneWidget);
-      expect(find.text(_createGroup), findsOneWidget);
+        expect(find.text('Middag'), findsOneWidget);
+        expect(find.text(_myGroupsHeader(1)), findsOneWidget);
+        final newGroup = find.text('Ny grupp');
+        expect(newGroup, findsOneWidget);
+        expect(find.text(_createGroup), findsNothing);
 
-      await tester.tap(row);
-      await tester.pumpAndSettle();
+        await tester.tap(newGroup);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(CreateGroupDialog), findsOneWidget);
-    });
+        expect(find.byType(CreateGroupDialog), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'with social features flagged OFF the view renders the disabled fallback and no tabs',

@@ -161,6 +161,40 @@ void main() {
       verifyNever(() => service.getMyReports());
     });
 
+    for (final initialTab in MyCasesTab.values) {
+      testWidgets('${initialTab.name}: the first frame says it is loading, '
+          'never that the list is empty', (tester) async {
+        when(() => service.getMyReports()).thenAnswer((_) async => []);
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            wrapInScaffold: false,
+            child: MyCasesView(initialTab: initialTab),
+          ),
+        );
+
+        // Before the read the tab has nothing to show; the empty line
+        // would be a claim about a list nobody has read.
+        expect(find.text(sv.myReportsEmpty), findsNothing);
+        expect(find.text(sv.myContentDecisionsEmpty), findsNothing);
+        expect(
+          find.text(switch (initialTab) {
+            MyCasesTab.reports => sv.loadingMyReports,
+            MyCasesTab.decisions => sv.loadingMyContentDecisions,
+          }),
+          findsOneWidget,
+        );
+
+        await tester.pumpAndSettle();
+        expect(
+          find.text(switch (initialTab) {
+            MyCasesTab.reports => sv.myReportsEmpty,
+            MyCasesTab.decisions => sv.myContentDecisionsEmpty,
+          }),
+          findsOneWidget,
+        );
+      });
+    }
+
     testWidgets('Back names Hjälp & om', (tester) async {
       when(() => service.getMyReports()).thenAnswer((_) async => []);
       when(

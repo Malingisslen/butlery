@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/models/shared_shopping_list.dart';
@@ -413,26 +414,73 @@ void main() {
       expect(find.text('Inga delade inköpslistor'), findsNothing);
     });
 
-    testWidgets('a recipe row names who shared it and offers Spara', (
+    testWidgets(
+      'a recipe sits under the name of who shared it and offers Spara',
+      (
+        tester,
+      ) async {
+        stubContent(recipeList: [recipe]);
+        await pumpView(tester);
+
+        expect(find.text('Köttbullar'), findsOneWidget);
+        expect(
+          find.textContaining(RegExp('anna', caseSensitive: false)),
+          findsOneWidget,
+        );
+        expect(find.text('Spara'), findsOneWidget);
+        expect(find.text('Sparad'), findsNothing);
+      },
+    );
+
+    testWidgets('each sender gets one heading over their own rows', (
       tester,
     ) async {
+      SharedRecipe by(String id, String uid, String name) => SharedRecipe(
+        id: id,
+        sharedByUserId: uid,
+        sharedByDisplayName: name,
+        sharedAt: DateTime(2026, 1, 1),
+        originalRecipeId: 'o$id',
+        recipeTitle: 'Rätt $id',
+      );
+      stubContent(
+        recipeList: [
+          by('a', 'u1', 'Anna'),
+          by('b', 'u2', 'Bo'),
+          by('c', 'u1', 'Anna'),
+        ],
+      );
+      await pumpView(tester);
+
+      expect(
+        find.textContaining(RegExp('anna', caseSensitive: false)),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(RegExp('^bo\$', caseSensitive: false)),
+        findsOneWidget,
+      );
+      expect(find.byType(ButleryListSection), findsNWidgets(2));
+    });
+
+    testWidgets('every row shows a ⋯ that opens its actions', (tester) async {
       stubContent(recipeList: [recipe]);
       await pumpView(tester);
 
-      expect(find.text('Köttbullar'), findsOneWidget);
-      expect(find.textContaining('från Anna'), findsOneWidget);
-      expect(find.text('Spara'), findsOneWidget);
-      expect(find.text('SPARAD'), findsNothing);
+      await tester.tap(find.byTooltip('Fler åtgärder'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dölj'), findsOneWidget);
     });
 
-    testWidgets('a recipe already saved shows the Sparad badge and no Spara', (
+    testWidgets('a recipe already saved shows a quiet Sparad and no Spara', (
       tester,
     ) async {
       stubContent(recipeList: [recipe]);
       when(() => recipes.isRecipeImported(any())).thenReturn(true);
       await pumpView(tester);
 
-      expect(find.text('SPARAD'), findsOneWidget);
+      expect(find.text('Sparad'), findsOneWidget);
       expect(find.text('Spara'), findsNothing);
     });
 
@@ -607,7 +655,7 @@ void main() {
     });
   });
 
-  group('SharedContentLists.rowsFor', () {
+  group('SharedContentLists.groupsFor', () {
     late MockSharedRecipeVm recipes;
     late MockSharedMenuVm menus;
     late MockSharedShoppingVm lists;
@@ -620,7 +668,7 @@ void main() {
         SharedRecipe(
           id: 'r1',
           sharedByUserId: 'u',
-          sharedByDisplayName: 'U',
+          sharedByDisplayName: 'RUT',
           sharedAt: DateTime(2026, 1, 1),
           originalRecipeId: 'o',
           recipeTitle: 'Recept',
@@ -630,7 +678,7 @@ void main() {
         SharedMenu(
           id: 'm1',
           sharedByUserId: 'u',
-          sharedByDisplayName: 'U',
+          sharedByDisplayName: 'MIA',
           sharedAt: DateTime(2026, 3, 1),
           menuTitle: 'Meny',
           menuSnapshot: const {},
@@ -640,7 +688,7 @@ void main() {
         SharedShoppingList(
           id: 's1',
           sharedByUserId: 'u',
-          sharedByDisplayName: 'U',
+          sharedByDisplayName: 'LISA',
           sharedAt: DateTime(2026, 2, 1),
           listName: 'Lista',
           itemCount: 1,
@@ -654,13 +702,35 @@ void main() {
     });
 
     Iterable<Object?> keysOf(SharedContentFilter filter) =>
-        SharedContentLists.rowsFor(
+        SharedContentLists.groupsFor(
           coordinator,
           filter,
-        ).map((row) => (row.key! as ValueKey).value);
+        ).expand((g) => g.rows).map((row) => (row.key! as ValueKey).value);
 
     test('Recept shows only recipes', () {
       expect(keysOf(SharedContentFilter.recipes), ['recipe_r1']);
+    });
+
+    testWidgets('each tab names the sender from its own kind of share', (
+      tester,
+    ) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        testApp(
+          home: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      String nameOn(SharedContentFilter f) =>
+          SharedContentLists.senderName(context, coordinator, f, 'u');
+
+      expect(nameOn(SharedContentFilter.recipes), 'RUT');
+      expect(nameOn(SharedContentFilter.menus), 'MIA');
+      expect(nameOn(SharedContentFilter.shoppingLists), 'LISA');
     });
 
     test('Menyer and Listor each show only their own kind', () {

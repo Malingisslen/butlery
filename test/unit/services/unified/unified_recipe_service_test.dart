@@ -46,6 +46,7 @@ import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/core/storage/drift/app_database.dart';
 import 'package:butlery/core/cache/cache_dao_interface.dart';
 import 'package:butlery/core/rate_limiting/rate_limiter.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 
 class MockFirebaseRecipePresenceRepository extends Mock
     implements FirebaseRecipePresenceRepository {}
@@ -1187,6 +1188,69 @@ void main() {
         }
         return recipeId;
       }
+
+      group('updateRecipeContentOutcome', () {
+        setUp(RateLimiter().reset);
+
+        test('a held recipe is saved and the bool API says true', () async {
+          final recipeId = await seedRecipe();
+
+          expect(
+            await service.updateRecipeContentOutcome(
+              recipeId: recipeId,
+              imageUrls: const ['https://x/new.jpg'],
+            ),
+            RecipeUpdateOutcome.saved,
+          );
+          expect(service.getRecipeById(recipeId)!.imageUrls, [
+            'https://x/new.jpg',
+          ]);
+          expect(
+            await service.updateRecipeContent(recipeId: recipeId, title: 'B'),
+            isTrue,
+          );
+        });
+
+        test('a recipe the service does not hold is refused before any '
+            'write', () async {
+          expect(
+            await service.updateRecipeContentOutcome(
+              recipeId: 'not-held',
+              imageUrls: const ['https://x/new.jpg'],
+            ),
+            RecipeUpdateOutcome.refusedBeforeWrite,
+          );
+          expect(
+            await service.updateRecipeContent(recipeId: 'not-held'),
+            isFalse,
+          );
+        });
+
+        test('a queue that throws after the cache write may have '
+            'written', () async {
+          final recipeId = await seedRecipe();
+          when(
+            () => mockOfflineService.queueRecipeWrite(
+              any(),
+              any(),
+              operation: SyncOperation.update,
+              queueTagging: any(named: 'queueTagging'),
+            ),
+          ).thenThrow(StateError('disk full'));
+
+          expect(
+            await service.updateRecipeContentOutcome(
+              recipeId: recipeId,
+              imageUrls: const ['https://x/new.jpg'],
+            ),
+            RecipeUpdateOutcome.mayHaveWritten,
+          );
+          expect(
+            await service.updateRecipeContent(recipeId: recipeId, title: 'B'),
+            isFalse,
+          );
+        });
+      });
 
       test('should add ingredient', () async {
         final recipeId = await seedRecipe();

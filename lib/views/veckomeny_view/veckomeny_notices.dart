@@ -214,8 +214,8 @@ class _VeckomenyConflictNoticeState extends State<VeckomenyConflictNotice> {
 /// [weekUnchanged] is true: the rollback may have been skipped, and a message
 /// claims only an undo that happened.
 ///
-/// The publish-first path may already have put the success toast on screen,
-/// with an ÄNDRA that opens placement. A queued error would sit behind it for
+/// The publish-first path may already have put the success toast on screen.
+/// A queued error would sit behind it for
 /// its full duration, so it is hidden first: the last thing the user reads
 /// must not be the one that is no longer true.
 void showWeekPlacementFailure(

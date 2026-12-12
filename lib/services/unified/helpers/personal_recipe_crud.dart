@@ -7,6 +7,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/modules/personal_recipe_module.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/utils/retry_policy.dart';
 
 /// Helper class for personal recipe CRUD operations.
@@ -108,16 +109,29 @@ class PersonalRecipeCrud {
     }
   }
 
+  Future<bool> updateRecipe(Recipe updatedRecipe) async =>
+      await updateRecipeOutcome(updatedRecipe) == RecipeUpdateOutcome.saved;
+
   /// Update a recipe and update local list.
   ///
   /// Idempotent: targets an existing recipe by ID, retrying is safe.
-  Future<bool> updateRecipe(Recipe updatedRecipe) async {
-    final success = await withRetry(
-      () => personalModule.updatePersonalRecipe(updatedRecipe),
-      maxAttempts: 3,
-    );
+  Future<RecipeUpdateOutcome> updateRecipeOutcome(Recipe updatedRecipe) async {
+    // withRetry repeats only an attempt that threw, and a thrown attempt
+    // tells nothing about what it wrote, so a later refusal cannot clear it.
+    var anAttemptThrew = false;
+    var outcome = await withRetry(() async {
+      try {
+        return await personalModule.updatePersonalRecipeOutcome(updatedRecipe);
+      } catch (_) {
+        anAttemptThrew = true;
+        rethrow;
+      }
+    }, maxAttempts: 3);
+    if (anAttemptThrew && outcome == RecipeUpdateOutcome.refusedBeforeWrite) {
+      outcome = RecipeUpdateOutcome.mayHaveWritten;
+    }
 
-    if (success) {
+    if (outcome == RecipeUpdateOutcome.saved) {
       // Update local list
       final index = recipes.indexWhere((r) => r.id == updatedRecipe.id);
       if (index != -1) {
@@ -128,7 +142,7 @@ class PersonalRecipeCrud {
       }
     }
 
-    return success;
+    return outcome;
   }
 
   /// Delete a recipe and remove from local list.

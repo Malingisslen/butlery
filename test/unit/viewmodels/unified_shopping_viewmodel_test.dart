@@ -247,11 +247,6 @@ void main() {
       ),
     ).thenAnswer((_) async => true);
     when(
-      () => mockShoppingService.createListFromTemplate(
-        templateId: any(named: 'templateId'),
-      ),
-    ).thenAnswer((_) async => 'template-list-id');
-    when(
       () => mockShoppingService.exportListAsText(any()),
     ).thenReturn('Mjolk - 2 liter');
 

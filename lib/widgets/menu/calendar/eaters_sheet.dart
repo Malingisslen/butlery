@@ -7,19 +7,25 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/distinct_initials.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
+import 'package:butlery/core/di/household_links_from_locator.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/views/family/who_is_eating_sheet.dart'
-    show DinerToggleRow;
+import 'package:butlery/utils/allergen_label.dart';
+import 'package:butlery/viewmodels/menu/meal_eater_allergen_reader.dart';
+import 'package:butlery/viewmodels/menu/meal_eater_allergens.dart';
+import 'package:butlery/widgets/menu/calendar/eater_chip_row.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -39,8 +45,13 @@ Future<void> openEatersForMeal(
   required MealSlot slot,
   required bool perMealAllergens,
   required Future<void> Function(String recipeId, int? servings) openRecipe,
+  MealEaterAllergenReader? reader,
 }) async {
   final entry = vm.plan?.entryAt(day, slot);
+  final allergens = entry == null
+      ? null
+      : await _checkDish(vm, roster, entry.recipeId, reader);
+  if (!context.mounted) return;
   final locale = Localizations.localeOf(context).toString();
   final date = vm.currentWeekStart.add(Duration(days: day.index));
   final slotLabel = [
@@ -58,6 +69,7 @@ Future<void> openEatersForMeal(
     count: vm.eaterCountFor(day, slot),
     perMealAllergens: perMealAllergens,
     offerRecipe: entry != null,
+    allergens: allergens,
   );
   if (choice == null || !context.mounted) return;
   if (choice.openRecipe) {
@@ -88,6 +100,36 @@ Future<void> openEatersForMeal(
     context,
     context.l10n.menuPresenceAfterGenerateNotice,
   );
+}
+
+/// Null when the check could not run: the sheet then shows no allergen line
+/// rather than a clear one.
+Future<MealEaterAllergens?> _checkDish(
+  WeeklyMenuPlanViewModel vm,
+  List<HouseholdRosterMember> roster,
+  String recipeId,
+  MealEaterAllergenReader? reader,
+) async {
+  try {
+    final source =
+        reader ??
+        MealEaterAllergenReader(
+          links: householdLinksFromLocator(),
+          ownProfile: () =>
+              ServiceLocator.tryGet<OwnProfileReader>()?.currentUserProfile,
+        );
+    final sources = await source.sourcesFor(roster);
+    return MealEaterAllergens.check(
+      mealRecipe(recipeId, vm.resolveForNavigation),
+      sources,
+    );
+  } catch (e) {
+    AppLogger.warning(
+      'Could not check the dish against the eaters (${e.runtimeType})',
+      'EatersSheet',
+    );
+    return null;
+  }
 }
 
 /// The portions cooking mode opens with: the stored count, else the ticked
@@ -139,6 +181,7 @@ Future<EatersChoice?> showEatersSheet(
   required int? count,
   required bool perMealAllergens,
   bool offerRecipe = false,
+  MealEaterAllergens? allergens,
 }) async {
   final allIds = [for (final m in roster) m.memberId];
   final seed = (presentIds ?? allIds).where(allIds.contains).toSet();
@@ -156,6 +199,7 @@ Future<EatersChoice?> showEatersSheet(
       state: state,
       perMealAllergens: perMealAllergens,
       offerRecipe: offerRecipe,
+      allergens: allergens,
     ),
   );
   final last = picked ?? state.choice();
@@ -238,6 +282,7 @@ class _EatersSheet extends StatelessWidget {
     required this.state,
     required this.perMealAllergens,
     required this.offerRecipe,
+    required this.allergens,
   });
 
   final List<HouseholdRosterMember> roster;
@@ -245,6 +290,49 @@ class _EatersSheet extends StatelessWidget {
   final _EatersState state;
   final bool perMealAllergens;
   final bool offerRecipe;
+  final MealEaterAllergens? allergens;
+
+  /// One line per ticked person the dish clashes with, per ticked person
+  /// nobody can speak for, and per person whose allergen the dish was not
+  /// checked for; "inget krockar" only when all three are empty.
+  List<Widget> _allergenLines(
+    BuildContext context,
+    TextStyle note,
+    ColorScheme cs,
+  ) {
+    final l10n = context.l10n;
+    final check = allergens;
+    if (check == null || !check.judged) return const [];
+    final nameOf = {for (final m in roster) m.memberId: m.displayName};
+    final tickedIds = [
+      for (final m in roster)
+        if (state.ticked.contains(m.memberId)) m.memberId,
+    ];
+    final lines = <Widget>[];
+    for (final id in tickedIds) {
+      final finding = check.findingFor(id);
+      final name = nameOf[id].orEmpty();
+      if (finding == null || finding.allergiesUnknown) {
+        lines.add(Text(l10n.menuEatersUnknownPerson(name), style: note));
+      } else if (finding.hasConflict) {
+        final what = [
+          for (final k in finding.contains) allergenLabel(l10n, k),
+        ].join(', ');
+        lines.add(
+          Text(
+            l10n.menuEatersConflict(what, name),
+            style: note.copyWith(color: cs.error),
+          ),
+        );
+      } else if (finding.unchecked.isNotEmpty) {
+        lines.add(Text(l10n.menuEatersUncheckedDish(name), style: note));
+      }
+    }
+    if (check.allClearAmong(tickedIds)) {
+      lines.add(Text(l10n.menuEatersNoConflict, style: note));
+    }
+    return lines;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -312,22 +400,30 @@ class _EatersSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: AppDimensions.space8),
                       SectionHeading(l10n.menuEatersHousehold),
-                      for (var i = 0; i < roster.length; i++) ...[
-                        if (i > 0) const ButleryDivider(spacing: 1),
-                        DinerToggleRow(
-                          member: roster[i],
-                          initials: initials[i],
-                          selected: state.ticked.contains(roster[i].memberId),
-                          onTap: () => state.toggle(roster[i].memberId),
-                        ),
-                      ],
+                      EaterChipRow(
+                        roster: roster,
+                        initials: initials,
+                        ticked: state.ticked,
+                        conflicting: {
+                          for (final m in roster)
+                            if (state.ticked.contains(m.memberId) &&
+                                (allergens
+                                        ?.findingFor(m.memberId)
+                                        ?.hasConflict ??
+                                    false))
+                              m.memberId,
+                        },
+                        onToggle: state.toggle,
+                      ),
+                      const SizedBox(height: AppDimensions.space12),
+                      ..._allergenLines(context, note, cs),
                     ],
                   ),
                 ),
                 const SizedBox(height: AppDimensions.space12),
                 if (state.guests > 0)
                   Text(l10n.menuEatersGuestAllergyNote, style: note)
-                else if (perMealAllergens)
+                else if (perMealAllergens && allergens?.judged != true)
                   Text(l10n.menuEatersAllergyNote, style: note),
                 Text(l10n.menuEatersShoppingNote, style: note),
                 const SizedBox(height: AppDimensions.space16),

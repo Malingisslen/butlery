@@ -10,8 +10,6 @@
   "commonUpdate": "Update",
   "commonClose": "Close",
   "commonShare": "Share",
-  "commonCopyLink": "Copy link",
-  "commonLinkCopied": "Link copied",
   "commonPaste": "Paste",
   "commonRename": "Rename",
   "commonExport": "Export",
@@ -253,73 +251,9 @@
       }
     }
   },
-  "menuAutoPlacedChangeAction": "Change",
-  "@menuAutoPlacedChangeAction": {
-    "description": "BUT-1241: snackbar action that opens the manual placement mode to redo the auto layout."
-  },
   "menuPlacementTitle": "Place in the week",
   "@menuPlacementTitle": {
     "description": "BUT-1241: app-bar title of the manual placement mode (lowercase per design language)."
-  },
-  "menuPlacementProgress": "{placed} of {total} placed",
-  "@menuPlacementProgress": {
-    "description": "BUT-1241: progress pill in the placement-mode header.",
-    "placeholders": {
-      "placed": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "menuPlacementTrayLabel": "{count} left to place",
-  "@menuPlacementTrayLabel": {
-    "description": "BUT-1241: label above the tray of recipes waiting to be placed.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "menuPlacementHint": "Tap a free place for {recipe}. Lunch and dinner take one dish, other takes several.",
-  "@menuPlacementHint": {
-    "description": "BUT-1241: hint banner while a tray recipe is selected.",
-    "placeholders": {
-      "recipe": {
-        "type": "String"
-      }
-    }
-  },
-  "menuPlacementHintSelect": "Select a dish below to place it. Lunch and dinner take one dish, other takes several.",
-  "@menuPlacementHintSelect": {
-    "description": "BUT-1241: hint banner when no tray recipe is selected."
-  },
-  "menuPlacementAutoRest": "Randomise the rest",
-  "@menuPlacementAutoRest": {
-    "description": "BUT-1241: tray action that auto-distributes the still-unplaced recipes."
-  },
-  "menuPlacementOverflow": "{count, plural, =1{1 recipe didn't fit this week} other{{count} recipes didn't fit this week}}",
-  "@menuPlacementOverflow": {
-    "description": "BUT-1241: warning after auto-rest when some recipes did not fit the week.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "menuPlacementSaved": "{count, plural, =1{1 recipe placed in the weekly menu} other{{count} recipes placed in the weekly menu}}",
-  "@menuPlacementSaved": {
-    "description": "BUT-1241: snackbar after the placement session saved.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "weeklyMenuNewBadge": "NEW",
-  "@weeklyMenuNewBadge": {
-    "description": "BUT-1241: badge on calendar cells placed by the latest generation."
   },
   "a11yPlacementCell": "Place on {day} {slot}",
   "@a11yPlacementCell": {
@@ -332,14 +266,6 @@
         "type": "String"
       }
     }
-  },
-  "a11yPlacementTrayCard": "Select",
-  "@a11yPlacementTrayCard": {
-    "description": "BUT-1241: a11y label for a tray recipe card in placement mode."
-  },
-  "a11yPlacementRemoveEntry": "Remove from the cell",
-  "@a11yPlacementRemoveEntry": {
-    "description": "BUT-1241: a11y label for a session-placed grid cell — tapping un-places the recipe."
   },
   "bulkAddToMenu": "Add to weekly menu",
   "@bulkAddToMenu": {
@@ -4365,10 +4291,7 @@
       }
     }
   },
-  "socialLoadingFriends": "Loading friends …",
   "socialNoFriendsYet": "No friends yet",
-  "socialSearchForNewFriends": "Search for new friends",
-  "socialSearchForNewFriendsDescription": "Type a name or username in the search field above to find new friends.",
   "socialSearchingUsers": "Searching users …",
   "socialSearchUnavailable": "Search is unavailable right now. Please try again in a moment.",
   "socialCouldNotAcceptFriendRequest": "Could not accept friend request",
@@ -4383,10 +4306,6 @@
   "friendsEmptySubtitle": "Share recipes, see what your friends are cooking, and plan menus together.",
   "@friendsEmptySubtitle": {
     "description": "Subtitle explaining why to add friends, on the Friends-tab empty state"
-  },
-  "friendsEmptyFindByUsername": "Find friends by username",
-  "@friendsEmptyFindByUsername": {
-    "description": "Secondary CTA on the Friends-tab empty state — jumps to the Find Friends search tab"
   },
   "socialInviteSubject": "An invitation to Butlery.",
   "socialFriendRequestAccepted": "Friend request accepted.",
@@ -4462,7 +4381,6 @@
   "collaborativeViewOnly": "View only",
   "collaborativeWaitingForOthers": "Waiting for others …",
   "commonShowMore": "Show more",
-  "commonType": "Type",
   "commonUnknownError": "An unknown error occurred",
   "commonView": "View",
   "groupCancelInvitation": "Cancel invitation",
@@ -4681,10 +4599,7 @@
       }
     }
   },
-  "shoppingAdminOwner": "Admin/Owner",
-  "shoppingAdminOwnerDescription": "Full access and management",
   "shoppingAllFriendsAreMembers": "All friends are already members",
-  "shoppingBy": "By",
   "shoppingCategoryHint": "Select category …",
   "shoppingClear": "Remove",
   "shoppingClearPurchasedTitle": "Remove bought items?",
@@ -4695,12 +4610,8 @@
   "shoppingCouldNotUpdatePermission": "Could not update permission",
   "shoppingCreateNewList": "Create new list",
   "shoppingCreateNewListHint": "Name for new shopping list …",
-  "shoppingCreator": "Creator",
   "shoppingDeleteList": "Delete list",
   "shoppingItemNameHint": "Item name …",
-  "shoppingJustNow": "Just now",
-  "shoppingListInfo": "List information",
-  "shoppingManageSharing": "Manage sharing",
   "shoppingNewNameHint": "New name …",
   "shoppingNoFriends": "No friends",
   "shoppingNoFriendsDescription": "Add friends to share shopping lists",
@@ -4715,14 +4626,11 @@
   "shoppingPermissionOwner": "Owner",
   "shoppingPermissionShared": "Shared",
   "shoppingPermissionTemplate": "Template",
-  "shoppingPermissionUnspecified": "Unspecified",
-  "shoppingPermissionUnspecifiedDescription": "Permission not specified",
   "shoppingPermissionView": "View",
   "shoppingPermissionViewDescription": "Can view items but not modify",
   "shoppingPermissionViewOnly": "View only",
   "shoppingPersonalList": "Personal list",
   "shoppingPurchasedCleared": "Bought items removed",
-  "shoppingRecentActivity": "Recent activity",
   "shoppingRemoveMember": "Remove member",
   "shoppingSearchFriends": "Search friends …",
   "shoppingSharedList": "Shared list",
@@ -4811,8 +4719,6 @@
   },
   "shoppingUnitHint": "Unit …",
   "shoppingUnknownUser": "Unknown user",
-  "shoppingWhen": "When",
-  "shoppingYourPermission": "Your permission",
   "shoppingBoughtCount": "Bought ({count})",
   "@shoppingBoughtCount": {
     "description": "Heading over the bought/checked-off section of the shopping list, with the item count.",
@@ -4866,27 +4772,11 @@
       }
     }
   },
-  "shoppingCurrentMembers": "Current members ({count})",
-  "@shoppingCurrentMembers": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "shoppingCurrentName": "Current name: {name}",
   "@shoppingCurrentName": {
     "placeholders": {
       "name": {
         "type": "String"
-      }
-    }
-  },
-  "shoppingDaysAgo": "{days, plural, =1{1 day} other{{days} days}} ago",
-  "@shoppingDaysAgo": {
-    "placeholders": {
-      "days": {
-        "type": "int"
       }
     }
   },
@@ -4922,14 +4812,6 @@
     "placeholders": {
       "error": {
         "type": "String"
-      }
-    }
-  },
-  "shoppingHoursAgo": "{hours, plural, =1{1 hour} other{{hours} hours}} ago",
-  "@shoppingHoursAgo": {
-    "placeholders": {
-      "hours": {
-        "type": "int"
       }
     }
   },
@@ -4973,22 +4855,15 @@
       }
     }
   },
-  "shoppingMembersCount": "{count, plural, =0{No members} =1{1 member} other{{count} members}}",
-  "@shoppingMembersCount": {
+  "shoppingSharingSheetTitle": "Sharing · {count, plural, =1{1 member} other{{count} members}}",
+  "@shoppingSharingSheetTitle": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "shoppingMinutesAgo": "{minutes, plural, =1{1 minute} other{{minutes} minutes}} ago",
-  "@shoppingMinutesAgo": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
+  "shoppingRemoveFromList": "Remove from list",
   "shoppingPermissionUpdated": "Permission updated for {name}",
   "@shoppingPermissionUpdated": {
     "placeholders": {
@@ -8099,24 +7974,8 @@
   },
   "recipeSharingFriends": "Friends",
   "recipeSharingGroups": "Groups",
-  "shoppingTemplates": "Shopping templates",
-  "shoppingTemplateBrowse": "Browse templates",
-  "shoppingTemplateEmpty": "No saved templates",
-  "shoppingTemplateEmptyDescription": "Save a shopping list as a template for quick recreation",
-  "shoppingTemplateUse": "Use template",
-  "shoppingTemplateDelete": "Delete template",
-  "shoppingTemplateDeleted": "Template deleted",
-  "shoppingTemplateCreated": "List created from template",
-  "shoppingTemplateItemCount": "{count, plural, =1{1 item} other{{count} items}}",
-  "@shoppingTemplateItemCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingTemplateUsedCount": "Used {count, plural, =1{1 time} other{{count} times}}",
-  "@shoppingTemplateUsedCount": {
+  "shoppingPreviousListItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@shoppingPreviousListItemCount": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -9071,7 +8930,6 @@
   "tooltipShowPassword": "Show password",
   "tooltipHidePassword": "Hide password",
   "tooltipSendMessage": "Send message",
-  "tooltipAttachImage": "Attach image",
   "tooltipAttachFile": "Attach file",
   "tooltipCreatePoll": "Create poll",
   "tooltipSelectedImage": "Selected image",
@@ -9260,9 +9118,13 @@
       }
     }
   },
-  "notificationsNote": "Twenty at a time, older ones load as you scroll. Long-press to select several.",
-  "@notificationsNote": {
-    "description": "Note under the notification inbox list"
+  "notificationsEarlier": "Earlier",
+  "@notificationsEarlier": {
+    "description": "Heading above notifications from before today"
+  },
+  "notificationsSwipeRemove": "Remove",
+  "@notificationsSwipeRemove": {
+    "description": "Label on the red area shown when a notification row is swiped away"
   },
   "notificationsDismissed": "{count, plural, =1{Notification removed} other{{count} notifications removed}}",
   "@notificationsDismissed": {
@@ -10145,6 +10007,14 @@
   "@moderatorHideConfirmBody": {
     "description": "BUT-729: confirmation dialog body before admin hides a profile."
   },
+  "contactUsLabel": "Contact us",
+  "@contactUsLabel": {
+    "description": "Help area row that opens an email to the contact address"
+  },
+  "contactEmailLaunchFailed": "Could not open the email app. Please email info@butlery.se manually.",
+  "@contactEmailLaunchFailed": {
+    "description": "Shown when the email app cannot be opened from Kontakta oss"
+  },
   "appealEmailLinkLabel": "Appeal a decision",
   "@appealEmailLinkLabel": {
     "description": "BUT-556: settings tile label that opens the appeal mailto."
@@ -10581,6 +10451,7 @@
   "familyGuardianConsentText": "I am the guardian and consent to {name}'s name and age group being stored to plan the household's meals. Meal ratings contribute anonymously to recipes' public average ratings.",
   "familyAllergenSectionTitle": "allergies & diet",
   "familyOptionalBadge": "optional",
+  "familyFoldedSummary": "{badge} · {count, plural, =0{none chosen} =1{1 chosen} other{{count} chosen}}",
   "familyAllergenHealthNote": "Allergy data counts as sensitive health data. You can save the profile without it and add it later.",
   "familyAllergenConsentText": "I explicitly consent to {name}'s allergy and dietary data (health data) being stored.",
   "familyConsentGivenPrefix": "Consent given",
@@ -10589,6 +10460,17 @@
   "familyDeleteConfirmTitle": "Delete this guest?",
   "familyDeleteConfirmBody": "The guest and all their ratings will be deleted. This cannot be undone.",
   "a11yEditFamilyMember": "Edit guest",
+  "@familyFoldedSummary": {
+    "description": "Summary under a folded section of the guest form: its badge and how many options are chosen.",
+    "placeholders": {
+      "badge": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@familyGuardianConsentText": {
     "placeholders": {
       "name": {
@@ -10829,6 +10711,14 @@
   "groupMenuEmptyTitle": "No dish has been voted in yet",
   "groupMenuEmptyBody": "Start a poll in the chat and the winner lands here.",
   "groupMenuEmptyAction": "Start a poll",
+  "groupMenuSuggestAction": "Suggest a dish in the chat",
+  "@groupMenuSuggestAction": {
+    "description": "Button under the group week table; starts a dish poll in the group chat (same flow as the chat poll button)."
+  },
+  "groupMenuPollSent": "The poll is now in the chat.",
+  "@groupMenuPollSent": {
+    "description": "Snackbar after a poll was started from the group week view."
+  },
   "groupMenuNotAMember": "You do not have access to this week's menu.",
   "@groupMenuNotAMember": {
     "description": "BUT-1971: shown when the group weekly-menu read is refused. The rule that refuses tests membership in THAT WEEK'S plan document (its `memberPermissions`), not membership in the group chat — someone who joined the chat after the week's plan was created is a group member and is still denied. Do not word this as leaving or not being in the group."
@@ -11112,13 +11002,19 @@
   "@shoppingFromRecipeEmpty": {
     "description": "Shown in the recipe sheet when the user has no recipes."
   },
+  "shoppingFromPreviousList": "From an earlier list",
+  "@shoppingFromPreviousList": { "description": "The empty shopping list's action that copies another list." },
+  "shoppingFromPreviousListTitle": "Choose a list",
+  "@shoppingFromPreviousListTitle": { "description": "Title of the sheet that picks an earlier list to copy." },
+  "shoppingFromPreviousListEmpty": "You have no other lists with items.",
+  "@shoppingFromPreviousListEmpty": { "description": "Shown in the list sheet when there is nothing to copy from." },
+  "shoppingCategorySuggested": "suggested",
+  "@shoppingCategorySuggested": { "description": "Under the category field while it holds the app's own suggestion." },
+  "shoppingAddNote": "Add a note",
+  "@shoppingAddNote": { "description": "Link in the add-item sheet that opens the note field." },
   "shoppingEmptyWriteItem": "Type an item",
   "@shoppingEmptyWriteItem": {
     "description": "The empty shopping list's action that opens the add-item sheet."
-  },
-  "shoppingLoadingTemplates": "Fetching the templates …",
-  "@shoppingLoadingTemplates": {
-    "description": "What the plate line says while shopping templates load (P4-U10)."
   },
   "importFetchingRecipe": "Fetching the recipe …",
   "@importFetchingRecipe": {
@@ -11320,6 +11216,26 @@
   "@ingredientSearchSelectionKept": {
     "description": "What was kept when the ingredient search failed (content-style-guide.md:91-93, P5-U13)."
   },
+  "weeklyMenuOverflowTapHint": "Tap a dish to see what you can do with it.",
+  "@weeklyMenuOverflowTapHint": {"description": "Brickan C: the overflow tray's last sentence; each dish is a chip that opens a sheet."},
+  "weeklyMenuPlaceSelfHint": "Tap a lit place to put a dish there.",
+  "@weeklyMenuPlaceSelfHint": {"description": "Jag placerar själv (Malin 2026-12-07): the tray text while the suggestion is placed by hand; the free places its dishes fit are lit."},
+  "weeklyMenuPlaceSelfUnchecked": "The dishes could not be checked against the household's allergies. Try again.",
+  "@weeklyMenuPlaceSelfUnchecked": {"description": "Jag placerar själv: the allergen-safe pool could not be read, so no dish went into the tray and the suggestion stays in Lista."},
+  "weeklyMenuOverflowDisplaced": "{dish} left the week and stays here.",
+  "@weeklyMenuOverflowDisplaced": {"description": "Brickan C: the tray's text right after a tray dish replaced a week dish, which went to the tray.", "placeholders": {"dish": {"type": "String"}}},
+  "weeklyMenuTraySheetReplaceHeading": "Replace a dish in the week",
+  "@weeklyMenuTraySheetReplaceHeading": {"description": "Brickan C: section heading in a tray dish's sheet, over the week dishes it can replace."},
+  "weeklyMenuTraySheetReplaceRow": "{day} · {dish}",
+  "@weeklyMenuTraySheetReplaceRow": {"description": "Brickan C: one week dish the tray dish can replace: short weekday and dish name.", "placeholders": {"day": {"type": "String"}, "dish": {"type": "String"}}},
+  "weeklyMenuTraySheetDrop": "Discard",
+  "@weeklyMenuTraySheetDrop": {"description": "Brickan C: takes this one dish out of the tray; 7 s Ångra follows."},
+  "weeklyMenuTrayDishDropped": "{dish} discarded from the tray",
+  "@weeklyMenuTrayDishDropped": {"description": "Brickan C: undo snackbar after one tray dish was discarded.", "placeholders": {"dish": {"type": "String"}}},
+  "weeklyMenuTrayDishMovedToNextWeek": "{dish} was put in week {week}",
+  "@weeklyMenuTrayDishMovedToNextWeek": {"description": "Brickan C: receipt after one tray dish was placed in the next week.", "placeholders": {"dish": {"type": "String"}, "week": {"type": "int"}}},
+  "weeklyMenuTrayDishNoRoom": "{dish} found no place in week {week} and stays in the tray.",
+  "@weeklyMenuTrayDishNoRoom": {"description": "Brickan C: the next week had no free place this dish may go to (full, or not for whoever is home).", "placeholders": {"dish": {"type": "String"}, "week": {"type": "int"}}},
   "weeklyMenuOverflowPlacedCount": "{placed} of {total, plural, =1{1 dish placed} other{{total} dishes placed}}",
   "@weeklyMenuOverflowPlacedCount": {
     "description": "P5-U23: overflow tray title, counted in dishes.",
@@ -11345,15 +11261,6 @@
   "@weeklyMenuOverflowPastDays": {
     "description": "P5-U23: part of the reason when the week is the current week."
   },
-  "weeklyMenuOverflowKeepOrNextWeek": "They stay here until you place them or put them in week {week}.",
-  "@weeklyMenuOverflowKeepOrNextWeek": {
-    "description": "P5-U23: the tray is a working store, not a notice.",
-    "placeholders": {
-      "week": {
-        "type": "int"
-      }
-    }
-  },
   "weeklyMenuOverflowKeep": "They stay here until you place them.",
   "@weeklyMenuOverflowKeep": {
     "description": "P5-U23: as weeklyMenuOverflowKeepOrNextWeek, when no further week is offered (two-week limit)."
@@ -11362,30 +11269,6 @@
   "@weeklyMenuOverflowNextWeekAction": {
     "description": "P5-U23: the tray's next-week choice ('v.' is not an approved abbreviation, so the week is written out).",
     "placeholders": {
-      "week": {
-        "type": "int"
-      }
-    }
-  },
-  "weeklyMenuOverflowNextWeekA11y": "{count, plural, =1{Put it in week {week}} other{Put the {count} in week {week}}}",
-  "@weeklyMenuOverflowNextWeekA11y": {
-    "description": "P5-U23: accessible name of the next-week choice.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "week": {
-        "type": "int"
-      }
-    }
-  },
-  "weeklyMenuOverflowMovedToNextWeek": "{count, plural, =1{1 dish added to week {week}} other{{count} dishes added to week {week}}}",
-  "@weeklyMenuOverflowMovedToNextWeek": {
-    "description": "P5-U23: receipt after the tray's next-week choice.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
       "week": {
         "type": "int"
       }
@@ -11721,6 +11604,23 @@
   "shoppingMergeAdd": "{count, plural, =1{Add 1 item} other{Add {count} items}}",
   "shoppingMergeUpdate": "Update the list",
   "shoppingMergeUpdateBody": "The list already has items from the week. They are updated, but what you changed or ticked off is left alone and your own items stay. The list then follows along when you change the week.",
+  "shoppingMergeTargetLabel": "Add to",
+  "@shoppingMergeTargetLabel": {
+    "description": "Meny till lista B: the row at the top of the merge sheet naming the list the rows go to; the list name follows it."
+  },
+  "shoppingMergeTargetNewList": "{name} (new)",
+  "@shoppingMergeTargetNewList": {
+    "description": "Meny till lista B: the week's list in the merge sheet's list row and picker when it does not exist yet and the merge creates it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergeTargetPickerTitle": "Choose list",
+  "@shoppingMergeTargetPickerTitle": {
+    "description": "Meny till lista B: the title of the sheet that picks which list the week's rows go to."
+  },
   "shoppingMergeSynced": "{list} is up to date with the week. What you changed yourself is still there.",
   "shoppingMergeAdded": "{count, plural, =1{1 item was added to {list}.} other{{count} items were added to {list}.}}",
   "shoppingMergeConcurrentChange": "{count, plural, =1{The list had been changed on another device. Your item was added and nothing was overwritten.} other{The list had been changed on another device. Your {count} items were added and nothing was overwritten.}}",
@@ -11954,6 +11854,10 @@
   "mfaAppTitle": "Authenticator app",
   "mfaAppIntro": "With two-step verification on, we ask for a six-digit code from an authenticator app when you sign in, for example Google Authenticator or Microsoft Authenticator. First you get ten backup codes.",
   "mfaTurnOn": "Switch on two-step verification",
+  "mfaStepDownloadApp": "Download an authenticator app",
+  "mfaStepAddKey": "Add the key in the app",
+  "mfaStepEnterCode": "Enter the code",
+  "mfaStepSaveBackupCodes": "Save the backup codes",
   "mfaSetupTitle": "Add Butlery to your authenticator app",
   "mfaSetupOpenApp": "Open in authenticator app",
   "mfaSetupKeyIntro": "Add an account in the app and type in this key:",
@@ -13166,10 +13070,6 @@
   "@socialInviteLinkShareFailed": {
     "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
-  "socialInviteLinkCopyFailed": "The invitation link could not be copied.",
-  "@socialInviteLinkCopyFailed": {
-    "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
-  },
   "chatMessagesLoadFailed": "The messages could not be loaded.",
   "@chatMessagesLoadFailed": {
     "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, instead of the causeless errorGeneric (:95). The retry action is the button beside it."
@@ -13734,34 +13634,9 @@
   "@socialFriendRequestsTitle": {
     "description": "Mer, omtänkt del 4 (2026-10-11): title of the friend requests page and the row on the Vänner tab"
   },
-  "socialPendingRequestsCount": "{count, plural, =1{1 pending request} other{{count} pending requests}}",
-  "@socialPendingRequestsCount": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): spoken meaning of the count on the Vänförfrågningar row",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "socialSearchNameOrEmailHint": "Name or email address",
-  "@socialSearchNameOrEmailHint": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): hint in the Hitta vänner sheet search field"
-  },
   "socialShareProfileLink": "Share your profile link",
   "@socialShareProfileLink": {
     "description": "Mer, omtänkt del 4 (2026-10-11): row in the Hitta vänner sheet that shares the invitation link"
-  },
-  "messagesNewMessage": "New message",
-  "@messagesNewMessage": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): name of the pencil action in the Meddelanden top bar and title of its sheet"
-  },
-  "messagesToFriend": "To a friend",
-  "@messagesToFriend": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that starts a direct conversation"
-  },
-  "messagesNewGroup": "New group conversation",
-  "@messagesNewGroup": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that opens group creation"
   },
   "messagesSearchHint": "Search messages",
   "@messagesSearchHint": {
@@ -13804,10 +13679,6 @@
   "@groupLeaveTheGroup": {
     "description": "Mer, omtänkt del 4 (2026-10-11): danger row in the group ⋯ sheet"
   },
-  "friendProfileShareRecipe": "Share a recipe",
-  "@friendProfileShareRecipe": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): secondary button on the friend profile"
-  },
   "friendProfileSharedWithYouRow": "Shared with you by {name}",
   "@friendProfileSharedWithYouRow": {
     "description": "Mer, omtänkt del 4 (2026-10-11): row on the friend profile",
@@ -13821,32 +13692,6 @@
   "@friendProfileRemoveFriend": {
     "description": "Mer, omtänkt del 4 (2026-10-11): danger row in the friend profile ⋯ sheet"
   },
-  "familyAccountsSection": "Accounts in the household",
-  "@familyAccountsSection": {
-    "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing the household's account holders"
-  },
-  "familyProfilesSection": "Guests",
-  "@familyProfilesSection": {
-    "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing family members without an account"
-  },
-  "familyAccountsCount": "{count, plural, =1{1 account} other{{count} accounts}}",
-  "@familyAccountsCount": {
-    "description": "Size of the household accounts list",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "familyProfilesCount": "{count, plural, =1{1 profile} other{{count} profiles}}",
-  "@familyProfilesCount": {
-    "description": "Size of the family member profiles list",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "familyAddMemberRow": "Add guest",
   "@familyAddMemberRow": {
     "description": "Mer, omtänkt del 2 (2026-10-11): row at the end of Familjeprofiler that opens the new-member form"
@@ -13855,7 +13700,11 @@
   "@familyYou": {
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
-  "familyMealsSection": "Meals",
+  "familyPeopleSection": "People in the household",
+  "@familyPeopleSection": {
+    "description": "Mitt hushåll D (Malin 2026-12-07): the one list of accounts and guests on Familj & hushåll"
+  },
+  "familyMealsSection": "Menu",
   "@familyMealsSection": {
     "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the default portions"
   },
@@ -17178,10 +17027,6 @@
       }
     }
   },
-  "shoppingCreateFromTemplate": "Create list from template",
-  "@shoppingCreateFromTemplate": {
-    "description": "Replaces the English contextAction in unified_shopping_view.dart."
-  },
   "errorCouldNotLoadNotificationSettings": "The notification settings could not be loaded. Try again.",
   "@errorCouldNotLoadNotificationSettings": {
     "description": "Replaces errorCouldNotLoad with a hardcoded Swedish noun in notification_preferences_view.dart."
@@ -19840,6 +19685,10 @@
   "@weeklyMealReplacedUndo": {"description": "Snackbar after a dish was swapped for another, with Ångra", "placeholders": {"dish": {"type": "String"}, "newDish": {"type": "String"}}},
   "weeklyMealRemovedUndo": "{dish} removed",
   "@weeklyMealRemovedUndo": {"description": "Snackbar after a dish was removed from the week, with Ångra", "placeholders": {"dish": {"type": "String"}}},
+  "weeklyMenuSwappedFrom": "Swapped from {dish}",
+  "@weeklyMenuSwappedFrom": {"description": "Week list, under a dish: the dish it replaced with Byt rätt", "placeholders": {"dish": {"type": "String"}}},
+  "a11yWeeklyMenuSwapBack": "Swap back to {dish}",
+  "@a11yWeeklyMenuSwapBack": {"description": "Week list: name of the button that puts back the dish this one replaced", "placeholders": {"dish": {"type": "String"}}},
   "menuNoMatchMissed": "Not understood: {words}",
   "@menuNoMatchMissed": {
     "description": "Meny-rutan del 1: words of the wish the parser did not understand, comma separated, shown under Inga recept matchar.",
@@ -20400,5 +20249,42 @@
   "recipePhotoAlsoSnapYes": "Yes, add it",
   "@recipePhotoAlsoSnapYes": {"description": "Recipe photo camera flow"},
   "recipePhotoAlsoSnapNo": "No, recipe photo only",
-  "@recipePhotoAlsoSnapNo": {"description": "Recipe photo camera flow"}
+  "@recipePhotoAlsoSnapNo": {"description": "Recipe photo camera flow"},
+  "menuEatersConflict": "The dish contains {allergens}, which {name} cannot eat. Remove {name} or change the dish.",
+  "@menuEatersConflict": {"description": "Vilka äter sheet: one line under the person chips for a ticked person whose allergy the dish contains", "placeholders": {"allergens": {"type": "String"}, "name": {"type": "String"}}},
+  "menuEatersNoConflict": "Nothing in the dish clashes with anyone's allergy.",
+  "@menuEatersNoConflict": {"description": "Vilka äter sheet: shown only when every ticked person was checked against a checked dish and none conflicts"},
+  "menuEatersUnknownPerson": "We don't know what {name} can eat.",
+  "@menuEatersUnknownPerson": {"description": "Vilka äter sheet: a ticked person whose allergies the app cannot read", "placeholders": {"name": {"type": "String"}}},
+  "menuEatersUncheckedDish": "The dish has not been checked for everything {name} avoids.",
+  "@menuEatersUncheckedDish": {"description": "Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids", "placeholders": {"name": {"type": "String"}}},
+  "a11yMenuWishBoxClose": "Close the wish box",
+  "@a11yMenuWishBoxClose": {"description": "Meny: scrim over the week while the wish box is open; a tap closes the box."},
+  "groupNewGroup": "New group",
+  "socialSearchFriendsOrFindNewHint": "Search friends or find new people",
+  "socialFindNewPeople": "Find new people",
+  "socialRequestsSectionCount": "Requests · {count}",
+  "@socialRequestsSectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "socialSentRequestsLink": "Sent requests ({count})",
+  "@socialSentRequestsLink": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "friendProfileShareRecipeRowOf": "Share a recipe with {name}",
+  "@friendProfileShareRecipeRowOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

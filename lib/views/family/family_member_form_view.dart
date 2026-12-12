@@ -57,6 +57,10 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
         _allergenConsent;
   }
 
+  /// Sections the person opened; guardian consent also stays open while it
+  /// is required and not given, so Spara is never disabled by a hidden tick.
+  final Set<String> _opened = {};
+
   late Set<String> _allergens;
   late Set<String> _dislikes;
 
@@ -357,18 +361,41 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
         : l10n.familyConsentPersonWord;
   }
 
+  Widget _fold({
+    required String id,
+    required String title,
+    required String summary,
+    required List<Widget> children,
+    bool forceOpen = false,
+  }) {
+    return FormFoldSection(
+      title: title,
+      summary: summary,
+      expanded: forceOpen || _opened.contains(id),
+      onToggle: () => setState(() {
+        if (!_opened.remove(id)) _opened.add(id);
+      }),
+      children: children,
+    );
+  }
+
   Widget _guardianConsentSection(BuildContext context) {
     final l10n = context.l10n;
-    return FormSection(
+    return _fold(
+      id: 'guardian',
       title: l10n.familyConsentSectionTitle,
-      badge: l10n.familyConsentRequiredBadge,
+      summary: l10n.familyConsentRequiredBadge,
+      forceOpen: !_guardianConsent,
       children: [
         FormCheckRow(
           label: l10n.familyGuardianConsentText(
             _consentName(minorContext: true),
           ),
           value: _guardianConsent,
-          onChanged: (v) => setState(() => _guardianConsent = v),
+          onChanged: (v) => setState(() {
+            _guardianConsent = v;
+            _opened.add('guardian');
+          }),
           bodyStyle: true,
         ),
       ],
@@ -380,9 +407,13 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
     final cs = Theme.of(context).colorScheme;
     final showWithdraw =
         _isEdit && (widget.existing?.hasAllergenConsent ?? false);
-    return FormSection(
+    return _fold(
+      id: 'allergens',
       title: l10n.familyAllergenSectionTitle,
-      badge: l10n.familyOptionalBadge,
+      summary: l10n.familyFoldedSummary(
+        l10n.familyOptionalBadge,
+        _allergens.length,
+      ),
       children: [
         Text(
           l10n.familyAllergenHealthNote,
@@ -453,9 +484,13 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   Widget _dislikesSection(BuildContext context) {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    return FormSection(
+    return _fold(
+      id: 'dislikes',
       title: l10n.familyDislikesSectionTitle,
-      badge: l10n.familyOptionalBadge,
+      summary: l10n.familyFoldedSummary(
+        l10n.familyOptionalBadge,
+        _dislikes.length,
+      ),
       children: [
         Text(
           l10n.familyDislikesNote,

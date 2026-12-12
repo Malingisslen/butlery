@@ -415,6 +415,26 @@ class VeckomenyFlowHarness {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
+  /// Opens the wish box by tapping the field, as a user does.
+  Future<void> openWish(WidgetTester tester) async {
+    await tester.tap(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+  }
+
+  /// The button that starts a generation: the opened box's when the field
+  /// is open, else the footer's.
+  Finder get generateButton {
+    const wish = ValueKey('test-veckomeny-wish-generate');
+    return find.descendant(
+      of: find.byKey(
+        find.byKey(wish).evaluate().isNotEmpty
+            ? wish
+            : const ValueKey('test-veckomeny-generate'),
+      ),
+      matching: find.byType(HeroButton),
+    );
+  }
+
   /// Taps a ready-made wish chip; the row scrolls sideways, so the chip may
   /// first have to be brought into view.
   Future<void> tapChip(WidgetTester tester, Finder chip) async {
@@ -427,12 +447,9 @@ class VeckomenyFlowHarness {
   Future<void> generate(WidgetTester tester, String prompt) async {
     await tester.enterText(find.byType(TextField).first, prompt);
     await tester.pump();
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('test-veckomeny-generate')),
-        matching: find.byType(HeroButton),
-      ),
-    );
+    // The opened box's button scales in with the page's floating slot.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(generateButton);
     await tester.pump();
   }
 }

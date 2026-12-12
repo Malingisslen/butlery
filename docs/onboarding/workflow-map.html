@@ -1182,16 +1182,16 @@
       "path": "firestore.rules"
     },
     {
-      "id": "vm-menu-placement",
-      "label": "Manuell placerings-VM",
+      "id": "vm-weekly-plan-tray",
+      "label": "Brickan i veckomeny-VM:en (placera själv, släng, ersätt)",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/menu_placement_viewmodel.dart"
+      "path": "lib/viewmodels/menu/weekly_menu_plan_place_self.dart, lib/viewmodels/menu/weekly_menu_plan_tray_dishes.dart"
     },
     {
-      "id": "v-menu-placement",
-      "label": "Placera i veckan (manuellt läge)",
+      "id": "v-menu-overflow-tray",
+      "label": "Brickan över kalendern och dess ark (Jag placerar själv)",
       "context": "view",
-      "path": "lib/views/menu_placement_view.dart"
+      "path": "lib/widgets/menu/calendar/calendar_header.dart, lib/widgets/menu/calendar/tray_place_sheet.dart, lib/widgets/menu/calendar/tray_dish_sheet.dart, lib/views/veckomeny_view/veckomeny_placement_flow.dart"
     },
     {
       "id": "v-menu-day-suggestions",
@@ -1227,7 +1227,7 @@
       "id": "svc-menu-shopping-generator",
       "label": "Inköpslista från veckomeny",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/shopping_origin_parts.dart"
+      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart"
     },
     {
       "id": "svc-menu-shopping-aggregator",
@@ -1429,7 +1429,7 @@
     },
     {
       "id": "v-friends-list",
-      "label": "Vänner — flikvy (vänner · förfrågningar · sök · grupper)",
+      "label": "Vänner — flikvy (vänner med sök och förfrågningar · grupper · flöde)",
       "context": "view",
       "path": "lib/views/social/friends_list_view.dart, lib/views/social/friends_list/*.dart"
     },
@@ -2571,7 +2571,7 @@
       "id": "v-group-weekly-menu",
       "label": "Gruppens veckomeny",
       "context": "view",
-      "path": "lib/views/group_weekly_menu_view.dart, lib/widgets/menu/group_weekly_menu_widget.dart, lib/widgets/menu/group_fixed_day_widgets.dart"
+      "path": "lib/views/group_weekly_menu_view.dart, lib/widgets/menu/group_weekly_menu_widget.dart, lib/widgets/menu/group_fixed_day_widgets.dart, lib/widgets/menu/group_menu_poll_starter.dart, lib/widgets/messaging/poll_sender.dart"
     },
     {
       "id": "vm-group-weekly-menu",
@@ -5182,7 +5182,7 @@
     {
       "id": "flow-menu-1",
       "label": "Redigera veckomenyn",
-      "description": "Byter ut ett recept mot ett poängsatt alternativ, placerar det genererade förslaget manuellt i kalendern, lägger till/drar/tar bort recept i celler, flyttar flera markerade i klump och kopierar hela veckan till nästa. BUT-1611: närvaro (”vem är hemma”) sätts nu PER PASS — lunch och middag var för sig — direkt i kalendern (ansikten + portionsantal på varje cell, plus en hopfällbar medlem×dag-veckoöversikt); tryck på en planerad rätt öppnar ett val-ark (meal_actions.dart: Visa receptet, Vilka äter? för hushåll med flera, Byt rätt (replaceEntryRecipe, en sparning, behåller id, dag och måltid), Flytta till annan dag eller måltid, Ta bort (removeEntry) — alla tre med Ångra (flytt tillbaka, byt tillbaka, restoreEntry, som också ställer tillbaka resterlådorna från den borttagna middagen där deras måltid är ledig eller lådan bara fått en annan middag); varje skrivning ger true bara när veckan verkligen ändrats), och Vilka äter? öppnar Vilka äter-arket (eaters_sheet.dart, openEatersForMeal → showEatersSheet; det gamla närvaroläget i who_is_eating_sheet är borta) där man sätter hur många som äter (1–20, sparas som eaterCounts per pass på veckodokumentet) och vilka hushållsmedlemmar; att öppna menyn skapar aldrig ett hushåll. setSlotPresence/setDayPresence(count:) sparar via WeeklyMenuPlanService.withEaters (”Hela dagen” sätter båda passen) och copyWeek bär närvaron och antalet vidare. Närvaron styr DISPLAY, portioner, vem-åt-loggen och — sedan BUT-1625 — var en rätt som någon hemma ogillar placeras och hur tungt den vägs vid generering; allergifiltret scope:ar den avsiktligt INTE (accepted-deviation BUT-1611 → BUT-1625); en diskret notis visas om närvaron ändras efter att menyn genererats. BUT-1939: kalendern och den manuella placeringen skiljer nu på \"veckan är tom\" och \"veckan gick inte att LÄSA\" — en misslyckad läsning publicerar ingen plan alls och visar \"Kunde inte läsa in veckan — försök igen\". BUT-1961 (2026-08-27) mjukar upp den vägran: en vecka som enheten har hämtat någon gång tidigare får planeras igen, eftersom ett cachat \"veckan är tom\" accepteras när serverläsningen misslyckas. En vecka enheten aldrig sett vägrar fortfarande. Skyddet mot att den tomma planen skriver över en sparad vecka ligger i firestore.rules (ett ändrat createdAt nekas) och är sedan samma dag pinnat av W2/G1 i functions/src/__tests__/weekly-menu-plans-rules.test.ts. BUT-2486 (matlådor): en lunchplats kan vara en MATLÅDA i stället för en rätt — rester från gårdagens middag (följer middagen live), lagardag eller ett förslag, med antal lådor och vilka som tar en. Lådan sparas på veckodokumentet (lunchboxes per dag) och är dagens lunch: tjänstevakterna (addEntry, moveEntry, placering på flera mål, copyWeek, mallapplicering, genereringens fastnålning och kronologiska fyllning, manuell placering) lägger aldrig en lunchrätt på en låddag. Kalendern märker lådan säker, osäker eller ”ej bedömd” (lunchboxVerdict) mot de som tar den. Matlåda till middag och övrigt (2026-11-30): veckans lunchboxes nycklas per dag och måltid (bar veckodag = lunch, <dag>_middag, <dag>_ovrigt); moveBox flyttar en låda till valfri måltid och byter plats med en låda eller rätt där; allergikollen gäller måltidens eget filter plus de som tar lådan; uttag ur kyl och frys summeras per låda och datum. Steg 3c (2026-11-30): en låda av veckans middag följer middagen när den flyttas, tas bort eller byts (LunchboxFollow, i vymodellen runt addEntry/moveEntry/removeEntry/bulkMoveEntries), får annars närmaste middag märkt meal-prep högst tre dagar före eller middagen dagen före, och flyttas själv mellan luncher med moveLunchbox; förslaget fyller valda matlådedagar som kyl och frys inte täcker med rester (LeftoverLunchFill). BUT-2550 (2026-12-06): kalendern skiljer en rätt som innehåller en spårad allergen (varningen) från en rätt som stoppas bara för att en ingrediens inte är bedömd (”Ej bedömd för allergier”, isAllergenUnchecked), i rättens cell, Övrigt-cellen och teckenförklaringen.",
+      "description": "Byter ut ett recept mot ett poängsatt alternativ, placerar det genererade förslaget manuellt i kalendern, lägger till/drar/tar bort recept i celler, flyttar flera markerade i klump och kopierar hela veckan till nästa. BUT-1611: närvaro (”vem är hemma”) sätts nu PER PASS — lunch och middag var för sig — direkt i kalendern (ansikten + portionsantal på varje cell, plus en hopfällbar medlem×dag-veckoöversikt); tryck på en planerad rätt öppnar ett val-ark (meal_actions.dart: Visa receptet, Vilka äter? för hushåll med flera, Byt rätt (replaceEntryRecipe, en sparning, behåller id, dag och måltid), Flytta till annan dag eller måltid, Ta bort (removeEntry) — alla tre med Ångra (flytt tillbaka, byt tillbaka, restoreEntry, som också ställer tillbaka resterlådorna från den borttagna middagen där deras måltid är ledig eller lådan bara fått en annan middag); varje skrivning ger true bara när veckan verkligen ändrats), och Vilka äter? öppnar Vilka äter-arket (eaters_sheet.dart, openEatersForMeal → showEatersSheet; det gamla närvaroläget i who_is_eating_sheet är borta) där man sätter hur många som äter (1–20, sparas som eaterCounts per pass på veckodokumentet) och vilka hushållsmedlemmar; att öppna menyn skapar aldrig ett hushåll. Med en rätt på passet visar arket per ikryssad person om rätten krockar med deras allergi (meal_eater_allergens.dart; barn och den inloggade läses, andra vuxna är okända tills nytt samtycke finns, aldrig 'inget krockar' för en okänd). setSlotPresence/setDayPresence(count:) sparar via WeeklyMenuPlanService.withEaters (”Hela dagen” sätter båda passen) och copyWeek bär närvaron och antalet vidare. Närvaron styr DISPLAY, portioner, vem-åt-loggen och — sedan BUT-1625 — var en rätt som någon hemma ogillar placeras och hur tungt den vägs vid generering; allergifiltret scope:ar den avsiktligt INTE (accepted-deviation BUT-1611 → BUT-1625); en diskret notis visas om närvaron ändras efter att menyn genererats. BUT-1939: kalendern och den manuella placeringen skiljer nu på \"veckan är tom\" och \"veckan gick inte att LÄSA\" — en misslyckad läsning publicerar ingen plan alls och visar \"Kunde inte läsa in veckan — försök igen\". BUT-1961 (2026-08-27) mjukar upp den vägran: en vecka som enheten har hämtat någon gång tidigare får planeras igen, eftersom ett cachat \"veckan är tom\" accepteras när serverläsningen misslyckas. En vecka enheten aldrig sett vägrar fortfarande. Skyddet mot att den tomma planen skriver över en sparad vecka ligger i firestore.rules (ett ändrat createdAt nekas) och är sedan samma dag pinnat av W2/G1 i functions/src/__tests__/weekly-menu-plans-rules.test.ts. BUT-2486 (matlådor): en lunchplats kan vara en MATLÅDA i stället för en rätt — rester från gårdagens middag (följer middagen live), lagardag eller ett förslag, med antal lådor och vilka som tar en. Lådan sparas på veckodokumentet (lunchboxes per dag) och är dagens lunch: tjänstevakterna (addEntry, moveEntry, placering på flera mål, copyWeek, mallapplicering, genereringens fastnålning och kronologiska fyllning, manuell placering) lägger aldrig en lunchrätt på en låddag. Kalendern märker lådan säker, osäker eller ”ej bedömd” (lunchboxVerdict) mot de som tar den. Matlåda till middag och övrigt (2026-11-30): veckans lunchboxes nycklas per dag och måltid (bar veckodag = lunch, <dag>_middag, <dag>_ovrigt); moveBox flyttar en låda till valfri måltid och byter plats med en låda eller rätt där; allergikollen gäller måltidens eget filter plus de som tar lådan; uttag ur kyl och frys summeras per låda och datum. Steg 3c (2026-11-30): en låda av veckans middag följer middagen när den flyttas, tas bort eller byts (LunchboxFollow, i vymodellen runt addEntry/moveEntry/removeEntry/bulkMoveEntries), får annars närmaste middag märkt meal-prep högst tre dagar före eller middagen dagen före, och flyttas själv mellan luncher med moveLunchbox; förslaget fyller valda matlådedagar som kyl och frys inte täcker med rester (LeftoverLunchFill). BUT-2550 (2026-12-06): kalendern skiljer en rätt som innehåller en spårad allergen (varningen) från en rätt som stoppas bara för att en ingrediens inte är bedömd (”Ej bedömd för allergier”, isAllergenUnchecked), i rättens cell, Övrigt-cellen och teckenförklaringen.",
       "features": [
         "MENU-02",
         "MENU-03",
@@ -5234,22 +5234,29 @@
         },
         {
           "from": "v-veckomeny",
-          "to": "v-menu-placement",
-          "payload": "öppna manuell placeringsvy för det genererade förslaget",
-          "transport": "navigation (Navigator.push)",
-          "verified": true
-        },
-        {
-          "from": "v-menu-placement",
-          "to": "vm-menu-placement",
-          "payload": "placera valt recept på (dag, pass) / ångra placering / placera resten automatiskt; ”placera resten automatiskt” håller middagar på den vanliga veckans middagsdagar (dinnerDays)",
+          "to": "vm-weekly-plan-tray",
+          "payload": "\"Jag placerar själv\": trayForPlacingSelf lägger det genererade förslagets rätter i brickan (bara de som klarar hushållets allergensäkra pool); inget skrivs till veckan förrän en rätt placeras",
           "transport": "method call",
           "verified": true
         },
         {
-          "from": "vm-menu-placement",
+          "from": "v-veckomeny",
+          "to": "v-menu-overflow-tray",
+          "payload": "brickan ritas över kalendern och tänder lediga platser; tryck på en ledig plats öppnar placera-arket, tryck på en bricka-rätt öppnar rättens ark (ersätt en rätt i veckan, till nästa vecka, släng)",
+          "transport": "bottenark",
+          "verified": true
+        },
+        {
+          "from": "v-menu-overflow-tray",
+          "to": "vm-weekly-plan-tray",
+          "payload": "placera vald rätt på (dag, pass) via assignFromOverflow / ersätt en rätt / släng med Ångra (dropTrayDish, undoDropTrayDish)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "confirm(): ett enda batchat sparande för hela placeringssessionen",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring",
           "transport": "method call",
           "verified": true
         },
@@ -5671,7 +5678,7 @@
         {
           "from": "svc-unified-shopping",
           "to": "repo-shopping",
-          "payload": "createPersonalList/updateList/deleteList för egna listor. BUT-1665 (2026-07-26): en enskild varuändring på en DELAD lista går inte längre den vägen — den går via mutateCollaborativeList, som läser om det LIVE-dokumentet inne i en Firestore-transaktion och applicerar ändringen där. Tidigare byggdes hela items-arrayen om från klientens cache och skrevs över, vilket tyst raderade det en annan hushållsmedlem hunnit bocka av. Rättigheterna prövas mot serverns dokument (owner/admin/edit — en view-only-medlem nekas) och en icke-ägare kan inte skriva om ownerId/memberPermissions. Offline finns en medvetet svagare reservväg: efter 8 s utan serversvar appliceras ändringen på cachen och skrivningen köas till återanslutning, vilket återinför den gamla risken att tappa en samtidig ändring — men bara offline, där ingen säkrare skrivning finns. BUT-1726 (2026-07-30): lägga till/ta bort/ändra behörighet för en medlem eller lämna listan går VARKEN via update() eller mutateCollaborativeList, utan via en egen updateCollaborativeListMembership(updated, base) — tidigare skrev den vanliga update()-vägen ingen åtkomstkontroll alls (kunde inte skilja en avsiktlig ACL-ändring från en gammal medlemskarta som bara följde med en omdöpning), så dialogen sa \"klart\" medan servern inte hade ändrat något. Anropas från ListMemberOperations (removeMember/updateMemberPermission, nått via shopping_member_management_dialog.dart) → unified_shopping_service.updateSharedListMembership → shopping_list_management_module.updateListMembership. Refuserar skrivningen om serverns dokument gått om [base] sedan klienten läste det. BUT-1718 (2026-09-12): att LÄMNA en lista går genom samma metod men med intent: MembershipWriteIntent.selfRemoval, som byter ut requireEditRights + requireNoPrivilegeEscalation mot requireSelfRemovalOnly — de två nekar annars precis den skrivningen, den första innan en view-only-medlem ens når medlemslogiken. Argumentet är obligatoriskt, inte defaultat. Vägen in är shopping_leave_list_action.dart från delningsdialogen (shopping_sharing_status_dialog.dart) → collaborative.leaveList → unified_shopping_service.leaveSharedList → shopping_list_management_module.leaveList, som också tar bort listan lokalt och nollar aktiv lista: läsregeln nekar dokumentet i samma sekund skrivningen landar.",
+          "payload": "createPersonalList/updateList/deleteList för egna listor. BUT-1665 (2026-07-26): en enskild varuändring på en DELAD lista går inte längre den vägen — den går via mutateCollaborativeList, som läser om det LIVE-dokumentet inne i en Firestore-transaktion och applicerar ändringen där. Tidigare byggdes hela items-arrayen om från klientens cache och skrevs över, vilket tyst raderade det en annan hushållsmedlem hunnit bocka av. Rättigheterna prövas mot serverns dokument (owner/admin/edit — en view-only-medlem nekas) och en icke-ägare kan inte skriva om ownerId/memberPermissions. Offline finns en medvetet svagare reservväg: efter 8 s utan serversvar appliceras ändringen på cachen och skrivningen köas till återanslutning, vilket återinför den gamla risken att tappa en samtidig ändring — men bara offline, där ingen säkrare skrivning finns. BUT-1726 (2026-07-30): lägga till/ta bort/ändra behörighet för en medlem eller lämna listan går VARKEN via update() eller mutateCollaborativeList, utan via en egen updateCollaborativeListMembership(updated, base) — tidigare skrev den vanliga update()-vägen ingen åtkomstkontroll alls (kunde inte skilja en avsiktlig ACL-ändring från en gammal medlemskarta som bara följde med en omdöpning), så dialogen sa \"klart\" medan servern inte hade ändrat något. Anropas från ListMemberOperations (removeMember/updateMemberPermission, nått via shopping_sharing_sheet.dart) → unified_shopping_service.updateSharedListMembership → shopping_list_management_module.updateListMembership. Refuserar skrivningen om serverns dokument gått om [base] sedan klienten läste det. BUT-1718 (2026-09-12): att LÄMNA en lista går genom samma metod men med intent: MembershipWriteIntent.selfRemoval, som byter ut requireEditRights + requireNoPrivilegeEscalation mot requireSelfRemovalOnly — de två nekar annars precis den skrivningen, den första innan en view-only-medlem ens når medlemslogiken. Argumentet är obligatoriskt, inte defaultat. Vägen in är shopping_leave_list_action.dart från delningsdialogen (shopping_sharing_sheet.dart) → collaborative.leaveList → unified_shopping_service.leaveSharedList → shopping_list_management_module.leaveList, som också tar bort listan lokalt och nollar aktiv lista: läsregeln nekar dokumentet i samma sekund skrivningen landar.",
           "transport": "method call",
           "verified": true
         },

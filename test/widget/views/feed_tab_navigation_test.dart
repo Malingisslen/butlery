@@ -31,6 +31,8 @@ import 'package:butlery/services/social/modules/recipe_share_request_module.dart
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social/activity_feed_viewmodel.dart';
 import 'package:butlery/views/social/friends_list/feed_tab.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/recipe/cook_snap_photo_carousel.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -149,6 +151,42 @@ void main() {
       ),
     );
   }
+
+  group('FeedTab post layout', () {
+    testWidgets('a share is a line: name, action and the title, no grey icon '
+        'box and no chevron', (tester) async {
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+
+      expect(find.text(_recipeTitle), findsOneWidget);
+      expect(find.byType(CookSnapPhotoCarousel), findsNothing);
+      expect(find.byType(ButleryChevron), findsNothing);
+    });
+
+    testWidgets('a cooked recipe with photos shows the album above the title', (
+      tester,
+    ) async {
+      final cooked = ActivityEvent(
+        id: 'event-2',
+        actorId: _ownerUserId,
+        actorDisplayName: 'Anna',
+        type: ActivityEventType.cooked,
+        recipeId: _recipeId,
+        recipeTitle: _recipeTitle,
+        extraData: const {
+          'photoUrls': ['https://example.invalid/a.jpg'],
+        },
+      );
+      when(() => feedVm.events).thenReturn([cooked]);
+      when(() => feedVm.filteredEvents).thenReturn([cooked]);
+      await tester.pumpWidget(buildApp());
+      await tester.pump();
+
+      final album = tester.getTopLeft(find.byType(CookSnapPhotoCarousel));
+      final title = tester.getTopLeft(find.text(_recipeTitle));
+      expect(title.dy, greaterThan(album.dy));
+    });
+  });
 
   group('FeedTab actor initials', () {
     testWidgets('actors with the same initials get different avatars', (

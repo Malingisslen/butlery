@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/widgets/social/household_allergens_sheet.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -72,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the portions row sits under Måltider and opens its sheet', (
+  testWidgets('the portions row sits under Menyn and opens its sheet', (
     tester,
   ) async {
     await pump(tester, hasHousehold: false);
@@ -106,15 +107,22 @@ void main() {
     expect(find.byType(HouseholdPortionsSheet), findsOneWidget);
   });
 
-  testWidgets('a user with a household sees the allergen switches as rows', (
-    tester,
-  ) async {
+  testWidgets('a user with a household sees one allergen row, the switches '
+      'sit behind it in a sheet', (tester) async {
     await pump(tester, hasHousehold: true);
 
+    final row = find.byKey(const ValueKey('family-allergens-row'));
+    expect(row, findsOneWidget);
     expect(
-      find.text(sv.familyAllergiesSection.toUpperCase()),
+      find.descendant(of: row, matching: find.text(sv.familyAllergiesSection)),
       findsOneWidget,
     );
+    expect(find.text(sv.householdAllergenFilterTitle), findsNothing);
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HouseholdAllergensSheet), findsOneWidget);
     expect(
       find.widgetWithText(ButleryListRow, sv.householdAllergenFilterTitle),
       findsOneWidget,
@@ -126,14 +134,15 @@ void main() {
     await pump(tester, hasHousehold: false);
 
     expect(find.text(sv.householdPortionsTitle), findsOneWidget);
-    expect(find.text(sv.familyAllergiesSection.toUpperCase()), findsNothing);
+    expect(find.byKey(const ValueKey('family-allergens-row')), findsNothing);
     expect(find.text(sv.householdAllergenFilterTitle), findsNothing);
   });
 
   testWidgets('the add row opens the new-member form', (tester) async {
     await pump(tester, hasHousehold: false);
 
-    expect(find.text(sv.familyProfilesSection), findsOneWidget);
+    // Accounts and guests are one list.
+    expect(find.text(sv.familyPeopleSection.toUpperCase()), findsOneWidget);
     final add = find.text(sv.familyAddMemberRow);
     await tester.ensureVisible(add);
     await tester.tap(add);

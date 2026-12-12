@@ -12,6 +12,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 
@@ -162,21 +163,35 @@ class _WeekMealListState extends State<WeekMealList> {
                 emphasised: entry != null,
                 trailing: entry == null
                     ? null
-                    : ReorderableDragStartListener(
-                        index: i,
-                        child: Semantics(
-                          label: context.l10n.weeklyMenuListDragHandle(title!),
-                          child: SizedBox(
-                            width: AppDimensions.minTouchTarget,
-                            height: AppDimensions.minTouchTarget,
-                            child: Center(
-                              child: ButleryIcon(
-                                ButleryIcons.drag,
-                                color: cs.onSurfaceVariant,
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ?weekMealRowSwapBack(
+                            context,
+                            vm: widget.vm,
+                            entry: entry,
+                            onPressed: () =>
+                                swapBackWithUndo(context, widget.vm, entry),
+                          ),
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: Semantics(
+                              label: context.l10n.weeklyMenuListDragHandle(
+                                title!,
+                              ),
+                              child: SizedBox(
+                                width: AppDimensions.minTouchTarget,
+                                height: AppDimensions.minTouchTarget,
+                                child: Center(
+                                  child: ButleryIcon(
+                                    ButleryIcons.drag,
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
                 onTap: () {
                   if (_slot == MealSlot.ovrigt) {

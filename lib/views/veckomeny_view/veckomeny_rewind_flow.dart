@@ -13,7 +13,7 @@ import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
 /// BUT-2530: the receipt after Fyll i resten av veckan and Börja planera om,
-/// and the Ångra on it.
+/// and the Ångra on it, which the automatic placement's receipt shares.
 mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
   void showWeekReceipt({
     required WeekAction action,
@@ -45,15 +45,24 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
     if (base == null || plan == null || nothingAdded) {
       SnackBarUtils.showInfo(context, message);
     } else {
-      final rewind = WeekRewind(before: base, publishedRevId: plan.revId);
-      UndoSnackBar.capture(
-        context,
-      ).show(message, onUndo: () => unawaited(_rewind(rewind, planVm, l10n)));
+      undoWeekPlacement(
+        message,
+        WeekRewind(before: base, publishedRevId: plan.revId),
+      );
     }
     // The receipt clears the snackbars, so this line queues behind it.
     if (planVm.lastStockLunchReadFailed) {
       SnackBarUtils.showInfo(context, l10n.menuStockLunchesUnreadable);
     }
+  }
+
+  /// [message] with an Ångra that brings [rewind]'s week back whole.
+  void undoWeekPlacement(String message, WeekRewind rewind) {
+    final planVm = context.read<WeeklyMenuPlanViewModel>();
+    final l10n = context.l10n;
+    UndoSnackBar.capture(
+      context,
+    ).show(message, onUndo: () => unawaited(_rewind(rewind, planVm, l10n)));
   }
 
   // The snackbar outlives this view, so everything the callback needs is

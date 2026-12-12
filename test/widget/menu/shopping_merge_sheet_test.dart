@@ -16,6 +16,7 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -56,7 +57,7 @@ final _pasta = PantryItem(
 );
 
 class _Harness {
-  MenuShoppingMergePreview? result;
+  ShoppingMergeChoice? result;
   bool closed = false;
   int retries = 0;
 }
@@ -70,6 +71,7 @@ Future<_Harness> _open(
   bool emptyWeek = false,
   int unresolvedRecipes = 0,
   int lunchboxPortions = 0,
+  MenuShoppingListTargets? targets,
 }) async {
   final harness = _Harness();
   tester.view.physicalSize = const Size(1200, 2400);
@@ -100,6 +102,7 @@ Future<_Harness> _open(
                   return retryAnswer;
                 },
                 updatesList: updatesList,
+                targets: targets,
               );
               harness.closed = true;
             },
@@ -205,7 +208,7 @@ void main() {
 
     await tester.tap(find.byKey(ShoppingMergeSheet.confirmKey));
     await tester.pumpAndSettle();
-    expect(harness.result!.itemCount, 3);
+    expect(harness.result!.merge.itemCount, 3);
   });
 
   testWidgets('a first merge says Lägg till and shows no update caption', (
@@ -226,7 +229,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(harness.closed, isTrue);
-    expect(harness.result!.itemCount, 0);
+    expect(harness.result!.merge.itemCount, 0);
   });
 
   testWidgets('a first merge with nothing to add cannot be confirmed', (
@@ -285,7 +288,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(harness.closed, isTrue);
     expect(harness.result, isNotNull);
-    expect(harness.result!.itemCount, 3);
+    expect(harness.result!.merge.itemCount, 3);
 
     harness = await _open(tester);
     await tester.tap(find.byKey(ShoppingMergeSheet.cancelKey));
@@ -402,5 +405,114 @@ void main() {
 
     expect(find.byKey(ShoppingMergeSheet.summaryKey), findsOneWidget);
     expect(find.byKey(ShoppingMergeSheet.unresolvedRecipesKey), findsNothing);
+  });
+
+  // Meny till lista B (Malin 2026-12-07): the user sees and picks the list.
+  group('Lägg till i', () {
+    UnifiedShoppingList list(String id, String name, {String? week}) =>
+        UnifiedShoppingList(
+          id: id,
+          name: name,
+          ownerId: 'u',
+          ownerDisplayName: 'U',
+          generatedForWeek: week,
+        );
+    final weekList = list('week', 'Inköpslista vecka 24', week: '2026-W24');
+    final coop = list('coop', 'Coop');
+
+    testWidgets('with only the week list the row is not there and the sheet '
+        'returns the week list', (tester) async {
+      final harness = await _open(
+        tester,
+        targets: MenuShoppingListTargets(
+          weekList: weekList,
+          newWeekListName: 'Inköpslista vecka 24',
+        ),
+      );
+
+      expect(find.byKey(ShoppingMergeSheet.targetKey), findsNothing);
+      expect(find.text('Lägg till i'), findsNothing);
+      await tester.tap(find.byKey(ShoppingMergeSheet.confirmKey));
+      await tester.pumpAndSettle();
+      expect(harness.result!.targetListId, isNull);
+    });
+
+    testWidgets('with another list the row names the week list, and the '
+        'picked list is returned', (tester) async {
+      final harness = await _open(
+        tester,
+        updatesList: true,
+        targets: MenuShoppingListTargets(
+          weekList: weekList,
+          newWeekListName: 'Inköpslista vecka 24',
+          others: [coop],
+        ),
+      );
+
+      final row = find.byKey(ShoppingMergeSheet.targetKey);
+      expect(row, findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.text('Lägg till i')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.text('Inköpslista vecka 24')),
+        findsOneWidget,
+      );
+      expect(_hero('Uppdatera listan'), findsOneWidget);
+
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.text('Välj lista'), findsOneWidget);
+      await tester.tap(find.byKey(ShoppingMergeSheet.targetOptionKey('coop')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: row, matching: find.text('Coop')),
+        findsOneWidget,
+      );
+      // Another list only gets the rows added, so the sheet says so.
+      expect(_hero('Lägg till 3 varor'), findsOneWidget);
+      expect(find.byKey(ShoppingMergeSheet.updatesListKey), findsNothing);
+
+      await tester.tap(find.byKey(ShoppingMergeSheet.confirmKey));
+      await tester.pumpAndSettle();
+      expect(harness.result!.targetListId, 'coop');
+      expect(harness.result!.merge.itemCount, 3);
+    });
+
+    testWidgets('a missing week list shows as the list the merge creates, and '
+        'picking it again returns the week list', (tester) async {
+      final harness = await _open(
+        tester,
+        targets: MenuShoppingListTargets(
+          weekList: null,
+          newWeekListName: 'Inköpslista vecka 24',
+          others: [coop],
+        ),
+      );
+
+      final row = find.byKey(ShoppingMergeSheet.targetKey);
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text('Inköpslista vecka 24 (ny)'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ShoppingMergeSheet.targetOptionKey('coop')));
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ShoppingMergeSheet.targetOptionKey(null)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ShoppingMergeSheet.confirmKey));
+      await tester.pumpAndSettle();
+      expect(harness.result!.targetListId, isNull);
+    });
   });
 }

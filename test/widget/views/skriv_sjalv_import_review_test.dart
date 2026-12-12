@@ -209,6 +209,7 @@ void main() {
         await tester.pump();
 
         expect(find.byKey(const ValueKey('importOriginalText')), findsNothing);
+        expect(find.byType(ButleryDropdown<String>), findsOneWidget);
       });
 
       testWidgets('a recipe written from scratch is not a review', (

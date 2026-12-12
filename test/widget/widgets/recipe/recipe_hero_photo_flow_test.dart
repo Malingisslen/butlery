@@ -18,6 +18,7 @@ import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/services/storage_service.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
@@ -60,11 +61,11 @@ void main() {
     recipeService = MockUnifiedRecipeService();
     recipeService.setRecipeState(isInitialized: true);
     when(
-      () => recipeService.updateRecipeContent(
+      () => recipeService.updateRecipeContentOutcome(
         recipeId: any(named: 'recipeId'),
         imageUrls: any(named: 'imageUrls'),
       ),
-    ).thenAnswer((_) async => true);
+    ).thenAnswer((_) async => RecipeUpdateOutcome.saved);
     TestServiceLocator.registerMock<UnifiedRecipeService>(recipeService);
 
     storage = MockStorageService();
@@ -130,7 +131,7 @@ void main() {
 
   Future<List<String>> verifyCoverWrittenOnce() async {
     final captured = verify(
-      () => recipeService.updateRecipeContent(
+      () => recipeService.updateRecipeContentOutcome(
         recipeId: 'recipe-hero-1',
         imageUrls: captureAny(named: 'imageUrls'),
       ),
@@ -199,7 +200,7 @@ void main() {
     expect(find.text(l10n.recipeHeroPhotoFailed), findsOneWidget);
     expect(find.text(l10n.recipePhotoAlsoSnapTitle), findsNothing);
     verifyNever(
-      () => recipeService.updateRecipeContent(
+      () => recipeService.updateRecipeContentOutcome(
         recipeId: any(named: 'recipeId'),
         imageUrls: any(named: 'imageUrls'),
       ),
@@ -220,7 +221,7 @@ void main() {
     verifyNever(() => picker.pickImage(any()));
     verifyNever(() => storage.uploadRecipeImage(any(), any()));
     verifyNever(
-      () => recipeService.updateRecipeContent(
+      () => recipeService.updateRecipeContentOutcome(
         recipeId: any(named: 'recipeId'),
         imageUrls: any(named: 'imageUrls'),
       ),

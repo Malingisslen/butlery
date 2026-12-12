@@ -295,6 +295,70 @@ void main() {
     expect(replaced, ['pasta', 'r-soppa']);
   });
 
+  testWidgets('Byt tillbaka to a dish with a tracked allergen is confirmed '
+      'first, and Avbryt leaves the dish as it was', (tester) async {
+    prod_di.ServiceLocator.initialize(DIContainer());
+    addTearDown(prod_di.ServiceLocator.reset);
+    final base = RecipeFactory.build(id: 'bread', title: 'Surdegsbröd');
+    final bread = Recipe(
+      core: base.core.copyWith(
+        tagResult: TagResult(
+          tags: const {},
+          allergenStatus: const {'gluten': TriState.contains},
+          dietaryStatus: const {},
+          coverage: 1.0,
+          generatedAt: DateTime(2026),
+        ),
+      ),
+      type: base.type,
+    );
+    const swapped = WeeklyMenuPlanEntry(
+      id: 'e-swapped',
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: 'r-soppa',
+      recipeTitle: 'Soppa',
+      previousRecipeId: 'bread',
+      previousRecipeTitle: 'Surdegsbröd',
+    );
+    when(() => vm.resolveForNavigation('bread')).thenReturn(bread);
+    var replaced = 0;
+    when(
+      () => vm.replaceEntryRecipe(
+        entryId: any(named: 'entryId'),
+        recipeId: any(named: 'recipeId'),
+        recipeTitle: any(named: 'recipeTitle'),
+        recipeImageUrl: any(named: 'recipeImageUrl'),
+      ),
+    ).thenAnswer((_) async => ++replaced > 0);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => swapBackWithUndo(context, vm, swapped),
+              child: const Text('back'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('back'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lägg till ändå?'), findsOneWidget);
+
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+
+    expect(replaced, 0);
+  });
+
   testWidgets('the sheet names the day, the meal and who eats', (tester) async {
     when(() => vm.eaterCountFor(DayOfWeek.mon, MealSlot.middag)).thenReturn(3);
     await tester.pumpWidget(host(swaps: () async => const []));

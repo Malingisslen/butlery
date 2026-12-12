@@ -12,6 +12,7 @@ import 'package:butlery/widgets/common/state_widget.dart';
 class DecisionListBody extends StatelessWidget {
   const DecisionListBody({
     required this.isLoading,
+    required this.hasLoaded,
     required this.hasError,
     required this.rows,
     required this.loadingMessage,
@@ -24,6 +25,11 @@ class DecisionListBody extends StatelessWidget {
   });
 
   final bool isLoading;
+
+  /// False until the first read has answered: the tab draws the loading
+  /// state rather than the empty one, which the first frame would otherwise
+  /// show before the read starts.
+  final bool hasLoaded;
   final bool hasError;
   final List<Widget> rows;
   final String loadingMessage;
@@ -37,7 +43,7 @@ class DecisionListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading && rows.isEmpty) {
+    if (!hasError && rows.isEmpty && (isLoading || !hasLoaded)) {
       return StateWidget.loading(message: loadingMessage);
     }
     if (hasError) {

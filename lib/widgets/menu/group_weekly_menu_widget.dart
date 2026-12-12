@@ -16,6 +16,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/group_weekly_menu_viewmodel.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -182,12 +183,27 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
               ? _emptyWeek(context)
               : SingleChildScrollView(
                   padding: AppDimensions.responsiveContentPadding(context),
-                  child: CalendarWeekGrid(
-                    weekStart: vm.weekStart,
-                    todayIndex: todayIndex,
-                    markedDays: vm.rules.ruleDays,
-                    cellBuilder: (context, day, slot) =>
-                        _cell(context, vm, day, slot),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CalendarWeekGrid(
+                        weekStart: vm.weekStart,
+                        todayIndex: todayIndex,
+                        markedDays: vm.rules.ruleDays,
+                        cellBuilder: (context, day, slot) =>
+                            _cell(context, vm, day, slot),
+                      ),
+                      if (widget.onStartPoll case final start?) ...[
+                        const SizedBox(height: AppDimensions.space16),
+                        ActionButtons.secondaryButton(
+                          context,
+                          key: const ValueKey('groupMenu.suggestInChat'),
+                          label: context.l10n.groupMenuSuggestAction,
+                          onPressed: start,
+                          isExpanded: true,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
         ),

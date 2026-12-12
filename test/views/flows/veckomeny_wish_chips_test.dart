@@ -10,7 +10,6 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
-import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/menu_persistence/menu_load_dialog.dart';
 import 'package:butlery/widgets/menu/templates/week_template_save_dialog.dart';
@@ -43,12 +42,7 @@ void main() {
       tester.widget<TextField>(find.byType(TextField).first).controller!.text;
 
   Future<void> tapGenerate(WidgetTester tester) async {
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('test-veckomeny-generate')),
-        matching: find.byType(HeroButton),
-      ),
-    );
+    await tester.tap(h.generateButton);
     await tester.pumpAndSettle();
   }
 
@@ -57,11 +51,14 @@ void main() {
       .selected;
 
   testWidgetsOnMonday(
-    'an empty week shows the wish chips and the saved-weeks row',
+    'an empty week keeps its chips in the opened box and the saved-weeks row '
+    'under the tabs',
     (
       tester,
     ) async {
       await open(tester);
+      expect(find.text('FÄRDIGA ÖNSKEMÅL'), findsNothing);
+      await h.openWish(tester);
 
       expect(find.text('FÄRDIGA ÖNSKEMÅL'), findsOneWidget);
       expect(find.text('Snabb vecka'), findsOneWidget);
@@ -88,6 +85,7 @@ void main() {
     ) async {
       h.seedWeek(2);
       await open(tester);
+      await h.openWish(tester);
 
       expect(find.text('FÄRDIGA ÖNSKEMÅL'), findsOneWidget);
       expect(find.text('Snabb vecka'), findsOneWidget);
@@ -102,6 +100,7 @@ void main() {
       tester,
     ) async {
       await open(tester);
+      await h.openWish(tester);
       await h.tapChip(tester, find.text('Snabb vecka'));
       await tester.pumpAndSettle();
 
@@ -116,6 +115,7 @@ void main() {
     tester,
   ) async {
     await open(tester);
+    await h.openWish(tester);
 
     final box = tester.getSize(
       find.widgetWithText(ButleryFilterChip, 'Snabb vecka'),
@@ -130,6 +130,7 @@ void main() {
       'Middag': [flowDinner(1)],
     };
     await open(tester);
+    await h.openWish(tester);
     await h.tapChip(tester, find.text('Använd det jag har hemma'));
     await tester.pumpAndSettle();
     await tapGenerate(tester);
@@ -145,6 +146,7 @@ void main() {
       'Middag': [flowDinner(1)],
     };
     await open(tester);
+    await h.openWish(tester);
     await h.tapChip(tester, find.text('Använd det jag har hemma'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -167,6 +169,7 @@ void main() {
       'Middag': [flowDinner(1)],
     };
     await open(tester);
+    await h.openWish(tester);
     await h.tapChip(tester, find.text('Snabb vecka'));
     await tester.pumpAndSettle();
     await tapGenerate(tester);

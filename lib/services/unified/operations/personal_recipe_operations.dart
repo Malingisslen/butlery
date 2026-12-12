@@ -37,6 +37,19 @@ abstract class PersonalRecipeDelegate {
     List<String>? personalTagIds,
     String? sourceUrl,
   });
+  Future<RecipeUpdateOutcome> updateRecipeContentOutcome({
+    required String recipeId,
+    String? title,
+    String? description,
+    String? mealType,
+    int? portions,
+    int? timeMinutes,
+    double? rating,
+    List<String>? ingredients,
+    List<String>? instructions,
+    List<String>? personalTagIds,
+    String? sourceUrl,
+  });
   Future<bool> addIngredient(String recipeId, String ingredient);
   Future<bool> updateIngredient(String recipeId, int index, String ingredient);
   Future<bool> removeIngredient(String recipeId, int index);
@@ -213,6 +226,32 @@ class PersonalRecipeOperations {
       sourceUrl: sourceUrl,
     );
   }
+
+  Future<RecipeUpdateOutcome> updateRecipeContentOutcome({
+    required String recipeId,
+    String? title,
+    String? description,
+    String? mealType,
+    int? portions,
+    int? timeMinutes,
+    double? rating,
+    List<String>? ingredients,
+    List<String>? instructions,
+    List<String>? personalTagIds,
+    String? sourceUrl,
+  }) => _delegate.updateRecipeContentOutcome(
+    recipeId: recipeId,
+    title: title,
+    description: description,
+    mealType: mealType,
+    portions: portions,
+    timeMinutes: timeMinutes,
+    rating: rating,
+    ingredients: ingredients,
+    instructions: instructions,
+    personalTagIds: personalTagIds,
+    sourceUrl: sourceUrl,
+  );
 
   Future<bool> addIngredient(String recipeId, String ingredient) async {
     return await _delegate.addIngredient(recipeId, ingredient);

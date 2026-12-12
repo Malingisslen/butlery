@@ -44,10 +44,9 @@ void _usesAll(String decision, Map<String, List<String>> expected) {
 
 void main() {
   group('B-56 veckomenyn är en tabell', () {
-    test('grupp- och placeringsvyn ritar samma CalendarWeekGrid', () {
+    test('gruppvyn ritar samma CalendarWeekGrid', () {
       _usesAll('B-56', {
         'lib/widgets/menu/group_weekly_menu_widget.dart': ['CalendarWeekGrid'],
-        'lib/views/menu_placement/placement_widgets.dart': ['CalendarWeekGrid'],
       });
     });
 
