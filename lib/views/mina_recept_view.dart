@@ -760,7 +760,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
           ..._libraryExtras(viewModel),
           // BUT-982: first-use hint teaching the swipe-to-edit / -delete card
           // gesture; self-dismisses once per device.
-          if (!viewModel.isSelectionMode)
+          if (!viewModel.isSelectionMode && !viewModel.isGridView)
             const SliverToBoxAdapter(child: SwipeHintBanner()),
           if (viewModel.hasError)
             SliverToBoxAdapter(

@@ -24388,6 +24388,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get recipeAboutTitle => 'About the recipe';
+
+  @override
+  String recipeAllergenRowContains(String allergens) {
+    return 'Contains $allergens';
+  }
+
+  @override
+  String get a11yRecipeAllergenRowOpen => 'Show the allergen assessment';
+
+  @override
+  String get a11yRecipeAboutToggle => 'Show or hide';
+
+  @override
   String weeklyMealSheetSubtitle(String day, String meal) {
     return '$day · $meal';
   }

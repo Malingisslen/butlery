@@ -62,8 +62,9 @@ void main() {
     WidgetTester tester, {
     CookbookDetails details = const CookbookDetails(),
     double textScale = 1,
+    Size screen = const Size(800, 1800),
   }) async {
-    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -242,6 +243,20 @@ void main() {
         tester.getTopLeft(find.byKey(CookbookDetailView.addKey)).dy,
       ),
     );
+  });
+
+  testWidgets('the cover is a full-bleed 220 dp banner with no side padding', (
+    tester,
+  ) async {
+    // Phone width: wider screens are capped by the page's own content width.
+    await openBook(tester, screen: const Size(400, 1800));
+
+    final screenWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final cover = find.byType(CookbookCoverView);
+    expect(tester.getSize(cover).height, 220);
+    expect(tester.getSize(cover).width, screenWidth);
+    expect(tester.getTopLeft(cover).dx, 0);
   });
 
   testWidgets(
