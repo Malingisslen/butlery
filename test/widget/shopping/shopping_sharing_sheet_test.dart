@@ -351,13 +351,16 @@ void main() {
         names: const {_ownerId: 'Malin', _memberId: '', 'dora': 'Dora'},
       );
 
-      final avatar = tester.widget<AvatarCircle>(
-        find.descendant(
-          of: find.byKey(const ValueKey('sharing-member-$_memberId')),
-          matching: find.byType(AvatarCircle),
-        ),
+      final avatarFinder = find.descendant(
+        of: find.byKey(const ValueKey('sharing-member-$_memberId')),
+        matching: find.byType(AvatarCircle),
       );
+      final avatar = tester.widget<AvatarCircle>(avatarFinder);
       expect(avatar.displayName, isEmpty);
+      expect(
+        find.descendant(of: avatarFinder, matching: find.byType(Text)),
+        findsNothing,
+      );
     });
 
     testWidgets('someone who is not on the list at all cannot leave it', (

@@ -188,6 +188,7 @@ void main() {
         final avatar = tester.widget<AvatarCircle>(find.byType(AvatarCircle));
         expect(avatar.tone, AvatarCircleTone.paper);
         expect(_circleColor(tester, avatar), cs.surface);
+        expect(find.text('Cecilia'), findsOneWidget);
       });
 
       testWidgets('a refused change is the shared error box, with its text', (
