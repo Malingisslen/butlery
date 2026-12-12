@@ -9135,7 +9135,6 @@
   "tooltipShowPassword": "Visa lösenord",
   "tooltipHidePassword": "Dölj lösenord",
   "tooltipSendMessage": "Skicka meddelande",
-  "tooltipAttachImage": "Bifoga bild",
   "tooltipAttachFile": "Bifoga fil",
   "tooltipCreatePoll": "Skapa omröstning",
   "tooltipSelectedImage": "Vald bild",
@@ -14284,18 +14283,6 @@
   "socialShareProfileLink": "Dela din profillänk",
   "@socialShareProfileLink": {
     "description": "Mer, omtänkt del 4 (2026-10-11): row in the Hitta vänner sheet that shares the invitation link"
-  },
-  "messagesNewMessage": "Nytt meddelande",
-  "@messagesNewMessage": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): name of the pencil action in the Meddelanden top bar and title of its sheet"
-  },
-  "messagesToFriend": "Till en vän",
-  "@messagesToFriend": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that starts a direct conversation"
-  },
-  "messagesNewGroup": "Ny gruppkonversation",
-  "@messagesNewGroup": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that opens group creation"
   },
   "messagesSearchHint": "Sök i meddelanden",
   "@messagesSearchHint": {

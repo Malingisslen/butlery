@@ -13624,9 +13624,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipSendMessage => 'Send message';
 
   @override
-  String get tooltipAttachImage => 'Attach image';
-
-  @override
   String get tooltipAttachFile => 'Attach file';
 
   @override
@@ -18691,15 +18688,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get socialShareProfileLink => 'Share your profile link';
-
-  @override
-  String get messagesNewMessage => 'New message';
-
-  @override
-  String get messagesToFriend => 'To a friend';
-
-  @override
-  String get messagesNewGroup => 'New group conversation';
 
   @override
   String get messagesSearchHint => 'Search messages';

@@ -53,13 +53,6 @@ class _ConversationsListViewState extends State<ConversationsListView> {
     return ButleryPage.undersida(
       title: l10n.messagingTitle,
       backTo: l10n.moreTitle,
-      actions: [
-        AppIconButton(
-          onPressed: () => showNewMessageSheet(context),
-          icon: ButleryIcons.pencil,
-          semanticLabel: l10n.messagesNewMessage,
-        ),
-      ],
       body: FocusTraversalGroup(
         child: Column(
           children: [
@@ -76,6 +69,19 @@ class _ConversationsListViewState extends State<ConversationsListView> {
                 onChanged: (query) => context
                     .read<ConversationsViewModel>()
                     .updateSearchQuery(query),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsetsDirectional.symmetric(horizontal: margin),
+              child: ButleryListSection(
+                rows: [
+                  ButleryListRow(
+                    key: const ValueKey('conversations-new'),
+                    label: l10n.conversationNew,
+                    leading: ButleryIcons.plus,
+                    onTap: () => startNewConversation(context),
+                  ),
+                ],
               ),
             ),
             Expanded(child: _buildConversationsList(margin)),
@@ -114,8 +120,8 @@ class _ConversationsListViewState extends State<ConversationsListView> {
         }
 
         if (!vm.hasConversations) {
-          // No button of its own: the pencil in the top bar is the one place
-          // a new message starts.
+          // No button of its own: the row at the top of the list is the one
+          // place a new message starts.
           if (vm.searchQuery.isNotEmpty) {
             return EmptyStates.buildEmptyState(
               context,

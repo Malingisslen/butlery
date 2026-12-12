@@ -20819,12 +20819,6 @@ abstract class AppLocalizations {
   /// **'Skicka meddelande'**
   String get tooltipSendMessage;
 
-  /// No description provided for @tooltipAttachImage.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bifoga bild'**
-  String get tooltipAttachImage;
-
   /// No description provided for @tooltipAttachFile.
   ///
   /// In sv, this message translates to:
@@ -28515,24 +28509,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dela din profillänk'**
   String get socialShareProfileLink;
-
-  /// Mer, omtänkt del 4 (2026-10-11): name of the pencil action in the Meddelanden top bar and title of its sheet
-  ///
-  /// In sv, this message translates to:
-  /// **'Nytt meddelande'**
-  String get messagesNewMessage;
-
-  /// Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that starts a direct conversation
-  ///
-  /// In sv, this message translates to:
-  /// **'Till en vän'**
-  String get messagesToFriend;
-
-  /// Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that opens group creation
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny gruppkonversation'**
-  String get messagesNewGroup;
 
   /// Mer, omtänkt del 4 (2026-10-11): hint of the search field on the Meddelanden page
   ///

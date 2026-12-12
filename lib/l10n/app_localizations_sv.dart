@@ -13531,9 +13531,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tooltipSendMessage => 'Skicka meddelande';
 
   @override
-  String get tooltipAttachImage => 'Bifoga bild';
-
-  @override
   String get tooltipAttachFile => 'Bifoga fil';
 
   @override
@@ -18544,15 +18541,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get socialShareProfileLink => 'Dela din profillänk';
-
-  @override
-  String get messagesNewMessage => 'Nytt meddelande';
-
-  @override
-  String get messagesToFriend => 'Till en vän';
-
-  @override
-  String get messagesNewGroup => 'Ny gruppkonversation';
 
   @override
   String get messagesSearchHint => 'Sök i meddelanden';
