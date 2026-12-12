@@ -192,7 +192,7 @@ void main() {
 
       expect(text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
       expect(text(_sv.commonUndo), findsOneWidget);
-      expect(text(_sv.menuAutoPlacedChangeAction), findsNothing);
+      expect(text('Ändra'), findsNothing);
     });
 
     testWidgets('Ångra brings back the week as it was before the suggestion', (

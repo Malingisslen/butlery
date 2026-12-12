@@ -574,7 +574,7 @@ void main() {
 
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
         expect(find.text(_sv.commonUndo), findsOneWidget);
-        expect(find.text(_sv.menuAutoPlacedChangeAction), findsNothing);
+        expect(find.text('Ändra'), findsNothing);
         expect(h.repository.saves.single.entries, hasLength(3));
 
         await tester.tap(find.text(_sv.commonUndo));

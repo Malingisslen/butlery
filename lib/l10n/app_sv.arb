@@ -252,73 +252,9 @@
       }
     }
   },
-  "menuAutoPlacedChangeAction": "Ändra",
-  "@menuAutoPlacedChangeAction": {
-    "description": "BUT-1241: snackbar action that opens the manual placement mode to redo the auto layout."
-  },
   "menuPlacementTitle": "Placera i veckan",
   "@menuPlacementTitle": {
     "description": "BUT-1241: app-bar title of the manual placement mode (lowercase per design language)."
-  },
-  "menuPlacementProgress": "{placed} av {total, plural, =1{1 placerad} other{{total} placerade}}",
-  "@menuPlacementProgress": {
-    "description": "BUT-1241: progress pill in the placement-mode header.",
-    "placeholders": {
-      "placed": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "menuPlacementTrayLabel": "{count} kvar att placera",
-  "@menuPlacementTrayLabel": {
-    "description": "BUT-1241: label above the tray of recipes waiting to be placed.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "menuPlacementHint": "Tryck på en ledig plats för {recipe}. Lunch och middag tar en rätt, övrigt tar flera.",
-  "@menuPlacementHint": {
-    "description": "BUT-1241: hint banner while a tray recipe is selected.",
-    "placeholders": {
-      "recipe": {
-        "type": "String"
-      }
-    }
-  },
-  "menuPlacementHintSelect": "Välj en rätt nedan för att placera den. Lunch och middag tar en rätt, övrigt tar flera.",
-  "@menuPlacementHintSelect": {
-    "description": "BUT-1241: hint banner when no tray recipe is selected."
-  },
-  "menuPlacementAutoRest": "Slumpa resten",
-  "@menuPlacementAutoRest": {
-    "description": "BUT-1241: tray action that auto-distributes the still-unplaced recipes."
-  },
-  "menuPlacementOverflow": "{count, plural, =1{1 recept fick inte plats den här veckan} other{{count} recept fick inte plats den här veckan}}",
-  "@menuPlacementOverflow": {
-    "description": "BUT-1241: warning after auto-rest when some recipes did not fit the week.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "menuPlacementSaved": "{count, plural, =1{1 recept placerat i veckomenyn} other{{count} recept placerade i veckomenyn}}",
-  "@menuPlacementSaved": {
-    "description": "BUT-1241: snackbar after the placement session saved.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "weeklyMenuNewBadge": "NY",
-  "@weeklyMenuNewBadge": {
-    "description": "BUT-1241: badge on calendar cells placed by the latest generation."
   },
   "a11yPlacementCell": "Placera på {day} {slot}",
   "@a11yPlacementCell": {
@@ -331,14 +267,6 @@
         "type": "String"
       }
     }
-  },
-  "a11yPlacementTrayCard": "Välj",
-  "@a11yPlacementTrayCard": {
-    "description": "BUT-1241: a11y label for a tray recipe card in placement mode."
-  },
-  "a11yPlacementRemoveEntry": "Ta bort från rutan",
-  "@a11yPlacementRemoveEntry": {
-    "description": "BUT-1241: a11y label for a session-placed grid cell — tapping un-places the recipe."
   },
   "bulkAddToMenu": "Lägg till i veckomeny",
   "@bulkAddToMenu": {
@@ -11470,15 +11398,6 @@
   "@weeklyMenuOverflowPastDays": {
     "description": "P5-U23: part of the reason when the week is the current week."
   },
-  "weeklyMenuOverflowKeepOrNextWeek": "De ligger kvar här tills du placerar dem eller lägger dem i vecka {week}.",
-  "@weeklyMenuOverflowKeepOrNextWeek": {
-    "description": "P5-U23: the tray is a working store, not a notice.",
-    "placeholders": {
-      "week": {
-        "type": "int"
-      }
-    }
-  },
   "weeklyMenuOverflowKeep": "De ligger kvar här tills du placerar dem.",
   "@weeklyMenuOverflowKeep": {
     "description": "P5-U23: as weeklyMenuOverflowKeepOrNextWeek, when no further week is offered (two-week limit)."
@@ -11487,30 +11406,6 @@
   "@weeklyMenuOverflowNextWeekAction": {
     "description": "P5-U23: the tray's next-week choice ('v.' is not an approved abbreviation, so the week is written out).",
     "placeholders": {
-      "week": {
-        "type": "int"
-      }
-    }
-  },
-  "weeklyMenuOverflowNextWeekA11y": "{count, plural, =1{Lägg den i vecka {week}} other{Lägg de {count} i vecka {week}}}",
-  "@weeklyMenuOverflowNextWeekA11y": {
-    "description": "P5-U23: accessible name of the next-week choice.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "week": {
-        "type": "int"
-      }
-    }
-  },
-  "weeklyMenuOverflowMovedToNextWeek": "{count, plural, =1{1 rätt lades i vecka {week}} other{{count} rätter lades i vecka {week}}}",
-  "@weeklyMenuOverflowMovedToNextWeek": {
-    "description": "P5-U23: receipt after the tray's next-week choice.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
       "week": {
         "type": "int"
       }

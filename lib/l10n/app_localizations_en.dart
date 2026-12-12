@@ -307,68 +307,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get menuAutoPlacedChangeAction => 'Change';
-
-  @override
   String get menuPlacementTitle => 'Place in the week';
-
-  @override
-  String menuPlacementProgress(int placed, int total) {
-    return '$placed of $total placed';
-  }
-
-  @override
-  String menuPlacementTrayLabel(int count) {
-    return '$count left to place';
-  }
-
-  @override
-  String menuPlacementHint(String recipe) {
-    return 'Tap a free place for $recipe. Lunch and dinner take one dish, other takes several.';
-  }
-
-  @override
-  String get menuPlacementHintSelect =>
-      'Select a dish below to place it. Lunch and dinner take one dish, other takes several.';
-
-  @override
-  String get menuPlacementAutoRest => 'Randomise the rest';
-
-  @override
-  String menuPlacementOverflow(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes didn\'t fit this week',
-      one: '1 recipe didn\'t fit this week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String menuPlacementSaved(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes placed in the weekly menu',
-      one: '1 recipe placed in the weekly menu',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get weeklyMenuNewBadge => 'NEW';
 
   @override
   String a11yPlacementCell(String day, String slot) {
     return 'Place on $day $slot';
   }
-
-  @override
-  String get a11yPlacementTrayCard => 'Select';
-
-  @override
-  String get a11yPlacementRemoveEntry => 'Remove from the cell';
 
   @override
   String get bulkAddToMenu => 'Add to weekly menu';
@@ -15986,38 +15930,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Days that have already passed are never filled.';
 
   @override
-  String weeklyMenuOverflowKeepOrNextWeek(int week) {
-    return 'They stay here until you place them or put them in week $week.';
-  }
-
-  @override
   String get weeklyMenuOverflowKeep => 'They stay here until you place them.';
 
   @override
   String weeklyMenuOverflowNextWeekAction(int week) {
     return 'Put in week $week';
-  }
-
-  @override
-  String weeklyMenuOverflowNextWeekA11y(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Put the $count in week $week',
-      one: 'Put it in week $week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeklyMenuOverflowMovedToNextWeek(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count dishes added to week $week',
-      one: '1 dish added to week $week',
-    );
-    return '$_temp0';
   }
 
   @override

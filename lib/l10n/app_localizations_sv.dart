@@ -295,74 +295,12 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get menuAutoPlacedChangeAction => 'Ändra';
-
-  @override
   String get menuPlacementTitle => 'Placera i veckan';
-
-  @override
-  String menuPlacementProgress(int placed, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$total placerade',
-      one: '1 placerad',
-    );
-    return '$placed av $_temp0';
-  }
-
-  @override
-  String menuPlacementTrayLabel(int count) {
-    return '$count kvar att placera';
-  }
-
-  @override
-  String menuPlacementHint(String recipe) {
-    return 'Tryck på en ledig plats för $recipe. Lunch och middag tar en rätt, övrigt tar flera.';
-  }
-
-  @override
-  String get menuPlacementHintSelect =>
-      'Välj en rätt nedan för att placera den. Lunch och middag tar en rätt, övrigt tar flera.';
-
-  @override
-  String get menuPlacementAutoRest => 'Slumpa resten';
-
-  @override
-  String menuPlacementOverflow(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recept fick inte plats den här veckan',
-      one: '1 recept fick inte plats den här veckan',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String menuPlacementSaved(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recept placerade i veckomenyn',
-      one: '1 recept placerat i veckomenyn',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get weeklyMenuNewBadge => 'NY';
 
   @override
   String a11yPlacementCell(String day, String slot) {
     return 'Placera på $day $slot';
   }
-
-  @override
-  String get a11yPlacementTrayCard => 'Välj';
-
-  @override
-  String get a11yPlacementRemoveEntry => 'Ta bort från rutan';
 
   @override
   String get bulkAddToMenu => 'Lägg till i veckomeny';
@@ -15865,39 +15803,12 @@ class AppLocalizationsSv extends AppLocalizations {
       'Dagar som redan har passerat fylls aldrig.';
 
   @override
-  String weeklyMenuOverflowKeepOrNextWeek(int week) {
-    return 'De ligger kvar här tills du placerar dem eller lägger dem i vecka $week.';
-  }
-
-  @override
   String get weeklyMenuOverflowKeep =>
       'De ligger kvar här tills du placerar dem.';
 
   @override
   String weeklyMenuOverflowNextWeekAction(int week) {
     return 'Lägg i vecka $week';
-  }
-
-  @override
-  String weeklyMenuOverflowNextWeekA11y(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Lägg de $count i vecka $week',
-      one: 'Lägg den i vecka $week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeklyMenuOverflowMovedToNextWeek(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count rätter lades i vecka $week',
-      one: '1 rätt lades i vecka $week',
-    );
-    return '$_temp0';
   }
 
   @override

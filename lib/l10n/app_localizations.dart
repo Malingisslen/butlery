@@ -512,83 +512,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 recept placerat i kalendern} other{{count} recept placerade i kalendern}}'**
   String menuAutoPlacedToast(int count);
 
-  /// BUT-1241: snackbar action that opens the manual placement mode to redo the auto layout.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ändra'**
-  String get menuAutoPlacedChangeAction;
-
   /// BUT-1241: app-bar title of the manual placement mode (lowercase per design language).
   ///
   /// In sv, this message translates to:
   /// **'Placera i veckan'**
   String get menuPlacementTitle;
 
-  /// BUT-1241: progress pill in the placement-mode header.
-  ///
-  /// In sv, this message translates to:
-  /// **'{placed} av {total, plural, =1{1 placerad} other{{total} placerade}}'**
-  String menuPlacementProgress(int placed, int total);
-
-  /// BUT-1241: label above the tray of recipes waiting to be placed.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count} kvar att placera'**
-  String menuPlacementTrayLabel(int count);
-
-  /// BUT-1241: hint banner while a tray recipe is selected.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tryck på en ledig plats för {recipe}. Lunch och middag tar en rätt, övrigt tar flera.'**
-  String menuPlacementHint(String recipe);
-
-  /// BUT-1241: hint banner when no tray recipe is selected.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj en rätt nedan för att placera den. Lunch och middag tar en rätt, övrigt tar flera.'**
-  String get menuPlacementHintSelect;
-
-  /// BUT-1241: tray action that auto-distributes the still-unplaced recipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Slumpa resten'**
-  String get menuPlacementAutoRest;
-
-  /// BUT-1241: warning after auto-rest when some recipes did not fit the week.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept fick inte plats den här veckan} other{{count} recept fick inte plats den här veckan}}'**
-  String menuPlacementOverflow(int count);
-
-  /// BUT-1241: snackbar after the placement session saved.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept placerat i veckomenyn} other{{count} recept placerade i veckomenyn}}'**
-  String menuPlacementSaved(int count);
-
-  /// BUT-1241: badge on calendar cells placed by the latest generation.
-  ///
-  /// In sv, this message translates to:
-  /// **'NY'**
-  String get weeklyMenuNewBadge;
-
   /// BUT-1241: a11y label for an eligible day×slot cell in placement mode.
   ///
   /// In sv, this message translates to:
   /// **'Placera på {day} {slot}'**
   String a11yPlacementCell(String day, String slot);
-
-  /// BUT-1241: a11y label for a tray recipe card in placement mode.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj'**
-  String get a11yPlacementTrayCard;
-
-  /// BUT-1241: a11y label for a session-placed grid cell — tapping un-places the recipe.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ta bort från rutan'**
-  String get a11yPlacementRemoveEntry;
 
   /// BUT-1013: selection-app-bar tooltip for the bulk-add-to-menu action.
   ///
@@ -24574,12 +24508,6 @@ abstract class AppLocalizations {
   /// **'Dagar som redan har passerat fylls aldrig.'**
   String get weeklyMenuOverflowPastDays;
 
-  /// P5-U23: the tray is a working store, not a notice.
-  ///
-  /// In sv, this message translates to:
-  /// **'De ligger kvar här tills du placerar dem eller lägger dem i vecka {week}.'**
-  String weeklyMenuOverflowKeepOrNextWeek(int week);
-
   /// P5-U23: as weeklyMenuOverflowKeepOrNextWeek, when no further week is offered (two-week limit).
   ///
   /// In sv, this message translates to:
@@ -24591,18 +24519,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lägg i vecka {week}'**
   String weeklyMenuOverflowNextWeekAction(int week);
-
-  /// P5-U23: accessible name of the next-week choice.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{Lägg den i vecka {week}} other{Lägg de {count} i vecka {week}}}'**
-  String weeklyMenuOverflowNextWeekA11y(int count, int week);
-
-  /// P5-U23: receipt after the tray's next-week choice.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 rätt lades i vecka {week}} other{{count} rätter lades i vecka {week}}}'**
-  String weeklyMenuOverflowMovedToNextWeek(int count, int week);
 
   /// P5-U23: screen-reader value of the placement order number in a cell.
   ///
