@@ -20,8 +20,6 @@ const _notYetMoved = <String>{
   'lib/widgets/recipe/cook_snap_photo_carousel.dart _CounterBadge',
   // The import platform with its brand glyph.
   'lib/widgets/import/platform_badge_widget.dart PlatformBadgeWidget',
-  // The saffron "NY" in a calendar cell, drawn for the cell (B-41).
-  'lib/widgets/menu/menu_new_badge.dart MenuNewBadge',
   // The rating pill, an accepted mockup departure.
   'lib/widgets/recipe/butlery_betyg_pill.dart ButleryBetygPill',
   // Allergen and diet verdicts; their tone and wording are safety copy.
