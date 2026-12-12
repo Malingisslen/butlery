@@ -420,4 +420,18 @@ void main() {
       expect(RecipeSearchMatcher.filter([a, b, c], 'pasta'), [a, c]);
     });
   });
+
+  // BUT-2576: a diet hidden from users is never a search word, FREE or not.
+  group('a hidden diet is not searchable', () {
+    test('AIP FREE beside vegansk FREE: only vegansk is found', () {
+      final r = _recipe(
+        tagResult: _tagResult(
+          dietary: {'aip-vänlig': TriState.free, 'vegansk': TriState.free},
+        ),
+      );
+      expect(_finds(r, 'vegansk'), isTrue);
+      expect(_finds(r, 'aip'), isFalse);
+      expect(_finds(r, 'aip-vänlig'), isFalse);
+    });
+  });
 }

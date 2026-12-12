@@ -7670,3 +7670,14 @@ calendar) for the recipe view and the recipe list's filters.
   ("… och …" for more picks) and nothing about the package. The tag-backed diet filter
   (barnvänlig) and seeded recipes without a tag result are judged as before.
 - The free-text search (`RecipeSearchMatcher`) still reads the recipe without choices.
+## The diet `aip-vänlig` is hidden from users (BUT-2576, Malin 2026-12-11)
+
+- Malin chose "Dölj AIP tills vidare": the registry cannot tell grains, legumes, seeds, sugar,
+  cocoa or coffee, so a FREE on this diet can be a false "passar".
+- `DietaryConfig.hiddenFromUsers` holds the key. The tagger still computes it and stored
+  statuses still validate against `DietaryConfig.allKeys`.
+- `TagResultDisplay` and `RecipeSearchMatcher` walk `DietaryConfig.userVisible`;
+  `AllergenPreferenceOptions.dietary` does not offer it; `migrateLegacyDietary` drops it from a
+  profile's and a household share's tracked diets on read, so it filters nothing and the next
+  save writes the list without it.
+- No notice to users who had it ticked (ADR-0048). If it returns, those users tick it again.
