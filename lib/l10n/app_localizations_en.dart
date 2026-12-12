@@ -16486,6 +16486,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The list already has items from the week. They are updated, but what you changed or ticked off is left alone and your own items stay. The list then follows along when you change the week.';
 
   @override
+  String get shoppingMergeTargetLabel => 'Add to';
+
+  @override
+  String shoppingMergeTargetNewList(String name) {
+    return '$name (new)';
+  }
+
+  @override
+  String get shoppingMergeTargetPickerTitle => 'Choose list';
+
+  @override
   String shoppingMergeSynced(String list) {
     return '$list is up to date with the week. What you changed yourself is still there.';
   }

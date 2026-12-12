@@ -1409,6 +1409,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   bool shoppingListHasRowsFrom(MenuShoppingSource source) =>
       _shoppingListGenerator.weekListHasRowsFrom(source.week, source.origin);
 
+  /// Meny till lista B: the lists the sheet offers for [source]'s rows.
+  MenuShoppingListTargets shoppingListTargets(MenuShoppingSource source) =>
+      _shoppingListGenerator.listTargets(source.week);
+
   /// Whether the visible week has been sent to a shopping list.
   bool get weekIsOnShoppingList =>
       _shoppingListGenerator.weekHasList(currentWeekStart);
@@ -1444,15 +1448,20 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// P6-U02: writes the merge the user confirmed in the sheet. Returns the
   /// receipt, null when nothing could be written, or
   /// [shoppingMergeAlreadyRunning] when a merge is already being written: a
-  /// double tap renders as silence, not an error.
+  /// double tap renders as silence, not an error. [targetListId] is the list
+  /// picked in the sheet, null for the week's list.
   Future<MenuShoppingMergeReceipt?> applyShoppingMerge(
-    MenuShoppingMergePreview merge,
-  ) async {
+    MenuShoppingMergePreview merge, {
+    String? targetListId,
+  }) async {
     if (_mergeInFlight) return shoppingMergeAlreadyRunning;
     _mergeInFlight = true;
     notifyListeners();
     try {
-      return await _shoppingListGenerator.apply(merge);
+      return await _shoppingListGenerator.apply(
+        merge,
+        targetListId: targetListId,
+      );
     } catch (e) {
       AppLogger.error('Could not write the week to the shopping list', e);
       return null;

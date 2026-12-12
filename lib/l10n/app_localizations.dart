@@ -25270,6 +25270,24 @@ abstract class AppLocalizations {
   /// **'Listan har redan varor från veckan. De uppdateras, men det du har ändrat eller bockat av rörs inte och dina egna varor finns kvar. Listan följer sedan med när du ändrar veckan.'**
   String get shoppingMergeUpdateBody;
 
+  /// Meny till lista B: the row at the top of the merge sheet naming the list the rows go to; the list name follows it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till i'**
+  String get shoppingMergeTargetLabel;
+
+  /// Meny till lista B: the week's list in the merge sheet's list row and picker when it does not exist yet and the merge creates it.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} (ny)'**
+  String shoppingMergeTargetNewList(String name);
+
+  /// Meny till lista B: the title of the sheet that picks which list the week's rows go to.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj lista'**
+  String get shoppingMergeTargetPickerTitle;
+
   /// Kärnflöde 8B: receipt with Ångra after a sync that changed or took off rows already on the list.
   ///
   /// In sv, this message translates to:

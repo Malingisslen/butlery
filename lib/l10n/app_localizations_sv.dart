@@ -16364,6 +16364,17 @@ class AppLocalizationsSv extends AppLocalizations {
       'Listan har redan varor från veckan. De uppdateras, men det du har ändrat eller bockat av rörs inte och dina egna varor finns kvar. Listan följer sedan med när du ändrar veckan.';
 
   @override
+  String get shoppingMergeTargetLabel => 'Lägg till i';
+
+  @override
+  String shoppingMergeTargetNewList(String name) {
+    return '$name (ny)';
+  }
+
+  @override
+  String get shoppingMergeTargetPickerTitle => 'Välj lista';
+
+  @override
   String shoppingMergeSynced(String list) {
     return '$list är uppdaterad med veckan. Det du har ändrat själv finns kvar.';
   }

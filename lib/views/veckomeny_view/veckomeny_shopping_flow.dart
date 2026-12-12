@@ -74,15 +74,19 @@ mixin VeckomenyShoppingFlow<T extends StatefulWidget> on State<T> {
     }
     final pantry = await planVm.readPantryForShopping();
     if (!mounted) return;
-    final merge = await showShoppingMergeSheet(
+    final choice = await showShoppingMergeSheet(
       context,
       source: source,
       pantry: pantry,
       retryPantry: planVm.readPantryForShopping,
       updatesList: planVm.shoppingListHasRowsFrom(source),
+      targets: planVm.shoppingListTargets(source),
     );
-    if (merge == null || !mounted) return;
-    final receipt = await planVm.applyShoppingMerge(merge);
+    if (choice == null || !mounted) return;
+    final receipt = await planVm.applyShoppingMerge(
+      choice.merge,
+      targetListId: choice.targetListId,
+    );
     if (!mounted) return;
     if (identical(receipt, shoppingMergeAlreadyRunning)) return;
     if (receipt == null) {

@@ -11983,6 +11983,23 @@
   "@shoppingMergeUpdateBody": {
     "description": "Kärnflöde 8B: under the figures when the sheet updates the week's list instead of adding."
   },
+  "shoppingMergeTargetLabel": "Lägg till i",
+  "@shoppingMergeTargetLabel": {
+    "description": "Meny till lista B: the row at the top of the merge sheet naming the list the rows go to; the list name follows it."
+  },
+  "shoppingMergeTargetNewList": "{name} (ny)",
+  "@shoppingMergeTargetNewList": {
+    "description": "Meny till lista B: the week's list in the merge sheet's list row and picker when it does not exist yet and the merge creates it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergeTargetPickerTitle": "Välj lista",
+  "@shoppingMergeTargetPickerTitle": {
+    "description": "Meny till lista B: the title of the sheet that picks which list the week's rows go to."
+  },
   "shoppingMergeSynced": "{list} är uppdaterad med veckan. Det du har ändrat själv finns kvar.",
   "@shoppingMergeSynced": {
     "description": "Kärnflöde 8B: receipt with Ångra after a sync that changed or took off rows already on the list.",

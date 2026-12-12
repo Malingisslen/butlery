@@ -11716,6 +11716,23 @@
   "shoppingMergeAdd": "{count, plural, =1{Add 1 item} other{Add {count} items}}",
   "shoppingMergeUpdate": "Update the list",
   "shoppingMergeUpdateBody": "The list already has items from the week. They are updated, but what you changed or ticked off is left alone and your own items stay. The list then follows along when you change the week.",
+  "shoppingMergeTargetLabel": "Add to",
+  "@shoppingMergeTargetLabel": {
+    "description": "Meny till lista B: the row at the top of the merge sheet naming the list the rows go to; the list name follows it."
+  },
+  "shoppingMergeTargetNewList": "{name} (new)",
+  "@shoppingMergeTargetNewList": {
+    "description": "Meny till lista B: the week's list in the merge sheet's list row and picker when it does not exist yet and the merge creates it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergeTargetPickerTitle": "Choose list",
+  "@shoppingMergeTargetPickerTitle": {
+    "description": "Meny till lista B: the title of the sheet that picks which list the week's rows go to."
+  },
   "shoppingMergeSynced": "{list} is up to date with the week. What you changed yourself is still there.",
   "shoppingMergeAdded": "{count, plural, =1{1 item was added to {list}.} other{{count} items were added to {list}.}}",
   "shoppingMergeConcurrentChange": "{count, plural, =1{The list had been changed on another device. Your item was added and nothing was overwritten.} other{The list had been changed on another device. Your {count} items were added and nothing was overwritten.}}",

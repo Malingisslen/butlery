@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
@@ -61,7 +62,7 @@ const _generateKey = ValueKey('test-veckomeny-generate');
 final _wishPrompt = _sv.menuWishSavePrompt;
 final _quickWeek = _sv.menuQuickFastTitle;
 const _surfacesOnPath = [
-  'ModalBottomSheetRoute<MenuShoppingMergePreview>',
+  'ModalBottomSheetRoute<ShoppingMergeChoice>',
   Routes.shoppingList,
 ];
 
@@ -332,6 +333,59 @@ void main() {
       expect(pantry.watches, 1, reason: 'pantry reads');
       expect(c.taps, 4);
       expect(c.typed, 0);
+    });
+  });
+
+  // Meny till lista B (Malin 2026-12-07): with another list, "Lägg till i"
+  // picks where the rows go, and the merge writes only there.
+  testWidgets('E picking another list in the sheet sends the week there', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(flowMonday), () async {
+      final coop = UnifiedShoppingList(
+        id: 'coop',
+        name: 'Coop',
+        ownerId: flowUserId,
+        ownerDisplayName: 'Test',
+      );
+      shopping.setShoppingState(lists: [coop], personalLists: [coop]);
+      final c = await open(tester, mode: 'kalender');
+      await c.tap('Snabb vecka', find.text(_quickWeek));
+      await c.tap('Föreslå veckomeny', generateButton());
+      await c.tap(
+        'Till inköpslista',
+        find.byKey(const ValueKey('veckomeny-cart')),
+      );
+      final row = find.byKey(ShoppingMergeSheet.targetKey);
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text(
+            _sv.shoppingMergeTargetNewList(
+              _sv.menuGeneratedShoppingListName(
+                IsoWeekUtils.isoWeekNumber(flowMonday),
+              ),
+            ),
+          ),
+        ),
+        findsOneWidget,
+        reason: 'the default is the week list the merge would create',
+      );
+      await c.tap('Lägg till i', row);
+      await c.tap(
+        'Coop',
+        find.byKey(ShoppingMergeSheet.targetOptionKey('coop')),
+      );
+      await confirmMerge(c);
+      await tester.pumpAndSettle();
+
+      expect(observer.pushedNames, contains(Routes.shoppingList));
+      expect(writes.map((l) => l.id), ['coop']);
+      expect(writes.single.generatedForWeek, isNull);
+      verifyNever(
+        () => shopping.createPersonalList(any(), items: any(named: 'items')),
+      );
+      verify(() => shopping.setActiveList('coop')).called(1);
     });
   });
 
