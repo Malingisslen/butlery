@@ -14233,6 +14233,30 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pantrySectionExpiring => 'Går ut snart';
 
   @override
+  String get pantryShowRecipes => 'Visa recept';
+
+  @override
+  String get pantryRecipesTitle => 'Recept med det du har';
+
+  @override
+  String get pantryRecipesEmpty =>
+      'Inga av dina recept använder något du har hemma ännu.';
+
+  @override
+  String get pantryRecipeHaveAll => 'Allt finns hemma';
+
+  @override
+  String pantryRecipeMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count varor saknas',
+      one: '1 vara saknas',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get pantrySectionFridge => 'Kylskåp';
 
   @override

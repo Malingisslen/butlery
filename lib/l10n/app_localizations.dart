@@ -21923,6 +21923,36 @@ abstract class AppLocalizations {
   /// **'Går ut snart'**
   String get pantrySectionExpiring;
 
+  /// No description provided for @pantryShowRecipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa recept'**
+  String get pantryShowRecipes;
+
+  /// No description provided for @pantryRecipesTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Recept med det du har'**
+  String get pantryRecipesTitle;
+
+  /// No description provided for @pantryRecipesEmpty.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga av dina recept använder något du har hemma ännu.'**
+  String get pantryRecipesEmpty;
+
+  /// No description provided for @pantryRecipeHaveAll.
+  ///
+  /// In sv, this message translates to:
+  /// **'Allt finns hemma'**
+  String get pantryRecipeHaveAll;
+
+  /// Subtitle of a recipe in the pantry's recipe list: how many ingredients are still missing.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 vara saknas} other{{count} varor saknas}}'**
+  String pantryRecipeMissing(int count);
+
   /// No description provided for @pantrySectionFridge.
   ///
   /// In sv, this message translates to:

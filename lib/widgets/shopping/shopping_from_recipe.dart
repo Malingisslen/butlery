@@ -11,11 +11,10 @@ import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:butlery/services/tagging/cookbook_ordering.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
-import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/titled_list_sheet.dart';
 
 /// "Från ett recept" on an empty list: pick one recipe and put what the
 /// pantry does not cover on the open list.
@@ -93,44 +92,17 @@ class _RecipePickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(AppDimensions.space16),
-              child: Text(
-                l10n.shoppingFromRecipeTitle,
-                style: AppTextStyles.titleLarge,
-              ),
-            ),
-            if (recipes.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(AppDimensions.space16),
-                child: Text(l10n.shoppingFromRecipeEmpty),
-              )
-            else
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final r in recipes)
-                      ButleryListRow(
-                        key: ValueKey('shopping-from-recipe-${r.id}'),
-                        label: r.title,
-                        onTap: () => Navigator.of(context).pop(r),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
+    return TitledListSheet(
+      title: l10n.shoppingFromRecipeTitle,
+      emptyText: l10n.shoppingFromRecipeEmpty,
+      rows: [
+        for (final r in recipes)
+          ButleryListRow(
+            key: ValueKey('shopping-from-recipe-${r.id}'),
+            label: r.title,
+            onTap: () => Navigator.of(context).pop(r),
+          ),
+      ],
     );
   }
 }

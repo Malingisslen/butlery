@@ -9635,6 +9635,19 @@
   "weeklyMenuMoveFailed": "Kunde inte flytta recepten",
   "a11yWeeklyMenuSelectEntry": "Välj för att flytta",
   "pantrySectionExpiring": "Går ut snart",
+  "pantryShowRecipes": "Visa recept",
+  "pantryRecipesTitle": "Recept med det du har",
+  "pantryRecipesEmpty": "Inga av dina recept använder något du har hemma ännu.",
+  "pantryRecipeHaveAll": "Allt finns hemma",
+  "pantryRecipeMissing": "{count, plural, =1{1 vara saknas} other{{count} varor saknas}}",
+  "@pantryRecipeMissing": {
+    "description": "Subtitle of a recipe in the pantry's recipe list: how many ingredients are still missing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pantrySectionFridge": "Kylskåp",
   "pantrySectionFreezer": "Frys",
   "pantrySectionPantry": "Skafferi",
