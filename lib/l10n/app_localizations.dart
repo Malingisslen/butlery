@@ -21365,11 +21365,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 oläst} other{{count} olästa}}'**
   String notificationsUnreadCount(int count);
 
-  /// Note under the notification inbox list
+  /// Heading above notifications from before today
   ///
   /// In sv, this message translates to:
-  /// **'Tjugo i taget, äldre hämtas när du rullar. Långtryck för att välja flera.'**
-  String get notificationsNote;
+  /// **'Tidigare'**
+  String get notificationsEarlier;
+
+  /// Label on the red area shown when a notification row is swiped away
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort'**
+  String get notificationsSwipeRemove;
 
   /// No description provided for @notificationsDismissed.
   ///

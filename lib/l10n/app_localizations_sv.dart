@@ -13853,8 +13853,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get notificationsNote =>
-      'Tjugo i taget, äldre hämtas när du rullar. Långtryck för att välja flera.';
+  String get notificationsEarlier => 'Tidigare';
+
+  @override
+  String get notificationsSwipeRemove => 'Ta bort';
 
   @override
   String notificationsDismissed(int count) {

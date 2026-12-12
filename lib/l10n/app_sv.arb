@@ -9331,9 +9331,13 @@
       }
     }
   },
-  "notificationsNote": "Tjugo i taget, äldre hämtas när du rullar. Långtryck för att välja flera.",
-  "@notificationsNote": {
-    "description": "Note under the notification inbox list"
+  "notificationsEarlier": "Tidigare",
+  "@notificationsEarlier": {
+    "description": "Heading above notifications from before today"
+  },
+  "notificationsSwipeRemove": "Ta bort",
+  "@notificationsSwipeRemove": {
+    "description": "Label on the red area shown when a notification row is swiped away"
   },
   "notificationsDismissed": "{count, plural, =1{Notisen togs bort} other{{count} notiser togs bort}}",
   "@notificationsDismissed": {
