@@ -212,11 +212,16 @@ void main() {
     expect(camera.left, greaterThanOrEqualTo(nutrition.right));
     expect(camera.center.dy, closeTo(nutrition.center.dy, 1));
 
+    // The chip opens the photo source sheet (cover photo flow), not the editor.
     expect(pushedRoute, isNull);
     await tester.ensureVisible(find.byType(RecipeAddPhotoIconButton));
     await tester.tap(find.byType(RecipeAddPhotoIconButton));
-    await tester.pump();
-    expect(pushedRoute, Routes.editRecipe);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(AppLocalizationsSv().commonTakePhoto),
+      findsOneWidget,
+    );
+    expect(pushedRoute, isNull);
   });
 
   testWidgets('an owner copy shows the Min kopia label under the title', (
@@ -364,8 +369,11 @@ void main() {
     await pump(tester, original, savedAs: edited);
     expect(find.textContaining('mjöl', skipOffstage: false), findsWidgets);
 
-    await tester.ensureVisible(find.byType(RecipeAddPhotoIconButton));
-    await tester.tap(find.byType(RecipeAddPhotoIconButton));
+    await tester.tap(
+      find.byTooltip(AppLocalizationsSv().a11yRecipeMoreActions),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('test-recipe-detail-edit')));
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
