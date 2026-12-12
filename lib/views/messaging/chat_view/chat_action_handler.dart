@@ -43,6 +43,7 @@ import 'package:butlery/widgets/messaging/dialogs/block_group_member_dialog.dart
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/widgets/messaging/poll_sender.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
@@ -229,20 +230,12 @@ class ChatActionHandler {
   /// poll built by [PollCreationDialog] and sends it as a poll message.
   Future<void> handlePollCreate(Map<String, dynamic> pollData) async {
     AppLogger.info('Creating poll');
-    try {
-      await _messagingService.sendPollMessage(
-        conversationId: conversationId,
-        pollData: pollData,
-      );
-    } catch (e) {
-      AppLogger.error('Failed to create poll', e);
-      if (!context.mounted) return;
-      // P5-U03: names what failed; Försök igen sends the same poll again.
-      _showErrorSnackBar(
-        context.l10n.chatPollCouldNotBeCreated,
-        onRetry: () => handlePollCreate(pollData),
-      );
-    }
+    await sendPollToConversation(
+      context,
+      messagingService: _messagingService,
+      conversationId: conversationId,
+      pollData: pollData,
+    );
   }
 
   // Private action implementations

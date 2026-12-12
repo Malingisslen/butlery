@@ -98,12 +98,15 @@ void main() {
 
   testWidgets('a failed send offers Försök igen, which sends the same poll '
       'again', (tester) async {
+    var sends = 0;
     when(
       () => messaging.sendPollMessage(
         conversationId: any(named: 'conversationId'),
         pollData: any(named: 'pollData'),
       ),
-    ).thenAnswer((_) async => throw Exception('offline'));
+    ).thenAnswer((_) async {
+      if (sends++ == 0) throw Exception('offline');
+    });
     await pumpStarter(tester);
 
     await tester.enterText(
@@ -128,11 +131,15 @@ void main() {
     await tester.tap(retry);
     await tester.pumpAndSettle();
 
-    verify(
+    final sent = verify(
       () => messaging.sendPollMessage(
         conversationId: 'conv-1',
-        pollData: any(named: 'pollData'),
+        pollData: captureAny(named: 'pollData'),
       ),
-    ).called(2);
+    ).captured;
+    expect(sent, hasLength(2));
+    expect(sent.first, sent.last);
+    // A retry that goes through still confirms the poll is in the chat.
+    expect(find.text('Omröstningen finns nu i chatten.'), findsOne);
   });
 }
