@@ -24253,4 +24253,23 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMealSwappedUndo(String dish, String other) {
     return '$dish och $other bytte plats';
   }
+
+  @override
+  String menuEatersConflict(String allergens, String name) {
+    return 'Rätten innehåller $allergens, som $name inte tål. Ta bort $name eller byt rätt.';
+  }
+
+  @override
+  String get menuEatersNoConflict =>
+      'Inget i rätten krockar med någons allergi.';
+
+  @override
+  String menuEatersUnknownPerson(String name) {
+    return 'Vi vet inte vad $name tål.';
+  }
+
+  @override
+  String menuEatersUncheckedDish(String name) {
+    return 'Rätten är inte kontrollerad för allt som $name undviker.';
+  }
 }
