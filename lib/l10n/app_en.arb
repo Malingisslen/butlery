@@ -10,8 +10,6 @@
   "commonUpdate": "Update",
   "commonClose": "Close",
   "commonShare": "Share",
-  "commonCopyLink": "Copy link",
-  "commonLinkCopied": "Link copied",
   "commonPaste": "Paste",
   "commonRename": "Rename",
   "commonExport": "Export",
@@ -4364,10 +4362,7 @@
       }
     }
   },
-  "socialLoadingFriends": "Loading friends …",
   "socialNoFriendsYet": "No friends yet",
-  "socialSearchForNewFriends": "Search for new friends",
-  "socialSearchForNewFriendsDescription": "Type a name or username in the search field above to find new friends.",
   "socialSearchingUsers": "Searching users …",
   "socialSearchUnavailable": "Search is unavailable right now. Please try again in a moment.",
   "socialCouldNotAcceptFriendRequest": "Could not accept friend request",
@@ -4382,10 +4377,6 @@
   "friendsEmptySubtitle": "Share recipes, see what your friends are cooking, and plan menus together.",
   "@friendsEmptySubtitle": {
     "description": "Subtitle explaining why to add friends, on the Friends-tab empty state"
-  },
-  "friendsEmptyFindByUsername": "Find friends by username",
-  "@friendsEmptyFindByUsername": {
-    "description": "Secondary CTA on the Friends-tab empty state — jumps to the Find Friends search tab"
   },
   "socialInviteSubject": "An invitation to Butlery.",
   "socialFriendRequestAccepted": "Friend request accepted.",
@@ -13160,10 +13151,6 @@
   "@socialInviteLinkShareFailed": {
     "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
-  "socialInviteLinkCopyFailed": "The invitation link could not be copied.",
-  "@socialInviteLinkCopyFailed": {
-    "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
-  },
   "chatMessagesLoadFailed": "The messages could not be loaded.",
   "@chatMessagesLoadFailed": {
     "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, instead of the causeless errorGeneric (:95). The retry action is the button beside it."
@@ -13728,19 +13715,6 @@
   "@socialFriendRequestsTitle": {
     "description": "Mer, omtänkt del 4 (2026-10-11): title of the friend requests page and the row on the Vänner tab"
   },
-  "socialPendingRequestsCount": "{count, plural, =1{1 pending request} other{{count} pending requests}}",
-  "@socialPendingRequestsCount": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): spoken meaning of the count on the Vänförfrågningar row",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "socialSearchNameOrEmailHint": "Name or email address",
-  "@socialSearchNameOrEmailHint": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): hint in the Hitta vänner sheet search field"
-  },
   "socialShareProfileLink": "Share your profile link",
   "@socialShareProfileLink": {
     "description": "Mer, omtänkt del 4 (2026-10-11): row in the Hitta vänner sheet that shares the invitation link"
@@ -13797,10 +13771,6 @@
   "groupLeaveTheGroup": "Leave the group",
   "@groupLeaveTheGroup": {
     "description": "Mer, omtänkt del 4 (2026-10-11): danger row in the group ⋯ sheet"
-  },
-  "friendProfileShareRecipe": "Share a recipe",
-  "@friendProfileShareRecipe": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): secondary button on the friend profile"
   },
   "friendProfileSharedWithYouRow": "Shared with you by {name}",
   "@friendProfileSharedWithYouRow": {
@@ -20392,5 +20362,32 @@
   "menuEatersUnknownPerson": "We don't know what {name} can eat.",
   "@menuEatersUnknownPerson": {"description": "Vilka äter sheet: a ticked person whose allergies the app cannot read", "placeholders": {"name": {"type": "String"}}},
   "menuEatersUncheckedDish": "The dish has not been checked for everything {name} avoids.",
-  "@menuEatersUncheckedDish": {"description": "Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids", "placeholders": {"name": {"type": "String"}}}
+  "@menuEatersUncheckedDish": {"description": "Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids", "placeholders": {"name": {"type": "String"}}},
+  "groupNewGroup": "New group",
+  "socialSearchFriendsOrFindNewHint": "Search friends or find new people",
+  "socialFindNewPeople": "Find new people",
+  "socialRequestsSectionCount": "Requests · {count}",
+  "@socialRequestsSectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "socialSentRequestsLink": "Sent requests ({count})",
+  "@socialSentRequestsLink": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "friendProfileShareRecipeRowOf": "Share a recipe with {name}",
+  "@friendProfileShareRecipeRowOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

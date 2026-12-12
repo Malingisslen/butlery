@@ -10,7 +10,9 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/common/buttons/saffron_round_button.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 
 /// One figure of a person: "14" and "vänner".
@@ -38,6 +40,7 @@ class ProfileHeader extends StatelessWidget {
     this.subline,
     this.bio,
     this.statsLayout = ProfileStatsLayout.stacked,
+    this.action,
     this.avatar,
     super.key,
   });
@@ -58,6 +61,10 @@ class ProfileHeader extends StatelessWidget {
   final List<ProfileStat> stats;
   final ProfileStatsLayout statsLayout;
 
+  /// The page's one action, drawn half over the band's lower edge at the end
+  /// of the line, with a paper rim so it reads as its own object.
+  final Widget? action;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -68,66 +75,83 @@ class ProfileHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ColoredBox(
-          color: cs.primary,
-          child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              margin,
-              AppDimensions.space16,
-              margin,
-              AppDimensions.space16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            ColoredBox(
+              color: cs.primary,
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  margin,
+                  AppDimensions.space16,
+                  margin,
+                  AppDimensions.space16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    avatar ??
-                        AvatarCircle(
-                          imageUrl: avatarUrl,
-                          displayName: displayName,
-                          size: AvatarCircleSize.header,
-                          tone: AvatarCircleTone.onInk,
-                        ),
-                    const SizedBox(width: AppDimensions.space16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: WholeWordText(
-                              displayName,
-                              style: AppTextStyles.headlineMedium.copyWith(
-                                color: cs.onPrimary,
-                              ),
-                              maxLines: 2,
+                    Row(
+                      children: [
+                        avatar ??
+                            AvatarCircle(
+                              imageUrl: avatarUrl,
+                              displayName: displayName,
+                              size: AvatarCircleSize.header,
+                              tone: AvatarCircleTone.onInk,
                             ),
+                        const SizedBox(width: AppDimensions.space16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: WholeWordText(
+                                  displayName,
+                                  style: AppTextStyles.headlineMedium.copyWith(
+                                    color: cs.onPrimary,
+                                  ),
+                                  maxLines: 2,
+                                ),
+                              ),
+                              if (subline != null)
+                                Text(
+                                  subline!,
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    color: AppModeColors.textSecondaryOnInk(),
+                                  ),
+                                ),
+                            ],
                           ),
-                          if (subline != null)
-                            Text(
-                              subline!,
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppModeColors.textSecondaryOnInk(),
-                              ),
-                            ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
+                    if (hasBio) ...[
+                      const SizedBox(height: AppDimensions.space16),
+                      Text(
+                        bio!,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onPrimary,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-                if (hasBio) ...[
-                  const SizedBox(height: AppDimensions.space16),
-                  Text(
-                    bio!,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: cs.onPrimary,
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
+            if (action != null)
+              PositionedDirectional(
+                end: margin,
+                bottom:
+                    -(SaffronRoundButton.diameter / 2 + AppDimensions.space4),
+                child: ButleryDisc(
+                  borderColor: cs.surface,
+                  borderWidth: AppDimensions.space4,
+                  paintOnly: true,
+                  child: action,
+                ),
+              ),
+          ],
         ),
         if (stats.isNotEmpty)
           Padding(

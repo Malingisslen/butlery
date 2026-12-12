@@ -8,11 +8,9 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/buttons/saffron_glyph_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 
 class SaffronSquareButton extends StatelessWidget {
   const SaffronSquareButton({
@@ -41,42 +39,15 @@ class SaffronSquareButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-    );
-    final button = Semantics(
-      label: semanticLabel,
-      button: true,
-      enabled: onPressed != null,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: AppDimensions.minTouchTarget,
-        child: SaffronPress(
-          shape: shape,
-          // Busy keeps the button focusable, so Enter must reach a no-op.
-          onTap: busy ? PlateLineButton.ignore : onPressed,
-          builder: (context, pressed) {
-            final color = pressed
-                ? AppModeColors.onActionPrimaryPressed(brightness)
-                : AppModeColors.onActionPrimary(brightness);
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Center(child: ButleryIcon(icon, color: color)),
-                if (busy)
-                  PositionedDirectional(
-                    start: 0,
-                    end: 0,
-                    bottom: 0,
-                    child: ButtonPlateLine(color: color),
-                  ),
-              ],
-            );
-          },
-        ),
+    final button = SaffronGlyphButton(
+      icon: icon,
+      semanticLabel: semanticLabel,
+      onPressed: onPressed,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
       ),
+      dimension: AppDimensions.minTouchTarget,
+      busy: busy,
     );
     return BusyButtonSemantics(
       busy: busy,
