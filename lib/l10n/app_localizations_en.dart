@@ -793,6 +793,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeInstructions => 'Instructions';
 
   @override
+  String get recipeAdjustAmount => 'Adjust amounts';
+
+  @override
   String get recipeCookingTime => 'Cooking time';
 
   @override
@@ -14899,6 +14902,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yToggleStepDone => 'Mark as done or undone';
+
+  @override
+  String get a11yToggleIngredientDone => 'Tick off';
 
   @override
   String get a11yRemoveOwnRating => 'Remove my rating';

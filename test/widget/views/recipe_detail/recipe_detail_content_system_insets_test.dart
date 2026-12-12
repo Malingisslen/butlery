@@ -70,6 +70,7 @@ Future<double> _gapBelowHeaders(
       home: Scaffold(
         body: SingleChildScrollView(
           child: RecipeDetailContent(
+            tabbed: false,
             viewModel: viewModel,
             scaledIngredients: _ingredients,
             currentPortions: 4,

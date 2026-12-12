@@ -14,6 +14,7 @@ import 'package:butlery/theme/app_specific_colors.dart';
 
 /// (light, dark) per member.
 const Map<String, (Color, Color)> _expected = {
+  'surfaceCard': (AppColors.surfaceCard, AppColorsDark.surfaceCard),
   'chatBubbleOutgoing': (
     AppColors.chatBubbleOutgoing,
     AppColorsDark.chatBubbleOutgoing,
@@ -148,6 +149,7 @@ const Map<String, (Color, Color)> _expected = {
 };
 
 final Map<String, Color Function(ModeColors)> _mode = {
+  'surfaceCard': (ModeColors c) => c.surfaceCard,
   'chatBubbleOutgoing': (ModeColors c) => c.chatBubbleOutgoing,
   'chatBubbleIncoming': (ModeColors c) => c.chatBubbleIncoming,
   'chatTextOutgoing': (ModeColors c) => c.chatTextOutgoing,
@@ -210,7 +212,7 @@ void main() {
         .allMatches(File('lib/theme/app_mode_colors.dart').readAsStringSync())
         .map((m) => m.group(1)!)
         .toSet();
-    expect(modeGetters, hasLength(54));
+    expect(modeGetters, hasLength(55));
     expect(_expected.keys.toSet(), modeGetters);
     expect(_mode.keys.toSet(), modeGetters);
   });

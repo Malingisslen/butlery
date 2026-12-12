@@ -122,6 +122,7 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
                     viewModel: widget.viewModel,
                     actions: _actions,
                     onChanged: () => setState(() {}),
+                    tabbed: false,
                   ),
                 ],
               ),

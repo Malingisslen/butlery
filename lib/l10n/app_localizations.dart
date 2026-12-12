@@ -1160,6 +1160,12 @@ abstract class AppLocalizations {
   /// **'Instruktioner'**
   String get recipeInstructions;
 
+  /// No description provided for @recipeAdjustAmount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anpassa mängd'**
+  String get recipeAdjustAmount;
+
   /// No description provided for @recipeCookingTime.
   ///
   /// In sv, this message translates to:
@@ -22905,6 +22911,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Markera som klart eller oavslutat'**
   String get a11yToggleStepDone;
+
+  /// Semantics label for tapping an ingredient row to tick it off or on.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bocka av eller på'**
+  String get a11yToggleIngredientDone;
 
   /// Semantics label for the close icon next to the user's own recipe rating.
   ///

@@ -70,6 +70,7 @@ Future<void> _pump(
       home: Scaffold(
         body: SingleChildScrollView(
           child: RecipeDetailContent(
+            tabbed: false,
             viewModel: viewModel,
             scaledIngredients: ingredients,
             currentPortions: 4,

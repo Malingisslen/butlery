@@ -82,14 +82,21 @@ void main() {
   ) async {
     final run = await _pump(tester, _dish(), library: [_original]);
 
-    // Each heading shows over the ingredients and over the steps.
-    expect(find.text('BIFFAR'), findsNWidgets(2));
+    // Each heading shows over the ingredients, and again over the steps once
+    // the Instruktioner tab is open.
+    expect(find.text('BIFFAR'), findsOneWidget);
     expect(find.text('från Gräddsås med timjan'), findsWidgets);
 
     final handle = tester.ensureSemantics();
     final open = find.bySemanticsLabel(RegExp('Öppna originalreceptet'));
     expect(open, findsWidgets);
     handle.dispose();
+
+    await tester.tap(find.text('Instruktioner'));
+    await tester.pumpAndSettle();
+    expect(find.text('BIFFAR'), findsOneWidget);
+    await tester.tap(find.text('Ingredienser'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('från Gräddsås med timjan').first);
     await tester.pumpAndSettle();

@@ -211,6 +211,7 @@ abstract final class RecipeDetailSharedWidgets {
     required RecipeDetailViewModel viewModel,
     required RecipeDetailActions actions,
     required VoidCallback onChanged,
+    bool tabbed = true,
   }) {
     return [
       if (recipe.completenessScore < incompleteThreshold)
@@ -235,6 +236,7 @@ abstract final class RecipeDetailSharedWidgets {
                 ? allergenPrefs.trackedDietary
                 : null,
             showCoverage: allergenPrefs.showCoverage,
+            tabbed: tabbed,
           );
         },
       ),
