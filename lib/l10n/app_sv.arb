@@ -10690,6 +10690,7 @@
   "familyGuardianConsentText": "Jag är vårdnadshavare och samtycker till att {name}s namn och åldersgrupp sparas för att planera måltider åt hushållet. Betyg som sätts på måltider bidrar anonymt till receptens allmänna snittbetyg.",
   "familyAllergenSectionTitle": "Allergener",
   "familyOptionalBadge": "Valfritt",
+  "familyFoldedSummary": "{badge} · {count, plural, =0{inget valt} =1{1 val} other{{count} val}}",
   "familyAllergenHealthNote": "Allergiuppgifter räknas som känsliga hälsouppgifter. Du kan spara profilen utan dem och lägga till senare.",
   "familyAllergenConsentText": "Jag samtycker uttryckligen till att {name}s allergi- och kostuppgifter (hälsouppgifter) sparas.",
   "familyConsentGivenPrefix": "Samtycke givet",
@@ -10698,6 +10699,17 @@
   "familyDeleteConfirmTitle": "Radera matgästen?",
   "familyDeleteConfirmBody": "Matgästen och alla betyg för matgästen raderas. Det går inte att ångra.",
   "a11yEditFamilyMember": "Redigera matgäst",
+  "@familyFoldedSummary": {
+    "description": "Summary under a folded section of the guest form: its badge and how many options are chosen.",
+    "placeholders": {
+      "badge": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@familyGuardianConsentText": {
     "placeholders": {
       "name": {

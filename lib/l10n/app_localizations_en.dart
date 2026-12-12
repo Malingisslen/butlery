@@ -15220,6 +15220,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyOptionalBadge => 'optional';
 
   @override
+  String familyFoldedSummary(String badge, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chosen',
+      one: '1 chosen',
+      zero: 'none chosen',
+    );
+    return '$badge · $_temp0';
+  }
+
+  @override
   String get familyAllergenHealthNote =>
       'Allergy data counts as sensitive health data. You can save the profile without it and add it later.';
 

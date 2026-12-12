@@ -15116,6 +15116,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyOptionalBadge => 'Valfritt';
 
   @override
+  String familyFoldedSummary(String badge, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count val',
+      one: '1 val',
+      zero: 'inget valt',
+    );
+    return '$badge · $_temp0';
+  }
+
+  @override
   String get familyAllergenHealthNote =>
       'Allergiuppgifter räknas som känsliga hälsouppgifter. Du kan spara profilen utan dem och lägga till senare.';
 

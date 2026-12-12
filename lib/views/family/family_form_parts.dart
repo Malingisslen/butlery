@@ -17,6 +17,7 @@ import 'package:butlery/widgets/common/badges/unified_badge.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
+import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 
 /// The small capitals above a field: "NAMN", "FÄRG".
 class FormFieldLabel extends StatelessWidget {
@@ -89,6 +90,46 @@ class FormSection extends StatelessWidget {
         Expanded(child: heading),
         const SizedBox(width: AppDimensions.space8),
         badgeChip,
+      ],
+    );
+  }
+}
+
+/// A section of the form that folds to one row with its summary; the text
+/// inside is the same whether it is open or folded away.
+class FormFoldSection extends StatelessWidget {
+  const FormFoldSection({
+    required this.title,
+    required this.summary,
+    required this.expanded,
+    required this.onToggle,
+    required this.children,
+    super.key,
+  });
+
+  final String title;
+  final String summary;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const ButleryDivider(),
+        ButleryDisclosureRow(
+          title: title,
+          summary: summary,
+          expanded: expanded,
+          onTap: onToggle,
+        ),
+        if (expanded) ...[
+          const SizedBox(height: AppDimensions.space8),
+          ...children,
+        ],
+        const SizedBox(height: AppDimensions.space16),
       ],
     );
   }

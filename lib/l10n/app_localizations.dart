@@ -23398,6 +23398,12 @@ abstract class AppLocalizations {
   /// **'Valfritt'**
   String get familyOptionalBadge;
 
+  /// Summary under a folded section of the guest form: its badge and how many options are chosen.
+  ///
+  /// In sv, this message translates to:
+  /// **'{badge} · {count, plural, =0{inget valt} =1{1 val} other{{count} val}}'**
+  String familyFoldedSummary(String badge, int count);
+
   /// No description provided for @familyAllergenHealthNote.
   ///
   /// In sv, this message translates to:

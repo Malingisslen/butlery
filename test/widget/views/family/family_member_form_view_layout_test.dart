@@ -288,6 +288,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.familyAllergenSectionTitle));
+      await tester.pumpAndSettle();
     }
 
     Future<DinerProfile> save(WidgetTester tester) async {
@@ -355,6 +357,71 @@ void main() {
 
       expect(saved.guardianConsent?.consentVersion, 'v1');
       expect(saved.allergensCoverShoppingList, isFalse);
+    });
+  });
+
+  group('folded sections (slice 64)', () {
+    final sv = AppLocalizationsSv();
+
+    Future<void> openNew(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(420, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScaffold: false,
+          child: const FamilyMemberFormView(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'allergens and dislikes fold to a row that says what is chosen',
+      (
+        tester,
+      ) async {
+        await openNew(tester);
+
+        expect(find.text(sv.familyAllergenSectionTitle), findsOneWidget);
+        expect(find.text(sv.familyDislikesNote), findsNothing);
+        expect(find.text(sv.familyAllergenHealthNote), findsNothing);
+        expect(
+          find.text(sv.familyFoldedSummary(sv.familyOptionalBadge, 0)),
+          findsNWidgets(2),
+        );
+
+        await tester.tap(find.text(sv.familyDislikesSectionTitle));
+        await tester.pumpAndSettle();
+        expect(find.text(sv.familyDislikesNote), findsOneWidget);
+        await tester.tap(find.text('Svamp'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(sv.familyDislikesSectionTitle));
+        await tester.pumpAndSettle();
+
+        expect(find.text(sv.familyDislikesNote), findsNothing);
+        expect(
+          find.text(sv.familyFoldedSummary(sv.familyOptionalBadge, 1)),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('a required guardian consent stays open until it is given', (
+      tester,
+    ) async {
+      await openNew(tester);
+      await tester.tap(find.text(sv.ageBandChild));
+      await tester.pumpAndSettle();
+
+      final consent = find.text(
+        sv.familyGuardianConsentText(sv.familyConsentChildWord),
+      );
+      expect(consent, findsOneWidget);
+
+      await tester.tap(consent);
+      await tester.pumpAndSettle();
+      expect(consent, findsOneWidget);
     });
   });
 }
