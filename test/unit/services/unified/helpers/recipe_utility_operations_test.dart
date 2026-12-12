@@ -9,6 +9,7 @@ import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/services/unified/helpers/recipe_utility_operations.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
 import 'package:butlery/services/unified/modules/service_adapters/recipe_service_adapter.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 
 import '../../../../infrastructure/factories/recipe_factory.dart';
 import '../../../../test_support/base_unit_test.dart';
@@ -92,5 +93,59 @@ void main() {
       expect(loading, [true, false]);
       expect(ids(), ['old-1', 'old-2']);
     });
+  });
+
+  group('updateRecipeContentOutcome', () {
+    RecipeUtilityOperations withRecipe(Recipe? recipe) =>
+        RecipeUtilityOperations(
+          cacheModule: cache,
+          authRepository: auth,
+          recipes: recipes,
+          getServiceAdapter: () => _MockAdapter(),
+          getRecipeById: (id) => id == recipe?.id ? recipe : null,
+          setError: errors.add,
+          setLoading: loading.add,
+          notifyListeners: () {},
+        );
+
+    test('a recipe that is not found is refused before any write', () async {
+      final sent = <Recipe>[];
+
+      final outcome = await withRecipe(null).updateRecipeContentOutcome(
+        recipeId: 'missing',
+        currentUserId: 'u1',
+        currentUserDisplayName: 'U',
+        updateRecipe: (r) async {
+          sent.add(r);
+          return RecipeUpdateOutcome.saved;
+        },
+        imageUrls: const ['https://x/y.jpg'],
+      );
+
+      expect(outcome, RecipeUpdateOutcome.refusedBeforeWrite);
+      expect(sent, isEmpty);
+      expect(errors, [AppLocale.current.errorRecipeNotFound]);
+    });
+
+    for (final given in RecipeUpdateOutcome.values) {
+      test('passes the update\'s $given through with the new fields', () async {
+        final stored = RecipeFactory.build(id: 'r1', title: 'Gammal');
+        final sent = <Recipe>[];
+
+        final outcome = await withRecipe(stored).updateRecipeContentOutcome(
+          recipeId: 'r1',
+          currentUserId: 'u1',
+          currentUserDisplayName: 'U',
+          updateRecipe: (r) async {
+            sent.add(r);
+            return given;
+          },
+          imageUrls: const ['https://x/new.jpg'],
+        );
+
+        expect(outcome, given);
+        expect(sent.single.imageUrls, ['https://x/new.jpg']);
+      });
+    }
   });
 }
