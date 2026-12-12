@@ -29,7 +29,7 @@ import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/views/pantry/add_pantry_item_sheet.dart';
 import 'package:butlery/views/social/collaborative_shopping_view.dart';
-import 'package:butlery/views/unified_shopping/widgets/dialogs/shopping_member_management_dialog.dart';
+import 'package:butlery/widgets/shopping/shopping_invite_sheet.dart';
 import 'package:butlery/views/unified_shopping_view.dart';
 
 import '../../../helpers/user_profile_factory.dart';
@@ -219,7 +219,7 @@ final shoppingHosts = <String, StateHost>{
     online: false,
     build: (ctx) async => _shopping(_list(_weekItems())),
   ),
-  // BEVIS is the member dialog: inviting a friend to the shared list is the
+  // BEVIS is the invite sheet: inviting a friend to the shared list is the
   // list's loading state that has a drawing-free busy form.
   'inköpslista::LOADING': StateHost(
     build: (ctx) async {
@@ -230,18 +230,17 @@ final shoppingHosts = <String, StateHost>{
       return OpensOnMount(
         page: const Scaffold(body: SizedBox.expand()),
         open: (context) => unawaited(
-          showDialog<bool>(
-            context: context,
-            builder: (_) => ShoppingMemberManagementDialog(
-              list: _shared(const []),
-              userDisplayNames: const {
-                _me: 'Malin',
-                'u-per': 'Per',
-                'u-cecilia': 'Cecilia',
-              },
-              availableFriends: [friend],
-              invitations: _PendingInvitations(),
-            ),
+          showShoppingInviteSheet(
+            context,
+            list: _shared(const []),
+            userDisplayNames: const {
+              _me: 'Malin',
+              'u-per': 'Per',
+              'u-cecilia': 'Cecilia',
+            },
+            availableFriends: [friend],
+            memberIds: const {_me, 'u-per'},
+            invitations: _PendingInvitations(),
           ),
         ),
       );

@@ -36,12 +36,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonShare => 'Share';
 
   @override
-  String get commonCopyLink => 'Copy link';
-
-  @override
-  String get commonLinkCopied => 'Link copied';
-
-  @override
   String get commonPaste => 'Paste';
 
   @override
@@ -6659,17 +6653,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get socialLoadingFriends => 'Loading friends …';
-
-  @override
   String get socialNoFriendsYet => 'No friends yet';
-
-  @override
-  String get socialSearchForNewFriends => 'Search for new friends';
-
-  @override
-  String get socialSearchForNewFriendsDescription =>
-      'Type a name or username in the search field above to find new friends.';
 
   @override
   String get socialSearchingUsers => 'Searching users …';
@@ -6701,9 +6685,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get friendsEmptySubtitle =>
       'Share recipes, see what your friends are cooking, and plan menus together.';
-
-  @override
-  String get friendsEmptyFindByUsername => 'Find friends by username';
 
   @override
   String get socialInviteSubject => 'An invitation to Butlery.';
@@ -6837,9 +6818,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonShowMore => 'Show more';
-
-  @override
-  String get commonType => 'Type';
 
   @override
   String get commonUnknownError => 'An unknown error occurred';
@@ -7085,16 +7063,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shoppingAdminOwner => 'Admin/Owner';
-
-  @override
-  String get shoppingAdminOwnerDescription => 'Full access and management';
-
-  @override
   String get shoppingAllFriendsAreMembers => 'All friends are already members';
-
-  @override
-  String get shoppingBy => 'By';
 
   @override
   String get shoppingCategoryHint => 'Select category …';
@@ -7127,22 +7096,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingCreateNewListHint => 'Name for new shopping list …';
 
   @override
-  String get shoppingCreator => 'Creator';
-
-  @override
   String get shoppingDeleteList => 'Delete list';
 
   @override
   String get shoppingItemNameHint => 'Item name …';
-
-  @override
-  String get shoppingJustNow => 'Just now';
-
-  @override
-  String get shoppingListInfo => 'List information';
-
-  @override
-  String get shoppingManageSharing => 'Manage sharing';
 
   @override
   String get shoppingNewNameHint => 'New name …';
@@ -7189,13 +7146,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingPermissionTemplate => 'Template';
 
   @override
-  String get shoppingPermissionUnspecified => 'Unspecified';
-
-  @override
-  String get shoppingPermissionUnspecifiedDescription =>
-      'Permission not specified';
-
-  @override
   String get shoppingPermissionView => 'View';
 
   @override
@@ -7210,9 +7160,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingPurchasedCleared => 'Bought items removed';
-
-  @override
-  String get shoppingRecentActivity => 'Recent activity';
 
   @override
   String get shoppingRemoveMember => 'Remove member';
@@ -7330,12 +7277,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingUnknownUser => 'Unknown user';
 
   @override
-  String get shoppingWhen => 'When';
-
-  @override
-  String get shoppingYourPermission => 'Your permission';
-
-  @override
   String shoppingBoughtCount(int count) {
     return 'Bought ($count)';
   }
@@ -7375,24 +7316,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingCurrentMembers(int count) {
-    return 'Current members ($count)';
-  }
-
-  @override
   String shoppingCurrentName(String name) {
     return 'Current name: $name';
-  }
-
-  @override
-  String shoppingDaysAgo(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return '$_temp0 ago';
   }
 
   @override
@@ -7419,17 +7344,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String shoppingErrorUpdating(String error) {
     return 'The item could not be updated. Try again.';
-  }
-
-  @override
-  String shoppingHoursAgo(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: '$hours hours',
-      one: '1 hour',
-    );
-    return '$_temp0 ago';
   }
 
   @override
@@ -7464,27 +7378,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingMembersCount(int count) {
+  String shoppingSharingSheetTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count members',
       one: '1 member',
-      zero: 'No members',
     );
-    return '$_temp0';
+    return 'Sharing · $_temp0';
   }
 
   @override
-  String shoppingMinutesAgo(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: '$minutes minutes',
-      one: '1 minute',
-    );
-    return '$_temp0 ago';
-  }
+  String get shoppingRemoveFromList => 'Remove from list';
 
   @override
   String shoppingPermissionUpdated(String name) {
@@ -12392,32 +12297,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSharingGroups => 'Groups';
 
   @override
-  String get shoppingTemplates => 'Shopping templates';
-
-  @override
-  String get shoppingTemplateBrowse => 'Browse templates';
-
-  @override
-  String get shoppingTemplateEmpty => 'No saved templates';
-
-  @override
-  String get shoppingTemplateEmptyDescription =>
-      'Save a shopping list as a template for quick recreation';
-
-  @override
-  String get shoppingTemplateUse => 'Use template';
-
-  @override
-  String get shoppingTemplateDelete => 'Delete template';
-
-  @override
-  String get shoppingTemplateDeleted => 'Template deleted';
-
-  @override
-  String get shoppingTemplateCreated => 'List created from template';
-
-  @override
-  String shoppingTemplateItemCount(int count) {
+  String shoppingPreviousListItemCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -12425,17 +12305,6 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 item',
     );
     return '$_temp0';
-  }
-
-  @override
-  String shoppingTemplateUsedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count times',
-      one: '1 time',
-    );
-    return 'Used $_temp0';
   }
 
   @override
@@ -13643,9 +13512,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipSendMessage => 'Send message';
 
   @override
-  String get tooltipAttachImage => 'Attach image';
-
-  @override
   String get tooltipAttachFile => 'Attach file';
 
   @override
@@ -13977,8 +13843,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationsNote =>
-      'Twenty at a time, older ones load as you scroll. Long-press to select several.';
+  String get notificationsEarlier => 'Earlier';
+
+  @override
+  String get notificationsSwipeRemove => 'Remove';
 
   @override
   String notificationsDismissed(int count) {
@@ -14878,6 +14746,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The profile will be removed from search and friend lists. The user can still sign in but appears as a placeholder to others. You can reverse this later.';
 
   @override
+  String get contactUsLabel => 'Contact us';
+
+  @override
+  String get contactEmailLaunchFailed =>
+      'Could not open the email app. Please email info@butlery.se manually.';
+
+  @override
   String get appealEmailLinkLabel => 'Appeal a decision';
 
   @override
@@ -15233,6 +15108,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyOptionalBadge => 'optional';
+
+  @override
+  String familyFoldedSummary(String badge, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chosen',
+      one: '1 chosen',
+      zero: 'none chosen',
+    );
+    return '$badge · $_temp0';
+  }
 
   @override
   String get familyAllergenHealthNote =>
@@ -15859,10 +15746,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingFromRecipeEmpty => 'You have no recipes yet.';
 
   @override
-  String get shoppingEmptyWriteItem => 'Type an item';
+  String get shoppingFromPreviousList => 'From an earlier list';
 
   @override
-  String get shoppingLoadingTemplates => 'Fetching the templates …';
+  String get shoppingFromPreviousListTitle => 'Choose a list';
+
+  @override
+  String get shoppingFromPreviousListEmpty =>
+      'You have no other lists with items.';
+
+  @override
+  String get shoppingCategorySuggested => 'suggested';
+
+  @override
+  String get shoppingAddNote => 'Add a note';
+
+  @override
+  String get shoppingEmptyWriteItem => 'Type an item';
 
   @override
   String get importFetchingRecipe => 'Fetching the recipe …';
@@ -16992,6 +16892,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mfaTurnOn => 'Switch on two-step verification';
 
   @override
+  String get mfaStepDownloadApp => 'Download an authenticator app';
+
+  @override
+  String get mfaStepAddKey => 'Add the key in the app';
+
+  @override
+  String get mfaStepEnterCode => 'Enter the code';
+
+  @override
+  String get mfaStepSaveBackupCodes => 'Save the backup codes';
+
+  @override
   String get mfaSetupTitle => 'Add Butlery to your authenticator app';
 
   @override
@@ -17279,6 +17191,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSuggestionSee => 'See the suggestion';
+
+  @override
+  String recipeWaitingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things are waiting for you',
+      one: '1 thing is waiting for you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get a11yRecipeWaitingRowOpen => 'Show what is waiting';
 
   @override
   String recipeSuggestionFromOne(String name) {
@@ -18080,10 +18006,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The invitation link could not be shared.';
 
   @override
-  String get socialInviteLinkCopyFailed =>
-      'The invitation link could not be copied.';
-
-  @override
   String get chatMessagesLoadFailed => 'The messages could not be loaded.';
 
   @override
@@ -18753,30 +18675,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialFriendRequestsTitle => 'Friend requests';
 
   @override
-  String socialPendingRequestsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count pending requests',
-      one: '1 pending request',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get socialSearchNameOrEmailHint => 'Name or email address';
-
-  @override
   String get socialShareProfileLink => 'Share your profile link';
-
-  @override
-  String get messagesNewMessage => 'New message';
-
-  @override
-  String get messagesToFriend => 'To a friend';
-
-  @override
-  String get messagesNewGroup => 'New group conversation';
 
   @override
   String get messagesSearchHint => 'Search messages';
@@ -18808,9 +18707,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupLeaveTheGroup => 'Leave the group';
 
   @override
-  String get friendProfileShareRecipe => 'Share a recipe';
-
-  @override
   String friendProfileSharedWithYouRow(String name) {
     return 'Shared with you by $name';
   }
@@ -18819,41 +18715,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendProfileRemoveFriend => 'Remove as friend';
 
   @override
-  String get familyAccountsSection => 'Accounts in the household';
-
-  @override
-  String get familyProfilesSection => 'Guests';
-
-  @override
-  String familyAccountsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count accounts',
-      one: '1 account',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String familyProfilesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count profiles',
-      one: '1 profile',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get familyAddMemberRow => 'Add guest';
 
   @override
   String get familyYou => 'You';
 
   @override
-  String get familyMealsSection => 'Meals';
+  String get familyPeopleSection => 'People in the household';
+
+  @override
+  String get familyMealsSection => 'Menu';
 
   @override
   String get householdPortionsTitle => 'Default portions';
@@ -21499,9 +21370,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatSharedRecipeLine(String recipeTitle) {
     return 'Shared the recipe “$recipeTitle”';
   }
-
-  @override
-  String get shoppingCreateFromTemplate => 'Create list from template';
 
   @override
   String get errorCouldNotLoadNotificationSettings =>
@@ -24518,6 +24386,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get recipeHeroPhotoFailed =>
+      'The photo couldn\'t be saved. Check your connection and try again.';
+
+  @override
+  String get recipePhotoAlsoSnapTitle => 'Make this a cooking photo too?';
+
+  @override
+  String get recipePhotoAlsoSnapBody =>
+      'It will also show under Cooked this, next to everyone else\'s photos.';
+
+  @override
+  String get recipePhotoAlsoSnapYes => 'Yes, add it';
+
+  @override
+  String get recipePhotoAlsoSnapNo => 'No, recipe photo only';
+
+  @override
   String menuEatersConflict(String allergens, String name) {
     return 'The dish contains $allergens, which $name cannot eat. Remove $name or change the dish.';
   }
@@ -24538,4 +24423,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yMenuWishBoxClose => 'Close the wish box';
+
+  @override
+  String get groupNewGroup => 'New group';
+
+  @override
+  String get socialSearchFriendsOrFindNewHint =>
+      'Search friends or find new people';
+
+  @override
+  String get socialFindNewPeople => 'Find new people';
+
+  @override
+  String socialRequestsSectionCount(int count) {
+    return 'Requests · $count';
+  }
+
+  @override
+  String socialSentRequestsLink(int count) {
+    return 'Sent requests ($count)';
+  }
+
+  @override
+  String friendProfileShareRecipeRowOf(String name) {
+    return 'Share a recipe with $name';
+  }
 }

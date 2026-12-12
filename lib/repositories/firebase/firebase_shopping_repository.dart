@@ -19,32 +19,27 @@ import 'package:butlery/repositories/firebase/modules/shopping_repository_routin
 import 'package:butlery/repositories/firebase/modules/shopping_repository_query_module.dart';
 import 'package:butlery/repositories/firebase/modules/shopping_item_operations_module.dart';
 import 'package:butlery/repositories/firebase/modules/shopping_personal_merge_module.dart';
-import 'package:butlery/repositories/firebase/modules/shopping_template_operations_module.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 
-/// Firebase Firestore implementation for shopping list operations and template management.
+/// Firebase Firestore implementation for shopping list operations.
 /// This repository implements the [ShoppingRepository] interface using Firebase Firestore,
-/// managing both personal and collaborative shopping lists with comprehensive template
-/// functionality. It combines user-scoped personal lists with shared collaborative lists
-/// and a community template system.
+/// managing both personal and collaborative shopping lists. It combines user-scoped
+/// personal lists with shared collaborative lists.
 /// **Architecture Design:**
 /// Extends [BaseFirebaseRepository] with [UserScopedFirebaseRepository] mixin to eliminate
 /// 50+ lines of duplicate CRUD code while providing specialized shopping list operations.
 /// Uses multiple Firestore collections for different data types:
 /// - Personal lists: `/users/{userId}/unified_shopping_lists`
 /// - Collaborative lists: `/unified_shared_shopping_lists`
-/// - Templates: `/shoppingListTemplates`
 /// **Multi-Collection Management:**
 /// - **Personal Lists**: User-owned lists stored in user-scoped collections
 /// - **Collaborative Lists**: Shared lists with member permissions and real-time sync
-/// - **Template System**: Reusable shopping list patterns with public/private visibility
 /// - **Active List Tracking**: Single active list management for streamlined UX
 /// **Security and Permissions:**
 /// - **Ownership Validation**: Verifies user ownership for all personal list operations
 /// - **Access Control**: Validates member permissions for collaborative lists
-/// - **Template Privacy**: Supports public and private template visibility
 /// - **Permission Logging**: Audit trail for all permission-sensitive operations
-/// - **Field Validation**: Ensures data integrity for lists, items, and templates
+/// - **Field Validation**: Ensures data integrity for lists and items
 /// **Item storage differs by list type, and that asymmetry is load-bearing:**
 /// a collaborative list keeps its items INLINE on the shared document (so one
 /// transaction can merge two members' edits), while a personal list keeps them
@@ -59,7 +54,6 @@ class FirebaseShoppingRepository
   late final ShoppingRepositoryRoutingModule _routingModule;
   late final ShoppingRepositoryQueryModule _queryModule;
   late final ShoppingItemOperationsModule _itemOpsModule;
-  late final ShoppingTemplateOperationsModule _templateOpsModule;
   late final ShoppingPersonalMergeModule _mergeModule;
 
   FirebaseShoppingRepository({
@@ -126,17 +120,6 @@ class FirebaseShoppingRepository
       fromFirestore: fromFirestore,
       validateOwnership: validateOwnership,
       logPermissionCheck: logPermissionCheck,
-    );
-
-    _templateOpsModule = ShoppingTemplateOperationsModule(
-      firestore: firestore,
-      authRepository: authRepository,
-      templatesRef: _templatesRef,
-      requireCurrentUserId: requireCurrentUserId,
-      readList: read,
-      createList: create,
-      validateOwnership: validateOwnership,
-      timestampProvider: timestampProvider,
     );
   }
 
@@ -517,66 +500,4 @@ class FirebaseShoppingRepository
   @override
   Stream<List<UnifiedShoppingList>> collaborativeListsStream() =>
       _queryModule.collaborativeListsStream();
-  CollectionReference<Map<String, dynamic>> get _templatesRef =>
-      firestore.collection(FirestoreCollections.shoppingListTemplates);
-
-  @override
-  Future<String> saveAsTemplate({
-    required String listId,
-    required String templateName,
-    String? description,
-    List<String>? tags,
-    bool isPublic = false,
-  }) async => _templateOpsModule.saveAsTemplate(
-    listId: listId,
-    templateName: templateName,
-    description: description,
-    tags: tags,
-    isPublic: isPublic,
-  );
-
-  @override
-  Future<void> updateTemplate({
-    required String templateId,
-    String? name,
-    String? description,
-    List<String>? tags,
-    bool? isPublic,
-  }) async => _templateOpsModule.updateTemplate(
-    templateId: templateId,
-    name: name,
-    description: description,
-    tags: tags,
-    isPublic: isPublic,
-  );
-
-  @override
-  Future<void> deleteTemplate(String templateId) async =>
-      _templateOpsModule.deleteTemplate(templateId);
-
-  @override
-  Future<List<Map<String, dynamic>>> getUserTemplates() async =>
-      _templateOpsModule.getUserTemplates();
-
-  @override
-  Future<List<Map<String, dynamic>>> getPublicTemplates({
-    int limit = 20,
-    String? searchQuery,
-    List<String>? tags,
-  }) async => _templateOpsModule.getPublicTemplates(
-    limit: limit,
-    searchQuery: searchQuery,
-    tags: tags,
-  );
-
-  @override
-  Future<String> createListFromTemplate({
-    required String templateId,
-    required String listName,
-    String? description,
-  }) async => _templateOpsModule.createListFromTemplate(
-    templateId: templateId,
-    listName: listName,
-    description: description,
-  );
 }

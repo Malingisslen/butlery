@@ -131,6 +131,48 @@ void main() {
       expect(find.text('Anna Andersson'), findsOneWidget);
     });
 
+    Future<void> unblockAnna(WidgetTester tester) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('blocked-user-u1')),
+          matching: find.text('Avblockera'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Avblockera'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an unblock that fails says so', (tester) async {
+      management.setManagementState(shouldSucceed: false);
+      await pumpExpanded(tester);
+
+      await unblockAnna(tester);
+
+      expect(management.unblockCalls, ['u1']);
+      expect(
+        find.textContaining('Kunde inte avblockera användare'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an unblock that works shows no failure', (tester) async {
+      await pumpExpanded(tester);
+
+      await unblockAnna(tester);
+
+      expect(management.unblockCalls, ['u1']);
+      expect(
+        find.textContaining('Kunde inte avblockera användare'),
+        findsNothing,
+      );
+    });
+
     testWidgets(
       'Avbryt on the bulk dialog unblocks nobody and keeps the ticks',
       (

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -10,7 +11,10 @@ import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/notification_history_entry.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/viewmodels/notifications_viewmodel.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
@@ -126,6 +130,11 @@ class _NotificationsContentState extends State<_NotificationsContent> {
             ? ButleryCancelSelectionButton(onPressed: _cancelSelection)
             : null,
         actions: [
+          if (!_selectionMode &&
+              ButlerySelectButton.shownFor(vm.entries.length))
+            ButlerySelectButton(
+              onPressed: () => setState(() => _selectionMode = true),
+            ),
           if (_selectionMode)
             AppIconButton(
               icon: ButleryIcons.trash2,
@@ -135,6 +144,79 @@ class _NotificationsContentState extends State<_NotificationsContent> {
         ],
         body: _buildBody(context, vm),
       ),
+    );
+  }
+
+  /// Entries are newest first, so a heading goes where the day class changes:
+  /// today, then everything earlier.
+  List<Object> _groupByDay(
+    BuildContext context,
+    List<NotificationHistoryEntry> entries,
+  ) {
+    final l10n = context.l10n;
+    final now = clock.now();
+    bool isToday(DateTime d) {
+      final local = d.toLocal();
+      return local.year == now.year &&
+          local.month == now.month &&
+          local.day == now.day;
+    }
+
+    final items = <Object>[];
+    bool? lastToday;
+    for (final e in entries) {
+      final today = isToday(e.sentAt);
+      if (today != lastToday) {
+        items.add(today ? l10n.dateToday : l10n.notificationsEarlier);
+        lastToday = today;
+      }
+      items.add(e);
+    }
+    return items;
+  }
+
+  /// One row; a swipe to the left takes it away with Ångra, as the bulk
+  /// dismissal does (class 1, BUT-954).
+  Widget _buildSwipeRow(
+    BuildContext context,
+    NotificationsViewModel vm,
+    NotificationHistoryEntry entry,
+  ) {
+    final tile = _NotificationTile(
+      entry: entry,
+      isSelectionMode: _selectionMode,
+      isSelected: _selectedIds.contains(entry.id),
+      onTap: _selectionMode
+          ? () => _toggle(entry.id)
+          : () => _handleEntryTap(vm, entry),
+      onLongPress: _selectionMode ? null : () => _enterSelection(entry.id),
+    );
+    if (_selectionMode) return tile;
+    final cs = Theme.of(context).colorScheme;
+    return Dismissible(
+      key: ValueKey('dismiss-${entry.id}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: cs.error,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space24),
+        child: Text(
+          context.l10n.notificationsSwipeRemove,
+          style: AppTextStyles.bodyBold.copyWith(color: cs.onError),
+        ),
+      ),
+      onDismissed: (_) {
+        final hidden = vm.hideSelected({entry.id});
+        if (hidden.isEmpty) return;
+        // The State's context: the row's own is gone once it is hidden.
+        SnackBarUtils.showUndoDeferred(
+          this.context,
+          this.context.l10n.notificationsDismissed(hidden.length),
+          onUndo: () => vm.undoDismiss(hidden),
+          onCommit: () => vm.commitDismiss(hidden),
+        );
+      },
+      child: tile,
     );
   }
 
@@ -155,6 +237,7 @@ class _NotificationsContentState extends State<_NotificationsContent> {
       return StateWidget.noNotifications();
     }
 
+    final items = _groupByDay(context, vm.entries);
     return RefreshIndicator(
       onRefresh: vm.refresh,
       child: NotificationListener<ScrollNotification>(
@@ -167,13 +250,13 @@ class _NotificationsContentState extends State<_NotificationsContent> {
         },
         child: ListView.builder(
           padding: const EdgeInsets.only(bottom: AppDimensions.space24),
-          // The band first, then one row per entry, the next page's plate
-          // line while it loads, and the note last.
-          itemCount: 2 + vm.entries.length + (vm.isLoadingMore ? 1 : 0),
+          // The band first, then the day headings and one row per entry, and
+          // the next page's plate line while it loads.
+          itemCount: 1 + items.length + (vm.isLoadingMore ? 1 : 0),
           itemBuilder: (context, index) {
             if (index == 0) return _MarkAllReadBand(vm: vm);
-            final entryIndex = index - 1;
-            if (entryIndex == vm.entries.length && vm.isLoadingMore) {
+            final itemIndex = index - 1;
+            if (itemIndex >= items.length) {
               // Loading the next page: the plate line with what is fetched.
               return Padding(
                 padding: const EdgeInsets.all(AppDimensions.space16),
@@ -184,25 +267,14 @@ class _NotificationsContentState extends State<_NotificationsContent> {
                 ),
               );
             }
-            if (entryIndex >= vm.entries.length) {
-              return const _InboxNote();
-            }
-            final entry = vm.entries[entryIndex];
+            final item = items[itemIndex];
+            if (item is String) return _DayHeading(item);
+            final entry = item as NotificationHistoryEntry;
             return Column(
               key: ValueKey(entry.id),
               mainAxisSize: MainAxisSize.min,
               children: [
-                _NotificationTile(
-                  entry: entry,
-                  isSelectionMode: _selectionMode,
-                  isSelected: _selectedIds.contains(entry.id),
-                  onTap: _selectionMode
-                      ? () => _toggle(entry.id)
-                      : () => _handleEntryTap(vm, entry),
-                  onLongPress: _selectionMode
-                      ? null
-                      : () => _enterSelection(entry.id),
-                ),
+                _buildSwipeRow(context, vm, entry),
                 const ButleryDivider(spacing: 1),
               ],
             );
@@ -266,20 +338,20 @@ class _MarkAllReadBand extends StatelessWidget {
   }
 }
 
-/// The note under the list: how many load at a time and how to pick several.
-class _InboxNote extends StatelessWidget {
-  const _InboxNote();
+/// "I dag" / "Tidigare" above the rows of that day.
+class _DayHeading extends StatelessWidget {
+  const _DayHeading(this.text);
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: ButleryPageBody.margin(context, top: AppDimensions.space16),
-      child: TintedNote(
-        child: Text(
-          context.l10n.notificationsNote,
-          style: TintedNote.textStyle(context),
-        ),
-      ),
+      padding: ButleryPageBody.margin(
+        context,
+        top: AppDimensions.space16,
+      ).copyWith(bottom: AppDimensions.space4),
+      child: SectionHeading(text, tone: SectionHeadingTone.emphasis),
     );
   }
 }
@@ -330,9 +402,25 @@ class _NotificationTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             )
           : null,
-      trailing: Text(
-        ContextualTimeFormatter.compact(entry.sentAt),
-        style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            ContextualTimeFormatter.compact(entry.sentAt),
+            style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
+          ),
+          if (!entry.opened) ...[
+            const SizedBox(height: AppDimensions.space4),
+            ExcludeSemantics(
+              child: ButleryDisc(
+                key: const ValueKey('notification-unread-dot'),
+                size: 8,
+                color: AppModeColors.actionPrimary(cs.brightness),
+              ),
+            ),
+          ],
+        ],
       ),
       onTap: onTap,
       onLongPress: onLongPress,

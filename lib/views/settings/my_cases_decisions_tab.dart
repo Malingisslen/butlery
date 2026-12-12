@@ -29,6 +29,7 @@ class MyDecisionsTab extends StatelessWidget {
     return DecisionListBody(
       intro: l10n.myContentDecisionsIntro,
       isLoading: vm.isLoading,
+      hasLoaded: vm.hasLoaded,
       hasError: vm.hasError,
       loadingMessage: l10n.loadingMyContentDecisions,
       errorMessage: l10n.myContentDecisionsLoadFailed,

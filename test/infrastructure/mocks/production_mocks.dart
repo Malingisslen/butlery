@@ -559,8 +559,6 @@ class MockShoppingRepository extends Mock implements ShoppingRepository {
   Map<String, UnifiedShoppingList> _listsById = {};
   Map<String, UnifiedShoppingList> _personalLists = {};
   Map<String, UnifiedShoppingList> _sharedLists = {};
-  Map<String, Map<String, dynamic>> _templates = {};
-  Map<String, Map<String, dynamic>> _publicTemplates = {};
 
   /// Configure mock state for shopping repository
   void setShoppingState({
@@ -569,16 +567,12 @@ class MockShoppingRepository extends Mock implements ShoppingRepository {
     Map<String, UnifiedShoppingList>? listsById,
     Map<String, UnifiedShoppingList>? personalLists,
     Map<String, UnifiedShoppingList>? sharedLists,
-    Map<String, Map<String, dynamic>>? templates,
-    Map<String, Map<String, dynamic>>? publicTemplates,
   }) {
     if (currentUserId != null) _currentUserId = currentUserId;
     if (activeListId != null) _activeListId = activeListId;
     if (listsById != null) _listsById = listsById;
     if (personalLists != null) _personalLists = personalLists;
     if (sharedLists != null) _sharedLists = sharedLists;
-    if (templates != null) _templates = templates;
-    if (publicTemplates != null) _publicTemplates = publicTemplates;
   }
 
   /// Add or update a shopping list in the mock state
@@ -588,14 +582,6 @@ class MockShoppingRepository extends Mock implements ShoppingRepository {
       _personalLists[list.id] = list;
     } else if (list.isCollaborative) {
       _sharedLists[list.id] = list;
-    }
-  }
-
-  /// Add a template to the mock state
-  void addTemplate(String templateId, Map<String, dynamic> template) {
-    _templates[templateId] = template;
-    if (template['isPublic'] == true) {
-      _publicTemplates[templateId] = template;
     }
   }
 
@@ -624,8 +610,6 @@ class MockShoppingRepository extends Mock implements ShoppingRepository {
   Map<String, UnifiedShoppingList> get listsById => _listsById;
   Map<String, UnifiedShoppingList> get personalLists => _personalLists;
   Map<String, UnifiedShoppingList> get sharedLists => _sharedLists;
-  Map<String, Map<String, dynamic>> get templates => _templates;
-  Map<String, Map<String, dynamic>> get publicTemplates => _publicTemplates;
 
   // Concrete helper methods for test configuration (not interface methods)
   UnifiedShoppingList? getListById(String id) => _listsById[id];
@@ -3054,23 +3038,6 @@ class FakeShoppingShareOperations extends Fake
   Future<String?> createPublicLink(String listId) async =>
       'https://example.com/shared/$listId';
 
-  // ===== TEMPLATE OPERATIONS =====
-
-  /// Save shopping list as template
-  @override
-  Future<bool> saveAsTemplate({
-    required String listId,
-    required String templateName,
-    String? description,
-  }) async => true;
-
-  /// Create shopping list from template
-  @override
-  Future<String?> createFromTemplate({
-    required String templateId,
-    String? customName,
-  }) async => 'new-list-from-template';
-
   // ===== IMPORT OPERATIONS =====
 
   /// Import shopping list from text
@@ -3173,9 +3140,6 @@ class FakeShoppingShareOperations extends Fake
       MockShoppingExternalShareModule();
 
   @override
-  ShoppingTemplateModule get template => MockShoppingTemplateModule();
-
-  @override
   ShoppingImportModule get import => MockShoppingImportModule();
 
   @override
@@ -3193,10 +3157,6 @@ class MockShoppingExternalShareModule extends ShoppingExternalShareModule {
         generateShortUrl: (url) async => url,
         permissionService: FakePermissionService(),
       );
-}
-
-class MockShoppingTemplateModule extends ShoppingTemplateModule {
-  MockShoppingTemplateModule();
 }
 
 class MockShoppingImportModule extends ShoppingImportModule {

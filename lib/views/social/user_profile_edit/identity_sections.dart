@@ -60,20 +60,12 @@ class ProfileAvatarSection extends StatelessWidget {
                                   : l10n.profileNewUser,
                               size: AvatarCircleSize.header,
                             )
-                          : ClipOval(
-                              child: Image.file(
-                                File(viewModel.pendingAvatarPath!),
-                                width: AvatarCircleSize.header.pixels,
-                                height: AvatarCircleSize.header.pixels,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => AvatarCircle(
-                                  imageUrl: viewModel.avatarUrl,
-                                  displayName: viewModel.displayName.isNotEmpty
-                                      ? viewModel.displayName
-                                      : l10n.profileNewUser,
-                                  size: AvatarCircleSize.header,
-                                ),
-                              ),
+                          : PendingAvatarPreview(
+                              path: viewModel.pendingAvatarPath!,
+                              avatarUrl: viewModel.avatarUrl,
+                              displayName: viewModel.displayName.isNotEmpty
+                                  ? viewModel.displayName
+                                  : l10n.profileNewUser,
                             ),
                     ),
                   ),
@@ -115,6 +107,42 @@ class ProfileAvatarSection extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A picture picked while offline, drawn from the device at the size of the
+/// profile circle until it is uploaded; the stored picture when the file
+/// cannot be read.
+class PendingAvatarPreview extends StatelessWidget {
+  const PendingAvatarPreview({
+    required this.path,
+    required this.avatarUrl,
+    required this.displayName,
+    this.tone = AvatarCircleTone.ink,
+    super.key,
+  });
+
+  final String path;
+  final String? avatarUrl;
+  final String displayName;
+  final AvatarCircleTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: Image.file(
+        File(path),
+        width: AvatarCircleSize.header.pixels,
+        height: AvatarCircleSize.header.pixels,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => AvatarCircle(
+          imageUrl: avatarUrl,
+          displayName: displayName,
+          size: AvatarCircleSize.header,
+          tone: tone,
+        ),
       ),
     );
   }

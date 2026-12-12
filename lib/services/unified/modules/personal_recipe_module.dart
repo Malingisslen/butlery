@@ -270,18 +270,31 @@ class PersonalRecipeModule {
     }
   }
 
-  Future<bool> updatePersonalRecipe(Recipe updatedRecipe) async {
+  Future<bool> updatePersonalRecipe(Recipe updatedRecipe) async =>
+      await updatePersonalRecipeOutcome(updatedRecipe) ==
+      RecipeUpdateOutcome.saved;
+
+  Future<RecipeUpdateOutcome> updatePersonalRecipeOutcome(
+    Recipe updatedRecipe,
+  ) async {
     final currentUserId = PermissionHelper.requireAuthWithError(
       getCurrentUserId: _getCurrentUserId,
       setError: _setError,
       operationName: 'Update personal recipe',
     );
-    if (currentUserId == null) return false;
+    if (currentUserId == null) return RecipeUpdateOutcome.refusedBeforeWrite;
 
     if (!updatedRecipe.isPersonal) {
       _setError(AppLocale.current.errorCanOnlyUpdatePersonalRecipes);
-      return false;
+      return RecipeUpdateOutcome.refusedBeforeWrite;
     }
+
+    // Set just before the cache write: from there on the recipe may be in the
+    // cache, the queue or Firebase.
+    var writeStarted = false;
+    RecipeUpdateOutcome refused() => writeStarted
+        ? RecipeUpdateOutcome.mayHaveWritten
+        : RecipeUpdateOutcome.refusedBeforeWrite;
 
     try {
       // Rate limit check for recipe updates (DoS prevention)
@@ -302,6 +315,7 @@ class PersonalRecipeModule {
           editedRecipe = await _applyPersonalTagRules(editedRecipe);
 
           // Optimistic update - save to cache immediately, sync to Firebase in background
+          writeStarted = true;
           await _saveToCache(editedRecipe);
 
           final queue = _readyOfflineQueue();
@@ -325,13 +339,14 @@ class PersonalRecipeModule {
               _setError(
                 AppLocale.current.errorCouldNotUpdateRecipeCheckConnection,
               );
-              return false;
+              // A timed-out write is not cancelled and may still land.
+              return RecipeUpdateOutcome.mayHaveWritten;
             }
             AppLogger.success(
               '✅ Personal recipe "${editedRecipe.title}" updated and synced',
             );
           }
-          return true;
+          return RecipeUpdateOutcome.saved;
         },
       );
     } on RateLimitException catch (e) {
@@ -339,7 +354,7 @@ class PersonalRecipeModule {
       _setError(
         AppLocale.current.errorRateLimitExceeded(e.retryAfter?.inSeconds ?? 60),
       );
-      return false;
+      return refused();
     } catch (e) {
       AppLogger.error('❌ Could not update personal recipe: $e');
       _setError(
@@ -347,7 +362,7 @@ class PersonalRecipeModule {
           AppLocale.current.resourceTypeRecipe,
         ),
       );
-      return false;
+      return refused();
     }
   }
 

@@ -271,7 +271,7 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
           icon: ButleryIcons.merge,
           semanticLabel: context.l10n.personalTagMergeAction,
           onPressed: count >= 2
-              ? () => PersonalTagDialogs.showMergeDialog(context, selectedTags)
+              ? () => PersonalTagDialogs.showMergeSheet(context, selectedTags)
               : null,
         ),
         AppIconButton(
@@ -356,14 +356,14 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
           label: context.l10n.personalTagNewTag,
           onTap: () {
             Navigator.pop(sheetContext);
-            PersonalTagDialogs.showCreateTagDialog(context);
+            PersonalTagDialogs.showCreateTagSheet(context);
           },
         ),
         ButleryListRow(
           label: context.l10n.personalTagNewGroup,
           onTap: () {
             Navigator.pop(sheetContext);
-            PersonalTagDialogs.showCreateGroupDialog(context);
+            PersonalTagDialogs.showCreateGroupSheet(context);
           },
         ),
       ],
@@ -376,7 +376,7 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
       title: context.l10n.personalTagEmptyTitle,
       subtitle: context.l10n.personalTagEmptySubtitle,
       actionLabel: context.l10n.personalTagCreateTag,
-      onAction: () => PersonalTagDialogs.showCreateTagDialog(context),
+      onAction: () => PersonalTagDialogs.showCreateTagSheet(context),
     );
   }
 

@@ -86,14 +86,15 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
     }
   }
 
-  Future<void> _unblockUser(String userId) async {
-    final displayName = _nameOf(userId);
-
-    final confirmed = await showDialog<bool>(
+  Future<bool?> _confirmUnblock({
+    required String title,
+    required String message,
+  }) {
+    return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(context.l10n.blockedUsersUnblockTitle),
-        content: Text(context.l10n.blockedUsersUnblockMessage(displayName)),
+        title: Text(title),
+        content: Text(message),
         actions: stackedDialogActions([
           DialogCancelButton(onPressed: () => Navigator.pop(ctx, false)),
           TextButton(
@@ -106,12 +107,27 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
         ]),
       ),
     );
+  }
 
-    if (confirmed == true) {
-      final friendsService = ServiceLocator.get<FriendsActions>();
-      await friendsService.management.unblockUser(userId);
-      await _loadBlockedUsers();
+  Future<void> _unblockUser(String userId) async {
+    final displayName = _nameOf(userId);
+
+    final confirmed = await _confirmUnblock(
+      title: context.l10n.blockedUsersUnblockTitle,
+      message: context.l10n.blockedUsersUnblockMessage(displayName),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final friendsService = ServiceLocator.get<FriendsActions>();
+    final unblocked = await friendsService.management.unblockUser(userId);
+    if (!mounted) return;
+    if (!unblocked) {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.socialCouldNotUnblockUser,
+      );
     }
+    await _loadBlockedUsers();
   }
 
   void _startSelection() {
@@ -137,22 +153,9 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
     final ids = _selectedIds.toList(growable: false);
     if (ids.isEmpty) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.l10n.blockedUsersBulkUnblockTitle),
-        content: Text(context.l10n.blockedUsersBulkUnblockMessage(ids.length)),
-        actions: stackedDialogActions([
-          DialogCancelButton(onPressed: () => Navigator.pop(ctx, false)),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.onSurface,
-            ),
-            child: Text(context.l10n.blockedUsersUnblock),
-          ),
-        ]),
-      ),
+    final confirmed = await _confirmUnblock(
+      title: context.l10n.blockedUsersBulkUnblockTitle,
+      message: context.l10n.blockedUsersBulkUnblockMessage(ids.length),
     );
     if (confirmed != true || !mounted) return;
 

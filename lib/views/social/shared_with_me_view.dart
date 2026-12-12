@@ -140,8 +140,8 @@ class _SharedWithMeViewContentState extends State<_SharedWithMeViewContent> {
       );
     }
 
-    final rows = SharedContentLists.rowsFor(viewModel, _filter);
-    if (rows.isEmpty) {
+    final groups = SharedContentLists.groupsFor(viewModel, _filter);
+    if (groups.isEmpty) {
       if (viewModel.searchViewModel.hasSearchQuery) {
         return StateWidget.noSearchResults(
           actionLabel: context.l10n.commonClearSearch,
@@ -154,7 +154,7 @@ class _SharedWithMeViewContentState extends State<_SharedWithMeViewContent> {
       return _buildEmptyForFilter(context);
     }
 
-    return SharedContentLists.build(context, viewModel, _filter, rows);
+    return SharedContentLists.build(context, viewModel, _filter, groups);
   }
 
   Widget _buildEmptyForFilter(BuildContext context) {

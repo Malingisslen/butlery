@@ -1,4 +1,4 @@
-// lib/views/unified_shopping/widgets/dialogs/shopping_leave_list_action.dart
+// lib/widgets/shopping/shopping_leave_list_action.dart
 
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -13,9 +13,6 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// BUT-1718: confirm and perform "leave this shared list".
 ///
-/// Its own file rather than a method on the sharing dialog, which is already
-/// past the 500-line limit — and the caller is a `StatelessWidget` that pops
-/// itself before this finishes, so the work cannot live in its `State` either.
 /// It draws no layout of its own: the question goes through the shared confirm
 /// dialog and the outcome through a snackbar.
 ///
@@ -25,8 +22,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 class ShoppingLeaveListAction {
   /// Asks, then leaves. Returns true only when the server accepted it.
   ///
-  /// [context] belongs to the caller and may unmount during the round-trip —
-  /// the sharing dialog pops itself on tap — so the outcome is reported through
+  /// [context] belongs to the caller and may unmount during the round-trip, so the outcome is reported through
   /// the app-level navigator when it does. Dropping the message silently is the
   /// worse failure here: the list vanishes from the picker either way, and
   /// without a word the user cannot tell a completed departure from a refused
@@ -63,9 +59,7 @@ class ShoppingLeaveListAction {
   /// list, and Försök igen, which runs the write again without asking a
   /// second time: the question was already answered.
   ///
-  /// [target] finds the live context when the outcome is ready: the caller
-  /// pops its own dialog above, so its context is usually gone by then and
-  /// the app navigator is the live one.
+  /// [target] finds the live context when the outcome is ready.
   static Future<bool> _leave(
     BuildContext? Function() target,
     UnifiedShoppingList list,

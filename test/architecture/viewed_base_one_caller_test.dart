@@ -12,8 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// file -> how many `viewedBase:` arguments it passes
 const _passers = <String, int>{
   'lib/services/unified/operations/collaborative_shopping_operations.dart': 1,
-  'lib/views/unified_shopping/widgets/dialogs/shopping_member_management_dialog.dart':
-      1,
+  'lib/widgets/shopping/shopping_sharing_sheet.dart': 1,
 };
 
 String _code(String source) => source
@@ -36,7 +35,7 @@ Map<String, int> _found() {
 }
 
 void main() {
-  test('only the member dialog starts a viewedBase', () {
+  test('only one widget starts a viewedBase', () {
     expect(_found(), _passers);
   });
 
