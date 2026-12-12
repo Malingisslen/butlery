@@ -451,6 +451,19 @@ class RecipeFormViewModel extends BaseViewModel
 
   Future<void> discardCurrentDraft() => _state.clearCurrentDraft();
 
+  /// The text the import was read from, for the Original tab; null when none
+  /// was kept.
+  String? get originalSourceText => _state.originalSourceText;
+
+  /// Source lines of ingredients the import was unsure about or could not read.
+  List<String> get uncertainSourceLines => [
+    for (final row
+        in _state.originalParsedRecipe?.ingredients.value ?? const [])
+      if (row.confidence == ParseConfidence.low ||
+          row.confidence == ParseConfidence.failed)
+        row.originalLine,
+  ];
+
   /// Ingredient lines the import could not read and the user has not touched
   /// since. Spara stays enabled; the view asks before saving with any left.
   int get unreadIngredientLinesLeft =>

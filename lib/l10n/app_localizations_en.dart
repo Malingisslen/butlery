@@ -4432,6 +4432,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importReviewDiscard => 'Discard the import';
 
   @override
+  String get importTabRecipe => 'Recipe';
+
+  @override
+  String get importTabOriginal => 'Original';
+
+  @override
+  String get importOriginalCaption =>
+      'What is marked is what we are unsure about.';
+
+  @override
   String get importPhaseFetchedHint => 'The page is fetched';
 
   @override
