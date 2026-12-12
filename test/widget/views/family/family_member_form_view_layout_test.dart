@@ -314,6 +314,26 @@ void main() {
       expect(renewRow, findsOneWidget);
     });
 
+    testWidgets(
+      'a v1 consent shows the renewal offer without opening the section',
+      (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(420, 1400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            wrapInScaffold: false,
+            child: FamilyMemberFormView(existing: diner('v1')),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(renewRow, findsOneWidget);
+      },
+    );
+
     testWidgets('a v2 consent offers no renewal', (tester) async {
       await open(tester, diner('v2'));
 
