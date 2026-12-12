@@ -10251,6 +10251,14 @@
   "@moderatorHideConfirmBody": {
     "description": "BUT-729: confirmation dialog body before admin hides a profile."
   },
+  "contactUsLabel": "Kontakta oss",
+  "@contactUsLabel": {
+    "description": "Help area row that opens an email to the contact address"
+  },
+  "contactEmailLaunchFailed": "Kunde inte öppna e-postappen. Skicka manuellt till info@butlery.se.",
+  "@contactEmailLaunchFailed": {
+    "description": "Shown when the email app cannot be opened from Kontakta oss"
+  },
   "appealEmailLinkLabel": "Överklaga ett beslut",
   "@appealEmailLinkLabel": {
     "description": "BUT-556: settings tile label that opens the appeal mailto."
@@ -12246,6 +12254,10 @@
   "mfaAppTitle": "Autentiseringsapp",
   "mfaAppIntro": "När tvåstegsverifiering är på ber vi om en sexsiffrig kod från en autentiseringsapp när du loggar in, till exempel Google Authenticator eller Microsoft Authenticator. Först får du tio reservkoder.",
   "mfaTurnOn": "Slå på tvåstegsverifiering",
+  "mfaStepDownloadApp": "Ladda ned en autentiseringsapp",
+  "mfaStepAddKey": "Lägg till nyckeln i appen",
+  "mfaStepEnterCode": "Skriv in koden",
+  "mfaStepSaveBackupCodes": "Spara reservkoderna",
   "mfaSetupTitle": "Lägg till Butlery i din autentiseringsapp",
   "mfaSetupOpenApp": "Öppna i autentiseringsapp",
   "mfaSetupKeyIntro": "Lägg till ett konto i appen och skriv in den här nyckeln:",

@@ -24,6 +24,11 @@ class MyReportsViewModel extends BaseViewModel {
 
   bool get hasReports => _reports.isNotEmpty;
 
+  /// False until the first read has answered, so an empty list before it is
+  /// not taken for "no reports".
+  bool get hasLoaded => _hasLoaded;
+  bool _hasLoaded = false;
+
   // Memory only: the outcome of a closed case is not stored on the device.
   Map<String, ModerationOutcome> _outcomes = const {};
 
@@ -36,6 +41,7 @@ class MyReportsViewModel extends BaseViewModel {
     return executeAsyncVoid(() async {
       _reports = await _reportService.getMyReports();
       _outcomes = await _loadOutcomes(_reports);
+      _hasLoaded = true;
     }, errorPrefix: AppLocale.current.myReportsLoadFailed);
   }
 

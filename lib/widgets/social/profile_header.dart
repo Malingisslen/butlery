@@ -41,11 +41,16 @@ class ProfileHeader extends StatelessWidget {
     this.bio,
     this.statsLayout = ProfileStatsLayout.stacked,
     this.action,
+    this.avatar,
     super.key,
   });
 
   final String displayName;
   final String? avatarUrl;
+
+  /// Drawn instead of the circle made from [avatarUrl], such as a picture
+  /// that is picked but not uploaded yet.
+  final Widget? avatar;
 
   /// "Vänner sedan mars 2026" or "@lovisalagar · medlem sedan 2025".
   final String? subline;
@@ -87,12 +92,13 @@ class ProfileHeader extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        AvatarCircle(
-                          imageUrl: avatarUrl,
-                          displayName: displayName,
-                          size: AvatarCircleSize.header,
-                          tone: AvatarCircleTone.onInk,
-                        ),
+                        avatar ??
+                            AvatarCircle(
+                              imageUrl: avatarUrl,
+                              displayName: displayName,
+                              size: AvatarCircleSize.header,
+                              tone: AvatarCircleTone.onInk,
+                            ),
                         const SizedBox(width: AppDimensions.space16),
                         Expanded(
                           child: Column(

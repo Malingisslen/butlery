@@ -10135,6 +10135,14 @@
   "@moderatorHideConfirmBody": {
     "description": "BUT-729: confirmation dialog body before admin hides a profile."
   },
+  "contactUsLabel": "Contact us",
+  "@contactUsLabel": {
+    "description": "Help area row that opens an email to the contact address"
+  },
+  "contactEmailLaunchFailed": "Could not open the email app. Please email info@butlery.se manually.",
+  "@contactEmailLaunchFailed": {
+    "description": "Shown when the email app cannot be opened from Kontakta oss"
+  },
   "appealEmailLinkLabel": "Appeal a decision",
   "@appealEmailLinkLabel": {
     "description": "BUT-556: settings tile label that opens the appeal mailto."
@@ -11940,6 +11948,10 @@
   "mfaAppTitle": "Authenticator app",
   "mfaAppIntro": "With two-step verification on, we ask for a six-digit code from an authenticator app when you sign in, for example Google Authenticator or Microsoft Authenticator. First you get ten backup codes.",
   "mfaTurnOn": "Switch on two-step verification",
+  "mfaStepDownloadApp": "Download an authenticator app",
+  "mfaStepAddKey": "Add the key in the app",
+  "mfaStepEnterCode": "Enter the code",
+  "mfaStepSaveBackupCodes": "Save the backup codes",
   "mfaSetupTitle": "Add Butlery to your authenticator app",
   "mfaSetupOpenApp": "Open in authenticator app",
   "mfaSetupKeyIntro": "Add an account in the app and type in this key:",
