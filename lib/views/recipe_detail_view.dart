@@ -43,6 +43,7 @@ import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
+import 'package:butlery/widgets/recipe/recipe_waiting_row_host.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/tagging/tagging_widgets.dart';
@@ -244,6 +245,12 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   // Q4-03: the pantry the add-to-shopping-list button counts against.
   late final RecipePantryWatcher _pantry;
 
+  // Where the waiting row scrolls to, and whether the share request is still
+  // unanswered.
+  final _shareRequestKey = GlobalKey();
+  final _commentsKey = GlobalKey();
+  final _shareRequestOpen = ValueNotifier<bool>(true);
+
   @override
   void initState() {
     super.initState();
@@ -309,6 +316,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   void dispose() {
     _restorable?.dispose();
     _pantry.dispose();
+    _shareRequestOpen.dispose();
     _userService?.removeListener(_onUserServiceChanged);
     super.dispose();
   }
@@ -495,6 +503,26 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                           recipe.ownerUid ==
                               ServiceLocator.get<PermissionService>()
                                   .currentUserId,
+                    ),
+                  ),
+                if (!widget.publicCopy &&
+                    recipe.ownerUid != null &&
+                    recipe.ownerUid ==
+                        ServiceLocator.get<PermissionService>().currentUserId)
+                  SliverToBoxAdapter(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _shareRequestOpen,
+                      builder: (_, open, _) => RecipeWaitingRowHost(
+                        recipeId: recipe.id,
+                        shareRequestPending:
+                            open &&
+                            widget.shareRequest != null &&
+                            recipe.createdBy ==
+                                ServiceLocator.get<PermissionService>()
+                                    .currentUserId,
+                        shareRequestKey: _shareRequestKey,
+                        commentsKey: _commentsKey,
+                      ),
                     ),
                   ),
                 // App bar with recipe title and actions
@@ -801,7 +829,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                         ServiceLocator.get<PermissionService>().currentUserId)
                   SliverToBoxAdapter(
                     child: _ShareRequestBanner(
+                      key: _shareRequestKey,
                       shareRequest: widget.shareRequest!,
+                      onResolved: () => _shareRequestOpen.value = false,
                     ),
                   ),
 
@@ -832,6 +862,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                             scrollToComments: widget.scrollToComments,
                             actions: _actions,
                             canAddPhoto: _canAddPhoto(recipe),
+                            commentsKey: _commentsKey,
                             publicCopy: widget.publicCopy,
                           ),
                         ),
@@ -921,6 +952,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               _buildCookSnapGallery(recipe),
               const SizedBox(height: AppDimensions.space16),
               RecipeDetailComments(
+                key: _commentsKey,
                 recipe: recipe,
                 initiallyExpanded: widget.scrollToComments,
                 onCommentPosted: () => setState(() {}),
@@ -1214,9 +1246,14 @@ class _PaneLeadingButton extends StatelessWidget {
 /// Banner shown when the recipe owner opens their own recipe in response to a
 /// share-request notification. Lets them accept (share) or dismiss inline.
 class _ShareRequestBanner extends StatefulWidget {
-  const _ShareRequestBanner({required this.shareRequest});
+  const _ShareRequestBanner({
+    super.key,
+    required this.shareRequest,
+    required this.onResolved,
+  });
 
   final SocialRequest shareRequest;
+  final VoidCallback onResolved;
 
   @override
   State<_ShareRequestBanner> createState() => _ShareRequestBannerState();
@@ -1253,7 +1290,10 @@ class _ShareRequestBannerState extends State<_ShareRequestBanner> {
               label: context.l10n.recipeShareRequestShareAction(name),
             ),
             ButleryCloseButton(
-              onPressed: () => setState(() => _dismissed = true),
+              onPressed: () {
+                setState(() => _dismissed = true);
+                widget.onResolved();
+              },
               semanticLabel: context.l10n.commonClose,
             ),
           ],
@@ -1274,6 +1314,7 @@ class _ShareRequestBannerState extends State<_ShareRequestBanner> {
         context.l10n.recipeShareRequestShared(name),
       );
       setState(() => _dismissed = true);
+      widget.onResolved();
     } else {
       SnackBarUtils.showFailure(
         context,

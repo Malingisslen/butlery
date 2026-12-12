@@ -39,6 +39,7 @@ import 'package:butlery/services/realtime/overwritten_version_service.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
 import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
+import 'package:butlery/widgets/recipe/recipe_waiting_row.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -557,6 +558,62 @@ void main() {
 
       expect(find.byKey(RecipeSuggestionNotice.noticeKey), findsOneWidget);
       verifyNever(() => suggestions.watchPendingToMe(any()));
+    });
+
+    // The row counts the owner's waiting suggestion here, so a missing row
+    // can only come from the mount condition.
+    testWidgets('the owner gets the waiting row', (tester) async {
+      conflicts = StreamController<ConflictEvent>.broadcast();
+      addTearDown(conflicts.close);
+      toMe = [
+        _suggestion(
+          ownedRecipe.id,
+          ownerId: _testUserId,
+          suggesterId: _friendUserId,
+        ),
+      ];
+      await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
+      await tester.pump();
+
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsOneWidget);
+    });
+
+    testWidgets('a recipe I do not own gets no waiting row', (tester) async {
+      conflicts = StreamController<ConflictEvent>.broadcast();
+      addTearDown(conflicts.close);
+      toMe = [
+        _suggestion(
+          friendRecipe.id,
+          ownerId: _testUserId,
+          suggesterId: _friendUserId,
+        ),
+      ];
+      await pumpView(
+        tester,
+        RecipeDetailView(recipe: friendRecipe, readOnly: true),
+      );
+      await tester.pump();
+
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
+    });
+
+    testWidgets('a public copy gets no waiting row', (tester) async {
+      conflicts = StreamController<ConflictEvent>.broadcast();
+      addTearDown(conflicts.close);
+      toMe = [
+        _suggestion(
+          ownedRecipe.id,
+          ownerId: _testUserId,
+          suggesterId: _friendUserId,
+        ),
+      ];
+      await pumpView(
+        tester,
+        RecipeDetailView(recipe: ownedRecipe, publicCopy: true),
+      );
+      await tester.pump();
+
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
     });
 
     testWidgets('nothing kept, no line', (tester) async {

@@ -26278,6 +26278,18 @@ abstract class AppLocalizations {
   /// **'Se förslaget'**
   String get recipeSuggestionSee;
 
+  /// The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 sak väntar på dig} other{{count} saker väntar på dig}}'**
+  String recipeWaitingRow(int count);
+
+  /// Semantics label for the row that lists what waits for the recipe's owner. The count is read from the visible text.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa vad som väntar'**
+  String get a11yRecipeWaitingRowOpen;
+
   /// P5-U27b: owner's notice in recipe detail; name = who suggested it.
   ///
   /// In sv, this message translates to:

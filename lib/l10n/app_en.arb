@@ -12092,6 +12092,19 @@
   "@recipeSuggestionSee": {
     "description": "P5-U27b: the owner's action that opens a suggestion made to their recipe."
   },
+  "recipeWaitingRow": "{count, plural, =1{1 thing is waiting for you} other{{count} things are waiting for you}}",
+  "@recipeWaitingRow": {
+    "description": "The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yRecipeWaitingRowOpen": "Show what is waiting",
+  "@a11yRecipeWaitingRowOpen": {
+    "description": "Semantics label for the row that lists what waits for the recipe's owner. The count is read from the visible text."
+  },
   "recipeSuggestionFromOne": "{name} suggests a change to the recipe.",
   "@recipeSuggestionFromOne": {
     "description": "P5-U27b: owner's notice in recipe detail; name = who suggested it.",

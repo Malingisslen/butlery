@@ -17207,6 +17207,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSee => 'See the suggestion';
 
   @override
+  String recipeWaitingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things are waiting for you',
+      one: '1 thing is waiting for you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get a11yRecipeWaitingRowOpen => 'Show what is waiting';
+
+  @override
   String recipeSuggestionFromOne(String name) {
     return '$name suggests a change to the recipe.';
   }

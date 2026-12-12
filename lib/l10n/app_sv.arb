@@ -12398,6 +12398,19 @@
   "@recipeSuggestionSee": {
     "description": "P5-U27b: the owner's action that opens a suggestion made to their recipe."
   },
+  "recipeWaitingRow": "{count, plural, =1{1 sak väntar på dig} other{{count} saker väntar på dig}}",
+  "@recipeWaitingRow": {
+    "description": "The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yRecipeWaitingRowOpen": "Visa vad som väntar",
+  "@a11yRecipeWaitingRowOpen": {
+    "description": "Semantics label for the row that lists what waits for the recipe's owner. The count is read from the visible text."
+  },
   "recipeSuggestionFromOne": "{name} föreslår en ändring i receptet.",
   "@recipeSuggestionFromOne": {
     "description": "P5-U27b: owner's notice in recipe detail; name = who suggested it.",
