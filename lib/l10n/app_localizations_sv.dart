@@ -6725,9 +6725,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get commonShowMore => 'Visa mer';
 
   @override
-  String get commonType => 'Typ';
-
-  @override
   String get commonUnknownError => 'Ett okänt fel inträffade';
 
   @override
@@ -6969,16 +6966,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get shoppingAdminOwner => 'Admin/Ägare';
-
-  @override
-  String get shoppingAdminOwnerDescription => 'Full åtkomst och hantering';
-
-  @override
   String get shoppingAllFriendsAreMembers => 'Alla vänner är redan medlemmar';
-
-  @override
-  String get shoppingBy => 'Av';
 
   @override
   String get shoppingCategoryHint => 'Välj kategori …';
@@ -7012,22 +7000,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingCreateNewListHint => 'Namn på ny inköpslista …';
 
   @override
-  String get shoppingCreator => 'Skapare';
-
-  @override
   String get shoppingDeleteList => 'Radera listan';
 
   @override
   String get shoppingItemNameHint => 'Varunamn …';
-
-  @override
-  String get shoppingJustNow => 'Just nu';
-
-  @override
-  String get shoppingListInfo => 'Listinformation';
-
-  @override
-  String get shoppingManageSharing => 'Hantera delning';
 
   @override
   String get shoppingNewNameHint => 'Nytt namn …';
@@ -7075,13 +7051,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingPermissionTemplate => 'Mall';
 
   @override
-  String get shoppingPermissionUnspecified => 'Ospecificerad';
-
-  @override
-  String get shoppingPermissionUnspecifiedDescription =>
-      'Behörighet ej specificerad';
-
-  @override
   String get shoppingPermissionView => 'Läsare';
 
   @override
@@ -7095,9 +7064,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingPurchasedCleared => 'Köpta varor borttagna';
-
-  @override
-  String get shoppingRecentActivity => 'Senaste aktivitet';
 
   @override
   String get shoppingRemoveMember => 'Ta bort medlem';
@@ -7215,12 +7181,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingUnknownUser => 'Okänd användare';
 
   @override
-  String get shoppingWhen => 'När';
-
-  @override
-  String get shoppingYourPermission => 'Din behörighet';
-
-  @override
   String shoppingBoughtCount(int count) {
     return 'Köpt ($count)';
   }
@@ -7260,24 +7220,8 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String shoppingCurrentMembers(int count) {
-    return 'Nuvarande medlemmar ($count)';
-  }
-
-  @override
   String shoppingCurrentName(String name) {
     return 'Nuvarande namn: $name';
-  }
-
-  @override
-  String shoppingDaysAgo(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days dagar',
-      one: '1 dag',
-    );
-    return '$_temp0 sedan';
   }
 
   @override
@@ -7304,17 +7248,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String shoppingErrorUpdating(String error) {
     return 'Varan kunde inte uppdateras. Försök igen.';
-  }
-
-  @override
-  String shoppingHoursAgo(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: '$hours timmar',
-      one: '1 timme',
-    );
-    return '$_temp0 sedan';
   }
 
   @override
@@ -7349,27 +7282,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String shoppingMembersCount(int count) {
+  String shoppingSharingSheetTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count medlemmar',
       one: '1 medlem',
-      zero: 'Inga medlemmar',
     );
-    return '$_temp0';
+    return 'Delning · $_temp0';
   }
 
   @override
-  String shoppingMinutesAgo(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: '$minutes minuter',
-      one: '1 minut',
-    );
-    return '$_temp0 sedan';
-  }
+  String get shoppingRemoveFromList => 'Ta bort från listan';
 
   @override
   String shoppingPermissionUpdated(String name) {
@@ -12319,32 +12243,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSharingGroups => 'Grupper';
 
   @override
-  String get shoppingTemplates => 'Inköpsmallar';
-
-  @override
-  String get shoppingTemplateBrowse => 'Visa mallar';
-
-  @override
-  String get shoppingTemplateEmpty => 'Inga sparade mallar';
-
-  @override
-  String get shoppingTemplateEmptyDescription =>
-      'Spara en inköpslista som mall för snabb återskapning';
-
-  @override
-  String get shoppingTemplateUse => 'Använd mall';
-
-  @override
-  String get shoppingTemplateDelete => 'Ta bort mall';
-
-  @override
-  String get shoppingTemplateDeleted => 'Mall borttagen';
-
-  @override
-  String get shoppingTemplateCreated => 'Lista skapad från mall';
-
-  @override
-  String shoppingTemplateItemCount(int count) {
+  String shoppingPreviousListItemCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -12352,17 +12251,6 @@ class AppLocalizationsSv extends AppLocalizations {
       one: '1 vara',
     );
     return '$_temp0';
-  }
-
-  @override
-  String shoppingTemplateUsedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count gånger',
-      one: '1 gång',
-    );
-    return 'Använd $_temp0';
   }
 
   @override
@@ -15724,10 +15612,23 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingFromRecipeEmpty => 'Du har inga recept ännu.';
 
   @override
-  String get shoppingEmptyWriteItem => 'Skriv en vara';
+  String get shoppingFromPreviousList => 'Från en tidigare lista';
 
   @override
-  String get shoppingLoadingTemplates => 'Hämtar mallarna …';
+  String get shoppingFromPreviousListTitle => 'Välj lista';
+
+  @override
+  String get shoppingFromPreviousListEmpty =>
+      'Du har inga andra listor med varor.';
+
+  @override
+  String get shoppingCategorySuggested => 'föreslagen';
+
+  @override
+  String get shoppingAddNote => 'Lägg till anteckning';
+
+  @override
+  String get shoppingEmptyWriteItem => 'Skriv en vara';
 
   @override
   String get importFetchingRecipe => 'Hämtar receptet …';
@@ -21247,9 +21148,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String chatSharedRecipeLine(String recipeTitle) {
     return 'Delade receptet ”$recipeTitle”';
   }
-
-  @override
-  String get shoppingCreateFromTemplate => 'Skapa lista från mall';
 
   @override
   String get errorCouldNotLoadNotificationSettings =>

@@ -32,7 +32,6 @@ const _plateLineFiles = [
   'lib/widgets/common/dialogs/menu_selection_dialog.dart',
   'lib/widgets/common/dialogs/recipe_add_to_list_dialog.dart',
   'lib/widgets/common/dialogs/group_shopping_list_selection_dialog.dart',
-  'lib/widgets/shopping/shopping_template_browser.dart',
 ];
 
 /// Views this track moved onto the canonical top bar.
@@ -60,11 +59,10 @@ const _topBarFiles = [
 const _inkSnackbarFiles = [
   'lib/widgets/common/menu_persistence/menu_load_dialog.dart',
   'lib/widgets/common/menu_persistence/menu_save_dialog.dart',
-  'lib/views/unified_shopping/widgets/dialogs/shopping_leave_list_action.dart',
-  'lib/views/unified_shopping/widgets/dialogs/shopping_member_management_dialog.dart',
-  'lib/views/unified_shopping/widgets/dialogs/shopping_sharing_status_dialog.dart',
+  'lib/widgets/shopping/shopping_leave_list_action.dart',
+  'lib/widgets/shopping/shopping_invite_sheet.dart',
+  'lib/widgets/shopping/shopping_sharing_sheet.dart',
   'lib/views/unified_shopping/widgets/shopping_dialogs.dart',
-  'lib/widgets/shopping/shopping_template_browser.dart',
   'lib/views/photo_import_view.dart',
   'lib/views/tag_detail_view.dart',
   'lib/widgets/tagging/tag_editor_dialog.dart',
