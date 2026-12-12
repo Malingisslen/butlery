@@ -38,7 +38,8 @@ Future<void> openEatersForMeal(
   required DayOfWeek day,
   required MealSlot slot,
   required bool perMealAllergens,
-  required Future<void> Function(String recipeId, int? servings) openRecipe,
+  required Future<void> Function(WeeklyMenuPlanEntry entry, int? servings)
+  openRecipe,
 }) async {
   final entry = vm.plan?.entryAt(day, slot);
   final locale = Localizations.localeOf(context).toString();
@@ -62,7 +63,7 @@ Future<void> openEatersForMeal(
   if (choice == null || !context.mounted) return;
   if (choice.openRecipe) {
     if (entry == null) return;
-    return openRecipe(entry.recipeId, _servingsShown(vm, roster, day, slot));
+    return openRecipe(entry, _servingsShown(vm, roster, day, slot));
   }
 
   final hadMenu = vm.hasEntries;

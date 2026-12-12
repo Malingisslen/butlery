@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 8 december 2026
-**Version:** 1.46
+**Senast uppdaterad:** 11 december 2026
+**Version:** 1.47
 
 ---
 
@@ -41,6 +41,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 - **Gruppens fasta dagar:** En grupps admin kan spara fasta dagar för gruppens veckomeny, till exempel tacos på fredagar. Vi sparar veckodagen, måltiden, vilken sorts mat eller kväll som valts och om regeln är pausad, men inte vem som sparade den. Alla i gruppen ser gruppens fasta dagar. Appen lägger inte in några rätter själv. När någon väljer en rätt ur sina egna recept kan det synas i veckomenyns historik vem som valde den. De fasta dagarna ingår i dataexporten och tas bort när adminen tar bort dem eller när gruppen tas bort.
 - **Sparade önskemål i veckomenyn:** Om du sparar ett önskemål för veckomenyn, till exempel ”Barnvänliga middagar, inget starkt”, sparar vi namnet och texten du skrev. Vi sparar också ditt senaste önskemål så att du kan välja ”Som förra veckan”. Texten är fri, så den kan innehålla sådant du själv skriver om kost eller hälsa, till exempel att någon äter glutenfritt. Önskemålen används bara för att fylla i veckomenyn, ser bara du, ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. Det senaste önskemålet skrivs över nästa gång du ber om en meny med ett annat önskemål.
 - **Matlådor i kyl och frys:** Om du sparar matlådor sparar vi rättens namn och vilket recept den kommer från, om lådorna står i kylen eller frysen, när maten lagades eller frystes och hur många lådor du har. När du väljer en låda som lunch i veckomenyn sparar vi vilken dag lådan tas, så att antalet stämmer. Matlådorna används bara för att hålla ordning på vad du har hemma och för veckomenyns luncher. De ser bara du, de ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. En tom låda raderas automatiskt efter 30 dagar.
+- **Val i recept med ”eller”:** Står det till exempel ”smör eller margarin” i ett recept i din egen veckomeny kan appen välja det alternativ som passar de allergier och kostval som gäller för måltiden. Då sparar vi på rätten vilket alternativ appen valde och vilken allergi eller kost som styrde valet. Det sparas bara i din egen veckomeny, aldrig i hushållets eller gruppens. Valen ser bara du, de ingår i dataexporten och raderas med veckomenyn eller när du raderar kontot.
 - **Kommunikation:** Meddelanden du skickar till oss eller andra användare
 - **Feedback:** När du skickar feedback i appen sparar vi det du skriver, vilken sorts feedback det är, din e-postadress om du anger den och en skärmbild om du bifogar en. Vi sparar också de senaste 20 skärmar och åtgärder du gjorde i appen före feedbacken, med tidpunkt, och vilken plattform, appversion och tidszon du har. Feedbacken sparas i cirka 12 månader och raderas tidigare om du raderar kontot.
 
@@ -456,7 +457,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 8 december 2026
+**Senaste ändring:** 11 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---

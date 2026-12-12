@@ -22,6 +22,7 @@ import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/recipe/recipe_card.dart';
+import 'package:butlery/widgets/tagging/choice_text.dart';
 
 /// Renders one recipe card with selection / swipe behavior intact.
 ///
@@ -112,6 +113,10 @@ class MinaReceptRecipeCard extends StatelessWidget {
           ? viewModel.pantryMatches[recipe.id]
           : null,
       pooledStats: viewModel.pooledStats[recipe.id],
+      choiceNote: switch (viewModel.choicePicksFor(recipe.id)) {
+        final picks? => choiceFreeWith(context.l10n, picks),
+        null => null,
+      },
       onTap: viewModel.isSelectionMode
           ? (_) => viewModel.toggleSelection(recipe.id)
           : (_) async {

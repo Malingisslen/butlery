@@ -241,23 +241,11 @@ class AppRouter {
 
         case Routes.recipeDetail:
           final args = decodeRecipeDetailRouteArgs(settings.arguments);
-          final recipe = args.recipe;
-          if (recipe == null) {
+          if (args.recipe == null) {
             return errorRoute('Recipe argument missing for detail view');
           }
           return _buildRoute(
-            RecipeDetailView(
-              recipe: recipe,
-              scrollToComments: args.scrollToComments,
-              readOnly: args.readOnly,
-              publicCopy: args.publicCopy,
-              shareRequest: args.shareRequest,
-              presentServings: args.presentServings,
-              cookbookName: args.cookbookName,
-              cookbookNote: args.cookbookNote,
-              householdRecipe: args.householdRecipe,
-              householdOwnerName: args.householdOwnerName,
-            ),
+            RecipeDetailView.fromRouteArgs(args),
             settings,
             Routes.getAnimationType(routeName),
           );

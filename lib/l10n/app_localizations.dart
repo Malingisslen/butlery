@@ -36641,6 +36641,54 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.'**
   String get householdRecipeOwnerNoteUnnamed;
+
+  /// BUT-2483: an allergen or diet the recipe is free of only with the picked alternatives, on the recipe page and a filtered recipe tile. choices is one name or a list from choiceListAnd.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fritt med {choices}'**
+  String choiceFreeWith(String choices);
+
+  /// BUT-2483: joins the last item of a list of alternatives or recipe lines to the rest (margarin och havredryck). first may itself be a comma-separated list.
+  ///
+  /// In sv, this message translates to:
+  /// **'{first} och {last}'**
+  String choiceListAnd(String first, String last);
+
+  /// BUT-2483: a recipe line quoted in choiceWhyAllergen/choiceWhyDiet.
+  ///
+  /// In sv, this message translates to:
+  /// **'”{line}”'**
+  String choiceQuotedLine(String line);
+
+  /// BUT-2483: recipe page, under an allergen shown as choiceFreeWith. lines are quoted recipe lines (choiceQuotedLine), choices the picked alternatives, allergen the allergen name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet säger {lines}. Appen väljer {choices} när någon hemma undviker {allergen}.'**
+  String choiceWhyAllergen(String lines, String choices, String allergen);
+
+  /// BUT-2483: recipe page, under a diet shown as choiceFreeWith. diet is the diet's name (vegansk).
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet säger {lines}. Appen väljer {choices} så att rätten blir {diet}.'**
+  String choiceWhyDiet(String lines, String choices, String diet);
+
+  /// BUT-2483: recipe page, when a picked alternative (margarine) can still carry the allergen in some brands. why is the whole choiceWhyAllergen or choiceWhyDiet sentence. Shown on the recipe page only.
+  ///
+  /// In sv, this message translates to:
+  /// **'{why} Läs förpackningen.'**
+  String choiceWhyCheckPackage(String why);
+
+  /// BUT-2483: recipe page opened from the week, under an ingredient line offering a choice (smör eller margarin): the alternative stored on the week's dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Valt för veckan: {choice}'**
+  String choiceChosenForWeek(String choice);
+
+  /// BUT-2483: screen-reader label for an allergen or diet row shown as free with a choice. name is the allergen or diet, verdict is choiceFreeWith, detail the explanation under it.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name}: {verdict}. {detail}'**
+  String a11yChoiceKeyRow(String name, String verdict, String detail);
 }
 
 class _AppLocalizationsDelegate

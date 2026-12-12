@@ -20,6 +20,7 @@ import 'package:butlery/utils/duration_parser.dart';
 import 'package:butlery/utils/text/ingredient_parser.dart';
 import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
+import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
@@ -160,9 +161,19 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     }
   }
 
+  /// "Fritt med val" for the tracked keys (BUT-2483), read once per build
+  /// for every ingredient row.
+  RecipeChoiceReading? _choices;
+
   @override
   Widget build(BuildContext context) {
     final recipe = viewModel.recipe;
+    _choices = RecipeChoiceReading.of(
+      recipe,
+      weekVariants: viewModel.weekVariants,
+      allergens: userAllergenPrefs,
+      diets: userDietaryPrefs,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,7 +294,12 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     // visual separation, so no divider immediately below one (or at the top).
     final prevIsLine =
         index > 0 && _ingredientRows[index - 1] is IngredientLineRow;
-    return _buildIngredientRow(context, line.text, showDivider: prevIsLine);
+    return _buildIngredientRow(
+      context,
+      line.text,
+      showDivider: prevIsLine,
+      weekPick: _choices?.weekPickAt(line.ingredientIndex)?.name,
+    );
   }
 
   /// An ingredient heading; a baked-in part's also says where it came from
@@ -308,6 +324,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     BuildContext context,
     String ingredient, {
     required bool showDivider,
+    String? weekPick,
   }) {
     final cs = Theme.of(context).colorScheme;
     final parsed = IngredientParser.parseIngredient(ingredient);
@@ -400,6 +417,13 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                               context.l10n.allergenContainsLabel(allergen),
                               style: AppTextStyles.bodySmall.copyWith(
                                 color: cs.error,
+                              ),
+                            ),
+                          if (weekPick != null)
+                            Text(
+                              context.l10n.choiceChosenForWeek(weekPick),
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: cs.onSurfaceVariant,
                               ),
                             ),
                         ],
@@ -621,10 +645,13 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     final tracked = userAllergenPrefs;
     if (tracked == null || tracked.isEmpty) return null;
     final recipe = viewModel.recipe;
+    // The page says "Fritt med …" for these; a row must not say otherwise.
+    final freeWithChoice = _choices?.allergensFreeWithChoice ?? const {};
 
     // Normalize both sides to ASCII for case-insensitive Swedish matching
     final nameNormalized = SwedishCharacterNormalizer.normalize(ingredientName);
     for (final key in tracked) {
+      if (freeWithChoice.contains(key)) continue;
       if (AllergenVerdict.forAllergen(recipe, key).effective !=
           TriState.contains) {
         continue;

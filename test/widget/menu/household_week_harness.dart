@@ -324,7 +324,7 @@ Future<WeeklyMenuPlanViewModel> pumpMealActions(
                   vm: vm,
                   day: DayOfWeek.mon,
                   slot: MealSlot.middag,
-                  openRecipe: (id, {presentServings}) {},
+                  openRecipe: (_) {},
                 ),
                 child: const Text('open'),
               ),

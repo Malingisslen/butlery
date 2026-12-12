@@ -18,6 +18,7 @@ import 'package:butlery/core/providers/application_provider.dart' as production;
 
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../services/menu/entry_choice_fixtures.dart';
 import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -1591,6 +1592,75 @@ void main() {
 
         viewModel.toggleDietaryFilter('vegan');
         expect(ids(), ['vegan']);
+      });
+    });
+
+    group('BUT-2483 D5: a recipe free with a choice under the filters', () {
+      List<String> ids() => viewModel.recipes.map((r) => r.id).toList();
+
+      test('dairy-free keeps "smör eller margarin" and names margarin; a '
+          'plainly free recipe carries no name', () {
+        final plain = RecipeFactory.build(id: 'plain').copyWith(
+          tagResult: TagResult(
+            tags: const {},
+            allergenStatus: const {'mjölk': TriState.free},
+            dietaryStatus: const {},
+            coverage: 1.0,
+            generatedAt: DateTime(2026),
+            generatorVersion: kTagGeneratorVersion,
+          ),
+        );
+        mockRecipeService.setRecipeState(
+          recipes: [
+            butterOrMargarine(id: 'kaka'),
+            plain,
+          ],
+        );
+
+        viewModel.toggleAllergenFilter('dairy-free');
+
+        expect(ids(), unorderedEquals(['kaka', 'plain']));
+        expect(viewModel.choicePicksFor('kaka'), ['margarin']);
+        expect(viewModel.choicePicksFor('plain'), isNull);
+      });
+
+      test('a diet filter joins the same set: vegan with dairy-free still '
+          'picks margarin once', () {
+        mockRecipeService.setRecipeState(recipes: [butterOrMargarine()]);
+
+        viewModel.toggleAllergenFilter('dairy-free');
+        viewModel.toggleDietaryFilter('vegan');
+
+        expect(ids(), ['kaka']);
+        expect(viewModel.choicePicksFor('kaka'), ['margarin']);
+      });
+
+      test('turning the filter off drops the name', () {
+        mockRecipeService.setRecipeState(recipes: [butterOrMargarine()]);
+
+        viewModel.toggleAllergenFilter('dairy-free');
+        expect(ids(), ['kaka']);
+        expect(viewModel.choicePicksFor('kaka'), ['margarin']);
+        viewModel.toggleAllergenFilter('dairy-free');
+
+        expect(ids(), ['kaka']);
+        expect(viewModel.choicePicksFor('kaka'), isNull);
+      });
+
+      test('a manual "innehåller" keeps it out', () {
+        mockRecipeService.setRecipeState(
+          recipes: [
+            butterOrMargarine().copyWith(
+              tagOverrides: const TagOverrides(
+                allergenOverrides: {'mjölk': TriState.contains},
+              ),
+            ),
+          ],
+        );
+
+        viewModel.toggleAllergenFilter('dairy-free');
+
+        expect(ids(), isEmpty);
       });
     });
 

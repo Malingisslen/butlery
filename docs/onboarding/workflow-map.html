@@ -4214,7 +4214,7 @@
         {
           "from": "vm-recipe-list",
           "to": "svc-tag-editing",
-          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid",
+          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid. BUT-2483: allergen- och kostfiltren går som EN mängd genom RecipeChoiceFilter (lib/viewmodels/recipe_list/recipe_choice_filter.dart): ett recept passerar när det är fritt från varje nyckel, eller när ett enda AllergenVerdict.forHousehold-anrop läser varje nyckel som fri eller fri med ett val; receptkortet visar då ”Fritt med {val}”. Fritextsökningen är oförändrad",
           "transport": "method call",
           "verified": true
         },
@@ -4431,6 +4431,13 @@
           "from": "v-recipe-detail",
           "to": "vm-recipe-detail",
           "payload": "konstrueras med det öppnade Recipe-objektet, prenumererar på receptservicens strömmar",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "vm-recipe-detail",
+          "payload": "BUT-2483: RecipeDetailView.fromRouteArgs(RecipeDetailRouteArgs) för Routes.recipeDetail; weekVariants (valen på rätten receptet öppnades från) skickas vidare till RecipeDetailViewModel. Öppnat från veckan läses rättens sparade val (AllergenVerdict.forEntry, RecipeChoiceReading i lib/viewmodels/recipe/recipe_choice_reading.dart), annars hushållets val (forHousehold) över det personen följer; sidan visar ”Fritt med {val}” med skäl och ”Läs förpackningen.”",
           "transport": "method call",
           "verified": true
         },
@@ -5381,7 +5388,7 @@
         {
           "from": "v-veckomeny",
           "to": "v-eaters-sheet",
-          "payload": "tryck på en måltid i kalendern → openEatersForMeal: antal som äter (1–20) och vilka medlemmar; fler än ikryssade = gäster, då vidgas allergikontrollen till hela hushållet",
+          "payload": "tryck på en måltid i kalendern → openEatersForMeal (openRecipe får nu hela rätten, så receptsidan öppnas med dess val): antal som äter (1–20) och vilka medlemmar; fler än ikryssade = gäster, då vidgas allergikontrollen till hela hushållet",
           "transport": "bottenark",
           "verified": true
         },
@@ -5486,7 +5493,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-household-recipe-opener",
-          "payload": "tryck på en annan medlems rätt i hushållets vecka (calendar_weekly_menu_widget _navigateToRecipe → household_recipe_flow): en egen rätt öppnas som vanligt, en annans via openern",
+          "payload": "tryck på en annan medlems rätt i hushållets vecka (calendar_weekly_menu_widget _navigateToRecipe → household_recipe_flow): en egen rätt öppnas som vanligt (WeekRecipeRoute.args i lib/widgets/menu/calendar/week_recipe_route.dart bär rättens val som weekVariants till receptsidan), en annans via openern, utan val (en hushållsvecka bär inga)",
           "transport": "method call",
           "verified": true
         },
@@ -5502,6 +5509,13 @@
           "to": "v-recipe-detail",
           "payload": "receptet visas skrivskyddat med en notis (household_recipe_notice.dart); ägarens kommentarer, matbilder, delning och betyg döljs som för en publik kopia, eftersom tillgången bara öppnar receptdokumentet",
           "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "v-recipe-detail",
+          "payload": "BUT-2483: receptsidan bredvid veckan byggs om när rättens val ändras — WeekRecipeRoute.refreshPane läser veckoplanen och anropar DetailPaneController.replaceShown med nya weekVariants; en rätt som nu öppnar ett annat recept lämnar den visade sidan utan val",
+          "transport": "method call",
           "verified": true
         },
         {

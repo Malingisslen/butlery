@@ -24084,4 +24084,44 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get householdRecipeOwnerNoteUnnamed =>
       'Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.';
+
+  @override
+  String choiceFreeWith(String choices) {
+    return 'Fritt med $choices';
+  }
+
+  @override
+  String choiceListAnd(String first, String last) {
+    return '$first och $last';
+  }
+
+  @override
+  String choiceQuotedLine(String line) {
+    return '”$line”';
+  }
+
+  @override
+  String choiceWhyAllergen(String lines, String choices, String allergen) {
+    return 'Receptet säger $lines. Appen väljer $choices när någon hemma undviker $allergen.';
+  }
+
+  @override
+  String choiceWhyDiet(String lines, String choices, String diet) {
+    return 'Receptet säger $lines. Appen väljer $choices så att rätten blir $diet.';
+  }
+
+  @override
+  String choiceWhyCheckPackage(String why) {
+    return '$why Läs förpackningen.';
+  }
+
+  @override
+  String choiceChosenForWeek(String choice) {
+    return 'Valt för veckan: $choice';
+  }
+
+  @override
+  String a11yChoiceKeyRow(String name, String verdict, String detail) {
+    return '$name: $verdict. $detail';
+  }
 }

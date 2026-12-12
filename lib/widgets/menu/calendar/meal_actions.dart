@@ -30,7 +30,7 @@ Future<void> showMealActions(
   required WeeklyMenuPlanViewModel vm,
   required DayOfWeek day,
   required MealSlot slot,
-  required RecipeNavCallback openRecipe,
+  required ValueChanged<WeeklyMenuPlanEntry> openRecipe,
   PresenceTapCallback? openPresence,
   HouseholdWeekViewModel? household,
 }) async {
@@ -84,7 +84,7 @@ Future<void> showMealActions(
   if (!context.mounted || action == null) return;
   switch (action) {
     case _MealAction.recipe:
-      openRecipe(entry.recipeId);
+      openRecipe(entry);
     case _MealAction.whoEats:
       openPresence?.call(day, slot);
     case _MealAction.replace:

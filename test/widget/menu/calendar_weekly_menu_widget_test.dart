@@ -23,6 +23,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -1171,10 +1172,37 @@ void main() {
 
         expect(pushed?.name, Routes.recipeDetail);
         expect(find.text('RECIPE PAGE'), findsOneWidget);
+        final args = pushed?.arguments as Map<String, Object?>;
         // Nobody is marked away, so no portion count rides along.
-        expect(pushed?.arguments, isNot(isA<Map<String, Object?>>()));
+        expect(args.containsKey('presentServings'), isFalse);
+        // Opened from the week: a list, even an empty one (BUT-2483).
+        expect(args['weekVariants'], isA<List<EntryVariant>>());
+        expect(args['weekVariants'], isEmpty);
         verifyNever(
           () => service.saveRevision(any(), previous: any(named: 'previous')),
+        );
+      });
+
+      testWidgets("it carries the dish's chosen alternatives (BUT-2483)", (
+        tester,
+      ) async {
+        const margarin = EntryVariant(
+          ingredientIndex: 0,
+          lineHash: '0123456789abcdef',
+          chosen: 'margarin',
+          reasonKey: 'mjölk',
+          auto: true,
+        );
+        final plan = presenceWeekPlan.copyWith(
+          entries: [
+            presenceWeekPlan.entries.single.copyWith(variants: [margarin]),
+          ],
+        );
+        final pushed = await openRecipeFromSheet(tester, plan);
+
+        expect(
+          (pushed?.arguments as Map<String, Object?>)['weekVariants'],
+          [margarin],
         );
       });
 
@@ -1682,6 +1710,70 @@ void main() {
 
         expect(pushed?.name, Routes.recipeDetail);
         expect(find.text('RECIPE PAGE'), findsOneWidget);
+      });
+
+      testWidgets('two of the same recipe in övrigt: the one chosen in the '
+          'sheet opens with its own alternatives (BUT-2483)', (tester) async {
+        EntryVariant chose(String name) => EntryVariant(
+          ingredientIndex: 0,
+          lineHash: '0123456789abcdef',
+          chosen: name,
+        );
+        final weekStart = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
+        final plan = _plan(
+          weekStart: weekStart,
+          entries: [
+            for (final (id, pick) in [('o1', 'smör'), ('o2', 'margarin')])
+              _entry(
+                day: DayOfWeek.mon,
+                slot: MealSlot.ovrigt,
+                id: id,
+                recipeId: 'r-kaka',
+                title: 'Kaka',
+              ).copyWith(variants: [chose(pick)]),
+          ],
+        );
+        when(() => service.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
+        );
+        when(
+          () => recipeService.getRecipeById('r-kaka'),
+        ).thenReturn(RecipeFactory.build(id: 'r-kaka', title: 'Kaka'));
+        final vm = WeeklyMenuPlanViewModel(
+          service: service,
+          recipeService: recipeService,
+          shoppingListGenerator: _MockMenuShoppingListGenerator(),
+        );
+        addTearDown(vm.dispose);
+        RouteSettings? pushed;
+        await tester.pumpWidget(
+          _host(
+            vm: vm,
+            child: const CalendarWeeklyMenuWidget(),
+            onGenerateRoute: (settings) {
+              pushed = settings;
+              return MaterialPageRoute<void>(
+                settings: settings,
+                builder: (_) => const Text('RECIPE PAGE'),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kaka +1'));
+        await tester.pumpAndSettle();
+        final rows = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Kaka'),
+        );
+        expect(rows, findsNWidgets(2));
+
+        await tester.tap(rows.at(1));
+        await tester.pumpAndSettle();
+
+        final args = pushed?.arguments as Map<String, Object?>;
+        final variants = args['weekVariants'] as List<EntryVariant>;
+        expect(variants.map((v) => v.chosen), ['margarin']);
       });
 
       testWidgets('"Lägg till rätt" in the övrigt sheet opens the recipe '
