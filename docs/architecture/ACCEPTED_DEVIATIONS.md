@@ -7596,6 +7596,41 @@ CONTAINS, and the rest of the recipe is known free of it. Every other allergen i
 Search, filters, the recipe view, menu generation and lunchbox verdicts (a box that follows a middag
 included) still read the recipe without choices.
 
+## SUPERSEDES "menu generation … still read the recipe without choices" in the BUT-2483 del C calendar entry (BUT-2483 del C D2, 2026-12-11)
+
+- The suggested week (`MenuGenerator.generateMenuFromPrompt` with `admitByChoice`, which only the
+  placement flow sets, from `WeeklyMenuPlanViewModel.acceptsChoiceAdmission`: the person's own
+  week, the per-meal choice off, the allergen scope loaded, and a `MenuWeekScope`) admits a recipe
+  the strict allergen pass refuses when its tracked allergens read `freeWithChoice`
+  (`MenuPoolPrefs.admittedByChoice`), and a week wish's `globalAllergenAvoid` admits one when one
+  `forHousehold` call over the household's allergens and the wish reads `freeWithChoice` for every
+  wish allergen not trusted free and `contains` for none (`MenuService._wishFreeWithChoice`).
+  Diets, a per-dish demand ("5 nötfria middagar") and untagged recipes are judged as before.
+- `WeeklyMenuPlanViewModel.applyGeneratedMenu` chooses against the meal's set and the wish, then
+  keeps such a dish only where `WeekEntryChoices.keepChosen` finds that the saved choice frees it at
+  its own meal; otherwise (no room under the 12-row cap, no scope at placement) it is dropped, and a
+  dish admitted this way never goes to the tray, so the week gets fewer dishes than were suggested.
+- On a household week or with the per-meal choice on, generation admits nothing by choice. Hand
+  placement and ÄNDRA do not offer admitted dishes.
+- Swap, re-roll, search, filters, the recipe view and lunchbox verdicts still read the recipe
+  without choices.
+
+## SUPERSEDES "on the paths that show the week before saving it" in the BUT-2483 week-choices entry (BUT-2483 del C D3, 2026-12-11)
+
+- The placement guide (`MenuPlacementViewModel.confirm`) sets choices on every dish placed in the
+  session, by hand or by "Placera resten automatiskt", against the allergen scope it read with the
+  week; it reads that scope only with the per-meal choice on, so with it off no dish gets a choice
+  there.
+- Putting a template on a week (`WeekTemplateViewModel.apply`) sets them against the scope its
+  preview read for that week.
+- "Lägg i menyn" from a recipe (`assignRecipeToTargets`), the multi-select (`bulkAssignRecipes`)
+  and "Kopiera veckan" (`copyWeek`) set them against the signed-in person's own allergens and diets
+  (`HouseholdService.ownMenuPreferences` of `currentUserProfile`, which is the common-allergen
+  floor when the profile's settings were not read), from memory with no Firestore read
+  (`OwnWeekChoices`). A copied dish gets a new choice, not the one it had on the week it was copied
+  from. A meal with guests or another member's allergens can get a choice that does not free it;
+  the calendar judges the dish against that meal.
+
 ## SUPERSEDES "`kTagGeneratorVersion` is 2.4.4" in the BUT-2572 entry above (BUT-2572, 2026-12-11)
 
 - `kTagGeneratorVersion` is 2.4.5.
@@ -7622,3 +7657,15 @@ included) still read the recipe without choices.
 - `scripts/crf/data/firebase_ingredients.json` is rebuilt from
   `docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv` by `tools/ingredient_snapshot.dart`, and
   `test/tools/ingredient_snapshot_test.dart` fails when the two differ.
+
+## The diet `aip-vänlig` is hidden from users (BUT-2576, Malin 2026-12-11)
+
+- Malin chose "Dölj AIP tills vidare": the registry cannot tell grains, legumes, seeds, sugar,
+  cocoa or coffee, so a FREE on this diet can be a false "passar".
+- `DietaryConfig.hiddenFromUsers` holds the key. The tagger still computes it and stored
+  statuses still validate against `DietaryConfig.allKeys`.
+- `TagResultDisplay` and `RecipeSearchMatcher` walk `DietaryConfig.userVisible`;
+  `AllergenPreferenceOptions.dietary` does not offer it; `migrateLegacyDietary` drops it from a
+  profile's and a household share's tracked diets on read, so it filters nothing and the next
+  save writes the list without it.
+- No notice to users who had it ticked (ADR-0048). If it returns, those users tick it again.

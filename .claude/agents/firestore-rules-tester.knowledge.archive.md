@@ -6463,3 +6463,17 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
 - Core card is at 14,973/15,000 chars, so the household-weeks rows (`household-weeks-rules`,
   `household-week-dart-payload-rules`) are NOT in the collection map; adding them needs a
   principle moved to a chapter first.
+
+## 2026-12-11 — BUT-2577 commit gate: `users/{uid}/counters` block deleted
+- Removal suite rewritten in place: 10 denies plus one allow control on `users/{uid}` (a
+  different path, because a removed block leaves no same-path allow to pair with).
+- Probes via the env seam: HEAD rules (old block) -> 4/11, killing the 7 cases the old block
+  allowed; a blanket `allow read, write: if isAuthenticated()` counters block -> 1/11 (all
+  10 denies killed, control survives). The 3 cases that survive HEAD (stranger made-up id,
+  stranger read/delete, owner made-up id) were denied by the old block too, so they guard a
+  future reopen, not this delta.
+- In a multi-assertion test only the first flip is graded: "a stranger cannot read or
+  delete" is killed on its read under the reopen mutant, so its delete is ungraded.
+- No `{path=**}/counters` wildcard; the only wildcard reaching the path is the terminal
+  `match /{document=**}` deny.
+- Map row in the core card edited in place to "block REMOVED".

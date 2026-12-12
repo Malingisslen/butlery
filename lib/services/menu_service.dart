@@ -25,7 +25,14 @@ import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/usual_week.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/config/cuisine_config.dart';
+import 'package:butlery/services/tagging/household_choice_verdict.dart';
+
+/// BUT-2483: the dishes a suggestion took only because a choice line ("smör
+/// eller margarin") frees them, and the week wish's allergens they were
+/// taken against.
+typedef ChoiceAdmitted = ({Set<String> recipeIds, Set<String> wishAllergens});
 
 class MenuService extends BaseService {
   MenuService({
@@ -105,6 +112,11 @@ class MenuService extends BaseService {
   /// filled from the unconstrained pool instead (BUT-2523).
   int? lastSoftFallbackCount = 0;
 
+  /// What the last generation let past the week's wish only because a
+  /// choice frees it ([MenuWeekScope.choiceAllergens]); null when that
+  /// generation did not ask for it.
+  ChoiceAdmitted? lastChoiceAdmitted;
+
   /// The prompt goes through the deterministic constraint parser (BUT-359).
   /// Returns empty map if no lexicon is available or the parser finds nothing.
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
@@ -156,6 +168,7 @@ class MenuService extends BaseService {
     MenuWeekScope? scope,
   }) async {
     lastSoftFallbackCount = 0;
+    lastChoiceAdmitted = null;
     final lexicon = await _loadLexicon();
     if (lexicon == null) return MenuGenerationOutcome.empty;
     final parsed = _withDinnersIfNoneAsked(
@@ -171,6 +184,7 @@ class MenuService extends BaseService {
       recentlyUsedRecipeIds,
       scoringContext,
       unmatched,
+      choiceAllergens: scope?.choiceAllergens,
     );
     return MenuGenerationOutcome(
       menu: menu,
@@ -586,9 +600,11 @@ class MenuService extends BaseService {
     List<Recipe> allRecipes,
     Set<String> recentlyUsedRecipeIds,
     MenuScoringContext scoringContext,
-    List<String>? unmatchedRuleIds,
-  ) async {
+    List<String>? unmatchedRuleIds, {
+    Set<String>? choiceAllergens,
+  }) async {
     lastSoftFallbackCount = 0;
+    lastChoiceAdmitted = null;
     return await executeServiceOperation(
           () async => _generateFromParsedInternal(
             parsed,
@@ -596,6 +612,7 @@ class MenuService extends BaseService {
             recentlyUsedRecipeIds,
             scoringContext,
             unmatchedRuleIds,
+            choiceAllergens,
           ),
           operationName: 'Generate menu from parsed request',
           defaultValue: <String, List<Recipe>>{},
@@ -610,10 +627,25 @@ class MenuService extends BaseService {
     Set<String> recentlyUsedRecipeIds,
     MenuScoringContext scoringContext,
     List<String>? unmatchedRuleIds,
+    Set<String>? choiceAllergens,
   ) {
+    final byChoice = <String>{};
     final globallyOk = allRecipes
-        .where((r) => _passesGlobals(r, parsed))
+        .where(
+          (r) => _passesGlobals(
+            r,
+            parsed,
+            choiceAllergens: choiceAllergens,
+            byChoice: byChoice,
+          ),
+        )
         .toList();
+    if (choiceAllergens != null) {
+      lastChoiceAdmitted = (
+        recipeIds: byChoice,
+        wishAllergens: parsed.globalAllergenAvoid,
+      );
+    }
 
     if (globallyOk.length < allRecipes.length) {
       AppLogger.debug(
@@ -755,13 +787,22 @@ class MenuService extends BaseService {
     return result;
   }
 
-  static bool _passesGlobals(Recipe r, ParsedMenuRequest p) {
+  /// [choiceAllergens] non-null lets a tagged dish past the wish's
+  /// allergens through [_wishFreeWithChoice]; its id then goes in
+  /// [byChoice].
+  static bool _passesGlobals(
+    Recipe r,
+    ParsedMenuRequest p, {
+    Set<String>? choiceAllergens,
+    Set<String>? byChoice,
+  }) {
     if (p.globalAllergenAvoid.isEmpty &&
         p.globalDietaryRequire.isEmpty &&
         p.globalExcludedTags.isEmpty) {
       return true;
     }
     final tr = r.tagResult;
+    var chosen = false;
     if (p.globalAllergenAvoid.isNotEmpty || p.globalDietaryRequire.isNotEmpty) {
       if (tr == null) {
         // No tag data = include (can't determine) — EXCEPT when a manual
@@ -783,7 +824,11 @@ class MenuService extends BaseService {
       // not trusted for an explicit "utan X" prompt constraint. Shared with
       // the per-slot filter via _allTrustedFree so the two never diverge.
       if (!_allTrustedFree(r, p.globalAllergenAvoid, p.globalDietaryRequire)) {
-        return false;
+        if (choiceAllergens == null ||
+            !_wishFreeWithChoice(r, p, choiceAllergens)) {
+          return false;
+        }
+        chosen = true;
       }
     }
     // Tag + ingredient exclusion (doesn't require tagResult)
@@ -795,7 +840,38 @@ class MenuService extends BaseService {
         if (IngredientExclusion.recipeContainsWord(r, word)) return false;
       }
     }
+    if (chosen) byChoice?.add(r.id);
     return true;
+  }
+
+  /// BUT-2483: whether [r] meets the wish's allergens once its choice lines
+  /// are counted: one read over [household] and the wish together
+  /// ([AllergenVerdict.forHousehold]) calls every wish allergen [r] is not
+  /// trusted free of "fritt med val", and calls nothing CONTAINS. The
+  /// wish's diets must all be trusted free; a per-dish demand never comes
+  /// here.
+  static bool _wishFreeWithChoice(
+    Recipe r,
+    ParsedMenuRequest p,
+    Set<String> household,
+  ) {
+    if (!_allTrustedFree(r, const [], p.globalDietaryRequire)) return false;
+    final verdict = AllergenVerdict.forHousehold(
+      r,
+      allergens: {...household, ...p.globalAllergenAvoid},
+      diets: const {},
+    );
+    for (final a in p.globalAllergenAvoid) {
+      if (MenuAllergenTrust.effectiveAllergenStatus(r, a) == TriState.free) {
+        continue;
+      }
+      if (verdict.allergens[a]?.verdict != ChoiceVerdict.freeWithChoice) {
+        return false;
+      }
+    }
+    return !verdict.allergens.values.any(
+      (v) => v.verdict == ChoiceVerdict.contains,
+    );
   }
 
   /// BUT-1466/1464: true iff every listed allergen/dietary key resolves to a

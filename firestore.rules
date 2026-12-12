@@ -7,7 +7,7 @@ service cloud.firestore {
     // User-scoped (under users/{userId}):
     //   recipes, unified_shopping_lists(/items), ingredients, personal_tags,
     //   personal_tag_groups, friends, friend_categories, conversations,
-    //   rate_limits, counters,
+    //   rate_limits,
     //   settings, consent, category_preferences, list_category_orders,
     //   canonical_rating_events (pooled-ratings pool events, server-only writes)
     //
@@ -908,82 +908,6 @@ service cloud.firestore {
           && request.resource.data.expireAt > request.time + duration.value(60, 's')
           && request.resource.data.expireAt <= request.time + duration.value(4, 'd')
           && request.resource.data.lastDocId is string;
-      }
-
-      // Shared content counters — cross-user writes for sharing notifications
-      match /counters/{counterId} {
-        allow read: if isOwner(userId);
-
-        function countersShapeOk() {
-          return request.resource.data.keys().hasOnly([
-            'unreadSharedRecipes', 'unreadSharedMenus',
-            'unreadSharedShoppingLists',
-            'totalSharedContent', 'lastUpdated'
-          ]) && isServerTimestamp('lastUpdated');
-        }
-
-        // BUT-2100: a counter a stranger writes may step UP by one, or stay
-        // where it is. It needs no way down: every caller of
-        // `_getUserCountersRef` was read on 2026-09-20
-        // (`grep -rn "_getUserCountersRef\|markAsViewed\|recalculateUnreadCount" lib`)
-        // and the decrement and recalculate paths pass the signed-in uid, so
-        // the owner arm below serves them. Absent on create means the field
-        // arrives as 0 or 1; `resource` is null there, which is why the create
-        // and update arms below are separate statements.
-        function counterStepOk(field) {
-          return request.resource.data.get(field, 0) >= 0
-            && (request.resource.data.get(field, 0)
-                   == resource.data.get(field, 0)
-            || request.resource.data.get(field, 0)
-                   == resource.data.get(field, 0) + 1);
-        }
-
-        function counterCreateOk(field) {
-          return request.resource.data.get(field, 0) == 0
-            || request.resource.data.get(field, 0) == 1;
-        }
-        // Any authenticated user can increment counters (sharing notifications)
-        allow update: if isAuthenticated()
-          // BUT-1482 sprint, 2026-08-12: these used to name the counterTypeKey
-          // strings ('shared_recipes'), but the writer sends FIELD names from
-          // UserCounterIncrements — `fieldForType()` maps one to the other, and
-          // only the field name reaches Firestore. Two vocabularies for one
-          // fact; the write was denied on every share, swallowed by a
-          // best-effort catch, so the recipient's unread badge never moved.
-          // Writer: base_shared_content_repository.dart:59-63.
-          && countersShapeOk()
-          && counterStepOk('unreadSharedRecipes')
-          && counterStepOk('unreadSharedMenus')
-          && counterStepOk('unreadSharedShoppingLists')
-          && counterStepOk('totalSharedContent');
-
-        // The same grant on a document that does not exist yet: the first
-        // share for a recipient. `resource` is null there, so the step check
-        // above would be an evaluation error rather than a value bound.
-        //
-        // BUT-2122: the id is bound to the one document the app writes
-        // (`_getUserCountersRef` in base_shared_content_repository.dart).
-        // Without it a stranger could plant any number of documents under
-        // somebody else's counters tree at made-up ids; nothing read them,
-        // but it was write space in another person's subtree. The owner's
-        // absolute limb below keeps the wildcard for their own tree.
-        allow create: if isAuthenticated()
-          && counterId == 'shared_content'
-          && countersShapeOk()
-          && counterCreateOk('unreadSharedRecipes')
-          && counterCreateOk('unreadSharedMenus')
-          && counterCreateOk('unreadSharedShoppingLists')
-          && counterCreateOk('totalSharedContent');
-
-        // BUT-2100: the owner keeps ABSOLUTE writes. `recalculateUnreadCount`
-        // (base_shared_content_repository.dart) is the documented repair path
-        // and sets a recomputed total, which no ±1 step can express.
-        // BUT-2122: the owner's wildcard is bound to the same id; the repair
-        // path writes `shared_content` and nothing else.
-        allow create, update: if isOwner(userId)
-          && counterId == 'shared_content'
-          && countersShapeOk();
-        allow delete: if isOwner(userId);
       }
 
       // User settings subcollection — owner-only.

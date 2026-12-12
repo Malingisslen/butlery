@@ -1,18 +1,10 @@
 /**
- * Firestore rules tests for `users/{uid}/counters/shared_content` (BUT-2100).
+ * Firestore rules tests for `users/{uid}/counters` (BUT-2577).
  *
- * THE ONE THING THIS SUITE EXISTS TO GUARANTEE: a stranger may step somebody
- * else's unread badge UP by one, and may do nothing else to it. The limb has to stay open to
- * a stranger at all, because the person who SHARES content is the one who
- * increments the RECIPIENT's counter (`incrementUnreadCounter`), and it has to
- * stay open to the owner's absolute write, because `recalculateUnreadCount` is
- * the documented repair path and a recomputed total is not a step.
- *
- * An integer literal would pass a rule that production cannot satisfy — the
- * BUT-1482 failure, where the write was denied on every share and the
- * repository's best-effort catch swallowed it, so the badge silently never
- * moved. So the allow cases send what their writer sends: `FieldValue`
- * sentinels for the share and read paths, literals for the owner's repair.
+ * No client may read or write anything under `users/{uid}/counters`: not a
+ * stranger, not the owner. The cases send the payloads the removed writers
+ * (BUT-2443) sent. One allow control on the owner's own `users/{uid}` proves
+ * the rules loaded and the owner's auth works.
  *
  * Prerequisite: Firestore emulator on 127.0.0.1:8080.
  * Run with: npm run test:rules:shared-content-counters
@@ -35,9 +27,7 @@ const RULES_PATH =
   process.env.PROBE_RULES_PATH ??
   path.resolve(__dirname, "../../../firestore.rules");
 
-// The recipient. Owns the counter document.
 const OWNER_UID = "ctr-owner-uid";
-// The sharer. Not the owner, and the limb exists for this account.
 const SHARER_UID = "ctr-sharer-uid";
 
 const RUN = Date.now().toString(36);
@@ -73,8 +63,6 @@ async function setup(): Promise<void> {
     projectId: PROJECT_ID,
     firestore: { rules, host: "127.0.0.1", port: 8080 },
   });
-  // BUT-2105: the emulator is long-lived locally, and every case below turns on
-  // whether the counter document exists.
   await clearFirestore();
 }
 
@@ -131,415 +119,105 @@ function readDecrement(
     .update({ [field]: increment(-1), lastUpdated: serverTimestamp() });
 }
 
-// ============================================================================
-// The writers production actually has
-// ============================================================================
+const SEED = {
+  unreadSharedRecipes: 1,
+  totalSharedContent: 1,
+  lastUpdated: new Date(),
+};
 
-test("the FIRST share creates the counter document", async () => {
-  await assertSucceeds(shareIncrement(SHARER_UID, OWNER_UID));
-});
+function ownerOnUser(uid: string) {
+  return env.authenticatedContext(uid).firestore();
+}
 
-test("a later share steps the existing counter", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 3,
-    totalSharedContent: 3,
-    lastUpdated: new Date(),
+test("control: the owner reads their own users/{uid} document", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`users/${OWNER_UID}`).set({ uid: OWNER_UID });
   });
-  await assertSucceeds(shareIncrement(SHARER_UID, OWNER_UID));
+  await assertSucceeds(ownerOnUser(OWNER_UID).doc(`users/${OWNER_UID}`).get());
 });
 
-test("clearing one badge (-1, no total) is allowed", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 2,
-    totalSharedContent: 2,
-    lastUpdated: new Date(),
-  });
-  await assertSucceeds(readDecrement(OWNER_UID, OWNER_UID));
-});
-
-test("the owner may write an absolute recomputed value (repair path)", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 9,
-    totalSharedContent: 9,
-    lastUpdated: new Date(),
-  });
-  await assertSucceeds(
-    env
-      .authenticatedContext(OWNER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: 2,
-          totalSharedContent: 2,
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-// ============================================================================
-// What BUT-2100 closes. Each DENY differs from an ALLOW above in one variable.
-// ============================================================================
-
-test("a stranger setting an arbitrary value is DENIED", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: 99,
-          totalSharedContent: 99,
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-test("a stranger stepping by TWO is DENIED", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: increment(2),
-          totalSharedContent: increment(2),
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-// BUT-2122: the create limb binds the id. The payload here is exactly the one
-// the FIRST-share test above sends and is ALLOWED at `shared_content`, so the
-// only thing this deny can be measuring is the document id.
-test("a stranger CREATING a counter under a made-up id is DENIED", async () => {
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(`users/${OWNER_UID}/counters/planted-${RUN}`)
-      .set(
-        {
-          unreadSharedRecipes: increment(1),
-          totalSharedContent: increment(1),
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-// BUT-2122: the owner's absolute arm is bound to the same id.
-test("the OWNER creating a counter under a made-up id is DENIED", async () => {
-  await assertFails(
-    env
-      .authenticatedContext(OWNER_UID)
-      .firestore()
-      .doc(`users/${OWNER_UID}/counters/mine-${RUN}`)
-      .set({ unreadSharedRecipes: 0, totalSharedContent: 0, lastUpdated: serverTimestamp() })
-  );
-});
-
-test("a stranger CREATING the row at an arbitrary value is DENIED", async () => {
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: 50,
-          totalSharedContent: 50,
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-test("a stranger CREATING the row with a high MENUS value is DENIED", async () => {
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedMenus: 50,
-          totalSharedContent: 1,
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-test("a stranger CREATING the row with a high SHOPPING-LIST value is DENIED", async () => {
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedShoppingLists: 50,
-          totalSharedContent: 1,
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-test("a stranger zeroing somebody's badge from a high value is DENIED", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 7,
-    totalSharedContent: 7,
-    lastUpdated: new Date(),
-  });
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: 0,
-          totalSharedContent: 0,
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-test("a stranger driving a counter below zero is DENIED", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 0,
-    totalSharedContent: 0,
-    lastUpdated: new Date(),
-  });
-  await assertFails(readDecrement(SHARER_UID, OWNER_UID));
-});
-
-test("a stranger cannot step a STORED negative back up", async () => {
-  // This case is what pins the `>= 0` floor. With the `-1` disjunct gone,
-  // `unchanged || +1` already refuses a below-zero post-state, so the floor
-  // does its work from a STORED negative — reachable because the pre-BUT-2100
-  // rule accepted any value on these keys, and -3 + 1 = -2 satisfies `+1`.
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: -3,
-    totalSharedContent: -3,
-    lastUpdated: new Date(),
-  });
+test("a stranger's share increment cannot create the counter", async () => {
   await assertFails(shareIncrement(SHARER_UID, OWNER_UID));
 });
 
-test("a stranger stepping a counter DOWN is DENIED", async () => {
-  // The twin of the case above, one variable changed: the seed is
-  // above zero, so the floor is not what refuses this. `decrementUnreadCounter`
-  // runs as the counter's owner, so no shipped writer needs a stranger -1.
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 2,
-    totalSharedContent: 2,
-    lastUpdated: new Date(),
-  });
-  await assertFails(readDecrement(SHARER_UID, OWNER_UID));
+test("a stranger's share increment cannot step an existing counter", async () => {
+  await seedCounter(OWNER_UID, SEED);
+  await assertFails(shareIncrement(SHARER_UID, OWNER_UID));
 });
 
-test("a stranger setting the MENUS badge to an arbitrary value is DENIED", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    unreadSharedMenus: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
+test("a stranger cannot create a counter under a made-up id", async () => {
   await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        { unreadSharedMenus: 99, lastUpdated: serverTimestamp() },
-        { merge: true }
-      )
+    ownerOnUser(SHARER_UID)
+      .doc(`users/${OWNER_UID}/counters/made_up_${RUN}`)
+      .set({ unreadSharedRecipes: 1, lastUpdated: serverTimestamp() })
   );
 });
 
-test("a stranger setting the SHOPPING-LIST badge to an arbitrary value is DENIED", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    unreadSharedShoppingLists: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
+test("a stranger cannot read the counter", async () => {
+  await seedCounter(OWNER_UID, SEED);
+  await assertFails(ownerOnUser(SHARER_UID).doc(counterPath(OWNER_UID)).get());
+});
+
+test("a stranger cannot delete the counter", async () => {
+  await seedCounter(OWNER_UID, SEED);
   await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        { unreadSharedShoppingLists: 99, lastUpdated: serverTimestamp() },
-        { merge: true }
-      )
+    ownerOnUser(SHARER_UID).doc(counterPath(OWNER_UID)).delete()
   );
 });
 
-test("a stranger stepping the TOTAL by five is DENIED", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
+test("a signed-out client cannot read the counter", async () => {
+  await seedCounter(OWNER_UID, SEED);
   await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: increment(1),
-          totalSharedContent: increment(5),
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
+    env.unauthenticatedContext().firestore().doc(counterPath(OWNER_UID)).get()
   );
 });
 
-test("the OWNER carrying an undeclared key is DENIED", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
+test("the owner cannot read their own counter", async () => {
+  await seedCounter(OWNER_UID, SEED);
+  await assertFails(ownerOnUser(OWNER_UID).doc(counterPath(OWNER_UID)).get());
+});
+
+test("the owner's own share increment cannot create the counter", async () => {
+  await assertFails(shareIncrement(OWNER_UID, OWNER_UID));
+});
+
+test("the owner's read decrement cannot step their counter", async () => {
+  await seedCounter(OWNER_UID, SEED);
+  await assertFails(readDecrement(OWNER_UID, OWNER_UID));
+});
+
+test("the owner's absolute repair write is refused", async () => {
+  await seedCounter(OWNER_UID, SEED);
   await assertFails(
-    env
-      .authenticatedContext(OWNER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: 2,
-          featured: true,
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
+    ownerOnUser(OWNER_UID).doc(counterPath(OWNER_UID)).set({
+      unreadSharedRecipes: 0,
+      unreadSharedMenus: 0,
+      unreadSharedShoppingLists: 0,
+      totalSharedContent: 0,
+      lastUpdated: serverTimestamp(),
+    })
   );
 });
 
-// ============================================================================
-// The conjuncts that were already there, kept under test by this suite
-// ============================================================================
-
-test("an undeclared key is DENIED", async () => {
+test("the owner cannot create a counter under a made-up id", async () => {
   await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: increment(1),
-          totalSharedContent: increment(1),
-          featured: true,
-          lastUpdated: serverTimestamp(),
-        },
-        { merge: true }
-      )
+    ownerOnUser(OWNER_UID)
+      .doc(`users/${OWNER_UID}/counters/made_up_${RUN}`)
+      .set({ unreadSharedRecipes: 0, lastUpdated: serverTimestamp() })
   );
 });
 
-test("a client-supplied lastUpdated is DENIED", async () => {
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .set(
-        {
-          unreadSharedRecipes: increment(1),
-          totalSharedContent: increment(1),
-          lastUpdated: new Date(),
-        },
-        { merge: true }
-      )
-  );
-});
-
-test("a stranger cannot READ the counter", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .get()
-  );
-});
-
-test("the owner can read their own counter", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
-  await assertSucceeds(
-    env
-      .authenticatedContext(OWNER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .get()
-  );
-});
-
-test("a stranger cannot DELETE the counter", async () => {
-  await seedCounter(OWNER_UID, {
-    unreadSharedRecipes: 1,
-    totalSharedContent: 1,
-    lastUpdated: new Date(),
-  });
-  await assertFails(
-    env
-      .authenticatedContext(SHARER_UID)
-      .firestore()
-      .doc(counterPath(OWNER_UID))
-      .delete()
-  );
+test("the owner cannot delete their counter", async () => {
+  await seedCounter(OWNER_UID, SEED);
+  await assertFails(ownerOnUser(OWNER_UID).doc(counterPath(OWNER_UID)).delete());
 });
 
 async function run(): Promise<void> {
-  console.log(`shared-content counters rules tests (BUT-2100) — run ${RUN}\n`);
+  console.log(`counters rules tests (BUT-2577) — run ${RUN}\n`);
   console.log("========================================\n");
   await setup();
   let failed = 0;
   for (const t of tests) {
-    // Every case seeds its own starting state, and the step rules read the
-    // PREVIOUS value, so a leftover row from the case before would decide the
-    // outcome.
     await clearFirestore();
     try {
       await t.fn();

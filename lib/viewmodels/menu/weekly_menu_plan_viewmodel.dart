@@ -17,6 +17,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
@@ -132,6 +133,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     scopeFor: (plan) => _allergenMarks?.scopeFor(plan),
   );
 
+  /// BUT-2483 D2: whether a suggestion for the week on screen may take a
+  /// dish only a saved choice makes free: the person's own week (a
+  /// household week stores no choices), the per-meal choice off (its
+  /// placement guard reads the recipe without choices) and the allergen
+  /// scope in memory (the choice is made against it).
+  bool get acceptsChoiceAdmission {
+    final plan = _plan;
+    if (plan == null || plan.householdId != null) return false;
+    if (_allergenScope != null && _allergenScopeOn()) return false;
+    return _allergenMarks?.scopeFor(plan) != null;
+  }
+
   /// BUT-2362: whether someone eating [entryId]'s meal cannot eat its dish.
   bool isAllergenUnsafe(String entryId) =>
       _allergenMarks?.isUnsafe(entryId) ?? false;
@@ -148,8 +161,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   /// BUT-2362: the placement guard for [plan], or null when the per-meal
-  /// choice is off. Off, the generated pool already passed the household
-  /// filter, so no meal can refuse a dish of it.
+  /// choice is off.
   /// An unread week ([plan] null) has nobody marked away, so every meal
   /// follows the whole household.
   Future<bool Function(Recipe, DayOfWeek, MealSlot)?> _allowedAtFor(
@@ -867,6 +879,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// user nothing at all (BUT-2124). It is the same publish-first contract
   /// BUT-1975 gave the plan itself. A later refusal rolls the week back and
   /// surfaces the error, so a caller must be able to undo what it did here.
+  ///
+  /// BUT-2483 D2: a dish of [choiceAdmitted] stays only where its choice is
+  /// saved ([WeekEntryChoices.keepChosen]). It never goes to the tray, whose
+  /// dishes are placed later without the wish: one that is not placed is
+  /// dropped.
   Future<int?> applyGeneratedMenu(
     Map<String, List<Recipe>> generated, {
     DateTime? now,
@@ -874,6 +891,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     bool replaceExisting = false,
     Set<DayOfWeek> lunchboxDays = const {},
     void Function(int placed, WeeklyMenuPlan? base)? onPublished,
+    ChoiceAdmitted? choiceAdmitted,
   }) async {
     // A refused second tap returns null WITHOUT setting an error: on this
     // surface `LoadingStateBuilder` ranks error above data, so a message here
@@ -987,36 +1005,59 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           suitsLunchbox: _suitsLunchbox,
           now: now ?? clock.now(),
         );
+        final wish = {
+          ...?choiceAdmitted?.wishAllergens,
+          ...?parsedRequest?.globalAllergenAvoid,
+        };
+        final chosen = _choices.apply(
+          _withWishCounts(leftovers.plan, parsedRequest)!,
+          current,
+          wish: wish,
+        );
+        final admittedIds = choiceAdmitted?.recipeIds ?? const <String>{};
+        final held = _choices.keepChosen(
+          chosen,
+          current,
+          recipeIds: admittedIds,
+          wish: wish,
+        );
+        final tray = [
+          for (final r in result.overflow)
+            if (!admittedIds.contains(r.id)) r,
+        ];
+        final placedIds = newIds.difference({
+          for (final e in held.removed) e.id,
+        });
         // BUT-1975/BUT-1965: publish FIRST. The old order awaited the save
         // before assigning `_plan`, so offline the generated week was never
         // rendered at all.
-        final next = _choices
-            .apply(_withWishCounts(leftovers.plan, parsedRequest)!, current)
-            .nextRevision();
+        final next =
+            (held.removed.isEmpty ? chosen : _followed(chosen, held.plan))
+                .nextRevision();
         _plan = next;
         _lastApplyLeftWeekUnchanged = false;
         _setTray(
           _OverflowTray(
-            recipes: List.unmodifiable(result.overflow),
+            recipes: List.unmodifiable(tray),
             mealTypes: _mealTypesFor(result, generated),
             reason: result.overflowReason,
-            total: newIds.length + result.overflow.length,
+            total: placedIds.length + tray.length,
           ),
         );
-        _recentlyPlacedEntryIds = newIds;
+        _recentlyPlacedEntryIds = placedIds;
         _recentlyPlacedLunchboxDays = Set.unmodifiable({
           ...stock.boxes.keys,
           ...leftovers.days,
         });
         _lastStockLunchCount = stock.boxes.length;
-        _placementOrder = List.unmodifiable(newIds);
-        placedCount = newIds.length;
+        _placementOrder = List.unmodifiable(placedIds);
+        placedCount = placedIds.length;
         notifyListeners();
         _publishInFlight = false;
         // A caller's callback does UI work, and it sits inside the write
         // closure: letting it throw would skip the save entirely.
         try {
-          onPublished?.call(newIds.length, previousPlan);
+          onPublished?.call(placedIds.length, previousPlan);
         } catch (e) {
           AppLogger.error('applyGeneratedMenu: onPublished threw', e);
         }

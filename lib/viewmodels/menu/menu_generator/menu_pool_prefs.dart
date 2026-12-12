@@ -1,11 +1,15 @@
 import 'package:butlery/core/di/household_links_from_locator.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
 import 'package:butlery/services/menu/menu_allergen_trust.dart';
 import 'package:butlery/services/menu/present_diner_prefs_resolver.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
 
@@ -143,4 +147,70 @@ abstract final class MenuPoolPrefs {
       }).toList();
     }
   }
+
+  /// BUT-2483: of [recipes], those the allergen pass of [filterByPrefs]
+  /// refuses for [prefs] and lets through once the allergens that one read
+  /// over everything [prefs] tracks ([AllergenVerdict.forHousehold]) calls
+  /// "fritt med val" are set aside; every other allergen is judged as
+  /// [filterByPrefs] judges it. Diets are not read here and stay as strict
+  /// as [filterByPrefs] keeps them. Such a dish is safe only as cooked with
+  /// the picked alternatives, so it belongs only where that choice is saved
+  /// on the dish.
+  static List<Recipe> admittedByChoice(
+    List<Recipe> recipes,
+    UserAllergenPreferences prefs,
+  ) {
+    if (!prefs.hasTrackedAllergens) return const [];
+    bool passes(Recipe recipe, Set<String> tracked) => filterByPrefs(
+      [recipe],
+      prefs.copyWith(trackedAllergens: tracked),
+      allergens: true,
+    ).isNotEmpty;
+    final admitted = <Recipe>[];
+    for (final recipe in recipes) {
+      if (passes(recipe, prefs.trackedAllergens)) continue;
+      final freed = _freedByChoice(recipe, prefs.trackedAllergens);
+      if (freed.isEmpty) continue;
+      if (passes(recipe, prefs.trackedAllergens.difference(freed))) {
+        admitted.add(recipe);
+      }
+    }
+    return admitted;
+  }
+
+  static Set<String> _freedByChoice(Recipe recipe, Set<String> allergens) {
+    final verdict = AllergenVerdict.forHousehold(
+      recipe,
+      allergens: allergens,
+      diets: const {},
+    );
+    return {
+      for (final MapEntry(:key, :value) in verdict.allergens.entries)
+        if (value.verdict == ChoiceVerdict.freeWithChoice) key,
+    };
+  }
+}
+
+/// BUT-2483: what a suggested week's pool took through
+/// [MenuPoolPrefs.admittedByChoice], and the household allergens it was
+/// read against, which the week's wish is then read together with.
+class ChoicePool {
+  ChoicePool._(this.household, this.ids);
+
+  factory ChoicePool.of(List<Recipe> removed, UserAllergenPreferences prefs) =>
+      ChoicePool._(prefs.trackedAllergens, {
+        for (final r in MenuPoolPrefs.admittedByChoice(removed, prefs)) r.id,
+      });
+
+  final Set<String> household;
+  final Set<String> ids;
+
+  MenuWeekScope? widen(MenuWeekScope? scope) =>
+      scope?.withChoiceAllergens(household);
+
+  /// These dishes together with those [wish] let past the week's wish.
+  ChoiceAdmitted withWish(ChoiceAdmitted? wish) => (
+    recipeIds: {...ids, ...?wish?.recipeIds},
+    wishAllergens: wish?.wishAllergens ?? const {},
+  );
 }
