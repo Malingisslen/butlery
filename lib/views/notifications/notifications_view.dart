@@ -14,6 +14,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/viewmodels/notifications_viewmodel.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
@@ -412,14 +413,10 @@ class _NotificationTile extends StatelessWidget {
           if (!entry.opened) ...[
             const SizedBox(height: AppDimensions.space4),
             ExcludeSemantics(
-              child: Container(
+              child: ButleryDisc(
                 key: const ValueKey('notification-unread-dot'),
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: AppModeColors.actionPrimary(cs.brightness),
-                  shape: BoxShape.circle,
-                ),
+                size: 8,
+                color: AppModeColors.actionPrimary(cs.brightness),
               ),
             ),
           ],
