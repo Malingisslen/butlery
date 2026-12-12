@@ -21667,5 +21667,16 @@ From that staged-only tree: `test:on-household-written` 15/15, cascade suite 35/
 Leaver-scrub probes, all red: tx without `lastChangedDeletes()` (1); null check without `!removeLastChanged` (1; NOT equivalent here, it is the only flag);
 stamp match not flagged (3); `changedAt` kept (2). The emulator payload rules test was not run: no firebase CLI in the environment.
 
+### 2026-12-11 — household grant `authType` gate: `api_key` for a signed-in write [review, BUT-2561]
+Commit-gate review of `writerUid` replacing `isPersonAuth` in `on-household-week-written.ts`.
+Evidence is the caller's, not re-run by me: staging run 48871972539 logged `authType: "api_key"` for the
+owner's own password-session REST PATCH of `households/{hid}/weeks/{key}`, and no grant was written.
+SDK `AuthType` doc calls `api_key` "a non-user client API key"; `NON_USER_AUTH` in
+`moderation/report-decision.ts` lists it. The old log line had no `authId` field, so that `authId` is the
+uid under `api_key` is still unmeasured; `ownerMatch` was added to measure it. `isPersonAuth` callers
+(`on-menu-dish-creator.ts`, report decisions) left unchanged on purpose. Grant still needs
+`authId === recipeOwnerId`, owner in `members` (`applyWeekChange`), dish new in this write.
+`tsc --noEmit` clean. Verdict pass; Info: the two empty-`authId` integration cases cannot redden under
+removal of the length check (`undefined`/`""` never equal an owner id).
 ### 2026-12-11 — signed-in client writes carry authType api_key [BUT-2574]
 Gate review of the BUT-2574 staged diff. `isPersonAuth` (moderation/report-decision.ts) listed `api_key` in NON_USER_AUTH; staging run 48871972539 (per the brief) showed a signed-in user's own REST/app write reaching an `onDocumentWrittenWithAuthContext` trigger as `authType: "api_key"` with the uid as `authId`. Effect before the fix: `onMenuDishCreatorWrite` skipped every app write, `recordDecision` stored `moderatorId: null`, and `onHouseholdWeekWritten` (also imports `isPersonAuth`) never granted. Fix drops `api_key` from the list. Brief-reported, not measured by me: Admin SDK writes arrive as `unknown`/`service_account`. The "strip introduces nothing whatever its auth type" case in menu-dish-creator.integration.test.ts is what keeps the trigger's own strip from looping if that report is wrong. Core-card line added; it fit under the 15,000 cap.

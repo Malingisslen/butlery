@@ -5,7 +5,7 @@
  * A dish gives the household's other members read access to its recipe only
  * when the recipe's owner put it in the week themselves: the dish is new in
  * this write, carries `recipeOwnerId`, and the write was the owner's own
- * (`authId` equals `recipeOwnerId`, `authType` a person's). `recipeOwnerId`
+ * (`authId` equals `recipeOwnerId`, `authType` not a server's). `recipeOwnerId`
  * is client-written and never grants anything on its own. A dish already
  * granted in the household keeps its grant when it is copied into another
  * week; a dish taken out of every week takes its readers with it. Server
@@ -21,9 +21,21 @@ import { onDocumentWrittenWithAuthContext } from "firebase-functions/v2/firestor
 import { logger } from "firebase-functions/logger";
 import { DocumentData, Firestore, getFirestore } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
-import { isPersonAuth } from "../moderation/report-decision";
-import { weekMondayMs } from "./household-recipe-access";
+import { dishPairsOf, weekMondayMs } from "./household-recipe-access";
 import { syncWeekGrants } from "./household-recipe-access-store";
+
+// Staging run 48871972539 (2026-12-11) saw an adult's own signed-in write
+// arrive as "api_key", which the moderation deny list counts as no person.
+// The grant itself still needs `authId` to be the dish's recipe owner.
+const SERVER_AUTH = ["service_account", "system", "unauthenticated", "unknown"];
+
+/** The writer's uid when [auth] can be a person's own write, else null. */
+export function writerUid(
+  auth: { authType: string | undefined; authId: string | undefined },
+): string | null {
+  if (typeof auth.authType !== "string" || SERVER_AUTH.includes(auth.authType)) return null;
+  return typeof auth.authId === "string" && auth.authId.length > 0 ? auth.authId : null;
+}
 
 /** Dependency-injected core, exposed for tests. */
 export async function handleHouseholdWeekWritten(
@@ -35,10 +47,7 @@ export async function handleHouseholdWeekWritten(
   now: Date,
 ): Promise<void> {
   if (weekMondayMs(params.weekKey) === null) return;
-  const personUid = isPersonAuth(auth.authType) &&
-    typeof auth.authId === "string" && auth.authId.length > 0
-    ? auth.authId
-    : null;
+  const personUid = writerUid(auth);
   const { pairs, written } = await syncWeekGrants(db, {
     householdId: params.householdId,
     weekKey: params.weekKey,
@@ -54,6 +63,8 @@ export async function handleHouseholdWeekWritten(
     weekKey: params.weekKey,
     authType: auth.authType ?? null,
     person: personUid !== null,
+    ownerMatch: personUid !== null && [...dishPairsOf(after?.entries).values()]
+      .some((p) => p.ownerId === personUid),
     pairs,
     written,
   });

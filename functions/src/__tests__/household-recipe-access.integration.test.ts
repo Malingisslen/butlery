@@ -20,7 +20,7 @@ if (!getApps().length) {
 const db = getFirestore();
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { handleHouseholdWeekWritten } = require("../family/on-household-week-written");
+const { handleHouseholdWeekWritten, writerUid } = require("../family/on-household-week-written");
 const {
   activateDueGrants,
   eraseUidFromRecipeGrants,
@@ -46,8 +46,9 @@ const NOW = new Date(Date.UTC(2026, 11, 9, 12));
 const WEEK = "2026-W50";
 const NEXT = "2026-W51";
 const FAR = "2027-W08"; // eleven weeks ahead: outside the window
-const PERSON = { authType: "app_user", authId: ERIK };
-const ANNA_AUTH = { authType: "app_user", authId: ANNA };
+// "api_key" is what staging run 48871972539 measured for a signed-in write.
+const PERSON = { authType: "api_key", authId: ERIK };
+const ANNA_AUTH = { authType: "api_key", authId: ANNA };
 const SERVER = { authType: "service_account", authId: undefined };
 
 let failed = 0;
@@ -129,6 +130,30 @@ async function serverWriteGrantsNothing(): Promise<void> {
   await household(hid, [ERIK, ANNA]);
   await write(hid, WEEK, undefined, [dish("e1", "r-srv", ERIK)], { ...SERVER, authId: ERIK });
   assert(await grant(ERIK, "r-srv") === undefined, "a service-account write grants nothing");
+}
+
+async function serverTypesAndEmptyIdGrantNothing(): Promise<void> {
+  const hid = uid("h-types");
+  await household(hid, [ERIK, ANNA]);
+  for (const [i, auth] of ([
+    { authType: "unknown", authId: ERIK },
+    { authType: "system", authId: ERIK },
+    { authType: "unauthenticated", authId: ERIK },
+    { authType: "api_key", authId: "" },
+    { authType: "api_key", authId: undefined },
+  ] as const).entries()) {
+    await write(hid, WEEK, undefined, [dish("e1", `r-type-${i}`, ERIK)], auth);
+    assert(await grant(ERIK, `r-type-${i}`) === undefined,
+      `${auth.authType} with authId ${JSON.stringify(auth.authId ?? null)} grants nothing`);
+  }
+}
+
+function writerUidReadsTheType(): void {
+  assert(writerUid({ authType: "api_key", authId: ERIK }) === ERIK, "api_key with an id is a person's write");
+  assert(writerUid({ authType: "app_user", authId: ERIK }) === ERIK,
+    "a type outside the server list still counts, so an unmeasured client type does not close silently");
+  assert(writerUid({ authType: undefined, authId: ERIK }) === null, "no type is no person");
+  assert(writerUid({ authType: "api_key", authId: "" }) === null, "an empty id is no person");
 }
 
 async function copiedOnAndRemoved(): Promise<void> {
@@ -319,6 +344,8 @@ async function main(): Promise<void> {
   await otherAdultCannotGrant();
   await oldAuthorshipDoesNotVouch();
   await serverWriteGrantsNothing();
+  await serverTypesAndEmptyIdGrantNothing();
+  writerUidReadsTheType();
   await copiedOnAndRemoved();
   await rerunWritesNothing();
   await farWeekWaitsForWindow();

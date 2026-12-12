@@ -7652,3 +7652,11 @@ included) still read the recipe without choices.
   profile's and a household share's tracked diets on read, so it filters nothing and the next
   save writes the list without it.
 - No notice to users who had it ticked (ADR-0048). If it returns, those users tick it again.
+
+## SUPERSEDES the auth type in "Household recipe grants" (BUT-2561 del 3a, 2026-12-11)
+
+Retires "`authType` is not on `isPersonAuth`'s deny list" in the del 3a entry. `writerUid` in
+`functions/src/family/on-household-week-written.ts` refuses only `service_account`, `system`,
+`unauthenticated` and `unknown`; any other type, `api_key` included, passes with a non-empty
+`authId`, and the grant still needs `authId` to equal the dish's `recipeOwnerId`. Staging run
+48871972539 reported an adult's own signed-in write as `api_key`.
