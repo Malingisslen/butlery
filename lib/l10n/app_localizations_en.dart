@@ -13846,8 +13846,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationsNote =>
-      'Twenty at a time, older ones load as you scroll. Long-press to select several.';
+  String get notificationsEarlier => 'Earlier';
+
+  @override
+  String get notificationsSwipeRemove => 'Remove';
 
   @override
   String notificationsDismissed(int count) {

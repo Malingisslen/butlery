@@ -9190,9 +9190,13 @@
       }
     }
   },
-  "notificationsNote": "Twenty at a time, older ones load as you scroll. Long-press to select several.",
-  "@notificationsNote": {
-    "description": "Note under the notification inbox list"
+  "notificationsEarlier": "Earlier",
+  "@notificationsEarlier": {
+    "description": "Heading above notifications from before today"
+  },
+  "notificationsSwipeRemove": "Remove",
+  "@notificationsSwipeRemove": {
+    "description": "Label on the red area shown when a notification row is swiped away"
   },
   "notificationsDismissed": "{count, plural, =1{Notification removed} other{{count} notifications removed}}",
   "@notificationsDismissed": {

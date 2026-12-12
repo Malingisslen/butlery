@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
@@ -92,7 +93,7 @@ NotificationHistoryEntry _notification(
   category: category,
   type: category,
   data: {'title': title, 'body': body},
-  sentAt: DateTime.utc(2026, 9, 20, 12).subtract(Duration(hours: hoursAgo)),
+  sentAt: clock.now().subtract(Duration(hours: hoursAgo)),
   delivered: true,
   opened: opened,
 );

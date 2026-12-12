@@ -202,12 +202,34 @@ void main() {
     });
   }
 
+  testWidgets('Väntar på synk A: Försök igen is the filled full-width action, '
+      'Spara som kopia is outlined', (tester) async {
+    final b = _change('b', needsUser: true, subject: 'Pannbiffar');
+    source.set([b]);
+    await pump(tester, AppTheme.lightTheme);
+
+    final retry = find.byKey(SyncQueueNeedsYouCard.retryKey(b));
+    final copy = find.byKey(SyncQueueNeedsYouCard.copyKey(b));
+    // The key sits on the Material button itself.
+    expect(tester.widget(retry), isA<ElevatedButton>());
+    expect(tester.widget(copy), isA<OutlinedButton>());
+    expect(
+      tester.getSize(retry).width,
+      tester.getSize(copy).width,
+      reason: 'the two buttons fill the card on equal terms',
+    );
+  });
+
   testWidgets('Försök igen and Släng act on that change, by identity', (
     tester,
   ) async {
     final a = _change('a', needsUser: true);
     final b = _change('b', needsUser: true, subject: 'Pannbiffar');
     source.set([a, b]);
+    // The stacked buttons make two cards taller than the default window.
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pump(tester, AppTheme.lightTheme);
 
     await tester.tap(find.byKey(SyncQueueNeedsYouCard.retryKey(b)));
@@ -652,6 +674,9 @@ void main() {
         age: const Duration(hours: 1),
       );
       source.set([b, img]);
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await pump(tester, AppTheme.lightTheme);
 
       await tester.tap(find.byKey(SyncQueueNeedsYouCard.copyKey(b)));
