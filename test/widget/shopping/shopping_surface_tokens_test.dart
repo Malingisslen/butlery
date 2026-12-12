@@ -385,7 +385,7 @@ void main() {
         );
       });
 
-      testWidgets('a ticked-off item keeps its note and menu at full colour', (
+      testWidgets('a ticked-off item keeps its note at full colour', (
         tester,
       ) async {
         await tester.pumpWidget(
@@ -412,10 +412,6 @@ void main() {
 
         expect(
           tester.widget<Text>(find.text('Ekologiska')).style?.color,
-          cs.onSurfaceVariant,
-        );
-        expect(
-          tester.widget<Icon>(find.byIcon(ButleryIcons.moreVertical)).color,
           cs.onSurfaceVariant,
         );
       });

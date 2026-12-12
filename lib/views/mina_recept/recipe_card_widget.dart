@@ -1,7 +1,6 @@
 /// Recipe card widget extracted from `mina_recept_view.dart` per BUT-441.
 /// Encapsulates the full per-recipe rendering: ContentCard wrap, selection
-/// overlay, swipe-to-edit / swipe-to-delete (with confirmation), and the
-/// per-card a11y semantics. Stateless — all behavior driven by callbacks.
+/// overlay, the actions menu, and the per-card a11y semantics. Stateless — all behavior driven by callbacks.
 library;
 
 import 'package:flutter/material.dart';
@@ -17,11 +16,13 @@ import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/views/mina_recept/selection_app_bar.dart';
+import 'package:butlery/views/recipe_detail/handlers/recipe_shopping_handler.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/recipe/recipe_card.dart';
+
+enum _CardAction { edit, weekMenu, shoppingList, share, select, delete }
 
 /// Renders one recipe card with selection / swipe behavior intact.
 ///
@@ -54,38 +55,89 @@ class MinaReceptRecipeCard extends StatelessWidget {
     if (confirmed == true) onDelete(recipe);
   }
 
-  // The swipe has a visible twin: the same two actions behind a button.
+  Future<void> _runOnThisRecipe(
+    BuildContext context,
+    Future<void> Function(BuildContext, RecipeListViewModel) action,
+  ) async {
+    // The bulk handlers act on the selection, so this recipe is the selection
+    // while one runs.
+    viewModel.enterSelectionMode(recipe.id);
+    try {
+      await action(context, viewModel);
+    } finally {
+      viewModel.clearSelection();
+    }
+  }
+
+  Future<void> _onMenuChoice(BuildContext context, _CardAction action) async {
+    switch (action) {
+      case _CardAction.edit:
+        _edit(context);
+      case _CardAction.weekMenu:
+        await _runOnThisRecipe(context, minaReceptBulkAddToMenu);
+      case _CardAction.shoppingList:
+        await RecipeShoppingHandler.generateShoppingListFromRecipe(
+          context,
+          currentPortions: recipe.portions ?? 4,
+          recipeOverride: recipe,
+        );
+      case _CardAction.share:
+        await _runOnThisRecipe(context, minaReceptBulkShare);
+      case _CardAction.select:
+        viewModel.enterSelectionMode(recipe.id);
+      case _CardAction.delete:
+        await _confirmDelete(context);
+    }
+  }
+
   Widget _actionsMenu(BuildContext context) {
-    return AppIconButton(
+    final l10n = context.l10n;
+    return ButleryMenu<_CardAction>(
       key: ValueKey('recipe-actions-${recipe.id}'),
-      icon: ButleryIcons.moreVertical,
-      semanticLabel: context.l10n.bulkMoreActions,
-      onPressed: () => showButlerySheet<void>(
-        context: context,
-        builder: (sheetContext) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ButleryListRow(
-                label: sheetContext.l10n.commonEdit,
-                leading: ButleryIcons.pencil,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _edit(context);
-                },
-              ),
-              ButleryListRow(
-                label: sheetContext.l10n.recipeDeleteAction,
-                leading: ButleryIcons.trash2,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _confirmDelete(context);
-                },
-              ),
-            ],
-          ),
+      semanticLabel: l10n.bulkMoreActions,
+      onSelected: (action) => _onMenuChoice(context, action),
+      choices: [
+        ButleryMenuChoice(
+          value: _CardAction.edit,
+          icon: ButleryIcons.pencil,
+          featured: true,
+          featuredLabel: l10n.commonEdit,
+          label: l10n.commonEdit,
         ),
-      ),
+        ButleryMenuChoice(
+          value: _CardAction.weekMenu,
+          icon: ButleryIcons.calendar,
+          featured: true,
+          featuredLabel: l10n.recipeMenuWeekMenu,
+          label: l10n.bulkAddToMenu,
+        ),
+        ButleryMenuChoice(
+          value: _CardAction.shoppingList,
+          icon: ButleryIcons.shoppingCart,
+          featured: true,
+          featuredLabel: l10n.recipeMenuShoppingList,
+          label: l10n.recipeCreateShoppingList,
+        ),
+        ButleryMenuChoice(
+          value: _CardAction.share,
+          icon: ButleryIcons.share2,
+          featured: true,
+          featuredLabel: l10n.commonShare,
+          label: l10n.commonShare,
+        ),
+        ButleryMenuChoice(
+          value: _CardAction.select,
+          icon: ButleryIcons.circleCheck,
+          label: l10n.selectionEnter,
+        ),
+        ButleryMenuChoice(
+          value: _CardAction.delete,
+          icon: ButleryIcons.trash2,
+          label: l10n.recipeDeleteAction,
+          danger: true,
+          dividerBefore: true,
+        ),
+      ],
     );
   }
 
@@ -171,7 +223,7 @@ class MinaReceptRecipeCard extends StatelessWidget {
             );
     }
 
-    if (!viewModel.isSelectionMode) {
+    if (!viewModel.isSelectionMode && !viewModel.isGridView) {
       card = Semantics(
         customSemanticsActions: {
           CustomSemanticsAction(label: context.l10n.a11ySwipeEditAction): () =>
@@ -206,9 +258,6 @@ class MinaReceptRecipeCard extends StatelessWidget {
             icon: ButleryIcons.trash2,
             iconColor: cs.onError,
           ),
-          // Dismissible lays its child out in a loose Stack, so without this
-          // a grid card shrinks to its own text and the corner menu ends up
-          // outside it.
           child: SizedBox(width: double.infinity, child: card),
         ),
       );

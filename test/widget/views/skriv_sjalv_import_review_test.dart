@@ -21,6 +21,7 @@ import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
@@ -138,6 +139,76 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Granska importerat recept'), findsNothing);
+      });
+
+      testWidgets('an import with no source text shows no tabs', (
+        tester,
+      ) async {
+        await pumpBanner(tester);
+
+        expect(find.byKey(const ValueKey('importReviewTabs')), findsNothing);
+      });
+
+      testWidgets('with source text the Original tab swaps the form for it', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: SkrivSjalvReceptView(
+              initialRecipe: RecipeFactory.build(
+                id: 'imported-recipe',
+                title: 'Dålig titel',
+                ingredients: const ['Mjöl'],
+                instructions: const ['Blanda'],
+              ).copyWith(sourceText: 'Pannkakor\n2 dl mjöl'),
+              isTemplate: true,
+            ),
+            wrapInScaffold: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Original'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('importOriginalText')),
+          findsOneWidget,
+        );
+        expect(find.byType(ButleryDropdown<String>), findsNothing);
+
+        await tester.tap(find.text('Recept'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('importOriginalText')), findsNothing);
+        expect(find.byType(ButleryDropdown<String>), findsOneWidget);
+      });
+
+      testWidgets('Spara on the Original tab brings the form back first', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: SkrivSjalvReceptView(
+              initialRecipe: RecipeFactory.build(
+                id: 'imported-recipe',
+                title: 'Dålig titel',
+                ingredients: const ['Mjöl'],
+                instructions: const ['Blanda'],
+              ).copyWith(sourceText: 'Pannkakor\n2 dl mjöl'),
+              isTemplate: true,
+            ),
+            wrapInScaffold: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Original'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ButleryDropdown<String>), findsNothing);
+
+        await tester.tap(find.byKey(const ValueKey('test-skriv-sjalv-save')));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byKey(const ValueKey('importOriginalText')), findsNothing);
       });
 
       testWidgets('a recipe written from scratch is not a review', (

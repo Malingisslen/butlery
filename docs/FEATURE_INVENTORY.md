@@ -15,13 +15,13 @@
 | Auth & Onboarding (AUTH) | 14 | 12 | 1 | 1 |
 | Recipe Management (REC) | 17 | 2 | 12 | 3 |
 | Recipe Import (IMP) | 12 | 6 | 6 | 0 |
-| Menu & Shopping (MENU) | 17 | 14 | 3 | 0 |
+| Menu & Shopping (MENU) | 15 | 13 | 2 | 0 |
 | Social (SOC) | 20 | 14 | 3 | 3 |
 | Groups & Messaging (GRP) | 12 | 7 | 4 | 1 |
 | Cooking, Pantry & Search (COOK) | 14 | 11 | 3 | 0 |
 | Settings, Legal & Admin (SET) | 14 | 8 | 3 | 3 |
 | Engine & Background (ENG) | 26 | 16 | 8 | 2 |
-| **Total** | **146** | **90** | **43** | **13** |
+| **Total** | **144** | **89** | **42** | **13** |
 
 > _Partial refresh 2026-07-14:_ the AUTH and IMP rows above were re-verified against the current test suite (AUTH-11, AUTH-14 now Verified; IMP-06 now Partial — see the Tier-1 list below). The other rows still reflect the 2026-06-21 audit and have not been re-run wholesale.
 
@@ -126,9 +126,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 | MENU-09 | Conflict resolution + diff/recovery | Verified |
 | MENU-10 | Share / import a menu | Verified |
 | MENU-11 | Unified shopping list management | Verified |
-| MENU-12 | Create shared shopping list | Verified |
 | MENU-13 | Collaborative shopping view | Verified |
-| MENU-14 | Browse shared shopping lists | Partial |
 | MENU-15 | Share an existing shopping list | Verified |
 | MENU-16 | Voice menu prompt (Tala in veckomenyn) | Verified |
 | MENU-17 | Who's eating today (per-meal presence) | Partial |
@@ -685,26 +683,12 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Validation:** Permission checks; pantry pref read/written via `currentUserProfile` (data-source rule).
 - **Test coverage:** Verified — `unified_shopping_viewmodel_test.dart`, `shopping_item_tiles_test.dart`, `shopping_item_tile_selection_test.dart`, `unified_shopping_service_test.dart`, `pantry_from_shopping_test.dart`.
 
-#### MENU-12: Create a shared (collaborative) shopping list
-- **Entry:** `/create-shared-shopping`.
-- **User story:** As a user, I want to create a named shopping list shared with chosen friends (optionally seeded from a menu) so that we can shop collaboratively.
-- **Expected behavior:** Title + optional description + friend multi-select; creates the collaborative list with only the creator on it, then invites the chosen friends (BUT-2089): a friend joins only by tapping "Gå med" on the invitation card at the top of Inköp, and friends who could not be invited are named. Owners and admins invite more people from the member dialog, which lists their pending invitations with "Ta tillbaka inbjudan". Supports guest-editing and auto-remove-completed flags.
-- **Edge cases:** Requires authenticated profile; title ≤100, description ≤500, ≥1 friend.
-- **Test coverage:** Verified — `create_shared_shopping_list_view_test.dart`, `collaborative_shopping_operations_test.dart`, `list_invitations_section_test.dart`, `shopping_member_management_dialog_test.dart`, `list-invitations.integration.test.ts`.
-
 #### MENU-13: Collaborative shopping list view (claim/assign, split-store, presence)
 - **Entry:** `/collaborative-shopping`.
 - **User story:** As a co-shopper, I want to claim items, see who's shopping live, and split the list so that we divide the shopping without overlap.
 - **Expected behavior:** Live-streams; add item, toggle completion, clear completed, claim/unclaim. View modes: flat, "Min del / {name}s del / Otilldelat", by-store-zone. Real-time presence with heartbeat, leaves on dispose.
 - **Edge cases:** Claim returns claimed / conflict / denied / error; only assignee may unclaim; edits gated on `canEdit`.
 - **Test coverage:** Verified — `collaborative_shopping_viewmodel_test.dart`, `collaborative_shopping_view_test.dart`, `collaborative_shopping_items_test.dart`, `shopping_presence_module_test.dart`, `shopping_permission_manager_test.dart`, `collaborative_shopping_operations_test.dart`.
-
-#### MENU-14: Browse shared shopping lists
-- **Entry:** `/shared-shopping-lists`.
-- **User story:** As a user, I want to see all collaborative shopping lists I participate in so that I can pick one to open.
-- **Expected behavior:** Loads all lists, exposes only the collaborative ones; supports refresh.
-- **Edge cases:** Load errors swallowed; empty when none.
-- **Test coverage:** Partial — no dedicated VM test; card covered by `shopping_list_card_test.dart`, model by `shared_shopping_list_test.dart`.
 
 #### MENU-15: Share an existing shopping list with friends
 - **Entry:** Shopping list share dialog.

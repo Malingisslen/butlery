@@ -927,12 +927,6 @@ Gör så här:
 
     /// Opens the overflow menu and taps "view source artefact" to surface the
     /// source bottom sheet.
-    ///
-    /// The owner popup menu's Swedish item Rows (addToMenu /
-    /// generateShoppingList) overflow the menu's intrinsic 256px width — a
-    /// pre-existing layout quirk unrelated to the BUT-1205 subject. We swallow
-    /// ONLY those overflow FlutterErrors while the menu is open so they don't
-    /// abort the test; any other exception still surfaces.
     Future<void> openSourceSheet(WidgetTester tester) async {
       final previousOnError = FlutterError.onError;
       FlutterError.onError = (details) {

@@ -7685,3 +7685,17 @@ under its own kind". That check (`checkRecurringDayRules`) still runs for a requ
   set back to the time before the undone cook.
 - Deploy `firestore.rules` before the client that sends the undo: the rules before this change
   refuse the decrement, and with it the whole batch.
+
+## SUPERSEDES "not checked stays visible at the top" on the recipe page head (Malin 2026-12-11)
+
+- Retires the BUT-2549/BUT-2550 "not checked stays visible at the top" behaviour of the recipe
+  page head. Malin chose "Bara när något är fel"
+  (cmsg_01W2hTjjYtozRHb8qudqGNLJKcuUF6TXWsoAhoSAzFJRnc) and "Ja, bara när allergen finns"
+  (cmsg_01W2hTjjYtozRHb8qudqGNLJVRDjW7Sxny85qnQRbAL1UN).
+- `RecipeAllergenRow` draws only "Innehåller …" for a tracked allergen whose verdict is CONTAINS,
+  with the disclaimer under it, and nothing otherwise.
+- "Ej kontrollerat", the degraded tagger, outdated tags, unverified ingredient data and the
+  assessment are in the collapsed "Om receptet". The recipe page no longer names the unchecked
+  allergens.
+- The disclaimer is shown once: at the top when the red row shows, otherwise inside "Om
+  receptet". With no red row and the section closed, neither it nor "Ej kontrollerat" is visible.

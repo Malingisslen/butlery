@@ -304,6 +304,20 @@ void main() {
       });
     });
 
+    group('getBlockedAtByUserId', () {
+      test('hands back the block repository\'s map, read once', () async {
+        final blockedAt = {'target-1': DateTime.utc(2026, 3, 4, 5, 6)};
+        when(
+          () => injectedBlockRepo.getBlockedAtByUserId(),
+        ).thenAnswer((_) async => blockedAt);
+
+        final result = await managementOperations.getBlockedAtByUserId();
+
+        expect(result, same(blockedAt));
+        verify(() => injectedBlockRepo.getBlockedAtByUserId()).called(1);
+      });
+    });
+
     group('Block User Cascade', () {
       late _MockFirebaseBlockRepository mockBlockRepo;
       late _RecordingSocialTracker socialTracker;

@@ -90,6 +90,10 @@ class TagResultDisplay extends StatelessWidget {
   /// Removes the user's override for one allergen. Null hides the button.
   final ValueChanged<String>? onResetAllergenOverride;
 
+  /// False where the page shows [AllergenDisclaimer] itself, so it is read
+  /// once.
+  final bool showDisclaimer;
+
   const TagResultDisplay({
     super.key,
     required this.tagResult,
@@ -104,6 +108,7 @@ class TagResultDisplay extends StatelessWidget {
     required this.dietaryStatusOf,
     this.tagOverrides,
     this.onResetAllergenOverride,
+    this.showDisclaimer = true,
   });
 
   TriState _allergenStatus(String allergen) => allergenStatusOf(allergen);
@@ -160,11 +165,13 @@ class TagResultDisplay extends StatelessWidget {
           ),
         ],
 
-        const SizedBox(height: AppDimensions.space12),
-        const Padding(
-          padding: EdgeInsets.only(top: AppDimensions.space4),
-          child: AllergenDisclaimer(),
-        ),
+        if (showDisclaimer) ...[
+          const SizedBox(height: AppDimensions.space12),
+          const Padding(
+            padding: EdgeInsets.only(top: AppDimensions.space4),
+            child: AllergenDisclaimer(),
+          ),
+        ],
       ],
     );
   }

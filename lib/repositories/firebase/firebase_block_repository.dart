@@ -155,6 +155,24 @@ class FirebaseBlockRepository extends BaseFirebaseRepository<BlockRecord> {
         .toSet();
   }
 
+  /// When each of the current user's blocks was made, keyed by blocked uid.
+  /// For display only: it reads the `blocks` rows a second time, so a caller
+  /// that decides who is blocked must keep using [getBlockedUserIds].
+  Future<Map<String, DateTime>> getBlockedAtByUserId() async {
+    final uid = requireCurrentUserId();
+    final snapshot = await collection.where('blockerId', isEqualTo: uid).get();
+    final result = <String, DateTime>{};
+    for (final doc in snapshot.docs) {
+      try {
+        final record = BlockRecord.fromFirestore(doc.data(), doc.id);
+        result[record.blockedId] = record.blockedAt;
+      } catch (_) {
+        continue;
+      }
+    }
+    return result;
+  }
+
   /// The same list, but it must come from the SERVER.
   ///
   /// BUT-1922. A plain `get()` answers from the local cache WITHOUT an error

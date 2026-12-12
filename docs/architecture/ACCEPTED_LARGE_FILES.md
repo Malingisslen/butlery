@@ -97,7 +97,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `tagging_service.dart` | 565 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
 | `text_import_strategy.dart` | 1420 | Text-based recipe import strategy. Row refreshed 2026-10-30. |
-| `friends_management_operations.dart` | 780 | Add/remove/block friends operations |
+| `friends_management_operations.dart` | 809 | Add/remove/block friends operations |
 | `friend_categories_operations.dart` | 681 | Friend category CRUD operations |
 | `social_menu_coordinator.dart` | 626 | Social menu sharing coordinator |
 | `rating_statistics.dart` | 682 | Recipe rating stats calculations |
@@ -175,13 +175,13 @@ UI files that are already extracted or represent cohesive single-screen implemen
 |------|-------|--------|
 | `recipe_image_manager.dart` | 1,428 | Already uses facade pattern (5 sub-managers) |
 | `personal_tag_dialogs.dart` | 405 | 14 static dialog functions — already extracted from view |
-| `skriv_sjalv_recept_view.dart` | 925 | Recipe creation screen — refactored from 836. Refreshed 2026-12-05: 893 before BUT-2518 del 4, 906 after it added the baked-in part controls and 908 after del 5 added the missing-part bands (one call; the logic is in `missing_part_banners.dart`), 925 after del 5c added the related-from-import band and the save-part-as-own prompt (one call each; the logic is in `related_from_import_banners.dart` and `save_part_as_own_prompt.dart`). |
+| `skriv_sjalv_recept_view.dart` | 987 | Recipe creation screen — refactored from 836. Refreshed 2026-12-05: 893 before BUT-2518 del 4, 906 after it added the baked-in part controls and 908 after del 5 added the missing-part bands (one call; the logic is in `missing_part_banners.dart`), 925 after del 5c added the related-from-import band and the save-part-as-own prompt (one call each; the logic is in `related_from_import_banners.dart` and `save_part_as_own_prompt.dart`). Refreshed 2026-12-11: the Original tab added the tab row and a conditional that swaps the form for the panel (the panel is `import_original_panel.dart`). |
 | `personal_tag_rule_dialog.dart` | 834 | Complex rule editing dialog — many condition types |
 | `recipe_parser_service.dart` | 802 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
 | `recipe_detail_view.dart` | 1342 | Recipe detail screen (source-artefact sheet in recipe_detail/recipe_source_artefact_sheet.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
 | `weekly_menu_plan_viewmodel.dart` | 1998 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
-| `personal_tag_viewmodel.dart` | 792 | Personal tag management VM |
+| `personal_tag_viewmodel.dart` | 824 | Personal tag management VM |
 | `recipe_detail_content.dart` | 994 | Body content widget for recipe detail |
 | `butlery_top_bar.dart` | 778 | The shared top bar; a split is not yet designed (BUT-2394) |
 | `mina_recept_view.dart` | 909 | Main recipe list screen, the Hem tab — facade-extracted to `lib/views/mina_recept/` per BUT-441; the Hem top (greeting, tonight, empty state) lives in `lib/views/hem/` (HEM-HERO) |
@@ -195,7 +195,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `text_layout.dart` (`lib/services/ocr/`) | 558 | The OCR page model: pure value types plus the contract prose every consumer defers to (line-index-is-row-number, the sanitize law, capture-vs-reading order, which figures are proxy). ~55 % is doc comment, and that is the point — the split path has already shipped four false comments about this file, so the prose is load-bearing. `glyph_metrics.dart` was extracted from it 2026-08-07; what remains is one cohesive contract that a facade would only scatter. 2026-08-08 |
 | `auth_view.dart` | 711 | Login/signup screen (drifted +61 from 631 — BUT-550 reconciled 2026-05-28) |
 | `smart_import_view.dart` | 463 | Facade-extracted to `lib/views/smart_import/` per BUT-1154 (was 817, now 383 — well under 500; kept in table for history) |
-| `recipe_form_viewmodel.dart` | 999 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. Refreshed 2026-12-05: 942 before BUT-2518 del 4 and 953 after it compared baked-in parts in `hasUnsavedChanges`, 971 after del 5c added the related-from-import link after save and the typed-part draft hooks. Refreshed 2026-12-09: 980 before the källtext follow-ups and 999 after they delegated the stored page text to `stored_source_text.dart`. |
+| `recipe_form_viewmodel.dart` | 1045 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. Refreshed 2026-12-05: 942 before BUT-2518 del 4 and 953 after it compared baked-in parts in `hasUnsavedChanges`, 971 after del 5c added the related-from-import link after save and the typed-part draft hooks. Refreshed 2026-12-09: 980 before the källtext follow-ups and 999 after they delegated the stored page text to `stored_source_text.dart`. Refreshed 2026-12-11: the Original tab added two getters for the source text and the unsure lines. |
 | `personal_tag_selector.dart` | 577 | Tag picker widget |
 | `adaptive_navigation.dart` | 341 | Bottom nav / side nav adaptive widget |
 | `universal_image_manager.dart` | 590 | Image management widget |

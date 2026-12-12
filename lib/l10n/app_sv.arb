@@ -1514,7 +1514,6 @@
       }
     }
   },
-  "personalTagNoUsage": "Ingen användning",
   "personalTagEnableAllRules": "Aktivera alla regler",
   "personalTagDisableAllRules": "Inaktivera alla regler",
   "personalTagMoveToGroup": "Flytta till grupp",
@@ -1797,8 +1796,8 @@
   "ruleMatchModeLabel": "Matchningsläge",
   "ruleMatchModeAllConditions": "Alla villkor (AND)",
   "ruleMatchModeAnyCondition": "Något villkor (OR)",
-  "ruleMatchModeAllShort": "Alla (AND)",
-  "ruleMatchModeAnyShort": "Något (OR)",
+  "ruleMatchModeAllShort": "Alla villkor",
+  "ruleMatchModeAnyShort": "Något villkor",
   "ruleConditionsLabel": "Villkor",
   "ruleEnabledTitle": "Regel aktiverad",
   "ruleEnabledSubtitle": "Regeln tillämpas på recept",
@@ -2912,6 +2911,12 @@
   "@importReviewMarkedBelow": {"description": "After the count of fields to check"},
   "importReviewDiscard": "Kasta importen",
   "@importReviewDiscard": {"description": "Link under Spara that throws the imported draft away"},
+  "importTabRecipe": "Recept",
+  "@importTabRecipe": {"description": "Granska importerat recept, Original tab"},
+  "importTabOriginal": "Original",
+  "@importTabOriginal": {"description": "Granska importerat recept, Original tab"},
+  "importOriginalCaption": "Det som är markerat är det vi är osäkra på.",
+  "@importOriginalCaption": {"description": "Granska importerat recept, Original tab"},
   "importPhaseFetchedHint": "Sidan är hämtad",
   "@importPhaseFetchedHint": {"description": "Under the fetching phase once the page has been fetched"},
   "importPhaseAnalyzingHint": "Vi letar efter ingredienser, steg och portioner",
@@ -3880,10 +3885,6 @@
   "@loadingPantry": {
     "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
   },
-  "loadingSharedShoppingLists": "Hämtar delade inköpslistor …",
-  "@loadingSharedShoppingLists": {
-    "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
-  },
   "loadingFeed": "Hämtar flödet …",
   "@loadingFeed": {
     "description": "Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk."
@@ -4014,7 +4015,8 @@
   },
   "profileLoading": "Laddar profil …",
   "profileNewUser": "Ny användare",
-  "profilePrivacySettings": "Integritet",
+  "profileGroupWhoFindsYou": "Vem hittar dig",
+  "profileGroupWhatFriendsSee": "Vad vänner ser",
   "profileResetChanges": "Återställ ändringar",
   "profileSaved": "Profilen är sparad.",
   "profileSaveProfile": "Spara ändringar",
@@ -4195,7 +4197,6 @@
   "shoppingNoIngredientsToAdd": "Receptet har inga ingredienser att lägga till",
   "shoppingSelectList": "Välj inköpslista",
   "shoppingYourList": "din inköpslista",
-  "shoppingSharedLists": "Delade inköpslistor",
   "sharedLoadingContent": "Laddar delat innehåll …",
   "sharedNoContentYet": "Inga delade recept än",
   "sharedEmptyStateExplanation": "När du eller dina vänner delar recept och menyer visas de här. Dela ett recept för att komma igång.",
@@ -4709,8 +4710,6 @@
   "shoppingCreateNewListHint": "Namn på ny inköpslista …",
   "shoppingCreator": "Skapare",
   "shoppingDeleteList": "Radera listan",
-  "shoppingDescriptionHint": "Lägg till en beskrivning …",
-  "shoppingDescriptionOptional": "Beskrivning (valfritt)",
   "shoppingItemNameHint": "Varunamn …",
   "shoppingJustNow": "Just nu",
   "shoppingListInfo": "Listinformation",
@@ -4740,7 +4739,6 @@
   "shoppingRemoveMember": "Ta bort medlem",
   "shoppingSearchFriends": "Sök vänner …",
   "shoppingSharedList": "Delad lista",
-  "shoppingSharedListTitleHint": "Namn på delad lista …",
   "shoppingShareExternally": "Dela externt",
   "shoppingShareWithFriends": "Dela med vänner",
   "shoppingTemplateList": "Mall",
@@ -5667,6 +5665,15 @@
   "blockedUsersUnblockTitle": "Avblockera användare?",
   "blockedUsersUnblockMessage": "Vill du avblockera {name}?",
   "blockedUsersUnblock": "Avblockera",
+  "blockedUsersBlockedOn": "Blockerad {date}",
+  "@blockedUsersBlockedOn": {
+    "description": "The line under a blocked person: when the block was made.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "blockedUsersTitle": "Blockerade användare",
   "blockedUsersEmpty": "Inga blockerade användare",
   "blockedUsersSharesHiddenNote": "Recept, menyer och inköpslistor ni har skickat till varandra är dolda för er båda så länge blockeringen gäller. Inget raderas.",
@@ -6243,9 +6250,6 @@
   "errorMessageCannotBeEmpty": "Meddelandet kan inte vara tomt",
   "errorNoFriendsOrGroupsSelected": "Inga vänner eller grupper valda",
   "errorNoRecipientsFound": "Inga mottagare hittades",
-  "errorFormIncomplete": "Formuläret är inte komplett",
-  "errorMustCreateProfileFirst": "Du måste skapa en profil först",
-  "errorTitleRequiredNotEmpty": "Titel krävs och får inte vara tom",
   "errorDescriptionTooLong": "Beskrivning för lång",
   "errorGroupNameRequired": "Gruppnamn krävs",
   "errorGroupNameExists": "Det här gruppnamnet finns redan",
@@ -7623,14 +7627,6 @@
   "textImportSuggestionPortions": "Inkludera antal portioner om känt",
   "textImportSuggestionLooksGood": "Texten ser bra ut för recepttolkning",
   "recipeFormPermissionsError": "Kunde inte läsa behörigheterna",
-  "createSharedListError": "Den delade listan kunde inte skapas. Försök igen.",
-  "@createSharedListError": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "userStatusOnline": "Online",
   "recipeCookTimeMinutes": "{minutes, plural, =1{1 minut} other{{minutes} minuter}}",
   "@recipeCookTimeMinutes": {
@@ -7846,14 +7842,6 @@
   "platformWebsite": "Webbsida",
   "platformPastedText": "Inklistrad text",
   "selectionNoFriendsSelected": "Inga vänner valda",
-  "selectionFriendsSelected": "{count, plural, =1{1 vän vald} other{{count} vänner valda}}",
-  "@selectionFriendsSelected": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "selectionNoRecipesSelected": "Inga recept valda",
   "selectionRecipesSelected": "{count, plural, =1{1 recept valt} other{{count} recept valda}}",
   "@selectionRecipesSelected": {
@@ -7863,8 +7851,6 @@
       }
     }
   },
-  "buttonCreating": "Skapar …",
-  "buttonCreateAndShare": "Skapa och dela",
   "labelNoCategories": "Inga kategorier",
   "labelAndNMore": "och {count} till",
   "@labelAndNMore": {
@@ -9153,18 +9139,12 @@
   "tooltipAttachFile": "Bifoga fil",
   "tooltipCreatePoll": "Skapa omröstning",
   "tooltipSelectedImage": "Vald bild",
-  "statsRecipeCollection": "Samlingen",
   "statsTotalRecipes": "recept",
   "statsFavorites": "favoriter",
   "statsRecentlyCooked": "lagade senaste veckan",
   "statsWithImages": "med bild",
-  "statsPersonalRecipes": "Egna recept",
-  "statsCollaborativeRecipes": "Delade recept",
-  "statsHighRated": "Högt betygsatta",
   "statsMealTypes": "Vad du lagar",
   "statsPopularTags": "Vanligaste taggarna",
-  "statsCookingActivity": "Matlagningsaktivitet",
-  "statsTotalCooks": "Totalt antal gånger lagat",
   "statsNoMealTypes": "Inga måltidstyper registrerade",
   "statsNoTags": "Inga taggar använda än",
   "statsCountedNote": "Räknat på {count} recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.",
@@ -9176,8 +9156,6 @@
       }
     }
   },
-  "statsDistinctMealTypes": "Måltidstyper",
-  "statsDistinctTags": "Taggar",
   "importPendingRetryPrompt": "Du har en väntande import – försök igen?",
   "importPendingRetry": "Försök igen",
   "importPendingDismiss": "Släng",
@@ -9324,7 +9302,7 @@
   "publicProfileEmpty": "Denna användare har inga publika recept",
   "publicProfileError": "Profilen hittades inte",
   "publicProfileShareButton": "Dela profil",
-  "statsCompleteness": "Receptkvalitet",
+  "statsNeedsCompletion": "Behöver kompletteras",
   "statsWithoutPhoto": "Utan foto",
   "statsWithoutTime": "Utan tid",
   "statsIncomplete": "Ofullständiga",
@@ -9648,6 +9626,19 @@
   "weeklyMenuMoveFailed": "Kunde inte flytta recepten",
   "a11yWeeklyMenuSelectEntry": "Välj för att flytta",
   "pantrySectionExpiring": "Går ut snart",
+  "pantryShowRecipes": "Visa recept",
+  "pantryRecipesTitle": "Recept med det du har",
+  "pantryRecipesEmpty": "Inga av dina recept använder något du har hemma ännu.",
+  "pantryRecipeHaveAll": "Allt finns hemma",
+  "pantryRecipeMissing": "{count, plural, =1{1 vara saknas} other{{count} varor saknas}}",
+  "@pantryRecipeMissing": {
+    "description": "Subtitle of a recipe in the pantry's recipe list: how many ingredients are still missing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pantrySectionFridge": "Kylskåp",
   "pantrySectionFreezer": "Frys",
   "pantrySectionPantry": "Skafferi",
@@ -11233,6 +11224,22 @@
   "shoppingFromWeekMenu": "Från veckomenyn",
   "@shoppingFromWeekMenu": {
     "description": "The empty shopping list's saffron action."
+  },
+  "shoppingFromRecipe": "Från ett recept",
+  "@shoppingFromRecipe": {
+    "description": "The empty shopping list's action that adds a recipe's ingredients."
+  },
+  "shoppingFromRecipeTitle": "Välj recept",
+  "@shoppingFromRecipeTitle": {
+    "description": "Title of the sheet that picks a recipe for an empty shopping list."
+  },
+  "shoppingFromRecipeEmpty": "Du har inga recept ännu.",
+  "@shoppingFromRecipeEmpty": {
+    "description": "Shown in the recipe sheet when the user has no recipes."
+  },
+  "shoppingEmptyWriteItem": "Skriv en vara",
+  "@shoppingEmptyWriteItem": {
+    "description": "The empty shopping list's action that opens the add-item sheet."
   },
   "shoppingLoadingTemplates": "Hämtar mallarna …",
   "@shoppingLoadingTemplates": {
@@ -13394,10 +13401,6 @@
   "@pantryRestoreItemsFailed": {
     "description": "P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces."
   },
-  "sharedShoppingListsLoadFailed": "Kunde inte ladda delade inköpslistor",
-  "@sharedShoppingListsLoadFailed": {
-    "description": "P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces."
-  },
   "activityFeedLoadFailed": "Kunde inte ladda flödet",
   "@activityFeedLoadFailed": {
     "description": "P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces."
@@ -14010,6 +14013,44 @@
   "@moreProfileFallbackName": {
     "description": "Mer, omtänkt (2026-10-10): profile row title when the user has no display name"
   },
+  "moreSearchHint": "Sök i Mer och inställningar",
+  "@moreSearchHint": {
+    "description": "Mer del 2: hint in the search field at the top of Mer"
+  },
+  "moreSearchNoResults": "Inget i Mer eller inställningarna matchar ”{query}”.",
+  "@moreSearchNoResults": {
+    "description": "Mer del 2: shown under the Mer search field when nothing matches",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsConsentsCount": "{count} av 5 på",
+  "@settingsConsentsCount": {
+    "description": "Mer del 2: value on the Samtycken row, how many of the five optional consents are on",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsNotificationsOn": "På",
+  "@settingsNotificationsOn": {
+    "description": "Mer del 2: value on the Notisinställningar row when notifications are allowed"
+  },
+  "settingsNotificationsOff": "Av",
+  "@settingsNotificationsOff": {
+    "description": "Mer del 2: value on the Notisinställningar row when notifications are off"
+  },
+  "faqSearchHint": "Sök i frågorna",
+  "@faqSearchHint": {
+    "description": "Mer del 2: hint in the search field on Vanliga frågor"
+  },
+  "faqSearchNoResults": "Inga frågor matchar sökningen.",
+  "@faqSearchNoResults": {
+    "description": "Mer del 2: shown on Vanliga frågor when the search matches no question"
+  },
   "moreSyncBand": "{count, plural, =1{1 ändring väntar på synk} other{{count} ändringar väntar på synk}}",
   "@moreSyncBand": {
     "description": "Mer, omtänkt (2026-10-10): the band at the top of Mer while changes wait to sync",
@@ -14071,9 +14112,25 @@
   "@settingsAccountPassword": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
   },
+  "settingsAccountPasswordSet": "Finns",
+  "@settingsAccountPasswordSet": {
+    "description": "Mer del 5b: value of the Lösenord row when the account signs in with a password"
+  },
+  "settingsAccountPasswordNotSet": "Saknas",
+  "@settingsAccountPasswordNotSet": {
+    "description": "Mer del 5b: value of the Lösenord row when the account has no password (Google or Apple only)"
+  },
   "settingsAccountTwoStep": "Tvåstegsverifiering",
   "@settingsAccountTwoStep": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
+  },
+  "settingsAccountTwoStepOn": "På",
+  "@settingsAccountTwoStepOn": {
+    "description": "Mer del 1: value on the Tvåstegsverifiering row when an authenticator app is enrolled"
+  },
+  "settingsAccountTwoStepOff": "Av",
+  "@settingsAccountTwoStepOff": {
+    "description": "Mer del 1: value on the Tvåstegsverifiering row when no second factor is enrolled"
   },
   "settingsSessionsSection": "Sessioner",
   "@settingsSessionsSection": {
@@ -14188,9 +14245,17 @@
   "@settingsRulesSection": {
     "description": "Mer, omtänkt (2026-10-10): section heading on Hjälp & om"
   },
-  "settingsMyReportsSubtitle": "Det du har rapporterat och hur det gick",
-  "@settingsMyReportsSubtitle": {
-    "description": "Mer, omtänkt (2026-10-10): subtitle of the Mina rapporter row"
+  "myCasesTitle": "Mina ärenden",
+  "@myCasesTitle": {
+    "description": "Mer del 5b: the page with Mina rapporter and Beslut as two tabs, and its row under Hjälp & om"
+  },
+  "myCasesTabDecisions": "Beslut",
+  "@myCasesTabDecisions": {
+    "description": "Mer del 5b: the tab on Mina ärenden with decisions about the user's own content"
+  },
+  "settingsMyCasesSubtitle": "Det du rapporterat och beslut om det du delat",
+  "@settingsMyCasesSubtitle": {
+    "description": "Mer del 5b: subtitle of the Mina ärenden row under Hjälp & om"
   },
   "settingsVersionLabel": "Version",
   "@settingsVersionLabel": {
@@ -14336,6 +14401,42 @@
   "@allergenSectionDietary": {
     "description": "Section overline for the diet chips"
   },
+  "allergenTabDisplay": "Visning",
+  "@allergenTabDisplay": {
+    "description": "Third text tab on the allergens page: the display toggles, notes, retag and reset"
+  },
+  "allergenSummaryAllergens": "Du ser status för:",
+  "@allergenSummaryAllergens": {
+    "description": "Bold lead of the summary on top of the allergens page, followed by the chosen allergens"
+  },
+  "allergenSummaryDietary": "Kost:",
+  "@allergenSummaryDietary": {
+    "description": "Bold lead of the summary's second sentence, followed by the chosen diets"
+  },
+  "allergenSummaryNone": "inga",
+  "@allergenSummaryNone": {
+    "description": "Written in the allergens page summary when nothing of that kind is chosen"
+  },
+  "allergenGroupMilkEgg": "Mjölk och ägg",
+  "@allergenGroupMilkEgg": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupNutsSeeds": "Nötter och frön",
+  "@allergenGroupNutsSeeds": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupFishShellfish": "Fisk och skaldjur",
+  "@allergenGroupFishShellfish": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupOther": "Övrigt",
+  "@allergenGroupOther": {
+    "description": "Allergen group heading on the allergens page (gluten, soja, selleri, senap, sulfiter)"
+  },
+  "allergenGroupMeatAlcohol": "Kött och alkohol",
+  "@allergenGroupMeatAlcohol": {
+    "description": "Allergen group heading on the allergens page"
+  },
   "allergenDisplayCoverageLabel": "Hur säker märkningen är",
   "@allergenDisplayCoverageLabel": {
     "description": "Toggle label: show the coverage indicator"
@@ -14401,6 +14502,17 @@
   "@trashRestoreRecipe": {
     "description": "Sheet row restoring one recipe from the trash"
   },
+  "trashRestoreButton": "Återställ",
+  "@trashRestoreButton": {
+    "description": "Button on a trash row restoring that recipe"
+  },
+  "trashRestoreRowLabel": "Återställ {title}",
+  "@trashRestoreRowLabel": {
+    "description": "Screen-reader name of the restore button on one trash row",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "trashRestoreAll": "Återställ alla",
   "@trashRestoreAll": {
     "description": "Menu row restoring every recipe in the trash"
@@ -14442,9 +14554,30 @@
   "@tagDetailGroupLabel": {
     "description": "Section title and row label for the group of a tag"
   },
-  "tagDetailRunRulesAll": "Kör reglerna nu",
-  "@tagDetailRunRulesAll": {
-    "description": "Secondary button on the tag page that applies the rules to existing recipes"
+  "tagDetailRunTagRules": "Kör {nameGenitive} regler",
+  "@tagDetailRunTagRules": {
+    "description": "Button on the tag page that runs only this tag's rules over saved recipes; nameGenitive is the tag name with the Swedish genitive s",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "nameGenitive": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDetailRuleSavedMatches": "Regeln sparad. {count, plural, =1{1 sparat recept passar} other{{count} sparade recept passar}}.",
+  "@tagDetailRuleSavedMatches": {
+    "description": "Snackbar after a rule is saved, offering to tag the saved recipes it matches",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagDetailTagNow": "Tagga nu",
+  "@tagDetailTagNow": {
+    "description": "Action on the snackbar after a rule is saved"
   },
   "tagDetailShareTag": "Dela taggen",
   "@tagDetailShareTag": {
@@ -15574,14 +15707,6 @@
   "@moderatorAppealImagesFailed": {
     "description": "BUT-818: shown when the quarantined image could not be fetched"
   },
-  "myContentDecisionsTitle": "Beslut om mitt innehåll",
-  "@myContentDecisionsTitle": {
-    "description": "BUT-2353: title of the owner decision list and the row that opens it"
-  },
-  "settingsMyContentDecisionsSubtitle": "Beslut om det du har delat",
-  "@settingsMyContentDecisionsSubtitle": {
-    "description": "BUT-2353: subtitle of the Beslut om mitt innehåll row"
-  },
   "myContentDecisionsEmpty": "Det finns inga beslut om ditt innehåll.",
   "@myContentDecisionsEmpty": {
     "description": "BUT-2353: empty state of the owner decision list"
@@ -16515,6 +16640,10 @@
   "@consentTermsHeading": {
     "description": "Spår 6, v60: heading over the box with the two consents that cannot be switched off"
   },
+  "consentTermsSummary": "Nödvändig drift och databehandling",
+  "@consentTermsSummary": {
+    "description": "Mer del 1: one line under the folded Villkor för att appen finns heading, naming the two consents it holds"
+  },
   "consentEssentialTitle": "Nödvändig drift",
   "@consentEssentialTitle": {
     "description": "Spår 6, v60: title of the locked consent for essential services"
@@ -17288,9 +17417,43 @@
       }
     }
   },
-  "personalTagUnusedHeading": "Oanvända ({count})",
-  "@personalTagUnusedHeading": {
-    "description": "Skiss spår 9 (v84): heading over the unused tags shown as pills",
+  "ruleMatchCount": "{count, plural, =1{1 recept matchar} other{{count} recept matchar}}",
+  "@ruleMatchCount": {
+    "description": "Live counter under the conditions of the rule sheet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personalTagNoRules": "Inga regler",
+  "@personalTagNoRules": {
+    "description": "Subtitle of a tag row for a tag without rules"
+  },
+  "personalTagSearchHint": "Sök tagg",
+  "@personalTagSearchHint": {
+    "description": "Hint of the search box on the personal tags page"
+  },
+  "personalTagSortLabel": "Sortera: {sort}",
+  "@personalTagSortLabel": {
+    "description": "Sort control on the personal tags page",
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "personalTagNoSearchMatch": "Inga taggar matchar sökningen",
+  "@personalTagNoSearchMatch": {
+    "description": "Empty result of the search on the personal tags page"
+  },
+  "personalTagUnusedTitle": "Oanvända",
+  "@personalTagUnusedTitle": {
+    "description": "Row on the personal tags page and title of the page it opens"
+  },
+  "personalTagUnusedRowSubtitle": "{count, plural, =1{1 tagg utan recept} other{{count} taggar utan recept}}",
+  "@personalTagUnusedRowSubtitle": {
+    "description": "Subtitle of the unused-tags row",
     "placeholders": {
       "count": {
         "type": "int"
@@ -17344,15 +17507,6 @@
   "importCaptionWarningEmphasis": "du får ofta rätta något",
   "importVideoNotRead": "Videons innehåll läses aldrig. Det som inte står i text finns inte för importen – och det ska sägas innan, inte upptäckas efter.",
   "importFetchRecipe": "Hämta receptet",
-  "shoppingNewSharedListTitle": "Ny delad lista",
-  "shoppingSharedListNameLabel": "Listans namn",
-  "shoppingShareWithHeading": "Dela med",
-  "shoppingPermissionHeading": "Behörighet",
-  "shoppingPermissionCanEdit": "Kan redigera",
-  "shoppingPermissionReadOnlyTab": "Bara läsning",
-  "shoppingPermissionCanEditHelp": "Alla kan lägga till och bocka av varor i realtid.",
-  "shoppingPermissionViewOnlyHelp": "De du delar med kan se listan men inte ändra den.",
-  "shoppingNoFriendsToShareWith": "Du har inga vänner att dela med än.",
   "importMoreFilters": "Fler",
   "importArchivedHeading": "Arkiverade recept · {count}",
   "@importArchivedHeading": {
@@ -18584,6 +18738,14 @@
   },
   "cookHistoryUnknownRecipe": "Receptet finns inte kvar",
   "cookHistoryLoadMore": "Visa fler",
+  "cookHistoryCookAgain": "Laga igen",
+  "cookHistoryCookAgainFor": "Laga {title} igen",
+  "@cookHistoryCookAgainFor": {
+    "description": "Screen-reader name of the Laga igen button on one row of Lagade recept",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "cookHistoryLoadError": "Historiken kunde inte hämtas. Försök igen.",
   "cookHistoryRetry": "Försök igen",
   "recipeMenuWeekMenu": "Veckomeny",
@@ -20152,6 +20314,49 @@
       }
     }
   },
+  "recipeAboutTitle": "Om receptet",
+  "@recipeAboutTitle": {
+    "description": "Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment."
+  },
+  "recipeAllergenRowContains": "Innehåller {allergens}",
+  "@recipeAllergenRowContains": {
+    "description": "Spår B 3c: the red row under the recipe page's fact row, naming the viewer's tracked allergens the recipe contains, comma-separated.",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yRecipeAllergenRowOpen": "Visa allergenbedömningen",
+  "@a11yRecipeAllergenRowOpen": {
+    "description": "Spår B 3c: screen-reader action on the allergen row. Opens Om receptet."
+  },
+  "a11yRecipeAboutToggle": "Visa eller dölj",
+  "@a11yRecipeAboutToggle": {
+    "description": "Spår B 3c: screen-reader action on the Om receptet heading; the visible heading names the section and Semantics(expanded:) announces the state."
+  },
+  "weeklyMealSheetSubtitle": "{day} · {meal}",
+  "@weeklyMealSheetSubtitle": {"description": "Dish sheet subtitle: day and meal", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}}},
+  "weeklyMealSheetSubtitleEaters": "{day} · {meal} · {count} äter",
+  "@weeklyMealSheetSubtitleEaters": {"description": "Dish sheet subtitle with the number of eaters", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "count": {"type": "int"}}},
+  "weeklyMealSheetSwapHeading": "Byt mot",
+  "@weeklyMealSheetSwapHeading": {"description": "Dish sheet: heading over the suggested swaps"},
+  "weeklyMealSheetSearchAll": "Sök bland alla recept",
+  "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
+  "weeklyMealSheetMinutes": "{minutes} min",
+  "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
+  "weeklyMealEmptyTitle": "Lägg till i {meal}",
+  "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
+  "weeklyMealEmptyWish": "Vad vill du ha? Till exempel något snabbt med fisk",
+  "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
+  "weeklyMealEmptyWishMissed": "Inget i dina recept matchade önskemålet. Här är andra förslag.",
+  "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},
+  "weeklyMealEmptyLunchbox": "Matlåda från kylen eller frysen",
+  "@weeklyMealEmptyLunchbox": {"description": "Empty place sheet: lunchbox row on a lunch place"},
+  "weeklyMealEmptyPlacedUndo": "{dish} lades på {day}, {meal}",
+  "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
+  "weeklyMealSwappedUndo": "{dish} och {other} bytte plats",
+  "@weeklyMealSwappedUndo": {"description": "Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra", "placeholders": {"dish": {"type": "String"}, "other": {"type": "String"}}},
   "groupNewGroup": "Ny grupp",
   "socialSearchFriendsOrFindNewHint": "Sök bland vänner eller hitta nya",
   "socialFindNewPeople": "Hitta nya",
@@ -20178,25 +20383,5 @@
         "type": "String"
       }
     }
-  },
-  "weeklyMealSheetSubtitle": "{day} · {meal}",
-  "@weeklyMealSheetSubtitle": {"description": "Dish sheet subtitle: day and meal", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}}},
-  "weeklyMealSheetSubtitleEaters": "{day} · {meal} · {count} äter",
-  "@weeklyMealSheetSubtitleEaters": {"description": "Dish sheet subtitle with the number of eaters", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "count": {"type": "int"}}},
-  "weeklyMealSheetSwapHeading": "Byt mot",
-  "@weeklyMealSheetSwapHeading": {"description": "Dish sheet: heading over the suggested swaps"},
-  "weeklyMealSheetSearchAll": "Sök bland alla recept",
-  "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
-  "weeklyMealSheetMinutes": "{minutes} min",
-  "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
-  "weeklyMealEmptyTitle": "Lägg till i {meal}",
-  "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
-  "weeklyMealEmptyWish": "Vad vill du ha? Till exempel något snabbt med fisk",
-  "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
-  "weeklyMealEmptyWishMissed": "Inget i dina recept matchade önskemålet. Här är andra förslag.",
-  "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},
-  "weeklyMealEmptyLunchbox": "Matlåda från kylen eller frysen",
-  "@weeklyMealEmptyLunchbox": {"description": "Empty place sheet: lunchbox row on a lunch place"},
-  "weeklyMealEmptyPlacedUndo": "{dish} lades på {day}, {meal}",
-  "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}}
+  }
 }

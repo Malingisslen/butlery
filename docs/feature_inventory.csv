@@ -50,9 +50,7 @@ MENU-08,Menu slot voting,Menu & Shopping,Verified,"Group votes between recipe al
 MENU-09,Conflict resolution + diff/recovery,Menu & Shopping,Verified,"Collaborator sees which fields differed and re-applies their version",
 MENU-10,Share / import a menu,Menu & Shopping,Verified,"User sends a weekly menu to friends and imports menus they send","Stub note removed 2026-07-02: loadImportedMenuData reads real Firestore data end to end (verified in workflow-map trace)"
 MENU-11,Unified shopping list management,Menu & Shopping,Verified,"Shopper manages lists, items, categories and export end to end",
-MENU-12,Create shared shopping list,Menu & Shopping,Verified,"User creates a list shared with chosen friends",
 MENU-13,Collaborative shopping view,Menu & Shopping,Verified,"Co-shoppers claim items, see who's live, and split the list",
-MENU-14,Browse shared shopping lists,Menu & Shopping,Partial,"User sees all collaborative lists they participate in","No dedicated VM test"
 MENU-15,Share an existing shopping list,Menu & Shopping,Verified,"List owner shares their existing list with selected friends",
 MENU-16,Voice menu prompt (Tala in veckomenyn),Menu & Shopping,Verified,"User speaks the weekly-menu request; on-device Swedish transcription lands editable in the prompt field","kb-whisper plan 2026-07-12; unit+widget tested (service cleanup paths, spoken golden set, button states); on-device model, audio never uploaded; real-device latency check pending (Malin)"
 SOC-01,Send friend request,Social,Verified,"User searches for and sends a friend request to connect",

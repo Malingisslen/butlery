@@ -98,7 +98,7 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
     );
   }
 
-  static const double _coverHeight = 160;
+  static const double _coverHeight = 220;
 
   Widget _topActions(
     BuildContext context, {
@@ -186,24 +186,21 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
           Expanded(
             child: CustomScrollView(
               slivers: [
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: _coverHeight,
+                    child: CookbookCoverView(
+                      name: tag.name,
+                      cover: cookbook.cover,
+                      imageUrl: vm.coverImageUrl(tag),
+                      titleStyle: AppTextStyles.headlineMedium,
+                    ),
+                  ),
+                ),
                 SliverPadding(
                   padding: padding,
                   sliver: SliverList.list(
                     children: [
-                      SizedBox(
-                        height: _coverHeight,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(
-                            AppDimensions.radiusSharp,
-                          ),
-                          child: CookbookCoverView(
-                            name: tag.name,
-                            cover: cookbook.cover,
-                            imageUrl: vm.coverImageUrl(tag),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppDimensions.space16),
                       StatRow(
                         items: [
                           StatRowItem(

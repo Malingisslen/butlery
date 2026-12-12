@@ -4,12 +4,19 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/cook_history_viewmodel.dart';
 import 'package:butlery/views/more/more_area_scaffold.dart';
+import 'package:butlery/widgets/common/butlery_link.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
 /// Mer › Lagade recept: every cook, newest first, with the recipes cooked
@@ -112,8 +119,10 @@ class _CookHistoryContent extends StatelessWidget {
               title: l10n.cookHistoryFrequent,
               rows: [
                 for (final r in frequent)
-                  ButleryListRow.note(
-                    label: r.title,
+                  _CookRow(
+                    key: ValueKey('cook-frequent-${r.id}'),
+                    recipe: r,
+                    title: r.title,
                     subtitle: l10n.cookHistoryFrequentSubtitle(
                       r.cookCount,
                       r.lastCookedAt == null
@@ -128,8 +137,10 @@ class _CookHistoryContent extends StatelessWidget {
               title: month.key,
               rows: [
                 for (final e in month.value)
-                  ButleryListRow.note(
-                    label: e.title ?? l10n.cookHistoryUnknownRecipe,
+                  _CookRow(
+                    key: ValueKey('cook-event-${e.event.id}'),
+                    recipe: e.recipe,
+                    title: e.title ?? l10n.cookHistoryUnknownRecipe,
                     subtitle: _subtitle(l10n, e, shortDate),
                   ),
               ],
@@ -179,5 +190,50 @@ class _CookHistoryContent extends StatelessWidget {
           );
     final note = e.event.note;
     return note == null ? head : '$head\n„$note”';
+  }
+}
+
+/// One cook or one often-cooked recipe: picture, name and the line under it,
+/// with "Laga igen" at the end while the recipe still exists.
+class _CookRow extends StatelessWidget {
+  const _CookRow({
+    required this.recipe,
+    required this.title,
+    required this.subtitle,
+    super.key,
+  });
+
+  final Recipe? recipe;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final recipe = this.recipe;
+    return ButleryMediaRow(
+      leading: RecipeThumbnail(
+        imageUrls: recipe?.imageUrls ?? const [],
+        size: AppDimensions.minTouchTarget,
+      ),
+      title: title,
+      subtitle: subtitle,
+      muted: recipe == null,
+      trailing: recipe == null
+          ? null
+          : ButleryLink(
+              key: const ValueKey('cookAgainButton'),
+              semanticLabel: l10n.cookHistoryCookAgainFor(title),
+              onTap: () => Navigator.of(
+                context,
+              ).pushNamed(Routes.cookingMode, arguments: recipe),
+              child: Text(
+                l10n.cookHistoryCookAgain,
+                style: AppTextStyles.bodyBold.copyWith(
+                  color: context.modeColors.textLink,
+                ),
+              ),
+            ),
+    );
   }
 }

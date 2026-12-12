@@ -2042,9 +2042,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get personalTagNoUsage => 'Ingen användning';
-
-  @override
   String get personalTagEnableAllRules => 'Aktivera alla regler';
 
   @override
@@ -2509,10 +2506,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ruleMatchModeAnyCondition => 'Något villkor (OR)';
 
   @override
-  String get ruleMatchModeAllShort => 'Alla (AND)';
+  String get ruleMatchModeAllShort => 'Alla villkor';
 
   @override
-  String get ruleMatchModeAnyShort => 'Något (OR)';
+  String get ruleMatchModeAnyShort => 'Något villkor';
 
   @override
   String get ruleConditionsLabel => 'Villkor';
@@ -4380,6 +4377,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importReviewDiscard => 'Kasta importen';
 
   @override
+  String get importTabRecipe => 'Recept';
+
+  @override
+  String get importTabOriginal => 'Original';
+
+  @override
+  String get importOriginalCaption =>
+      'Det som är markerat är det vi är osäkra på.';
+
+  @override
   String get importPhaseFetchedHint => 'Sidan är hämtad';
 
   @override
@@ -5747,9 +5754,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get loadingPantry => 'Hämtar skafferiet …';
 
   @override
-  String get loadingSharedShoppingLists => 'Hämtar delade inköpslistor …';
-
-  @override
   String get loadingFeed => 'Hämtar flödet …';
 
   @override
@@ -5936,7 +5940,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get profileNewUser => 'Ny användare';
 
   @override
-  String get profilePrivacySettings => 'Integritet';
+  String get profileGroupWhoFindsYou => 'Vem hittar dig';
+
+  @override
+  String get profileGroupWhatFriendsSee => 'Vad vänner ser';
 
   @override
   String get profileResetChanges => 'Återställ ändringar';
@@ -6272,9 +6279,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingYourList => 'din inköpslista';
-
-  @override
-  String get shoppingSharedLists => 'Delade inköpslistor';
 
   @override
   String get sharedLoadingContent => 'Laddar delat innehåll …';
@@ -7014,12 +7018,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingDeleteList => 'Radera listan';
 
   @override
-  String get shoppingDescriptionHint => 'Lägg till en beskrivning …';
-
-  @override
-  String get shoppingDescriptionOptional => 'Beskrivning (valfritt)';
-
-  @override
   String get shoppingItemNameHint => 'Varunamn …';
 
   @override
@@ -7109,9 +7107,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingSharedList => 'Delad lista';
-
-  @override
-  String get shoppingSharedListTitleHint => 'Namn på delad lista …';
 
   @override
   String get shoppingShareExternally => 'Dela externt';
@@ -8364,6 +8359,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get blockedUsersUnblock => 'Avblockera';
+
+  @override
+  String blockedUsersBlockedOn(String date) {
+    return 'Blockerad $date';
+  }
 
   @override
   String get blockedUsersTitle => 'Blockerade användare';
@@ -9759,15 +9759,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get errorNoRecipientsFound => 'Inga mottagare hittades';
-
-  @override
-  String get errorFormIncomplete => 'Formuläret är inte komplett';
-
-  @override
-  String get errorMustCreateProfileFirst => 'Du måste skapa en profil först';
-
-  @override
-  String get errorTitleRequiredNotEmpty => 'Titel krävs och får inte vara tom';
 
   @override
   String get errorDescriptionTooLong => 'Beskrivning för lång';
@@ -11649,11 +11640,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeFormPermissionsError => 'Kunde inte läsa behörigheterna';
 
   @override
-  String createSharedListError(String error) {
-    return 'Den delade listan kunde inte skapas. Försök igen.';
-  }
-
-  @override
   String get userStatusOnline => 'Online';
 
   @override
@@ -11930,17 +11916,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get selectionNoFriendsSelected => 'Inga vänner valda';
 
   @override
-  String selectionFriendsSelected(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count vänner valda',
-      one: '1 vän vald',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get selectionNoRecipesSelected => 'Inga recept valda';
 
   @override
@@ -11953,12 +11928,6 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get buttonCreating => 'Skapar …';
-
-  @override
-  String get buttonCreateAndShare => 'Skapa och dela';
 
   @override
   String get labelNoCategories => 'Inga kategorier';
@@ -13574,9 +13543,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tooltipSelectedImage => 'Vald bild';
 
   @override
-  String get statsRecipeCollection => 'Samlingen';
-
-  @override
   String get statsTotalRecipes => 'recept';
 
   @override
@@ -13589,25 +13555,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get statsWithImages => 'med bild';
 
   @override
-  String get statsPersonalRecipes => 'Egna recept';
-
-  @override
-  String get statsCollaborativeRecipes => 'Delade recept';
-
-  @override
-  String get statsHighRated => 'Högt betygsatta';
-
-  @override
   String get statsMealTypes => 'Vad du lagar';
 
   @override
   String get statsPopularTags => 'Vanligaste taggarna';
-
-  @override
-  String get statsCookingActivity => 'Matlagningsaktivitet';
-
-  @override
-  String get statsTotalCooks => 'Totalt antal gånger lagat';
 
   @override
   String get statsNoMealTypes => 'Inga måltidstyper registrerade';
@@ -13619,12 +13570,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String statsCountedNote(int count) {
     return 'Räknat på $count recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.';
   }
-
-  @override
-  String get statsDistinctMealTypes => 'Måltidstyper';
-
-  @override
-  String get statsDistinctTags => 'Taggar';
 
   @override
   String get importPendingRetryPrompt =>
@@ -13859,7 +13804,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get publicProfileShareButton => 'Dela profil';
 
   @override
-  String get statsCompleteness => 'Receptkvalitet';
+  String get statsNeedsCompletion => 'Behöver kompletteras';
 
   @override
   String get statsWithoutPhoto => 'Utan foto';
@@ -14267,6 +14212,30 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get pantrySectionExpiring => 'Går ut snart';
+
+  @override
+  String get pantryShowRecipes => 'Visa recept';
+
+  @override
+  String get pantryRecipesTitle => 'Recept med det du har';
+
+  @override
+  String get pantryRecipesEmpty =>
+      'Inga av dina recept använder något du har hemma ännu.';
+
+  @override
+  String get pantryRecipeHaveAll => 'Allt finns hemma';
+
+  @override
+  String pantryRecipeMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count varor saknas',
+      one: '1 vara saknas',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get pantrySectionFridge => 'Kylskåp';
@@ -15737,6 +15706,18 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingFromWeekMenu => 'Från veckomenyn';
+
+  @override
+  String get shoppingFromRecipe => 'Från ett recept';
+
+  @override
+  String get shoppingFromRecipeTitle => 'Välj recept';
+
+  @override
+  String get shoppingFromRecipeEmpty => 'Du har inga recept ännu.';
+
+  @override
+  String get shoppingEmptyWriteItem => 'Skriv en vara';
 
   @override
   String get shoppingLoadingTemplates => 'Hämtar mallarna …';
@@ -17845,10 +17826,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pantryRestoreItemsFailed => 'Kunde inte återställa varorna';
 
   @override
-  String get sharedShoppingListsLoadFailed =>
-      'Kunde inte ladda delade inköpslistor';
-
-  @override
   String get activityFeedLoadFailed => 'Kunde inte ladda flödet';
 
   @override
@@ -18346,6 +18323,31 @@ class AppLocalizationsSv extends AppLocalizations {
   String get moreProfileFallbackName => 'Din profil';
 
   @override
+  String get moreSearchHint => 'Sök i Mer och inställningar';
+
+  @override
+  String moreSearchNoResults(String query) {
+    return 'Inget i Mer eller inställningarna matchar ”$query”.';
+  }
+
+  @override
+  String settingsConsentsCount(int count) {
+    return '$count av 5 på';
+  }
+
+  @override
+  String get settingsNotificationsOn => 'På';
+
+  @override
+  String get settingsNotificationsOff => 'Av';
+
+  @override
+  String get faqSearchHint => 'Sök i frågorna';
+
+  @override
+  String get faqSearchNoResults => 'Inga frågor matchar sökningen.';
+
+  @override
   String moreSyncBand(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -18397,7 +18399,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsAccountPassword => 'Lösenord';
 
   @override
+  String get settingsAccountPasswordSet => 'Finns';
+
+  @override
+  String get settingsAccountPasswordNotSet => 'Saknas';
+
+  @override
   String get settingsAccountTwoStep => 'Tvåstegsverifiering';
+
+  @override
+  String get settingsAccountTwoStepOn => 'På';
+
+  @override
+  String get settingsAccountTwoStepOff => 'Av';
 
   @override
   String get settingsSessionsSection => 'Sessioner';
@@ -18491,8 +18505,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsRulesSection => 'Regler och rapporter';
 
   @override
-  String get settingsMyReportsSubtitle =>
-      'Det du har rapporterat och hur det gick';
+  String get myCasesTitle => 'Mina ärenden';
+
+  @override
+  String get myCasesTabDecisions => 'Beslut';
+
+  @override
+  String get settingsMyCasesSubtitle =>
+      'Det du rapporterat och beslut om det du delat';
 
   @override
   String get settingsVersionLabel => 'Version';
@@ -18608,6 +18628,33 @@ class AppLocalizationsSv extends AppLocalizations {
   String get allergenSectionDietary => 'Specialkost';
 
   @override
+  String get allergenTabDisplay => 'Visning';
+
+  @override
+  String get allergenSummaryAllergens => 'Du ser status för:';
+
+  @override
+  String get allergenSummaryDietary => 'Kost:';
+
+  @override
+  String get allergenSummaryNone => 'inga';
+
+  @override
+  String get allergenGroupMilkEgg => 'Mjölk och ägg';
+
+  @override
+  String get allergenGroupNutsSeeds => 'Nötter och frön';
+
+  @override
+  String get allergenGroupFishShellfish => 'Fisk och skaldjur';
+
+  @override
+  String get allergenGroupOther => 'Övrigt';
+
+  @override
+  String get allergenGroupMeatAlcohol => 'Kött och alkohol';
+
+  @override
   String get allergenDisplayCoverageLabel => 'Hur säker märkningen är';
 
   @override
@@ -18664,6 +18711,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get trashRestoreRecipe => 'Återställ receptet';
 
   @override
+  String get trashRestoreButton => 'Återställ';
+
+  @override
+  String trashRestoreRowLabel(String title) {
+    return 'Återställ $title';
+  }
+
+  @override
   String get trashRestoreAll => 'Återställ alla';
 
   @override
@@ -18693,7 +18748,23 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tagDetailGroupLabel => 'Grupp';
 
   @override
-  String get tagDetailRunRulesAll => 'Kör reglerna nu';
+  String tagDetailRunTagRules(String name, String nameGenitive) {
+    return 'Kör $nameGenitive regler';
+  }
+
+  @override
+  String tagDetailRuleSavedMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sparade recept passar',
+      one: '1 sparat recept passar',
+    );
+    return 'Regeln sparad. $_temp0.';
+  }
+
+  @override
+  String get tagDetailTagNow => 'Tagga nu';
 
   @override
   String get tagDetailShareTag => 'Dela taggen';
@@ -19578,12 +19649,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get moderatorAppealImagesFailed => 'Bilden kunde inte hämtas.';
 
   @override
-  String get myContentDecisionsTitle => 'Beslut om mitt innehåll';
-
-  @override
-  String get settingsMyContentDecisionsSubtitle => 'Beslut om det du har delat';
-
-  @override
   String get myContentDecisionsEmpty =>
       'Det finns inga beslut om ditt innehåll.';
 
@@ -20278,6 +20343,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get consentTermsHeading => 'Villkor för att appen finns';
 
   @override
+  String get consentTermsSummary => 'Nödvändig drift och databehandling';
+
+  @override
   String get consentEssentialTitle => 'Nödvändig drift';
 
   @override
@@ -20903,8 +20971,42 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String personalTagUnusedHeading(int count) {
-    return 'Oanvända ($count)';
+  String ruleMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recept matchar',
+      one: '1 recept matchar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personalTagNoRules => 'Inga regler';
+
+  @override
+  String get personalTagSearchHint => 'Sök tagg';
+
+  @override
+  String personalTagSortLabel(String sort) {
+    return 'Sortera: $sort';
+  }
+
+  @override
+  String get personalTagNoSearchMatch => 'Inga taggar matchar sökningen';
+
+  @override
+  String get personalTagUnusedTitle => 'Oanvända';
+
+  @override
+  String personalTagUnusedRowSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count taggar utan recept',
+      one: '1 tagg utan recept',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -20953,36 +21055,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get importFetchRecipe => 'Hämta receptet';
-
-  @override
-  String get shoppingNewSharedListTitle => 'Ny delad lista';
-
-  @override
-  String get shoppingSharedListNameLabel => 'Listans namn';
-
-  @override
-  String get shoppingShareWithHeading => 'Dela med';
-
-  @override
-  String get shoppingPermissionHeading => 'Behörighet';
-
-  @override
-  String get shoppingPermissionCanEdit => 'Kan redigera';
-
-  @override
-  String get shoppingPermissionReadOnlyTab => 'Bara läsning';
-
-  @override
-  String get shoppingPermissionCanEditHelp =>
-      'Alla kan lägga till och bocka av varor i realtid.';
-
-  @override
-  String get shoppingPermissionViewOnlyHelp =>
-      'De du delar med kan se listan men inte ändra den.';
-
-  @override
-  String get shoppingNoFriendsToShareWith =>
-      'Du har inga vänner att dela med än.';
 
   @override
   String get importMoreFilters => 'Fler';
@@ -22643,6 +22715,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookHistoryLoadMore => 'Visa fler';
 
   @override
+  String get cookHistoryCookAgain => 'Laga igen';
+
+  @override
+  String cookHistoryCookAgainFor(String title) {
+    return 'Laga $title igen';
+  }
+
+  @override
   String get cookHistoryLoadError =>
       'Historiken kunde inte hämtas. Försök igen.';
 
@@ -24074,29 +24154,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get groupNewGroup => 'Ny grupp';
+  String get recipeAboutTitle => 'Om receptet';
 
   @override
-  String get socialSearchFriendsOrFindNewHint =>
-      'Sök bland vänner eller hitta nya';
-
-  @override
-  String get socialFindNewPeople => 'Hitta nya';
-
-  @override
-  String socialRequestsSectionCount(int count) {
-    return 'Förfrågningar · $count';
+  String recipeAllergenRowContains(String allergens) {
+    return 'Innehåller $allergens';
   }
 
   @override
-  String socialSentRequestsLink(int count) {
-    return 'Skickade förfrågningar ($count)';
-  }
+  String get a11yRecipeAllergenRowOpen => 'Visa allergenbedömningen';
 
   @override
-  String friendProfileShareRecipeRowOf(String name) {
-    return 'Dela ett recept med $name';
-  }
+  String get a11yRecipeAboutToggle => 'Visa eller dölj';
 
   @override
   String weeklyMealSheetSubtitle(String day, String meal) {
@@ -24138,5 +24207,35 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
     return '$dish lades på $day, $meal';
+  }
+
+  @override
+  String weeklyMealSwappedUndo(String dish, String other) {
+    return '$dish och $other bytte plats';
+  }
+
+  @override
+  String get groupNewGroup => 'Ny grupp';
+
+  @override
+  String get socialSearchFriendsOrFindNewHint =>
+      'Sök bland vänner eller hitta nya';
+
+  @override
+  String get socialFindNewPeople => 'Hitta nya';
+
+  @override
+  String socialRequestsSectionCount(int count) {
+    return 'Förfrågningar · $count';
+  }
+
+  @override
+  String socialSentRequestsLink(int count) {
+    return 'Skickade förfrågningar ($count)';
+  }
+
+  @override
+  String friendProfileShareRecipeRowOf(String name) {
+    return 'Dela ett recept med $name';
   }
 }

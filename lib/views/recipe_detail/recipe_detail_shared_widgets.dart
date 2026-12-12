@@ -9,11 +9,14 @@ import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/recipe/missing_part_view_band.dart';
+import 'package:butlery/widgets/recipe/recipe_about_section.dart';
+import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
@@ -30,10 +33,7 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/tagging/tagging_widgets.dart';
 import 'package:butlery/services/user_service.dart';
-import 'package:butlery/services/tagging/allergen_verdict.dart';
-import 'package:butlery/services/tagging/missing_part_guard.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -90,7 +90,7 @@ abstract final class RecipeDetailSharedWidgets {
     );
   }
 
-  /// Title section: title, source URL, metadata row, allergen badges, description.
+  /// Title section: title, source URL, metadata row and the allergen row.
   /// Wrapped in a decorated container with green bottom border.
   static Widget buildTitleSection({
     required BuildContext context,
@@ -153,6 +153,17 @@ abstract final class RecipeDetailSharedWidgets {
             currentPortions: actions.currentPortions,
             isScaled: actions.currentPortions != (recipe.portions ?? 1),
           ),
+          Selector<UserService, UserAllergenPreferences>(
+            selector: (_, svc) => svc.allergenPreferences,
+            builder: (context, allergenPrefs, _) {
+              final about = RecipeAboutScope.maybeOf(context);
+              return RecipeAllergenRow(
+                recipe: recipe,
+                prefs: allergenPrefs,
+                onOpenAssessment: about?.reveal,
+              );
+            },
+          ),
           // BUT-643: nutrition strip (setting) and the always-present button.
           RecipeNutritionSection(
             recipe: recipe,
@@ -162,69 +173,72 @@ abstract final class RecipeDetailSharedWidgets {
                 : null,
           ),
           if (!publicCopy) FamilyRatingBreakdown(recipe: recipe),
-          Selector<UserService, UserAllergenPreferences>(
-            selector: (_, svc) => svc.allergenPreferences,
-            builder: (context, allergenPrefs, _) {
-              final tagResult = recipe.tagResult;
-              if (!allergenPrefs.showOnDetail) return const SizedBox.shrink();
-              if (tagResult == null) {
-                return Padding(
-                  padding: const EdgeInsets.only(top: AppDimensions.space8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AllergenUncheckedMark(),
-                      const SizedBox(height: AppDimensions.space4),
-                      Text(
-                        context.l10n.allergenUncheckedDetail,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }
-              return Padding(
-                padding: const EdgeInsets.only(top: AppDimensions.space8),
-                child: TagResultDisplay(
-                  tagResult: MissingPartGuard.capResult(recipe, tagResult),
-                  userAllergenPrefs: allergenPrefs.trackedAllergens,
-                  userDietaryPrefs: allergenPrefs.trackedDietary,
-                  allergenStatusOf: (key) =>
-                      AllergenVerdict.forAllergen(recipe, key).effective,
-                  dietaryStatusOf: (key) =>
-                      AllergenVerdict.forDietary(recipe, key).effective,
-                  tagOverrides: recipe.tagOverrides,
-                  onResetAllergenOverride: (key) =>
-                      viewModel.resetAllergenOverride(key),
-                  showCoverage: tagResult.coverage < 1.0,
-                  isDegraded:
-                      ServiceLocator.tryGet<TaggingService>()
-                          ?.isInDegradedMode ??
-                      false,
-                ),
-              );
-            },
-          ),
           if (canAddPhoto && recipe.hasMissingParts)
             MissingPartViewBand(
               parts: recipe.core.embeddedParts ?? const [],
               onAddNow: () => actions.editRecipe(context),
             ),
-          if (recipe.description.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: AppDimensions.space8),
-              child: Text(
-                recipe.description,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-            ),
         ],
       ),
     );
+  }
+
+  /// "Om receptet": the description and the full allergen assessment, below
+  /// the lists. Both layouts place it inside the page's [RecipeAboutScope].
+  static Widget buildAboutSection({
+    required Recipe recipe,
+    required RecipeDetailViewModel viewModel,
+  }) {
+    return Selector<UserService, UserAllergenPreferences>(
+      selector: (_, svc) => svc.allergenPreferences,
+      builder: (context, allergenPrefs, _) => RecipeAboutSection(
+        recipe: recipe,
+        prefs: allergenPrefs,
+        onResetAllergenOverride: viewModel.resetAllergenOverride,
+        isTaggingDegraded:
+            ServiceLocator.tryGet<TaggingService>()?.isInDegradedMode ?? false,
+      ),
+    );
+  }
+
+  /// Completeness banner, recipe content and "Om receptet": the run of
+  /// children both layouts place in a column, in this order. [onChanged]
+  /// rebuilds the caller after a portion change.
+  static List<Widget> buildBodyBlock({
+    required BuildContext context,
+    required Recipe recipe,
+    required RecipeDetailViewModel viewModel,
+    required RecipeDetailActions actions,
+    required VoidCallback onChanged,
+  }) {
+    return [
+      if (recipe.completenessScore < incompleteThreshold)
+        buildCompletenessBanner(context, recipe),
+      Selector<UserService, UserAllergenPreferences>(
+        selector: (_, svc) => svc.allergenPreferences,
+        builder: (context, allergenPrefs, _) {
+          return RecipeDetailContent(
+            viewModel: viewModel,
+            scaledIngredients: actions.scaledIngredients,
+            currentPortions: actions.currentPortions,
+            onPortionChanged: (portions, ingredients) {
+              actions.onPortionChanged(portions, ingredients);
+              onChanged();
+            },
+            onImageTap: (imageUrls, index) =>
+                showFullscreenImage(context, imageUrls, index),
+            userAllergenPrefs: allergenPrefs.showOnDetail
+                ? allergenPrefs.trackedAllergens
+                : null,
+            userDietaryPrefs: allergenPrefs.showOnDetail
+                ? allergenPrefs.trackedDietary
+                : null,
+            showCoverage: allergenPrefs.showCoverage,
+          );
+        },
+      ),
+      buildAboutSection(recipe: recipe, viewModel: viewModel),
+    ];
   }
 
   /// The brand line and the category heading above the title of a recipe

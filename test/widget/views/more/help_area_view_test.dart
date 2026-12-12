@@ -126,10 +126,18 @@ void main() {
     sv.profileFaq: Routes.faq,
     sv.legalTermsOfService: Routes.termsOfService,
     sv.legalCommunityGuidelines: Routes.communityGuidelines,
-    sv.myReportsTitle: Routes.myReports,
-    sv.myContentDecisionsTitle: Routes.myContentDecisions,
+    sv.myCasesTitle: Routes.myCases,
     sv.settingsLicensesTitle: Routes.settingsLicenses,
   };
+
+  testWidgets('one row, Mina ärenden, leads to the reports and the '
+      'decisions (Mer del 5b)', (tester) async {
+    await pump(tester);
+
+    expect(find.text(sv.myCasesTitle), findsOneWidget);
+    expect(find.text(sv.settingsMyCasesSubtitle), findsOneWidget);
+    expect(find.text(sv.myReportsTitle), findsNothing);
+  });
   for (final entry in destinations.entries) {
     testWidgets('the "${entry.key}" row opens ${entry.value}', (tester) async {
       final pushed = await pump(tester);

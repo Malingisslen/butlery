@@ -2766,6 +2766,11 @@ class MockFriendsManagementOperations extends Mock
       _mutualFriends;
   @override
   List<String> getBlockedUsers() => _blockedUsers.toList();
+
+  Map<String, DateTime> blockedAt = {};
+
+  @override
+  Future<Map<String, DateTime>> getBlockedAtByUserId() async => blockedAt;
   @override
   int getIncomingRequestCount() => _incomingRequests.length;
   @override

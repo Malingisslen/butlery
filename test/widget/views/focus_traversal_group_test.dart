@@ -55,8 +55,8 @@ import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
-import 'package:butlery/views/more/account_email_view.dart';
-import 'package:butlery/views/more/account_password_view.dart';
+import 'package:butlery/views/more/account_email_sheet.dart';
+import 'package:butlery/views/more/account_password_sheet.dart';
 import 'package:butlery/views/settings/notification_preferences_view.dart';
 import 'package:butlery/views/edit_recipe_view.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
@@ -69,6 +69,7 @@ import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/helpers/image_upload_service_from_get_it.dart';
+import 'more/account_sheet_test_host.dart';
 
 /// Shared harness: focus the top-most focusable control, press Tab repeatedly,
 /// and assert each control is reached strictly top-to-bottom (visual reading
@@ -240,7 +241,7 @@ void main() {
     setUp(() async {
       await TestServiceLocator.initialize();
       // The views resolve services from the ServiceLocator on construction:
-      // AccountEmailView/AccountPasswordView/EmailVerificationView build their own VMs that need
+      // AccountEmailSheet/AccountPasswordSheet/EmailVerificationView build their own VMs that need
       // AuthService; EditRecipeView builds a real RecipeFormViewModel +
       // CollaborativeStatusViewModel needing UnifiedRecipeService (registered by
       // default), SocialRecipeService, and PermissionService.
@@ -313,14 +314,8 @@ void main() {
     testWidgets(
       'Tab walks the account-email form controls in visual (reading) order',
       (tester) async {
-        await tester.pumpWidget(
-          createLocalizedTestApp(
-            child: const AccountEmailView(),
-            // AccountEmailView ships its own Scaffold.
-            wrapInScaffold: false,
-          ),
-        );
-        await tester.pumpAndSettle();
+        // The form is a sheet over Konto & säkerhet (Mer del 5b).
+        await openAccountSheet(tester, showAccountEmailSheet);
 
         // Two TextFields (current password, new email) plus the show/hide
         // IconButton — all walked.
@@ -334,14 +329,8 @@ void main() {
     testWidgets(
       'Tab walks the account-password form controls in visual (reading) order',
       (tester) async {
-        await tester.pumpWidget(
-          createLocalizedTestApp(
-            child: const AccountPasswordView(),
-            // AccountPasswordView ships its own Scaffold.
-            wrapInScaffold: false,
-          ),
-        );
-        await tester.pumpAndSettle();
+        // The form is a sheet over Konto & säkerhet (Mer del 5b).
+        await openAccountSheet(tester, showAccountPasswordSheet);
 
         // Three password TextFields (current/new/confirm) with their
         // interleaved show/hide IconButtons — all walked.

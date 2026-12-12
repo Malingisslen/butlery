@@ -24,7 +24,7 @@ ColorScheme schemeOf(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(ShoppingRow))).colorScheme;
 
 Future<void> openMenu(WidgetTester tester) async {
-  await tester.tap(find.byType(ShoppingRowMenu));
+  await tester.longPress(find.byType(ShoppingRow).first);
   await tester.pumpAndSettle();
 }
 
@@ -103,8 +103,8 @@ void main() {
 
         expect(find.text(rowText(basicItem)), findsOneWidget);
         expect(find.byIcon(ButleryIcons.check), findsNothing);
-        // Edit and delete live behind the row's menu, not beside the name.
-        expect(find.byType(ShoppingRowMenu), findsOneWidget);
+        // Edit and delete live behind the long-press sheet, not beside the name.
+        expect(find.byIcon(ButleryIcons.moreVertical), findsNothing);
         expect(find.byIcon(ButleryIcons.pencil), findsNothing);
         expect(find.byIcon(ButleryIcons.trash2), findsNothing);
       });
@@ -334,7 +334,7 @@ void main() {
         expect(tappedItem, equals(basicItem));
       });
 
-      testWidgets('edit is in the menu and calls onEditItem', (
+      testWidgets('edit is in the sheet and calls onEditItem', (
         WidgetTester tester,
       ) async {
         UnifiedShoppingItem? editedItem;
@@ -359,7 +359,7 @@ void main() {
         expect(editedItem, equals(basicItem));
       });
 
-      testWidgets('delete is in the menu and calls onDeleteItem', (
+      testWidgets('delete is in the sheet and calls onDeleteItem', (
         WidgetTester tester,
       ) async {
         UnifiedShoppingItem? deletedItem;
@@ -384,7 +384,45 @@ void main() {
         expect(deletedItem, equals(basicItem));
       });
 
-      testWidgets('move is in the menu, calls onMoveToCategory and does not '
+      testWidgets('swiping left deletes and right edits, never removing the '
+          'row itself', (WidgetTester tester) async {
+        UnifiedShoppingItem? deleted;
+        UnifiedShoppingItem? edited;
+
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: ShoppingItemTile(
+              item: basicItem,
+              isCompleted: false,
+              onItemTap: (_) {},
+              onEditItem: (item) => edited = item,
+              onDeleteItem: (item) => deleted = item,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.fling(
+          find.byType(ShoppingRow),
+          const Offset(-500, 0),
+          1000,
+        );
+        await tester.pumpAndSettle();
+        expect(deleted, equals(basicItem));
+        expect(edited, isNull);
+        expect(find.byType(ShoppingRow), findsOneWidget);
+
+        await tester.fling(
+          find.byType(ShoppingRow),
+          const Offset(500, 0),
+          1000,
+        );
+        await tester.pumpAndSettle();
+        expect(edited, equals(basicItem));
+        expect(find.byType(ShoppingRow), findsOneWidget);
+      });
+
+      testWidgets('move is in the sheet, calls onMoveToCategory and does not '
           'check the item off', (WidgetTester tester) async {
         var moved = false;
         var tapped = false;
@@ -431,30 +469,6 @@ void main() {
         expect(find.text('Redigera'), findsOneWidget);
         expect(find.text('Ta bort'), findsOneWidget);
         expect(find.text('Flytta till kategori'), findsNothing);
-      });
-
-      testWidgets('the menu button names its item in its tooltip', (
-        WidgetTester tester,
-      ) async {
-        await tester.pumpWidget(
-          createLocalizedTestApp(
-            child: ShoppingItemTile(
-              item: basicItem,
-              isCompleted: false,
-              onItemTap: (_) {},
-              onEditItem: (_) {},
-              onDeleteItem: (_) {},
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(
-          tester
-              .widget<PopupMenuButton<int>>(find.byType(PopupMenuButton<int>))
-              .tooltip,
-          'Fler val för Mjölk',
-        );
       });
     });
 
@@ -649,9 +663,8 @@ void main() {
     });
 
     group('Accessibility', () {
-      testWidgets('the menu button is a labelled button naming its item', (
-        WidgetTester tester,
-      ) async {
+      testWidgets('a screen reader can open the item actions from its actions '
+          'menu', (WidgetTester tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
           createLocalizedTestApp(
@@ -666,11 +679,24 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final menu = find.byTooltip('Fler val för Mjölk');
-        expect(menu, findsOneWidget);
-        final data = tester.getSemantics(menu).getSemanticsData();
-        expect(data.tooltip, 'Fler val för Mjölk');
-        expectActivatable(tester, menu);
+        final data = tester
+            .getSemantics(find.byType(ShoppingRow))
+            .getSemanticsData();
+        expect(data.customSemanticsActionIds, isNotEmpty);
+        final action = CustomSemanticsAction.getAction(
+          data.customSemanticsActionIds!.first,
+        );
+        expect(action?.label, 'Fler val för Mjölk');
+
+        // ignore: deprecated_member_use
+        tester.binding.pipelineOwner.semanticsOwner!.performAction(
+          tester.getSemantics(find.byType(ShoppingRow)).id,
+          SemanticsAction.customAction,
+          data.customSemanticsActionIds!.first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Redigera'), findsOneWidget);
+        expect(find.text('Ta bort'), findsOneWidget);
         handle.dispose();
       });
 
@@ -727,11 +753,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // WCAG 2.5.5: assert the rendered hit areas of the row and its menu.
-        for (final target in [
-          find.byType(InkWell).first,
-          find.byType(PopupMenuButton<int>),
-        ]) {
+        // WCAG 2.5.5: assert the rendered hit area of the row.
+        for (final target in [find.byType(InkWell).first]) {
           final size = tester.getSize(target);
           expect(
             size.height,
@@ -739,10 +762,6 @@ void main() {
             reason: '$target',
           );
         }
-        expect(
-          tester.getSize(find.byType(PopupMenuButton<int>)).width,
-          greaterThanOrEqualTo(AppDimensions.minTouchTarget),
-        );
       });
     });
 
@@ -1159,7 +1178,7 @@ void main() {
         expect(find.text(rowText(basicItem)), findsOneWidget);
       });
 
-      testWidgets('the row has no drag handle; moving is in its menu', (
+      testWidgets('the row has no drag handle; moving is in its sheet', (
         WidgetTester tester,
       ) async {
         await tester.pumpWidget(
@@ -1181,8 +1200,7 @@ void main() {
 
         expect(find.byType(Draggable<UnifiedShoppingItem>), findsNothing);
         expect(find.byIcon(ButleryIcons.drag), findsNothing);
-        await tester.tap(find.byType(ShoppingRowMenu));
-        await tester.pumpAndSettle();
+        await openMenu(tester);
         expect(find.text('Flytta till kategori'), findsOneWidget);
       });
     });

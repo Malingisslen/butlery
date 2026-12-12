@@ -22,8 +22,8 @@ import 'package:butlery/services/voice/tts_service.dart';
 import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
-import 'package:butlery/views/more/account_email_view.dart';
-import 'package:butlery/views/more/account_password_view.dart';
+import 'package:butlery/models/auth/provider_sign_in_types.dart';
+import 'package:butlery/views/more/account_area_view.dart';
 import 'package:butlery/views/photo_import/heirloom_section.dart';
 import 'package:butlery/views/settings/notification_preferences_view.dart';
 import 'package:butlery/views/smart_import_view.dart';
@@ -197,6 +197,10 @@ MockAuthService _securityAuth({Future<bool> Function()? reauth}) {
   when(
     () => auth.reauthenticateWithPassword(any()),
   ).thenAnswer((_) => reauth?.call() ?? Future.value(true));
+  // A password account with nothing linked, as Konto & säkerhet reads it.
+  for (final provider in SignInProvider.values) {
+    when(() => auth.isProviderLinked(provider)).thenReturn(false);
+  }
   TestServiceLocator.registerMock<AuthService>(auth);
   final mfa = _MockAuthMfa();
   when(mfa.getEnrolledFactors).thenAnswer((_) async => []);
@@ -237,18 +241,26 @@ final taskHosts = <String, StateHost>{
     online: false,
     build: (ctx) async => _cooking(),
   ),
+  // The password and e-mail forms are sheets over Konto & säkerhet (Mer del
+  // 5b), so each state opens its sheet from the account page.
   'profil-inställningar::DEFAULT': StateHost(
     build: (ctx) async {
       _securityAuth();
-      return const AccountPasswordView();
+      return const AccountAreaView();
+    },
+    reach: (tester, ctx) async {
+      await tester.tap(find.text(sv.settingsAccountPassword));
+      await tester.pumpAndSettle();
     },
   ),
   'profil-inställningar::LOADING': StateHost(
     build: (ctx) async {
       _securityAuth(reauth: () => Completer<bool>().future);
-      return const AccountEmailView();
+      return const AccountAreaView();
     },
     reach: (tester, ctx) async {
+      await tester.tap(find.text(sv.settingsAccountEmail));
+      await tester.pumpAndSettle();
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'hemligt-losenord');
       await tester.enterText(fields.at(1), 'malin@example.com');
@@ -257,8 +269,6 @@ final taskHosts = <String, StateHost>{
         ElevatedButton,
         sv.accountSecurityChangeEmail,
       );
-      // Bring the button up only to the bottom edge: lifted to the top, it
-      // leaves the e-mail password field's eye button half under the top bar.
       await Scrollable.ensureVisible(tester.element(button), alignment: 1);
       await tester.pump();
       await tester.tap(button);

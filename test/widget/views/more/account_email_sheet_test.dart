@@ -1,6 +1,7 @@
 /// TR::FLOW::06::byt-epost::omverifiering-bada under BUT-2171 = A (Malin,
 /// 2026-10-07): Firebase's flow is kept, so only the new address confirms
-/// and the current one is told afterwards with a way to undo.
+/// and the current one is told afterwards with a way to undo. The form is a
+/// sheet over Konto & säkerhet (Mer del 5b).
 library;
 
 import 'dart:async';
@@ -15,14 +16,14 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth_service.dart';
-import 'package:butlery/views/more/account_email_view.dart';
-import 'package:butlery/widgets/common/butlery_top_bar.dart';
+import 'package:butlery/views/more/account_email_sheet.dart';
+import 'package:butlery/widgets/common/feedback/inline_error.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
-import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../infrastructure/mocks/production_mocks.dart' as mocks;
 import '../../../test_support/base_unit_test.dart';
+import 'account_sheet_test_host.dart';
 
 class _MockAuthMfaService extends Mock implements AuthMfaService {}
 
@@ -85,6 +86,9 @@ void main() {
     await BaseUnitTest.teardownUnit();
   });
 
+  Future<void> openSheet(WidgetTester tester) =>
+      openAccountSheet(tester, showAccountEmailSheet);
+
   Future<void> enterEmailChange(
     WidgetTester tester,
     String password,
@@ -103,6 +107,9 @@ void main() {
     );
   }
 
+  Finder changeButton() =>
+      find.widgetWithText(ElevatedButton, l10n.accountSecurityChangeEmail);
+
   testWidgets(
     'tells how the change is confirmed before asking, then sends the link '
     'to the new address only after reauthentication',
@@ -114,14 +121,9 @@ void main() {
         () => auth.changeEmail('ny@example.com'),
       ).thenAnswer((_) async => true);
 
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: const AccountEmailView(),
-          wrapInScaffold: false,
-        ),
-      );
-      await tester.pumpAndSettle();
+      await openSheet(tester);
 
+      expect(find.text(l10n.settingsAccountEmail), findsOneWidget);
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('accountEmail.changeHow')))
@@ -135,26 +137,19 @@ void main() {
             .toPlainText(),
         '${l10n.accountSecurityEmailNow}gammal@example.com',
       );
-      final bar = tester.widget<ButleryTopBar>(find.byType(ButleryTopBar));
-      expect(bar.title, l10n.settingsAccountEmail);
-      expect(bar.backTo, l10n.settingsAccountAreaTitle);
 
       await enterEmailChange(tester, 'hemligt', 'ny@example.com');
-      final button = find.widgetWithText(
-        ElevatedButton,
-        l10n.accountSecurityChangeEmail,
-      );
-      await tester.ensureVisible(button);
-      await tester.tap(button);
+      await tester.ensureVisible(changeButton());
+      await tester.tap(changeButton());
       await tester.pumpAndSettle();
 
       verifyInOrder([
         () => auth.reauthenticateWithPassword('hemligt'),
         () => auth.changeEmail('ny@example.com'),
       ]);
+      // The sheet closes and the page underneath says the link went out.
+      expect(find.byType(AccountEmailSheet), findsNothing);
       expect(find.text(l10n.accountSecurityEmailVerificationSent), findsOne);
-      // The current address still applies until the link is opened.
-      expect(find.textContaining('gammal@example.com'), findsOneWidget);
     },
   );
 
@@ -165,27 +160,58 @@ void main() {
       () => auth.reauthenticateWithPassword(any()),
     ).thenAnswer((_) async => false);
 
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        child: const AccountEmailView(),
-        wrapInScaffold: false,
-      ),
-    );
-    await tester.pumpAndSettle();
+    await openSheet(tester);
 
     await enterEmailChange(tester, 'fel', 'ny@example.com');
-    final button = find.widgetWithText(
-      ElevatedButton,
-      l10n.accountSecurityChangeEmail,
-    );
-    await tester.ensureVisible(button);
-    await tester.tap(button);
+    await tester.ensureVisible(changeButton());
+    await tester.tap(changeButton());
     await tester.pumpAndSettle();
 
     verify(() => auth.reauthenticateWithPassword('fel')).called(1);
     verifyNever(() => auth.changeEmail(any()));
-    expect(find.text(l10n.accountSecurityEmailChangeFailed), findsOneWidget);
+    // Said in the sheet, which stays open with what was typed.
+    expect(
+      find.descendant(
+        of: find.byType(InlineError),
+        matching: find.text(l10n.accountSecurityEmailChangeFailed),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(AccountEmailSheet), findsOneWidget);
+    expect(find.text('ny@example.com'), findsOneWidget);
     expect(find.text(l10n.accountSecurityEmailVerificationSent), findsNothing);
+  });
+
+  testWidgets('a failure without a known cause offers Försök igen, which '
+      'runs the change again', (tester) async {
+    when(
+      () => auth.reauthenticateWithPassword('hemligt'),
+    ).thenAnswer((_) async => true);
+    // AuthService gives no cause the first time, so retrying can help.
+    var attempts = 0;
+    when(
+      () => auth.changeEmail('ny@example.com'),
+    ).thenAnswer((_) async => ++attempts > 1);
+
+    await openSheet(tester);
+    await enterEmailChange(tester, 'hemligt', 'ny@example.com');
+    await tester.ensureVisible(changeButton());
+    await tester.tap(changeButton());
+    await tester.pumpAndSettle();
+
+    final retry = find.descendant(
+      of: find.byType(InlineError),
+      matching: find.text(l10n.commonRetry),
+    );
+    expect(retry, findsOneWidget);
+
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+
+    expect(attempts, 2);
+    expect(find.byType(AccountEmailSheet), findsNothing);
+    expect(find.text(l10n.accountSecurityEmailVerificationSent), findsOne);
   });
 
   group('an account without a password (BUT-916 C7)', () {
@@ -203,22 +229,14 @@ void main() {
     testWidgets('where its provider is not offered, the change says it '
         'cannot be confirmed here and the button is off', (tester) async {
       use(_ProviderOnlyAuth(null));
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: const AccountEmailView(),
-          wrapInScaffold: false,
-        ),
-      );
-      await tester.pumpAndSettle();
+      await openSheet(tester);
 
       expect(
         find.text(l10n.accountSecurityEmailCannotConfirmHere),
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('accountEmail.password')), findsNothing);
-      final button = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, l10n.accountSecurityChangeEmail),
-      );
+      final button = tester.widget<ElevatedButton>(changeButton());
       expect(button.onPressed, isNull);
     });
 
@@ -227,13 +245,7 @@ void main() {
     ) async {
       final providerAuth = _ProviderOnlyAuth(SignInProvider.google);
       use(providerAuth);
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: const AccountEmailView(),
-          wrapInScaffold: false,
-        ),
-      );
-      await tester.pumpAndSettle();
+      await openSheet(tester);
       expect(
         find.text(l10n.accountSecurityEmailProviderReauth('Google')),
         findsOneWidget,
@@ -242,15 +254,11 @@ void main() {
         find.byKey(const ValueKey('accountEmail.newEmail')),
         'ny@example.com',
       );
-      final button = find.widgetWithText(
-        ElevatedButton,
-        l10n.accountSecurityChangeEmail,
-      );
-      await tester.ensureVisible(button);
+      await tester.ensureVisible(changeButton());
 
-      await tester.tap(button);
+      await tester.tap(changeButton());
       await tester.pump();
-      await tester.tap(button);
+      await tester.tap(changeButton(), warnIfMissed: false);
       await tester.pump();
 
       expect(providerAuth.reauthentications, hasLength(1));
@@ -266,23 +274,13 @@ void main() {
       when(
         () => providerAuth.changeEmail(any()),
       ).thenAnswer((_) async => true);
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: const AccountEmailView(),
-          wrapInScaffold: false,
-        ),
-      );
-      await tester.pumpAndSettle();
+      await openSheet(tester);
       await tester.enterText(
         find.byKey(const ValueKey('accountEmail.newEmail')),
         'ny@example.com',
       );
-      final button = find.widgetWithText(
-        ElevatedButton,
-        l10n.accountSecurityChangeEmail,
-      );
-      await tester.ensureVisible(button);
-      await tester.tap(button);
+      await tester.ensureVisible(changeButton());
+      await tester.tap(changeButton());
       await tester.pump();
       return providerAuth;
     }
@@ -333,55 +331,24 @@ void main() {
     });
   });
 
-  testWidgets('the page fits at 320 dp and 200 % text', (tester) async {
-    tester.view.physicalSize = const Size(320, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('the sheet fits at 320 dp and 200 % text', (tester) async {
+    useLargeTextOnSmallPhone(tester);
 
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        child: Builder(
-          builder: (context) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2.0)),
-            child: const AccountEmailView(),
-          ),
-        ),
-        wrapInScaffold: false,
-      ),
-    );
-    await tester.pumpAndSettle();
+    await openSheet(tester);
 
     expect(tester.takeException(), isNull);
+    expect(find.text(l10n.accountSecurityNewEmail), findsOneWidget);
+    await tester.ensureVisible(changeButton());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.accountSecurityChangeEmail), findsOneWidget);
   });
 
-  group('Back with a half-typed address', () {
-    Future<void> openPushed(WidgetTester tester) async {
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          wrapInScaffold: false,
-          child: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const AccountEmailView(),
-                  ),
-                ),
-                child: const Text('öppna'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('öppna'));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('asks before throwing the typed address away', (tester) async {
-      await openPushed(tester);
+  group('closing with a half-typed address', () {
+    testWidgets('Back asks before throwing the typed address away', (
+      tester,
+    ) async {
+      await openSheet(tester);
       await enterEmailChange(tester, '', 'ny@example.com');
       await tester.pump();
 
@@ -389,17 +356,45 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.unsavedChangesTitle), findsOneWidget);
-      expect(find.byType(AccountEmailView), findsOneWidget);
+      expect(find.byType(AccountEmailSheet), findsOneWidget);
     });
 
-    testWidgets('an untouched form goes back without asking', (tester) async {
-      await openPushed(tester);
+    testWidgets('the × asks too', (tester) async {
+      await openSheet(tester);
+      await enterEmailChange(tester, '', 'ny@example.com');
+      await tester.pump();
+
+      await tester.tap(find.byTooltip(l10n.commonClose));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.unsavedChangesTitle), findsOneWidget);
+      expect(find.byType(AccountEmailSheet), findsOneWidget);
+    });
+
+    testWidgets('a drag down does not close the sheet', (tester) async {
+      await openSheet(tester);
+      await enterEmailChange(tester, '', 'ny@example.com');
+      await tester.pump();
+
+      await tester.drag(
+        find.text(l10n.settingsAccountEmail),
+        const Offset(0, 500),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AccountEmailSheet), findsOneWidget);
+      expect(find.text('ny@example.com'), findsOneWidget);
+    });
+
+    testWidgets('an untouched form closes without asking', (tester) async {
+      await openSheet(tester);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.unsavedChangesTitle), findsNothing);
-      expect(find.byType(AccountEmailView), findsNothing);
+      expect(find.byType(AccountEmailSheet), findsNothing);
+      expect(find.text(accountSheetOpener), findsOneWidget);
     });
   });
 }

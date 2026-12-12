@@ -19,7 +19,9 @@ import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/butlery_search_box.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
+import 'package:butlery/widgets/more/more_search.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
@@ -32,11 +34,25 @@ import 'package:butlery/widgets/guest/guest_account_sheet.dart';
 import 'package:butlery/widgets/guest/guest_band.dart';
 import 'package:butlery/widgets/guest/guest_builder.dart';
 
-class MoreView extends StatelessWidget {
+class MoreView extends StatefulWidget {
   const MoreView({super.key});
 
   /// The key of the row that opens [route]. Identity is the destination.
   static Key rowKey(String route) => ValueKey<String>('more-row-$route');
+
+  @override
+  State<MoreView> createState() => _MoreViewState();
+}
+
+class _MoreViewState extends State<MoreView> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) =>
@@ -60,7 +76,7 @@ class MoreView extends StatelessWidget {
     }) {
       final locked = isGuest && needsAccount;
       return ButleryListRow(
-        key: rowKey(route),
+        key: MoreView.rowKey(route),
         identifier: 'more-row-$route',
         label: label,
         subtitle: subtitle,
@@ -105,88 +121,100 @@ class MoreView extends StatelessWidget {
                   )
                 : const SizedBox.shrink(),
           ),
-          ButleryListSection(
-            title: l10n.moreSectionTogether,
-            rows: [
-              row(l10n.moreNotifications, Routes.notifications),
-              row(
-                l10n.messagingTitle,
-                Routes.messages,
-                needsAccount: true,
-              ),
-              // BUT-2306: a friend request was only visible inside
-              // Vänner & grupper, under "Hitta vänner".
-              _IncomingRequestsCount(
-                builder: (context, count) => row(
-                  l10n.socialFriendsAndGroups,
-                  Routes.friends,
-                  count: count,
-                  countLabel: l10n.syncQueueNeedsYouHeader(count),
+          Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space8),
+            child: ButlerySearchBox(
+              controller: _searchController,
+              hintText: l10n.moreSearchHint,
+              onChanged: (value) => setState(() => _query = value),
+            ),
+          ),
+          if (_query.trim().isNotEmpty)
+            MoreSearchResults(query: _query, isGuest: isGuest)
+          else ...[
+            ButleryListSection(
+              title: l10n.moreSectionTogether,
+              rows: [
+                row(l10n.moreNotifications, Routes.notifications),
+                row(
+                  l10n.messagingTitle,
+                  Routes.messages,
                   needsAccount: true,
                 ),
-              ),
-              row(
-                l10n.profileSharedWithMe,
-                Routes.shared,
-                needsAccount: true,
-              ),
-            ],
-          ),
-          ButleryListSection(
-            title: l10n.moreSectionHousehold,
-            rows: [
-              row(
-                l10n.moreFamily,
-                Routes.settingsFamily,
-                needsAccount: true,
-                namesBack: true,
-              ),
-              row(
-                l10n.moreAllergens,
-                Routes.settingsAllergens,
-                namesBack: true,
-              ),
-            ],
-          ),
-          ButleryListSection(
-            title: l10n.moreSectionKitchen,
-            rows: [
-              row(
-                l10n.morePersonalTags,
-                Routes.settingsPersonalTags,
-                namesBack: true,
-              ),
-              row(l10n.cookHistoryTitle, Routes.cookHistory),
-              row(l10n.moreCollectionStats, Routes.collectionStats),
-              row(l10n.trashTitle, Routes.settingsTrash),
-            ],
-          ),
-          ButleryListSection(
-            title: l10n.moreSectionAppAccount,
-            rows: [
-              row(
-                l10n.settingsAccountAreaTitle,
-                Routes.settingsAccount,
-                subtitle: l10n.settingsAccountAreaSubtitle,
-                value: isGuest ? l10n.guestAccountValue : null,
-              ),
-              row(
-                l10n.settingsPrivacyAreaTitle,
-                Routes.settingsPrivacy,
-                subtitle: l10n.settingsPrivacyAreaSubtitle,
-              ),
-              row(
-                l10n.settingsAppTitle,
-                Routes.settings,
-                subtitle: l10n.settingsAppSubtitle,
-              ),
-              row(
-                l10n.settingsHelpTitle,
-                Routes.settingsHelp,
-                subtitle: l10n.settingsHelpSubtitle,
-              ),
-            ],
-          ),
+                // BUT-2306: a friend request was only visible inside
+                // Vänner & grupper, under "Hitta vänner".
+                _IncomingRequestsCount(
+                  builder: (context, count) => row(
+                    l10n.socialFriendsAndGroups,
+                    Routes.friends,
+                    count: count,
+                    countLabel: l10n.syncQueueNeedsYouHeader(count),
+                    needsAccount: true,
+                  ),
+                ),
+                row(
+                  l10n.profileSharedWithMe,
+                  Routes.shared,
+                  needsAccount: true,
+                ),
+              ],
+            ),
+            ButleryListSection(
+              title: l10n.moreSectionHousehold,
+              rows: [
+                row(
+                  l10n.moreFamily,
+                  Routes.settingsFamily,
+                  needsAccount: true,
+                  namesBack: true,
+                ),
+                row(
+                  l10n.moreAllergens,
+                  Routes.settingsAllergens,
+                  namesBack: true,
+                ),
+              ],
+            ),
+            ButleryListSection(
+              title: l10n.moreSectionKitchen,
+              rows: [
+                row(
+                  l10n.morePersonalTags,
+                  Routes.settingsPersonalTags,
+                  namesBack: true,
+                ),
+                row(l10n.cookHistoryTitle, Routes.cookHistory),
+                row(l10n.moreCollectionStats, Routes.collectionStats),
+                row(l10n.trashTitle, Routes.settingsTrash),
+              ],
+            ),
+            ButleryListSection(
+              title: l10n.moreSectionAppAccount,
+              rows: [
+                row(
+                  l10n.settingsAccountAreaTitle,
+                  Routes.settingsAccount,
+                  subtitle: l10n.settingsAccountAreaSubtitle,
+                  value: isGuest ? l10n.guestAccountValue : null,
+                ),
+                row(
+                  l10n.settingsPrivacyAreaTitle,
+                  Routes.settingsPrivacy,
+                  subtitle: l10n.settingsPrivacyAreaSubtitle,
+                ),
+                row(
+                  l10n.settingsAppTitle,
+                  Routes.settings,
+                  subtitle: l10n.settingsAppSubtitle,
+                ),
+                row(
+                  l10n.settingsHelpTitle,
+                  Routes.settingsHelp,
+                  subtitle: l10n.settingsHelpSubtitle,
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

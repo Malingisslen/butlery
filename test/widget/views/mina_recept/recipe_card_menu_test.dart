@@ -1,0 +1,197 @@
+// The recipe card's ⋯ menu: four featured actions plus Välj and Radera, and
+// which card style carries a swipe.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/unified/unified_shopping_service.dart';
+import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
+import 'package:butlery/views/mina_recept/recipe_card_widget.dart';
+import 'package:butlery/widgets/common/dialogs/recipe_add_to_list_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/slot_picker_dialog.dart';
+
+import '../../../infrastructure/builders/recipe_builder.dart';
+import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../infrastructure/helpers/widget_test_app.dart';
+import '../../../test_support/base_unit_test.dart';
+
+class _MockRecipeListViewModel extends Mock implements RecipeListViewModel {}
+
+class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
+
+void main() {
+  late _MockRecipeListViewModel viewModel;
+  late List<Recipe> deleted;
+
+  final l10n = AppLocalizationsSv();
+  final menuButton = find.byKey(const ValueKey('recipe-actions-r1'));
+
+  setUpAll(() async {
+    await BaseUnitTest.setupUnit();
+  });
+
+  tearDown(() async {
+    await TestServiceLocator.reset();
+  });
+
+  setUp(() async {
+    await TestServiceLocator.initialize();
+    final plan = _MockPlanService();
+    when(() => plan.readWeek(any())).thenAnswer(
+      (i) async => WeeklyMenuPlanRead(
+        plan: WeeklyMenuPlan.empty(
+          userId: 'u',
+          date: IsoWeekUtils.weekStartOf(
+            i.positionalArguments.single as DateTime,
+          ),
+        ),
+        readFailed: false,
+      ),
+    );
+    TestServiceLocator.registerMock<WeeklyMenuPlanService>(plan);
+    production.ServiceLocator.initialize(DIContainer());
+    deleted = [];
+    viewModel = _MockRecipeListViewModel();
+    when(() => viewModel.selectedIds).thenReturn(const <String>{});
+    when(() => viewModel.isSelectionMode).thenReturn(false);
+    when(() => viewModel.isGridView).thenReturn(false);
+    when(() => viewModel.pantryOnly).thenReturn(false);
+    when(() => viewModel.pantryMatches).thenReturn(const {});
+    when(() => viewModel.pooledStats).thenReturn(const {});
+    when(() => viewModel.enterSelectionMode(any())).thenReturn(null);
+    when(() => viewModel.clearSelection()).thenReturn(null);
+  });
+
+  Recipe makeRecipe() =>
+      (RecipeBuilder()
+            ..id = 'r1'
+            ..title = 'Köttbullar'
+            ..imageUrls = [])
+          .build();
+
+  Future<void> pumpCard(WidgetTester tester, {required bool grid}) async {
+    when(() => viewModel.isGridView).thenReturn(grid);
+    final recipe = makeRecipe();
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              height: grid ? 300 : null,
+              child: MinaReceptRecipeCard(
+                viewModel: viewModel,
+                recipe: recipe,
+                onDelete: deleted.add,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> openMenu(WidgetTester tester, {bool grid = false}) async {
+    await pumpCard(tester, grid: grid);
+    await tester.tap(menuButton);
+    await tester.pumpAndSettle();
+  }
+
+  for (final grid in [false, true]) {
+    final style = grid ? 'grid' : 'list';
+
+    testWidgets('$style: the menu offers the four featured actions, Välj and '
+        'Radera', (tester) async {
+      await openMenu(tester, grid: grid);
+
+      for (final label in [
+        l10n.commonEdit,
+        l10n.recipeMenuWeekMenu,
+        l10n.recipeMenuShoppingList,
+        l10n.commonShare,
+        l10n.selectionEnter,
+        l10n.recipeDeleteAction,
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+    });
+  }
+
+  testWidgets('Välj makes this recipe the selection and keeps it selected', (
+    tester,
+  ) async {
+    await openMenu(tester);
+
+    await tester.tap(find.text(l10n.selectionEnter));
+    await tester.pumpAndSettle();
+
+    verify(() => viewModel.enterSelectionMode('r1')).called(1);
+    // The bulk actions clear the selection when they finish; Välj must not.
+    verifyNever(() => viewModel.clearSelection());
+  });
+
+  testWidgets('Radera asks first and deletes nothing until confirmed', (
+    tester,
+  ) async {
+    await openMenu(tester);
+
+    await tester.tap(find.text(l10n.recipeDeleteAction));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.commonCancel), findsOneWidget);
+    expect(deleted, isEmpty);
+  });
+
+  testWidgets('the grid card has no swipe', (tester) async {
+    await pumpCard(tester, grid: true);
+
+    expect(find.byType(Dismissible), findsNothing);
+    expect(menuButton, findsOneWidget);
+  });
+
+  testWidgets('the list card keeps its swipe', (tester) async {
+    await pumpCard(tester, grid: false);
+
+    expect(find.byType(Dismissible), findsOneWidget);
+  });
+
+  // The card sits in the Mina recept list, where no RecipeDetailViewModel
+  // is provided; both actions must still reach their dialog.
+  testWidgets('Veckomeny opens the slot picker for this recipe', (
+    tester,
+  ) async {
+    when(() => viewModel.selectedRecipes).thenReturn([makeRecipe()]);
+    await openMenu(tester);
+
+    await tester.tap(find.text(l10n.recipeMenuWeekMenu));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SlotPickerDialog), findsOneWidget);
+    verify(() => viewModel.enterSelectionMode('r1')).called(1);
+  });
+
+  testWidgets('Inköpslista opens the add-to-list dialog without a detail '
+      'view model', (tester) async {
+    TestServiceLocator.registerMock<UnifiedShoppingService>(
+      MockUnifiedShoppingService(),
+    );
+    await openMenu(tester);
+
+    await tester.tap(find.text(l10n.recipeMenuShoppingList));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(RecipeAddToListDialog), findsOneWidget);
+    expect(find.text('Köttbullar'), findsWidgets);
+  });
+}

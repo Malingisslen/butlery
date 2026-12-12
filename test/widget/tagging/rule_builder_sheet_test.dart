@@ -38,6 +38,8 @@ final _existingRule = PersonalTagRule(
 Future<PersonalTagRule?> _showSheet(
   WidgetTester tester, {
   PersonalTagRule? existingRule,
+  Future<int?> Function(PersonalTagRule draft)? countMatches,
+  void Function(PersonalTagRule? result)? onResult,
 }) async {
   PersonalTagRule? popResult;
 
@@ -62,9 +64,11 @@ Future<PersonalTagRule?> _showSheet(
                 builder: (_) => RuleBuilderSheet(
                   tag: _testTag,
                   existingRule: existingRule,
+                  countMatches: countMatches,
                 ),
               );
               popResult = result;
+              onResult?.call(result);
             },
             child: const Text('Open'),
           ),
@@ -248,6 +252,96 @@ void main() {
         // After toggle, switch should be disabled
         final after = tester.widget<ButlerySwitch>(find.byType(ButlerySwitch));
         expect(after.value, isFalse);
+      });
+    });
+
+    group('mer del 4', () {
+      testWidgets('match mode reads Alla villkor / Något villkor, not AND/OR', (
+        tester,
+      ) async {
+        await _showSheet(tester);
+
+        expect(find.text('Alla villkor'), findsOneWidget);
+        expect(find.text('Något villkor'), findsOneWidget);
+        expect(find.textContaining('AND'), findsNothing);
+        expect(find.textContaining('OR)'), findsNothing);
+      });
+
+      testWidgets('the counter appears once the condition is complete and '
+          'counts the draft being built', (tester) async {
+        final drafts = <PersonalTagRule>[];
+        await _showSheet(
+          tester,
+          countMatches: (draft) async {
+            drafts.add(draft);
+            return 3;
+          },
+        );
+
+        // An empty condition has nothing to count.
+        expect(find.text('3 recept matchar'), findsNothing);
+        expect(drafts, isEmpty);
+
+        await tester.enterText(find.byType(EditableText).at(1), 'lax');
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        expect(find.text('3 recept matchar'), findsOneWidget);
+        expect(drafts.last.conditions.single.stringValue, 'lax');
+
+        // Clearing the value takes the number away again.
+        await tester.enterText(find.byType(EditableText).at(1), '');
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        expect(find.text('3 recept matchar'), findsNothing);
+      });
+
+      testWidgets('without a counter callback no counter is shown', (
+        tester,
+      ) async {
+        await _showSheet(tester);
+        await tester.enterText(find.byType(EditableText).at(1), 'lax');
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('recept matchar'), findsNothing);
+      });
+
+      testWidgets('Har bild is a Ja/Nej choice and stores the same string a '
+          'typed value did', (tester) async {
+        PersonalTagRule? saved;
+        final legacy = _existingRule.copyWith(
+          matchMode: MatchMode.all,
+          isEnabled: true,
+          conditions: const [
+            RuleCondition(
+              type: ConditionType.hasImage,
+              operator: ConditionOperator.equals,
+              value: 'true',
+            ),
+          ],
+        );
+        await _showSheet(
+          tester,
+          existingRule: legacy,
+          onResult: (result) => saved = result,
+        );
+
+        expect(find.text('Ja'), findsOneWidget);
+        expect(find.text('Nej'), findsOneWidget);
+        // The typed field is gone for this condition.
+        expect(find.byType(EditableText), findsOneWidget); // the name only
+
+        await tester.tap(find.text('Nej'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Spara'));
+        await tester.pumpAndSettle();
+
+        expect(saved!.conditions.single.type, ConditionType.hasImage);
+        expect(saved!.conditions.single.value, 'false');
+
+        // Reading it back: the stored string 'false' evaluates as "no".
+        expect(saved!.conditions.single.stringValue.toLowerCase(), 'false');
       });
     });
   });
