@@ -27,6 +27,7 @@ import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
+import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
@@ -43,6 +44,7 @@ import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
+import 'package:butlery/widgets/recipe/recipe_waiting_row_host.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/tagging/tagging_widgets.dart';
@@ -244,6 +246,12 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   // Q4-03: the pantry the add-to-shopping-list button counts against.
   late final RecipePantryWatcher _pantry;
 
+  // Where the waiting row scrolls to, and whether the share request is still
+  // unanswered.
+  final _shareRequestKey = GlobalKey();
+  final _commentsKey = GlobalKey();
+  final _shareRequestOpen = ValueNotifier<bool>(true);
+
   @override
   void initState() {
     super.initState();
@@ -309,6 +317,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   void dispose() {
     _restorable?.dispose();
     _pantry.dispose();
+    _shareRequestOpen.dispose();
     _userService?.removeListener(_onUserServiceChanged);
     super.dispose();
   }
@@ -497,6 +506,26 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                   .currentUserId,
                     ),
                   ),
+                if (!widget.publicCopy &&
+                    recipe.ownerUid != null &&
+                    recipe.ownerUid ==
+                        ServiceLocator.get<PermissionService>().currentUserId)
+                  SliverToBoxAdapter(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _shareRequestOpen,
+                      builder: (_, open, _) => RecipeWaitingRowHost(
+                        recipeId: recipe.id,
+                        shareRequestPending:
+                            open &&
+                            widget.shareRequest != null &&
+                            recipe.createdBy ==
+                                ServiceLocator.get<PermissionService>()
+                                    .currentUserId,
+                        shareRequestKey: _shareRequestKey,
+                        commentsKey: _commentsKey,
+                      ),
+                    ),
+                  ),
                 // App bar with recipe title and actions
                 // BUT-706: a SliverAppBar, because the hero image collapses
                 // into the bar. One bar on both platforms (B-45).
@@ -535,44 +564,63 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                   flexibleSpace: recipe.imageUrls.isEmpty
                       ? null
                       : FlexibleSpaceBar(
-                          background: Hero(
-                            tag: ImageConfig.recipeHeroTag(recipe.id),
-                            child: BorrowedImageFrame(
-                              imageUrl: recipe.imageUrls.first,
-                              sourceUrl: recipe.sourceUrl,
-                              child: Semantics(
-                                label: context.l10n.a11yRecipeImageFullscreen,
-                                button: true,
-                                child: GestureDetector(
-                                  onTap: () =>
-                                      RecipeDetailSharedWidgets.showFullscreenImage(
-                                        context,
-                                        recipe.imageUrls,
-                                        0,
+                          background: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Hero(
+                                tag: ImageConfig.recipeHeroTag(recipe.id),
+                                child: BorrowedImageFrame(
+                                  imageUrl: recipe.imageUrls.first,
+                                  sourceUrl: recipe.sourceUrl,
+                                  child: Semantics(
+                                    label:
+                                        context.l10n.a11yRecipeImageFullscreen,
+                                    button: true,
+                                    child: GestureDetector(
+                                      onTap: () =>
+                                          RecipeDetailSharedWidgets.showFullscreenImage(
+                                            context,
+                                            recipe.imageUrls,
+                                            0,
+                                          ),
+                                      child: CachedNetworkImage(
+                                        imageUrl: recipe.imageUrls.first,
+                                        cacheKey:
+                                            FirebaseUrlUtils.stableCacheKey(
+                                              recipe.imageUrls.first,
+                                            ),
+                                        fit: BoxFit.cover,
+                                        memCacheWidth:
+                                            (600 *
+                                                    MediaQuery.of(
+                                                      context,
+                                                    ).devicePixelRatio)
+                                                .round(),
+                                        // A still plate while the photo loads,
+                                        // never a spinner (U05 test plan).
+                                        placeholder: (context, url) =>
+                                            ColoredBox(
+                                              color: cs.surfaceContainerHighest,
+                                            ),
+                                        errorWidget: (context, url, error) =>
+                                            const RecipeImageFailedPlate(),
                                       ),
-                                  child: CachedNetworkImage(
-                                    imageUrl: recipe.imageUrls.first,
-                                    cacheKey: FirebaseUrlUtils.stableCacheKey(
-                                      recipe.imageUrls.first,
                                     ),
-                                    fit: BoxFit.cover,
-                                    memCacheWidth:
-                                        (600 *
-                                                MediaQuery.of(
-                                                  context,
-                                                ).devicePixelRatio)
-                                            .round(),
-                                    // A still plate while the photo loads,
-                                    // never a spinner (U05 test plan).
-                                    placeholder: (context, url) => ColoredBox(
-                                      color: cs.surfaceContainerHighest,
-                                    ),
-                                    errorWidget: (context, url, error) =>
-                                        const RecipeImageFailedPlate(),
                                   ),
                                 ),
                               ),
-                            ),
+                              if (_canAddPhoto(recipe))
+                                PositionedDirectional(
+                                  end: AppDimensions.space8,
+                                  bottom: AppDimensions.space8,
+                                  child: RecipeHeroButton(
+                                    icon: ButleryIcons.camera,
+                                    tooltip: context.l10n.recipeAddPhoto,
+                                    onPressed: () =>
+                                        RecipeHeroPhotoFlow.run(context),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                   // UI Redesign: Hero action buttons with cream background.
@@ -801,7 +849,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                         ServiceLocator.get<PermissionService>().currentUserId)
                   SliverToBoxAdapter(
                     child: _ShareRequestBanner(
+                      key: _shareRequestKey,
                       shareRequest: widget.shareRequest!,
+                      onResolved: () => _shareRequestOpen.value = false,
                     ),
                   ),
 
@@ -832,6 +882,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                             scrollToComments: widget.scrollToComments,
                             actions: _actions,
                             canAddPhoto: _canAddPhoto(recipe),
+                            commentsKey: _commentsKey,
                             publicCopy: widget.publicCopy,
                           ),
                         ),
@@ -921,6 +972,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               _buildCookSnapGallery(recipe),
               const SizedBox(height: AppDimensions.space16),
               RecipeDetailComments(
+                key: _commentsKey,
                 recipe: recipe,
                 initiallyExpanded: widget.scrollToComments,
                 onCommentPosted: () => setState(() {}),
@@ -1214,9 +1266,14 @@ class _PaneLeadingButton extends StatelessWidget {
 /// Banner shown when the recipe owner opens their own recipe in response to a
 /// share-request notification. Lets them accept (share) or dismiss inline.
 class _ShareRequestBanner extends StatefulWidget {
-  const _ShareRequestBanner({required this.shareRequest});
+  const _ShareRequestBanner({
+    super.key,
+    required this.shareRequest,
+    required this.onResolved,
+  });
 
   final SocialRequest shareRequest;
+  final VoidCallback onResolved;
 
   @override
   State<_ShareRequestBanner> createState() => _ShareRequestBannerState();
@@ -1253,7 +1310,10 @@ class _ShareRequestBannerState extends State<_ShareRequestBanner> {
               label: context.l10n.recipeShareRequestShareAction(name),
             ),
             ButleryCloseButton(
-              onPressed: () => setState(() => _dismissed = true),
+              onPressed: () {
+                setState(() => _dismissed = true);
+                widget.onResolved();
+              },
               semanticLabel: context.l10n.commonClose,
             ),
           ],
@@ -1274,6 +1334,7 @@ class _ShareRequestBannerState extends State<_ShareRequestBanner> {
         context.l10n.recipeShareRequestShared(name),
       );
       setState(() => _dismissed = true);
+      widget.onResolved();
     } else {
       SnackBarUtils.showFailure(
         context,

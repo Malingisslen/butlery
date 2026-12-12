@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/shopping/shopping_add_item_sheet.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
@@ -23,9 +25,14 @@ class ShoppingItemDialogs {
     UnifiedShoppingViewModel viewModel,
     Function(String) onError,
   ) async {
-    final result = await showButleryDialog<UnifiedShoppingItem>(
+    final result = await showButlerySheet<UnifiedShoppingItem>(
       context: context,
-      builder: (context) => _AddItemDialog(viewModel: viewModel),
+      builder: (context) => ShoppingAddItemSheet(
+        suggestCategory: (name) => _CategorySuggester.suggest(
+          name,
+          savedCategory: viewModel.savedCategoryFor(name),
+        ),
+      ),
     );
 
     if (result != null && context.mounted) {
@@ -116,114 +123,6 @@ class ShoppingItemDialogs {
           );
         }
       }
-    }
-  }
-}
-
-class _AddItemDialog extends StatefulWidget {
-  final UnifiedShoppingViewModel viewModel;
-
-  const _AddItemDialog({required this.viewModel});
-
-  @override
-  State<_AddItemDialog> createState() => _AddItemDialogState();
-}
-
-class _AddItemDialogState extends State<_AddItemDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _amountController = TextEditingController(text: '1');
-  final _unitController = TextEditingController();
-  final _categoryController = TextEditingController();
-  final _noteController = TextEditingController();
-
-  // UI Redesign: Track if user has manually edited category
-  bool _categoryManuallyEdited = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // UI Redesign: Auto-suggest category based on item name
-    _nameController.addListener(_suggestCategory);
-    _categoryController.addListener(_onCategoryManualEdit);
-  }
-
-  @override
-  void dispose() {
-    _nameController.removeListener(_suggestCategory);
-    _categoryController.removeListener(_onCategoryManualEdit);
-    _nameController.dispose();
-    _amountController.dispose();
-    _unitController.dispose();
-    _categoryController.dispose();
-    _noteController.dispose();
-    super.dispose();
-  }
-
-  /// UI Redesign: Track when user manually edits category to avoid overwriting
-  void _onCategoryManualEdit() {
-    if (_categoryController.text.isNotEmpty) {
-      _categoryManuallyEdited = true;
-    }
-  }
-
-  /// UI Redesign: Suggest category based on item name (Swedish ingredients)
-  void _suggestCategory() {
-    if (_categoryManuallyEdited) return;
-
-    final name = _nameController.text.toLowerCase().trim();
-    if (name.isEmpty) return;
-
-    final suggestedCategory = _CategorySuggester.suggest(
-      name,
-      savedCategory: widget.viewModel.savedCategoryFor(name),
-    );
-    if (suggestedCategory != null &&
-        _categoryController.text != suggestedCategory) {
-      _categoryManuallyEdited = false; // Reset flag for auto-suggestion
-      _categoryController.text = suggestedCategory;
-      _categoryManuallyEdited = false; // Reset again after setting
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ButleryDialog(
-      title: context.l10n.shoppingAddItem,
-      content: _ShoppingItemForm(
-        formKey: _formKey,
-        nameController: _nameController,
-        amountController: _amountController,
-        unitController: _unitController,
-        categoryController: _categoryController,
-        noteController: _noteController,
-      ),
-      actions: [
-        const DialogCancelButton(),
-        ButleryDialogPrimary(label: context.l10n.commonAdd, onPressed: _onSave),
-      ],
-    );
-  }
-
-  void _onSave() {
-    if (_formKey.currentState!.validate()) {
-      // basic() omits note, so layer it on with copyWith — otherwise the note
-      // the user typed is silently dropped on add.
-      final item =
-          UnifiedShoppingItem.basic(
-            name: _nameController.text.trim(),
-            amount: parseSwedishDecimal(_amountController.text) ?? 1.0,
-            unit: _unitController.text.trim(),
-            category: _categoryController.text.trim().isEmpty
-                ? ShoppingCategory.other
-                : _categoryController.text.trim(),
-          ).copyWith(
-            note: _noteController.text.trim().isEmpty
-                ? null
-                : _noteController.text.trim(),
-          );
-
-      Navigator.pop(context, item);
     }
   }
 }

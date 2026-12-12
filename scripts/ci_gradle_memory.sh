@@ -19,8 +19,8 @@ fi
 
 mkdir -p "$HOME/.gradle"
 cat >> "$HOME/.gradle/gradle.properties" <<'PROPS'
-org.gradle.jvmargs=-Xmx2560M -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError
-kotlin.daemon.jvmargs=-Xmx1536M
+org.gradle.jvmargs=-Xmx4096M -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError
+kotlin.daemon.jvmargs=-Xmx2048M
 org.gradle.workers.max=2
 PROPS
 

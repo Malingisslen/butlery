@@ -4,6 +4,7 @@
 // Eliminates ~170 lines of duplication between recipe_detail_view.dart and
 // recipe_detail_tablet_content.dart.
 
+import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -169,7 +170,7 @@ abstract final class RecipeDetailSharedWidgets {
             recipe: recipe,
             portions: actions.currentPortions,
             onAddPhoto: !hasPhoto && canAddPhoto
-                ? () => actions.editRecipe(context)
+                ? () => RecipeHeroPhotoFlow.run(context)
                 : null,
           ),
           if (!publicCopy) FamilyRatingBreakdown(recipe: recipe),

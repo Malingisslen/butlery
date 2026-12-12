@@ -1,5 +1,10 @@
 // lib/views/recipe_detail/recipe_detail_comments.dart
 
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/recipe/comment_audience_dialog.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -59,7 +64,20 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
   void initState() {
     super.initState();
     _isExpanded = widget.initiallyExpanded;
+    if (_isExpanded) _markSeen();
     WidgetsBinding.instance.addPostFrameCallback((_) => _initializeComments());
+  }
+
+  void _markSeen() {
+    final uid = ServiceLocator.tryGet<PermissionService>()?.currentUserId;
+    if (uid == null) return;
+    unawaited(
+      const RecipeCommentSeenStore().markSeen(
+        uid,
+        widget.recipe.id,
+        clock.now(),
+      ),
+    );
   }
 
   Future<void> _initializeComments() async {
@@ -124,6 +142,7 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
               if (!mounted) return;
               setState(() => _isExpanded = !_isExpanded);
               if (_isExpanded) {
+                _markSeen();
                 vm.startWatchingComments(widget.recipe.id);
               } else {
                 vm.stopWatchingComments();

@@ -31,7 +31,6 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/share_service.dart';
 
 // Focused shopping components implementing facade pattern
-import 'package:butlery/widgets/shopping/shopping_template_browser.dart';
 import 'package:butlery/views/unified_shopping/widgets/order_suggestion_banner.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_app_bar.dart';
 import 'package:butlery/views/unified_shopping/widgets/list_invitations_section.dart';
@@ -206,7 +205,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
                 _showShoppingShareDialog,
                 _shareListExternally,
                 () => _showSharingStatus(viewModel),
-                onBrowseTemplates: _showTemplateBrowser,
                 onSortCategories: () => _showCategoryOrderSheet(viewModel),
                 onUncheckAll: () => _uncheckAllItems(viewModel),
                 onRestoreItems: () =>
@@ -646,29 +644,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
       _viewModel,
       _showSuccessSnackBar,
       _showErrorSnackBar,
-    );
-  }
-
-  Future<void> _showTemplateBrowser() async {
-    await showShoppingTemplateBrowser(
-      context,
-      onTemplateSelected: (templateId) async {
-        final successMsg = context.l10n.shoppingTemplateCreated;
-        try {
-          await _viewModel.createListFromTemplate(templateId);
-          if (mounted) {
-            _showSuccessSnackBar(successMsg);
-          }
-        } catch (e) {
-          if (mounted) {
-            SnackBarUtils.showUserFriendlyError(
-              context,
-              e,
-              contextAction: context.l10n.shoppingCreateFromTemplate,
-            );
-          }
-        }
-      },
     );
   }
 
