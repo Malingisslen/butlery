@@ -175,11 +175,11 @@ void main() {
                 .single
                 .data();
         final dish =
-            ((doc['menu'] as Map)['Måndag'] as List).single
+            ((doc['menuSnapshot'] as Map)['Måndag'] as List).single
                 as Map<String, dynamic>;
-        expect((dish['core'] as Map)['title'], 'Swedish Meatballs');
-        expect((dish['core'] as Map).containsKey('sourceText'), isFalse);
+        expect(dish['title'], 'Swedish Meatballs');
         expect(dish.containsKey('sourceText'), isFalse);
+        expect(doc.containsKey('menu'), isFalse);
       });
 
       test('stamps originalMenuId only when the menu has a saved id', () async {

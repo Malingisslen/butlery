@@ -40,6 +40,28 @@ class WeekTemplateEntry {
     return entries.take(maxEntries).toList();
   }
 
+  /// Where the dishes of a shared menu sit in [plan]: the placements whose
+  /// recipe is one of [sharedRecipeIds], in week order. The title is left
+  /// empty because the recipient names each dish from the share itself, so a
+  /// dish a moderator removed from the share leaves no name behind here.
+  static List<WeekTemplateEntry> placementsFor(
+    WeeklyMenuPlan plan,
+    Set<String> sharedRecipeIds,
+  ) {
+    final entries = [
+      for (final e in plan.entries)
+        if (sharedRecipeIds.contains(e.recipeId) &&
+            isStorableRecipeId(e.recipeId))
+          WeekTemplateEntry(
+            day: e.day,
+            slot: e.slot,
+            recipeId: e.recipeId,
+            recipeTitle: '',
+          ),
+    ]..sort(_byPlace);
+    return entries.take(maxEntries).toList();
+  }
+
   static int _byPlace(WeekTemplateEntry a, WeekTemplateEntry b) {
     final byDay = a.day.index.compareTo(b.day.index);
     return byDay != 0 ? byDay : a.slot.index.compareTo(b.slot.index);

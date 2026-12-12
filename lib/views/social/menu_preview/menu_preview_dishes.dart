@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/models/menu/shared_week_table.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/social/content_type.dart';
@@ -9,13 +11,16 @@ import 'package:butlery/viewmodels/shared_content/menu_dish_credit_viewmodel.dar
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/dish_credit_line.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 
 /// The dishes of a shared menu, grouped by category, each followed by its
-/// creator's line when the creator opted in (BUT-2221).
+/// creator's line when the creator opted in (BUT-2221). A share that carries
+/// the sender's days opens on a week table.
 class MenuPreviewDishes extends StatefulWidget {
   const MenuPreviewDishes({super.key, required this.sharedMenu, this.credits});
 
@@ -51,7 +56,10 @@ class _MenuPreviewDishesState extends State<MenuPreviewDishes> {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<MenuDishCreditViewModel>.value(
       value: _credits,
-      child: _MenuPreviewDishList(menuContent: widget.sharedMenu.menuSnapshot),
+      child: _MenuPreviewDishList(
+        menuContent: widget.sharedMenu.menuSnapshot,
+        week: SharedWeekTable.of(widget.sharedMenu),
+      ),
     );
   }
 }
@@ -64,9 +72,12 @@ bool _canReportDish(MenuDishCreditViewModel credits, Recipe dish) =>
     credits.canReport && _reportableDishId.hasMatch(dish.id);
 
 class _MenuPreviewDishList extends StatelessWidget {
-  const _MenuPreviewDishList({required this.menuContent});
+  const _MenuPreviewDishList({required this.menuContent, required this.week});
 
   final Map<String, List<Recipe>> menuContent;
+
+  /// Null when the share carries no days; it is then the list alone.
+  final SharedWeekTable? week;
 
   @override
   Widget build(BuildContext context) {
@@ -85,21 +96,150 @@ class _MenuPreviewDishList extends StatelessWidget {
     }
 
     // One row per dish, the category named on its first row, as the approved
-    // picture lists day, dish and time.
-    final rows = <({String category, bool first, Recipe recipe})>[
+    // picture lists day, dish and time. Under a week table a placed dish keeps
+    // its row only for its creator's line, which is where it is reported.
+    final week = this.week;
+    final named = <String>{};
+    final rows = <({String? category, Recipe recipe})>[
       for (final entry in menuContent.entries)
-        for (var i = 0; i < entry.value.length; i++)
-          (category: entry.key, first: i == 0, recipe: entry.value[i]),
+        for (final recipe in entry.value)
+          if (week == null || !week.isPlaced(recipe.id))
+            (
+              category: named.add(entry.key) ? entry.key : null,
+              recipe: recipe,
+            )
+          else if (credits.creditFor(recipe) != null)
+            (category: null, recipe: recipe),
     ];
+    final lead = week == null ? 0 : 1;
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
-        final row = rows[index];
+        if (week != null && index == 0) return _WeekTable(week: week);
+        final row = rows[index - lead];
         return _DishRow(
-          category: row.first ? row.category : null,
+          category: row.category,
           recipe: row.recipe,
           credits: credits,
         );
-      }, childCount: rows.length),
+      }, childCount: rows.length + lead),
+    );
+  }
+}
+
+/// The share on the sender's week, drawn as the week menu's calendar draws
+/// it: the meals across, the days down, a dish's name in its cell.
+class _WeekTable extends StatelessWidget {
+  const _WeekTable({required this.week});
+
+  final SharedWeekTable week;
+
+  // As the calendar's day column: it follows the text scale up to 1.6.
+  static double _dayColumnWidth(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    return AppDimensions.space16 * 3 * scale;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: AppDimensions.responsiveContentPadding(
+        context,
+      ).add(const EdgeInsets.symmetric(vertical: AppDimensions.space12)),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final dayColumn = _dayColumnWidth(context);
+          final cellWidth =
+              (constraints.maxWidth -
+                  dayColumn -
+                  AppDimensions.space4 * MealSlot.values.length) /
+              MealSlot.values.length;
+          return CalendarCellWidth(
+            width: cellWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _header(context, dayColumn),
+                for (final day in DayOfWeek.values)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: AppDimensions.space4,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppDimensions.space4,
+                        children: [
+                          SizedBox(
+                            width: dayColumn,
+                            child: _dayLabel(context, day),
+                          ),
+                          for (final slot in MealSlot.values)
+                            Expanded(child: _cell(context, day, slot)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, double dayColumn) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppDimensions.space4),
+      child: Row(
+        children: [
+          SizedBox(width: dayColumn + AppDimensions.space4),
+          for (final slot in MealSlot.values)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppDimensions.space8,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SectionHeading(slot.displayLabel),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayLabel(BuildContext context, DayOfWeek day) {
+    final style = AppTextStyles.overline.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      letterSpacing: 1,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: AppDimensions.space8),
+      child: Text(day.displayLabel.toUpperCase(), style: style),
+    );
+  }
+
+  Widget _cell(BuildContext context, DayOfWeek day, MealSlot slot) {
+    final dishes = week.at(day, slot);
+    if (dishes.isEmpty) {
+      return const SizedBox(height: kCalendarCellMinHeight);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppDimensions.space4,
+      children: [
+        for (final dish in dishes)
+          CalendarDishCell(
+            title: dish.title,
+            marks: const CalendarCellMarks(),
+            semanticsLabel: context.l10n.a11yMenuPlanRecipeOpen,
+            onTap: () =>
+                Navigator.pushNamed(context, '/receptDetalj', arguments: dish),
+          ),
+      ],
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -83,4 +85,16 @@ List<Widget> buildVeckomenyRootActions(
       ],
     ),
   ];
+}
+
+/// The days a shared week carries; empty for a live menu or an empty week.
+List<WeekTemplateEntry> weekEntriesForShare(
+  WeeklyMenuPlan? plan,
+  MenuViewModel viewModel,
+) {
+  if (plan == null) return const [];
+  return WeekTemplateEntry.placementsFor(plan, {
+    for (final dishes in viewModel.menu.values)
+      for (final dish in dishes) dish.id,
+  });
 }

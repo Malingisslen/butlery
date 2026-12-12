@@ -21,7 +21,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -61,6 +63,7 @@ void _useLargeSurface(WidgetTester tester) {
 Widget _trigger({
   required MenuViewModel vm,
   List<dynamic>? friends,
+  List<WeekTemplateEntry> weekEntries = const [],
 }) {
   return Builder(
     builder: (ctx) => ElevatedButton(
@@ -69,6 +72,7 @@ Widget _trigger({
         builder: (_) => SaveMenuDialog(
           viewModel: vm,
           availableFriends: friends,
+          weekEntries: weekEntries,
         ),
       ),
       child: const Text('Show'),
@@ -309,6 +313,58 @@ void main() {
         ).captured;
         expect(captured[2], true);
         expect(captured[3], ['u2']);
+      },
+    );
+
+    testWidgets(
+      'the week places handed to the dialog reach the share call',
+      (tester) async {
+        _useLargeSurface(tester);
+        final vm = _vm();
+        when(
+          () => vm.saveMenuWithNameAndComment(
+            any(),
+            any(),
+            shareWithFriends: any(named: 'shareWithFriends'),
+            selectedFriendIds: any(named: 'selectedFriendIds'),
+            shareMessage: any(named: 'shareMessage'),
+            weekEntries: any(named: 'weekEntries'),
+          ),
+        ).thenAnswer((_) async => true);
+        const entries = [
+          WeekTemplateEntry(
+            day: DayOfWeek.tue,
+            slot: MealSlot.lunch,
+            recipeId: 'r1',
+            recipeTitle: '',
+          ),
+        ];
+
+        await tester.pumpWidget(
+          _wrap(_trigger(vm: vm, weekEntries: entries)),
+        );
+        await tester.tap(find.text('Show'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(0), 'Veckomeny');
+        await tester.tap(find.widgetWithText(FilledButton, 'Spara'));
+        await tester.pump();
+        await tester.pump();
+
+        final sent =
+            verify(
+                  () => vm.saveMenuWithNameAndComment(
+                    any(),
+                    any(),
+                    shareWithFriends: any(named: 'shareWithFriends'),
+                    selectedFriendIds: any(named: 'selectedFriendIds'),
+                    shareMessage: any(named: 'shareMessage'),
+                    weekEntries: captureAny(named: 'weekEntries'),
+                  ),
+                ).captured.single
+                as List<WeekTemplateEntry>;
+        expect(sent.single.day, DayOfWeek.tue);
+        expect(sent.single.slot, MealSlot.lunch);
+        expect(sent.single.recipeId, 'r1');
       },
     );
 

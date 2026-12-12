@@ -23,6 +23,7 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/menu/weekly_menu_draft_store.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_draft.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/unified/operations/social_menu_operations.dart';
@@ -912,6 +913,7 @@ class MenuViewModel extends BaseViewModel {
   /// [shareWithFriends] Whether to share menu with selected friends
   /// [selectedFriendIds] List of friend user IDs for sharing
   /// [shareMessage] Optional custom message for social sharing
+  /// [weekEntries] Where the shared dishes sit in the sender's week
   /// Returns true if save operation succeeds, false if validation fails or save errors occur.
   /// Performs complete menu save flow including validation, local storage, social sharing coordination,
   /// and saved menus list refresh for comprehensive menu persistence management.
@@ -936,6 +938,7 @@ class MenuViewModel extends BaseViewModel {
     bool shareWithFriends = false,
     List<String>? selectedFriendIds,
     String? shareMessage,
+    List<WeekTemplateEntry> weekEntries = const [],
   }) async {
     final l = AppLocale.current;
     if (!_stateManager.validateMenuForSaving()) {
@@ -984,6 +987,7 @@ class MenuViewModel extends BaseViewModel {
             menuName: menuName,
             shareMessage: shareMessage,
             originalMenuId: menuId,
+            weekEntries: weekEntries,
           );
 
           if (shareSuccess) {

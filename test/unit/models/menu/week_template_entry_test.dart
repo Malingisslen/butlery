@@ -37,6 +37,55 @@ void main() {
     });
   });
 
+  group('WeekTemplateEntry.placementsFor', () {
+    test('keeps the places of the shared dishes only, in week order, '
+        'without their titles', () {
+      final plan = WeeklyMenuPlan.empty(userId: 'u', date: DateTime(2026, 4, 6))
+          .copyWith(
+            entries: [
+              _entry(DayOfWeek.wed, MealSlot.ovrigt, 'bulle'),
+              _entry(DayOfWeek.mon, MealSlot.middag, 'lasagne'),
+              _entry(DayOfWeek.tue, MealSlot.lunch, 'not-shared'),
+              _entry(DayOfWeek.wed, MealSlot.ovrigt, 'kaka'),
+              _entry(DayOfWeek.thu, MealSlot.middag, 'x/y'),
+            ],
+          );
+
+      final entries = WeekTemplateEntry.placementsFor(plan, {
+        'lasagne',
+        'bulle',
+        'kaka',
+        'x/y',
+      });
+
+      expect(
+        entries.map((e) => (e.day, e.slot, e.recipeId)),
+        [
+          (DayOfWeek.mon, MealSlot.middag, 'lasagne'),
+          (DayOfWeek.wed, MealSlot.ovrigt, 'bulle'),
+          (DayOfWeek.wed, MealSlot.ovrigt, 'kaka'),
+        ],
+      );
+      expect(entries.map((e) => e.recipeTitle).toSet(), {''});
+    });
+
+    test('caps the places at the stored maximum', () {
+      final plan = WeeklyMenuPlan.empty(userId: 'u', date: DateTime(2026, 4, 6))
+          .copyWith(
+            entries: [
+              for (var i = 0; i < WeekTemplateEntry.maxEntries + 5; i++)
+                _entry(DayOfWeek.sun, MealSlot.ovrigt, 'r$i'),
+            ],
+          );
+      final ids = {for (final e in plan.entries) e.recipeId};
+
+      expect(
+        WeekTemplateEntry.placementsFor(plan, ids),
+        hasLength(WeekTemplateEntry.maxEntries),
+      );
+    });
+  });
+
   group('WeekTemplateEntry.listFrom', () {
     test('drops malformed entries instead of throwing', () {
       final parsed = WeekTemplateEntry.listFrom([
@@ -162,6 +211,28 @@ void main() {
       expect(data.containsKey('templateKind'), isFalse);
       expect(data.containsKey('templateEntries'), isFalse);
       expect(SharedMenu.fromMap('m2', data).isWeekTemplate, isFalse);
+    });
+
+    test('a shared week keeps its places through both round trips and is '
+        'not a template', () {
+      final shared = SharedMenu(
+        id: 'm3',
+        sharedByUserId: 'u',
+        sharedByDisplayName: 'Malin',
+        menuTitle: 'Vecka 51',
+        menuSnapshot: const {},
+        templateEntries: entries,
+      );
+
+      final data = shared.toFirestore();
+      expect(data.containsKey('templateKind'), isFalse);
+      final read = SharedMenu.fromMap('m3', data);
+      expect(read.templateEntries, entries);
+      expect(read.isWeekTemplate, isFalse);
+
+      final cached = SharedMenu.fromJson(shared.toJson());
+      expect(cached.templateEntries, entries);
+      expect(cached.isWeekTemplate, isFalse);
     });
   });
 }

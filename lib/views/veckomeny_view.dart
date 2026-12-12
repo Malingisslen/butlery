@@ -3,7 +3,6 @@ library;
 
 import 'package:clock/clock.dart';
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -364,6 +363,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
                   context,
                   viewModel: viewModel,
                   availableFriends: _friendsService.friends,
+                  weekEntries: ownWeekWithDishes
+                      ? weekEntriesForShare(planVm.plan, viewModel)
+                      : const [],
                 ),
               ),
               onClear: _clearMenu,
