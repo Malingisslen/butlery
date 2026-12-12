@@ -10,7 +10,11 @@ import 'package:butlery/services/unified/operations/social_menu_operations.dart'
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/trackers/menu_events_tracker.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/shared_menu.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_root_actions.dart'
+    show weekEntriesForShare;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -426,6 +430,95 @@ void main() {
           expect(id, isNotEmpty);
         },
       );
+
+      test('the week places given to the save reach the share call', () async {
+        final ops =
+            production.ServiceLocator.get<SocialMenuOperations>()
+                as MockSocialMenuOperations;
+        when(
+          () => ops.shareMenuWithFriends(
+            menu: any(named: 'menu'),
+            friendUserIds: any(named: 'friendUserIds'),
+            message: any(named: 'message'),
+            customTitle: any(named: 'customTitle'),
+            originalMenuId: any(named: 'originalMenuId'),
+            weekEntries: any(named: 'weekEntries'),
+          ),
+        ).thenAnswer((_) async => true);
+        await viewModel.generateMenu('Valid prompt');
+        const places = [
+          WeekTemplateEntry(
+            day: DayOfWeek.thu,
+            slot: MealSlot.middag,
+            recipeId: 'recipe1',
+            recipeTitle: '',
+          ),
+        ];
+
+        await viewModel.saveMenuWithNameAndComment(
+          'Test Menu',
+          'Test comment',
+          shareWithFriends: true,
+          selectedFriendIds: ['friend-1'],
+          weekEntries: places,
+        );
+
+        final sent =
+            verify(
+                  () => ops.shareMenuWithFriends(
+                    menu: any(named: 'menu'),
+                    friendUserIds: any(named: 'friendUserIds'),
+                    message: any(named: 'message'),
+                    customTitle: any(named: 'customTitle'),
+                    originalMenuId: any(named: 'originalMenuId'),
+                    weekEntries: captureAny(named: 'weekEntries'),
+                  ),
+                ).captured.single
+                as List<WeekTemplateEntry>;
+        expect(sent, hasLength(1));
+        expect(sent.single.day, DayOfWeek.thu);
+        expect(sent.single.slot, MealSlot.middag);
+        expect(sent.single.recipeId, 'recipe1');
+      });
+
+      test('weekEntriesForShare: no plan gives no places', () async {
+        await viewModel.generateMenu('Valid prompt');
+
+        expect(weekEntriesForShare(null, viewModel), isEmpty);
+      });
+
+      test('weekEntriesForShare: only dishes in the menu keep their day and '
+          'meal', () async {
+        await viewModel.generateMenu('Valid prompt');
+        final inMenu = viewModel.menu.values.first.first.id;
+        final plan =
+            WeeklyMenuPlan.empty(
+              userId: 'u',
+              date: DateTime(2026, 4, 6),
+            ).copyWith(
+              entries: [
+                WeeklyMenuPlanEntry.create(
+                  day: DayOfWeek.fri,
+                  slot: MealSlot.middag,
+                  recipeId: inMenu,
+                  recipeTitle: 'Köttbullar',
+                ),
+                WeeklyMenuPlanEntry.create(
+                  day: DayOfWeek.mon,
+                  slot: MealSlot.lunch,
+                  recipeId: 'not-in-menu',
+                  recipeTitle: 'Annat',
+                ),
+              ],
+            );
+
+        final places = weekEntriesForShare(plan, viewModel);
+
+        expect(places, hasLength(1));
+        expect(places.single.recipeId, inMenu);
+        expect(places.single.day, DayOfWeek.fri);
+        expect(places.single.slot, MealSlot.middag);
+      });
 
       test('should reject saving without menu', () async {
         final result = await viewModel.saveMenuWithNameAndComment(

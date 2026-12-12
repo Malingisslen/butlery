@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/core/router/app_router.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/realtime/menu_ballot.dart';
 import 'package:butlery/models/realtime/realtime_menu.dart';
@@ -495,6 +496,29 @@ void main() {
       listen: false,
     );
     expect(vm.hasMenu, isTrue);
+    final shared = tester
+        .widget<SaveMenuDialog>(find.byType(SaveMenuDialog))
+        .weekEntries;
+    expect(shared, hasLength(1));
+    expect(shared.single.day, DayOfWeek.mon);
+    expect(shared.single.slot, MealSlot.middag);
+    expect(shared.single.recipeId, 'dinner-1');
+  });
+
+  testWidgets('"Dela veckan" on a live menu carries no days, though the own '
+      'week has dishes', (tester) async {
+    h.seedWeek(2);
+    await withClock(Clock.fixed(flowMonday), () => openLive(tester));
+    await openRootMenu(tester);
+
+    await tester.tap(find.text('Dela veckan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SaveMenuDialog), findsOneWidget);
+    expect(
+      tester.widget<SaveMenuDialog>(find.byType(SaveMenuDialog)).weekEntries,
+      isEmpty,
+    );
   });
 
   testWidgets('"Rensa veckan" empties the menu and opens no save dialog', (
