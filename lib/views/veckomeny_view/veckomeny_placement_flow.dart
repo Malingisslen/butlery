@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:provider/provider.dart';
 
@@ -14,17 +15,15 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
-import 'package:butlery/viewmodels/menu/menu_placement_viewmodel.dart'
-    show PlacementSaveResult;
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
-import 'package:butlery/views/menu_placement_view.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
 /// The suggest, fill-in, replan, place and reveal steps of the week menu screen.
-mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
+mixin VeckomenyPlacementFlow<T extends StatefulWidget>
+    on State<T>, VeckomenyRewindFlow<T> {
   TextEditingController get promptController;
   FocusNode get promptFocusNode;
 
@@ -58,14 +57,6 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
   /// (from Lista) keeps the same rules. Null for a suggestion that was loaded
   /// (saved week, shared menu, draft) rather than made here.
   WeekAction? lastWeekAction;
-
-  /// The receipt for a suggestion that went into the week.
-  void showWeekReceipt({
-    required WeekAction action,
-    required int placed,
-    required WeeklyMenuPlan? base,
-    bool short = false,
-  });
 
   /// The one place that decides the pantry flag: an explicit argument wins,
   /// otherwise the wish chip that filled the field.
@@ -221,7 +212,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       unawaited(setViewMode(VeckomenyViewMode.kalender));
       if (action == WeekAction.fillRest) calendarVm.discardOverflow();
       if (action == null || action == WeekAction.suggest) {
-        showAutoPlacedToast(placed);
+        showAutoPlacedToast(placed, base: base);
       } else {
         showWeekReceipt(
           action: action,
@@ -332,7 +323,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
     return placed;
   }
 
-  /// Footer primary action: auto-place, switch to kalender, offer ÄNDRA.
+  /// Footer primary action: auto-place, switch to kalender, offer Ångra.
   ///
   /// BUT-2124: both happen at PUBLISH, not at the save's ack. Offline the ack
   /// never comes, so the old order left the user in list mode watching a
@@ -346,64 +337,63 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
   /// Nothing placed skips the receipt: the overflow tray explains it
   /// better. A suggestion that asked for boxes and could not read them says
   /// so on its own line (BUT-2486 part 6).
-  void showAutoPlacedToast(int placed) {
+  ///
+  /// Ändra efter förslaget = A (Malin 2026-12-07): the receipt's Ångra takes
+  /// the whole placement back, the week as it was on [base], through the
+  /// same rewind as Fyll i resten. Without [base] there is nothing to go
+  /// back to, so the receipt has no action.
+  void showAutoPlacedToast(int placed, {WeeklyMenuPlan? base}) {
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
     final boxes = calendarVm.lastStockLunchCount;
+    final plan = calendarVm.plan;
     final l10n = context.l10n;
     // The receipt clears the snackbars, so the unreadable line queues
     // behind it instead of going first.
     if (placed > 0 || boxes > 0) {
-      UndoSnackBar.capture(context).showReceipt(
-        boxes == 0
-            ? l10n.menuAutoPlacedToast(placed)
-            : placed == 0
-            ? l10n.menuAutoPlacedBoxesOnlyToast(boxes)
-            : l10n.menuAutoPlacedWithBoxesToast(placed, boxes),
-        actionLabel: l10n.menuAutoPlacedChangeAction,
-        onAction: () => unawaited(openPlacement(redoAuto: true)),
-      );
+      final message = boxes == 0
+          ? l10n.menuAutoPlacedToast(placed)
+          : placed == 0
+          ? l10n.menuAutoPlacedBoxesOnlyToast(boxes)
+          : l10n.menuAutoPlacedWithBoxesToast(placed, boxes);
+      if (base == null || plan == null) {
+        SnackBarUtils.showInfo(context, message);
+      } else {
+        undoWeekPlacement(
+          message,
+          WeekRewind(before: base, publishedRevId: plan.revId),
+        );
+      }
     }
     if (calendarVm.lastStockLunchReadFailed) {
       SnackBarUtils.showInfo(context, l10n.menuStockLunchesUnreadable);
     }
   }
 
-  /// Opens the manual placement mode (BUT-1241). [redoAuto] is the ÄNDRA
-  /// path: the working week starts empty because the saved plan holds the
-  /// auto layout being redone (same replace semantics the auto path used).
-  Future<void> openPlacement({required bool redoAuto}) async {
+  /// "Jag placerar själv" = A (Malin 2026-12-07): no page of its own. The
+  /// suggestion's dishes go into the tray above the calendar, which lights
+  /// the free places they fit; nothing is written to the week until a dish
+  /// is placed.
+  Future<void> placeSelf() async {
     if (!mounted) return;
     final menuVm = context.read<MenuViewModel>();
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
     if (!menuVm.hasMenu) return;
-    final parsed = await menuVm.parsedRequestForLastPrompt();
+    final inTray = await calendarVm.trayForPlacingSelf(menuVm.menu);
     if (!mounted) return;
-    final result = await Navigator.of(context).push<PlacementSaveResult>(
-      MaterialPageRoute(
-        builder: (_) => MenuPlacementView(
-          generated: menuVm.menu,
-          weekStart: calendarVm.currentWeekStart,
-          parsedRequest: parsed,
-          startFromEmptyWeek: redoAuto,
-        ),
-      ),
-    );
-    if (result == null || !mounted) return;
+    if (inTray == null) {
+      SnackBarUtils.showInfo(
+        context,
+        context.l10n.weeklyMenuPlaceSelfUnchecked,
+      );
+      return;
+    }
+    // Every dish was left out, and the week menu's notice says how many.
+    if (inTray == 0) return;
+    // The suggestion lives in the tray now, which outlasts a restart, so it
+    // is no longer a draft (BUT-2157).
     unawaited(menuVm.markDraftSaved());
     markSuggestionPlaced(true);
-    // Adopt the just-persisted plan instead of re-reading it from
-    // Firestore; the session ids give manual placements the same NY-badge
-    // treatment as auto-distribution.
-    calendarVm.adoptPlan(
-      result.plan,
-      recentlyPlacedEntryIds: result.sessionEntryIds,
-    );
     await setViewMode(VeckomenyViewMode.kalender);
-    if (!mounted) return;
-    SnackBarUtils.showSuccess(
-      context,
-      context.l10n.menuPlacementSaved(result.placed),
-    );
   }
 
   /// Asks about each word of the wish that may be an allergy the app did not

@@ -15,6 +15,7 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -48,6 +49,9 @@ class VeckomenyViewModeToggle extends StatelessWidget {
       },
       selected: mode,
       onChanged: onSelect,
+      activeBarColor: AppModeColors.actionPrimary(
+        Theme.of(context).brightness,
+      ),
     );
   }
 }

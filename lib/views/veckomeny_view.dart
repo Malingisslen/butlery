@@ -158,6 +158,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   void initState() {
     super.initState();
     _promptController.addListener(_onPromptChanged);
+    _promptFocusNode.addListener(onPromptFocus);
     _loadViewModePreference();
     initShoppingRequest();
     if (widget.realtimeMenuId != null) {
@@ -195,6 +196,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     disposeWishFlow();
     disposeShoppingRequest();
     _promptController.removeListener(_onPromptChanged);
+    _promptFocusNode.removeListener(onPromptFocus);
     _promptController.dispose();
     _promptFocusNode.dispose();
     super.dispose();
@@ -347,27 +349,30 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         widget.realtimeMenuId == null &&
         planVm.hasEntries &&
         !planVm.selectionMode;
-    return ButleryPage.rot(
-      title: context.l10n.menuWeek,
-      secondaryLine: _weekLine(context, planVm),
-      actions: buildVeckomenyRootActions(
-        context,
-        viewModel: viewModel,
-        isLiveMenu: widget.realtimeMenuId != null,
-        onSave: () => unawaited(
-          VeckomenyDialogs.showSaveMenuDialog(
-            context,
-            viewModel: viewModel,
-            availableFriends: _friendsService.friends,
-          ),
-        ),
-        onClear: _clearMenu,
-        canSaveWeek: ownWeekWithDishes,
-        onSaveWeek: () => showSaveWeekTemplateDialog(context, planVm),
-        canShareImage: ownWeekWithDishes,
-        onShareImage: () =>
-            unawaited(showVeckomenyShareImageSheet(context, planVm)),
-      ),
+    final page = ButleryPage.rot(
+      onInk: true,
+      title: wishOpen ? context.l10n.menuPromptQuestion : context.l10n.menuWeek,
+      secondaryLine: wishOpen ? null : _weekLine(context, planVm),
+      actions: wishOpen
+          ? [wishCancelButton(context)]
+          : buildVeckomenyRootActions(
+              context,
+              viewModel: viewModel,
+              isLiveMenu: widget.realtimeMenuId != null,
+              onSave: () => unawaited(
+                VeckomenyDialogs.showSaveMenuDialog(
+                  context,
+                  viewModel: viewModel,
+                  availableFriends: _friendsService.friends,
+                ),
+              ),
+              onClear: _clearMenu,
+              canSaveWeek: ownWeekWithDishes,
+              onSaveWeek: () => showSaveWeekTemplateDialog(context, planVm),
+              canShareImage: ownWeekWithDishes,
+              onShareImage: () =>
+                  unawaited(showVeckomenyShareImageSheet(context, planVm)),
+            ),
       width: PageWidth.wide,
       body: VeckomenyBody(
         viewModel: viewModel,
@@ -394,6 +399,10 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         wishes: wishesVm,
         onOpenAllWishes: () => unawaited(openWishesSheet()),
         onOpenSavedWeeks: () => unawaited(_openSavedWeeks()),
+        wishTopKey: wishTopKey,
+        weekKey: weekKey,
+        wishOpen: wishOpen,
+        onWishClose: closeWish,
         onRevealDone: () {
           if (mounted) setState(() => _revealing = false);
         },
@@ -401,6 +410,18 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       // BUT-2275: the footer is the Scaffold's bottom slot, so the shopping
       // button never covers "Jag placerar själv".
       bottomNavigationBar: _buildFooter(context, viewModel),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: wishOpen
+          ? wishButton(context, _weekState(planVm), viewModel.isGenerating)
+          : null,
+    );
+    // Back closes the opened box before it leaves the page.
+    return PopScope(
+      canPop: !wishOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) closeWish();
+      },
+      child: page,
     );
   }
 
@@ -435,7 +456,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   Widget? _buildFooter(BuildContext context, MenuViewModel viewModel) {
     // BUT-2275: the Scaffold lifts the body over the keyboard but not this
     // slot, so the buttons would sit unreachable under it.
-    if (viewModel.isGenerating || MediaQuery.viewInsetsOf(context).bottom > 0) {
+    if (viewModel.isGenerating ||
+        wishOpen ||
+        MediaQuery.viewInsetsOf(context).bottom > 0) {
       return null;
     }
     final planVm = context.watch<WeeklyMenuPlanViewModel>();
@@ -469,7 +492,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       // owns the write.
       isPlacing: planVm.isPlacingGeneratedMenu,
       onPlaceAuto: () => unawaited(onPlaceAutomatically()),
-      onPlaceManual: () => unawaited(openPlacement(redoAuto: false)),
+      onPlaceManual: () => unawaited(placeSelf()),
     );
   }
 }

@@ -26,11 +26,9 @@ import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/viewmodels/menu/menu_placement_viewmodel.dart';
 import 'package:butlery/viewmodels/pantry/pantry_selection_manager.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/legal/markdown_body.dart';
-import 'package:butlery/views/menu_placement/placement_widgets.dart';
 import 'package:butlery/views/messaging/chat_view/chat_input_section.dart';
 import 'package:butlery/views/pantry/pantry_item_card.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -38,10 +36,9 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 
 class _MockPantryViewModel extends Mock implements PantryViewModel {}
-
-class _MockPlacementViewModel extends Mock implements MenuPlacementViewModel {}
 
 class _FakeEntry extends Fake implements WeeklyMenuPlanEntry {}
 
@@ -233,44 +230,24 @@ void main() {
         expect(send.color, _textPrimary(theme));
       });
 
-      testWidgets('week menu: a new Övrigt entry has a text.primary edge', (
+      testWidgets('week menu: a lit place has a text.primary edge', (
         tester,
       ) async {
-        final now = DateTime(2026, 4, 1, 12);
-        const entry = WeeklyMenuPlanEntry(
-          id: 'e-1',
-          day: DayOfWeek.mon,
-          slot: MealSlot.ovrigt,
-          recipeId: 'r-1',
-          recipeTitle: 'Pannkakor',
-        );
-        final vm = _MockPlacementViewModel();
-        when(() => vm.plan).thenReturn(
-          WeeklyMenuPlan(
-            id: 'w-1',
-            userId: 'u-1',
-            weekStartDate: DateTime(2026, 4, 6),
-            entries: const [entry],
-            createdAt: now,
-            updatedAt: now,
+        await tester.pumpWidget(
+          _app(
+            theme,
+            CalendarEmptyCell(
+              day: DayOfWeek.mon,
+              slot: MealSlot.middag,
+              onTap: (_, _) {},
+              lit: true,
+            ),
           ),
         );
-        when(() => vm.weekStart).thenReturn(DateTime(2026, 4, 6));
-        when(() => vm.isEligible(any(), any())).thenReturn(false);
-        when(() => vm.selectedItem).thenReturn(null);
-        when(() => vm.isSessionEntry(any())).thenReturn(true);
-        when(() => vm.entryTitle(any())).thenAnswer(
-          (i) =>
-              (i.positionalArguments.first as WeeklyMenuPlanEntry).recipeTitle,
-        );
-
-        await tester.pumpWidget(
-          _app(theme, SingleChildScrollView(child: PlacementGrid(vm: vm))),
-        );
-        final chip = tester.widget<Container>(
+        final frame = tester.widget<Container>(
           find
               .ancestor(
-                of: find.text('Pannkakor'),
+                of: find.byIcon(ButleryIcons.plus),
                 matching: find.byWidgetPredicate(
                   (w) =>
                       w is Container &&
@@ -280,7 +257,7 @@ void main() {
               )
               .first,
         );
-        final border = (chip.decoration! as BoxDecoration).border! as Border;
+        final border = (frame.decoration! as BoxDecoration).border! as Border;
         expect(border.left.color, _textPrimary(theme));
       });
     });

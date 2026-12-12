@@ -512,83 +512,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 recept placerat i kalendern} other{{count} recept placerade i kalendern}}'**
   String menuAutoPlacedToast(int count);
 
-  /// BUT-1241: snackbar action that opens the manual placement mode to redo the auto layout.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ändra'**
-  String get menuAutoPlacedChangeAction;
-
   /// BUT-1241: app-bar title of the manual placement mode (lowercase per design language).
   ///
   /// In sv, this message translates to:
   /// **'Placera i veckan'**
   String get menuPlacementTitle;
 
-  /// BUT-1241: progress pill in the placement-mode header.
-  ///
-  /// In sv, this message translates to:
-  /// **'{placed} av {total, plural, =1{1 placerad} other{{total} placerade}}'**
-  String menuPlacementProgress(int placed, int total);
-
-  /// BUT-1241: label above the tray of recipes waiting to be placed.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count} kvar att placera'**
-  String menuPlacementTrayLabel(int count);
-
-  /// BUT-1241: hint banner while a tray recipe is selected.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tryck på en ledig plats för {recipe}. Lunch och middag tar en rätt, övrigt tar flera.'**
-  String menuPlacementHint(String recipe);
-
-  /// BUT-1241: hint banner when no tray recipe is selected.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj en rätt nedan för att placera den. Lunch och middag tar en rätt, övrigt tar flera.'**
-  String get menuPlacementHintSelect;
-
-  /// BUT-1241: tray action that auto-distributes the still-unplaced recipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Slumpa resten'**
-  String get menuPlacementAutoRest;
-
-  /// BUT-1241: warning after auto-rest when some recipes did not fit the week.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept fick inte plats den här veckan} other{{count} recept fick inte plats den här veckan}}'**
-  String menuPlacementOverflow(int count);
-
-  /// BUT-1241: snackbar after the placement session saved.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept placerat i veckomenyn} other{{count} recept placerade i veckomenyn}}'**
-  String menuPlacementSaved(int count);
-
-  /// BUT-1241: badge on calendar cells placed by the latest generation.
-  ///
-  /// In sv, this message translates to:
-  /// **'NY'**
-  String get weeklyMenuNewBadge;
-
   /// BUT-1241: a11y label for an eligible day×slot cell in placement mode.
   ///
   /// In sv, this message translates to:
   /// **'Placera på {day} {slot}'**
   String a11yPlacementCell(String day, String slot);
-
-  /// BUT-1241: a11y label for a tray recipe card in placement mode.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj'**
-  String get a11yPlacementTrayCard;
-
-  /// BUT-1241: a11y label for a session-placed grid cell — tapping un-places the recipe.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ta bort från rutan'**
-  String get a11yPlacementRemoveEntry;
 
   /// BUT-1013: selection-app-bar tooltip for the bulk-add-to-menu action.
   ///
@@ -23722,6 +23656,18 @@ abstract class AppLocalizations {
   /// **'Starta en omröstning'**
   String get groupMenuEmptyAction;
 
+  /// Button under the group week table; starts a dish poll in the group chat (same flow as the chat poll button).
+  ///
+  /// In sv, this message translates to:
+  /// **'Föreslå en rätt i chatten'**
+  String get groupMenuSuggestAction;
+
+  /// Snackbar after a poll was started from the group week view.
+  ///
+  /// In sv, this message translates to:
+  /// **'Omröstningen finns nu i chatten.'**
+  String get groupMenuPollSent;
+
   /// BUT-1971: shown when the group weekly-menu read is refused. The rule that refuses tests membership in THAT WEEK'S plan document (its `memberPermissions`), not membership in the group chat — someone who joined the chat after the week's plan was created is a group member and is still denied. Do not word this as leaving or not being in the group.
   ///
   /// In sv, this message translates to:
@@ -24484,6 +24430,66 @@ abstract class AppLocalizations {
   /// **'Dina ingredienser ligger kvar.'**
   String get ingredientSearchSelectionKept;
 
+  /// Brickan C: the overflow tray's last sentence; each dish is a chip that opens a sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en rätt för att se vad du kan göra med den.'**
+  String get weeklyMenuOverflowTapHint;
+
+  /// Jag placerar själv (Malin 2026-12-07): the tray text while the suggestion is placed by hand; the free places its dishes fit are lit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en ruta som lyser för att lägga en rätt där.'**
+  String get weeklyMenuPlaceSelfHint;
+
+  /// Jag placerar själv: the allergen-safe pool could not be read, so no dish went into the tray and the suggestion stays in Lista.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att kontrollera rätterna mot hushållets allergier. Försök igen.'**
+  String get weeklyMenuPlaceSelfUnchecked;
+
+  /// Brickan C: the tray's text right after a tray dish replaced a week dish, which went to the tray.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} fick lämna veckan och ligger kvar här.'**
+  String weeklyMenuOverflowDisplaced(String dish);
+
+  /// Brickan C: section heading in a tray dish's sheet, over the week dishes it can replace.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ersätt en rätt i veckan'**
+  String get weeklyMenuTraySheetReplaceHeading;
+
+  /// Brickan C: one week dish the tray dish can replace: short weekday and dish name.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {dish}'**
+  String weeklyMenuTraySheetReplaceRow(String day, String dish);
+
+  /// Brickan C: takes this one dish out of the tray; 7 s Ångra follows.
+  ///
+  /// In sv, this message translates to:
+  /// **'Släng'**
+  String get weeklyMenuTraySheetDrop;
+
+  /// Brickan C: undo snackbar after one tray dish was discarded.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} slängdes ur brickan'**
+  String weeklyMenuTrayDishDropped(String dish);
+
+  /// Brickan C: receipt after one tray dish was placed in the next week.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} lades i vecka {week}'**
+  String weeklyMenuTrayDishMovedToNextWeek(String dish, int week);
+
+  /// Brickan C: the next week had no free place this dish may go to (full, or not for whoever is home).
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} fick ingen plats i vecka {week} och ligger kvar i brickan.'**
+  String weeklyMenuTrayDishNoRoom(String dish, int week);
+
   /// P5-U23: overflow tray title, counted in dishes.
   ///
   /// In sv, this message translates to:
@@ -24502,12 +24508,6 @@ abstract class AppLocalizations {
   /// **'Dagar som redan har passerat fylls aldrig.'**
   String get weeklyMenuOverflowPastDays;
 
-  /// P5-U23: the tray is a working store, not a notice.
-  ///
-  /// In sv, this message translates to:
-  /// **'De ligger kvar här tills du placerar dem eller lägger dem i vecka {week}.'**
-  String weeklyMenuOverflowKeepOrNextWeek(int week);
-
   /// P5-U23: as weeklyMenuOverflowKeepOrNextWeek, when no further week is offered (two-week limit).
   ///
   /// In sv, this message translates to:
@@ -24519,18 +24519,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lägg i vecka {week}'**
   String weeklyMenuOverflowNextWeekAction(int week);
-
-  /// P5-U23: accessible name of the next-week choice.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{Lägg den i vecka {week}} other{Lägg de {count} i vecka {week}}}'**
-  String weeklyMenuOverflowNextWeekA11y(int count, int week);
-
-  /// P5-U23: receipt after the tray's next-week choice.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 rätt lades i vecka {week}} other{{count} rätter lades i vecka {week}}}'**
-  String weeklyMenuOverflowMovedToNextWeek(int count, int week);
 
   /// P5-U23: screen-reader value of the placement order number in a cell.
   ///
@@ -25125,6 +25113,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Listan har redan varor från veckan. De uppdateras, men det du har ändrat eller bockat av rörs inte och dina egna varor finns kvar. Listan följer sedan med när du ändrar veckan.'**
   String get shoppingMergeUpdateBody;
+
+  /// Meny till lista B: the row at the top of the merge sheet naming the list the rows go to; the list name follows it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till i'**
+  String get shoppingMergeTargetLabel;
+
+  /// Meny till lista B: the week's list in the merge sheet's list row and picker when it does not exist yet and the merge creates it.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} (ny)'**
+  String shoppingMergeTargetNewList(String name);
+
+  /// Meny till lista B: the title of the sheet that picks which list the week's rows go to.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj lista'**
+  String get shoppingMergeTargetPickerTitle;
 
   /// Kärnflöde 8B: receipt with Ångra after a sync that changed or took off rows already on the list.
   ///
@@ -36138,6 +36144,18 @@ abstract class AppLocalizations {
   /// **'{dish} borttagen'**
   String weeklyMealRemovedUndo(String dish);
 
+  /// Week list, under a dish: the dish it replaced with Byt rätt
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytt från {dish}'**
+  String weeklyMenuSwappedFrom(String dish);
+
+  /// Week list: name of the button that puts back the dish this one replaced
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tillbaka till {dish}'**
+  String a11yWeeklyMenuSwapBack(String dish);
+
   /// Meny-rutan del 1: words of the wish the parser did not understand, comma separated, shown under Inga recept matchar.
   ///
   /// In sv, this message translates to:
@@ -36749,6 +36767,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Rätten är inte kontrollerad för allt som {name} undviker.'**
   String menuEatersUncheckedDish(String name);
+
+  /// Meny: scrim over the week while the wish box is open; a tap closes the box. Names the action, the visible text carries nothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng önskemålsrutan'**
+  String get a11yMenuWishBoxClose;
 
   /// No description provided for @groupNewGroup.
   ///

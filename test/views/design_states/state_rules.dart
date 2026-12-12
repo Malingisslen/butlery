@@ -154,6 +154,12 @@ class AllowedColours {
       bases.addAll(light.members.map((m) => m.argb));
       bases.addAll(light.schemes['lightColorScheme'] ?? const []);
       bases.addAll(specific.light);
+      // The wish box's chips sit on the dark top and take the dark theme's
+      // chip plate (VeckomenyWishTop), so that one fill is allowed in light.
+      final dark = parseGeneratedColours('lib/theme/app_colors_dark.dart');
+      bases.addAll(
+        dark.members.where((m) => m.name == 'cream').map((m) => m.argb),
+      );
     } else {
       final dark = parseGeneratedColours('lib/theme/app_colors_dark.dart');
       bases.addAll(dark.members.map((m) => m.argb));

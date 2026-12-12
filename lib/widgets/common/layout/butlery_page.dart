@@ -31,7 +31,9 @@ class ButleryPage extends StatelessWidget {
     this.trailing,
     this.width = PageWidth.text,
     this.floatingActionButton,
+    this.floatingActionButtonLocation,
     this.bottomNavigationBar,
+    this.onInk = false,
     super.key,
   }) : backTo = null,
        showTabBar = false,
@@ -57,6 +59,7 @@ class ButleryPage extends StatelessWidget {
     this.trailing,
     this.width = PageWidth.text,
     this.floatingActionButton,
+    this.floatingActionButtonLocation,
     this.bottomNavigationBar,
     this.showTabBar = true,
     this.ruleUnderBar = true,
@@ -64,6 +67,7 @@ class ButleryPage extends StatelessWidget {
   }) : titleAction = null,
        titleActionLabel = null,
        progress = null,
+       onInk = false,
        _pattern = ButleryTopBarPattern.undersida;
 
   final String title;
@@ -98,8 +102,15 @@ class ButleryPage extends StatelessWidget {
   final Widget? trailing;
   final PageWidth width;
   final Widget? floatingActionButton;
+
+  /// Where [floatingActionButton] sits; the template's default when null.
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
   final Widget? bottomNavigationBar;
   final bool showTabBar;
+
+  /// The root bar on the ink surface (the dark plate of Meny), text and
+  /// actions in their on-ink colours.
+  final bool onInk;
 
   /// The saffron dash and hairline under the bar (drawn by the bar); false where the page puts its own
   /// rule lower, as Mitt hushåll does under its intro text.
@@ -108,6 +119,7 @@ class ButleryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final bar = switch (_pattern) {
       ButleryTopBarPattern.rot => ButleryTopBar.rot(
         title: title,
@@ -120,6 +132,8 @@ class ButleryPage extends StatelessWidget {
         actions: actions,
         leading: leading,
         trailing: trailing,
+        backgroundColor: onInk ? cs.primary : null,
+        foregroundColor: onInk ? cs.onPrimary : null,
       ),
       ButleryTopBarPattern.undersida => ButleryTopBar.undersida(
         title: title,
@@ -136,6 +150,7 @@ class ButleryPage extends StatelessWidget {
     return Scaffold(
       appBar: bar,
       floatingActionButton: floatingActionButton,
+      floatingActionButtonLocation: floatingActionButtonLocation,
       bottomNavigationBar:
           bottomNavigationBar ??
           (showTabBar ? LayoutScaffolds.detailBottomNav(context) : null),

@@ -139,6 +139,22 @@ Future<void> _replaceDish(
   await _applyReplacement(context, vm, entry, title, recipe);
 }
 
+/// "Byt tillbaka" from the week list: [entry] gets back the recipe it held
+/// before its last swap, through the same allergen confirmation and Ångra as
+/// any hand swap. Does nothing when that recipe is not loaded.
+Future<void> swapBackWithUndo(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+) async {
+  final id = entry.previousRecipeId;
+  final recipe = id == null ? null : vm.resolveForNavigation(id);
+  if (recipe == null) return;
+  final title = vm.entryTitle(entry);
+  if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  await _applyReplacement(context, vm, entry, title, recipe);
+}
+
 Future<void> _applyReplacement(
   BuildContext context,
   WeeklyMenuPlanViewModel vm,

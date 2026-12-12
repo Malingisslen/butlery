@@ -295,74 +295,12 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get menuAutoPlacedChangeAction => 'Ändra';
-
-  @override
   String get menuPlacementTitle => 'Placera i veckan';
-
-  @override
-  String menuPlacementProgress(int placed, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$total placerade',
-      one: '1 placerad',
-    );
-    return '$placed av $_temp0';
-  }
-
-  @override
-  String menuPlacementTrayLabel(int count) {
-    return '$count kvar att placera';
-  }
-
-  @override
-  String menuPlacementHint(String recipe) {
-    return 'Tryck på en ledig plats för $recipe. Lunch och middag tar en rätt, övrigt tar flera.';
-  }
-
-  @override
-  String get menuPlacementHintSelect =>
-      'Välj en rätt nedan för att placera den. Lunch och middag tar en rätt, övrigt tar flera.';
-
-  @override
-  String get menuPlacementAutoRest => 'Slumpa resten';
-
-  @override
-  String menuPlacementOverflow(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recept fick inte plats den här veckan',
-      one: '1 recept fick inte plats den här veckan',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String menuPlacementSaved(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recept placerade i veckomenyn',
-      one: '1 recept placerat i veckomenyn',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get weeklyMenuNewBadge => 'NY';
 
   @override
   String a11yPlacementCell(String day, String slot) {
     return 'Placera på $day $slot';
   }
-
-  @override
-  String get a11yPlacementTrayCard => 'Välj';
-
-  @override
-  String get a11yPlacementRemoveEntry => 'Ta bort från rutan';
 
   @override
   String get bulkAddToMenu => 'Lägg till i veckomeny';
@@ -15333,6 +15271,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get groupMenuEmptyAction => 'Starta en omröstning';
 
   @override
+  String get groupMenuSuggestAction => 'Föreslå en rätt i chatten';
+
+  @override
+  String get groupMenuPollSent => 'Omröstningen finns nu i chatten.';
+
+  @override
   String get groupMenuNotAMember =>
       'Du har inte åtkomst till den här veckans meny.';
 
@@ -15796,6 +15740,49 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ingredientSearchSelectionKept => 'Dina ingredienser ligger kvar.';
 
   @override
+  String get weeklyMenuOverflowTapHint =>
+      'Tryck på en rätt för att se vad du kan göra med den.';
+
+  @override
+  String get weeklyMenuPlaceSelfHint =>
+      'Tryck på en ruta som lyser för att lägga en rätt där.';
+
+  @override
+  String get weeklyMenuPlaceSelfUnchecked =>
+      'Det gick inte att kontrollera rätterna mot hushållets allergier. Försök igen.';
+
+  @override
+  String weeklyMenuOverflowDisplaced(String dish) {
+    return '$dish fick lämna veckan och ligger kvar här.';
+  }
+
+  @override
+  String get weeklyMenuTraySheetReplaceHeading => 'Ersätt en rätt i veckan';
+
+  @override
+  String weeklyMenuTraySheetReplaceRow(String day, String dish) {
+    return '$day · $dish';
+  }
+
+  @override
+  String get weeklyMenuTraySheetDrop => 'Släng';
+
+  @override
+  String weeklyMenuTrayDishDropped(String dish) {
+    return '$dish slängdes ur brickan';
+  }
+
+  @override
+  String weeklyMenuTrayDishMovedToNextWeek(String dish, int week) {
+    return '$dish lades i vecka $week';
+  }
+
+  @override
+  String weeklyMenuTrayDishNoRoom(String dish, int week) {
+    return '$dish fick ingen plats i vecka $week och ligger kvar i brickan.';
+  }
+
+  @override
   String weeklyMenuOverflowPlacedCount(int placed, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -15816,39 +15803,12 @@ class AppLocalizationsSv extends AppLocalizations {
       'Dagar som redan har passerat fylls aldrig.';
 
   @override
-  String weeklyMenuOverflowKeepOrNextWeek(int week) {
-    return 'De ligger kvar här tills du placerar dem eller lägger dem i vecka $week.';
-  }
-
-  @override
   String get weeklyMenuOverflowKeep =>
       'De ligger kvar här tills du placerar dem.';
 
   @override
   String weeklyMenuOverflowNextWeekAction(int week) {
     return 'Lägg i vecka $week';
-  }
-
-  @override
-  String weeklyMenuOverflowNextWeekA11y(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Lägg de $count i vecka $week',
-      one: 'Lägg den i vecka $week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeklyMenuOverflowMovedToNextWeek(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count rätter lades i vecka $week',
-      one: '1 rätt lades i vecka $week',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -16262,6 +16222,17 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get shoppingMergeUpdateBody =>
       'Listan har redan varor från veckan. De uppdateras, men det du har ändrat eller bockat av rörs inte och dina egna varor finns kvar. Listan följer sedan med när du ändrar veckan.';
+
+  @override
+  String get shoppingMergeTargetLabel => 'Lägg till i';
+
+  @override
+  String shoppingMergeTargetNewList(String name) {
+    return '$name (ny)';
+  }
+
+  @override
+  String get shoppingMergeTargetPickerTitle => 'Välj lista';
 
   @override
   String shoppingMergeSynced(String list) {
@@ -23734,6 +23705,16 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuSwappedFrom(String dish) {
+    return 'Bytt från $dish';
+  }
+
+  @override
+  String a11yWeeklyMenuSwapBack(String dish) {
+    return 'Byt tillbaka till $dish';
+  }
+
+  @override
   String menuNoMatchMissed(String words) {
     return 'Vi förstod inte: $words';
   }
@@ -24158,6 +24139,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String menuEatersUncheckedDish(String name) {
     return 'Rätten är inte kontrollerad för allt som $name undviker.';
   }
+
+  @override
+  String get a11yMenuWishBoxClose => 'Stäng önskemålsrutan';
 
   @override
   String get groupNewGroup => 'Ny grupp';

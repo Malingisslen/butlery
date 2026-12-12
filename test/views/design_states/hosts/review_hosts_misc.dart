@@ -4,7 +4,6 @@ library;
 
 import 'dart:async';
 
-import 'package:clock/clock.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -15,7 +14,6 @@ import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
-import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/messaging/chat_group.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
@@ -33,7 +31,6 @@ import 'package:butlery/services/family/family_rating_service.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
-import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
@@ -45,7 +42,6 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/views/family/family_rating_entry_view.dart';
 import 'package:butlery/views/group_weekly_menu_view.dart';
-import 'package:butlery/views/menu_placement_view.dart';
 import 'package:butlery/views/messaging/conversation_group_detail_view.dart';
 import 'package:butlery/views/messaging/create_group_conversation_view.dart';
 import 'package:butlery/views/realtime/conflict_diff_view.dart';
@@ -54,7 +50,6 @@ import 'package:butlery/views/realtime/recipe_suggestion_view.dart';
 import '../../../helpers/user_profile_factory.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
-import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/service_mocks.dart'
     show MockChatGroupRepository;
@@ -73,14 +68,6 @@ class _MockUsers extends Mock implements UserService {}
 class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _MockRecipes extends Mock implements UnifiedRecipeService {}
-
-class _MockPlans extends Mock implements WeeklyMenuPlanService {
-  @override
-  Stream<String?> get weekWrites => const Stream.empty();
-
-  @override
-  Stream<LateWeekConflict> get lateConflicts => const Stream.empty();
-}
 
 class _MockRealtimeSync extends Mock implements RealtimeSyncService {}
 
@@ -306,39 +293,6 @@ final reviewMiscHosts = <String, StateHost>{
         chatGroupId: 'chat-g1',
         participantIds: const [_me],
         onStartPoll: () {},
-      );
-    },
-  ),
-  'MenuPlacementView': StateHost(
-    build: (ctx) async {
-      final plans = _MockPlans();
-      final week = WeeklyMenuPlan.empty(userId: _me, date: clock.now())
-          .copyWith(
-            entries: [
-              WeeklyMenuPlanEntry.create(
-                day: DayOfWeek.mon,
-                slot: MealSlot.middag,
-                recipeId: 'x1',
-                recipeTitle: 'Köttbullar med gräddsås',
-              ),
-            ],
-          );
-      when(() => plans.readWeek(any())).thenAnswer(
-        (_) async => WeeklyMenuPlanRead(plan: week, readFailed: false),
-      );
-      TestServiceLocator.registerMock<WeeklyMenuPlanService>(plans);
-      return MenuPlacementView(
-        weekStart: clock.now(),
-        generated: {
-          'middag': [
-            RecipeFactory.build(id: 'g1', title: 'Linsgryta med kokos'),
-            RecipeFactory.build(id: 'g2', title: 'Ugnsbakad lax med dill'),
-            RecipeFactory.build(id: 'g3', title: 'Krämig svamppasta'),
-          ],
-          'lunch': [
-            RecipeFactory.build(id: 'g4', title: 'Quinoasallad'),
-          ],
-        },
       );
     },
   ),

@@ -178,7 +178,9 @@ Future<void> _describeWeek(WidgetTester tester, HostContext ctx) async {
     find.byType(TextField).first,
     'Vegetariskt i veckan, snabba middagar',
   );
+  // Writing opens the wish box; its button scales in with the floating slot.
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
 }
 
 /// A partly filled week: "Fyll i resten av veckan" beside the cart and the
@@ -222,7 +224,9 @@ final menuHosts = <String, StateHost>{
     build: (ctx) async => _veckomeny('lista', libraryLoading: true),
     reach: (tester, ctx) async {
       await _describeWeek(tester, ctx);
-      final generate = find.byKey(const ValueKey('test-veckomeny-generate'));
+      final generate = find.byKey(
+        const ValueKey('test-veckomeny-wish-generate'),
+      );
       await tester.ensureVisible(generate);
       await tester.tap(
         find.descendant(of: generate, matching: find.byType(InkWell)).first,

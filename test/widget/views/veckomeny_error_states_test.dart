@@ -48,7 +48,7 @@ void main() {
           SnackBarUtils.showSuccessWithAction(
             context,
             _sv.menuAutoPlacedToast(3),
-            actionLabel: _sv.menuAutoPlacedChangeAction,
+            actionLabel: _sv.commonUndo,
             onAction: () {},
             duration: const Duration(seconds: 7),
           );

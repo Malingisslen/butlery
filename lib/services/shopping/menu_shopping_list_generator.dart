@@ -1,30 +1,23 @@
 // lib/services/shopping/menu_shopping_list_generator.dart
 
-import 'dart:async';
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/base/base_service.dart';
-import 'package:butlery/core/l10n/app_locale.dart';
-import 'package:butlery/core/utils/iso_week_utils.dart';
-import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
-import 'package:butlery/repositories/interfaces/shopping_repository.dart'
-    show PersonalMergeRequest;
-import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
-import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_generation_result.dart';
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
+import 'package:butlery/services/shopping/menu_shopping_list_writer.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/menu_shopping_source_reader.dart';
 import 'package:butlery/services/shopping/week_list_follow_notice.dart';
 import 'package:butlery/services/shopping/week_list_follower.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 
 export 'package:butlery/services/shopping/menu_shopping_generation_result.dart';
+export 'package:butlery/services/shopping/menu_shopping_list_writer.dart'
+    show MenuShoppingListTargets;
 export 'package:butlery/services/shopping/menu_shopping_merge.dart';
 export 'package:butlery/services/shopping/week_list_follow_notice.dart'
     show WeekListFollowNotice;
@@ -54,24 +47,39 @@ export 'package:butlery/services/shopping/week_list_reconciler.dart'
 /// the button twice never doubles a row, a row the user changed or ticked is
 /// left as it is, and the week's list follows later saves of the week
 /// ([followMenuSaves]).
+///
+/// Meny till lista B (Malin 2026-12-07): the sheet may send the rows to
+/// another personal list instead ([apply]'s `targetListId`).
+///
+/// A facade: reading in [MenuShoppingSourceReader], writing in
+/// [MenuShoppingListWriter]; the follow of later saves stays here.
 class MenuShoppingListGenerator extends BaseService {
   MenuShoppingListGenerator({
     required MenuShoppingLinks links,
     SharedPreferences? preferences,
-  }) : _links = links,
-       _optionsMemory = MenuShoppingOptionsMemory(preferences),
-       _notices = WeekListFollowNoticeStore(preferences);
+  }) : this._(links, MenuShoppingOptionsMemory(preferences), preferences);
 
-  final MenuShoppingLinks _links;
+  MenuShoppingListGenerator._(
+    MenuShoppingLinks links,
+    this._optionsMemory,
+    SharedPreferences? preferences,
+  ) : _reader = MenuShoppingSourceReader(links, logName: _name),
+      _writer = MenuShoppingListWriter(links, _optionsMemory),
+      _notices = WeekListFollowNoticeStore(preferences);
 
+  static const _name = 'MenuShoppingListGenerator';
+
+  final MenuShoppingSourceReader _reader;
+  final MenuShoppingListWriter _writer;
   final MenuShoppingOptionsMemory _optionsMemory;
   final WeekListFollowNoticeStore _notices;
 
   @override
-  String get serviceName => 'MenuShoppingListGenerator';
+  String get serviceName => _name;
 
   /// How long a pantry read may take before the merge goes on without it.
-  static const Duration pantryReadTimeout = Duration(seconds: 10);
+  static const Duration pantryReadTimeout =
+      MenuShoppingSourceReader.pantryReadTimeout;
 
   /// Kept for the onboarding sample week: the week's rows replace the week's
   /// recipe rows, with every other switch at its drawn default.
@@ -96,80 +104,11 @@ class MenuShoppingListGenerator extends BaseService {
   /// The week's placements, or null when the week could not be read. An
   /// empty source means there is nothing to generate; the two outcomes stay
   /// apart.
-  Future<MenuShoppingSource?> sourceForWeek(DateTime date) async {
-    return executeServiceOperation<MenuShoppingSource?>(() async {
-      final menuService = _links.menuPlans();
-      final recipeService = _links.recipes();
-
-      // BUT-1962: `getWeek` answers a failed read with an empty plan, which
-      // would read as "your week has no meals" for a week we never read.
-      final read = await menuService.readWeek(date);
-      if (read.readFailed) {
-        throw StateError(
-          'Refusing to generate a shopping list: the week could not be read',
-        );
-      }
-      final plan = read.plan;
-      if (plan.entries.isEmpty && plan.lunchboxes.isEmpty) {
-        return MenuShoppingSource(
-          week: date,
-          placements: const [],
-          recipeCount: 0,
-        );
-      }
-
-      // BUT-1613: resolve each DISTINCT recipe once (no repeat lookups), but
-      // scale + aggregate PER PLACEMENT. The same recipe planned at two
-      // (day, slot) cells contributes its ingredients twice — each scaled to
-      // that meal's present count.
-      final distinctIds = {
-        ...plan.entries.map((e) => e.recipeId),
-        ...LunchboxShoppingPortions.recipeIdsOf(plan),
-      };
-      final recipeById = <String, Recipe>{};
-      for (final id in distinctIds) {
-        final resolved = recipeService.getRecipeById(id);
-        if (resolved != null) recipeById[id] = resolved;
-      }
-      final unresolved = distinctIds.length - recipeById.length;
-      if (unresolved > 0) {
-        AppLogger.warning(
-          '$serviceName: $unresolved of ${distinctIds.length} menu recipes '
-          'could not be resolved — list generated from the rest',
-        );
-      }
-
-      final boxes = LunchboxShoppingPortions.of(plan, (id) => recipeById[id]);
-      var scaledMeals = 0;
-      final placements = <ScaledRecipe>[];
-      final slots = <ShoppingPlacementSlot>[];
-      for (final entry in plan.entries) {
-        final recipe = recipeById[entry.recipeId];
-        if (recipe == null) continue; // unresolved — already counted above
-        final factor = _presenceFactor(plan, entry, recipe);
-        if (factor != 1.0) scaledMeals++;
-        placements.add((
-          recipe: recipe,
-          factor: factor + _lunchboxFactor(entry, recipe, boxes),
-        ));
-        slots.add((day: entry.day, meal: _mealOf(entry.slot)));
-      }
-      placements.addAll(boxes.placements);
-      slots.addAll([
-        for (final day in boxes.placementDays)
-          (day: day, meal: ShoppingOriginMeal.lunchbox),
-      ]);
-      return MenuShoppingSource(
-        week: date,
-        placements: List.unmodifiable(placements),
-        slots: List.unmodifiable(slots),
-        recipeCount: recipeById.length,
-        unresolvedRecipes: unresolved,
-        scaledMeals: scaledMeals,
-        lunchboxPortions: boxes.portions,
+  Future<MenuShoppingSource?> sourceForWeek(DateTime date) =>
+      executeServiceOperation<MenuShoppingSource?>(
+        () => _reader.readWeek(date),
+        operationName: 'sourceForWeek',
       );
-    }, operationName: 'sourceForWeek');
-  }
 
   /// The generated menu in list mode (not yet placed in a week): each dish
   /// once, at its authored amounts. Its rows land in the list of the week
@@ -177,40 +116,12 @@ class MenuShoppingListGenerator extends BaseService {
   static MenuShoppingSource sourceForMenu(
     Map<String, List<Recipe>> menu,
     DateTime week,
-  ) {
-    final placements = <ScaledRecipe>[
-      for (final recipes in menu.values)
-        for (final recipe in recipes) (recipe: recipe, factor: 1.0),
-    ];
-    return MenuShoppingSource(
-      week: week,
-      placements: List.unmodifiable(placements),
-      recipeCount: placements.map((p) => p.recipe.id).toSet().length,
-      origin: ShoppingRowOrigin.menu,
-    );
-  }
+  ) => MenuShoppingSourceReader.sourceForMenu(menu, week);
 
   /// Reads the signed-in user's pantry. A failed or slow read gives
   /// [MenuShoppingPantry.unavailable]: the list is then made without pantry
   /// deduction, and the sheet says so with a way to try again
-  Future<MenuShoppingPantry> readPantry() async {
-    try {
-      final userId = _links.auth().currentUserId;
-      if (userId == null) return const MenuShoppingPantry.read([]);
-      final items = await _links
-          .pantry()
-          .watchAll(userId)
-          .first
-          .timeout(pantryReadTimeout);
-      return MenuShoppingPantry.read(List.unmodifiable(items));
-    } catch (e) {
-      AppLogger.warning(
-        '$serviceName: the pantry could not be read — the list is made '
-        'without pantry deduction ($e)',
-      );
-      return const MenuShoppingPantry.unavailable();
-    }
-  }
+  Future<MenuShoppingPantry> readPantry() => _reader.readPantry();
 
   /// What the sheet will write, computed before anything is written. See
   /// [MenuShoppingMergePlanner.preview].
@@ -224,23 +135,18 @@ class MenuShoppingListGenerator extends BaseService {
   /// says it updates them rather than adds. A row written before rows carried
   /// their origin counts, since the sync takes it over.
   bool weekListHasRowsFrom(DateTime week, ShoppingRowOrigin origin) {
-    final list = _weekList(week);
+    final list = _writer.weekList(week);
     return list != null &&
         WeekListReconciler.holdsRowsFrom(list, origin, orLegacy: true);
   }
 
   /// Whether the week already has its generated list. Read from the lists in
   /// memory, so the cart's mark costs no read.
-  bool weekHasList(DateTime week) => _weekList(week) != null;
+  bool weekHasList(DateTime week) => _writer.weekList(week) != null;
 
-  UnifiedShoppingList? _weekList(DateTime week) {
-    final weekKey = IsoWeekUtils.weekKeyOf(week);
-    return _links
-        .shopping()
-        .personalLists
-        .where((l) => l.generatedForWeek == weekKey)
-        .firstOrNull;
-  }
+  /// The lists the merge sheet offers for [week]'s rows.
+  MenuShoppingListTargets listTargets(DateTime week) =>
+      _writer.targetsFor(week);
 
   /// Writes [merge] into the week's generated list, creating it when it is
   /// missing (produktbeslut PQ-10 = A), and makes that list the active one
@@ -253,6 +159,12 @@ class MenuShoppingListGenerator extends BaseService {
   /// while nobody changed or ticked them. [activate] false leaves the active
   /// list as it is, for a sync nobody pressed a button for.
   ///
+  /// [targetListId] names another personal list the user picked in the
+  /// sheet. The rows are then only added to it: nothing on it is changed or
+  /// taken off, it is not marked as the week's list, and the week's follow
+  /// does not reach it. A shared list, or a list generated for another week,
+  /// is refused (null).
+  ///
   /// The generated list is personal (firestore.rules,
   /// `unified_shopping_lists` is owner-only), so no other person can change
   /// it, but the same account on a second device can. The write therefore
@@ -262,82 +174,11 @@ class MenuShoppingListGenerator extends BaseService {
   Future<MenuShoppingMergeReceipt?> apply(
     MenuShoppingMergePreview merge, {
     bool activate = true,
-  }) async {
-    return executeServiceOperation<MenuShoppingMergeReceipt?>(() async {
-      final shoppingService = _links.shopping();
-      final date = merge.source.week;
-      final weekKey = IsoWeekUtils.weekKeyOf(date);
-      final listName = AppLocale.current.menuGeneratedShoppingListName(
-        IsoWeekUtils.isoWeekNumber(date),
-      );
-
-      // Lookup is by the generatedForWeek marker, never by name.
-      final existing = shoppingService.personalLists
-          .where((l) => l.generatedForWeek == weekKey)
-          .toList();
-      String listId;
-      var createdList = false;
-      if (existing.isNotEmpty) {
-        listId = existing.first.id;
-      } else {
-        final created = await shoppingService.createPersonalList(listName);
-        if (created == null) {
-          throw StateError('Could not create shopping list "$listName"');
-        }
-        listId = created;
-        createdList = true;
-      }
-
-      final list = shoppingService.lists.firstWhere((l) => l.id == listId);
-      final previousMenuIds = list.menuItemIds;
-      if (activate) unawaited(_optionsMemory.write(merge.options));
-
-      final origin = merge.source.origin;
-      final fresh = WeekListReconciler.stamp([
-        for (final line in merge.lines)
-          shoppingService.categoryPreferences.withUserCategory(
-            line.toWeekItem(),
-          ),
-      ], origin);
-      final result = await shoppingService.applyPersonalMerge(
-        listId,
-        PersonalMergeRequest(
-          sync: (listRows) => WeekListReconciler.reconcile(
-            listRows: listRows,
-            fresh: fresh,
-            origin: origin,
-          ),
-          generatedForWeek: weekKey,
-        ),
-      );
-      if (activate) await shoppingService.setActiveList(listId);
-      final addedIds = [for (final item in result.added) item.id];
-
-      // BUT-1681: EXACTLY ONE analytics event per merge, and only for a
-      // genuine creation. `initial_item_count` carries the volume.
-      if (createdList) {
-        _links.analytics()?.shopping.logShoppingListCreated(
-          listId: listId,
-          listType: 'personal',
-          initialItemCount: addedIds.length,
-          source: 'menu_generated',
-        );
-      }
-
-      return MenuShoppingMergeReceipt(
-        listId: listId,
-        // The server's name: a reused list may have been renamed, here or on
-        // another device.
-        listName: result.list.name,
-        addedItemIds: List.unmodifiable(addedIds),
-        removedItems: List.unmodifiable(result.removed),
-        changedItems: List.unmodifiable(result.changedFrom),
-        previousMenuItemIds: previousMenuIds,
-        createdList: createdList,
-        concurrentChange: result.concurrentChange,
-      );
-    }, operationName: 'applyMerge');
-  }
+    String? targetListId,
+  }) => executeServiceOperation<MenuShoppingMergeReceipt?>(
+    () => _writer.apply(merge, activate: activate, targetListId: targetListId),
+    operationName: 'applyMerge',
+  );
 
   /// Ångra for a merge: takes off exactly the rows it added and puts back the
   /// rows it changed or took off, as they were. Rows changed or added since, here or on
@@ -350,33 +191,10 @@ class MenuShoppingListGenerator extends BaseService {
     String listId,
     MenuShoppingMergeReceipt Function(UnifiedShoppingList list) receiptFor,
   ) async {
-    final result = await executeServiceOperation<bool>(() async {
-      final shoppingService = _links.shopping();
-      final list = shoppingService.lists
-          .where((l) => l.id == listId)
-          .firstOrNull;
-      if (list == null) return false;
-      final receipt = receiptFor(list);
-      // Everything the follows wrote was changed or ticked since.
-      if (receipt.addedItemIds.isEmpty &&
-          receipt.removedItems.isEmpty &&
-          receipt.changedItems.isEmpty) {
-        return true;
-      }
-      final added = receipt.addedItemIds.toSet();
-      final left =
-          list.items.where((item) => !added.contains(item.id)).length +
-          receipt.removedItems.length;
-      if (receipt.createdList && left == 0) {
-        return shoppingService.deleteList(receipt.listId);
-      }
-      await shoppingService.undoPersonalMerge(
-        receipt.listId,
-        receipt.addedItemIds,
-        [...receipt.removedItems, ...receipt.changedItems],
-      );
-      return true;
-    }, operationName: 'undoMerge');
+    final result = await executeServiceOperation<bool>(
+      () => _writer.undoOn(listId, receiptFor),
+      operationName: 'undoMerge',
+    );
     return result ?? false;
   }
 
@@ -400,7 +218,7 @@ class MenuShoppingListGenerator extends BaseService {
   /// What it wrote is kept for the notice the list shows the next time it is
   /// opened ([takeFollowNotice]).
   Future<MenuShoppingMergeReceipt?> syncFollowedWeek(DateTime week) async {
-    final list = _weekList(week);
+    final list = _writer.weekList(week);
     if (list == null ||
         !WeekListReconciler.holdsRowsFrom(list, ShoppingRowOrigin.plan)) {
       return null;
@@ -448,52 +266,5 @@ class MenuShoppingListGenerator extends BaseService {
     _disposed = true;
     await _follower?.dispose();
     _follower = null;
-  }
-
-  /// BUT-1613: the presence-derived scale factor for one plan entry. Returns
-  /// 1.0 (no scaling — buy/cook the authored amount) when:
-  /// - the slot is övrigt with no "Vilka äter?" count (snacks/baking are eaten
-  ///   by the whole household regardless of who's home — the BUT-1611→BUT-1625
-  ///   exemption, applied to quantities here rather than candidate scoping);
-  /// - the recipe has no usable authored serving count (can't form a ratio —
-  ///   the same guard cooking mode uses, BUT-1322); or
-  /// - presence is unset/empty, so [WeeklyMenuPlan.servingsFor] falls back to
-  ///   the recipe's own portions (→ factor 1.0).
-  /// Otherwise factor = [WeeklyMenuPlan.servingsFor] / authored portions.
-  double _presenceFactor(
-    WeeklyMenuPlan plan,
-    WeeklyMenuPlanEntry entry,
-    Recipe recipe,
-  ) {
-    final counted = plan.eaterCountFor(entry.day, entry.slot) != null;
-    if (entry.slot.isMulti && !counted) return 1.0; // övrigt
-    final portions = recipe.portions;
-    if (portions == null || portions <= 0) return 1.0;
-    final servings = plan.servingsFor(
-      entry.day,
-      entry.slot,
-      fallback: portions,
-    );
-    return servings / portions;
-  }
-
-  static ShoppingOriginMeal _mealOf(MealSlot slot) => switch (slot) {
-    MealSlot.lunch => ShoppingOriginMeal.lunch,
-    MealSlot.middag => ShoppingOriginMeal.middag,
-    MealSlot.ovrigt => ShoppingOriginMeal.ovrigt,
-  };
-
-  /// BUT-2486: what leftovers boxes add to a middag's factor, kept apart from
-  /// presence so "Mängderna följer vilka som är hemma" stays about presence.
-  double _lunchboxFactor(
-    WeeklyMenuPlanEntry entry,
-    Recipe recipe,
-    LunchboxShoppingPortions boxes,
-  ) {
-    if (entry.slot != MealSlot.middag) return 0;
-    final extra = boxes.extraMiddagPortions[entry.day];
-    final portions = recipe.portions;
-    if (extra == null || portions == null || portions <= 0) return 0;
-    return extra / portions;
   }
 }

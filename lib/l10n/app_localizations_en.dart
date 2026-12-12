@@ -307,68 +307,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get menuAutoPlacedChangeAction => 'Change';
-
-  @override
   String get menuPlacementTitle => 'Place in the week';
-
-  @override
-  String menuPlacementProgress(int placed, int total) {
-    return '$placed of $total placed';
-  }
-
-  @override
-  String menuPlacementTrayLabel(int count) {
-    return '$count left to place';
-  }
-
-  @override
-  String menuPlacementHint(String recipe) {
-    return 'Tap a free place for $recipe. Lunch and dinner take one dish, other takes several.';
-  }
-
-  @override
-  String get menuPlacementHintSelect =>
-      'Select a dish below to place it. Lunch and dinner take one dish, other takes several.';
-
-  @override
-  String get menuPlacementAutoRest => 'Randomise the rest';
-
-  @override
-  String menuPlacementOverflow(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes didn\'t fit this week',
-      one: '1 recipe didn\'t fit this week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String menuPlacementSaved(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes placed in the weekly menu',
-      one: '1 recipe placed in the weekly menu',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get weeklyMenuNewBadge => 'NEW';
 
   @override
   String a11yPlacementCell(String day, String slot) {
     return 'Place on $day $slot';
   }
-
-  @override
-  String get a11yPlacementTrayCard => 'Select';
-
-  @override
-  String get a11yPlacementRemoveEntry => 'Remove from the cell';
 
   @override
   String get bulkAddToMenu => 'Add to weekly menu';
@@ -15451,6 +15395,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupMenuEmptyAction => 'Start a poll';
 
   @override
+  String get groupMenuSuggestAction => 'Suggest a dish in the chat';
+
+  @override
+  String get groupMenuPollSent => 'The poll is now in the chat.';
+
+  @override
   String get groupMenuNotAMember =>
       'You do not have access to this week\'s menu.';
 
@@ -15918,6 +15868,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your ingredients are still selected.';
 
   @override
+  String get weeklyMenuOverflowTapHint =>
+      'Tap a dish to see what you can do with it.';
+
+  @override
+  String get weeklyMenuPlaceSelfHint => 'Tap a lit place to put a dish there.';
+
+  @override
+  String get weeklyMenuPlaceSelfUnchecked =>
+      'The dishes could not be checked against the household\'s allergies. Try again.';
+
+  @override
+  String weeklyMenuOverflowDisplaced(String dish) {
+    return '$dish left the week and stays here.';
+  }
+
+  @override
+  String get weeklyMenuTraySheetReplaceHeading => 'Replace a dish in the week';
+
+  @override
+  String weeklyMenuTraySheetReplaceRow(String day, String dish) {
+    return '$day · $dish';
+  }
+
+  @override
+  String get weeklyMenuTraySheetDrop => 'Discard';
+
+  @override
+  String weeklyMenuTrayDishDropped(String dish) {
+    return '$dish discarded from the tray';
+  }
+
+  @override
+  String weeklyMenuTrayDishMovedToNextWeek(String dish, int week) {
+    return '$dish was put in week $week';
+  }
+
+  @override
+  String weeklyMenuTrayDishNoRoom(String dish, int week) {
+    return '$dish found no place in week $week and stays in the tray.';
+  }
+
+  @override
   String weeklyMenuOverflowPlacedCount(int placed, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -15938,38 +15930,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Days that have already passed are never filled.';
 
   @override
-  String weeklyMenuOverflowKeepOrNextWeek(int week) {
-    return 'They stay here until you place them or put them in week $week.';
-  }
-
-  @override
   String get weeklyMenuOverflowKeep => 'They stay here until you place them.';
 
   @override
   String weeklyMenuOverflowNextWeekAction(int week) {
     return 'Put in week $week';
-  }
-
-  @override
-  String weeklyMenuOverflowNextWeekA11y(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Put the $count in week $week',
-      one: 'Put it in week $week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeklyMenuOverflowMovedToNextWeek(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count dishes added to week $week',
-      one: '1 dish added to week $week',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -16384,6 +16349,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shoppingMergeUpdateBody =>
       'The list already has items from the week. They are updated, but what you changed or ticked off is left alone and your own items stay. The list then follows along when you change the week.';
+
+  @override
+  String get shoppingMergeTargetLabel => 'Add to';
+
+  @override
+  String shoppingMergeTargetNewList(String name) {
+    return '$name (new)';
+  }
+
+  @override
+  String get shoppingMergeTargetPickerTitle => 'Choose list';
 
   @override
   String shoppingMergeSynced(String list) {
@@ -23928,6 +23904,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuSwappedFrom(String dish) {
+    return 'Swapped from $dish';
+  }
+
+  @override
+  String a11yWeeklyMenuSwapBack(String dish) {
+    return 'Swap back to $dish';
+  }
+
+  @override
   String menuNoMatchMissed(String words) {
     return 'Not understood: $words';
   }
@@ -24351,6 +24337,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String menuEatersUncheckedDish(String name) {
     return 'The dish has not been checked for everything $name avoids.';
   }
+
+  @override
+  String get a11yMenuWishBoxClose => 'Close the wish box';
 
   @override
   String get groupNewGroup => 'New group';

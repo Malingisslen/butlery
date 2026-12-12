@@ -389,8 +389,6 @@ void main() {
       'lib/views/onboarding/onboarding_view.dart',
       'lib/views/recipe_detail/handlers/recipe_personal_tag_handler.dart',
       'lib/views/importera_fran_arkiv_view.dart',
-      'lib/views/menu_placement/placement_widgets.dart',
-      'lib/views/menu_placement/placement_tray_card.dart',
       'lib/views/cooking_mode_view.dart',
     ];
     final opacityState = RegExp(r'Opacity\(\s*(?://[^\n]*\n\s*)*opacity:\s*\w');
@@ -460,16 +458,5 @@ void main() {
         expect(ratio(text, cs.surface), greaterThanOrEqualTo(3.0));
       });
     }
-
-    test('surface.disabled never sits under a recipe title', () {
-      final code = _code('lib/views/menu_placement/placement_widgets.dart');
-      for (final name in ['_PlacedDish']) {
-        final start = code.indexOf('class $name');
-        expect(start, isNot(-1), reason: name);
-        final end = code.indexOf('\nclass ', start + 1);
-        final body = code.substring(start, end == -1 ? code.length : end);
-        expect(body, isNot(contains('surfaceDisabled')), reason: name);
-      }
-    });
   });
 }

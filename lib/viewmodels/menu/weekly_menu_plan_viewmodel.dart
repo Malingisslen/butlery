@@ -31,6 +31,9 @@ import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/viewmodels/menu/leftover_lunch_fill.dart';
 
+part 'weekly_menu_plan_tray_dishes.dart';
+part 'weekly_menu_plan_place_self.dart';
+
 /// P6-U02: the re-entrancy sentinel of [WeeklyMenuPlanViewModel
 /// .applyShoppingMerge]. Compare with [identical].
 const shoppingMergeAlreadyRunning = MenuShoppingMergeReceipt(
@@ -405,8 +408,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// `_requestedWeekStart` is the middle term because `_plan` is null in two
   /// different situations: nothing has been requested yet, and a requested week
   /// failed to read. Without it the second case answers "this week", and the
-  /// getter is PUBLIC — `veckomeny_view.dart` hands it to the placement session,
-  /// which would then target a week the user never chose (BUT-1939).
+  /// getter is PUBLIC (BUT-1939).
   DateTime get currentWeekStart =>
       _plan?.weekStartDate ??
       _requestedWeekStart ??
@@ -800,11 +802,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Future<void>? _weekLoad;
   DateTime? _weekLoadStart;
 
-  /// BUT-1241: adopt a plan the manual placement flow already persisted —
+  /// BUT-1241: adopt a plan already persisted —
   /// the saved document would otherwise be re-read from Firestore just to
   /// learn what we already hold in memory. [recentlyPlacedEntryIds] carries
-  /// the session's placements so manual placements get the same "NY" badge
-  /// treatment as auto-distribution.
+  /// the session's placements.
   void adoptPlan(
     WeeklyMenuPlan plan, {
     Set<String> recentlyPlacedEntryIds = const {},
@@ -1409,6 +1410,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   bool shoppingListHasRowsFrom(MenuShoppingSource source) =>
       _shoppingListGenerator.weekListHasRowsFrom(source.week, source.origin);
 
+  /// Meny till lista B: the lists the sheet offers for [source]'s rows.
+  MenuShoppingListTargets shoppingListTargets(MenuShoppingSource source) =>
+      _shoppingListGenerator.listTargets(source.week);
+
   /// Whether the visible week has been sent to a shopping list.
   bool get weekIsOnShoppingList =>
       _shoppingListGenerator.weekHasList(currentWeekStart);
@@ -1444,15 +1449,20 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// P6-U02: writes the merge the user confirmed in the sheet. Returns the
   /// receipt, null when nothing could be written, or
   /// [shoppingMergeAlreadyRunning] when a merge is already being written: a
-  /// double tap renders as silence, not an error.
+  /// double tap renders as silence, not an error. [targetListId] is the list
+  /// picked in the sheet, null for the week's list.
   Future<MenuShoppingMergeReceipt?> applyShoppingMerge(
-    MenuShoppingMergePreview merge,
-  ) async {
+    MenuShoppingMergePreview merge, {
+    String? targetListId,
+  }) async {
     if (_mergeInFlight) return shoppingMergeAlreadyRunning;
     _mergeInFlight = true;
     notifyListeners();
     try {
-      return await _shoppingListGenerator.apply(merge);
+      return await _shoppingListGenerator.apply(
+        merge,
+        targetListId: targetListId,
+      );
     } catch (e) {
       AppLogger.error('Could not write the week to the shopping list', e);
       return null;
@@ -1519,9 +1529,20 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// Publish first, like every write here (BUT-1975): the tray changes at
   /// once and a refused save puts it back. Returns how many recipes moved,
   /// or null when nothing was done or the save was refused.
-  Future<int?> placeOverflowInNextWeek({DateTime? now}) async {
+  ///
+  /// Brickan C: with [recipeId] only that dish is distributed. The rest of
+  /// the tray, its reason included, stays as it is, so next week is still
+  /// offered for the others; a dish that found no place there stays too
+  /// and nothing is written (0).
+  Future<int?> placeOverflowInNextWeek({
+    String? recipeId,
+    DateTime? now,
+  }) async {
     final reason = _tray.reason;
     if (_overflow.isEmpty || reason == null || !reason.nextWeekOffered) {
+      return null;
+    }
+    if (recipeId != null && !_overflow.any((r) => r.id == recipeId)) {
       return null;
     }
     if (!_nextWeekNotPassed(reason, now ?? clock.now())) return null;
@@ -1529,7 +1550,20 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _applyInFlight = true;
     final target = reason.nextWeekStart;
     final before = _tray;
+    final toPlace = [
+      for (final recipe in before.recipes)
+        if (recipeId == null || recipe.id == recipeId) recipe,
+    ];
     int? moved;
+    _OverflowTray? oneDishPrev;
+    var oneDishRevision = -1;
+    void rollBack() {
+      if (oneDishPrev == null) return _setTray(before);
+      if (_trayRevision == oneDishRevision) return _setTray(oneDishPrev!);
+      final index = before.recipes.indexWhere((r) => r.id == recipeId);
+      _putBackTrayDish(before.recipes[index], index, before.lineage);
+    }
+
     final ok = await _executeWrite(
       () async {
         final dislikesByMember = await _readDislikesOrNone();
@@ -1539,7 +1573,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         final allowedAt = await _allowedAtFor(read.plan, target);
         if (isDisposed) return;
         final generated = <String, List<Recipe>>{};
-        for (final recipe in before.recipes) {
+        for (final recipe in toPlace) {
           final mealType = before.mealTypes[recipe.id] ?? recipe.mealType;
           (generated[mealType] ??= []).add(recipe);
         }
@@ -1553,21 +1587,34 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         );
         if (isDisposed) return;
         final rest = result.overflow;
-        moved = before.recipes.length - rest.length;
-        _setTray(
-          _OverflowTray(
-            recipes: List.unmodifiable(rest),
-            mealTypes: before.mealTypes,
-            reason: WeeklyMenuOverflowReason(
-              weekStart: target,
-              nextWeekOffered: false,
-              allergenBlocked: result.overflowReason?.allergenBlocked ?? false,
+        moved = toPlace.length - rest.length;
+        if (recipeId != null) {
+          if (moved == 0) return;
+          oneDishPrev = _tray;
+          _setTray(
+            _tray.withRecipes([
+              for (final recipe in _tray.recipes)
+                if (recipe.id != recipeId) recipe,
+            ]),
+          );
+          oneDishRevision = _trayRevision;
+        } else {
+          _setTray(
+            _OverflowTray(
+              recipes: List.unmodifiable(rest),
+              mealTypes: before.mealTypes,
+              reason: WeeklyMenuOverflowReason(
+                weekStart: target,
+                nextWeekOffered: false,
+                allergenBlocked:
+                    result.overflowReason?.allergenBlocked ?? false,
+              ),
+              total: before.total,
+              unresolvedIds: rest.isEmpty ? const [] : before.unresolvedIds,
+              lineage: before.lineage,
             ),
-            total: before.total,
-            unresolvedIds: rest.isEmpty ? const [] : before.unresolvedIds,
-            lineage: before.lineage,
-          ),
-        );
+          );
+        }
         final showsTarget = _plan?.weekStartDate == target;
         final previousPlan = _plan;
         final next = result.plan.nextRevision();
@@ -1577,14 +1624,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           await _service.saveRevision(next);
         } on WeekPlanConflictException catch (e) {
           if (!isDisposed) {
-            _setTray(before);
+            rollBack();
             notifyListeners();
           }
           _adoptConflict(next, e);
           rethrow;
         } catch (_) {
           if (!isDisposed) {
-            _setTray(before);
+            rollBack();
             if (showsTarget && identical(_plan, next)) {
               _plan = previousPlan;
             }
@@ -1715,7 +1762,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// no longer do, and ids still waiting for the recipe list. A pool that
   /// cannot be read (or reads empty) leaves every id waiting, so nothing
   /// unchecked is shown and nothing is dropped on a failed read.
-  Future<_PoolSort> _sortAgainstSafePool(List<String> ids) async {
+  ///
+  /// [recipeFor] answers for an id; the recipe list by default.
+  Future<_PoolSort> _sortAgainstSafePool(
+    List<String> ids, {
+    Recipe? Function(String id)? recipeFor,
+  }) async {
     final readPool = _safePool;
     Set<String>? safeIds;
     if (readPool != null) {
@@ -1734,7 +1786,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final unsafe = <String>[];
     final pending = <String>[];
     for (final id in ids) {
-      final recipe = _recipeService.getRecipeById(id);
+      final recipe = (recipeFor ?? _recipeService.getRecipeById)(id);
       if (recipe == null) {
         pending.add(id);
       } else if (safeIds == null || safeIds.contains(id)) {
@@ -1954,7 +2006,18 @@ class _OverflowTray {
     this.total = 0,
     this.unresolvedIds = const [],
     Object? lineage,
+    this.displacedTitle,
+    this.placing = false,
   }) : lineage = lineage ?? Object();
+
+  /// "Jag placerar själv" (Malin 2026-12-07): the tray holds a suggestion
+  /// the user places by hand, so the calendar lights the places it fits.
+  /// Not kept on the device.
+  final bool placing;
+
+  /// Brickan C: the week dish the latest "Ersätt" put in the tray, for the
+  /// tray's "… fick lämna veckan". Any other change to the tray drops it.
+  final String? displacedTitle;
 
   /// A fresh empty tray. Each call starts a new [lineage], so an emptying
   /// that retires the tray is never mistaken for a drop that pruned it.
@@ -1982,6 +2045,7 @@ class _OverflowTray {
     total: total,
     unresolvedIds: next.isEmpty ? const [] : unresolvedIds,
     lineage: lineage,
+    placing: placing,
   );
 }
 
