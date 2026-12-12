@@ -18,6 +18,7 @@ import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/services/storage_service.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
@@ -60,17 +61,18 @@ void main() {
     recipeService = MockUnifiedRecipeService();
     recipeService.setRecipeState(isInitialized: true);
     when(
-      () => recipeService.updateRecipeContent(
+      () => recipeService.updateRecipeContentOutcome(
         recipeId: any(named: 'recipeId'),
         imageUrls: any(named: 'imageUrls'),
       ),
-    ).thenAnswer((_) async => true);
+    ).thenAnswer((_) async => RecipeUpdateOutcome.saved);
     TestServiceLocator.registerMock<UnifiedRecipeService>(recipeService);
 
     storage = MockStorageService();
     when(
       () => storage.uploadRecipeImage(any(), any()),
     ).thenAnswer((_) async => const ImageUploadResult(imageUrl: newUrl));
+    when(() => storage.deleteRecipeImage(any())).thenAnswer((_) async {});
     TestServiceLocator.registerMock<StorageService>(storage);
 
     picker = MockImagePickerService();
@@ -134,7 +136,7 @@ void main() {
 
   Future<List<String>> verifyCoverWrittenOnce() async {
     final captured = verify(
-      () => recipeService.updateRecipeContent(
+      () => recipeService.updateRecipeContentOutcome(
         recipeId: 'recipe-hero-1',
         imageUrls: captureAny(named: 'imageUrls'),
       ),
@@ -174,17 +176,35 @@ void main() {
   testWidgets('a refused recipe update says the photo failed and never offers '
       'a cook snap', (tester) async {
     when(
-      () => recipeService.updateRecipeContent(
+      () => recipeService.updateRecipeContentOutcome(
         recipeId: any(named: 'recipeId'),
         imageUrls: any(named: 'imageUrls'),
       ),
-    ).thenAnswer((_) async => false);
+    ).thenAnswer((_) async => RecipeUpdateOutcome.mayHaveWritten);
     final l10n = await pumpFlow(tester);
     await chooseGallery(tester, l10n);
 
     expect(find.text(l10n.recipeHeroPhotoFailed), findsOneWidget);
     expect(find.text(l10n.recipePhotoAlsoSnapTitle), findsNothing);
     await verifyCoverWrittenOnce();
+    verifyNoSnap();
+    verifyNever(() => storage.deleteRecipeImage(any()));
+  });
+
+  testWidgets('a refusal before any write removes the unused upload', (
+    tester,
+  ) async {
+    when(
+      () => recipeService.updateRecipeContentOutcome(
+        recipeId: any(named: 'recipeId'),
+        imageUrls: any(named: 'imageUrls'),
+      ),
+    ).thenAnswer((_) async => RecipeUpdateOutcome.refusedBeforeWrite);
+    final l10n = await pumpFlow(tester);
+    await chooseGallery(tester, l10n);
+
+    expect(find.text(l10n.recipeHeroPhotoFailed), findsOneWidget);
+    verify(() => storage.deleteRecipeImage(newUrl)).called(1);
     verifyNoSnap();
   });
 

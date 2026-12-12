@@ -911,11 +911,42 @@ class UnifiedRecipeService
     double? rating,
     List<String>? personalTagIds,
     String? sourceUrl,
-  }) async => _utilityOps.updateRecipeContent(
+  }) async =>
+      await updateRecipeContentOutcome(
+        recipeId: recipeId,
+        title: title,
+        description: description,
+        ingredients: ingredients,
+        instructions: instructions,
+        imageUrls: imageUrls,
+        mealType: mealType,
+        portions: portions,
+        timeMinutes: timeMinutes,
+        rating: rating,
+        personalTagIds: personalTagIds,
+        sourceUrl: sourceUrl,
+      ) ==
+      RecipeUpdateOutcome.saved;
+
+  @override
+  Future<RecipeUpdateOutcome> updateRecipeContentOutcome({
+    required String recipeId,
+    String? title,
+    String? description,
+    List<String>? ingredients,
+    List<String>? instructions,
+    List<String>? imageUrls,
+    String? mealType,
+    int? portions,
+    int? timeMinutes,
+    double? rating,
+    List<String>? personalTagIds,
+    String? sourceUrl,
+  }) async => _utilityOps.updateRecipeContentOutcome(
     recipeId: recipeId,
     currentUserId: currentUserId,
     currentUserDisplayName: currentUserDisplayName,
-    updateRecipe: updateRecipe,
+    updateRecipe: _personalCrud.updateRecipeOutcome,
     title: title,
     description: description,
     ingredients: ingredients,

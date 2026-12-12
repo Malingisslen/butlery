@@ -3,6 +3,7 @@
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
 import 'package:butlery/services/unified/modules/service_adapters/recipe_service_adapter.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -94,11 +95,11 @@ class RecipeUtilityOperations {
   }
 
   /// Update recipe content with partial updates.
-  Future<bool> updateRecipeContent({
+  Future<RecipeUpdateOutcome> updateRecipeContentOutcome({
     required String recipeId,
     required String? currentUserId,
     required String? currentUserDisplayName,
-    required Future<bool> Function(Recipe) updateRecipe,
+    required Future<RecipeUpdateOutcome> Function(Recipe) updateRecipe,
     String? title,
     String? description,
     List<String>? ingredients,
@@ -114,7 +115,7 @@ class RecipeUtilityOperations {
     final recipe = getRecipeById(recipeId);
     if (recipe == null) {
       setError(AppLocale.current.errorRecipeNotFound);
-      return false;
+      return RecipeUpdateOutcome.refusedBeforeWrite;
     }
 
     final updatedRecipe = recipe.copyWith(

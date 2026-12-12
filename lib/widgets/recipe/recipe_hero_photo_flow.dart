@@ -13,6 +13,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/services/storage_service.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
@@ -53,12 +54,22 @@ class RecipeHeroPhotoFlow {
       final latest = context.mounted
           ? context.read<RecipeDetailViewModel>().recipe
           : recipe;
-      final updated = await ServiceLocator.get<UnifiedRecipeService>()
-          .updateRecipeContent(
+      final outcome = await ServiceLocator.get<UnifiedRecipeService>()
+          .updateRecipeContentOutcome(
             recipeId: recipe.id,
             imageUrls: [uploaded.imageUrl, ...latest.imageUrls],
           );
-      if (!updated) throw Exception('Recipe update refused');
+      if (outcome != RecipeUpdateOutcome.saved) {
+        // Only a refusal before anything was written proves the new URL is
+        // unreferenced; after the cache or queue write the recipe may still
+        // get it, and deleting then would leave a dead cover.
+        if (outcome == RecipeUpdateOutcome.refusedBeforeWrite) {
+          await ServiceLocator.get<StorageService>().deleteRecipeImage(
+            uploaded.imageUrl,
+          );
+        }
+        throw Exception('Recipe update refused: $outcome');
+      }
       return true;
     } catch (e) {
       AppLogger.error('Hero photo change failed: $e');
