@@ -1,4 +1,8 @@
-# Aktiv plan (2026-12-12): Receptsidan skiva 4 (spår B)
+# Aktiv plan (2026-12-12): Receptsidan skiva 4, PR 1b (spår B)
+
+Se `tasks/spar-b-skiva4-1b-plan.md`: röd förslagsrad med färdigt byte, ny bytesmodul. Skiva 4 i stort: `tasks/spar-b-skiva4-plan.md`.
+
+# Tidigare: Receptsidan skiva 4 (spår B)
 
 Se `tasks/spar-b-skiva4-plan.md` (tråd "Bygg skiva 4 av receptsidan"). Beslut 2026-12-12: se Open questions i planen.
 

@@ -20298,5 +20298,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ingredientSuggestionLead": "Contains {allergen}. Swap to",
+  "@ingredientSuggestionLead": {
+    "description": "Lead of the red suggestion row under an ingredient the household cannot eat; the safe substitute follows in bold",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yApplySubstitution": "Swap the ingredient",
+  "ingredientSwapFailed": "The ingredient could not be swapped"
 }

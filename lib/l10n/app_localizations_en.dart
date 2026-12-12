@@ -24376,4 +24376,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String friendProfileShareRecipeRowOf(String name) {
     return 'Share a recipe with $name';
   }
+
+  @override
+  String ingredientSuggestionLead(String allergen) {
+    return 'Contains $allergen. Swap to';
+  }
+
+  @override
+  String get a11yApplySubstitution => 'Swap the ingredient';
+
+  @override
+  String get ingredientSwapFailed => 'The ingredient could not be swapped';
 }

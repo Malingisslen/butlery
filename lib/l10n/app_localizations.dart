@@ -36827,6 +36827,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dela ett recept med {name}'**
   String friendProfileShareRecipeRowOf(String name);
+
+  /// Lead of the red suggestion row under an ingredient the household cannot eat; the safe substitute follows in bold
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {allergen}. Byt till'**
+  String ingredientSuggestionLead(String allergen);
+
+  /// No description provided for @a11yApplySubstitution.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt ut ingrediensen'**
+  String get a11yApplySubstitution;
+
+  /// No description provided for @ingredientSwapFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingrediensen gick inte att byta'**
+  String get ingredientSwapFailed;
 }
 
 class _AppLocalizationsDelegate
