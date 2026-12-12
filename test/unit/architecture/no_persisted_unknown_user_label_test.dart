@@ -64,11 +64,9 @@ const _allowlist = <String, String>{
   'lib/views/social/menu_preview_view.dart': 'reader: shared-by line',
   'lib/views/social/shared_with_me/shared_content_actions.dart':
       'reader: hide-confirmation text',
-  'lib/views/social/shared_with_me/shared_menu_card.dart':
-      'reader: shared-from subtitle',
+  'lib/views/social/shared_with_me/shared_content_lists.dart':
+      'reader: sender heading',
   'lib/views/social/shared_with_me/shared_recipe_card.dart':
-      'reader: shared-from subtitle',
-  'lib/views/social/shared_with_me/shared_shopping_list_card.dart':
       'reader: shared-from subtitle',
   'lib/widgets/common/settings/blocked_users_section.dart':
       'reader: blocked person row name when the profile cannot be read',

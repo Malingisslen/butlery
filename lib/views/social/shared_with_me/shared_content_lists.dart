@@ -12,42 +12,99 @@ import 'package:butlery/views/social/shared_with_me/shared_menu_card.dart';
 import 'package:butlery/views/social/shared_with_me/shared_recipe_card.dart';
 import 'package:butlery/views/social/shared_with_me/shared_shopping_list_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 
-/// The rows of the selected tab, newest first as the view models hold them.
+/// One sender's shared things, kept together under their name.
+class SharedGroup {
+  const SharedGroup({required this.senderId, required this.rows});
+
+  final String senderId;
+  final List<Widget> rows;
+}
+
+/// The rows of the selected tab, grouped per sender. Senders come in the order
+/// of their newest share, and each group keeps the view models' newest-first
+/// order.
 class SharedContentLists {
-  static List<Widget> rowsFor(
+  static List<SharedGroup> groupsFor(
     SharedContentCoordinatorViewModel viewModel,
     SharedContentFilter filter,
   ) {
-    return switch (filter) {
-      SharedContentFilter.recipes => [
-        for (final SharedRecipe r in viewModel.recipeViewModel.filteredContent)
-          Builder(
-            key: ValueKey('recipe_${r.id}'),
-            builder: (context) => SharedRecipeCard.build(context, viewModel, r),
-          ),
-      ],
-      SharedContentFilter.menus => [
-        for (final SharedMenu m in viewModel.menuViewModel.filteredContent)
-          Builder(
-            key: ValueKey('menu_${m.id}'),
-            builder: (context) => SharedMenuCard.build(context, viewModel, m),
-          ),
-      ],
-      SharedContentFilter.shoppingLists => [
+    final byId = <String, List<Widget>>{};
+    void add(String senderId, Widget row) =>
+        byId.putIfAbsent(senderId, () => []).add(row);
+    switch (filter) {
+      case SharedContentFilter.recipes:
+        for (final SharedRecipe r
+            in viewModel.recipeViewModel.filteredContent) {
+          add(
+            r.sharedByUserId,
+            Builder(
+              key: ValueKey('recipe_${r.id}'),
+              builder: (context) => SharedRecipeCard.build(
+                context,
+                viewModel,
+                r,
+                byFriend: true,
+                framed: false,
+              ),
+            ),
+          );
+        }
+      case SharedContentFilter.menus:
+        for (final SharedMenu m in viewModel.menuViewModel.filteredContent) {
+          add(
+            m.sharedByUserId,
+            Builder(
+              key: ValueKey('menu_${m.id}'),
+              builder: (context) => SharedMenuCard.build(context, viewModel, m),
+            ),
+          );
+        }
+      case SharedContentFilter.shoppingLists:
         for (final SharedShoppingList s
-            in viewModel.shoppingViewModel.filteredContent)
-          Builder(
-            key: ValueKey('list_${s.id}'),
-            builder: (context) =>
-                SharedShoppingListCard.build(context, viewModel, s),
-          ),
-      ],
+            in viewModel.shoppingViewModel.filteredContent) {
+          add(
+            s.sharedByUserId,
+            Builder(
+              key: ValueKey('list_${s.id}'),
+              builder: (context) =>
+                  SharedShoppingListCard.build(context, viewModel, s),
+            ),
+          );
+        }
+    }
+    return [
+      for (final e in byId.entries) SharedGroup(senderId: e.key, rows: e.value),
+    ];
+  }
+
+  /// The sender's name as stored on their newest share of this kind.
+  static String senderName(
+    BuildContext context,
+    SharedContentCoordinatorViewModel viewModel,
+    SharedContentFilter filter,
+    String senderId,
+  ) {
+    final String stored = switch (filter) {
+      SharedContentFilter.recipes =>
+        viewModel.recipeViewModel.filteredContent
+            .firstWhere((r) => r.sharedByUserId == senderId)
+            .sharedByDisplayName,
+      SharedContentFilter.menus =>
+        viewModel.menuViewModel.filteredContent
+            .firstWhere((m) => m.sharedByUserId == senderId)
+            .sharedByDisplayName,
+      SharedContentFilter.shoppingLists =>
+        viewModel.shoppingViewModel.filteredContent
+            .firstWhere((s) => s.sharedByUserId == senderId)
+            .sharedByDisplayName,
     };
+    return storedNameOr(stored, context.l10n.displayUnknownUser);
   }
 
   static bool hasMore(
@@ -88,14 +145,18 @@ class SharedContentLists {
     BuildContext context,
     SharedContentCoordinatorViewModel viewModel,
     SharedContentFilter filter,
-    List<Widget> rows,
+    List<SharedGroup> groups,
   ) {
     return RefreshIndicator(
       onRefresh: viewModel.refreshAllContent,
       child: ListView(
         padding: ButleryPageBody.margin(context, bottom: AppDimensions.space32),
         children: [
-          ButleryListSection(rows: rows),
+          for (final group in groups)
+            ButleryListSection(
+              title: senderName(context, viewModel, filter, group.senderId),
+              rows: group.rows,
+            ),
           if (hasMore(viewModel, filter))
             _buildLoadMoreButton(
               context,

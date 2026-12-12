@@ -20669,12 +20669,6 @@ abstract class AppLocalizations {
   /// **'Skicka meddelande'**
   String get tooltipSendMessage;
 
-  /// No description provided for @tooltipAttachImage.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bifoga bild'**
-  String get tooltipAttachImage;
-
   /// No description provided for @tooltipAttachFile.
   ///
   /// In sv, this message translates to:
@@ -23259,6 +23253,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Valfritt'**
   String get familyOptionalBadge;
+
+  /// Summary under a folded section of the guest form: its badge and how many options are chosen.
+  ///
+  /// In sv, this message translates to:
+  /// **'{badge} · {count, plural, =0{inget valt} =1{1 val} other{{count} val}}'**
+  String familyFoldedSummary(String badge, int count);
 
   /// No description provided for @familyAllergenHealthNote.
   ///
@@ -28408,24 +28408,6 @@ abstract class AppLocalizations {
   /// **'Dela din profillänk'**
   String get socialShareProfileLink;
 
-  /// Mer, omtänkt del 4 (2026-10-11): name of the pencil action in the Meddelanden top bar and title of its sheet
-  ///
-  /// In sv, this message translates to:
-  /// **'Nytt meddelande'**
-  String get messagesNewMessage;
-
-  /// Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that starts a direct conversation
-  ///
-  /// In sv, this message translates to:
-  /// **'Till en vän'**
-  String get messagesToFriend;
-
-  /// Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that opens group creation
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny gruppkonversation'**
-  String get messagesNewGroup;
-
   /// Mer, omtänkt del 4 (2026-10-11): hint of the search field on the Meddelanden page
   ///
   /// In sv, this message translates to:
@@ -28492,30 +28474,6 @@ abstract class AppLocalizations {
   /// **'Ta bort som vän'**
   String get friendProfileRemoveFriend;
 
-  /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing the household's account holders
-  ///
-  /// In sv, this message translates to:
-  /// **'Hushållets konton'**
-  String get familyAccountsSection;
-
-  /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing family members without an account
-  ///
-  /// In sv, this message translates to:
-  /// **'Matgäster'**
-  String get familyProfilesSection;
-
-  /// Size of the household accounts list
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 konto} other{{count} konton}}'**
-  String familyAccountsCount(int count);
-
-  /// Size of the family member profiles list
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 profil} other{{count} profiler}}'**
-  String familyProfilesCount(int count);
-
   /// Mer, omtänkt del 2 (2026-10-11): row at the end of Familjeprofiler that opens the new-member form
   ///
   /// In sv, this message translates to:
@@ -28528,10 +28486,16 @@ abstract class AppLocalizations {
   /// **'Du'**
   String get familyYou;
 
+  /// Mitt hushåll D (Malin 2026-12-07): the one list of accounts and guests on Familj & hushåll
+  ///
+  /// In sv, this message translates to:
+  /// **'Personer i hushållet'**
+  String get familyPeopleSection;
+
   /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the default portions
   ///
   /// In sv, this message translates to:
-  /// **'Måltider'**
+  /// **'Menyn'**
   String get familyMealsSection;
 
   /// Mer, omtänkt del 2 (2026-10-11): row on Familj & hushåll and title of its sheet: how many portions recipes open with

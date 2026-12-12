@@ -7,10 +7,13 @@
 // requires owner/admin + not-self + not-owner).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
+import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/social/groups/group_members_summary.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -227,6 +230,8 @@ void main() {
         ),
       );
       await tester.pump();
+      await tester.tap(find.byType(GroupMembersSummary));
+      await tester.pumpAndSettle();
 
       // No action bar before selecting.
       expect(find.text('Ta bort markerade (1)'), findsNothing);
@@ -236,6 +241,126 @@ void main() {
 
       // Selection mode entered with the member selected → bar shows count.
       expect(find.text('Ta bort markerade (1)'), findsOneWidget);
+    });
+
+    testWidgets('the members start folded to a row of faces and open on tap', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (ctx) => GroupMembersList.build(
+              ctx,
+              members: [_profile('other-uid')],
+              pendingInvitations: const [],
+              group: _group(),
+              onAddMembers: () {},
+              onMemberRemoved: () {},
+              onInvitationCancelled: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(GroupMembersSummary), findsOneWidget);
+      expect(find.byType(ButleryItemRow), findsNothing);
+
+      // A screen reader opens the row through its tap action.
+      final handle = tester.ensureSemantics();
+      expect(
+        tester
+            .getSemantics(find.byType(GroupMembersSummary))
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      handle.dispose();
+
+      await tester.tap(find.byType(GroupMembersSummary));
+      await tester.pumpAndSettle();
+      expect(find.byType(ButleryItemRow), findsOneWidget);
+
+      await tester.tap(find.byType(GroupMembersSummary));
+      await tester.pumpAndSettle();
+      expect(find.byType(ButleryItemRow), findsNothing);
+    });
+
+    testWidgets('more than five members show five faces and a +N circle', (
+      tester,
+    ) async {
+      Future<void> pumpWith(int n) async {
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (ctx) => GroupMembersList.build(
+                ctx,
+                members: [for (var i = 0; i < n; i++) _profile('uid-$i')],
+                pendingInvitations: const [],
+                group: _group(),
+                onAddMembers: () {},
+                onMemberRemoved: () {},
+                onInvitationCancelled: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+      }
+
+      Finder faces() => find.descendant(
+        of: find.byType(GroupMembersSummary),
+        matching: find.byType(AvatarCircle),
+      );
+
+      await pumpWith(7);
+      expect(faces(), findsNWidgets(6));
+      expect(find.text('+2'), findsOneWidget);
+
+      await pumpWith(5);
+      expect(faces(), findsNWidgets(5));
+      expect(find.textContaining('+'), findsNothing);
+
+      final handle = tester.ensureSemantics();
+      expect(
+        tester.getSemantics(find.byType(GroupMembersSummary)).label,
+        '5 personer',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('folding the members ends a selection', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (ctx) => GroupMembersList.build(
+              ctx,
+              members: [_profile('uid-1'), _profile('uid-2')],
+              pendingInvitations: const [],
+              group: _group(),
+              onAddMembers: () {},
+              onMemberRemoved: () {},
+              onInvitationCancelled: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.byType(GroupMembersSummary));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byType(ButleryItemRow).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Ta bort markerade (1)'), findsOneWidget);
+
+      await tester.tap(find.byType(GroupMembersSummary));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ButleryItemRow), findsNothing);
+      expect(find.textContaining('Ta bort markerade'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('group-members-selection-cancel')),
+        findsNothing,
+      );
     });
 
     testWidgets('cancelling selection tears down the bar and clears state', (
@@ -257,6 +382,8 @@ void main() {
         ),
       );
       await tester.pump();
+      await tester.tap(find.byType(GroupMembersSummary));
+      await tester.pumpAndSettle();
 
       await tester.longPress(find.byType(ButleryItemRow));
       await tester.pumpAndSettle();

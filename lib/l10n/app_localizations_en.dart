@@ -13512,9 +13512,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipSendMessage => 'Send message';
 
   @override
-  String get tooltipAttachImage => 'Attach image';
-
-  @override
   String get tooltipAttachFile => 'Attach file';
 
   @override
@@ -15111,6 +15108,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyOptionalBadge => 'optional';
+
+  @override
+  String familyFoldedSummary(String badge, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chosen',
+      one: '1 chosen',
+      zero: 'none chosen',
+    );
+    return '$badge · $_temp0';
+  }
 
   @override
   String get familyAllergenHealthNote =>
@@ -18610,15 +18619,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialShareProfileLink => 'Share your profile link';
 
   @override
-  String get messagesNewMessage => 'New message';
-
-  @override
-  String get messagesToFriend => 'To a friend';
-
-  @override
-  String get messagesNewGroup => 'New group conversation';
-
-  @override
   String get messagesSearchHint => 'Search messages';
 
   @override
@@ -18656,41 +18656,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendProfileRemoveFriend => 'Remove as friend';
 
   @override
-  String get familyAccountsSection => 'Accounts in the household';
-
-  @override
-  String get familyProfilesSection => 'Guests';
-
-  @override
-  String familyAccountsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count accounts',
-      one: '1 account',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String familyProfilesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count profiles',
-      one: '1 profile',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get familyAddMemberRow => 'Add guest';
 
   @override
   String get familyYou => 'You';
 
   @override
-  String get familyMealsSection => 'Meals';
+  String get familyPeopleSection => 'People in the household';
+
+  @override
+  String get familyMealsSection => 'Menu';
 
   @override
   String get householdPortionsTitle => 'Default portions';

@@ -9001,7 +9001,6 @@
   "tooltipShowPassword": "Show password",
   "tooltipHidePassword": "Hide password",
   "tooltipSendMessage": "Send message",
-  "tooltipAttachImage": "Attach image",
   "tooltipAttachFile": "Attach file",
   "tooltipCreatePoll": "Create poll",
   "tooltipSelectedImage": "Selected image",
@@ -10519,6 +10518,7 @@
   "familyGuardianConsentText": "I am the guardian and consent to {name}'s name and age group being stored to plan the household's meals. Meal ratings contribute anonymously to recipes' public average ratings.",
   "familyAllergenSectionTitle": "allergies & diet",
   "familyOptionalBadge": "optional",
+  "familyFoldedSummary": "{badge} · {count, plural, =0{none chosen} =1{1 chosen} other{{count} chosen}}",
   "familyAllergenHealthNote": "Allergy data counts as sensitive health data. You can save the profile without it and add it later.",
   "familyAllergenConsentText": "I explicitly consent to {name}'s allergy and dietary data (health data) being stored.",
   "familyConsentGivenPrefix": "Consent given",
@@ -10527,6 +10527,17 @@
   "familyDeleteConfirmTitle": "Delete this guest?",
   "familyDeleteConfirmBody": "The guest and all their ratings will be deleted. This cannot be undone.",
   "a11yEditFamilyMember": "Edit guest",
+  "@familyFoldedSummary": {
+    "description": "Summary under a folded section of the guest form: its badge and how many options are chosen.",
+    "placeholders": {
+      "badge": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@familyGuardianConsentText": {
     "placeholders": {
       "name": {
@@ -13682,18 +13693,6 @@
   "@socialShareProfileLink": {
     "description": "Mer, omtänkt del 4 (2026-10-11): row in the Hitta vänner sheet that shares the invitation link"
   },
-  "messagesNewMessage": "New message",
-  "@messagesNewMessage": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): name of the pencil action in the Meddelanden top bar and title of its sheet"
-  },
-  "messagesToFriend": "To a friend",
-  "@messagesToFriend": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that starts a direct conversation"
-  },
-  "messagesNewGroup": "New group conversation",
-  "@messagesNewGroup": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that opens group creation"
-  },
   "messagesSearchHint": "Search messages",
   "@messagesSearchHint": {
     "description": "Mer, omtänkt del 4 (2026-10-11): hint of the search field on the Meddelanden page"
@@ -13748,32 +13747,6 @@
   "@friendProfileRemoveFriend": {
     "description": "Mer, omtänkt del 4 (2026-10-11): danger row in the friend profile ⋯ sheet"
   },
-  "familyAccountsSection": "Accounts in the household",
-  "@familyAccountsSection": {
-    "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing the household's account holders"
-  },
-  "familyProfilesSection": "Guests",
-  "@familyProfilesSection": {
-    "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing family members without an account"
-  },
-  "familyAccountsCount": "{count, plural, =1{1 account} other{{count} accounts}}",
-  "@familyAccountsCount": {
-    "description": "Size of the household accounts list",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "familyProfilesCount": "{count, plural, =1{1 profile} other{{count} profiles}}",
-  "@familyProfilesCount": {
-    "description": "Size of the family member profiles list",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "familyAddMemberRow": "Add guest",
   "@familyAddMemberRow": {
     "description": "Mer, omtänkt del 2 (2026-10-11): row at the end of Familjeprofiler that opens the new-member form"
@@ -13782,7 +13755,11 @@
   "@familyYou": {
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
-  "familyMealsSection": "Meals",
+  "familyPeopleSection": "People in the household",
+  "@familyPeopleSection": {
+    "description": "Mitt hushåll D (Malin 2026-12-07): the one list of accounts and guests on Familj & hushåll"
+  },
+  "familyMealsSection": "Menu",
   "@familyMealsSection": {
     "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the default portions"
   },

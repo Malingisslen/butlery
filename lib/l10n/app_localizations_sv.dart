@@ -13419,9 +13419,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tooltipSendMessage => 'Skicka meddelande';
 
   @override
-  String get tooltipAttachImage => 'Bifoga bild';
-
-  @override
   String get tooltipAttachFile => 'Bifoga fil';
 
   @override
@@ -15007,6 +15004,18 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyOptionalBadge => 'Valfritt';
+
+  @override
+  String familyFoldedSummary(String badge, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count val',
+      one: '1 val',
+      zero: 'inget valt',
+    );
+    return '$badge · $_temp0';
+  }
 
   @override
   String get familyAllergenHealthNote =>
@@ -18463,15 +18472,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get socialShareProfileLink => 'Dela din profillänk';
 
   @override
-  String get messagesNewMessage => 'Nytt meddelande';
-
-  @override
-  String get messagesToFriend => 'Till en vän';
-
-  @override
-  String get messagesNewGroup => 'Ny gruppkonversation';
-
-  @override
   String get messagesSearchHint => 'Sök i meddelanden';
 
   @override
@@ -18509,41 +18509,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get friendProfileRemoveFriend => 'Ta bort som vän';
 
   @override
-  String get familyAccountsSection => 'Hushållets konton';
-
-  @override
-  String get familyProfilesSection => 'Matgäster';
-
-  @override
-  String familyAccountsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count konton',
-      one: '1 konto',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String familyProfilesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count profiler',
-      one: '1 profil',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get familyAddMemberRow => 'Lägg till matgäst';
 
   @override
   String get familyYou => 'Du';
 
   @override
-  String get familyMealsSection => 'Måltider';
+  String get familyPeopleSection => 'Personer i hushållet';
+
+  @override
+  String get familyMealsSection => 'Menyn';
 
   @override
   String get householdPortionsTitle => 'Portioner som standard';
