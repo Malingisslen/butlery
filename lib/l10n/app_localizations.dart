@@ -22091,6 +22091,36 @@ abstract class AppLocalizations {
   /// **'Starta timer'**
   String get startTimer;
 
+  /// Shown when the user starts a step timer by tapping the time in a recipe step.
+  ///
+  /// In sv, this message translates to:
+  /// **'Timern går. Telefonen säger till när den är klar.'**
+  String get timerStartedToast;
+
+  /// The step timer chip text when the time is up.
+  ///
+  /// In sv, this message translates to:
+  /// **'Klart'**
+  String get timerChipDone;
+
+  /// The step timer chip text while paused; the clock is the time left, like 4:32.
+  ///
+  /// In sv, this message translates to:
+  /// **'Pausad {clock}'**
+  String timerChipPaused(String clock);
+
+  /// Small label next to the running time in the corner clock; the number is the step.
+  ///
+  /// In sv, this message translates to:
+  /// **'Steg {number}'**
+  String timerPillStep(int number);
+
+  /// Screen-reader action for the corner clock that shows a running step timer.
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna timern'**
+  String get a11yOpenRecipeTimer;
+
   /// BUT-406: snackbar/label shown when the step timer hits zero.
   ///
   /// In sv, this message translates to:
@@ -29422,29 +29452,16 @@ abstract class AppLocalizations {
   /// **'Salt'**
   String get nutritionSalt;
 
-  /// BUT-643 nutrition values.
+  /// The thin nutrition line under the recipe title: kcal, protein, carbohydrates and fat, as numbers already formatted.
   ///
   /// In sv, this message translates to:
-  /// **'kcal'**
-  String get nutritionStripKcal;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'protein'**
-  String get nutritionStripProtein;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'kolhydr.'**
-  String get nutritionStripCarbs;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'fett'**
-  String get nutritionStripFat;
+  /// **'{kcal} kcal · {protein} g protein · {carbs} g kolhydr. · {fat} g fett'**
+  String nutritionStripLine(
+    String kcal,
+    String protein,
+    String carbs,
+    String fat,
+  );
 
   /// BUT-643 nutrition values.
   ///
@@ -29469,18 +29486,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{value} gram'**
   String a11yNutritionSpokenGrams(String value);
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'Energi {value} kilokalorier {basis}'**
-  String a11yNutritionStripKcal(String value, String basis);
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} {value} gram {basis}'**
-  String a11yNutritionStripGrams(String name, String value, String basis);
 
   /// BUT-643 nutrition values.
   ///

@@ -9587,6 +9587,38 @@
   "@startTimer": {
     "description": "BUT-406: label on the long-press sheet CTA that starts a step timer."
   },
+  "timerStartedToast": "The timer is running. Your phone will tell you when it is done.",
+  "@timerStartedToast": {
+    "description": "Shown when the user starts a step timer by tapping the time in a recipe step."
+  },
+  "timerChipDone": "Done",
+  "@timerChipDone": {
+    "description": "The step timer chip text when the time is up."
+  },
+  "timerChipPaused": "Paused {clock}",
+  "@timerChipPaused": {
+    "description": "The step timer chip text while paused; the clock is the time left, like 4:32.",
+    "placeholders": {
+      "clock": {
+        "type": "String",
+        "example": "4:32"
+      }
+    }
+  },
+  "timerPillStep": "Step {number}",
+  "@timerPillStep": {
+    "description": "Small label next to the running time in the corner clock; the number is the step.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "a11yOpenRecipeTimer": "Open the timer",
+  "@a11yOpenRecipeTimer": {
+    "description": "Screen-reader action for the corner clock that shows a running step timer."
+  },
   "timerExpired": "Timer done.",
   "@timerExpired": {
     "description": "BUT-406: snackbar/label shown when the step timer hits zero."
@@ -14427,21 +14459,15 @@
   "@nutritionSalt": {
     "description": "BUT-643 nutrition values."
   },
-  "nutritionStripKcal": "kcal",
-  "@nutritionStripKcal": {
-    "description": "BUT-643 nutrition values."
-  },
-  "nutritionStripProtein": "protein",
-  "@nutritionStripProtein": {
-    "description": "BUT-643 nutrition values."
-  },
-  "nutritionStripCarbs": "carbs",
-  "@nutritionStripCarbs": {
-    "description": "BUT-643 nutrition values."
-  },
-  "nutritionStripFat": "fat",
-  "@nutritionStripFat": {
-    "description": "BUT-643 nutrition values."
+  "nutritionStripLine": "{kcal} kcal · {protein} g protein · {carbs} g carbs · {fat} g fat",
+  "@nutritionStripLine": {
+    "description": "The thin nutrition line under the recipe title: kcal, protein, carbohydrates and fat, as numbers already formatted.",
+    "placeholders": {
+      "kcal": {"type": "String"},
+      "protein": {"type": "String"},
+      "carbs": {"type": "String"},
+      "fat": {"type": "String"}
+    }
   },
   "nutritionValueKcal": "{value} kcal",
   "@nutritionValueKcal": {
@@ -14475,33 +14501,6 @@
     "description": "BUT-643 nutrition values.",
     "placeholders": {
       "value": {
-        "type": "String"
-      }
-    }
-  },
-  "a11yNutritionStripKcal": "Energy {value} kilocalories {basis}",
-  "@a11yNutritionStripKcal": {
-    "description": "BUT-643 nutrition values.",
-    "placeholders": {
-      "value": {
-        "type": "String"
-      },
-      "basis": {
-        "type": "String"
-      }
-    }
-  },
-  "a11yNutritionStripGrams": "{name} {value} grams {basis}",
-  "@a11yNutritionStripGrams": {
-    "description": "BUT-643 nutrition values.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "value": {
-        "type": "String"
-      },
-      "basis": {
         "type": "String"
       }
     }
