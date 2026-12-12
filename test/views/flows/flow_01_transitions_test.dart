@@ -755,6 +755,14 @@ void main() {
         expect(h.repository.plans[id], same(saved));
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsNothing);
 
+        // The focus on the prompt opens the wish box, with the wish to edit;
+        // Avbryt closes it again before the tabs are reachable.
+        expect(
+          find.byKey(const ValueKey('veckomeny-wish-scrim')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('veckomeny-wish-cancel')));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(_sv.weeklyMenuToggleList));
         await tester.pumpAndSettle();
         expect(find.text('Middag 1'), findsOneWidget);

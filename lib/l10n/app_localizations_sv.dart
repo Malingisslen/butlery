@@ -15446,6 +15446,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get groupMenuEmptyAction => 'Starta en omröstning';
 
   @override
+  String get groupMenuSuggestAction => 'Föreslå en rätt i chatten';
+
+  @override
+  String get groupMenuPollSent => 'Omröstningen finns nu i chatten.';
+
+  @override
   String get groupMenuNotAMember =>
       'Du har inte åtkomst till den här veckans meny.';
 
@@ -24336,4 +24342,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String menuEatersUncheckedDish(String name) {
     return 'Rätten är inte kontrollerad för allt som $name undviker.';
   }
+
+  @override
+  String get a11yMenuWishBoxClose => 'Stäng önskemålsrutan';
 }

@@ -21,7 +21,7 @@ import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 import 'package:butlery/widgets/menu/veckomeny_planning_cancel_footer.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/voice/voice_prompt_button.dart';
-import 'package:butlery/widgets/menu/veckomeny_prompt_row.dart';
+import 'package:butlery/widgets/menu/veckomeny_wish_top.dart';
 import 'package:butlery/viewmodels/menu_wishes_viewmodel.dart';
 import 'package:butlery/widgets/menu/veckomeny_quick_picks.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
@@ -52,6 +52,10 @@ class VeckomenyBody extends StatelessWidget {
     required this.onReplan,
     this.openDinners,
     this.activeWishSourceId,
+    this.wishTopKey,
+    this.weekKey,
+    this.wishOpen = false,
+    this.onWishClose,
   });
 
   final MenuViewModel viewModel;
@@ -85,10 +89,119 @@ class VeckomenyBody extends StatelessWidget {
   /// The wish chip whose fill is still in the prompt field.
   final String? activeWishSourceId;
 
+  /// The wish field opened into its box (Meny A): the ready-made wishes move
+  /// into it, the week below is dimmed and the main button stands under it.
+  /// Keeps the field's state (and focus) when the box opens and the field
+  /// moves in the tree.
+  final GlobalKey? wishTopKey;
+  final GlobalKey? weekKey;
+  final bool wishOpen;
+  final VoidCallback? onWishClose;
+
   static const double _minContentHeight = 150;
+
+  bool get _showsWishes =>
+      !viewModel.hasMenu &&
+      !viewModel.isGenerating &&
+      (weekState == WeekFillState.empty || weekState == WeekFillState.partial);
+
+  Widget? _wishChips() {
+    if (!_showsWishes) return null;
+    // Shown with text in the field too, so the chip that made the fill stays
+    // visible as selected.
+    if (wishes case final wishes?) {
+      return ListenableBuilder(
+        listenable: wishes,
+        builder: (context, _) => VeckomenyQuickPicks(
+          activeSourceId: activeWishSourceId,
+          onPick: onPickWish,
+          lastWish: wishes.lastWish,
+          savedWishes: wishes.wishes,
+          onOpenAll: onOpenAllWishes,
+          dinnerDays: wishes.dinnerDays,
+          dinnerCount: openDinners,
+        ),
+      );
+    }
+    return VeckomenyQuickPicks(
+      activeSourceId: activeWishSourceId,
+      onPick: onPickWish,
+      dinnerCount: openDinners,
+    );
+  }
+
+  Widget _wishTop(BuildContext context) => VeckomenyWishTop(
+    key: wishTopKey,
+    open: wishOpen,
+    controller: promptController,
+    focusNode: promptFocusNode,
+    isGenerating: viewModel.isGenerating,
+    chips: _wishChips(),
+    onClear: () {
+      promptController.clear();
+      onPromptChanged();
+    },
+    onChanged: onPromptChanged,
+    // Voice prompt (kb-whisper plan): transcript lands EDITABLE here, the
+    // user reviews before generating.
+    voiceButton: VoicePromptButton(
+      enabled: !viewModel.isGenerating,
+      onTranscript: (text) {
+        promptController.text = text;
+        promptController.selection = TextSelection.collapsed(
+          offset: text.length,
+        );
+        promptFocusNode.requestFocus();
+        onPromptChanged();
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final top = realtimeMenuId == null ? _wishTop(context) : null;
+    if (top == null) return _week(context);
+    if (!wishOpen) {
+      return Column(
+        children: [
+          SingleChildScrollView(primary: false, child: top),
+          Expanded(child: _week(context)),
+        ],
+      );
+    }
+    // Opened, the box lies over the week with the scrim under it, and the
+    // button strip is laid out first, so the box scrolls inside the room that
+    // is left whatever the text size.
+    return Column(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (_, region) => Stack(
+              children: [
+                Positioned.fill(child: _week(context)),
+                if (onWishClose != null)
+                  Positioned.fill(
+                    child: VeckomenyWishScrim(onClose: onWishClose!),
+                  ),
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: region.maxHeight),
+                    child: SingleChildScrollView(primary: false, child: top),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _week(BuildContext context) =>
+      KeyedSubtree(key: weekKey, child: _weekContent(context));
+
+  Widget _weekContent(BuildContext context) {
     // At large text on a short phone the top of the page took the whole
     // height and left the planning panel none (BUT-2341), so it scrolls
     // once it would leave the content under [_minContentHeight], and never
@@ -113,7 +226,6 @@ class VeckomenyBody extends StatelessWidget {
                   // BUT-408: live cooking session card for the user's groups.
                   const VeckomenyCookingSessionCard(),
                   ?draftCard,
-                  // A new generation would overwrite the menu for everyone.
                   if (realtimeMenuId == null)
                     Padding(
                       padding: AppDimensions.responsiveContentPadding(
@@ -127,72 +239,14 @@ class VeckomenyBody extends StatelessWidget {
                             mode: viewMode,
                             onSelect: (mode) => unawaited(onSetViewMode(mode)),
                           ),
-                          VeckomenyPromptRow(
-                            controller: promptController,
-                            focusNode: promptFocusNode,
-                            isGenerating: viewModel.isGenerating,
-                            // A planned week asks its question in the field
-                            // alone; the label and button come back once
-                            // there is text or no week yet.
-                            compact:
-                                viewMode == VeckomenyViewMode.kalender &&
-                                context
-                                    .watch<WeeklyMenuPlanViewModel>()
-                                    .hasEntries &&
-                                promptController.text.isEmpty,
-                            onClear: () {
-                              promptController.clear();
-                              onPromptChanged();
-                            },
-                            onChanged: onPromptChanged,
-                            // Voice prompt (kb-whisper plan): transcript lands
-                            // EDITABLE here — the user reviews before generating.
-                            voiceButton: VoicePromptButton(
-                              enabled: !viewModel.isGenerating,
-                              onTranscript: (text) {
-                                promptController.text = text;
-                                promptController.selection =
-                                    TextSelection.collapsed(
-                                      offset: text.length,
-                                    );
-                                promptFocusNode.requestFocus();
-                                onPromptChanged();
-                              },
+                          if (_showsWishes &&
+                              weekState == WeekFillState.empty) ...[
+                            ButleryListRow(
+                              label: context.l10n.menuSavedWeeksRow,
+                              leading: ButleryIcons.folder,
+                              onTap: onOpenSavedWeeks,
                             ),
-                          ),
-                          if (!viewModel.hasMenu &&
-                              !viewModel.isGenerating &&
-                              (weekState == WeekFillState.empty ||
-                                  weekState == WeekFillState.partial)) ...[
-                            // Shown with text in the field too, so the chip
-                            // that made the fill stays visible as selected.
-                            if (wishes case final wishes?)
-                              ListenableBuilder(
-                                listenable: wishes,
-                                builder: (context, _) => VeckomenyQuickPicks(
-                                  activeSourceId: activeWishSourceId,
-                                  onPick: onPickWish,
-                                  lastWish: wishes.lastWish,
-                                  savedWishes: wishes.wishes,
-                                  onOpenAll: onOpenAllWishes,
-                                  dinnerDays: wishes.dinnerDays,
-                                  dinnerCount: openDinners,
-                                ),
-                              )
-                            else
-                              VeckomenyQuickPicks(
-                                activeSourceId: activeWishSourceId,
-                                onPick: onPickWish,
-                                dinnerCount: openDinners,
-                              ),
-                            if (weekState == WeekFillState.empty) ...[
-                              ButleryListRow(
-                                label: context.l10n.menuSavedWeeksRow,
-                                leading: ButleryIcons.folder,
-                                onTap: onOpenSavedWeeks,
-                              ),
-                              const RecurringRulesEntryBand(),
-                            ],
+                            const RecurringRulesEntryBand(),
                           ],
                         ],
                       ),

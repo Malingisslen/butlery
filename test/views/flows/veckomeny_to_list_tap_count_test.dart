@@ -59,6 +59,7 @@ class _Surfaces extends NavigatorObserver {
 
 final _sv = AppLocalizationsSv();
 const _generateKey = ValueKey('test-veckomeny-generate');
+const _wishGenerateKey = ValueKey('test-veckomeny-wish-generate');
 final _wishPrompt = _sv.menuWishSavePrompt;
 final _quickWeek = _sv.menuQuickFastTitle;
 const _surfacesOnPath = [
@@ -124,7 +125,7 @@ class _Counted {
     typed++;
     steps.add('type:$label');
     await tester.enterText(finder, text);
-    await tester.pump();
+    await tester.pumpAndSettle();
   }
 
   void report(String path, {required int weekReads, required int pantryReads}) {
@@ -206,8 +207,13 @@ void main() {
     return _Counted(tester, surfaces);
   }
 
+  // The wish box has to be open to reach a chip, so the field's tap is one
+  // of the counted ones.
+  Future<void> openBox(_Counted c) =>
+      c.tap('Vad vill du ha för meny?', find.byType(TextField).first);
+
   Finder generateButton() => find.descendant(
-    of: find.byKey(_generateKey),
+    of: find.byKey(_wishGenerateKey),
     matching: find.text(_sv.menuGenerate),
   );
 
@@ -255,18 +261,19 @@ void main() {
     expect(pantry.watches, 1, reason: 'pantry reads');
   }
 
-  testWidgets('A ready-made wish from Lista: 4 taps, week saved', (
+  testWidgets('A ready-made wish from Lista: 5 taps, week saved', (
     tester,
   ) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       await shopFromSavedWeek(c);
       verifyEnd(c);
       reportWith(c, 'A-lista-quick-wish');
       expectSavedOnce();
-      expect(c.taps, 4);
+      expect(c.taps, 5);
       expect(c.typed, 0);
     });
   });
@@ -292,20 +299,21 @@ void main() {
     });
   });
 
-  testWidgets('D the default tab is Kalender: 4 taps, week saved', (
+  testWidgets('D the default tab is Kalender: 5 taps, week saved', (
     tester,
   ) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester);
-      expect(find.text(_quickWeek), findsOneWidget);
+      expect(find.text(_quickWeek), findsNothing, reason: 'in the opened box');
       expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       await shopFromSavedWeek(c);
       verifyEnd(c);
       reportWith(c, 'D-default-kalender');
       expectSavedOnce();
-      expect(c.taps, 4);
+      expect(c.taps, 5);
       expect(c.typed, 0);
     });
   });
@@ -313,9 +321,10 @@ void main() {
   testWidgets('D2 starting in Kalender mode', (tester) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'kalender');
-      expect(find.text(_quickWeek), findsOneWidget);
+      expect(find.text(_quickWeek), findsNothing, reason: 'in the opened box');
       expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
       expect(find.byKey(_generateKey), findsOneWidget);
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
@@ -331,7 +340,7 @@ void main() {
       reportWith(c, 'D2-kalender-mode');
       expect(h.repository.fetches, 4, reason: 'week reads');
       expect(pantry.watches, 1, reason: 'pantry reads');
-      expect(c.taps, 4);
+      expect(c.taps, 5);
       expect(c.typed, 0);
     });
   });
@@ -350,6 +359,7 @@ void main() {
       );
       shopping.setShoppingState(lists: [coop], personalLists: [coop]);
       final c = await open(tester, mode: 'kalender');
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       await c.tap(
@@ -392,6 +402,7 @@ void main() {
   testWidgets('merge sheet defaults: all three switches on', (tester) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       await c.tap(

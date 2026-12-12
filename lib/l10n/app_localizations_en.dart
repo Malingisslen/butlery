@@ -15564,6 +15564,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupMenuEmptyAction => 'Start a poll';
 
   @override
+  String get groupMenuSuggestAction => 'Suggest a dish in the chat';
+
+  @override
+  String get groupMenuPollSent => 'The poll is now in the chat.';
+
+  @override
   String get groupMenuNotAMember =>
       'You do not have access to this week\'s menu.';
 
@@ -24529,4 +24535,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String menuEatersUncheckedDish(String name) {
     return 'The dish has not been checked for everything $name avoids.';
   }
+
+  @override
+  String get a11yMenuWishBoxClose => 'Close the wish box';
 }

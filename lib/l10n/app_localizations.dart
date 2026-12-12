@@ -23890,6 +23890,18 @@ abstract class AppLocalizations {
   /// **'Starta en omröstning'**
   String get groupMenuEmptyAction;
 
+  /// Button under the group week table; starts a dish poll in the group chat (same flow as the chat poll button).
+  ///
+  /// In sv, this message translates to:
+  /// **'Föreslå en rätt i chatten'**
+  String get groupMenuSuggestAction;
+
+  /// Snackbar after a poll was started from the group week view.
+  ///
+  /// In sv, this message translates to:
+  /// **'Omröstningen finns nu i chatten.'**
+  String get groupMenuPollSent;
+
   /// BUT-1971: shown when the group weekly-menu read is refused. The rule that refuses tests membership in THAT WEEK'S plan document (its `memberPermissions`), not membership in the group chat — someone who joined the chat after the week's plan was created is a group member and is still denied. Do not word this as leaving or not being in the group.
   ///
   /// In sv, this message translates to:
@@ -36983,6 +36995,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Rätten är inte kontrollerad för allt som {name} undviker.'**
   String menuEatersUncheckedDish(String name);
+
+  /// Meny: scrim over the week while the wish box is open; a tap closes the box. Names the action, the visible text carries nothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng önskemålsrutan'**
+  String get a11yMenuWishBoxClose;
 }
 
 class _AppLocalizationsDelegate

@@ -1162,6 +1162,41 @@ void main() {
       expect(find.byIcon(ButleryIcons.plus), findsNothing);
     });
 
+    testWidgets('the suggest button is there for a planned week and '
+        'does what the plus cells do', (tester) async {
+      stubRead(_plan(entries: [entry('e1')]));
+      await vm.loadWeek(_week);
+      var started = 0;
+      await pump(tester, onStartPoll: () => started++);
+
+      final button = find.byKey(const ValueKey('groupMenu.suggestInChat'));
+      await tester.ensureVisible(button);
+      expect(find.text('Föreslå en rätt i chatten'), findsOne);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(started, 1);
+
+      await tester.tap(find.byIcon(ButleryIcons.plus).first);
+      await tester.pumpAndSettle();
+      expect(started, 2);
+
+      await pump(tester);
+      expect(button, findsNothing);
+    });
+
+    testWidgets('the suggest button does not throw at text scale 2.0', (
+      tester,
+    ) async {
+      stubRead(_plan(entries: [entry('e1')]));
+      await vm.loadWeek(_week);
+      await pump(tester, onStartPoll: () {}, textScale: 2.0);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('groupMenu.suggestInChat')),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the week arrows move the shown week', (tester) async {
       stubRead(_plan(entries: [entry('e1')]));
       await vm.loadWeek(_week);

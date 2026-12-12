@@ -11,7 +11,6 @@ import 'package:provider/provider.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
-import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/menu/menu_wishes_sheet.dart';
 
@@ -38,6 +37,7 @@ void main() {
       withClock(Clock.fixed(flowMonday), () async {
         await h.pump(tester);
         await tester.pumpAndSettle();
+        await h.openWish(tester);
       });
 
   MenuViewModel menuVm(WidgetTester tester) => Provider.of<MenuViewModel>(
@@ -59,12 +59,7 @@ void main() {
   }
 
   Future<void> tapGenerate(WidgetTester tester) async {
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('test-veckomeny-generate')),
-        matching: find.byType(HeroButton),
-      ),
-    );
+    await tester.tap(h.generateButton);
     await pastReceipt(tester);
   }
 

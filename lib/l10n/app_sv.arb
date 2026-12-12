@@ -10952,6 +10952,14 @@
   "groupMenuEmptyTitle": "Ingen rätt är framröstad än",
   "groupMenuEmptyBody": "Starta en omröstning i chatten, så hamnar vinnaren här.",
   "groupMenuEmptyAction": "Starta en omröstning",
+  "groupMenuSuggestAction": "Föreslå en rätt i chatten",
+  "@groupMenuSuggestAction": {
+    "description": "Button under the group week table; starts a dish poll in the group chat (same flow as the chat poll button)."
+  },
+  "groupMenuPollSent": "Omröstningen finns nu i chatten.",
+  "@groupMenuPollSent": {
+    "description": "Snackbar after a poll was started from the group week view."
+  },
   "groupMenuNotAMember": "Du har inte åtkomst till den här veckans meny.",
   "@groupMenuNotAMember": {
     "description": "BUT-1971: shown when the group weekly-menu read is refused. The rule that refuses tests membership in THAT WEEK'S plan document (its `memberPermissions`), not membership in the group chat — someone who joined the chat after the week's plan was created is a group member and is still denied. Do not word this as leaving or not being in the group."
@@ -20435,5 +20443,7 @@
   "menuEatersUnknownPerson": "Vi vet inte vad {name} tål.",
   "@menuEatersUnknownPerson": {"description": "Vilka äter sheet: a ticked person whose allergies the app cannot read", "placeholders": {"name": {"type": "String"}}},
   "menuEatersUncheckedDish": "Rätten är inte kontrollerad för allt som {name} undviker.",
-  "@menuEatersUncheckedDish": {"description": "Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids", "placeholders": {"name": {"type": "String"}}}
+  "@menuEatersUncheckedDish": {"description": "Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids", "placeholders": {"name": {"type": "String"}}},
+  "a11yMenuWishBoxClose": "Stäng önskemålsrutan",
+  "@a11yMenuWishBoxClose": {"description": "Meny: scrim over the week while the wish box is open; a tap closes the box. Names the action, the visible text carries nothing."}
 }
