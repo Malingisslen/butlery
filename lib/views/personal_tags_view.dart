@@ -14,17 +14,18 @@ import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tags/personal_tag_selection_manager.dart';
-import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/butlery_search_box.dart';
+import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/layout/layout_containers.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
-import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
+import 'package:butlery/widgets/tagging/personal_tags_partial_outcome.dart';
+import 'package:butlery/widgets/tagging/unused_tags_page.dart';
 import 'package:butlery/views/personal_tags/personal_tag_dialogs.dart';
 import 'package:butlery/views/personal_tags/personal_tag_widgets.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
@@ -85,6 +86,8 @@ class _PersonalTagsViewContent extends StatefulWidget {
 
 class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
   TagSortOrder _sortOrder = TagSortOrder.byUsage;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
 
   /// Cached sorted tags per group key (null = ungrouped)
   final Map<String?, List<PersonalTag>> _sortedTagsCache = {};
@@ -101,6 +104,12 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
         viewModel.loadTagStatistics();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _invalidateSortCache() {
@@ -153,6 +162,7 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
   Widget build(BuildContext context) {
     final selection = context.watch<PersonalTagSelectionManager>();
     final selecting = selection.isSelectionMode;
+    final hasTags = context.watch<PersonalTagViewModel>().hasTags;
     final page = selecting
         ? _selectionBarParts(context, selection)
         : _defaultBarParts(context);
@@ -162,18 +172,22 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
       leading: page.leading,
       titleStyle: page.titleStyle,
       actions: page.actions,
-      floatingActionButton: selecting
+      bottomNavigationBar: selecting || !hasTags
           ? null
-          : FloatingActionButtonWidget(
-              key: const ValueKey('personal-tags-create'),
-              semanticLabel: context.l10n.commonCreate,
-              onPressed: () => _showCreateSheet(context),
-              child: const ButleryIcon(ButleryIcons.plus),
+          : BottomActionContainer(
+              child: FormButton(
+                key: const ValueKey('personal-tags-create'),
+                label: context.l10n.personalTagNewTag,
+                icon: ButleryIcons.plus,
+                expand: true,
+                onPressed: () => _showCreateSheet(context),
+              ),
             ),
       body: FocusTraversalGroup(
         child: Column(
           children: [
             LayoutComponents.offlineIndicator(),
+            if (hasTags) _buildSearchAndSort(context),
             Expanded(
               child: Consumer<PersonalTagViewModel>(
                 builder: (context, viewModel, _) {
@@ -274,6 +288,46 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
     );
   }
 
+  String _sortName(BuildContext context, TagSortOrder order) {
+    final l10n = context.l10n;
+    return switch (order) {
+      TagSortOrder.byName => l10n.personalTagSortByName,
+      TagSortOrder.byUsage => l10n.personalTagSortByUsage,
+      TagSortOrder.byRuleCount => l10n.personalTagSortByRuleCount,
+    };
+  }
+
+  Widget _buildSearchAndSort(BuildContext context) {
+    final margin = ButleryPageBody.margin(context).start;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: margin,
+        end: margin,
+        top: AppDimensions.space8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ButlerySearchBox(
+            key: const ValueKey('personal-tags-search'),
+            controller: _searchController,
+            hintText: context.l10n.personalTagSearchHint,
+            onChanged: (value) => setState(() => _query = value.trim()),
+            onClear: () => setState(() => _query = ''),
+          ),
+          ButleryTextButton(
+            key: const ValueKey('personal-tags-sort'),
+            label: context.l10n.personalTagSortLabel(
+              _sortName(context, _sortOrder),
+            ),
+            tone: ButleryTextButtonTone.link,
+            onPressed: () => _pickSortOrder(context),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _pickSortOrder(BuildContext context) async {
     final l10n = context.l10n;
     final picked = await showButleryChoiceSheet<TagSortOrder>(
@@ -330,16 +384,30 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
     final groups = viewModel.groups;
     // While the counts load every tag would read as unused, so none is
     // moved to that section until they are in.
-    final unused = viewModel.isLoadingStats
+    // A search looks through every tag, unused ones included.
+    final searching = _query.isNotEmpty;
+    final unused = viewModel.isLoadingStats || searching
         ? const <PersonalTag>[]
         : viewModel.unusedTags;
     final unusedIds = {for (final t in unused) t.id};
-    List<PersonalTag> used(String? groupId) => _sortTags(
-      viewModel.getTagsForGroup(groupId),
-      viewModel,
-      groupId,
-    ).where((t) => !unusedIds.contains(t.id)).toList();
+    final needle = _query.toLowerCase();
+    List<PersonalTag> used(String? groupId) =>
+        _sortTags(
+              viewModel.getTagsForGroup(groupId),
+              viewModel,
+              groupId,
+            )
+            .where((t) => !unusedIds.contains(t.id))
+            .where(
+              (t) => !searching || t.name.toLowerCase().contains(needle),
+            )
+            .toList();
     final ungrouped = used(null);
+    final groupTags = {for (final g in groups) g.id: used(g.id)};
+    final nothingFound =
+        searching &&
+        ungrouped.isEmpty &&
+        groupTags.values.every((tags) => tags.isEmpty);
     final margin = ButleryPageBody.margin(context).start;
 
     return RefreshIndicator(
@@ -351,10 +419,19 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
         padding: EdgeInsetsDirectional.only(
           start: margin,
           end: margin,
-          bottom: AppDimensions.fabClearance,
+          bottom: AppDimensions.space24,
         ),
         children: [
-          ?_buildPartialDelete(context, viewModel),
+          PersonalTagsPartialOutcome(viewModel: viewModel),
+          if (nothingFound)
+            Padding(
+              padding: const EdgeInsets.only(top: AppDimensions.space24),
+              child: Text(
+                context.l10n.personalTagNoSearchMatch,
+                key: const ValueKey('personal-tags-no-match'),
+                textAlign: TextAlign.center,
+              ),
+            ),
           if (ungrouped.isNotEmpty)
             PersonalTagSection(
               title: groups.isEmpty
@@ -364,112 +441,22 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
               viewModel: viewModel,
             ),
           for (final group in groups)
-            PersonalTagGroupSection(
-              key: ValueKey(group.id),
-              group: group,
-              tags: used(group.id),
-              viewModel: viewModel,
-            ),
+            if (!searching || groupTags[group.id]!.isNotEmpty)
+              PersonalTagGroupSection(
+                key: ValueKey(group.id),
+                group: group,
+                tags: groupTags[group.id]!,
+                viewModel: viewModel,
+              ),
           if (unused.isNotEmpty)
-            UnusedTagsSection(
-              unusedTags: unused,
-              onDeleteAll: () => _confirmDeleteUnusedTags(context, viewModel),
+            UnusedTagsRow(
+              count: unused.length,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const UnusedTagsPage()),
+              ),
             ),
         ],
       ),
     );
-  }
-
-  /// It says
-  /// how many of how many went, names the tags that went, names each tag
-  /// that is still there with its reason, and those stay selected. "Klart"
-  /// leaves selection mode.
-  ///
-  /// Interpretations (recorded; no drawing shows the tag surface):
-  /// - The box sits above the tags, not below the rows as #flergrupp draws
-  ///   it for members: a tag list can run long, and below it the outcome
-  ///   would land out of sight.
-  /// - "Försök igen" is the way on. #flergrupp's first action fixes the
-  ///   member's cause ("Ändra Saras roll"); a tag delete that was not saved
-  ///   has no cause to fix, only the attempt to repeat. It asks again for
-  ///   the tags selected now, not for the ids the outcome remembers.
-  Widget? _buildPartialDelete(
-    BuildContext context,
-    PersonalTagViewModel viewModel,
-  ) {
-    final selection = context.watch<PersonalTagSelectionManager>();
-    final result = selection.partialDelete;
-    if (result == null) return null;
-    final l = context.l10n;
-    final remaining = result.failedIds
-        .map(viewModel.getTagById)
-        .whereType<PersonalTag>()
-        .toList(growable: false);
-    final selectedNow = selection.selectedTagIds
-        .map(viewModel.getTagById)
-        .whereType<PersonalTag>()
-        .toList(growable: false);
-    final went = l.personalTagBulkDeletePartialDeleted(
-      PartialOutcome.joinNames(
-        selection.partialDeletedNames,
-        l.partialOutcomeListAnd,
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: AppDimensions.space16),
-      child: PartialOutcome(
-        key: const ValueKey('personal-tags-partial-outcome'),
-        title: l.personalTagBulkDeletePartialTitle(
-          result.deletedIds.length,
-          result.deletedIds.length + result.failedIds.length,
-        ),
-        message: '$went ${l.personalTagBulkDeletePartialMessage}',
-        items: [
-          for (final tag in remaining)
-            PartialOutcomeItem(
-              id: tag.id,
-              label: tag.name,
-              reason: l.personalTagBulkDeleteNotSaved,
-            ),
-        ],
-        actions: [
-          if (selectedNow.isNotEmpty)
-            ButleryTextButton(
-              key: const ValueKey('personal-tags-partial-retry'),
-              label: l.commonRetry,
-              onPressed: () =>
-                  PersonalTagDialogs.showBulkDeleteDialog(context, selectedNow),
-            ),
-          ButleryTextButton(
-            key: const ValueKey('personal-tags-partial-done'),
-            label: l.partialOutcomeDone,
-            onPressed: selection.exitSelection,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _confirmDeleteUnusedTags(
-    BuildContext context,
-    PersonalTagViewModel viewModel,
-  ) async {
-    final count = viewModel.unusedTags.length;
-    final confirmed = await DestructiveConfirmationDialog.show(
-      context,
-      title: context.l10n.personalTagDeleteAllUnusedConfirm,
-      message: context.l10n.personalTagDeleteAllUnusedMessage(count),
-      primaryActionText: context.l10n.personalTagDeleteUnusedAction,
-    );
-
-    if (confirmed == true && context.mounted) {
-      final deleted = await viewModel.deleteUnusedTags();
-      if (context.mounted) {
-        SnackBarUtils.showSuccess(
-          context,
-          context.l10n.personalTagUnusedDeleted(deleted),
-        );
-      }
-    }
   }
 }

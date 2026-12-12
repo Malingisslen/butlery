@@ -4,7 +4,6 @@ import 'package:butlery/viewmodels/recipe/recipe_query_viewmodel.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/views/more/more_area_scaffold.dart';
-import 'package:butlery/views/settings/collection_stats/completeness_distribution.dart';
 import 'package:butlery/views/settings/collection_stats/meal_type_bar.dart';
 import 'package:butlery/views/settings/collection_stats/stat_tiles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -66,26 +65,6 @@ class _CollectionStatsContent extends StatelessWidget {
       ),
       sections: [
         ButleryListSection(
-          title: l10n.statsRecipeCollection,
-          rows: [
-            ButleryListRow.info(
-              label: l10n.statsPersonalRecipes,
-              value: '${insights.personalRecipes}',
-              strongValue: true,
-            ),
-            ButleryListRow.info(
-              label: l10n.statsCollaborativeRecipes,
-              value: '${insights.collaborativeRecipes}',
-              strongValue: true,
-            ),
-            ButleryListRow.info(
-              label: l10n.statsHighRated,
-              value: '${insights.highRatedCount}',
-              strongValue: true,
-            ),
-          ],
-        ),
-        ButleryListSection(
           title: l10n.statsMealTypes,
           rows: [
             if (mealTypes.isEmpty)
@@ -116,48 +95,20 @@ class _CollectionStatsContent extends StatelessWidget {
           ],
         ),
         ButleryListSection(
-          title: l10n.statsCookingActivity,
+          title: l10n.statsNeedsCompletion,
           rows: [
             ButleryListRow.info(
-              label: l10n.statsTotalCooks,
-              value: '${insights.totalCooks}',
+              label:
+                  '${l10n.statsWithoutPhoto} · ${l10n.statsWithoutTime} · '
+                  '${l10n.statsIncomplete}',
+              value:
+                  '${insights.withoutPhotoCount} · '
+                  '${insights.withoutTimeCount} · ${insights.incompleteCount}',
+              strongValue: true,
             ),
-            ButleryListRow.info(
-              label: l10n.statsDistinctMealTypes,
-              value: '${insights.mealTypes}',
-            ),
-            ButleryListRow.info(
-              label: l10n.statsDistinctTags,
-              value: '${insights.tags}',
-            ),
-          ],
-        ),
-        ButleryListSection(
-          title: l10n.statsCompleteness,
-          rows: [
-            ButleryListRow.info(
-              label: l10n.statsWithoutPhoto,
-              value: '${insights.withoutPhotoCount}',
-            ),
-            ButleryListRow.info(
-              label: l10n.statsWithoutTime,
-              value: '${insights.withoutTimeCount}',
-            ),
-            ButleryListRow.info(
-              label: l10n.statsIncomplete,
-              value: '${insights.incompleteCount}',
-            ),
-            CompletenessDistribution(
-              distribution: insights.completenessDistribution,
-            ),
-          ],
-        ),
-        if (incompleteRecipes.isEmpty)
-          StateWidget.empty(title: l10n.statsAllComplete)
-        else
-          ButleryListSection(
-            title: l10n.statsIncomplete,
-            rows: [
+            if (incompleteRecipes.isEmpty)
+              StateWidget.empty(title: l10n.statsAllComplete)
+            else
               for (final recipe in incompleteRecipes)
                 ButleryListRow(
                   key: ValueKey('stats-incomplete-${recipe.id}'),
@@ -168,8 +119,8 @@ class _CollectionStatsContent extends StatelessWidget {
                     arguments: recipe,
                   ),
                 ),
-            ],
-          ),
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.only(top: AppDimensions.space24),
           child: TintedNote(

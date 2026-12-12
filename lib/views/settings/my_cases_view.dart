@@ -1,73 +1,153 @@
+// lib/views/settings/my_cases_view.dart
+//
+// "Mina ärenden" under Hjälp & om (Mer del 5b): what the user reported and
+// the decisions about their own content, as two text tabs on one page. A row
+// opens the decision, where a closed case can be appealed. Required by
+// Google Play UGC appeal policy.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/constants/routes.dart';
-import 'package:butlery/widgets/common/badges/unified_badge.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/social/content_report.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/models/social/moderation_outcome.dart';
+import 'package:butlery/viewmodels/settings/my_content_decisions_viewmodel.dart';
 import 'package:butlery/viewmodels/settings/my_reports_viewmodel.dart';
+import 'package:butlery/views/settings/my_cases_decisions_tab.dart';
+import 'package:butlery/widgets/common/badges/unified_badge.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/layout/butlery_page.dart';
+import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/social/decision_labels.dart';
-import 'package:butlery/widgets/social/decision_list_scaffold.dart';
+import 'package:butlery/widgets/social/decision_list_body.dart';
 import 'package:butlery/widgets/social/decision_row.dart';
 import 'package:butlery/widgets/social/report_outcome_labels.dart';
-import 'package:butlery/widgets/social/revised_pill.dart';
 import 'package:butlery/widgets/social/report_reason_labels.dart';
+import 'package:butlery/widgets/social/revised_pill.dart';
 
-/// "Mina rapporter" — the user's submitted moderation reports and their
-/// lifecycle status. A row opens the decision, where a closed report can be
-/// appealed. Required by Google Play UGC appeal policy.
-class MyReportsView extends StatefulWidget {
-  const MyReportsView({super.key});
+/// The tab "Mina ärenden" opens on.
+enum MyCasesTab { reports, decisions }
+
+class MyCasesView extends StatefulWidget {
+  const MyCasesView({this.initialTab = MyCasesTab.reports, super.key});
+
+  final MyCasesTab initialTab;
 
   @override
-  State<MyReportsView> createState() => _MyReportsViewState();
+  State<MyCasesView> createState() => _MyCasesViewState();
 }
 
-class _MyReportsViewState extends State<MyReportsView> {
-  late final MyReportsViewModel _vm;
+class _MyCasesViewState extends State<MyCasesView> {
+  late final MyReportsViewModel _reports;
+  late final MyContentDecisionsViewModel _decisions;
+  late MyCasesTab _tab;
+
+  /// A tab's list is read the first time the tab is shown, so a visit that
+  /// never opens Beslut costs no read for it.
+  final _loaded = <MyCasesTab>{};
 
   @override
   void initState() {
     super.initState();
-    _vm = ServiceLocator.get<MyReportsViewModel>();
+    _reports = ServiceLocator.get<MyReportsViewModel>();
+    _decisions = ServiceLocator.get<MyContentDecisionsViewModel>();
+    _tab = widget.initialTab;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _vm.load();
+      if (mounted) _loadOnce(_tab);
     });
   }
 
   @override
   void dispose() {
-    _vm.dispose();
+    _reports.dispose();
+    _decisions.dispose();
     super.dispose();
+  }
+
+  void _loadOnce(MyCasesTab tab) {
+    if (!_loaded.add(tab)) return;
+    switch (tab) {
+      case MyCasesTab.reports:
+        _reports.load();
+      case MyCasesTab.decisions:
+        _decisions.load();
+    }
+  }
+
+  void _show(MyCasesTab tab) {
+    setState(() => _tab = tab);
+    _loadOnce(tab);
   }
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider<MyReportsViewModel>.value(value: _vm),
+        ChangeNotifierProvider<MyReportsViewModel>.value(value: _reports),
+        ChangeNotifierProvider<MyContentDecisionsViewModel>.value(
+          value: _decisions,
+        ),
       ],
-      child: const _MyReportsContent(),
+      child: _MyCasesContent(tab: _tab, onTab: _show),
     );
   }
 }
 
-class _MyReportsContent extends StatelessWidget {
-  const _MyReportsContent();
+class _MyCasesContent extends StatelessWidget {
+  const _MyCasesContent({required this.tab, required this.onTab});
+
+  final MyCasesTab tab;
+  final ValueChanged<MyCasesTab> onTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ButleryPage.undersida(
+      title: l10n.myCasesTitle,
+      // Reached from Hjälp & om only (help_area_view).
+      backTo: l10n.settingsHelpTitle,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: ButleryPageBody.margin(context),
+            child: UnderlineTabs<MyCasesTab>(
+              values: MyCasesTab.values,
+              labelOf: (tab) => switch (tab) {
+                MyCasesTab.reports => l10n.myReportsTitle,
+                MyCasesTab.decisions => l10n.myCasesTabDecisions,
+              },
+              selected: tab,
+              onChanged: onTab,
+            ),
+          ),
+          Expanded(
+            child: switch (tab) {
+              MyCasesTab.reports => const MyReportsTab(),
+              MyCasesTab.decisions => const MyDecisionsTab(),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Mina rapporter tab: the user's submitted moderation reports and their
+/// lifecycle status.
+class MyReportsTab extends StatelessWidget {
+  const MyReportsTab({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final vm = context.watch<MyReportsViewModel>();
-    return DecisionListScaffold(
-      title: l10n.myReportsTitle,
+    return DecisionListBody(
       intro: l10n.myReportsIntro,
-      // Reached from Hjälp & om only (help_area_view).
-      backTo: l10n.settingsHelpTitle,
       isLoading: vm.isLoading,
       hasError: vm.hasError,
       loadingMessage: l10n.loadingMyReports,

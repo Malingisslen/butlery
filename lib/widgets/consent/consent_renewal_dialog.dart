@@ -172,7 +172,10 @@ class _ConsentRenewalDialogState extends State<ConsentRenewalDialog> {
           label: l10n.consentRenewalChooseMyself,
           onPressed: _saving
               ? null
-              : () => GdprConsentHandler.handleManageConsent(context),
+              : () => GdprConsentHandler.handleManageConsent(
+                  context,
+                  startWithTermsOpen: true,
+                ),
         ),
         // A dialog's primary is ink: saffron is the one hero of a view, and
         // the dialog sits above it. Busy keeps the name and draws the plate
@@ -202,7 +205,10 @@ class _ConsentRenewalDialogState extends State<ConsentRenewalDialog> {
         ButleryDialogPrimary(
           label: l10n.consentRenewalReview,
           // Handler pops the dialog itself, then pushes ConsentManagementView.
-          onPressed: () => GdprConsentHandler.handleManageConsent(context),
+          onPressed: () => GdprConsentHandler.handleManageConsent(
+            context,
+            startWithTermsOpen: true,
+          ),
         ),
       ],
     );

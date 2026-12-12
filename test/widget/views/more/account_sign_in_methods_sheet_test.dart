@@ -1,6 +1,8 @@
 /// BUT-916 slice B: Inloggningssätt lists what the account signs in with and
 /// adds or takes away Google, Apple and a password; the last method cannot
-/// go, and a method is only dropped after the question is answered.
+/// go, and a method is only dropped after the question is answered. It is a
+/// sheet over Konto & säkerhet (Mer del 5b): a change closes it and the page
+/// says what changed, a failure is said in the sheet.
 library;
 
 import 'package:flutter/material.dart';
@@ -11,13 +13,14 @@ import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/services/auth_service.dart';
-import 'package:butlery/views/more/account_sign_in_methods_view.dart';
+import 'package:butlery/views/more/account_sign_in_methods_sheet.dart';
+import 'package:butlery/widgets/common/feedback/inline_error.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
-import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../infrastructure/mocks/production_mocks.dart' as mocks;
 import '../../../test_support/base_unit_test.dart';
+import 'account_sheet_test_host.dart';
 
 /// An account that holds [methods] and records what the page asks of it.
 class _MethodsAuth extends mocks.MockAuthService {
@@ -137,19 +140,20 @@ void main() {
         isAuthenticated: true,
       );
     TestServiceLocator.registerMock<AuthService>(auth);
-    tester.view.physicalSize = const Size(800, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        wrapInScaffold: false,
-        child: const AccountSignInMethodsView(),
-      ),
-    );
-    await tester.pumpAndSettle();
+    if (tester.platformDispatcher.textScaleFactor == 1.0) {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    }
+    await openAccountSheet(tester, showAccountSignInMethodsSheet);
     return auth;
   }
+
+  Finder inSheet(String text) => find.descendant(
+    of: find.byType(AccountSignInMethodsSheet),
+    matching: find.text(text),
+  );
 
   testWidgets('a password account with Google shows each method and its '
       'action, and Apple can be linked', (tester) async {
@@ -186,6 +190,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.linked, [SignInProvider.apple]);
+    expect(find.byType(AccountSignInMethodsSheet), findsNothing);
     expect(find.text(sv.signInMethodsLinked('Apple')), findsOneWidget);
   });
 
@@ -209,8 +214,8 @@ void main() {
     expect(find.text(sv.signInMethodsUnlinkTitle('Google')), findsNothing);
   });
 
-  testWidgets('confirming unlinks the method and the row offers to link it '
-      'again', (tester) async {
+  testWidgets('confirming unlinks the method, and the row offers to link it '
+      'again the next time the sheet opens', (tester) async {
     final auth = await pump(tester, {'password', 'google.com'});
 
     await tester.tap(find.text(sv.signInMethodsUnlink));
@@ -219,8 +224,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.unlinked, [SignInProvider.google]);
+    expect(find.byType(AccountSignInMethodsSheet), findsNothing);
     expect(find.text(sv.signInMethodsUnlinked('Google')), findsOneWidget);
-    expect(find.text(sv.signInMethodsLink), findsNWidgets(2));
+
+    await tester.tap(find.text(accountSheetOpener));
+    await tester.pumpAndSettle();
+    expect(inSheet(sv.signInMethodsLink), findsNWidgets(2));
   });
 
   testWidgets('linking and unlinking ask for a fresh sign-in first, and '
@@ -270,7 +279,15 @@ void main() {
     await tester.tap(find.text(sv.signInMethodsLink).last);
     await tester.pumpAndSettle();
 
-    expect(find.text(sv.signInMethodsAlreadyUsed('Apple')), findsOneWidget);
+    // Said in the sheet, which stays open: a snackbar would sit under it.
+    expect(
+      find.descendant(
+        of: find.byType(InlineError),
+        matching: find.text(sv.signInMethodsAlreadyUsed('Apple')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(AccountSignInMethodsSheet), findsOneWidget);
     expect(find.text(sv.signInMethodsLinked('Apple')), findsNothing);
   });
 
@@ -460,7 +477,20 @@ void main() {
     await tester.tap(find.text(sv.signInMethodsSetPassword));
     await tester.pumpAndSettle();
 
-    expect(find.text(sv.signInMethodsNoAddress), findsOneWidget);
+    expect(inSheet(sv.signInMethodsNoAddress), findsOneWidget);
     expect(auth.passwords, isEmpty);
+  });
+
+  testWidgets('the sheet fits at 320 dp and 200 % text', (tester) async {
+    useLargeTextOnSmallPhone(tester);
+
+    await pump(tester, {'password', 'google.com'});
+
+    expect(tester.takeException(), isNull);
+    expect(inSheet(sv.settingsSignInMethodsTitle), findsOneWidget);
+    expect(inSheet('Google'), findsOneWidget);
+    await tester.ensureVisible(inSheet(sv.signInMethodsLastOne));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

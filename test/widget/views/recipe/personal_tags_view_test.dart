@@ -29,6 +29,7 @@ import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/dialogs/retag_progress_dialog.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -297,23 +298,99 @@ void main() {
 
       expect(find.text('KVÄLLSMAT'), findsOneWidget);
       expect(find.text('UTAN GRUPP'), findsOneWidget);
-      expect(find.text('Oanvända (1)'), findsOneWidget);
-      expect(find.text('34 recept'), findsOneWidget);
-      expect(find.text('Radera alla'), findsOneWidget);
-      // An unused tag is listed once, in its own section.
-      expect(find.text('Glömd'), findsOneWidget);
+      // The unused tag is one row that leads on, not a list of its own.
+      expect(find.text('Oanvända'), findsOneWidget);
+      expect(find.text('1 tagg utan recept'), findsOneWidget);
+      expect(find.text('Glömd'), findsNothing);
+      // The count sits on the right as a bare number, no "recept" suffix.
+      expect(find.text('34'), findsOneWidget);
+      expect(find.text('34 recept'), findsNothing);
     });
 
-    testWidgets('the plus opens a Skapa sheet with both rows', (
-      tester,
-    ) async {
+    testWidgets('a tag row has the rule summary, no dot and the count to the '
+        'right of the name', (tester) async {
+      fakeVm.setState(
+        tags: [PersonalTag.create(name: 'Snabbt')],
+        usageCounts: {'Snabbt': 18},
+      );
+      await pumpView(tester);
+
+      expect(find.text('Inga regler'), findsOneWidget);
+      final name = tester.getTopLeft(find.text('Snabbt')).dx;
+      final count = tester.getTopLeft(find.text('18')).dx;
+      expect(count, greaterThan(name));
+      expect(find.byType(ButleryDisc), findsNothing);
+    });
+
+    testWidgets('at 200 % text the row, search, sort and footer still lay out '
+        'without overflow', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      fakeVm.setState(
+        tags: [
+          PersonalTag.create(name: 'Ett ganska långt taggnamn som måste vika'),
+        ],
+        usageCounts: {'Ett ganska långt taggnamn som måste vika': 128},
+      );
+      await tester.binding.setSurfaceSize(const Size(360, 740));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(testApp());
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('128'), findsOneWidget);
+      expect(find.text('Sortera: Användning'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('personal-tags-create')),
+          matching: find.text('Ny tagg'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the search narrows the list by name and says so when '
+        'nothing matches', (tester) async {
+      fakeVm.setState(
+        tags: [
+          PersonalTag.create(name: 'Snabbt'),
+          PersonalTag.create(name: 'Vegetariskt'),
+        ],
+        usageCounts: {'Snabbt': 3, 'Vegetariskt': 5},
+      );
+      await pumpView(tester);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('personal-tags-search')),
+        'veg',
+      );
+      await tester.pump();
+      expect(find.text('Vegetariskt'), findsOneWidget);
+      expect(find.text('Snabbt'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('personal-tags-search')),
+        'zzz',
+      );
+      await tester.pump();
+      expect(find.text('Inga taggar matchar sökningen'), findsOneWidget);
+    });
+
+    testWidgets('Ny tagg is a footer button that opens the Skapa sheet with '
+        'both rows', (tester) async {
       fakeVm.setState(tags: [PersonalTag.create(name: 'Snabbt')]);
       await pumpView(tester);
 
-      await tester.tap(find.byKey(const ValueKey('personal-tags-create')));
+      final footer = find.byKey(const ValueKey('personal-tags-create'));
+      expect(
+        find.descendant(of: footer, matching: find.text('Ny tagg')),
+        findsOneWidget,
+      );
+      await tester.tap(footer);
       await tester.pumpAndSettle();
 
-      expect(find.text('Ny tagg'), findsOneWidget);
+      // One in the footer, one row in the sheet.
+      expect(find.text('Ny tagg'), findsNWidgets(2));
       expect(find.text('Ny grupp'), findsOneWidget);
 
       await tester.tap(find.text('Ny grupp'));
@@ -363,6 +440,8 @@ void main() {
       );
       await pumpView(tester);
 
+      await tester.tap(find.text('Oanvända'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Radera alla'));
       await tester.pumpAndSettle();
       expect(find.text('Radera oanvända taggar?'), findsOneWidget);
@@ -397,6 +476,8 @@ void main() {
       );
       await pumpView(tester);
 
+      await tester.tap(find.text('Oanvända'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey(unused.id)));
       await tester.pumpAndSettle();
 

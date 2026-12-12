@@ -8,6 +8,7 @@ import 'package:butlery/models/tagging/personal_tag_rule.dart';
 import 'package:butlery/services/tagging/config/operator_registry.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/cards/styled_card.dart';
@@ -45,6 +46,16 @@ class _RuleConditionCardState extends State<RuleConditionCard> {
     _valueController = TextEditingController(
       text: widget.condition.stringValue,
     );
+    // The switch shows "Nej" for an empty or odd stored value, so store what
+    // is shown; otherwise the sheet rejects a value the user can see.
+    final stored = widget.condition.stringValue.toLowerCase();
+    if (widget.condition.type.isBoolean &&
+        stored != 'true' &&
+        stored != 'false') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onValueChanged('false');
+      });
+    }
   }
 
   @override
@@ -77,6 +88,7 @@ class _RuleConditionCardState extends State<RuleConditionCard> {
                   ],
                   onChanged: (value) {
                     widget.onTypeChanged(value);
+                    _resetValueForType(value);
                     final newOperators = OperatorRegistry.getValidOperators(
                       value,
                     );
@@ -115,20 +127,51 @@ class _RuleConditionCardState extends State<RuleConditionCard> {
             ],
           ),
           const SizedBox(height: AppDimensions.space8),
-          StyledInput(
-            controller: _valueController,
-            semanticLabel: _getHintText(widget.condition.type),
-            hint: _getHintText(widget.condition.type),
-            contentPadding: AppDimensions.paddingAll12,
-            // A rating such as 4.5 must stay typeable.
-            keyboardType: widget.condition.type.isNumeric
-                ? const TextInputType.numberWithOptions(decimal: true)
-                : TextInputType.text,
-            onChanged: widget.onValueChanged,
-          ),
+          if (widget.condition.type.isBoolean)
+            _buildYesNo(context)
+          else
+            StyledInput(
+              controller: _valueController,
+              semanticLabel: _getHintText(widget.condition.type),
+              hint: _getHintText(widget.condition.type),
+              contentPadding: AppDimensions.paddingAll12,
+              // A rating such as 4.5 must stay typeable.
+              keyboardType: widget.condition.type.isNumeric
+                  ? const TextInputType.numberWithOptions(decimal: true)
+                  : TextInputType.text,
+              onChanged: widget.onValueChanged,
+            ),
         ],
       ),
     );
+  }
+
+  // The stored value stays the string the evaluator already reads, so rules
+  // saved with a typed "true" or "false" keep working.
+  Widget _buildYesNo(BuildContext context) {
+    final yes = widget.condition.stringValue.toLowerCase() == 'true';
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ButlerySegmentSwitch<bool>(
+        choices: [
+          (true, context.l10n.commonYes),
+          (false, context.l10n.commonNo),
+        ],
+        selected: yes,
+        onChanged: (picked) => widget.onValueChanged(picked ? 'true' : 'false'),
+      ),
+    );
+  }
+
+  // A boolean type writes its value at once, and the text it leaves behind
+  // must not carry over into the next text field.
+  void _resetValueForType(ConditionType next) {
+    if (next.isBoolean) {
+      widget.onValueChanged('true');
+    } else if (widget.condition.type.isBoolean) {
+      _valueController.clear();
+      widget.onValueChanged('');
+    }
   }
 
   String _getHintText(ConditionType type) {

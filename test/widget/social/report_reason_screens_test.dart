@@ -16,9 +16,10 @@ import 'package:butlery/models/social/report_evidence.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 import 'package:butlery/services/moderation/report_outcomes_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
+import 'package:butlery/viewmodels/settings/my_content_decisions_viewmodel.dart';
 import 'package:butlery/viewmodels/settings/my_reports_viewmodel.dart';
 import 'package:butlery/views/admin/moderator_review_view.dart';
-import 'package:butlery/views/settings/my_reports_view.dart';
+import 'package:butlery/views/settings/my_cases_view.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
 
@@ -64,18 +65,25 @@ void main() {
       when(() => reports.getMyReports()).thenAnswer(
         (_) async => [_report('r1', 'abuse'), _report('r2', 'Gammalt skäl')],
       );
-      GetIt.instance.registerFactory<MyReportsViewModel>(
-        () => MyReportsViewModel(
-          reportService: reports,
-          reportOutcomesService: _MockOutcomes(),
-        ),
-      );
+      GetIt.instance
+        ..registerFactory<MyReportsViewModel>(
+          () => MyReportsViewModel(
+            reportService: reports,
+            reportOutcomesService: _MockOutcomes(),
+          ),
+        )
+        ..registerFactory<MyContentDecisionsViewModel>(
+          () => MyContentDecisionsViewModel(
+            reportOutcomesService: _MockOutcomes(),
+          ),
+        );
       prod.ServiceLocator.initialize(DIContainer());
 
+      // Mina rapporter is the tab Mina ärenden opens on.
       await tester.pumpWidget(
         createLocalizedTestApp(
           wrapInScaffold: false,
-          child: const MyReportsView(),
+          child: const MyCasesView(),
         ),
       );
       await tester.pumpAndSettle();

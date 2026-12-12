@@ -57,7 +57,7 @@ Tjänsten använder AI-modeller (både på enheten och via Google Cloud Vertex A
 
 ## 8. Kontoborttagning och dataretention-tidsplaner
 
-Du kan radera ditt konto när som helst från Kontosäkerhet-sektionen i appen.
+Du kan radera ditt konto när som helst i appen under Mer → Integritet och data.
 
 När du raderar ditt konto:
 

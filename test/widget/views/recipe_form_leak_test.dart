@@ -73,9 +73,11 @@ void main() {
         authRepository: TestServiceLocator.get<AuthRepository>(),
       );
       TestServiceLocator.registerMock<OfflineService>(offline);
-      TestServiceLocator.registerFactory<PersonalTagViewModel>(
-        () => PersonalTagViewModel(service: mockTagService),
-      );
+      // One instance for the whole form, as in the app, disposed here because
+      // the form's tag selector only borrows it.
+      final tagViewModel = PersonalTagViewModel(service: mockTagService);
+      addTearDown(tagViewModel.dispose);
+      TestServiceLocator.registerMock<PersonalTagViewModel>(tagViewModel);
     });
 
     tearDown(() async {

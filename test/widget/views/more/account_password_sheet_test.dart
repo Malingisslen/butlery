@@ -1,10 +1,9 @@
-/// Lösenord under Konto & säkerhet: the change goes through
-/// reauthentication and then the new password, a mismatch never reaches the
-/// service, and (BUT-2166) the field's eye shows the ACTION a tap takes — an
-/// open eye while the password is hidden, a struck eye while it is shown.
+/// Lösenord under Konto & säkerhet, a sheet over the account page (Mer del
+/// 5b): the change goes through reauthentication and then the new password,
+/// a mismatch never reaches the service, and (BUT-2166) the field's eye shows
+/// the ACTION a tap takes — an open eye while the password is hidden, a
+/// struck eye while it is shown.
 library;
-
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,16 +14,16 @@ import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth_service.dart';
-import 'package:butlery/views/more/account_password_view.dart';
-import 'package:butlery/widgets/common/butlery_top_bar.dart';
+import 'package:butlery/views/more/account_password_sheet.dart';
+import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
-import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../infrastructure/mocks/production_mocks.dart' as mocks;
 import '../../../test_support/base_unit_test.dart';
+import 'account_sheet_test_host.dart';
 
 class _MockAuthMfaService extends Mock implements AuthMfaService {}
 
@@ -62,22 +61,39 @@ void main() {
     await BaseUnitTest.teardownUnit();
   });
 
+  Future<void> openSheet(WidgetTester tester) =>
+      openAccountSheet(tester, showAccountPasswordSheet);
+
   IconData? glyphOf(WidgetTester tester, Finder button) => tester
       .widget<ButleryIcon>(
         find.descendant(of: button, matching: find.byType(ButleryIcon)),
       )
       .icon;
 
+  Finder field(String key) => find.descendant(
+    of: find.byKey(ValueKey(key)),
+    matching: find.byType(TextField),
+  );
+
+  Finder changeButton() =>
+      find.widgetWithText(ElevatedButton, l10n.accountSecurityChangePassword);
+
+  Future<void> fillAndSubmit(
+    WidgetTester tester, {
+    required String confirm,
+  }) async {
+    await tester.enterText(field('accountPassword.current'), 'gammalt123');
+    await tester.enterText(field('accountPassword.new'), 'nyttLosen123');
+    await tester.enterText(field('accountPassword.confirm'), confirm);
+    await tester.ensureVisible(changeButton());
+    await tester.tap(changeButton());
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('the eye swaps to a struck eye once the password is shown', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        child: const AccountPasswordView(),
-        wrapInScaffold: false,
-      ),
-    );
-    await tester.pumpAndSettle();
+    await openSheet(tester);
 
     final show = find.byTooltip(l10n.tooltipShowPassword).first;
     expect(glyphOf(tester, show), ButleryIcons.eye);
@@ -91,41 +107,53 @@ void main() {
   });
 
   testWidgets('leaving with a typed new password asks first', (tester) async {
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        child: const AccountPasswordView(),
-        wrapInScaffold: false,
-      ),
-    );
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    await openSheet(tester);
 
-    unawaited(navigator.maybePop());
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.unsavedChangesTitle), findsNothing);
-
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const ValueKey('accountPassword.new')),
-        matching: find.byType(EditableText),
-      ),
-      'hemligt123',
-    );
+    await tester.enterText(field('accountPassword.new'), 'hemligt123');
     await tester.pump();
-    unawaited(navigator.maybePop());
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+
     expect(find.text(l10n.unsavedChangesTitle), findsOneWidget);
+    expect(find.byType(AccountPasswordSheet), findsOneWidget);
+  });
+
+  testWidgets(
+    'a drag down does not close the sheet or drop the typed password',
+    (
+      tester,
+    ) async {
+      await openSheet(tester);
+      await tester.enterText(field('accountPassword.new'), 'hemligt123');
+      await tester.pump();
+
+      await tester.drag(
+        find.text(l10n.accountSecurityChangePassword).first,
+        const Offset(0, 500),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AccountPasswordSheet), findsOneWidget);
+      expect(
+        tester.widget<TextField>(field('accountPassword.new')).controller?.text,
+        'hemligt123',
+      );
+    },
+  );
+
+  testWidgets('an untouched form closes without asking', (tester) async {
+    await openSheet(tester);
+
+    await tester.tap(find.byTooltip(l10n.commonClose));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.unsavedChangesTitle), findsNothing);
+    expect(find.byType(AccountPasswordSheet), findsNothing);
   });
 
   testWidgets('the rule line names the length the form really enforces, and '
       'the confirm field says what it repeats', (tester) async {
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        child: const AccountPasswordView(),
-        wrapInScaffold: false,
-      ),
-    );
-    await tester.pumpAndSettle();
+    await openSheet(tester);
 
     expect(
       tester
@@ -136,44 +164,10 @@ void main() {
     expect(find.text(l10n.accountSecurityRepeatNewPassword), findsOneWidget);
   });
 
-  Future<void> pumpView(WidgetTester tester) async {
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        child: const AccountPasswordView(),
-        wrapInScaffold: false,
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> fillAndSubmit(
-    WidgetTester tester, {
-    required String confirm,
-  }) async {
-    Finder field(String key) => find.descendant(
-      of: find.byKey(ValueKey(key)),
-      matching: find.byType(TextField),
-    );
-    await tester.enterText(field('accountPassword.current'), 'gammalt123');
-    await tester.enterText(field('accountPassword.new'), 'nyttLosen123');
-    await tester.enterText(field('accountPassword.confirm'), confirm);
-    final button = find.widgetWithText(
-      ElevatedButton,
-      l10n.accountSecurityChangePassword,
-    );
-    await tester.ensureVisible(button);
-    await tester.tap(button);
-    await tester.pumpAndSettle();
-  }
-
   testWidgets('the repeated password says it matches only once it does', (
     tester,
   ) async {
-    await pumpView(tester);
-    Finder field(String key) => find.descendant(
-      of: find.byKey(ValueKey(key)),
-      matching: find.byType(TextField),
-    );
+    await openSheet(tester);
     final confirm = find.byKey(const ValueKey('accountPassword.confirm'));
     final mark = find.descendant(
       of: confirm,
@@ -201,14 +195,10 @@ void main() {
     expect(mark, findsNothing);
   });
 
-  testWidgets('names the page and leads back to Konto & säkerhet', (
-    tester,
-  ) async {
-    await pumpView(tester);
+  testWidgets('the sheet is headed Lösenord', (tester) async {
+    await openSheet(tester);
 
-    final bar = tester.widget<ButleryTopBar>(find.byType(ButleryTopBar));
-    expect(bar.title, l10n.settingsAccountPassword);
-    expect(bar.backTo, l10n.settingsAccountAreaTitle);
+    expect(find.text(l10n.settingsAccountPassword), findsOneWidget);
   });
 
   testWidgets('reauthenticates with the current password, then changes it', (
@@ -221,49 +211,71 @@ void main() {
       () => auth.changePassword('nyttLosen123'),
     ).thenAnswer((_) async => true);
 
-    await pumpView(tester);
+    await openSheet(tester);
     await fillAndSubmit(tester, confirm: 'nyttLosen123');
 
     verifyInOrder([
       () => auth.reauthenticateWithPassword('gammalt123'),
       () => auth.changePassword('nyttLosen123'),
     ]);
+    // The sheet closes and the page underneath says so.
+    expect(find.byType(AccountPasswordSheet), findsNothing);
     expect(find.text(l10n.accountSecurityPasswordChanged), findsOneWidget);
   });
 
   testWidgets('a mismatching confirmation never reaches the service', (
     tester,
   ) async {
-    await pumpView(tester);
+    await openSheet(tester);
     await fillAndSubmit(tester, confirm: 'annat123456');
 
     verifyNever(() => auth.reauthenticateWithPassword(any()));
     verifyNever(() => auth.changePassword(any()));
-    expect(find.text(l10n.accountSecurityPasswordMismatch), findsOneWidget);
+    // Said in the sheet, without Försök igen: the form fixes it.
+    final failure = find.byType(InlineError);
+    expect(
+      find.descendant(
+        of: failure,
+        matching: find.text(l10n.accountSecurityPasswordMismatch),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: failure, matching: find.text(l10n.commonRetry)),
+      findsNothing,
+    );
+    expect(find.byType(AccountPasswordSheet), findsOneWidget);
     expect(find.text(l10n.accountSecurityPasswordChanged), findsNothing);
   });
 
-  testWidgets('the page fits at 320 dp and 200 % text', (tester) async {
-    tester.view.physicalSize = const Size(320, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('a later outcome replaces an earlier failure', (tester) async {
+    when(
+      () => auth.reauthenticateWithPassword('gammalt123'),
+    ).thenAnswer((_) async => true);
+    when(
+      () => auth.changePassword('nyttLosen123'),
+    ).thenAnswer((_) async => true);
 
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        child: Builder(
-          builder: (context) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2.0)),
-            child: const AccountPasswordView(),
-          ),
-        ),
-        wrapInScaffold: false,
-      ),
-    );
-    await tester.pumpAndSettle();
+    await openSheet(tester);
+    await fillAndSubmit(tester, confirm: 'annat123456');
+    expect(find.text(l10n.accountSecurityPasswordMismatch), findsOneWidget);
+
+    await fillAndSubmit(tester, confirm: 'nyttLosen123');
+
+    expect(find.text(l10n.accountSecurityPasswordMismatch), findsNothing);
+    expect(find.text(l10n.accountSecurityPasswordChanged), findsOneWidget);
+  });
+
+  testWidgets('the sheet fits at 320 dp and 200 % text', (tester) async {
+    useLargeTextOnSmallPhone(tester);
+
+    await openSheet(tester);
 
     expect(tester.takeException(), isNull);
+    expect(find.text(l10n.accountSecurityCurrentPassword), findsOneWidget);
+    await tester.ensureVisible(changeButton());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.accountSecurityChangePassword), findsOneWidget);
   });
 }

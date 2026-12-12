@@ -1510,7 +1510,6 @@
       }
     }
   },
-  "personalTagNoUsage": "Not used",
   "personalTagEnableAllRules": "Enable all rules",
   "personalTagDisableAllRules": "Disable all rules",
   "personalTagMoveToGroup": "Move to group",
@@ -1793,8 +1792,8 @@
   "ruleMatchModeLabel": "Match mode",
   "ruleMatchModeAllConditions": "All conditions (AND)",
   "ruleMatchModeAnyCondition": "Any condition (OR)",
-  "ruleMatchModeAllShort": "All (AND)",
-  "ruleMatchModeAnyShort": "Any (OR)",
+  "ruleMatchModeAllShort": "All conditions",
+  "ruleMatchModeAnyShort": "Any condition",
   "ruleConditionsLabel": "Conditions",
   "ruleEnabledTitle": "Rule enabled",
   "ruleEnabledSubtitle": "Rule is applied to recipes",
@@ -2908,6 +2907,12 @@
   "@importReviewMarkedBelow": {"description": "After the count of fields to check"},
   "importReviewDiscard": "Discard the import",
   "@importReviewDiscard": {"description": "Link under Save that throws the imported draft away"},
+  "importTabRecipe": "Recipe",
+  "@importTabRecipe": {"description": "Granska importerat recept, Original tab"},
+  "importTabOriginal": "Original",
+  "@importTabOriginal": {"description": "Granska importerat recept, Original tab"},
+  "importOriginalCaption": "What is marked is what we are unsure about.",
+  "@importOriginalCaption": {"description": "Granska importerat recept, Original tab"},
   "importPhaseFetchedHint": "The page is fetched",
   "@importPhaseFetchedHint": {"description": "Under the fetching phase once the page has been fetched"},
   "importPhaseAnalyzingHint": "We are looking for ingredients, steps and servings",
@@ -3990,7 +3995,8 @@
   },
   "profileLoading": "Loading profile …",
   "profileNewUser": "New user",
-  "profilePrivacySettings": "Privacy",
+  "profileGroupWhoFindsYou": "Who can find you",
+  "profileGroupWhatFriendsSee": "What friends see",
   "profileResetChanges": "Reset changes",
   "profileSaved": "Profile saved.",
   "profileSaveProfile": "Save changes",
@@ -5634,7 +5640,16 @@
   "blockedUsersUnblockTitle": "Unblock user?",
   "blockedUsersUnblockMessage": "Do you want to unblock {name}?",
   "blockedUsersUnblock": "Unblock",
-  "blockedUsersTitle": "Blocked users",
+  "blockedUsersBlockedOn": "Blocked {date}",
+  "@blockedUsersBlockedOn": {
+    "description": "The line under a blocked person: when the block was made.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "blockedUsersTitle":"Blocked users",
   "blockedUsersEmpty": "No blocked users",
   "blockedUsersSharesHiddenNote": "Recipes, menus and shopping lists you have sent each other are hidden from both of you while the block lasts. Nothing is deleted.",
   "blockedUsersUnblockSelectedCount": "Unblock selected ({count})",
@@ -9059,18 +9074,12 @@
   "tooltipAttachFile": "Attach file",
   "tooltipCreatePoll": "Create poll",
   "tooltipSelectedImage": "Selected image",
-  "statsRecipeCollection": "Recipe collection",
   "statsTotalRecipes": "Total recipes",
   "statsFavorites": "Favourites",
   "statsRecentlyCooked": "Recently cooked",
   "statsWithImages": "With images",
-  "statsPersonalRecipes": "Personal recipes",
-  "statsCollaborativeRecipes": "Collaborative recipes",
-  "statsHighRated": "Highly rated",
   "statsMealTypes": "Meal types",
   "statsPopularTags": "Popular tags",
-  "statsCookingActivity": "Cooking activity",
-  "statsTotalCooks": "Total cooks",
   "statsNoMealTypes": "No meal types recorded",
   "statsNoTags": "No tags used yet",
   "statsCountedNote": "Counted over {count, plural, =1{1 recipe} other{{count} recipes}} on this phone. The figures cover your collection as it has been fetched here – not a calculation on the server.",
@@ -9082,8 +9091,6 @@
       }
     }
   },
-  "statsDistinctMealTypes": "Meal types",
-  "statsDistinctTags": "Tags",
   "importPendingRetryPrompt": "You have a pending import – retry now?",
   "importPendingRetry": "Retry",
   "importPendingDismiss": "Dismiss",
@@ -9230,7 +9237,7 @@
   "publicProfileEmpty": "This user has no public recipes",
   "publicProfileError": "Profile not found",
   "publicProfileShareButton": "Share profile",
-  "statsCompleteness": "Recipe quality",
+  "statsNeedsCompletion": "Needs completing",
   "statsWithoutPhoto": "No photo",
   "statsWithoutTime": "No time",
   "statsIncomplete": "Incomplete",
@@ -9544,6 +9551,19 @@
   "weeklyMenuMoveFailed": "Couldn't move the recipes",
   "a11yWeeklyMenuSelectEntry": "Select to move",
   "pantrySectionExpiring": "Expiring soon",
+  "pantryShowRecipes": "Show recipes",
+  "pantryRecipesTitle": "Recipes with what you have",
+  "pantryRecipesEmpty": "None of your recipes use anything you have at home yet.",
+  "pantryRecipeHaveAll": "Everything is at home",
+  "pantryRecipeMissing": "{count, plural, =1{1 item missing} other{{count} items missing}}",
+  "@pantryRecipeMissing": {
+    "description": "Subtitle of a recipe in the pantry's recipe list: how many ingredients are still missing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pantrySectionFridge": "Fridge",
   "pantrySectionFreezer": "Freezer",
   "pantrySectionPantry": "Pantry",
@@ -13453,6 +13473,44 @@
   "@moreProfileFallbackName": {
     "description": "Mer, omtänkt (2026-10-10): profile row title when the user has no display name"
   },
+  "moreSearchHint": "Search More and settings",
+  "@moreSearchHint": {
+    "description": "Mer del 2: hint in the search field at the top of Mer"
+  },
+  "moreSearchNoResults": "Nothing in More or the settings matches “{query}”.",
+  "@moreSearchNoResults": {
+    "description": "Mer del 2: shown under the Mer search field when nothing matches",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsConsentsCount": "{count} of 5 on",
+  "@settingsConsentsCount": {
+    "description": "Mer del 2: value on the Samtycken row, how many of the five optional consents are on",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsNotificationsOn": "On",
+  "@settingsNotificationsOn": {
+    "description": "Mer del 2: value on the Notisinställningar row when notifications are allowed"
+  },
+  "settingsNotificationsOff": "Off",
+  "@settingsNotificationsOff": {
+    "description": "Mer del 2: value on the Notisinställningar row when notifications are off"
+  },
+  "faqSearchHint": "Search the questions",
+  "@faqSearchHint": {
+    "description": "Mer del 2: hint in the search field on Vanliga frågor"
+  },
+  "faqSearchNoResults": "No questions match your search.",
+  "@faqSearchNoResults": {
+    "description": "Mer del 2: shown on Vanliga frågor when the search matches no question"
+  },
   "moreSyncBand": "{count, plural, =1{1 change waiting to sync} other{{count} changes waiting to sync}}",
   "@moreSyncBand": {
     "description": "Mer, omtänkt (2026-10-10): the band at the top of Mer while changes wait to sync",
@@ -13514,9 +13572,25 @@
   "@settingsAccountPassword": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
   },
+  "settingsAccountPasswordSet": "Set",
+  "@settingsAccountPasswordSet": {
+    "description": "Mer del 5b: value of the Lösenord row when the account signs in with a password"
+  },
+  "settingsAccountPasswordNotSet": "Not set",
+  "@settingsAccountPasswordNotSet": {
+    "description": "Mer del 5b: value of the Lösenord row when the account has no password (Google or Apple only)"
+  },
   "settingsAccountTwoStep": "Two-step verification",
   "@settingsAccountTwoStep": {
     "description": "Mer, omtänkt (2026-10-10): row on Konto & säkerhet"
+  },
+  "settingsAccountTwoStepOn": "On",
+  "@settingsAccountTwoStepOn": {
+    "description": "Mer del 1: value on the Tvåstegsverifiering row when an authenticator app is enrolled"
+  },
+  "settingsAccountTwoStepOff": "Off",
+  "@settingsAccountTwoStepOff": {
+    "description": "Mer del 1: value on the Tvåstegsverifiering row when no second factor is enrolled"
   },
   "settingsSessionsSection": "Sessions",
   "@settingsSessionsSection": {
@@ -13631,9 +13705,17 @@
   "@settingsRulesSection": {
     "description": "Mer, omtänkt (2026-10-10): section heading on Hjälp & om"
   },
-  "settingsMyReportsSubtitle": "What you reported and how it went",
-  "@settingsMyReportsSubtitle": {
-    "description": "Mer, omtänkt (2026-10-10): subtitle of the Mina rapporter row"
+  "myCasesTitle": "My cases",
+  "@myCasesTitle": {
+    "description": "Mer del 5b: the page with Mina rapporter and Beslut as two tabs, and its row under Hjälp & om"
+  },
+  "myCasesTabDecisions": "Decisions",
+  "@myCasesTabDecisions": {
+    "description": "Mer del 5b: the tab on Mina ärenden with decisions about the user's own content"
+  },
+  "settingsMyCasesSubtitle": "What you reported and decisions about what you shared",
+  "@settingsMyCasesSubtitle": {
+    "description": "Mer del 5b: subtitle of the Mina ärenden row under Hjälp & om"
   },
   "settingsVersionLabel": "Version",
   "@settingsVersionLabel": {
@@ -13796,6 +13878,42 @@
   "@allergenSectionDietary": {
     "description": "Section overline for the diet chips"
   },
+  "allergenTabDisplay": "Display",
+  "@allergenTabDisplay": {
+    "description": "Third text tab on the allergens page: the display toggles, notes, retag and reset"
+  },
+  "allergenSummaryAllergens": "You see status for:",
+  "@allergenSummaryAllergens": {
+    "description": "Bold lead of the summary on top of the allergens page, followed by the chosen allergens"
+  },
+  "allergenSummaryDietary": "Diet:",
+  "@allergenSummaryDietary": {
+    "description": "Bold lead of the summary's second sentence, followed by the chosen diets"
+  },
+  "allergenSummaryNone": "none",
+  "@allergenSummaryNone": {
+    "description": "Written in the allergens page summary when nothing of that kind is chosen"
+  },
+  "allergenGroupMilkEgg": "Milk and egg",
+  "@allergenGroupMilkEgg": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupNutsSeeds": "Nuts and seeds",
+  "@allergenGroupNutsSeeds": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupFishShellfish": "Fish and shellfish",
+  "@allergenGroupFishShellfish": {
+    "description": "Allergen group heading on the allergens page"
+  },
+  "allergenGroupOther": "Other",
+  "@allergenGroupOther": {
+    "description": "Allergen group heading on the allergens page (gluten, soja, selleri, senap, sulfiter)"
+  },
+  "allergenGroupMeatAlcohol": "Meat and alcohol",
+  "@allergenGroupMeatAlcohol": {
+    "description": "Allergen group heading on the allergens page"
+  },
   "allergenDisplayCoverageLabel": "How certain the labelling is",
   "@allergenDisplayCoverageLabel": {
     "description": "Toggle label: show the coverage indicator"
@@ -13861,6 +13979,17 @@
   "@trashRestoreRecipe": {
     "description": "Sheet row restoring one recipe from the trash"
   },
+  "trashRestoreButton": "Restore",
+  "@trashRestoreButton": {
+    "description": "Button on a trash row restoring that recipe"
+  },
+  "trashRestoreRowLabel": "Restore {title}",
+  "@trashRestoreRowLabel": {
+    "description": "Screen-reader name of the restore button on one trash row",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "trashRestoreAll": "Restore all",
   "@trashRestoreAll": {
     "description": "Menu row restoring every recipe in the trash"
@@ -13902,9 +14031,30 @@
   "@tagDetailGroupLabel": {
     "description": "Section title and row label for the group of a tag"
   },
-  "tagDetailRunRulesAll": "Run the rules now",
-  "@tagDetailRunRulesAll": {
-    "description": "Secondary button on the tag page that applies the rules to existing recipes"
+  "tagDetailRunTagRules": "Run the rules for {name}",
+  "@tagDetailRunTagRules": {
+    "description": "Button on the tag page that runs only this tag's rules over saved recipes; nameGenitive is the Swedish genitive and unused in English",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "nameGenitive": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDetailRuleSavedMatches": "Rule saved. {count, plural, =1{1 saved recipe matches} other{{count} saved recipes match}}.",
+  "@tagDetailRuleSavedMatches": {
+    "description": "Snackbar after a rule is saved, offering to tag the saved recipes it matches",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagDetailTagNow": "Tag now",
+  "@tagDetailTagNow": {
+    "description": "Action on the snackbar after a rule is saved"
   },
   "tagDetailShareTag": "Share tag",
   "@tagDetailShareTag": {
@@ -15034,14 +15184,6 @@
   "@moderatorAppealImagesFailed": {
     "description": "BUT-818: shown when the quarantined image could not be fetched"
   },
-  "myContentDecisionsTitle": "Decisions about my content",
-  "@myContentDecisionsTitle": {
-    "description": "BUT-2353: title of the owner decision list and the row that opens it"
-  },
-  "settingsMyContentDecisionsSubtitle": "Decisions about what you have shared",
-  "@settingsMyContentDecisionsSubtitle": {
-    "description": "BUT-2353: subtitle of the Beslut om mitt innehåll row"
-  },
   "myContentDecisionsEmpty": "There are no decisions about your content.",
   "@myContentDecisionsEmpty": {
     "description": "BUT-2353: empty state of the owner decision list"
@@ -15974,6 +16116,10 @@
   "@consentTermsHeading": {
     "description": "Spår 6, v60: heading over the box with the two consents that cannot be switched off"
   },
+  "consentTermsSummary": "Essential operation and data processing",
+  "@consentTermsSummary": {
+    "description": "Mer del 1: one line under the folded Villkor för att appen finns heading, naming the two consents it holds"
+  },
   "consentEssentialTitle": "Essential operation",
   "@consentEssentialTitle": {
     "description": "Spår 6, v60: title of the locked consent for essential services"
@@ -16747,9 +16893,43 @@
       }
     }
   },
-  "personalTagUnusedHeading": "Unused ({count})",
-  "@personalTagUnusedHeading": {
-    "description": "Skiss spår 9 (v84): heading over the unused tags shown as pills",
+  "ruleMatchCount": "{count, plural, =1{1 recipe matches} other{{count} recipes match}}",
+  "@ruleMatchCount": {
+    "description": "Live counter under the conditions of the rule sheet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personalTagNoRules": "No rules",
+  "@personalTagNoRules": {
+    "description": "Subtitle of a tag row for a tag without rules"
+  },
+  "personalTagSearchHint": "Search tags",
+  "@personalTagSearchHint": {
+    "description": "Hint of the search box on the personal tags page"
+  },
+  "personalTagSortLabel": "Sort: {sort}",
+  "@personalTagSortLabel": {
+    "description": "Sort control on the personal tags page",
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "personalTagNoSearchMatch": "No tags match the search",
+  "@personalTagNoSearchMatch": {
+    "description": "Empty result of the search on the personal tags page"
+  },
+  "personalTagUnusedTitle": "Unused",
+  "@personalTagUnusedTitle": {
+    "description": "Row on the personal tags page and title of the page it opens"
+  },
+  "personalTagUnusedRowSubtitle": "{count, plural, =1{1 tag without recipes} other{{count} tags without recipes}}",
+  "@personalTagUnusedRowSubtitle": {
+    "description": "Subtitle of the unused-tags row",
     "placeholders": {
       "count": {
         "type": "int"
@@ -18587,6 +18767,14 @@
   },
   "cookHistoryUnknownRecipe": "The recipe is no longer there",
   "cookHistoryLoadMore": "Show more",
+  "cookHistoryCookAgain": "Cook again",
+  "cookHistoryCookAgainFor": "Cook {title} again",
+  "@cookHistoryCookAgainFor": {
+    "description": "Screen-reader name of the Cook again button on one row of cooked recipes",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "cookHistoryLoadError": "The history could not be loaded. Try again.",
   "cookHistoryRetry": "Try again",
   "recipeMenuWeekMenu": "Week menu",

@@ -18,15 +18,18 @@ import 'package:butlery/core/utils/validation_utils.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 
 /// The round avatar and the saffron "Ändra bild" under it; "Ta bort" only
-/// when there is a picture to remove.
+/// when there is a picture to remove. With [controlsOnly] the circle is left
+/// to the profile header above and only the actions remain.
 class ProfileAvatarSection extends StatelessWidget {
   final UserProfileViewModel viewModel;
   final VoidCallback onUploadAvatar;
+  final bool controlsOnly;
 
   const ProfileAvatarSection({
     super.key,
     required this.viewModel,
     required this.onUploadAvatar,
+    this.controlsOnly = false,
   });
 
   @override
@@ -35,48 +38,51 @@ class ProfileAvatarSection extends StatelessWidget {
     return Center(
       child: Column(
         children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Semantics(
-                label: l10n.a11yChangeProfileImage,
-                button: true,
-                child: PressFill(
-                  surface: PressSurface.base,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: viewModel.isUploadingAvatar ? null : onUploadAvatar,
-                    child: viewModel.pendingAvatarPath == null
-                        ? AvatarCircle(
-                            imageUrl: viewModel.avatarUrl,
-                            displayName: viewModel.displayName.isNotEmpty
-                                ? viewModel.displayName
-                                : l10n.profileNewUser,
-                            size: AvatarCircleSize.header,
-                          )
-                        : ClipOval(
-                            child: Image.file(
-                              File(viewModel.pendingAvatarPath!),
-                              width: AvatarCircleSize.header.pixels,
-                              height: AvatarCircleSize.header.pixels,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => AvatarCircle(
-                                imageUrl: viewModel.avatarUrl,
-                                displayName: viewModel.displayName.isNotEmpty
-                                    ? viewModel.displayName
-                                    : l10n.profileNewUser,
-                                size: AvatarCircleSize.header,
+          if (!controlsOnly)
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Semantics(
+                  label: l10n.a11yChangeProfileImage,
+                  button: true,
+                  child: PressFill(
+                    surface: PressSurface.base,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: viewModel.isUploadingAvatar
+                          ? null
+                          : onUploadAvatar,
+                      child: viewModel.pendingAvatarPath == null
+                          ? AvatarCircle(
+                              imageUrl: viewModel.avatarUrl,
+                              displayName: viewModel.displayName.isNotEmpty
+                                  ? viewModel.displayName
+                                  : l10n.profileNewUser,
+                              size: AvatarCircleSize.header,
+                            )
+                          : ClipOval(
+                              child: Image.file(
+                                File(viewModel.pendingAvatarPath!),
+                                width: AvatarCircleSize.header.pixels,
+                                height: AvatarCircleSize.header.pixels,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => AvatarCircle(
+                                  imageUrl: viewModel.avatarUrl,
+                                  displayName: viewModel.displayName.isNotEmpty
+                                      ? viewModel.displayName
+                                      : l10n.profileNewUser,
+                                  size: AvatarCircleSize.header,
+                                ),
                               ),
                             ),
-                          ),
+                    ),
                   ),
                 ),
-              ),
-              if (viewModel.isUploadingAvatar)
-                ProgressOverlay.avatar(text: l10n.commonUploading),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space4),
+                if (viewModel.isUploadingAvatar)
+                  ProgressOverlay.avatar(text: l10n.commonUploading),
+              ],
+            ),
+          if (!controlsOnly) const SizedBox(height: AppDimensions.space4),
           if (viewModel.pendingAvatarPath != null)
             Text(
               l10n.profileAvatarWaitsForConnection,
