@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:6eaf27fb5f2ce000f5dcdb8f963cb893fdfbc52a435c7e198da49ca601b68338 (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:3cbf939cff82a7fd12b6f7214359f64d1e72bfe8f46d0ae0f9ea1093252dce07 (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -34,6 +34,8 @@ class ButleryColors {
   static const surfaceBaseDark = Color(0xFF0E1812);
   static const surfaceRaised = Color(0xFFE6EAD9);
   static const surfaceRaisedDark = Color(0xFF1E2E24);
+  static const surfaceCard = Color(0xFFFFFFFF);
+  static const surfaceCardDark = Color(0xFF1E2E24);
   static const surfaceInk = Color(0xFF24382C);
   static const surfaceInkDark = Color(0xFF24382C);
   static const actionFill = Color(0xFF24382C);

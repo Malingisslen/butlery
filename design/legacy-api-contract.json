@@ -140,6 +140,7 @@
    "success",
    "successContainer",
    "surface",
+   "surfaceCard",
    "surfaceDark",
    "surfaceDisabled",
    "surfacePressedOnInk",
@@ -327,6 +328,7 @@
    "sharedRecipeText",
    "success",
    "successContainer",
+   "surfaceCard",
    "surfaceDisabled",
    "surfacePressedOnInk",
    "surfacePressedOnRaised",
@@ -408,6 +410,7 @@
    "progressTrack",
    "scrim",
    "surface.base",
+   "surface.card",
    "surface.disabled",
    "surface.ink",
    "surface.pressed.onInk",
@@ -743,6 +746,13 @@
     "SEMANTIC_TOKEN": "progressIndicator",
     "TOKENS_JSON_PATH": "semantic[\"progressIndicator\"].dark",
     "DARK_VALUE": "#CE7C1E",
+    "KIND": "CANONICAL"
+   },
+   {
+    "FLUTTER_MEMBER": "surfaceCard",
+    "SEMANTIC_TOKEN": "surface.card",
+    "TOKENS_JSON_PATH": "semantic[\"surface.card\"].dark",
+    "DARK_VALUE": "#1E2E24",
     "KIND": "CANONICAL"
    },
    {

@@ -15,7 +15,6 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
-import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/recipe/recipe_step_row.dart';
 
@@ -154,18 +153,17 @@ void main() {
   testWidgets('tapping an ingredient ticks it, tapping again clears it', (
     tester,
   ) async {
+    final handle = tester.ensureSemantics();
     await _pump(tester);
-    bool ticked() => tester
-        .widget<ButleryCheckboxMark>(find.byType(ButleryCheckboxMark).first)
-        .checked;
-
-    expect(ticked(), isFalse);
+    final row = find.bySemanticsLabel(RegExp('^Bocka av')).first;
+    expect(tester.getSemantics(row), isSemantics(isToggled: false));
     await tester.tap(find.textContaining('köttfärs'));
     await tester.pump();
-    expect(ticked(), isTrue);
+    expect(tester.getSemantics(row), isSemantics(isToggled: true));
     await tester.tap(find.textContaining('köttfärs'));
     await tester.pump();
-    expect(ticked(), isFalse);
+    expect(tester.getSemantics(row), isSemantics(isToggled: false));
+    handle.dispose();
   });
 
   testWidgets('the first unticked step is the active one', (tester) async {

@@ -2,7 +2,7 @@
   GENERERAD FIL — ändra källan, inte den här.
   system 2.1 · tokens 1.13
   generator tools/gen-css.mjs v1.3
-  källfingeravtryck sha256:ac311fb17227eac68c0376be90e16b83e29253b8efd1093a7dc6947bbfa89d14 (4 indatafiler, generatorns källa inräknad)
+  källfingeravtryck sha256:b7a47fa80736361457878c20ea8a3697a9fba2f425d88061dea75a3a6acde62b (4 indatafiler, generatorns källa inräknad)
   genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 */
 
@@ -96,6 +96,7 @@
   --butlery-space-layout-margin-320: 20px;
   --butlery-space-layout-margin-360-430: 24px;
   --butlery-surface-base: #F5F4ED;
+  --butlery-surface-card: #FFFFFF;
   --butlery-surface-disabled: #A9B2A0;
   --butlery-surface-ink: #24382C;
   --butlery-surface-pressed-on-ink: #17251D;
@@ -199,6 +200,7 @@
   --butlery-progress-track: rgba(245,244,237,0.18);
   --butlery-scrim: rgba(0,0,0,0.60);
   --butlery-surface-base: #0E1812;
+  --butlery-surface-card: #1E2E24;
   --butlery-surface-disabled: #4A5C50;
   --butlery-surface-ink: #24382C;
   --butlery-surface-pressed-on-ink: #17251D;

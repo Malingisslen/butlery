@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/recipe/recipe_step_row.dart';
 
@@ -97,26 +96,21 @@ void main() {
     });
   }
 
-  testWidgets('the tick box follows isDone and a tap toggles', (tester) async {
+  testWidgets('the toggle state follows isDone and a tap toggles', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final node = find.bySemanticsLabel(RegExp('^Markera som klart'));
     var toggled = 0;
     await _pump(tester, isDone: true, onToggle: () => toggled++);
-    expect(
-      tester
-          .widget<ButleryCheckboxMark>(find.byType(ButleryCheckboxMark))
-          .checked,
-      isTrue,
-    );
+    expect(tester.getSemantics(node), isSemantics(isToggled: true));
 
     await tester.tap(find.text('Stek köttet.'));
     expect(toggled, 1);
 
     await _pump(tester);
-    expect(
-      tester
-          .widget<ButleryCheckboxMark>(find.byType(ButleryCheckboxMark))
-          .checked,
-      isFalse,
-    );
+    expect(tester.getSemantics(node), isSemantics(isToggled: false));
+    handle.dispose();
   });
 
   testWidgets('one toggle node names the action and follows isDone', (
