@@ -28576,30 +28576,6 @@ abstract class AppLocalizations {
   /// **'Ta bort som vän'**
   String get friendProfileRemoveFriend;
 
-  /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing the household's account holders
-  ///
-  /// In sv, this message translates to:
-  /// **'Hushållets konton'**
-  String get familyAccountsSection;
-
-  /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing family members without an account
-  ///
-  /// In sv, this message translates to:
-  /// **'Matgäster'**
-  String get familyProfilesSection;
-
-  /// Size of the household accounts list
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 konto} other{{count} konton}}'**
-  String familyAccountsCount(int count);
-
-  /// Size of the family member profiles list
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 profil} other{{count} profiler}}'**
-  String familyProfilesCount(int count);
-
   /// Mer, omtänkt del 2 (2026-10-11): row at the end of Familjeprofiler that opens the new-member form
   ///
   /// In sv, this message translates to:
@@ -28612,10 +28588,16 @@ abstract class AppLocalizations {
   /// **'Du'**
   String get familyYou;
 
+  /// Mitt hushåll D (Malin 2026-12-07): the one list of accounts and guests on Familj & hushåll
+  ///
+  /// In sv, this message translates to:
+  /// **'Personer i hushållet'**
+  String get familyPeopleSection;
+
   /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the default portions
   ///
   /// In sv, this message translates to:
-  /// **'Måltider'**
+  /// **'Menyn'**
   String get familyMealsSection;
 
   /// Mer, omtänkt del 2 (2026-10-11): row on Familj & hushåll and title of its sheet: how many portions recipes open with

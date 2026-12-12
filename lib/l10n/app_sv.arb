@@ -14338,32 +14338,6 @@
   "@friendProfileRemoveFriend": {
     "description": "Mer, omtänkt del 4 (2026-10-11): danger row in the friend profile ⋯ sheet"
   },
-  "familyAccountsSection": "Hushållets konton",
-  "@familyAccountsSection": {
-    "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing the household's account holders"
-  },
-  "familyProfilesSection": "Matgäster",
-  "@familyProfilesSection": {
-    "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing family members without an account"
-  },
-  "familyAccountsCount": "{count, plural, =1{1 konto} other{{count} konton}}",
-  "@familyAccountsCount": {
-    "description": "Size of the household accounts list",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "familyProfilesCount": "{count, plural, =1{1 profil} other{{count} profiler}}",
-  "@familyProfilesCount": {
-    "description": "Size of the family member profiles list",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "familyAddMemberRow": "Lägg till matgäst",
   "@familyAddMemberRow": {
     "description": "Mer, omtänkt del 2 (2026-10-11): row at the end of Familjeprofiler that opens the new-member form"
@@ -14372,7 +14346,11 @@
   "@familyYou": {
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
-  "familyMealsSection": "Måltider",
+  "familyPeopleSection": "Personer i hushållet",
+  "@familyPeopleSection": {
+    "description": "Mitt hushåll D (Malin 2026-12-07): the one list of accounts and guests on Familj & hushåll"
+  },
+  "familyMealsSection": "Menyn",
   "@familyMealsSection": {
     "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the default portions"
   },

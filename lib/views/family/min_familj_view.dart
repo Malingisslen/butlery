@@ -14,15 +14,13 @@ import 'package:butlery/viewmodels/family/min_familj_viewmodel.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/family_widgets.dart';
 import 'package:butlery/views/family/household_portions_sheet.dart';
-import 'package:butlery/views/settings/widgets/household_allergen_filter_tile.dart';
-import 'package:butlery/views/settings/widgets/household_allergen_sharing_tile.dart';
-import 'package:butlery/views/settings/widgets/meal_allergen_scope_tile.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/page_rule.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/social/household_allergens_sheet.dart';
 
 /// "Familj & hushåll": who the household is, how many portions recipes open
 /// with, and how allergies apply to everyone (Mer, omtänkt del 2).
@@ -92,8 +90,7 @@ class _MinFamiljContent extends StatelessWidget {
                 ),
                 const SizedBox(height: AppDimensions.space16),
                 const PageRule.inline(),
-                _accountsSection(vm, l10n),
-                _familySection(context, vm, l10n),
+                _peopleSection(context, vm, l10n),
                 ButleryListSection(
                   title: l10n.familyMealsSection,
                   rows: const [_PortionsRow()],
@@ -104,18 +101,18 @@ class _MinFamiljContent extends StatelessWidget {
     );
   }
 
-  // Accounts and family members share one list so the two sections are
-  // told apart from each other too.
-  List<String> _initials(MinFamiljViewModel vm) => distinctInitials([
-    for (final a in vm.accounts) a.displayName,
-    for (final p in vm.familyMembers) p.name,
-  ]);
-
-  Widget _accountsSection(MinFamiljViewModel vm, AppLocalizations l10n) {
-    final initials = _initials(vm);
-    return ButleryListSection.counted(
-      title: l10n.familyAccountsSection,
-      count: l10n.familyAccountsCount(vm.accounts.length),
+  /// Accounts and guests without an account are one list of people.
+  Widget _peopleSection(
+    BuildContext context,
+    MinFamiljViewModel vm,
+    AppLocalizations l10n,
+  ) {
+    final initials = distinctInitials([
+      for (final a in vm.accounts) a.displayName,
+      for (final p in vm.familyMembers) p.name,
+    ]);
+    return ButleryListSection(
+      title: l10n.familyPeopleSection,
       rows: [
         for (var i = 0; i < vm.accounts.length; i++)
           FamilyAccountRow(
@@ -124,20 +121,6 @@ class _MinFamiljContent extends StatelessWidget {
             isCurrentUser: vm.isCurrentUser(vm.accounts[i].memberId),
             initials: initials[i],
           ),
-      ],
-    );
-  }
-
-  Widget _familySection(
-    BuildContext context,
-    MinFamiljViewModel vm,
-    AppLocalizations l10n,
-  ) {
-    final initials = _initials(vm);
-    return ButleryListSection.counted(
-      title: l10n.familyProfilesSection,
-      count: l10n.familyProfilesCount(vm.familyMembers.length),
-      rows: [
         for (var i = 0; i < vm.familyMembers.length; i++)
           FamilyMemberRow(
             profile: vm.familyMembers[i],
@@ -200,9 +183,8 @@ class _PortionsRowState extends State<_PortionsRow> {
   }
 }
 
-/// The three household allergen switches, shown only to someone with a
-/// household. Each switch still hides itself while it does not apply, so the
-/// second and third draw their own divider.
+/// The row that opens the household allergen switches, shown only to someone
+/// with a household.
 class _HouseholdAllergenSection extends StatefulWidget {
   const _HouseholdAllergenSection();
 
@@ -226,16 +208,12 @@ class _HouseholdAllergenSectionState extends State<_HouseholdAllergenSection> {
       return const SizedBox.shrink();
     }
     return ButleryListSection(
-      title: context.l10n.familyAllergiesSection,
-      rows: const [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // BUT-1465, BUT-2362, BUT-1693.
-            HouseholdAllergenFilterTile(),
-            MealAllergenScopeTile(dividerAbove: true),
-            HouseholdAllergenSharingTile(dividerAbove: true),
-          ],
+      rows: [
+        ButleryListRow(
+          key: const ValueKey('family-allergens-row'),
+          label: context.l10n.familyAllergiesSection,
+          leading: ButleryIcons.shieldCheck,
+          onTap: () => showHouseholdAllergensSheet(context),
         ),
       ],
     );

@@ -18580,41 +18580,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get friendProfileRemoveFriend => 'Ta bort som vän';
 
   @override
-  String get familyAccountsSection => 'Hushållets konton';
-
-  @override
-  String get familyProfilesSection => 'Matgäster';
-
-  @override
-  String familyAccountsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count konton',
-      one: '1 konto',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String familyProfilesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count profiler',
-      one: '1 profil',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get familyAddMemberRow => 'Lägg till matgäst';
 
   @override
   String get familyYou => 'Du';
 
   @override
-  String get familyMealsSection => 'Måltider';
+  String get familyPeopleSection => 'Personer i hushållet';
+
+  @override
+  String get familyMealsSection => 'Menyn';
 
   @override
   String get householdPortionsTitle => 'Portioner som standard';
