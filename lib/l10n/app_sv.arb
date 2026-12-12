@@ -10,8 +10,6 @@
   "commonUpdate": "Uppdatera",
   "commonClose": "Stäng",
   "commonShare": "Dela",
-  "commonCopyLink": "Kopiera länk",
-  "commonLinkCopied": "Länk kopierad",
   "commonPaste": "Klistra in",
   "commonRename": "Byt namn",
   "commonExport": "Exportera",
@@ -4385,10 +4383,7 @@
       }
     }
   },
-  "socialLoadingFriends": "Laddar vänner …",
   "socialNoFriendsYet": "Inga vänner än",
-  "socialSearchForNewFriends": "Sök efter nya vänner",
-  "socialSearchForNewFriendsDescription": "Skriv ett namn eller användarnamn i sökfältet ovan för att hitta nya vänner.",
   "socialSearchingUsers": "Söker användare …",
   "socialSearchUnavailable": "Sökningen är inte tillgänglig just nu. Försök igen om en stund.",
   "socialCouldNotAcceptFriendRequest": "Kunde inte acceptera vänskapsförfrågan",
@@ -4403,10 +4398,6 @@
   "friendsEmptySubtitle": "Dela recept, se vad dina vänner lagar och planera menyer ihop.",
   "@friendsEmptySubtitle": {
     "description": "Subtitle explaining why to add friends, on the Friends-tab empty state"
-  },
-  "friendsEmptyFindByUsername": "Hitta vänner med användarnamn",
-  "@friendsEmptyFindByUsername": {
-    "description": "Secondary CTA on the Friends-tab empty state — jumps to the Find Friends search tab"
   },
   "socialInviteSubject": "En inbjudan till Butlery.",
   "socialFriendRequestAccepted": "Vänskapsförfrågan är accepterad.",
@@ -13467,10 +13458,6 @@
   "@socialInviteLinkShareFailed": {
     "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
-  "socialInviteLinkCopyFailed": "Inbjudningslänken kunde inte kopieras.",
-  "@socialInviteLinkCopyFailed": {
-    "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
-  },
   "chatMessagesLoadFailed": "Meddelandena kunde inte laddas.",
   "@chatMessagesLoadFailed": {
     "description": "P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, instead of the causeless errorGeneric (:95). The retry action is the button beside it."
@@ -14217,19 +14204,6 @@
   "@socialFriendRequestsTitle": {
     "description": "Mer, omtänkt del 4 (2026-10-11): title of the friend requests page and the row on the Vänner tab"
   },
-  "socialPendingRequestsCount": "{count, plural, =1{1 väntande förfrågan} other{{count} väntande förfrågningar}}",
-  "@socialPendingRequestsCount": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): spoken meaning of the count on the Vänförfrågningar row",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "socialSearchNameOrEmailHint": "Namn eller e-postadress",
-  "@socialSearchNameOrEmailHint": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): hint in the Hitta vänner sheet search field"
-  },
   "socialShareProfileLink": "Dela din profillänk",
   "@socialShareProfileLink": {
     "description": "Mer, omtänkt del 4 (2026-10-11): row in the Hitta vänner sheet that shares the invitation link"
@@ -14286,10 +14260,6 @@
   "groupLeaveTheGroup": "Lämna gruppen",
   "@groupLeaveTheGroup": {
     "description": "Mer, omtänkt del 4 (2026-10-11): danger row in the group ⋯ sheet"
-  },
-  "friendProfileShareRecipe": "Dela ett recept",
-  "@friendProfileShareRecipe": {
-    "description": "Mer, omtänkt del 4 (2026-10-11): secondary button on the friend profile"
   },
   "friendProfileSharedWithYouRow": "Delat med dig av {name}",
   "@friendProfileSharedWithYouRow": {

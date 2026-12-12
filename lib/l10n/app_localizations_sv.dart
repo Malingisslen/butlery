@@ -36,12 +36,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get commonShare => 'Dela';
 
   @override
-  String get commonCopyLink => 'Kopiera länk';
-
-  @override
-  String get commonLinkCopied => 'Länk kopierad';
-
-  @override
   String get commonPaste => 'Klistra in';
 
   @override
@@ -6553,17 +6547,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get socialLoadingFriends => 'Laddar vänner …';
-
-  @override
   String get socialNoFriendsYet => 'Inga vänner än';
-
-  @override
-  String get socialSearchForNewFriends => 'Sök efter nya vänner';
-
-  @override
-  String get socialSearchForNewFriendsDescription =>
-      'Skriv ett namn eller användarnamn i sökfältet ovan för att hitta nya vänner.';
 
   @override
   String get socialSearchingUsers => 'Söker användare …';
@@ -6596,9 +6580,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get friendsEmptySubtitle =>
       'Dela recept, se vad dina vänner lagar och planera menyer ihop.';
-
-  @override
-  String get friendsEmptyFindByUsername => 'Hitta vänner med användarnamn';
 
   @override
   String get socialInviteSubject => 'En inbjudan till Butlery.';
@@ -17916,10 +17897,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Inbjudningslänken kunde inte delas.';
 
   @override
-  String get socialInviteLinkCopyFailed =>
-      'Inbjudningslänken kunde inte kopieras.';
-
-  @override
   String get chatMessagesLoadFailed => 'Meddelandena kunde inte laddas.';
 
   @override
@@ -18527,20 +18504,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get socialFriendRequestsTitle => 'Vänförfrågningar';
 
   @override
-  String socialPendingRequestsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count väntande förfrågningar',
-      one: '1 väntande förfrågan',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get socialSearchNameOrEmailHint => 'Namn eller e-postadress';
-
-  @override
   String get socialShareProfileLink => 'Dela din profillänk';
 
   @override
@@ -18580,9 +18543,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get groupLeaveTheGroup => 'Lämna gruppen';
-
-  @override
-  String get friendProfileShareRecipe => 'Dela ett recept';
 
   @override
   String friendProfileSharedWithYouRow(String name) {

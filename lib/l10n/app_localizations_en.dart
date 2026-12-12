@@ -36,12 +36,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonShare => 'Share';
 
   @override
-  String get commonCopyLink => 'Copy link';
-
-  @override
-  String get commonLinkCopied => 'Link copied';
-
-  @override
   String get commonPaste => 'Paste';
 
   @override
@@ -6655,17 +6649,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get socialLoadingFriends => 'Loading friends …';
-
-  @override
   String get socialNoFriendsYet => 'No friends yet';
-
-  @override
-  String get socialSearchForNewFriends => 'Search for new friends';
-
-  @override
-  String get socialSearchForNewFriendsDescription =>
-      'Type a name or username in the search field above to find new friends.';
 
   @override
   String get socialSearchingUsers => 'Searching users …';
@@ -6697,9 +6681,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get friendsEmptySubtitle =>
       'Share recipes, see what your friends are cooking, and plan menus together.';
-
-  @override
-  String get friendsEmptyFindByUsername => 'Find friends by username';
 
   @override
   String get socialInviteSubject => 'An invitation to Butlery.';
@@ -18045,10 +18026,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The invitation link could not be shared.';
 
   @override
-  String get socialInviteLinkCopyFailed =>
-      'The invitation link could not be copied.';
-
-  @override
   String get chatMessagesLoadFailed => 'The messages could not be loaded.';
 
   @override
@@ -18674,20 +18651,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialFriendRequestsTitle => 'Friend requests';
 
   @override
-  String socialPendingRequestsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count pending requests',
-      one: '1 pending request',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get socialSearchNameOrEmailHint => 'Name or email address';
-
-  @override
   String get socialShareProfileLink => 'Share your profile link';
 
   @override
@@ -18727,9 +18690,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupLeaveTheGroup => 'Leave the group';
-
-  @override
-  String get friendProfileShareRecipe => 'Share a recipe';
 
   @override
   String friendProfileSharedWithYouRow(String name) {

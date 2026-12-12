@@ -152,18 +152,6 @@ abstract class AppLocalizations {
   /// **'Dela'**
   String get commonShare;
 
-  /// No description provided for @commonCopyLink.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kopiera länk'**
-  String get commonCopyLink;
-
-  /// No description provided for @commonLinkCopied.
-  ///
-  /// In sv, this message translates to:
-  /// **'Länk kopierad'**
-  String get commonLinkCopied;
-
   /// No description provided for @commonPaste.
   ///
   /// In sv, this message translates to:
@@ -10214,29 +10202,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 vara} other{{count} varor}}'**
   String shoppingItemCount(int count);
 
-  /// No description provided for @socialLoadingFriends.
-  ///
-  /// In sv, this message translates to:
-  /// **'Laddar vänner …'**
-  String get socialLoadingFriends;
-
   /// No description provided for @socialNoFriendsYet.
   ///
   /// In sv, this message translates to:
   /// **'Inga vänner än'**
   String get socialNoFriendsYet;
-
-  /// No description provided for @socialSearchForNewFriends.
-  ///
-  /// In sv, this message translates to:
-  /// **'Sök efter nya vänner'**
-  String get socialSearchForNewFriends;
-
-  /// No description provided for @socialSearchForNewFriendsDescription.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skriv ett namn eller användarnamn i sökfältet ovan för att hitta nya vänner.'**
-  String get socialSearchForNewFriendsDescription;
 
   /// No description provided for @socialSearchingUsers.
   ///
@@ -10291,12 +10261,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dela recept, se vad dina vänner lagar och planera menyer ihop.'**
   String get friendsEmptySubtitle;
-
-  /// Secondary CTA on the Friends-tab empty state — jumps to the Find Friends search tab
-  ///
-  /// In sv, this message translates to:
-  /// **'Hitta vänner med användarnamn'**
-  String get friendsEmptyFindByUsername;
 
   /// No description provided for @socialInviteSubject.
   ///
@@ -27538,12 +27502,6 @@ abstract class AppLocalizations {
   /// **'Inbjudningslänken kunde inte delas.'**
   String get socialInviteLinkShareFailed;
 
-  /// P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08).
-  ///
-  /// In sv, this message translates to:
-  /// **'Inbjudningslänken kunde inte kopieras.'**
-  String get socialInviteLinkCopyFailed;
-
   /// P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, instead of the causeless errorGeneric (:95). The retry action is the button beside it.
   ///
   /// In sv, this message translates to:
@@ -28486,18 +28444,6 @@ abstract class AppLocalizations {
   /// **'Vänförfrågningar'**
   String get socialFriendRequestsTitle;
 
-  /// Mer, omtänkt del 4 (2026-10-11): spoken meaning of the count on the Vänförfrågningar row
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 väntande förfrågan} other{{count} väntande förfrågningar}}'**
-  String socialPendingRequestsCount(int count);
-
-  /// Mer, omtänkt del 4 (2026-10-11): hint in the Hitta vänner sheet search field
-  ///
-  /// In sv, this message translates to:
-  /// **'Namn eller e-postadress'**
-  String get socialSearchNameOrEmailHint;
-
   /// Mer, omtänkt del 4 (2026-10-11): row in the Hitta vänner sheet that shares the invitation link
   ///
   /// In sv, this message translates to:
@@ -28575,12 +28521,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lämna gruppen'**
   String get groupLeaveTheGroup;
-
-  /// Mer, omtänkt del 4 (2026-10-11): secondary button on the friend profile
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela ett recept'**
-  String get friendProfileShareRecipe;
 
   /// Mer, omtänkt del 4 (2026-10-11): row on the friend profile
   ///
