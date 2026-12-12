@@ -40,10 +40,14 @@ class GdprConsentHandler {
   }
 
   /// Handle consent management - GDPR Article 7.
+  ///
+  /// [startWithTermsOpen] opens the page with the terms that cannot be
+  /// switched off already unfolded; the consent renewal dialog asks for it.
   static Future<void> handleManageConsent(
     BuildContext context, {
     bool closeModal = true,
     String? backTo,
+    bool startWithTermsOpen = false,
   }) async {
     try {
       if (closeModal) Navigator.pop(context);
@@ -60,7 +64,10 @@ class GdprConsentHandler {
         MaterialPageRoute(
           builder: (context) => ChangeNotifierProvider.value(
             value: viewModel,
-            child: ConsentManagementView(backTo: backTo),
+            child: ConsentManagementView(
+              backTo: backTo,
+              startWithTermsOpen: startWithTermsOpen,
+            ),
           ),
         ),
       );

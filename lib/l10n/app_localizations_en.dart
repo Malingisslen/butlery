@@ -2078,9 +2078,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get personalTagNoUsage => 'Not used';
-
-  @override
   String get personalTagEnableAllRules => 'Enable all rules';
 
   @override
@@ -2550,10 +2547,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleMatchModeAnyCondition => 'Any condition (OR)';
 
   @override
-  String get ruleMatchModeAllShort => 'All (AND)';
+  String get ruleMatchModeAllShort => 'All conditions';
 
   @override
-  String get ruleMatchModeAnyShort => 'Any (OR)';
+  String get ruleMatchModeAnyShort => 'Any condition';
 
   @override
   String get ruleConditionsLabel => 'Conditions';
@@ -6018,7 +6015,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileNewUser => 'New user';
 
   @override
-  String get profilePrivacySettings => 'Privacy';
+  String get profileGroupWhoFindsYou => 'Who can find you';
+
+  @override
+  String get profileGroupWhatFriendsSee => 'What friends see';
 
   @override
   String get profileResetChanges => 'Reset changes';
@@ -8373,6 +8373,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedUsersUnblock => 'Unblock';
+
+  @override
+  String blockedUsersBlockedOn(String date) {
+    return 'Blocked $date';
+  }
 
   @override
   String get blockedUsersTitle => 'Blocked users';
@@ -13528,9 +13533,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipSelectedImage => 'Selected image';
 
   @override
-  String get statsRecipeCollection => 'Recipe collection';
-
-  @override
   String get statsTotalRecipes => 'Total recipes';
 
   @override
@@ -13543,25 +13545,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsWithImages => 'With images';
 
   @override
-  String get statsPersonalRecipes => 'Personal recipes';
-
-  @override
-  String get statsCollaborativeRecipes => 'Collaborative recipes';
-
-  @override
-  String get statsHighRated => 'Highly rated';
-
-  @override
   String get statsMealTypes => 'Meal types';
 
   @override
   String get statsPopularTags => 'Popular tags';
-
-  @override
-  String get statsCookingActivity => 'Cooking activity';
-
-  @override
-  String get statsTotalCooks => 'Total cooks';
 
   @override
   String get statsNoMealTypes => 'No meal types recorded';
@@ -13579,12 +13566,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Counted over $_temp0 on this phone. The figures cover your collection as it has been fetched here – not a calculation on the server.';
   }
-
-  @override
-  String get statsDistinctMealTypes => 'Meal types';
-
-  @override
-  String get statsDistinctTags => 'Tags';
 
   @override
   String get importPendingRetryPrompt =>
@@ -13831,7 +13812,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get publicProfileShareButton => 'Share profile';
 
   @override
-  String get statsCompleteness => 'Recipe quality';
+  String get statsNeedsCompletion => 'Needs completing';
 
   @override
   String get statsWithoutPhoto => 'No photo';
@@ -18379,6 +18360,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreProfileFallbackName => 'Your profile';
 
   @override
+  String get moreSearchHint => 'Search More and settings';
+
+  @override
+  String moreSearchNoResults(String query) {
+    return 'Nothing in More or the settings matches “$query”.';
+  }
+
+  @override
+  String settingsConsentsCount(int count) {
+    return '$count of 5 on';
+  }
+
+  @override
+  String get settingsNotificationsOn => 'On';
+
+  @override
+  String get settingsNotificationsOff => 'Off';
+
+  @override
+  String get faqSearchHint => 'Search the questions';
+
+  @override
+  String get faqSearchNoResults => 'No questions match your search.';
+
+  @override
   String moreSyncBand(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -18430,7 +18436,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAccountPassword => 'Password';
 
   @override
+  String get settingsAccountPasswordSet => 'Set';
+
+  @override
+  String get settingsAccountPasswordNotSet => 'Not set';
+
+  @override
   String get settingsAccountTwoStep => 'Two-step verification';
+
+  @override
+  String get settingsAccountTwoStepOn => 'On';
+
+  @override
+  String get settingsAccountTwoStepOff => 'Off';
 
   @override
   String get settingsSessionsSection => 'Sessions';
@@ -18524,7 +18542,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRulesSection => 'Rules and reports';
 
   @override
-  String get settingsMyReportsSubtitle => 'What you reported and how it went';
+  String get myCasesTitle => 'My cases';
+
+  @override
+  String get myCasesTabDecisions => 'Decisions';
+
+  @override
+  String get settingsMyCasesSubtitle =>
+      'What you reported and decisions about what you shared';
 
   @override
   String get settingsVersionLabel => 'Version';
@@ -18658,6 +18683,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allergenSectionDietary => 'Special diets';
 
   @override
+  String get allergenTabDisplay => 'Display';
+
+  @override
+  String get allergenSummaryAllergens => 'You see status for:';
+
+  @override
+  String get allergenSummaryDietary => 'Diet:';
+
+  @override
+  String get allergenSummaryNone => 'none';
+
+  @override
+  String get allergenGroupMilkEgg => 'Milk and egg';
+
+  @override
+  String get allergenGroupNutsSeeds => 'Nuts and seeds';
+
+  @override
+  String get allergenGroupFishShellfish => 'Fish and shellfish';
+
+  @override
+  String get allergenGroupOther => 'Other';
+
+  @override
+  String get allergenGroupMeatAlcohol => 'Meat and alcohol';
+
+  @override
   String get allergenDisplayCoverageLabel => 'How certain the labelling is';
 
   @override
@@ -18714,6 +18766,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trashRestoreRecipe => 'Restore the recipe';
 
   @override
+  String get trashRestoreButton => 'Restore';
+
+  @override
+  String trashRestoreRowLabel(String title) {
+    return 'Restore $title';
+  }
+
+  @override
   String get trashRestoreAll => 'Restore all';
 
   @override
@@ -18743,7 +18803,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagDetailGroupLabel => 'Group';
 
   @override
-  String get tagDetailRunRulesAll => 'Run the rules now';
+  String tagDetailRunTagRules(String name, String nameGenitive) {
+    return 'Run the rules for $name';
+  }
+
+  @override
+  String tagDetailRuleSavedMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved recipes match',
+      one: '1 saved recipe matches',
+    );
+    return 'Rule saved. $_temp0.';
+  }
+
+  @override
+  String get tagDetailTagNow => 'Tag now';
 
   @override
   String get tagDetailShareTag => 'Share tag';
@@ -19636,13 +19712,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moderatorAppealImagesFailed => 'The image could not be loaded.';
 
   @override
-  String get myContentDecisionsTitle => 'Decisions about my content';
-
-  @override
-  String get settingsMyContentDecisionsSubtitle =>
-      'Decisions about what you have shared';
-
-  @override
   String get myContentDecisionsEmpty =>
       'There are no decisions about your content.';
 
@@ -20346,6 +20415,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentTermsHeading => 'Conditions for the app to exist';
 
   @override
+  String get consentTermsSummary => 'Essential operation and data processing';
+
+  @override
   String get consentEssentialTitle => 'Essential operation';
 
   @override
@@ -20971,8 +21043,42 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String personalTagUnusedHeading(int count) {
-    return 'Unused ($count)';
+  String ruleMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes match',
+      one: '1 recipe matches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personalTagNoRules => 'No rules';
+
+  @override
+  String get personalTagSearchHint => 'Search tags';
+
+  @override
+  String personalTagSortLabel(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String get personalTagNoSearchMatch => 'No tags match the search';
+
+  @override
+  String get personalTagUnusedTitle => 'Unused';
+
+  @override
+  String personalTagUnusedRowSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags without recipes',
+      one: '1 tag without recipes',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -22703,6 +22809,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cookHistoryLoadMore => 'Show more';
+
+  @override
+  String get cookHistoryCookAgain => 'Cook again';
+
+  @override
+  String cookHistoryCookAgainFor(String title) {
+    return 'Cook $title again';
+  }
 
   @override
   String get cookHistoryLoadError =>

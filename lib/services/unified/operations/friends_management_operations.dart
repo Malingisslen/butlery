@@ -640,6 +640,10 @@ class FriendsManagementOperations extends BaseService {
     return List.unmodifiable(_getBlockedUsers());
   }
 
+  Future<Map<String, DateTime>> getBlockedAtByUserId() {
+    return _blockRepository.getBlockedAtByUserId();
+  }
+
   Map<String, dynamic> getFriendStats() {
     final totalFriends = _getFriends().length;
     const onlineFriends = 0; // model.UserProfile doesn't have isOnline property

@@ -5,14 +5,12 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
-/// The page shell shared by "Mina rapporter" and "Beslut om mitt innehåll":
-/// loading, error and empty states, otherwise one section of rows.
-class DecisionListScaffold extends StatelessWidget {
-  const DecisionListScaffold({
-    required this.title,
+/// One tab of "Mina ärenden" (Mina rapporter, Beslut): loading, error and
+/// empty states, otherwise one section of rows.
+class DecisionListBody extends StatelessWidget {
+  const DecisionListBody({
     required this.isLoading,
     required this.hasError,
     required this.rows,
@@ -21,12 +19,10 @@ class DecisionListScaffold extends StatelessWidget {
     required this.retryLabel,
     required this.emptyTitle,
     required this.onRefresh,
-    this.backTo,
     this.intro,
     super.key,
   });
 
-  final String title;
   final bool isLoading;
   final bool hasError;
   final List<Widget> rows;
@@ -35,21 +31,12 @@ class DecisionListScaffold extends StatelessWidget {
   final String retryLabel;
   final String emptyTitle;
   final Future<void> Function() onRefresh;
-  final String? backTo;
 
   /// One line of secondary text above the rows.
   final String? intro;
 
   @override
   Widget build(BuildContext context) {
-    return ButleryPage.undersida(
-      title: title,
-      backTo: backTo,
-      body: _body(context),
-    );
-  }
-
-  Widget _body(BuildContext context) {
     if (isLoading && rows.isEmpty) {
       return StateWidget.loading(message: loadingMessage);
     }

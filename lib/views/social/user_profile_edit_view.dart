@@ -23,6 +23,7 @@ import 'package:butlery/services/tagging/tag_config_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/widgets/recipe/collection_insights_card.dart';
+import 'package:butlery/widgets/social/profile_header.dart';
 import 'package:butlery/views/social/user_profile_edit/identity_sections.dart';
 import 'package:butlery/views/social/user_profile_edit/cooking_identity_section.dart';
 import 'package:butlery/views/social/user_profile_edit/privacy_section.dart';
@@ -277,62 +278,81 @@ class _UserProfileEditViewContentState
         _saveProfile();
       },
       child: SingleChildScrollView(
-        padding: ButleryPageBody.margin(
-          context,
-          top: AppDimensions.space16,
-          bottom: AppDimensions.space32,
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ProfileAvatarSection(
-              viewModel: viewModel,
-              onUploadAvatar: _uploadAvatar,
+            ProfileHeader(
+              displayName: viewModel.displayName.isNotEmpty
+                  ? viewModel.displayName
+                  : context.l10n.profileNewUser,
+              avatarUrl: viewModel.avatarUrl,
+              stats: const [],
             ),
-            const SizedBox(height: AppDimensions.space24),
-            ProfileDisplayNameField(
-              controller: _displayNameController,
-              focusNode: _displayNameFocusNode,
-              viewModel: viewModel,
-              onChanged: (value) {
-                viewModel.updateDisplayName(value);
-                // Clear previous validation errors when user types
-                if (viewModel.displayNameError != null) {
-                  Future.delayed(_errorClearWait, () {
-                    if (mounted && _displayNameController.text == value) {
-                      _checkDisplayNameAvailability();
-                    }
-                  });
-                }
-              },
-            ),
-            const SizedBox(height: AppDimensions.space24),
-            CookingIdentitySection(
-              bioController: _bioController,
-              viewModel: viewModel,
-            ),
-            const SizedBox(height: AppDimensions.space24),
-            PrivacySettingsSection(viewModel: viewModel),
-            const SizedBox(height: AppDimensions.space24),
-            CollectionInsightsCard(
-              recipes: _recipesSnapshot,
-              cuisineDisplayNames: _cuisineDisplayNames,
-            ),
-            const SizedBox(height: AppDimensions.space24),
-            ProfileUnsavedNotice(
-              viewModel: viewModel,
-              onReset: () {
-                viewModel.resetForm();
-                _initializeForm(viewModel, force: true);
-                SnackBarUtils.showSuccess(
-                  context,
-                  context.l10n.profileFormReset,
-                );
-              },
+            Padding(
+              padding: ButleryPageBody.margin(
+                context,
+                top: AppDimensions.space16,
+                bottom: AppDimensions.space32,
+              ),
+              child: _buildFields(viewModel),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildFields(UserProfileViewModel viewModel) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProfileAvatarSection(
+          viewModel: viewModel,
+          onUploadAvatar: _uploadAvatar,
+          controlsOnly: true,
+        ),
+        const SizedBox(height: AppDimensions.space24),
+        ProfileDisplayNameField(
+          controller: _displayNameController,
+          focusNode: _displayNameFocusNode,
+          viewModel: viewModel,
+          onChanged: (value) {
+            viewModel.updateDisplayName(value);
+            // Clear previous validation errors when user types
+            if (viewModel.displayNameError != null) {
+              Future.delayed(_errorClearWait, () {
+                if (mounted && _displayNameController.text == value) {
+                  _checkDisplayNameAvailability();
+                }
+              });
+            }
+          },
+        ),
+        const SizedBox(height: AppDimensions.space24),
+        CookingIdentitySection(
+          bioController: _bioController,
+          viewModel: viewModel,
+        ),
+        const SizedBox(height: AppDimensions.space24),
+        PrivacySettingsSection(viewModel: viewModel),
+        const SizedBox(height: AppDimensions.space24),
+        CollectionInsightsCard(
+          recipes: _recipesSnapshot,
+          cuisineDisplayNames: _cuisineDisplayNames,
+        ),
+        const SizedBox(height: AppDimensions.space24),
+        ProfileUnsavedNotice(
+          viewModel: viewModel,
+          onReset: () {
+            viewModel.resetForm();
+            _initializeForm(viewModel, force: true);
+            SnackBarUtils.showSuccess(
+              context,
+              context.l10n.profileFormReset,
+            );
+          },
+        ),
+      ],
     );
   }
 }

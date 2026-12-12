@@ -70,6 +70,8 @@ const _allowlist = <String, String>{
       'reader: shared-from subtitle',
   'lib/views/social/shared_with_me/shared_shopping_list_card.dart':
       'reader: shared-from subtitle',
+  'lib/widgets/common/settings/blocked_users_section.dart':
+      'reader: blocked person row name when the profile cannot be read',
   'lib/widgets/shopping/shopping_invite_sheet.dart':
       'reader: friend and invitee rows',
   'lib/widgets/shopping/shopping_sharing_sheet.dart': 'reader: member rows',

@@ -16,8 +16,8 @@ import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/tinted_note.dart';
+import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
@@ -25,11 +25,19 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 /// The switches change the view model's draft; "Spara mina val" writes one
 /// consent record through [ConsentViewModel.saveConsent].
 class ConsentManagementView extends StatefulWidget {
-  const ConsentManagementView({this.backTo, super.key});
+  const ConsentManagementView({
+    this.backTo,
+    this.startWithTermsOpen = false,
+    super.key,
+  });
 
   /// Where Back leads, given only by Integritet & data; the consent renewal
   /// dialog that also opens this page leaves it null.
   final String? backTo;
+
+  /// Opens the page with "Villkor för att appen finns" unfolded; the consent
+  /// renewal dialog asks for it.
+  final bool startWithTermsOpen;
 
   @override
   State<ConsentManagementView> createState() => _ConsentManagementViewState();
@@ -39,6 +47,8 @@ class _ConsentManagementViewState extends State<ConsentManagementView> {
   // Saving flips the model's loading flag too, so the page is replaced by
   // the spinner only until the first load has finished.
   bool _loadedOnce = false;
+
+  late bool _termsOpen = widget.startWithTermsOpen;
 
   @override
   void initState() {
@@ -93,42 +103,6 @@ class _ConsentManagementViewState extends State<ConsentManagementView> {
             style: AppTextStyles.bodyMedium.copyWith(color: cs.error),
           ),
         ),
-      const SizedBox(height: AppDimensions.space16),
-      SectionHeading(l10n.consentTermsHeading),
-      const SizedBox(height: AppDimensions.space8),
-      TintedNote(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TintedNoteEntry(
-              title: l10n.consentEssentialTitle,
-              body: l10n.consentEssentialBody,
-              icon: ButleryIcons.shield,
-            ),
-            const SizedBox(height: AppDimensions.space12),
-            TintedNoteEntry(
-              title: l10n.consentDataProcessing,
-              body: l10n.consentDataProcessingBody,
-              icon: ButleryIcons.server,
-            ),
-            const SizedBox(height: AppDimensions.space12),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: l10n.consentRequiredNoteBefore),
-                  TextSpan(
-                    text: l10n.consentRequiredNoteBold,
-                    style: AppTextStyles.captionBold,
-                  ),
-                  TextSpan(text: l10n.consentRequiredNoteAfter),
-                ],
-              ),
-              style: TintedNote.textStyle(context),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: AppDimensions.space16),
       ButleryListSection(
         title: l10n.consentYourChoices,
         rows: [
@@ -208,6 +182,59 @@ class _ConsentManagementViewState extends State<ConsentManagementView> {
           label: l10n.consentRevokeAllOptional,
           tone: ButleryTextButtonTone.danger,
           onPressed: viewModel.isSaving ? null : () => _revokeAll(viewModel),
+        ),
+      ),
+      const SizedBox(height: AppDimensions.space16),
+      ..._terms(context),
+    ];
+  }
+
+  /// The purposes that cannot be switched off fold away under the
+  /// choices, but the sentence that says so, and that the way out is
+  /// deleting the account, stays in sight while folded.
+  List<Widget> _terms(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      ButleryDisclosureRow(
+        title: l10n.consentTermsHeading,
+        summary: l10n.consentTermsSummary,
+        expanded: _termsOpen,
+        identifier: 'consent-terms',
+        onTap: () => setState(() => _termsOpen = !_termsOpen),
+      ),
+      const SizedBox(height: AppDimensions.space8),
+      TintedNote(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_termsOpen) ...[
+              TintedNoteEntry(
+                title: l10n.consentEssentialTitle,
+                body: l10n.consentEssentialBody,
+                icon: ButleryIcons.shield,
+              ),
+              const SizedBox(height: AppDimensions.space12),
+              TintedNoteEntry(
+                title: l10n.consentDataProcessing,
+                body: l10n.consentDataProcessingBody,
+                icon: ButleryIcons.server,
+              ),
+              const SizedBox(height: AppDimensions.space12),
+            ],
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: l10n.consentRequiredNoteBefore),
+                  TextSpan(
+                    text: l10n.consentRequiredNoteBold,
+                    style: AppTextStyles.captionBold,
+                  ),
+                  TextSpan(text: l10n.consentRequiredNoteAfter),
+                ],
+              ),
+              style: TintedNote.textStyle(context),
+            ),
+          ],
         ),
       ),
     ];

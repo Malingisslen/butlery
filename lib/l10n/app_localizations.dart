@@ -3182,12 +3182,6 @@ abstract class AppLocalizations {
   /// **'{enabled} av {total} {total, plural, =1{regel} other{regler}} på'**
   String personalTagRuleCountActive(int enabled, int total);
 
-  /// No description provided for @personalTagNoUsage.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ingen användning'**
-  String get personalTagNoUsage;
-
   /// No description provided for @personalTagEnableAllRules.
   ///
   /// In sv, this message translates to:
@@ -3911,13 +3905,13 @@ abstract class AppLocalizations {
   /// No description provided for @ruleMatchModeAllShort.
   ///
   /// In sv, this message translates to:
-  /// **'Alla (AND)'**
+  /// **'Alla villkor'**
   String get ruleMatchModeAllShort;
 
   /// No description provided for @ruleMatchModeAnyShort.
   ///
   /// In sv, this message translates to:
-  /// **'Något (OR)'**
+  /// **'Något villkor'**
   String get ruleMatchModeAnyShort;
 
   /// No description provided for @ruleConditionsLabel.
@@ -9320,11 +9314,17 @@ abstract class AppLocalizations {
   /// **'Ny användare'**
   String get profileNewUser;
 
-  /// No description provided for @profilePrivacySettings.
+  /// No description provided for @profileGroupWhoFindsYou.
   ///
   /// In sv, this message translates to:
-  /// **'Integritet'**
-  String get profilePrivacySettings;
+  /// **'Vem hittar dig'**
+  String get profileGroupWhoFindsYou;
+
+  /// No description provided for @profileGroupWhatFriendsSee.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vänner ser'**
+  String get profileGroupWhatFriendsSee;
 
   /// No description provided for @profileResetChanges.
   ///
@@ -12943,6 +12943,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Avblockera'**
   String get blockedUsersUnblock;
+
+  /// The line under a blocked person: when the block was made.
+  ///
+  /// In sv, this message translates to:
+  /// **'Blockerad {date}'**
+  String blockedUsersBlockedOn(String date);
 
   /// No description provided for @blockedUsersTitle.
   ///
@@ -20705,12 +20711,6 @@ abstract class AppLocalizations {
   /// **'Vald bild'**
   String get tooltipSelectedImage;
 
-  /// No description provided for @statsRecipeCollection.
-  ///
-  /// In sv, this message translates to:
-  /// **'Samlingen'**
-  String get statsRecipeCollection;
-
   /// No description provided for @statsTotalRecipes.
   ///
   /// In sv, this message translates to:
@@ -20735,24 +20735,6 @@ abstract class AppLocalizations {
   /// **'med bild'**
   String get statsWithImages;
 
-  /// No description provided for @statsPersonalRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Egna recept'**
-  String get statsPersonalRecipes;
-
-  /// No description provided for @statsCollaborativeRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delade recept'**
-  String get statsCollaborativeRecipes;
-
-  /// No description provided for @statsHighRated.
-  ///
-  /// In sv, this message translates to:
-  /// **'Högt betygsatta'**
-  String get statsHighRated;
-
   /// No description provided for @statsMealTypes.
   ///
   /// In sv, this message translates to:
@@ -20764,18 +20746,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vanligaste taggarna'**
   String get statsPopularTags;
-
-  /// No description provided for @statsCookingActivity.
-  ///
-  /// In sv, this message translates to:
-  /// **'Matlagningsaktivitet'**
-  String get statsCookingActivity;
-
-  /// No description provided for @statsTotalCooks.
-  ///
-  /// In sv, this message translates to:
-  /// **'Totalt antal gånger lagat'**
-  String get statsTotalCooks;
 
   /// No description provided for @statsNoMealTypes.
   ///
@@ -20794,18 +20764,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Räknat på {count} recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.'**
   String statsCountedNote(int count);
-
-  /// No description provided for @statsDistinctMealTypes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Måltidstyper'**
-  String get statsDistinctMealTypes;
-
-  /// No description provided for @statsDistinctTags.
-  ///
-  /// In sv, this message translates to:
-  /// **'Taggar'**
-  String get statsDistinctTags;
 
   /// No description provided for @importPendingRetryPrompt.
   ///
@@ -21209,11 +21167,11 @@ abstract class AppLocalizations {
   /// **'Dela profil'**
   String get publicProfileShareButton;
 
-  /// No description provided for @statsCompleteness.
+  /// No description provided for @statsNeedsCompletion.
   ///
   /// In sv, this message translates to:
-  /// **'Receptkvalitet'**
-  String get statsCompleteness;
+  /// **'Behöver kompletteras'**
+  String get statsNeedsCompletion;
 
   /// No description provided for @statsWithoutPhoto.
   ///
@@ -28036,6 +27994,48 @@ abstract class AppLocalizations {
   /// **'Din profil'**
   String get moreProfileFallbackName;
 
+  /// Mer del 2: hint in the search field at the top of Mer
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök i Mer och inställningar'**
+  String get moreSearchHint;
+
+  /// Mer del 2: shown under the Mer search field when nothing matches
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i Mer eller inställningarna matchar ”{query}”.'**
+  String moreSearchNoResults(String query);
+
+  /// Mer del 2: value on the Samtycken row, how many of the five optional consents are on
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} av 5 på'**
+  String settingsConsentsCount(int count);
+
+  /// Mer del 2: value on the Notisinställningar row when notifications are allowed
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get settingsNotificationsOn;
+
+  /// Mer del 2: value on the Notisinställningar row when notifications are off
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get settingsNotificationsOff;
+
+  /// Mer del 2: hint in the search field on Vanliga frågor
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök i frågorna'**
+  String get faqSearchHint;
+
+  /// Mer del 2: shown on Vanliga frågor when the search matches no question
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga frågor matchar sökningen.'**
+  String get faqSearchNoResults;
+
   /// Mer, omtänkt (2026-10-10): the band at the top of Mer while changes wait to sync
   ///
   /// In sv, this message translates to:
@@ -28120,11 +28120,35 @@ abstract class AppLocalizations {
   /// **'Lösenord'**
   String get settingsAccountPassword;
 
+  /// Mer del 5b: value of the Lösenord row when the account signs in with a password
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns'**
+  String get settingsAccountPasswordSet;
+
+  /// Mer del 5b: value of the Lösenord row when the account has no password (Google or Apple only)
+  ///
+  /// In sv, this message translates to:
+  /// **'Saknas'**
+  String get settingsAccountPasswordNotSet;
+
   /// Mer, omtänkt (2026-10-10): row on Konto & säkerhet
   ///
   /// In sv, this message translates to:
   /// **'Tvåstegsverifiering'**
   String get settingsAccountTwoStep;
+
+  /// Mer del 1: value on the Tvåstegsverifiering row when an authenticator app is enrolled
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get settingsAccountTwoStepOn;
+
+  /// Mer del 1: value on the Tvåstegsverifiering row when no second factor is enrolled
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get settingsAccountTwoStepOff;
 
   /// BUT-2481: section heading on Konto & säkerhet
   ///
@@ -28282,11 +28306,23 @@ abstract class AppLocalizations {
   /// **'Regler och rapporter'**
   String get settingsRulesSection;
 
-  /// Mer, omtänkt (2026-10-10): subtitle of the Mina rapporter row
+  /// Mer del 5b: the page with Mina rapporter and Beslut as two tabs, and its row under Hjälp & om
   ///
   /// In sv, this message translates to:
-  /// **'Det du har rapporterat och hur det gick'**
-  String get settingsMyReportsSubtitle;
+  /// **'Mina ärenden'**
+  String get myCasesTitle;
+
+  /// Mer del 5b: the tab on Mina ärenden with decisions about the user's own content
+  ///
+  /// In sv, this message translates to:
+  /// **'Beslut'**
+  String get myCasesTabDecisions;
+
+  /// Mer del 5b: subtitle of the Mina ärenden row under Hjälp & om
+  ///
+  /// In sv, this message translates to:
+  /// **'Det du rapporterat och beslut om det du delat'**
+  String get settingsMyCasesSubtitle;
 
   /// Mer, omtänkt (2026-10-10): label of the static version row on Hjälp & om
   ///
@@ -28492,6 +28528,60 @@ abstract class AppLocalizations {
   /// **'Specialkost'**
   String get allergenSectionDietary;
 
+  /// Third text tab on the allergens page: the display toggles, notes, retag and reset
+  ///
+  /// In sv, this message translates to:
+  /// **'Visning'**
+  String get allergenTabDisplay;
+
+  /// Bold lead of the summary on top of the allergens page, followed by the chosen allergens
+  ///
+  /// In sv, this message translates to:
+  /// **'Du ser status för:'**
+  String get allergenSummaryAllergens;
+
+  /// Bold lead of the summary's second sentence, followed by the chosen diets
+  ///
+  /// In sv, this message translates to:
+  /// **'Kost:'**
+  String get allergenSummaryDietary;
+
+  /// Written in the allergens page summary when nothing of that kind is chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'inga'**
+  String get allergenSummaryNone;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Mjölk och ägg'**
+  String get allergenGroupMilkEgg;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Nötter och frön'**
+  String get allergenGroupNutsSeeds;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Fisk och skaldjur'**
+  String get allergenGroupFishShellfish;
+
+  /// Allergen group heading on the allergens page (gluten, soja, selleri, senap, sulfiter)
+  ///
+  /// In sv, this message translates to:
+  /// **'Övrigt'**
+  String get allergenGroupOther;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Kött och alkohol'**
+  String get allergenGroupMeatAlcohol;
+
   /// Toggle label: show the coverage indicator
   ///
   /// In sv, this message translates to:
@@ -28582,6 +28672,18 @@ abstract class AppLocalizations {
   /// **'Återställ receptet'**
   String get trashRestoreRecipe;
 
+  /// Button on a trash row restoring that recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Återställ'**
+  String get trashRestoreButton;
+
+  /// Screen-reader name of the restore button on one trash row
+  ///
+  /// In sv, this message translates to:
+  /// **'Återställ {title}'**
+  String trashRestoreRowLabel(String title);
+
   /// Menu row restoring every recipe in the trash
   ///
   /// In sv, this message translates to:
@@ -28636,11 +28738,23 @@ abstract class AppLocalizations {
   /// **'Grupp'**
   String get tagDetailGroupLabel;
 
-  /// Secondary button on the tag page that applies the rules to existing recipes
+  /// Button on the tag page that runs only this tag's rules over saved recipes; nameGenitive is the tag name with the Swedish genitive s
   ///
   /// In sv, this message translates to:
-  /// **'Kör reglerna nu'**
-  String get tagDetailRunRulesAll;
+  /// **'Kör {nameGenitive} regler'**
+  String tagDetailRunTagRules(String name, String nameGenitive);
+
+  /// Snackbar after a rule is saved, offering to tag the saved recipes it matches
+  ///
+  /// In sv, this message translates to:
+  /// **'Regeln sparad. {count, plural, =1{1 sparat recept passar} other{{count} sparade recept passar}}.'**
+  String tagDetailRuleSavedMatches(int count);
+
+  /// Action on the snackbar after a rule is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Tagga nu'**
+  String get tagDetailTagNow;
 
   /// Row in the menu of the tag page
   ///
@@ -29998,18 +30112,6 @@ abstract class AppLocalizations {
   /// **'Bilden kunde inte hämtas.'**
   String get moderatorAppealImagesFailed;
 
-  /// BUT-2353: title of the owner decision list and the row that opens it
-  ///
-  /// In sv, this message translates to:
-  /// **'Beslut om mitt innehåll'**
-  String get myContentDecisionsTitle;
-
-  /// BUT-2353: subtitle of the Beslut om mitt innehåll row
-  ///
-  /// In sv, this message translates to:
-  /// **'Beslut om det du har delat'**
-  String get settingsMyContentDecisionsSubtitle;
-
   /// BUT-2353: empty state of the owner decision list
   ///
   /// In sv, this message translates to:
@@ -30982,6 +31084,12 @@ abstract class AppLocalizations {
   /// **'Villkor för att appen finns'**
   String get consentTermsHeading;
 
+  /// Mer del 1: one line under the folded Villkor för att appen finns heading, naming the two consents it holds
+  ///
+  /// In sv, this message translates to:
+  /// **'Nödvändig drift och databehandling'**
+  String get consentTermsSummary;
+
   /// Spår 6, v60: title of the locked consent for essential services
   ///
   /// In sv, this message translates to:
@@ -31918,11 +32026,47 @@ abstract class AppLocalizations {
   /// **'{total, plural, =1{regel på} other{regler på}}'**
   String tagDetailStatRules(int total);
 
-  /// Skiss spår 9 (v84): heading over the unused tags shown as pills
+  /// Live counter under the conditions of the rule sheet
   ///
   /// In sv, this message translates to:
-  /// **'Oanvända ({count})'**
-  String personalTagUnusedHeading(int count);
+  /// **'{count, plural, =1{1 recept matchar} other{{count} recept matchar}}'**
+  String ruleMatchCount(int count);
+
+  /// Subtitle of a tag row for a tag without rules
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga regler'**
+  String get personalTagNoRules;
+
+  /// Hint of the search box on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök tagg'**
+  String get personalTagSearchHint;
+
+  /// Sort control on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Sortera: {sort}'**
+  String personalTagSortLabel(String sort);
+
+  /// Empty result of the search on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga taggar matchar sökningen'**
+  String get personalTagNoSearchMatch;
+
+  /// Row on the personal tags page and title of the page it opens
+  ///
+  /// In sv, this message translates to:
+  /// **'Oanvända'**
+  String get personalTagUnusedTitle;
+
+  /// Subtitle of the unused-tags row
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 tagg utan recept} other{{count} taggar utan recept}}'**
+  String personalTagUnusedRowSubtitle(int count);
 
   /// Skiss spår 9 (v84): red link at the end of the unused-tags heading
   ///
@@ -34541,6 +34685,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa fler'**
   String get cookHistoryLoadMore;
+
+  /// No description provided for @cookHistoryCookAgain.
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga igen'**
+  String get cookHistoryCookAgain;
+
+  /// Screen-reader name of the Laga igen button on one row of Lagade recept
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga {title} igen'**
+  String cookHistoryCookAgainFor(String title);
 
   /// No description provided for @cookHistoryLoadError.
   ///

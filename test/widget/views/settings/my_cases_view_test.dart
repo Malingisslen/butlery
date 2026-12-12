@@ -1,12 +1,13 @@
-// BUT-2222: each report tile says in plain words what happened, the badge
-// carries a word and a glyph, and only closed reports offer an appeal.
+// Mina ärenden (Mer del 5b): Mina rapporter and Beslut as two text tabs on
+// one page, each tab's list read the first time it is shown. BUT-2222: each
+// report tile says in plain words what happened, the badge carries a word and
+// a glyph, and only closed reports offer an appeal.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -17,9 +18,11 @@ import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/models/social/moderation_outcome.dart';
 import 'package:butlery/services/moderation/report_outcomes_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
+import 'package:butlery/viewmodels/settings/my_content_decisions_viewmodel.dart';
 import 'package:butlery/viewmodels/settings/my_reports_viewmodel.dart';
-import 'package:butlery/views/settings/my_reports_view.dart';
+import 'package:butlery/views/settings/my_cases_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
@@ -58,20 +61,26 @@ void main() {
     List<ContentReport> reports, {
     Map<String, ModerationOutcome> outcomes = const {},
     Route<dynamic>? Function(RouteSettings)? onGenerateRoute,
+    MyCasesTab initialTab = MyCasesTab.reports,
+    bool largeText = false,
   }) async {
     when(() => service.getMyReports()).thenAnswer((_) async => reports);
     when(
       () => outcomesService.getMyReportOutcomeDetails(),
     ).thenAnswer((_) async => outcomes);
-    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.physicalSize = largeText
+        ? const Size(320, 800)
+        : const Size(800, 3000);
     tester.view.devicePixelRatio = 1.0;
+    if (largeText) tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScaffold: false,
         onGenerateRoute: onGenerateRoute,
-        child: const MyReportsView(),
+        child: MyCasesView(initialTab: initialTab),
       ),
     );
     await tester.pumpAndSettle();
@@ -83,13 +92,22 @@ void main() {
     ServiceLocator.reset();
     service = _MockReportService();
     outcomesService = _MockOutcomes();
+    when(
+      () => outcomesService.getMyContentDecisions(),
+    ).thenAnswer((_) async => []);
     final container = DIContainer();
-    container.container.registerFactory<MyReportsViewModel>(
-      () => MyReportsViewModel(
-        reportService: service,
-        reportOutcomesService: outcomesService,
-      ),
-    );
+    container.container
+      ..registerFactory<MyReportsViewModel>(
+        () => MyReportsViewModel(
+          reportService: service,
+          reportOutcomesService: outcomesService,
+        ),
+      )
+      ..registerFactory<MyContentDecisionsViewModel>(
+        () => MyContentDecisionsViewModel(
+          reportOutcomesService: outcomesService,
+        ),
+      );
     ServiceLocator.initialize(container);
   });
 
@@ -98,13 +116,99 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  testWidgets('Back names Hjälp & om', (tester) async {
-    await pump(tester, const []);
-
-    expect(
-      tester.widget<ButleryTopBar>(find.byType(ButleryTopBar)).backTo,
-      sv.settingsHelpTitle,
+  group('the page', () {
+    Finder tab(String label) => find.descendant(
+      of: find.byType(UnderlineTabs<MyCasesTab>),
+      matching: find.text(label),
     );
+
+    testWidgets('is headed Mina ärenden, with the tabs Mina rapporter and '
+        'Beslut, and reads only the open tab', (tester) async {
+      await pump(tester, [_report('1', ReportStatus.newReport)]);
+
+      expect(find.text(sv.myCasesTitle), findsOneWidget);
+      expect(tab(sv.myReportsTitle), findsOneWidget);
+      expect(tab(sv.myCasesTabDecisions), findsOneWidget);
+      expect(find.text(sv.myReportsIntro), findsOneWidget);
+      verify(() => service.getMyReports()).called(1);
+      verifyNever(() => outcomesService.getMyContentDecisions());
+    });
+
+    testWidgets('Beslut shows the decisions, read once however often the '
+        'tab is chosen', (tester) async {
+      await pump(tester, const []);
+
+      await tester.tap(tab(sv.myCasesTabDecisions));
+      await tester.pumpAndSettle();
+      expect(find.text(sv.myContentDecisionsEmpty), findsOneWidget);
+      expect(find.text(sv.myReportsEmpty), findsNothing);
+
+      await tester.tap(tab(sv.myReportsTitle));
+      await tester.pumpAndSettle();
+      expect(find.text(sv.myReportsEmpty), findsOneWidget);
+      await tester.tap(tab(sv.myCasesTabDecisions));
+      await tester.pumpAndSettle();
+
+      verify(() => outcomesService.getMyContentDecisions()).called(1);
+      verify(() => service.getMyReports()).called(1);
+    });
+
+    testWidgets('opened on Beslut, it reads the decisions and not the '
+        'reports', (tester) async {
+      await pump(tester, const [], initialTab: MyCasesTab.decisions);
+
+      expect(find.text(sv.myContentDecisionsEmpty), findsOneWidget);
+      verifyNever(() => service.getMyReports());
+    });
+
+    testWidgets('Back names Hjälp & om', (tester) async {
+      when(() => service.getMyReports()).thenAnswer((_) async => []);
+      when(
+        () => outcomesService.getMyReportOutcomeDetails(),
+      ).thenAnswer((_) async => {});
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScaffold: false,
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const MyCasesView()),
+              ),
+              child: const Text('öppna'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('öppna'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byTooltip(sv.commonBackTo(sv.settingsHelpTitle)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('fits at 320 dp and 200 % text, on either tab', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        [_report('1', ReportStatus.closed)],
+        outcomes: {'1': _outcome('1', ModeratorDecision.contentRemoved)},
+        largeText: true,
+      );
+      expect(tester.takeException(), isNull);
+      expect(tab(sv.myCasesTabDecisions), findsOneWidget);
+
+      // Under large text the tabs keep their words whole and scroll
+      // sideways (UnderlineTabs), so Beslut is scrolled to first.
+      await tester.ensureVisible(tab(sv.myCasesTabDecisions));
+      await tester.pumpAndSettle();
+      await tester.tap(tab(sv.myCasesTabDecisions));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(sv.myContentDecisionsEmpty), findsOneWidget);
+    });
   });
 
   testWidgets('every decided outcome renders its line', (tester) async {

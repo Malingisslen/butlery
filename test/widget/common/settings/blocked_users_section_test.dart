@@ -16,6 +16,9 @@ import 'package:butlery/core/providers/application_provider.dart'
     as prod_locator;
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
@@ -29,6 +32,11 @@ void main() {
       await BaseUnitTest.setupUnit();
     });
 
+    const names = {
+      'u1': 'Anna Andersson',
+      'u2': 'Bo Berg',
+      'u3': 'Cia Carlsson',
+    };
     late MockFriendsManagementOperations management;
 
     setUp(() async {
@@ -43,6 +51,21 @@ void main() {
       friends.setFriendsState(
         management: management = MockFriendsManagementOperations()
           ..setManagementState(blockedUsers: {'u1', 'u2', 'u3'}),
+      );
+      final users =
+          prod_locator.ServiceLocator.get<ProfileDirectory>()
+              as MockUserService;
+      users.setUserState(
+        users: {
+          for (final entry in names.entries)
+            entry.key: UserProfile(
+              uid: entry.key,
+              displayName: entry.value,
+              email: '${entry.key}@example.com',
+              joinedAt: DateTime(2026),
+              lastActiveAt: DateTime(2026),
+            ),
+        },
       );
     });
 
@@ -76,11 +99,13 @@ void main() {
       (tester) async {
         await pumpExpanded(tester);
 
-        // No profiles seeded, so rows fall back to the userId as the label.
-        expect(find.text('u1'), findsOneWidget);
-        expect(find.text('u2'), findsOneWidget);
-        expect(find.text('u3'), findsOneWidget);
-        expect(find.byType(ButleryListRow), findsNWidgets(4));
+        expect(find.text('Anna Andersson'), findsOneWidget);
+        expect(find.text('Bo Berg'), findsOneWidget);
+        expect(find.text('Cia Carlsson'), findsOneWidget);
+        expect(find.text('u1'), findsNothing);
+        // Three person rows plus the "Välj flera" row.
+        expect(find.byType(ButleryMediaRow), findsNWidgets(3));
+        expect(find.byType(ButleryListRow), findsOneWidget);
         expect(enter, findsOneWidget);
         expect(bulk, findsNothing);
         expect(find.byType(Card), findsNothing);
@@ -90,7 +115,12 @@ void main() {
     testWidgets('a row asks before unblocking one person', (tester) async {
       await pumpExpanded(tester);
 
-      await tester.tap(find.text('u1'));
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('blocked-user-u1')),
+          matching: find.text('Avblockera'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -98,7 +128,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(management.unblockCalls, isEmpty);
-      expect(find.text('u1'), findsOneWidget);
+      expect(find.text('Anna Andersson'), findsOneWidget);
     });
 
     testWidgets(
@@ -107,8 +137,8 @@ void main() {
         tester,
       ) async {
         await pumpExpanded(tester);
-        await startSelecting(tester, 'u1');
-        await tester.tap(find.text('u2'));
+        await startSelecting(tester, 'Anna Andersson');
+        await tester.tap(find.text('Bo Berg'));
         await tester.pumpAndSettle();
 
         await tester.tap(bulk);
@@ -126,8 +156,8 @@ void main() {
         expect(management.bulkUnblockCalls, isEmpty);
         expect(find.text('2 användare avblockerade'), findsNothing);
         expect(find.text('2 valda'), findsOneWidget);
-        expect(find.text('u1'), findsOneWidget);
-        expect(find.text('u2'), findsOneWidget);
+        expect(find.text('Anna Andersson'), findsOneWidget);
+        expect(find.text('Bo Berg'), findsOneWidget);
       },
     );
 
@@ -158,7 +188,7 @@ void main() {
       expect(enter, findsNothing);
       expect(find.byIcon(ButleryIcons.square), findsNWidgets(3));
 
-      await tester.tap(find.text('u2'));
+      await tester.tap(find.text('Bo Berg'));
       await tester.pumpAndSettle();
       expect(find.byIcon(ButleryIcons.checkSquare), findsOneWidget);
       expect(find.text('1 vald'), findsOneWidget);
@@ -173,9 +203,9 @@ void main() {
       tester,
     ) async {
       await pumpExpanded(tester);
-      await startSelecting(tester, 'u1');
+      await startSelecting(tester, 'Anna Andersson');
 
-      await tester.tap(find.text('u1'));
+      await tester.tap(find.text('Anna Andersson'));
       await tester.pumpAndSettle();
 
       expect(bulk, findsNothing);
@@ -197,7 +227,7 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       await pumpExpanded(tester);
-      await startSelecting(tester, 'u1');
+      await startSelecting(tester, 'Anna Andersson');
 
       SemanticsNode row(String id) =>
           tester.getSemantics(find.byKey(ValueKey('blocked-user-$id')));
@@ -210,7 +240,7 @@ void main() {
       tester,
     ) async {
       await pumpExpanded(tester);
-      await startSelecting(tester, 'u1');
+      await startSelecting(tester, 'Anna Andersson');
 
       await tester.tap(bulk);
       await tester.pumpAndSettle();
@@ -224,8 +254,8 @@ void main() {
       tester,
     ) async {
       await pumpExpanded(tester);
-      await startSelecting(tester, 'u1');
-      await tester.tap(find.text('u2'));
+      await startSelecting(tester, 'Anna Andersson');
+      await tester.tap(find.text('Bo Berg'));
       await tester.pumpAndSettle();
 
       await tester.tap(bulk);

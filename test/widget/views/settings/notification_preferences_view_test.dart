@@ -333,10 +333,11 @@ void main() {
       // removal. It is here to cover a revert that also flips the default.
       expect(find.byIcon(Icons.volume_off_outlined), findsNothing);
       // Icon-keying only catches an exact revert. The count catches ANY new
-      // switch on this form: master + 7 categories + quiet-hours enable.
+      // switch on this form: master + 7 categories; the quiet-hours switch
+      // lives in its sheet.
       expect(
         find.byType(Switch),
-        findsNWidgets(9),
+        findsNWidgets(8),
         reason:
             'BUT-1783: no new switch on this form. A legitimately added '
             'notification category also lands here — bump the count on '
@@ -477,7 +478,7 @@ void main() {
       },
     );
 
-    testWidgets('each quiet-hours time row announces its caption and its time '
+    testWidgets('the quiet-hours row announces its caption and both times '
         'once, and can be activated', (tester) async {
       when(
         () => notificationService.getPreferences(),
@@ -486,20 +487,53 @@ void main() {
 
       await pumpView(tester);
 
-      final from = find.bySemanticsLabel(RegExp(r'Från[\s\S]*22:00'));
-      final to = find.bySemanticsLabel(RegExp(r'Till[\s\S]*08:00'));
-      expect(from, findsOneWidget);
-      expect(to, findsOneWidget);
-      for (final row in [from, to]) {
-        expectNothingAnnouncedTwice(tester, row);
-        expectActivatable(tester, row);
-      }
-      expect(
-        tester.getSemantics(from).id,
-        isNot(tester.getSemantics(to).id),
-        reason: 'two rows, two nodes',
+      final row = find.bySemanticsLabel(
+        RegExp(r'Tysta timmar[\s\S]*22:00.08:00'),
       );
+      expect(row, findsOneWidget);
+      expectNothingAnnouncedTwice(tester, row);
+      expectActivatable(tester, row);
       handle.dispose();
+    });
+
+    testWidgets('the quiet-hours row shows both times as its value', (
+      tester,
+    ) async {
+      when(
+        () => notificationService.getPreferences(),
+      ).thenAnswer((_) async => NotificationPreferences.defaults());
+
+      await pumpView(tester);
+
+      expect(find.text('22:00–08:00'), findsOneWidget);
+      expect(find.text(sv.commonFrom), findsNothing);
+    });
+
+    testWidgets('quiet hours off shows Av as the row value', (tester) async {
+      final base = NotificationPreferences.defaults();
+      when(() => notificationService.getPreferences()).thenAnswer(
+        (_) async => NotificationPreferences(
+          enabled: base.enabled,
+          categorySettings: base.categorySettings,
+          typeSettings: base.typeSettings,
+          allowBatching: base.allowBatching,
+          digestFrequency: base.digestFrequency,
+          lastUpdated: base.lastUpdated,
+        ),
+      );
+
+      await pumpView(tester);
+
+      expect(
+        find.descendant(
+          of: find.widgetWithText(
+            ButleryListRow,
+            sv.notificationQuietHoursTitle,
+          ),
+          matching: find.text(sv.settingsNotificationsOff),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a category toggle saves at once and shows the snackbar', (
@@ -567,6 +601,9 @@ void main() {
       ).thenAnswer((_) async {});
 
       await pumpView(tester);
+      await tester.tap(find.text(sv.notificationQuietHoursTitle));
+      await tester.pumpAndSettle();
+      expect(find.text(sv.commonFrom), findsOneWidget);
       await tester.tap(find.text(sv.notificationQuietHoursEnable));
       await tester.pumpAndSettle();
 
@@ -586,6 +623,8 @@ void main() {
       ).thenAnswer((_) async => NotificationPreferences.defaults());
 
       await pumpView(tester);
+      await tester.tap(find.text(sv.notificationQuietHoursTitle));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(sv.commonFrom));
       await tester.pumpAndSettle();
 

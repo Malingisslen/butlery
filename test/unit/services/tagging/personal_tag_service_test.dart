@@ -346,6 +346,90 @@ void main() {
       });
     });
 
+    group('mer del 4: one tag\'s rules and the live match count', () {
+      PersonalTag tagWith(String id, String name, String ingredient) =>
+          PersonalTagBuilder()
+              .withId(id)
+              .withName(name)
+              .withRule(
+                PersonalTagRuleBuilder()
+                    .withName('Rule $name')
+                    .withIngredientCondition(ingredient)
+                    .build(),
+              )
+              .build();
+
+      test('only the named tag\'s rules run; another tag\'s rule that also '
+          'matches is not applied', () async {
+        final chicken = tagWith('chicken-tag', 'Kyckling', 'kyckling');
+        final onion = tagWith('onion-tag', 'Lök', 'lök');
+        when(
+          () => mockTagRepository.getAllSorted(),
+        ).thenAnswer((_) async => [chicken, onion]);
+        final recipes = [
+          RecipeBuilder().withId('recipe-1').withIngredients([
+            'kyckling',
+            'lök',
+          ]).build(),
+        ];
+
+        final all = await service.evaluateRulesWithSourcesForRecipes(recipes);
+        final scoped = await service.evaluateTagRulesWithSourcesForRecipes(
+          recipes,
+          'chicken-tag',
+        );
+
+        // Premise: unscoped, both tags match the one recipe.
+        expect(
+          all['recipe-1']!.keys,
+          containsAll(['chicken-tag', 'onion-tag']),
+        );
+        expect(scoped['recipe-1']!.keys, ['chicken-tag']);
+      });
+
+      test('a tag whose rules are all paused runs nothing', () async {
+        final paused = PersonalTagBuilder()
+            .withId('paused-tag')
+            .withRule(
+              PersonalTagRuleBuilder()
+                  .withIngredientCondition('kyckling')
+                  .withEnabled(false)
+                  .build(),
+            )
+            .build();
+        when(
+          () => mockTagRepository.getAllSorted(),
+        ).thenAnswer((_) async => [paused]);
+
+        final scoped = await service.evaluateTagRulesWithSourcesForRecipes([
+          RecipeBuilder().withIngredients(['kyckling']).build(),
+        ], 'paused-tag');
+
+        expect(scoped, isEmpty);
+      });
+
+      test('countRecipesMatchingRule counts matches with the tagging '
+          'evaluator and counts a paused draft as if enabled', () async {
+        final tag = tagWith('chicken-tag', 'Kyckling', 'kyckling');
+        final draft = tag.rules.single.copyWith(isEnabled: false);
+        final recipes = [
+          RecipeBuilder().withId('a').withIngredients(['kyckling']).build(),
+          RecipeBuilder().withId('b').withIngredients([
+            'kycklingbröst',
+          ]).build(),
+          RecipeBuilder().withId('c').withIngredients(['lök']).build(),
+        ];
+
+        final count = await service.countRecipesMatchingRule(
+          recipes,
+          tag,
+          draft,
+        );
+
+        expect(count, 2);
+      });
+    });
+
     group('CRIT-5: evaluateRulesForRecipes (batch)', () {
       test('returns empty map when no enabled rules exist', () async {
         when(

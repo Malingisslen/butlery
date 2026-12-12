@@ -41,9 +41,21 @@ abstract final class TagDetailActions {
     if (result == null || !context.mounted) return;
     final viewModel = context.read<PersonalTagViewModel>();
     try {
-      await viewModel.createRule(tag.id, result);
-      if (context.mounted) {
-        SnackBarUtils.showSuccess(context, context.l10n.tagDetailRuleCreated);
+      // createRule reports a failure by returning false, not by throwing.
+      final saved = await viewModel.createRule(tag.id, result);
+      if (!context.mounted) return;
+      if (saved) {
+        await _announceSaved(
+          context,
+          tag,
+          result,
+          fallback: context.l10n.tagDetailRuleCreated,
+        );
+      } else {
+        SnackBarUtils.showFailure(
+          context,
+          what: context.l10n.tagDetailCouldNotCreateRule,
+        );
       }
     } catch (e) {
       if (context.mounted) {
@@ -64,9 +76,20 @@ abstract final class TagDetailActions {
     if (result == null || !context.mounted) return;
     final viewModel = context.read<PersonalTagViewModel>();
     try {
-      await viewModel.updateRule(tag.id, result);
-      if (context.mounted) {
-        SnackBarUtils.showSuccess(context, context.l10n.tagDetailRuleUpdated);
+      final saved = await viewModel.updateRule(tag.id, result);
+      if (!context.mounted) return;
+      if (saved) {
+        await _announceSaved(
+          context,
+          tag,
+          result,
+          fallback: context.l10n.tagDetailRuleUpdated,
+        );
+      } else {
+        SnackBarUtils.showFailure(
+          context,
+          what: context.l10n.tagDetailCouldNotUpdateRule,
+        );
       }
     } catch (e) {
       if (context.mounted) {
@@ -83,11 +106,51 @@ abstract final class TagDetailActions {
     PersonalTag tag,
     PersonalTagRule? existingRule,
   ) {
+    final viewModel = context.read<PersonalTagViewModel>();
+    // The view model is a singleton, so recipes cached by an earlier sheet
+    // would be stale; one fetch per sheet session.
+    viewModel.resetRuleCountCache();
     return showButlerySheet<PersonalTagRule>(
       context: context,
-      builder: (context) =>
-          RuleBuilderSheet(tag: tag, existingRule: existingRule),
+      builder: (context) => RuleBuilderSheet(
+        tag: tag,
+        existingRule: existingRule,
+        countMatches: (draft) => viewModel.countRecipesMatchingRule(tag, draft),
+      ),
     );
+  }
+
+  static Future<void> _announceSaved(
+    BuildContext context,
+    PersonalTag tag,
+    PersonalTagRule rule, {
+    required String fallback,
+  }) async {
+    final viewModel = context.read<PersonalTagViewModel>();
+    final matches = rule.isEnabled
+        ? await viewModel.countRecipesMatchingRule(tag, rule)
+        : null;
+    if (!context.mounted) return;
+    if (matches == null || matches == 0) {
+      SnackBarUtils.showSuccess(context, fallback);
+      return;
+    }
+    SnackBarUtils.showSuccess(
+      context,
+      context.l10n.tagDetailRuleSavedMatches(matches),
+      actionLabel: context.l10n.tagDetailTagNow,
+      onAction: () {
+        if (context.mounted) applyTagRules(context, tag);
+      },
+    );
+  }
+
+  /// "Kör Helgs regler": Swedish genitive adds an s unless the name already
+  /// ends in one.
+  static String genitive(String name) {
+    final last = name.trimRight().toLowerCase();
+    if (last.isEmpty) return name;
+    return RegExp(r'[sxz]$').hasMatch(last) ? name : '${name}s';
   }
 
   static Future<void> toggleRule(
@@ -139,7 +202,10 @@ abstract final class TagDetailActions {
     }
   }
 
-  static Future<void> applyRulesToRecipes(BuildContext context) async {
+  static Future<void> applyTagRules(
+    BuildContext context,
+    PersonalTag tag,
+  ) async {
     final viewModel = context.read<PersonalTagViewModel>();
 
     showButleryDialog<void>(
@@ -150,7 +216,9 @@ abstract final class TagDetailActions {
     );
 
     try {
-      final result = await viewModel.applyRulesToExistingRecipes();
+      final result = await viewModel.applyRulesToExistingRecipes(
+        onlyTagId: tag.id,
+      );
 
       if (context.mounted) {
         Navigator.pop(context);

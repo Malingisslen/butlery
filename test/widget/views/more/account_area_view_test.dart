@@ -1,6 +1,8 @@
-// Konto & säkerhet under Mer: each sign-in row opens its own page, the
-// sign-out row asks before it signs out, and the delete-account row is the
-// destructive last row that opens the deletion dialog.
+// Konto & säkerhet under Mer: e-post, lösenord and inloggningssätt are one
+// list, each row with its state as the value and its own sheet (Mer del 5b),
+// the two-step row says whether it is on, Logga ut is a full-width button last
+// on the page that asks before it signs out, and deleting the account is no
+// longer here (it moved to Integritet och data).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth/sign_out_guard.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
@@ -21,6 +24,11 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/core/di/service_roles_registration.dart';
 import 'package:butlery/views/more/account_area_view.dart';
+import 'package:butlery/views/more/account_email_sheet.dart';
+import 'package:butlery/views/more/account_password_sheet.dart';
+import 'package:butlery/views/more/account_sign_in_methods_sheet.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -31,13 +39,30 @@ class _MockUserService extends Mock implements UserService {}
 
 class _MockReportService extends Mock implements ReportService {}
 
+class _MockMfa extends Mock implements AuthMfaService {}
+
 class _FakeAuthService extends Fake implements AuthService {
   @override
   String? get currentUserId => 'anna';
 }
 
+/// What the sheets read besides the methods themselves.
+mixin _SheetReads on MockAuthService {
+  @override
+  bool get canUnlinkSignInMethod => true;
+
+  @override
+  bool isProviderOffered(SignInProvider provider) => true;
+
+  @override
+  String? providerAccountEmail(SignInProvider provider) => null;
+
+  @override
+  String? get currentUserEmail => 'anna@example.com';
+}
+
 /// An account made with Google and Apple, without a password.
-class _ProviderAuth extends MockAuthService {
+class _ProviderAuth extends MockAuthService with _SheetReads {
   @override
   bool get hasPasswordSignIn => false;
 
@@ -46,7 +71,7 @@ class _ProviderAuth extends MockAuthService {
 }
 
 /// A password account that has added Google.
-class _MixedAuth extends MockAuthService {
+class _MixedAuth extends MockAuthService with _SheetReads {
   @override
   bool get hasPasswordSignIn => true;
 
@@ -123,11 +148,19 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  Future<List<String?>> pump(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(800, 2400);
+  /// [largeText]: a 320 dp phone at 200 % text.
+  Future<List<String?>> pump(
+    WidgetTester tester, {
+    bool largeText = false,
+  }) async {
+    tester.view.physicalSize = largeText
+        ? const Size(320, 800)
+        : const Size(800, 2400);
     tester.view.devicePixelRatio = 1.0;
+    if (largeText) tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final pushed = <String?>[];
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -146,28 +179,66 @@ void main() {
     return pushed;
   }
 
-  testWidgets('summarises the sign-in methods and hides the password row for '
-      'an account without a password', (tester) async {
+  Finder valueOn(String row, String value) => find.descendant(
+    of: find.ancestor(of: find.text(row), matching: find.byType(InkWell)),
+    matching: find.text(value),
+  );
+
+  testWidgets('summarises the sign-in methods, and the password row says '
+      'there is none for an account without a password', (tester) async {
     container.container.registerSingleton<AuthService>(_ProviderAuth());
 
     await pump(tester);
 
-    expect(find.text('Google, Apple'), findsOneWidget);
-    expect(find.text(sv.settingsAccountPassword), findsNothing);
+    expect(
+      valueOn(sv.settingsSignInMethodsTitle, 'Google, Apple'),
+      findsOneWidget,
+    );
+    expect(
+      valueOn(sv.settingsAccountPassword, sv.settingsAccountPasswordNotSet),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('lists e-mail first when the account has a password', (
-    tester,
-  ) async {
+  testWidgets('lists e-mail first when the account has a password, and the '
+      'password row says it has one', (tester) async {
     container.container.registerSingleton<AuthService>(_MixedAuth());
 
     await pump(tester);
 
     expect(
-      find.text('${sv.signInMethodsEmailName}, Google'),
+      valueOn(
+        sv.settingsSignInMethodsTitle,
+        '${sv.signInMethodsEmailName}, Google',
+      ),
       findsOneWidget,
     );
-    expect(find.text(sv.settingsAccountPassword), findsOneWidget);
+    expect(
+      valueOn(sv.settingsAccountPassword, sv.settingsAccountPasswordSet),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('e-post, lösenord and inloggningssätt are one list in that '
+      'order, before two-step verification', (tester) async {
+    container.container.registerSingleton<AuthService>(_MixedAuth());
+
+    await pump(tester);
+
+    final tops = [
+      sv.settingsAccountEmail,
+      sv.settingsAccountPassword,
+      sv.settingsSignInMethodsTitle,
+      sv.settingsAccountTwoStep,
+    ].map((label) => tester.getTopLeft(find.text(label)).dy).toList();
+    expect(tops, orderedEquals([...tops]..sort()));
+    expect(
+      find.ancestor(
+        of: find.text(sv.settingsSignInMethodsTitle),
+        matching: find.byType(ButleryListSection),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('offers "logga ut från alla enheter" to Google and Apple '
@@ -201,18 +272,26 @@ void main() {
     expect(sv.signOutEverywhereDialogBody, contains('upp till en timme'));
   });
 
-  testWidgets('follows a change made on the page under it', (tester) async {
+  testWidgets('follows a change made in the sign-in methods sheet', (
+    tester,
+  ) async {
     final auth = _ChangingAuth();
     container.container.registerSingleton<AuthService>(auth);
     await pump(tester);
     expect(find.text(sv.signInMethodsEmailName), findsOneWidget);
-    expect(find.text(sv.settingsAccountPassword), findsOneWidget);
+    expect(
+      valueOn(sv.settingsAccountPassword, sv.settingsAccountPasswordSet),
+      findsOneWidget,
+    );
 
     auth.dropPassword();
     await tester.pumpAndSettle();
 
     expect(find.text(sv.signInMethodsEmailName), findsNothing);
-    expect(find.text(sv.settingsAccountPassword), findsNothing);
+    expect(
+      valueOn(sv.settingsAccountPassword, sv.settingsAccountPasswordNotSet),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows the account email on its row', (tester) async {
@@ -230,23 +309,68 @@ void main() {
     );
   });
 
-  for (final row in {
-    sv.settingsSignInMethodsTitle: Routes.settingsAccountSignInMethods,
-    sv.settingsAccountEmail: Routes.settingsAccountEmail,
-    sv.settingsAccountPassword: Routes.settingsAccountPassword,
-    sv.settingsAccountTwoStep: Routes.settingsAccountTwoStep,
-  }.entries) {
-    testWidgets('the "${row.key}" row opens ${row.value}', (tester) async {
+  testWidgets('the two-step row opens its page', (tester) async {
+    final pushed = await pump(tester);
+
+    await tester.tap(find.text(sv.settingsAccountTwoStep));
+    await tester.pumpAndSettle();
+
+    expect(pushed, [Routes.settingsAccountTwoStep]);
+  });
+
+  // Each sign-in row opens its own sheet, not a page. Without a password the
+  // Lösenord row opens the sign-in methods, where a password is added.
+  for (final (row, password, sheet, shown) in [
+    (
+      sv.settingsAccountEmail,
+      true,
+      AccountEmailSheet,
+      sv.accountSecurityChangeEmail,
+    ),
+    (
+      sv.settingsAccountPassword,
+      true,
+      AccountPasswordSheet,
+      sv.accountSecurityChangePassword,
+    ),
+    (
+      sv.settingsAccountPassword,
+      false,
+      AccountSignInMethodsSheet,
+      sv.signInMethodsSetPassword,
+    ),
+    (
+      sv.settingsSignInMethodsTitle,
+      true,
+      AccountSignInMethodsSheet,
+      sv.signInMethodsPassword,
+    ),
+  ]) {
+    testWidgets('"$row" opens $sheet (password: $password)', (tester) async {
+      container.container.registerSingleton<AuthService>(
+        password ? _MixedAuth() : _ProviderAuth(),
+      );
       final pushed = await pump(tester);
 
-      await tester.tap(find.text(row.key));
+      await tester.tap(find.text(row));
       await tester.pumpAndSettle();
 
-      expect(pushed, [row.value]);
+      expect(pushed, isEmpty);
+      expect(find.byType(sheet), findsOneWidget);
+      expect(find.text(shown), findsOneWidget);
     });
   }
 
-  testWidgets('the sign-out row asks first and cancelling stays on the page', (
+  testWidgets('the page fits at 320 dp and 200 % text', (tester) async {
+    container.container.registerSingleton<AuthService>(_MixedAuth());
+    await pump(tester, largeText: true);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(sv.settingsAccountEmail), findsOneWidget);
+    expect(find.text(sv.settingsAccountPasswordSet), findsOneWidget);
+  });
+
+  testWidgets('Logga ut asks first and cancelling stays on the page', (
     tester,
   ) async {
     final pushed = await pump(tester);
@@ -263,37 +387,108 @@ void main() {
     expect(pushed, isEmpty);
   });
 
-  testWidgets('the delete-account row is drawn in the theme error colour '
-      'and opens the deletion dialog', (tester) async {
-    late ColorScheme cs;
-    tester.view.physicalSize = const Size(800, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        wrapInScaffold: false,
-        child: Builder(
-          builder: (context) {
-            cs = Theme.of(context).colorScheme;
-            return const AccountAreaView();
-          },
-        ),
+  testWidgets('deleting the account is not offered here any more', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    // Positive control: the page is drawn.
+    expect(find.text(sv.settingsAccountTwoStep), findsOneWidget);
+    expect(find.text(sv.profileDeleteAccount), findsNothing);
+  });
+
+  testWidgets('Logga ut is a full-width outlined button with the sign-out '
+      'glyph, last on the page', (tester) async {
+    container.container.registerSingleton<AuthService>(_MixedAuth());
+    await pump(tester);
+
+    final button = find.ancestor(
+      of: find.text(sv.profileLogout),
+      matching: find.byType(OutlinedButton),
+    );
+    expect(button, findsOneWidget);
+    expect(
+      find.descendant(of: button, matching: find.byIcon(ButleryIcons.logOut)),
+      findsOneWidget,
+    );
+    // No list row carries it any more.
+    expect(
+      find.ancestor(
+        of: find.text(sv.profileLogout),
+        matching: find.byType(ButleryListRow),
+      ),
+      findsNothing,
+    );
+    final page = tester.getRect(find.byType(ListView));
+    final rect = tester.getRect(button);
+    expect(rect.width, greaterThan(page.width * 0.8));
+    // Below every row, the sessions row included.
+    expect(
+      rect.top,
+      greaterThan(
+        tester.getBottomLeft(find.text(sv.settingsSignOutEverywhereTitle)).dy,
       ),
     );
-    await tester.pumpAndSettle();
+  });
 
-    final row = find.text(sv.profileDeleteAccount);
-    expect(tester.widget<Text>(row).style?.color, cs.error);
-    // The sign-out row beside it is not flagged.
-    expect(
-      tester.widget<Text>(find.text(sv.profileLogout)).style?.color,
-      isNot(cs.error),
+  group('the two-step row', () {
+    Finder valueOnTwoStep(String value) => find.descendant(
+      of: find.ancestor(
+        of: find.text(sv.settingsAccountTwoStep),
+        matching: find.byType(InkWell),
+      ),
+      matching: find.text(value),
     );
 
-    await tester.tap(row);
-    await tester.pumpAndSettle();
+    testWidgets('says På when a second factor is enrolled', (tester) async {
+      final mfa = _MockMfa();
+      when(mfa.hasMfaEnabled).thenAnswer((_) async => true);
+      container.container.registerSingleton<AuthMfaService>(mfa);
 
-    expect(find.text(sv.profileDeleteWarningTitle), findsOneWidget);
+      await pump(tester);
+
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOn), findsOneWidget);
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOff), findsNothing);
+    });
+
+    testWidgets('says Av when none is enrolled', (tester) async {
+      final mfa = _MockMfa();
+      when(mfa.hasMfaEnabled).thenAnswer((_) async => false);
+      container.container.registerSingleton<AuthMfaService>(mfa);
+
+      await pump(tester);
+
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOff), findsOneWidget);
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOn), findsNothing);
+    });
+
+    testWidgets('shows no value when the status cannot be read', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.text(sv.settingsAccountTwoStep), findsOneWidget);
+      expect(find.text(sv.settingsAccountTwoStepOn), findsNothing);
+      expect(find.text(sv.settingsAccountTwoStepOff), findsNothing);
+    });
+
+    testWidgets('reads the status again on the way back from its page', (
+      tester,
+    ) async {
+      final mfa = _MockMfa();
+      var enrolled = false;
+      when(mfa.hasMfaEnabled).thenAnswer((_) async => enrolled);
+      container.container.registerSingleton<AuthMfaService>(mfa);
+      await pump(tester);
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOff), findsOneWidget);
+
+      await tester.tap(find.text(sv.settingsAccountTwoStep));
+      await tester.pumpAndSettle();
+      enrolled = true;
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      expect(valueOnTwoStep(sv.settingsAccountTwoStepOn), findsOneWidget);
+    });
   });
 }
