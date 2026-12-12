@@ -828,6 +828,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeInstructions => 'Instruktioner';
 
   @override
+  String get recipeAdjustAmount => 'Anpassa mängd';
+
+  @override
   String get recipeCookingTime => 'Tid att laga';
 
   @override
@@ -14977,6 +14980,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get a11yToggleStepDone => 'Markera som klart eller oavslutat';
+
+  @override
+  String get a11yToggleIngredientDone => 'Bocka av eller på';
 
   @override
   String get a11yRemoveOwnRating => 'Ta bort mitt betyg';

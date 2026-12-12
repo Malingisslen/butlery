@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-app-theme-dark.mjs v1.0
-// källfingeravtryck sha256:4798e33caf45242aaa3efa040e22419c5c71e71f546dca7fb305c1a73e82f371 (5 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:3dd3875c6a2f25d0499fe5aca7d873a35b55b779be46b1a4295f4d28791e5297 (5 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 //
 // MÖRKA kanoniska färger. Samma medlemsnamn som i AppColors, men det
@@ -33,6 +33,8 @@ class AppColorsDark {
   static const Color greenMuted = Color(0xFFA9B2A0);
   /// Systemet har inget rent vitt · semantic.surface.base (dark)
   static const Color cardWhite = Color(0xFF0E1812);
+  /// Vitt kort på papper (receptsidans ingredienskort och stegrader) · semantic.surface.card (dark)
+  static const Color surfaceCard = Color(0xFF1E2E24);
   /// Överlägg — värdet ligger i tokens.semantic, inte här · semantic.overlay.paperCard (dark)
   static const Color cardWhite54 = Color(0x8AF5F4ED);
   /// semantic.text.primary (dark)

@@ -711,6 +711,7 @@
   "recipeDescription": "Beskrivning",
   "recipeIngredients": "Ingredienser",
   "recipeInstructions": "Instruktioner",
+  "recipeAdjustAmount": "Anpassa mängd",
   "recipeCookingTime": "Tid att laga",
   "recipePortions": "Portioner",
   "recipeEdit": "Redigera recept",
@@ -10542,6 +10543,10 @@
   "a11yToggleStepDone": "Markera som klart eller oavslutat",
   "@a11yToggleStepDone": {
     "description": "Semantics label for tapping an instruction row to toggle its completion."
+  },
+  "a11yToggleIngredientDone": "Bocka av eller på",
+  "@a11yToggleIngredientDone": {
+    "description": "Semantics label for tapping an ingredient row to tick it off or on."
   },
   "a11yRemoveOwnRating": "Ta bort mitt betyg",
   "@a11yRemoveOwnRating": {

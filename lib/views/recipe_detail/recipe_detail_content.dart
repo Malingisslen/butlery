@@ -1,15 +1,14 @@
 // lib/views/recipe_detail/recipe_detail_content.dart
 //
-// Ingredients and instructions render inline (no tabs) for immediate visibility.
+// Ingredients and instructions: text tabs on a phone, both at once where the
+// caller has the room ([RecipeDetailContent.tabbed] false).
 // BUT-1057: RelatedRecipesSection and UsedInSection added below instructions.
 
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -29,7 +28,6 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/image/universal_image_manager.dart' as img;
 import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
-import 'package:butlery/widgets/cooking/inline_timer_text.dart';
 import 'package:butlery/widgets/cooking/step_timer_widget.dart';
 import 'package:butlery/widgets/recipe/ingredient_substitution_sheet.dart';
 import 'package:butlery/widgets/tagging/uncertain_tags_line.dart';
@@ -39,17 +37,23 @@ import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/views/recipe_detail/recipe_related_recipes_section.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
-import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/recipe/recipe_section_heading.dart';
+import 'package:butlery/widgets/recipe/recipe_step_row.dart';
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
+import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 const double _quantityColumnWidth = 70;
+
+enum _RecipeTab { ingredients, instructions }
 
 /// Recipe detail content: tags, images, ingredients, and instructions rendered inline.
 class RecipeDetailContent extends StatefulWidget {
@@ -71,6 +75,9 @@ class RecipeDetailContent extends StatefulWidget {
   /// Resolved personal tag names (tag ID → display name)
   final Map<String, String>? personalTagNames;
 
+  /// Ingredients and instructions behind two tabs; false shows both at once.
+  final bool tabbed;
+
   const RecipeDetailContent({
     super.key,
     required this.viewModel,
@@ -82,6 +89,7 @@ class RecipeDetailContent extends StatefulWidget {
     this.userDietaryPrefs,
     this.showCoverage = true,
     this.personalTagNames,
+    this.tabbed = true,
   });
 
   @override
@@ -91,6 +99,11 @@ class RecipeDetailContent extends StatefulWidget {
 class _RecipeDetailContentState extends State<RecipeDetailContent> {
   /// Tracks which instruction steps are completed (local state, not persisted).
   final Set<int> _completedSteps = {};
+
+  /// Ingredient rows ticked off while cooking (local state, not persisted).
+  final Set<int> _checkedIngredients = {};
+
+  _RecipeTab _tab = _RecipeTab.ingredients;
 
   /// Section-grouped rows (headings + lines), memoized: rebuilt only when the
   /// scaled ingredient lines change (portion scaling), not on every rebuild.
@@ -182,9 +195,32 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
           _buildImageCarousel(context),
           const SizedBox(height: AppDimensions.space16),
         ],
-        _buildIngredientsSection(context),
+        if (widget.tabbed) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space16,
+            ),
+            child: UnderlineTabs<_RecipeTab>(
+              values: _RecipeTab.values,
+              labelOf: (tab) => switch (tab) {
+                _RecipeTab.ingredients => context.l10n.recipeIngredients,
+                _RecipeTab.instructions => context.l10n.recipeInstructions,
+              },
+              selected: _tab,
+              onChanged: (tab) => setState(() => _tab = tab),
+            ),
+          ),
+          const SizedBox(height: AppDimensions.space16),
+          if (_tab == _RecipeTab.ingredients)
+            _buildIngredientsSection(context)
+          else
+            _buildInstructionsSection(context),
+        ] else ...[
+          _buildIngredientsSection(context),
+          const SizedBox(height: AppDimensions.space16),
+          _buildInstructionsSection(context),
+        ],
         const SizedBox(height: AppDimensions.space16),
-        _buildInstructionsSection(context),
         // BUT-1057: Related-recipe sections — hidden when empty. Lists are
         // resolved in the viewmodel; the sections are purely presentational.
         RelatedRecipesSection(related: viewModel.relatedRecipes),
@@ -193,83 +229,103 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     );
   }
 
-  /// Ingredients section with section header, portion scaler and structured table.
+  /// Ingredients as one white card: the portion row on top, then the lines.
   Widget _buildIngredientsSection(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (!widget.tabbed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDimensions.space16,
+              0,
+              AppDimensions.space16,
+              AppDimensions.space8,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                context.l10n.recipeIngredients,
+                style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.space16,
           ),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppDimensions.space8,
-            runSpacing: AppDimensions.space8,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  context.l10n.recipeIngredients,
-                  style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
+          child: ButleryCardSurface(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.space12,
+                    vertical: AppDimensions.space8,
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppDimensions.space8,
+                    runSpacing: AppDimensions.space8,
+                    children: [
+                      Text(
+                        context.l10n.recipeAdjustAmount,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      _buildPortionScaler(context),
+                    ],
+                  ),
                 ),
-              ),
-              _buildPortionScaler(context),
-            ],
+                const ButleryDivider(spacing: 1),
+                _buildIngredientsContent(context),
+              ],
+            ),
           ),
         ),
-        _buildIngredientsContent(context),
       ],
     );
   }
 
-  /// Instructions section with section header and checkable steps.
+  /// Instructions section: the steps as white rows.
   Widget _buildInstructionsSection(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const ButleryDivider(),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-          ),
-          child: Semantics(
-            header: true,
-            child: Text(
-              context.l10n.recipeInstructions,
-              style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
+        if (!widget.tabbed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDimensions.space16,
+              0,
+              AppDimensions.space16,
+              AppDimensions.space8,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                context.l10n.recipeInstructions,
+                style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
+              ),
             ),
           ),
-        ),
         _buildInstructionsContent(context),
       ],
     );
   }
 
   Widget _buildIngredientsContent(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // BUT-951: ingredient rows via ListView.builder. shrinkWrap +
-          // NeverScrollable because the outer scaffold owns the scroll. Saves
-          // a layout pass per row vs the eager Column children list — most
-          // recipes are short so the win is modest, but for long-ingredient
-          // baking recipes (50+ items) it's measurable on lower-end Android.
-          ListView.builder(
-            // A ListView without padding takes the system insets as padding.
-            padding: EdgeInsets.zero,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _ingredientRows.length,
-            itemBuilder: (context, index) => _buildDisplayRow(context, index),
-          ),
-        ],
-      ),
+    return ListView.builder(
+      // A ListView without padding takes the system insets as padding.
+      padding: EdgeInsets.zero,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: _ingredientRows.length,
+      itemBuilder: (context, index) => _buildDisplayRow(context, index),
     );
   }
 
@@ -283,7 +339,12 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     // visual separation, so no divider immediately below one (or at the top).
     final prevIsLine =
         index > 0 && _ingredientRows[index - 1] is IngredientLineRow;
-    return _buildIngredientRow(context, line.text, showDivider: prevIsLine);
+    return _buildIngredientRow(
+      context,
+      index,
+      line.text,
+      showDivider: prevIsLine,
+    );
   }
 
   /// An ingredient heading; a baked-in part's also says where it came from
@@ -306,6 +367,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
 
   Widget _buildIngredientRow(
     BuildContext context,
+    int index,
     String ingredient, {
     required bool showDivider,
   }) {
@@ -313,6 +375,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     final parsed = IngredientParser.parseIngredient(ingredient);
     final allergen = _matchedAllergen(parsed.name);
     final isAllergen = allergen != null;
+    final isChecked = _checkedIngredients.contains(index);
     final quantityWidth = math.min(
       MediaQuery.textScalerOf(context).scale(_quantityColumnWidth),
       MediaQuery.sizeOf(context).width * 0.4,
@@ -322,115 +385,135 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       children: [
         if (showDivider) const ButleryDivider(spacing: 1),
         Semantics(
-          label: context.l10n.a11yShowSubstitutionsFor,
+          label: context.l10n.a11yToggleIngredientDone,
           button: true,
+          toggled: isChecked,
           child: PressFill(
             surface: PressSurface.base,
             child: InkWell(
-              onTap: () => _showSubstitutionSheet(context, parsed.name),
+              onTap: () => _toggleIngredient(index),
               child: ConstrainedBox(
                 // BUT-2194: a row is a control (tap), so it is at least 48 dp tall
                 // (tokens.json touchTarget).
                 constraints: const BoxConstraints(
                   minHeight: AppDimensions.minTouchTarget,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppDimensions.space12,
-                  ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // At large text every row puts the amount above the name,
-                      // so the rows read the same instead of switching layout
-                      // from one ingredient to the next.
-                      final stacked = isLargeText(context);
-                      // "salt" parses as 1, but the recipe never said 1.
-                      final hasAmount =
-                          parsed.unit.isNotEmpty ||
-                          IngredientParser.statedQuantity(
-                                ingredient,
-                                parsed.quantity,
-                              ) !=
-                              null;
-                      // "ca 2 dl", "2-3 tomater": the written amount says
-                      // more than the number read from it.
-                      final quantity =
-                          IngredientParser.writtenAmount(ingredient) ??
-                          _formatQuantity(parsed.quantity);
-                      final amount = Text(
-                        !hasAmount
-                            ? ''
-                            : parsed.unit.isNotEmpty
-                            ? '$quantity ${parsed.unit}'
-                            : quantity,
-                        style: AppTextStyles.bodyBold.copyWith(
-                          color: cs.onSurface,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                        textAlign: stacked ? TextAlign.start : TextAlign.end,
-                      );
-                      final name = Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              if (isAllergen)
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    end: AppDimensions.space4,
-                                  ),
-                                  child: ButleryIcon(
-                                    ButleryIcons.triangleAlert,
-                                    size: AppDimensions.iconSizeS,
-                                    color: cs.error,
-                                  ),
-                                ),
-                              Expanded(
-                                child: Text(
-                                  parsed.name,
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                    color: isAllergen ? cs.error : cs.onSurface,
-                                  ),
-                                ),
-                              ),
-                            ],
+                child: ColoredBox(
+                  color: isChecked
+                      ? cs.surfaceContainerHighest.withValues(
+                          alpha: AppOpacity.onPaper40,
+                        )
+                      : Colors.transparent,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppDimensions.space8,
+                      horizontal: AppDimensions.space12,
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // At large text every row puts the amount above the name,
+                        // so the rows read the same instead of switching layout
+                        // from one ingredient to the next.
+                        final stacked = isLargeText(context);
+                        // "salt" parses as 1, but the recipe never said 1.
+                        final hasAmount =
+                            parsed.unit.isNotEmpty ||
+                            IngredientParser.statedQuantity(
+                                  ingredient,
+                                  parsed.quantity,
+                                ) !=
+                                null;
+                        // "ca 2 dl", "2-3 tomater": the written amount says
+                        // more than the number read from it.
+                        final quantity =
+                            IngredientParser.writtenAmount(ingredient) ??
+                            _formatQuantity(parsed.quantity);
+                        final amount = Text(
+                          !hasAmount
+                              ? ''
+                              : parsed.unit.isNotEmpty
+                              ? '$quantity ${parsed.unit}'
+                              : quantity,
+                          style: AppTextStyles.bodyBold.copyWith(
+                            color: cs.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
-                          if (isAllergen)
-                            Text(
-                              context.l10n.allergenContainsLabel(allergen),
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: cs.error,
-                              ),
+                          textAlign: stacked ? TextAlign.start : TextAlign.end,
+                        );
+                        final name = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                if (isAllergen)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: AppDimensions.space4,
+                                    ),
+                                    child: ButleryIcon(
+                                      ButleryIcons.triangleAlert,
+                                      size: AppDimensions.iconSizeS,
+                                      color: cs.error,
+                                    ),
+                                  ),
+                                Expanded(
+                                  child: Text(
+                                    parsed.name,
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      color: isAllergen
+                                          ? cs.error
+                                          : cs.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                        ],
-                      );
-                      final swap = ButleryIcon(
-                        ButleryIcons.swapHorizontal,
-                        size: AppDimensions.iconSizeS,
-                        color: AppModeColors.textDisabled(cs.brightness),
-                      );
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (stacked)
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (hasAmount) amount,
-                                  name,
-                                ],
+                            if (isAllergen)
+                              Text(
+                                context.l10n.allergenContainsLabel(allergen),
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: cs.error,
+                                ),
                               ),
-                            )
-                          else ...[
-                            SizedBox(width: quantityWidth, child: amount),
-                            const SizedBox(width: AppDimensions.space32),
-                            Expanded(child: name),
                           ],
-                          swap,
-                        ],
-                      );
-                    },
+                        );
+                        final swap = ButleryTapTarget(
+                          semanticLabel: context.l10n.a11yShowSubstitutionsFor,
+                          onTap: () =>
+                              _showSubstitutionSheet(context, parsed.name),
+                          child: Center(
+                            child: ButleryIcon(
+                              ButleryIcons.swapHorizontal,
+                              size: AppDimensions.iconSizeS,
+                              color: AppModeColors.textDisabled(cs.brightness),
+                            ),
+                          ),
+                        );
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ButleryCheckboxMark(checked: isChecked),
+                            const SizedBox(width: AppDimensions.space12),
+                            if (stacked)
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (hasAmount) amount,
+                                    name,
+                                  ],
+                                ),
+                              )
+                            else ...[
+                              SizedBox(width: quantityWidth, child: amount),
+                              const SizedBox(width: AppDimensions.space32),
+                              Expanded(child: name),
+                            ],
+                            swap,
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -463,8 +546,13 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       instructions,
       viewModel.recipe.core.alignedInstructionSections,
     );
+    // The step the cook is on: the first one not yet ticked.
+    final activeIndex = List.generate(
+      instructions.length,
+      (i) => i,
+    ).firstWhere((i) => !_completedSteps.contains(i), orElse: () => -1);
     return Padding(
-      padding: const EdgeInsets.all(AppDimensions.space16),
+      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
       // BUT-951: instructions via ListView.builder, mirrors ingredients change.
       child: ListView.builder(
         padding: EdgeInsets.zero,
@@ -475,68 +563,23 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
           IngredientHeadingRow(:final label) => RecipeSectionHeading(
             label: label,
           ),
-          IngredientLineRow(:final ingredientIndex) => _buildInstructionRow(
-            context,
-            ingredientIndex,
-            instructions,
-          ),
-        },
-      ),
-    );
-  }
-
-  Widget _buildInstructionRow(
-    BuildContext context,
-    int index,
-    List<String> instructions,
-  ) {
-    final cs = Theme.of(context).colorScheme;
-    final instruction = instructions[index];
-    final isCompleted = _completedSteps.contains(index);
-
-    final isLast = index == instructions.length - 1;
-    return Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : AppDimensions.space16),
-      child: Semantics(
-        label: context.l10n.a11yToggleStepDone,
-        button: true,
-        toggled: isCompleted,
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            onTap: () => _toggleStepCompletion(index),
-            borderRadius: BorderRadius.zero,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: AppDimensions.space4,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildStepCheckbox(context, index + 1, isCompleted),
-                  const SizedBox(width: AppDimensions.space16),
-                  Expanded(
-                    // BUT-604: duration phrases render as inline tappable
-                    // chips that open the step-timer sheet — same affordance
-                    // as cooking mode, no long-press discovery needed.
-                    child: InlineTimerText(
-                      text: instruction,
-                      onTimerTap: (match) =>
-                          _openStepTimer(context, instruction, match),
-                      chipColor: cs.onSurface,
-                      style: AppTextStyles.bodyLarge.copyWith(
-                        color: isCompleted ? cs.onSurfaceVariant : cs.onSurface,
-                        decoration: isCompleted
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
-                      ),
-                    ),
-                  ),
-                ],
+          IngredientLineRow(:final ingredientIndex) => Padding(
+            padding: const EdgeInsets.only(bottom: AppDimensions.space8),
+            child: RecipeStepRow(
+              text: instructions[ingredientIndex],
+              isDone: _completedSteps.contains(ingredientIndex),
+              isActive: ingredientIndex == activeIndex,
+              onToggle: () => _toggleStepCompletion(ingredientIndex),
+              // BUT-604: a duration phrase opens the step-timer sheet, as in
+              // cooking mode.
+              onTimerTap: (match) => _openStepTimer(
+                context,
+                instructions[ingredientIndex],
+                match,
               ),
             ),
           ),
-        ),
+        },
       ),
     );
   }
@@ -582,38 +625,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
         ?.offerExactAlarmsOnce(context);
   }
 
-  Widget _buildStepCheckbox(
-    BuildContext context,
-    int stepNumber,
-    bool isCompleted,
-  ) {
-    final cs = Theme.of(context).colorScheme;
-
-    return ButleryAnimatedDisc(
-      duration: AppMotion.micro.respectingMotion(context),
-      size: 28,
-      color: isCompleted ? cs.primary : cs.surfaceContainerHighest,
-      // Done: control.checked.background, ink in both modes (tokens.json:
-      // 145-148). Not done: a text.primary edge, paper on dark.
-      borderColor: isCompleted ? cs.primary : cs.onSurface,
-      borderWidth: 2,
-      child: Center(
-        child: isCompleted
-            ? ButleryIcon(
-                ButleryIcons.check,
-                size: AppDimensions.iconSizeS,
-                color: cs.onPrimary,
-              )
-            : Text(
-                '$stepNumber',
-                style: AppTextStyles.labelMediumBold.copyWith(
-                  color: cs.onSurface,
-                ),
-              ),
-      ),
-    );
-  }
-
   /// The tracked allergen this ingredient name matches, if the recipe is
   /// known to contain it. The match is on the name, so it is a hint, and the
   /// row says it in words rather than leaving a bare icon.
@@ -650,6 +661,12 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
         ingredientName: ingredientName,
       ),
     );
+  }
+
+  void _toggleIngredient(int index) {
+    setState(() {
+      if (!_checkedIngredients.remove(index)) _checkedIngredients.add(index);
+    });
   }
 
   void _toggleStepCompletion(int index) {

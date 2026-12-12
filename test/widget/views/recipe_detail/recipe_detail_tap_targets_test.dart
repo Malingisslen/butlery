@@ -350,18 +350,25 @@ void main() {
       expect(more, findsOneWidget);
       expect(announcedLines(tester, more), contains(sv.commonMoreCount(1)));
 
+      final ingredient = find.bySemanticsLabel(RegExp('^Bocka av'));
+      expect(ingredient, findsOneWidget);
+      expect(announcedLines(tester, ingredient), contains('köttfärs'));
+
       final substitutions = find.bySemanticsLabel(RegExp('^Visa substitut'));
       expect(substitutions, findsOneWidget);
-      expect(announcedLines(tester, substitutions), contains('köttfärs'));
 
-      final step = find.bySemanticsLabel(RegExp('^Markera som klart'));
-      expect(step, findsOneWidget);
-      expect(announcedLines(tester, step), contains('Stek.'));
-
-      for (final row in [more, substitutions, step]) {
+      for (final row in [more, ingredient, substitutions]) {
         expectNothingAnnouncedTwice(tester, row);
         expectActivatable(tester, row);
       }
+
+      await tester.tap(find.text('Instruktioner'));
+      await tester.pumpAndSettle();
+      final step = find.bySemanticsLabel(RegExp('^Markera som klart'));
+      expect(step, findsOneWidget);
+      expect(announcedLines(tester, step), contains('Stek.'));
+      expectNothingAnnouncedTwice(tester, step);
+      expectActivatable(tester, step);
       handle.dispose();
     });
   });

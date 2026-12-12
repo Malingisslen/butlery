@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-app-theme.mjs v2.3
-// källfingeravtryck sha256:c8759befcec9734f6d817bc4d13762a32f3fe86bdb034a193fd4c48583f449c1 (6 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:461f27ead18def1a8d22ca39761d983fc9d18fbc6e13ee0e06789c1eec68b1ce (6 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 //
 // Migration (etapp 8.1): varje medlem har samma NAMN som i det FRYSTA
@@ -40,6 +40,8 @@ class AppColors {
   static const Color greenMuted = Color(0xFF5B6959);
   /// Systemet har inget rent vitt · semantic.surface.base
   static const Color cardWhite = Color(0xFFF5F4ED);
+  /// Vitt kort på papper (receptsidans ingredienskort och stegrader) · semantic.surface.card
+  static const Color surfaceCard = Color(0xFFFFFFFF);
   /// Överlägg — värdet ligger i tokens.semantic, inte här · semantic.overlay.paperCard
   static const Color cardWhite54 = Color(0x8AF5F4ED);
   /// semantic.text.primary

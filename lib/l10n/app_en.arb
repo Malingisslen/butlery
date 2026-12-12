@@ -705,6 +705,7 @@
   "recipeDescription": "Description",
   "recipeIngredients": "Ingredients",
   "recipeInstructions": "Instructions",
+  "recipeAdjustAmount": "Adjust amounts",
   "recipeCookingTime": "Cooking time",
   "recipePortions": "Servings",
   "recipeEdit": "Edit recipe",
@@ -10426,6 +10427,10 @@
   "a11yToggleStepDone": "Mark as done or undone",
   "@a11yToggleStepDone": {
     "description": "Semantics label for tapping an instruction row to toggle its completion."
+  },
+  "a11yToggleIngredientDone": "Tick off",
+  "@a11yToggleIngredientDone": {
+    "description": "Semantics label for tapping an ingredient row to tick it off or on."
   },
   "a11yRemoveOwnRating": "Remove my rating",
   "@a11yRemoveOwnRating": {

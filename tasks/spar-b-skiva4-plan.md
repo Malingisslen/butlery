@@ -26,5 +26,9 @@ Varje PR: tester (widget + mutationsprov), golden `receptdetalj_fullt` gjord om,
 - Allergensäkerhet orörd (allergenrad, Om receptet).
 - Inget i Firestore/rules/Cloud Functions: ingen Opus-yta. Stakeholder-router körs per PR.
 
+## Open questions
+Besvarade av Malin 2026-12-12: förslagsraden med färdigt byte byggs som egen modul i egen PR (efter PR 1). Vit kortyta: ny token `surface.card` (vit ljust, #1E2E24 mörkt) i `design/tokens.json`, vald redan som Lista 2 och Vanlig 2 (2026-12-05). Tryck på ingrediensrad bockar av, långt tryck öppnar bytesarket (`// BUT-948 exception:`-kommentar).
+Antaganden: aktivt steg = första obockade (prototypens `active()`); flikvalet är lokalt tillstånd, inte sparat. Inga arkitekturförändrande okända.
+
 ## Sammanfattning för Malin
 Receptsidan får flikar för ingredienser och steg, ingredienserna ligger i ett vitt kort och stegen är enkla rader där det steg du är på får en grön kant. Sedan kommer timers som räknar ner i texten, näringsraden, hopfällda rader längst ner, en Spara-knapp uppe på andras recept och bred skärm. Jag bygger det i fyra PR:er och skickar före/efter-bilder för varje.
