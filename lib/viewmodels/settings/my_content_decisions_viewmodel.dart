@@ -16,8 +16,14 @@ class MyContentDecisionsViewModel extends BaseViewModel {
   List<ModerationOutcome> get decisions => _decisions;
   bool get hasDecisions => _decisions.isNotEmpty;
 
+  /// False until the first read has answered, so an empty list before it is
+  /// not taken for "no decisions".
+  bool get hasLoaded => _hasLoaded;
+  bool _hasLoaded = false;
+
   Future<bool> load() => executeAsyncVoid(() async {
     _decisions = await _service.getMyContentDecisions();
+    _hasLoaded = true;
   }, errorPrefix: AppLocale.current.myContentDecisionsLoadFailed);
 
   Future<bool> refresh() => load();

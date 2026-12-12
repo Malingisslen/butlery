@@ -22799,6 +22799,18 @@ abstract class AppLocalizations {
   /// **'Profilen tas bort från sök och vänlistor. Användaren kan fortfarande logga in men visas som en platshållare för andra. Du kan ångra det senare.'**
   String get moderatorHideConfirmBody;
 
+  /// Help area row that opens an email to the contact address
+  ///
+  /// In sv, this message translates to:
+  /// **'Kontakta oss'**
+  String get contactUsLabel;
+
+  /// Shown when the email app cannot be opened from Kontakta oss
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte öppna e-postappen. Skicka manuellt till info@butlery.se.'**
+  String get contactEmailLaunchFailed;
+
   /// BUT-556: settings tile label that opens the appeal mailto.
   ///
   /// In sv, this message translates to:
@@ -25833,6 +25845,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Slå på tvåstegsverifiering'**
   String get mfaTurnOn;
+
+  /// No description provided for @mfaStepDownloadApp.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ladda ned en autentiseringsapp'**
+  String get mfaStepDownloadApp;
+
+  /// No description provided for @mfaStepAddKey.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till nyckeln i appen'**
+  String get mfaStepAddKey;
+
+  /// No description provided for @mfaStepEnterCode.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv in koden'**
+  String get mfaStepEnterCode;
+
+  /// No description provided for @mfaStepSaveBackupCodes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara reservkoderna'**
+  String get mfaStepSaveBackupCodes;
 
   /// No description provided for @mfaSetupTitle.
   ///

@@ -74,7 +74,6 @@
     "test/widget/views/legal/legal_follows_app_language_test.dart :: ${entry.key} is $appLocale when the app is $appLocale and the phone ",
     "test/widget/views/legal/legal_states_test.dart :: loading says which document is fetched (P5-U19)",
     "test/widget/views/legal/terms_of_service_view_test.dart :: renders the real bundled terms content",
-    "test/widget/views/more/account_password_view_test.dart :: names the page and leads back to Konto & säkerhet",
     "test/widget/views/more/privacy_area_view_test.dart :: Samtycken opened from here names this page as where Back ",
     "test/widget/views/recipe/personal_tags_view_test.dart :: a tap on a tag opens that tag\\'s page",
     "test/widget/views/recipe/personal_tags_view_test.dart :: a tap on an unused tag opens that tag\\'s page",
@@ -82,12 +81,9 @@
     "test/widget/views/recipe/personal_tags_view_test.dart :: the bar names the row that opens it, and Back is named ",
     "test/widget/views/recipe/tag_detail_view_test.dart :: + Ny regel opens an empty rule builder",
     "test/widget/views/recipe/tag_detail_view_test.dart :: Redigera regeln opens the rule builder on that rule",
-    "test/widget/views/settings/decision_views_test.dart :: Back names Hjälp & om",
     "test/widget/views/settings/household_allergen_sharing_tile_test.dart :: a corrupt row of their own is shown ON so it can be withdrawn ",
     "test/widget/views/settings/household_allergen_sharing_tile_test.dart :: a share whose consent record is unusable is REPLACED, not left as a ",
     "test/widget/views/settings/household_allergen_sharing_tile_test.dart :: but a solo household that HAS shared still gets its off switch",
-    "test/widget/views/settings/mfa_settings_view_test.dart :: Back names Konto & säkerhet",
-    "test/widget/views/settings/my_reports_view_test.dart :: Back names Hjälp & om",
-    "test/widget/widgets/menu/veckomeny_prompt_row_test.dart :: with nothing typed Generera is switched off"
+    "test/widget/views/settings/mfa_settings_view_test.dart :: Back names Konto & säkerhet"
   ]
 }

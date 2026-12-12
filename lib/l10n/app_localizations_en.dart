@@ -14878,6 +14878,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The profile will be removed from search and friend lists. The user can still sign in but appears as a placeholder to others. You can reverse this later.';
 
   @override
+  String get contactUsLabel => 'Contact us';
+
+  @override
+  String get contactEmailLaunchFailed =>
+      'Could not open the email app. Please email info@butlery.se manually.';
+
+  @override
   String get appealEmailLinkLabel => 'Appeal a decision';
 
   @override
@@ -16931,6 +16938,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mfaTurnOn => 'Switch on two-step verification';
+
+  @override
+  String get mfaStepDownloadApp => 'Download an authenticator app';
+
+  @override
+  String get mfaStepAddKey => 'Add the key in the app';
+
+  @override
+  String get mfaStepEnterCode => 'Enter the code';
+
+  @override
+  String get mfaStepSaveBackupCodes => 'Save the backup codes';
 
   @override
   String get mfaSetupTitle => 'Add Butlery to your authenticator app';
