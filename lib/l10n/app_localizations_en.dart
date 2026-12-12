@@ -24409,6 +24409,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuEatersConflict(String allergens, String name) {
+    return 'The dish contains $allergens, which $name cannot eat. Remove $name or change the dish.';
+  }
+
+  @override
+  String get menuEatersNoConflict =>
+      'Nothing in the dish clashes with anyone\'s allergy.';
+
+  @override
+  String menuEatersUnknownPerson(String name) {
+    return 'We don\'t know what $name can eat.';
+  }
+
+  @override
+  String menuEatersUncheckedDish(String name) {
+    return 'The dish has not been checked for everything $name avoids.';
+  }
+
+  @override
   String get groupNewGroup => 'New group';
 
   @override

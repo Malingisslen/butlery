@@ -36810,6 +36810,30 @@ abstract class AppLocalizations {
   /// **'{dish} och {other} bytte plats'**
   String weeklyMealSwappedUndo(String dish, String other);
 
+  /// Vilka äter sheet: one line under the person chips for a ticked person whose allergy the dish contains
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten innehåller {allergens}, som {name} inte tål. Ta bort {name} eller byt rätt.'**
+  String menuEatersConflict(String allergens, String name);
+
+  /// Vilka äter sheet: shown only when every ticked person was checked against a checked dish and none conflicts
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i rätten krockar med någons allergi.'**
+  String get menuEatersNoConflict;
+
+  /// Vilka äter sheet: a ticked person whose allergies the app cannot read
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi vet inte vad {name} tål.'**
+  String menuEatersUnknownPerson(String name);
+
+  /// Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten är inte kontrollerad för allt som {name} undviker.'**
+  String menuEatersUncheckedDish(String name);
+
   /// No description provided for @groupNewGroup.
   ///
   /// In sv, this message translates to:
