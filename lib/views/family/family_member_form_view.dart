@@ -61,6 +61,11 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   /// is required and not given, so Spara is never disabled by a hidden tick.
   final Set<String> _opened = {};
 
+  bool get _storedConsentCanRenew {
+    final e = widget.existing;
+    return e != null && e.hasAllergenConsent && !e.allergensCoverShoppingList;
+  }
+
   late Set<String> _allergens;
   late Set<String> _dislikes;
 
@@ -410,6 +415,9 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
     return _fold(
       id: 'allergens',
       title: l10n.familyAllergenSectionTitle,
+      // A stored consent that predates the shopping-list wording keeps the
+      // section open, so the offer to renew it is seen.
+      forceOpen: _storedConsentCanRenew,
       summary: l10n.familyFoldedSummary(
         l10n.familyOptionalBadge,
         _allergens.length,

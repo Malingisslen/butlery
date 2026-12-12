@@ -14262,6 +14262,18 @@
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
   "familyPeopleSection": "Personer i hushållet",
+  "familyAllergiesCount": "{on} av {total} på",
+  "@familyAllergiesCount": {
+    "description": "Subtitle of the household allergy row: how many of the allergy switches are on.",
+    "placeholders": {
+      "on": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "@familyPeopleSection": {
     "description": "Mitt hushåll D (Malin 2026-12-07): the one list of accounts and guests on Familj & hushåll"
   },
