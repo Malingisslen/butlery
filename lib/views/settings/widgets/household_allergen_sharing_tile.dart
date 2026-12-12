@@ -11,6 +11,7 @@
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/core/di/household_links_from_locator.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -20,7 +21,7 @@ import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/profile_lookup.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/household_allergen_share_repository.dart';
-import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/services/family/household_allergen_sharing_state.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -85,68 +86,16 @@ class _HouseholdAllergenSharingTileState
   /// is a remount, which leaving and re-entering the screen performs.
   Future<void> _resolve() async {
     if (!_featureEnabled) return;
-    try {
-      final households = ServiceLocator.tryGet<HouseholdRepository>();
-      final shares = ServiceLocator.tryGet<HouseholdAllergenShareRepository>();
-      // The PERMISSION handle: `getForUser` refuses a caller that is not the
-      // named user, so this is an auth question, not a profile one.
-      final userId = ServiceLocator.tryGet<PermissionService>()?.currentUserId;
-      if (households == null || shares == null || userId == null) return;
-
-      // The same household the menu reads shares from (BUT-2267).
-      final household = await households.getActiveForUser(userId);
-      if (household == null) return; // no household → the row stays hidden
-      final householdId = household.id;
-      HouseholdAllergenShare? own;
-      var corrupt = false;
-      try {
-        own = await shares.getOwn(householdId);
-      } on FormatException catch (e) {
-        // A row of their own whose body disagrees with its path. `getOwn`
-        // refuses it, rightly, but hiding the row would leave this member no
-        // way to withdraw it (DPIA R7, seventh gate). Shown ON: switching it
-        // off revokes by path, which a corrupt row does not stop.
-        AppLogger.warning('Own allergen share is unreadable: $e');
-        corrupt = true;
-      }
-
-      // A household DOCUMENT is not somebody to share with. `ensureForUser`
-      // creates a solo `households/{id}` the first time anyone opens Min
-      // familj, the family rating or who's-eating, so a person living alone
-      // has one — and the row's subtitle would then tell them "Hushållet
-      // gissar just nu åt dig" when nobody is guessing anything.
-      //
-      // It hides the OFFER, never a withdrawal `getOwn` can see. (A share
-      // whose consent record is unusable comes back null; the replace branch
-      // on grant handles that one, and a solo member can no longer reach it,
-      // because the row is hidden for them.) This row is the only
-      // revoke path that exists — `shares.revoke` has no other caller — so
-      // hiding it from someone who HAS shared
-      // would make taking a consent back impossible, which is precisely what
-      // Art. 7(3) forbids and what this file's header promises. A roster can
-      // shrink under a live share: the account-deletion cascade removes a
-      // departing member and leaves the household standing.
-      //
-      // `toSet()` because a duplicated self row would otherwise re-open the
-      // offer; the sibling FriendCategory roster has needed that dedupe
-      // (BUT-1663).
-      if (own == null &&
-          !corrupt &&
-          household.memberUserIds.toSet().length < 2) {
-        return;
-      }
-      if (!mounted) return;
-      setState(() {
-        _householdId = householdId;
-        _isSharing = own != null || corrupt;
-        _needsRenewal = own != null && !own.coversShoppingList;
-      });
-    } catch (e) {
-      // Leaving the row hidden is the honest outcome: we cannot say whether
-      // this member is sharing, and a switch drawn in the wrong position would
-      // tell them something false about their own health data.
-      AppLogger.warning('Could not resolve the allergen-sharing state: $e');
-    }
+    final state = await resolveHouseholdAllergenSharingState(
+      householdLinksFromLocator(),
+    );
+    if (state == null) return;
+    if (!mounted) return;
+    setState(() {
+      _householdId = state.householdId;
+      _isSharing = state.isSharing;
+      _needsRenewal = state.needsRenewal;
+    });
   }
 
   Future<void> _onChanged(bool value) async {

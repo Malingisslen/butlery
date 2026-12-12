@@ -17,6 +17,7 @@ import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
+import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/user_profile_viewmodel.dart';
 import 'package:butlery/views/family/household_portions_sheet.dart';
@@ -118,6 +119,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(sv.householdAllergenFilterTitle), findsNothing);
+    // The filter is on by default and nothing else applies without sharing.
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.text(sv.familyAllergiesCount(1, 2)),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(row);
     await tester.pumpAndSettle();
@@ -127,6 +136,45 @@ void main() {
       find.widgetWithText(ButleryListRow, sv.householdAllergenFilterTitle),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the allergen row counts the switches that are on', (
+    tester,
+  ) async {
+    final profile = UserProfile(
+      uid: 'u1',
+      displayName: 'Test',
+      email: 't@example.com',
+      joinedAt: DateTime(2024, 1, 1),
+      lastActiveAt: DateTime(2024, 1, 1),
+      useMealAllergenScope: true,
+    );
+    when(
+      () => TestServiceLocator.get<UserService>().currentUserProfile,
+    ).thenReturn(profile);
+    await pump(tester, hasHousehold: true);
+
+    expect(find.text(sv.familyAllergiesCount(2, 2)), findsOneWidget);
+  });
+
+  testWidgets('with the household filter off only that switch counts', (
+    tester,
+  ) async {
+    final profile = UserProfile(
+      uid: 'u1',
+      displayName: 'Test',
+      email: 't@example.com',
+      joinedAt: DateTime(2024, 1, 1),
+      lastActiveAt: DateTime(2024, 1, 1),
+      useHouseholdAllergens: false,
+      useMealAllergenScope: true,
+    );
+    when(
+      () => TestServiceLocator.get<UserService>().currentUserProfile,
+    ).thenReturn(profile);
+    await pump(tester, hasHousehold: true);
+
+    expect(find.text(sv.familyAllergiesCount(0, 1)), findsOneWidget);
   });
 
   testWidgets('a user without a household sees no allergen section but keeps '

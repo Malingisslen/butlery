@@ -18641,6 +18641,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyPeopleSection => 'People in the household';
 
   @override
+  String familyAllergiesCount(int on, int total) {
+    return '$on of $total on';
+  }
+
+  @override
   String get familyMealsSection => 'Menu';
 
   @override

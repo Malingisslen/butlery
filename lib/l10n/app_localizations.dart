@@ -28498,6 +28498,12 @@ abstract class AppLocalizations {
   /// **'Personer i hushållet'**
   String get familyPeopleSection;
 
+  /// Subtitle of the household allergy row: how many of the allergy switches are on.
+  ///
+  /// In sv, this message translates to:
+  /// **'{on} av {total} på'**
+  String familyAllergiesCount(int on, int total);
+
   /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the default portions
   ///
   /// In sv, this message translates to:
