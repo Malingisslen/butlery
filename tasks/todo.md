@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-12): Receptsidan skiva 4 (spår B)
+
+Se `tasks/spar-b-skiva4-plan.md` (tråd "Bygg skiva 4 av receptsidan").
+
 # Aktiv plan (2026-12-09): Spår B receptsidan
 
 Se `tasks/spar-b-recept-plan.md` (spår B, tråd "Bygg receptsidan").
