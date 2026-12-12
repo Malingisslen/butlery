@@ -27,6 +27,7 @@ import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
+import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
@@ -563,44 +564,63 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                   flexibleSpace: recipe.imageUrls.isEmpty
                       ? null
                       : FlexibleSpaceBar(
-                          background: Hero(
-                            tag: ImageConfig.recipeHeroTag(recipe.id),
-                            child: BorrowedImageFrame(
-                              imageUrl: recipe.imageUrls.first,
-                              sourceUrl: recipe.sourceUrl,
-                              child: Semantics(
-                                label: context.l10n.a11yRecipeImageFullscreen,
-                                button: true,
-                                child: GestureDetector(
-                                  onTap: () =>
-                                      RecipeDetailSharedWidgets.showFullscreenImage(
-                                        context,
-                                        recipe.imageUrls,
-                                        0,
+                          background: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Hero(
+                                tag: ImageConfig.recipeHeroTag(recipe.id),
+                                child: BorrowedImageFrame(
+                                  imageUrl: recipe.imageUrls.first,
+                                  sourceUrl: recipe.sourceUrl,
+                                  child: Semantics(
+                                    label:
+                                        context.l10n.a11yRecipeImageFullscreen,
+                                    button: true,
+                                    child: GestureDetector(
+                                      onTap: () =>
+                                          RecipeDetailSharedWidgets.showFullscreenImage(
+                                            context,
+                                            recipe.imageUrls,
+                                            0,
+                                          ),
+                                      child: CachedNetworkImage(
+                                        imageUrl: recipe.imageUrls.first,
+                                        cacheKey:
+                                            FirebaseUrlUtils.stableCacheKey(
+                                              recipe.imageUrls.first,
+                                            ),
+                                        fit: BoxFit.cover,
+                                        memCacheWidth:
+                                            (600 *
+                                                    MediaQuery.of(
+                                                      context,
+                                                    ).devicePixelRatio)
+                                                .round(),
+                                        // A still plate while the photo loads,
+                                        // never a spinner (U05 test plan).
+                                        placeholder: (context, url) =>
+                                            ColoredBox(
+                                              color: cs.surfaceContainerHighest,
+                                            ),
+                                        errorWidget: (context, url, error) =>
+                                            const RecipeImageFailedPlate(),
                                       ),
-                                  child: CachedNetworkImage(
-                                    imageUrl: recipe.imageUrls.first,
-                                    cacheKey: FirebaseUrlUtils.stableCacheKey(
-                                      recipe.imageUrls.first,
                                     ),
-                                    fit: BoxFit.cover,
-                                    memCacheWidth:
-                                        (600 *
-                                                MediaQuery.of(
-                                                  context,
-                                                ).devicePixelRatio)
-                                            .round(),
-                                    // A still plate while the photo loads,
-                                    // never a spinner (U05 test plan).
-                                    placeholder: (context, url) => ColoredBox(
-                                      color: cs.surfaceContainerHighest,
-                                    ),
-                                    errorWidget: (context, url, error) =>
-                                        const RecipeImageFailedPlate(),
                                   ),
                                 ),
                               ),
-                            ),
+                              if (_canAddPhoto(recipe))
+                                PositionedDirectional(
+                                  end: AppDimensions.space8,
+                                  bottom: AppDimensions.space8,
+                                  child: RecipeHeroButton(
+                                    icon: ButleryIcons.camera,
+                                    tooltip: context.l10n.recipeAddPhoto,
+                                    onPressed: () =>
+                                        RecipeHeroPhotoFlow.run(context),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                   // UI Redesign: Hero action buttons with cream background.

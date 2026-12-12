@@ -252,6 +252,12 @@
       "path": "lib/views/recipe_detail_view.dart"
     },
     {
+      "id": "v-recipe-hero-photo",
+      "label": "Kameraknappen på receptbilden (RecipeHeroPhotoFlow)",
+      "context": "view",
+      "path": "lib/widgets/recipe/recipe_hero_photo_flow.dart"
+    },
+    {
       "id": "v-who-eating",
       "label": "Vilka äter i dag-arket",
       "context": "view",
@@ -6364,7 +6370,7 @@
     {
       "id": "flow-soc-4",
       "label": "cook-snaps",
-      "description": "Fota det man lagat och koppla till receptet (album upp till maxPhotos), synligt för vänner enligt visibility-inställning. Uppladdningen går genom en byte-nivå modereringskedja i Storage innan filen är läsbar.",
+      "description": "Fota det man lagat och koppla till receptet (album upp till maxPhotos), synligt för vänner enligt visibility-inställning. Uppladdningen går genom en byte-nivå modereringskedja i Storage innan filen är läsbar. Kameraknappen på receptbilden byter först receptets omslag och frågar sedan om samma bild också ska bli en cook-snap; den bilden är redan vald, så väljaren öppnas inte igen.",
       "features": [
         "SOC-16",
         "ENG-22"
@@ -6459,6 +6465,34 @@
           "to": "ds-cook-snaps",
           "payload": "friends-gated query: egna snaps (utan filter) + vänners snaps (visibility ≠ onlyMe), chunkad över whereIn-gränsen",
           "transport": "Firestore query",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "v-recipe-hero-photo",
+          "payload": "kameraknappen på receptbilden (visas när användaren får lägga till foto) → RecipeHeroPhotoFlow.run: källarket (kamera/galleri) → vald bild",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-hero-photo",
+          "to": "svc-storage",
+          "payload": "uploadRecipeImage(file, recipeId) — bilden blir receptets omslag",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-hero-photo",
+          "to": "svc-unified-recipe",
+          "payload": "updateRecipeContent(recipeId, imageUrls: [nya, ...gamla]) — nya bilden först; misslyckas något steg visas felmeddelande och flödet stannar",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-hero-photo",
+          "to": "svc-cook-snap",
+          "payload": "dialog “Ska bilden också bli en cook-snap?” → synlighetsval → addCookSnap(recipeId, …, visibility, pickedFile) — pickedFile hoppar över bildväljaren; resten av kedjan som ovan (moderering, repo, aktivitetsflöde, avisering)",
+          "transport": "method call",
           "verified": true
         }
       ],

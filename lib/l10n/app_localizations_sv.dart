@@ -24267,4 +24267,22 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMealSwappedUndo(String dish, String other) {
     return '$dish och $other bytte plats';
   }
+
+  @override
+  String get recipeHeroPhotoFailed =>
+      'Bilden kunde inte sparas. Kontrollera uppkopplingen och försök igen.';
+
+  @override
+  String get recipePhotoAlsoSnapTitle =>
+      'Ska bilden också bli en lagningsbild?';
+
+  @override
+  String get recipePhotoAlsoSnapBody =>
+      'Då visas den under Lagade detta, bredvid de andras bilder.';
+
+  @override
+  String get recipePhotoAlsoSnapYes => 'Ja, lägg till';
+
+  @override
+  String get recipePhotoAlsoSnapNo => 'Nej, bara receptbild';
 }

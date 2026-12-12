@@ -20385,5 +20385,15 @@
   "weeklyMealEmptyPlacedUndo": "{dish} added to {day}, {meal}",
   "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "weeklyMealSwappedUndo": "{dish} and {other} swapped places",
-  "@weeklyMealSwappedUndo": {"description": "Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra", "placeholders": {"dish": {"type": "String"}, "other": {"type": "String"}}}
+  "@weeklyMealSwappedUndo": {"description": "Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra", "placeholders": {"dish": {"type": "String"}, "other": {"type": "String"}}},
+  "recipeHeroPhotoFailed": "The photo couldn't be saved. Check your connection and try again.",
+  "@recipeHeroPhotoFailed": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapTitle": "Make this a cooking photo too?",
+  "@recipePhotoAlsoSnapTitle": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapBody": "It will also show under Cooked this, next to everyone else's photos.",
+  "@recipePhotoAlsoSnapBody": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapYes": "Yes, add it",
+  "@recipePhotoAlsoSnapYes": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapNo": "No, recipe photo only",
+  "@recipePhotoAlsoSnapNo": {"description": "Recipe photo camera flow"}
 }

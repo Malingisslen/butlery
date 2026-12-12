@@ -24461,4 +24461,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMealSwappedUndo(String dish, String other) {
     return '$dish and $other swapped places';
   }
+
+  @override
+  String get recipeHeroPhotoFailed =>
+      'The photo couldn\'t be saved. Check your connection and try again.';
+
+  @override
+  String get recipePhotoAlsoSnapTitle => 'Make this a cooking photo too?';
+
+  @override
+  String get recipePhotoAlsoSnapBody =>
+      'It will also show under Cooked this, next to everyone else\'s photos.';
+
+  @override
+  String get recipePhotoAlsoSnapYes => 'Yes, add it';
+
+  @override
+  String get recipePhotoAlsoSnapNo => 'No, recipe photo only';
 }

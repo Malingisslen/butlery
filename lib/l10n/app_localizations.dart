@@ -36881,6 +36881,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{dish} och {other} bytte plats'**
   String weeklyMealSwappedUndo(String dish, String other);
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden kunde inte sparas. Kontrollera uppkopplingen och försök igen.'**
+  String get recipeHeroPhotoFailed;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Ska bilden också bli en lagningsbild?'**
+  String get recipePhotoAlsoSnapTitle;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Då visas den under Lagade detta, bredvid de andras bilder.'**
+  String get recipePhotoAlsoSnapBody;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, lägg till'**
+  String get recipePhotoAlsoSnapYes;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej, bara receptbild'**
+  String get recipePhotoAlsoSnapNo;
 }
 
 class _AppLocalizationsDelegate

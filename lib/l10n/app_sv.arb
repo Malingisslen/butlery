@@ -20399,5 +20399,15 @@
   "weeklyMealEmptyPlacedUndo": "{dish} lades på {day}, {meal}",
   "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "weeklyMealSwappedUndo": "{dish} och {other} bytte plats",
-  "@weeklyMealSwappedUndo": {"description": "Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra", "placeholders": {"dish": {"type": "String"}, "other": {"type": "String"}}}
+  "@weeklyMealSwappedUndo": {"description": "Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra", "placeholders": {"dish": {"type": "String"}, "other": {"type": "String"}}},
+  "recipeHeroPhotoFailed": "Bilden kunde inte sparas. Kontrollera uppkopplingen och försök igen.",
+  "@recipeHeroPhotoFailed": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapTitle": "Ska bilden också bli en lagningsbild?",
+  "@recipePhotoAlsoSnapTitle": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapBody": "Då visas den under Lagade detta, bredvid de andras bilder.",
+  "@recipePhotoAlsoSnapBody": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapYes": "Ja, lägg till",
+  "@recipePhotoAlsoSnapYes": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapNo": "Nej, bara receptbild",
+  "@recipePhotoAlsoSnapNo": {"description": "Recipe photo camera flow"}
 }
