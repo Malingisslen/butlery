@@ -42,6 +42,8 @@ import 'package:butlery/widgets/menu/calendar/lunchbox_flow.dart';
 import 'package:butlery/widgets/menu/calendar/move_target_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
+import 'package:butlery/widgets/menu/calendar/tray_dish_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/tray_place_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
@@ -175,6 +177,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     final todayIndex = plan.weekStartDate == IsoWeekUtils.weekStartOf(now)
         ? now.weekday - 1
         : -1;
+    final placing = vm.hasOverflow && vm.isPlacingSelf;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,17 +209,19 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onSelectMode: vm.hasEntries ? () => _onEnterSelection(vm) : null,
           ),
         chipsWidget,
-        // P5-U23: the tray counts, gives the reason and offers next week.
+        // P5-U23: the tray counts and gives the reason; Brickan C: a tap on
+        // a dish opens its sheet.
         if (vm.hasOverflow)
           OverflowTray(
             overflow: vm.overflow,
             placedCount: vm.overflowPlacedCount,
             totalCount: vm.overflowTotal,
             reason: vm.overflowReason,
-            onPlaceInNextWeek: vm.canPlaceOverflowInNextWeek
-                ? () => _onPlaceOverflowInNextWeek(context, vm)
-                : null,
+            displacedTitle: vm.overflowDisplacedTitle,
+            onTapDish: (recipe) =>
+                showTrayDishActions(context, vm: vm, recipe: recipe),
             onDiscard: () => _onDiscardOverflow(context, vm),
+            placing: placing,
           ),
         // BUT-1611: "vem är hemma?" overview — only for a household with family,
         // and never while multi-select is active (that owns the header row).
@@ -256,6 +261,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onTapLunchbox: (d, slot) => _openLunchbox(context, vm, d, slot),
             onTapDay: (d) => unawaited(showRecurringDayRuleSheet(context, d)),
             ruleDays: _ruleDays,
+            isLit: placing ? vm.isPlaceSelfTarget : null,
           ),
       ],
     );
@@ -270,29 +276,6 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
       context,
       context.l10n.weeklyMenuOverflowDiscarded(discarded.count),
       onUndo: () => vm.undoDiscardOverflow(discarded),
-    );
-  }
-
-  /// P5-U23: "Lägg i vecka N" in the tray. The receipt names the week; a
-  /// refusal is already on screen as the calendar's error state.
-  Future<void> _onPlaceOverflowInNextWeek(
-    BuildContext context,
-    WeeklyMenuPlanViewModel vm,
-  ) async {
-    final week = vm.overflowReason?.nextWeekStart;
-    final moved = await vm.placeOverflowInNextWeek();
-    // Nothing fitted there either: no receipt ("0 rätter" is never a
-    // success, content-style-guide.md:56); the tray now says that week had
-    // no free places and offers no further week.
-    if (!context.mounted || moved == null || moved == 0 || week == null) {
-      return;
-    }
-    SnackBarUtils.showSuccess(
-      context,
-      context.l10n.weeklyMenuOverflowMovedToNextWeek(
-        moved,
-        IsoWeekUtils.isoWeekNumber(week),
-      ),
     );
   }
 
@@ -351,6 +334,10 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     DayOfWeek day,
     MealSlot slot,
   ) async {
+    // "Jag placerar själv": a lit place takes a dish from the tray.
+    if (vm.hasOverflow && vm.isPlaceSelfTarget(day, slot)) {
+      return showPlaceFromTray(context, vm: vm, day: day, slot: slot);
+    }
     await showEmptyCellFlow(
       context,
       vm: vm,

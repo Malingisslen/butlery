@@ -33,7 +33,6 @@ const _hosts = [
   'TagDetailView',
   'FriendRequestsView',
   'GroupWeeklyMenuView',
-  'MenuPlacementView',
 ];
 
 void main() {

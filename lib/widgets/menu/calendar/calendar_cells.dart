@@ -40,10 +40,15 @@ class CalendarWeekTable extends StatelessWidget {
     required this.onTapLunchbox,
     this.onTapDay,
     this.ruleDays = const {},
+    this.isLit,
   });
 
   final WeeklyMenuPlanViewModel vm;
   final WeeklyMenuPlan plan;
+
+  /// "Jag placerar själv": whether a free place is lit because a tray dish
+  /// fits there. Null lights nothing.
+  final bool Function(DayOfWeek day, MealSlot slot)? isLit;
 
   /// Opens the day's rule sheet (BUT-2490); null leaves the day names inert.
   final void Function(DayOfWeek day)? onTapDay;
@@ -92,6 +97,7 @@ class CalendarWeekTable extends StatelessWidget {
         onTapPresence: onTapPresence,
         onTapMeal: onTapMeal,
         onTapLunchbox: onTapLunchbox,
+        isLit: isLit,
       ).cell(context, slot),
       footer: CalendarLegend(
         showNew:
@@ -131,11 +137,13 @@ class _DayCells {
     required this.onTapPresence,
     this.onTapMeal,
     required this.onTapLunchbox,
+    this.isLit,
   });
 
   final WeeklyMenuPlanViewModel vm;
   final WeeklyMenuPlan plan;
   final DayOfWeek day;
+  final bool Function(DayOfWeek day, MealSlot slot)? isLit;
   final bool family;
   final List<HouseholdRosterMember> roster;
   final SlotTapCallback onTapEmptySlot;
@@ -225,6 +233,7 @@ class _DayCells {
           day: day,
           slot: slot,
           onTap: onTapEmptySlot,
+          lit: isLit?.call(day, slot) ?? false,
           // Presence can be set before a dish exists, but a tap on the plus
           // adds a dish, so who is home is a long press here.
           onLongPress: family && !vm.selectionMode
@@ -337,6 +346,7 @@ class _DayCells {
           day: day,
           slot: MealSlot.ovrigt,
           onTap: onTapEmptySlot,
+          lit: isLit?.call(day, MealSlot.ovrigt) ?? false,
         ),
       );
     }

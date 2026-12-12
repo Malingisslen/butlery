@@ -315,6 +315,57 @@ void main() {
       expect(vm.overflow.map((r) => r.id), ['nutdish2']);
       expect(vm.overflowReason!.allergenBlocked, isTrue);
     });
+
+    // Brickan C: "Lägg i vecka N" from one dish's sheet runs the same
+    // per-meal placement as the whole tray did.
+    test('one tray dish into next week lands only where the person who '
+        'cannot eat it is away', () async {
+      final vm = await withNutDishInTray();
+
+      final moved = await vm.placeOverflowInNextWeek(
+        recipeId: 'nutdish2',
+        now: mon,
+      );
+
+      expect(moved, 1);
+      final entry = lastSaved().entries.single;
+      expect(entry.recipeId, 'nutdish2');
+      expect(entry.day, DayOfWeek.thu);
+      expect(vm.overflow, isEmpty);
+    });
+
+    test('one tray dish with no safe day next week stays and nothing is '
+        'saved there', () async {
+      when(
+        () => repo.fetchForWeek(
+          userId: any(named: 'userId'),
+          weekStart: nextMon,
+        ),
+      ).thenAnswer(
+        (_) async => WeeklyMenuPlan.empty(userId: 'u', date: nextMon).copyWith(
+          entries: [
+            const WeeklyMenuPlanEntry(
+              id: 'taken',
+              day: DayOfWeek.thu,
+              slot: MealSlot.middag,
+              recipeId: 'soup',
+              recipeTitle: 'soup',
+            ),
+          ],
+        ),
+      );
+      final vm = await withNutDishInTray();
+      clearInteractions(repo);
+
+      final moved = await vm.placeOverflowInNextWeek(
+        recipeId: 'nutdish2',
+        now: mon,
+      );
+
+      expect(moved, 0);
+      expect(vm.overflow.map((r) => r.id), ['nutdish2']);
+      verifyNever(() => repo.save(any()));
+    });
   });
 
   group('mealScopedRecipeIds', () {

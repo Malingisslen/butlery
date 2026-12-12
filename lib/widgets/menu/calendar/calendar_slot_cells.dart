@@ -102,6 +102,7 @@ class CalendarEmptyCell extends StatelessWidget {
     required this.slot,
     required this.onTap,
     this.onLongPress,
+    this.lit = false,
   });
 
   final DayOfWeek day;
@@ -109,18 +110,32 @@ class CalendarEmptyCell extends StatelessWidget {
   final SlotTapCallback onTap;
   final VoidCallback? onLongPress;
 
+  /// "Jag placerar själv": a dish in the tray fits here, so a tap places one.
+  /// Drawn with the chosen edge and an ink plus.
+  final bool lit;
+
   @override
   Widget build(BuildContext context) {
     // BUT-403: enum `name` (not displayLabel) keeps the identifier stable
     // across locale changes.
     final identifier = 'menu-slot-${day.name}-${slot.name}';
+    final cs = Theme.of(context).colorScheme;
+    final plus = Center(
+      child: ButleryIcon(
+        ButleryIcons.plus,
+        size: AppDimensions.iconSizeM,
+        color: lit ? cs.onSurface : cs.onSurfaceVariant,
+      ),
+    );
     return Semantics(
       identifier: identifier,
       button: true,
-      label: context.l10n.a11yWeeklyMenuAddDish(
-        slot.displayLabel,
-        day.displayLabel,
-      ),
+      label: lit
+          ? context.l10n.a11yPlacementCell(day.displayLabel, slot.displayLabel)
+          : context.l10n.a11yWeeklyMenuAddDish(
+              slot.displayLabel,
+              day.displayLabel,
+            ),
       excludeSemantics: true,
       onTap: () => onTap(day, slot),
       child: Material(
@@ -132,18 +147,19 @@ class CalendarEmptyCell extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
             onTap: () => onTap(day, slot),
             onLongPress: onLongPress,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: kCalendarCellMinHeight,
-              ),
-              child: Center(
-                child: ButleryIcon(
-                  ButleryIcons.plus,
-                  size: AppDimensions.iconSizeM,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
+            // The chosen frame keeps its fill off so the press stays visible.
+            child: lit
+                ? CalendarCellFrame(
+                    selected: true,
+                    fillWhenSelected: false,
+                    child: plus,
+                  )
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: kCalendarCellMinHeight,
+                    ),
+                    child: plus,
+                  ),
           ),
         ),
       ),

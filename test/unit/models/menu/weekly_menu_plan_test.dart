@@ -155,6 +155,57 @@ void main() {
       expect(WeeklyMenuPlanEntry.fromMap(map).votedInBy, isEmpty);
     });
 
+    test('toMap → fromMap round-trips the dish a swap replaced', () {
+      const e = WeeklyMenuPlanEntry(
+        id: 'e-swap',
+        day: DayOfWeek.wed,
+        slot: MealSlot.middag,
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+        previousRecipeId: 'r-tacos',
+        previousRecipeTitle: 'Tacos',
+      );
+
+      final map = e.toMap();
+      expect(map['previousRecipeId'], 'r-tacos');
+      expect(map['previousRecipeTitle'], 'Tacos');
+
+      final restored = WeeklyMenuPlanEntry.fromMap(map);
+      expect(restored.previousRecipeId, 'r-tacos');
+      expect(restored.previousRecipeTitle, 'Tacos');
+    });
+
+    test('toMap omits the swap fields on a dish never swapped', () {
+      final map = WeeklyMenuPlanEntry.create(
+        day: DayOfWeek.wed,
+        slot: MealSlot.middag,
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+      ).toMap();
+
+      expect(map.containsKey('previousRecipeId'), isFalse);
+      expect(map.containsKey('previousRecipeTitle'), isFalse);
+      final restored = WeeklyMenuPlanEntry.fromMap(map);
+      expect(restored.previousRecipeId, isNull);
+      expect(restored.previousRecipeTitle, isNull);
+    });
+
+    test('copyWith keeps the dish a swap replaced, so a move carries it', () {
+      const e = WeeklyMenuPlanEntry(
+        id: 'e-swap',
+        day: DayOfWeek.wed,
+        slot: MealSlot.middag,
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+        previousRecipeId: 'r-tacos',
+        previousRecipeTitle: 'Tacos',
+      );
+
+      final moved = e.copyWith(day: DayOfWeek.fri, slot: MealSlot.lunch);
+      expect(moved.previousRecipeId, 'r-tacos');
+      expect(moved.previousRecipeTitle, 'Tacos');
+    });
+
     test('copyWith changes day/slot, preserves identity + recipe', () {
       final e = WeeklyMenuPlanEntry.create(
         day: DayOfWeek.mon,

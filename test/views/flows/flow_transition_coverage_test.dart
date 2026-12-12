@@ -214,8 +214,9 @@ void main() {
     // D-03: no long-wait state and no "Fortsätt i bakgrunden".
     expect(flow01, contains('no long wait and no background'));
     expect(flow01, contains("find.textContaining('bakgrund'), findsNothing"));
-    // D-04: no undo on the result, and the receipt's way back is Ändra.
-    expect(flow01, contains('D-04: no undo on the result'));
+    // D-04: no 30 s undo on the result; the receipt's Ångra is the 7 s
+    // window (Malin 2026-12-07).
+    expect(flow01, contains('D-04: no 30 s undo on the result'));
     expect(flow01, contains("find.text('Ångra'), findsNothing"));
   });
 

@@ -1297,8 +1297,10 @@ class WeeklyMenuPlanService extends BaseService {
   /// "Byt rätt": the entry [entryId] gets another recipe and keeps its id,
   /// day, slot and place in the list, so whatever follows the entry by id (a
   /// leftovers lunchbox) follows the new dish. The poll provenance names who
-  /// voted the OLD dish in, so it is not carried over. Returns [plan] itself
-  /// for an unknown id or the recipe the entry already has.
+  /// voted the OLD dish in, so it is not carried over. The old recipe becomes
+  /// the entry's previous one ("Bytt från"), and swapping to the previous one
+  /// clears it. Returns [plan] itself for an unknown id or the recipe the
+  /// entry already has.
   WeeklyMenuPlan replaceEntryRecipe({
     required WeeklyMenuPlan plan,
     required String entryId,
@@ -1310,6 +1312,7 @@ class WeeklyMenuPlanService extends BaseService {
     if (index == -1) return plan;
     final old = plan.entries[index];
     if (old.recipeId == recipeId) return plan;
+    final back = recipeId == old.previousRecipeId;
     final updated = List<WeeklyMenuPlanEntry>.from(plan.entries);
     updated[index] = WeeklyMenuPlanEntry(
       id: old.id,
@@ -1318,6 +1321,8 @@ class WeeklyMenuPlanService extends BaseService {
       recipeId: recipeId,
       recipeTitle: recipeTitle,
       recipeImageUrl: recipeImageUrl,
+      previousRecipeId: back ? null : old.recipeId,
+      previousRecipeTitle: back ? null : old.recipeTitle,
     );
     return plan.copyWith(entries: updated);
   }

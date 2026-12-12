@@ -1176,16 +1176,16 @@
       "path": "firestore.rules"
     },
     {
-      "id": "vm-menu-placement",
-      "label": "Manuell placerings-VM",
+      "id": "vm-weekly-plan-tray",
+      "label": "Brickan i veckomeny-VM:en (placera själv, släng, ersätt)",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/menu_placement_viewmodel.dart"
+      "path": "lib/viewmodels/menu/weekly_menu_plan_place_self.dart, lib/viewmodels/menu/weekly_menu_plan_tray_dishes.dart"
     },
     {
-      "id": "v-menu-placement",
-      "label": "Placera i veckan (manuellt läge)",
+      "id": "v-menu-overflow-tray",
+      "label": "Brickan över kalendern och dess ark (Jag placerar själv)",
       "context": "view",
-      "path": "lib/views/menu_placement_view.dart"
+      "path": "lib/widgets/menu/calendar/calendar_header.dart, lib/widgets/menu/calendar/tray_place_sheet.dart, lib/widgets/menu/calendar/tray_dish_sheet.dart, lib/views/veckomeny_view/veckomeny_placement_flow.dart"
     },
     {
       "id": "v-menu-day-suggestions",
@@ -5228,22 +5228,29 @@
         },
         {
           "from": "v-veckomeny",
-          "to": "v-menu-placement",
-          "payload": "öppna manuell placeringsvy för det genererade förslaget",
-          "transport": "navigation (Navigator.push)",
-          "verified": true
-        },
-        {
-          "from": "v-menu-placement",
-          "to": "vm-menu-placement",
-          "payload": "placera valt recept på (dag, pass) / ångra placering / placera resten automatiskt; ”placera resten automatiskt” håller middagar på den vanliga veckans middagsdagar (dinnerDays)",
+          "to": "vm-weekly-plan-tray",
+          "payload": "\"Jag placerar själv\": trayForPlacingSelf lägger det genererade förslagets rätter i brickan (bara de som klarar hushållets allergensäkra pool); inget skrivs till veckan förrän en rätt placeras",
           "transport": "method call",
           "verified": true
         },
         {
-          "from": "vm-menu-placement",
+          "from": "v-veckomeny",
+          "to": "v-menu-overflow-tray",
+          "payload": "brickan ritas över kalendern och tänder lediga platser; tryck på en ledig plats öppnar placera-arket, tryck på en bricka-rätt öppnar rättens ark (ersätt en rätt i veckan, till nästa vecka, släng)",
+          "transport": "bottenark",
+          "verified": true
+        },
+        {
+          "from": "v-menu-overflow-tray",
+          "to": "vm-weekly-plan-tray",
+          "payload": "placera vald rätt på (dag, pass) via assignFromOverflow / ersätt en rätt / släng med Ångra (dropTrayDish, undoDropTrayDish)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "confirm(): ett enda batchat sparande för hela placeringssessionen",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring",
           "transport": "method call",
           "verified": true
         },

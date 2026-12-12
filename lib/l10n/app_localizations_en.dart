@@ -16018,6 +16018,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your ingredients are still selected.';
 
   @override
+  String get weeklyMenuOverflowTapHint =>
+      'Tap a dish to see what you can do with it.';
+
+  @override
+  String get weeklyMenuPlaceSelfHint => 'Tap a lit place to put a dish there.';
+
+  @override
+  String get weeklyMenuPlaceSelfUnchecked =>
+      'The dishes could not be checked against the household\'s allergies. Try again.';
+
+  @override
+  String weeklyMenuOverflowDisplaced(String dish) {
+    return '$dish left the week and stays here.';
+  }
+
+  @override
+  String get weeklyMenuTraySheetReplaceHeading => 'Replace a dish in the week';
+
+  @override
+  String weeklyMenuTraySheetReplaceRow(String day, String dish) {
+    return '$day · $dish';
+  }
+
+  @override
+  String get weeklyMenuTraySheetDrop => 'Discard';
+
+  @override
+  String weeklyMenuTrayDishDropped(String dish) {
+    return '$dish discarded from the tray';
+  }
+
+  @override
+  String weeklyMenuTrayDishMovedToNextWeek(String dish, int week) {
+    return '$dish was put in week $week';
+  }
+
+  @override
+  String weeklyMenuTrayDishNoRoom(String dish, int week) {
+    return '$dish found no place in week $week and stays in the tray.';
+  }
+
+  @override
   String weeklyMenuOverflowPlacedCount(int placed, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -24068,6 +24110,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String weeklyMealRemovedUndo(String dish) {
     return '$dish removed';
+  }
+
+  @override
+  String weeklyMenuSwappedFrom(String dish) {
+    return 'Swapped from $dish';
+  }
+
+  @override
+  String a11yWeeklyMenuSwapBack(String dish) {
+    return 'Swap back to $dish';
   }
 
   @override

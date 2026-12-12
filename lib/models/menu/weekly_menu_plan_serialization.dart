@@ -22,6 +22,10 @@ Map<String, dynamic> weeklyMenuPlanEntryToMap(WeeklyMenuPlanEntry entry) {
     // per entry — the same shape `recipeImageUrl` already uses.
     if (entry.proposedBy != null) 'proposedBy': entry.proposedBy,
     if (entry.votedInBy.isNotEmpty) 'votedInBy': entry.votedInBy,
+    if (entry.previousRecipeId != null)
+      'previousRecipeId': entry.previousRecipeId,
+    if (entry.previousRecipeTitle != null)
+      'previousRecipeTitle': entry.previousRecipeTitle,
   };
 }
 
@@ -42,6 +46,14 @@ WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(Map<String, dynamic> data) {
     ),
     proposedBy: SerializationUtils.safeNullableString(data, 'proposedBy'),
     votedInBy: SerializationUtils.safeStringList(data, 'votedInBy'),
+    previousRecipeId: SerializationUtils.safeNullableString(
+      data,
+      'previousRecipeId',
+    ),
+    previousRecipeTitle: SerializationUtils.safeNullableString(
+      data,
+      'previousRecipeTitle',
+    ),
   );
 }
 

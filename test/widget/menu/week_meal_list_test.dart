@@ -16,6 +16,8 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
+import '../../infrastructure/factories/recipe_factory.dart';
+
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
 WeeklyMenuPlanEntry _e(DayOfWeek d, MealSlot s, String t) =>
@@ -269,6 +271,144 @@ void main() {
       find.text('Innehåller något som någon hemma inte tål'),
       findsOneWidget,
     );
+  });
+
+  group('a swapped dish', () {
+    const swapped = WeeklyMenuPlanEntry(
+      id: 'e-swapped',
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: 'r-pasta',
+      recipeTitle: 'Pasta',
+      previousRecipeId: 'r-tacos',
+      previousRecipeTitle: 'Tacos',
+    );
+    final swapBack = find.byKey(
+      const ValueKey('week-list-swap-back-e-swapped'),
+    );
+
+    setUp(() {
+      entries[0] = swapped;
+      when(
+        () => vm.replaceEntryRecipe(
+          entryId: any(named: 'entryId'),
+          recipeId: any(named: 'recipeId'),
+          recipeTitle: any(named: 'recipeTitle'),
+          recipeImageUrl: any(named: 'recipeImageUrl'),
+        ),
+      ).thenAnswer((_) async => true);
+    });
+
+    List<String> metaLine(WidgetTester tester) {
+      final wrap = find.ancestor(
+        of: find.text('· Bytt från Tacos'),
+        matching: find.byType(Wrap),
+      );
+      return tester
+          .widgetList<Text>(
+            find.descendant(of: wrap.first, matching: find.byType(Text)),
+          )
+          .map((t) => t.data!)
+          .toList();
+    }
+
+    testWidgets('says what it replaced, after the safety line and before ny '
+        'and who eats', (tester) async {
+      when(() => vm.isAllergenUnsafe(swapped.id)).thenReturn(true);
+      when(() => vm.isRecentlyPlaced(swapped.id)).thenReturn(true);
+      const me = HouseholdRosterMember(
+        memberId: 'u1',
+        type: HouseholdMemberType.user,
+        displayName: 'Malin',
+        isMinor: false,
+      );
+      const ester = HouseholdRosterMember(
+        memberId: 'd1',
+        type: HouseholdMemberType.profile,
+        displayName: 'Ester',
+        isMinor: true,
+      );
+      await tester.pumpWidget(host(roster: const [me, ester]));
+
+      expect(metaLine(tester), [
+        'Innehåller något som någon hemma inte tål',
+        '· Bytt från Tacos',
+        '· ny',
+        '· 2 äter',
+      ]);
+    });
+
+    testWidgets('names the old dish by its current title when it is loaded', (
+      tester,
+    ) async {
+      when(
+        () => vm.resolveForNavigation('r-tacos'),
+      ).thenReturn(RecipeFactory.build(id: 'r-tacos', title: 'Fredagstacos'));
+      await tester.pumpWidget(host());
+
+      expect(find.text('· Bytt från Fredagstacos'), findsOneWidget);
+    });
+
+    testWidgets('offers no Byt tillbaka while the old recipe is not loaded, '
+        'since the swap back needs it for the allergen check', (tester) async {
+      await tester.pumpWidget(host());
+
+      expect(find.text('· Bytt från Tacos'), findsOneWidget);
+      expect(swapBack, findsNothing);
+    });
+
+    testWidgets('Byt tillbaka is a named 48 px button before the handle that '
+        'swaps back, and Ångra swaps again', (tester) async {
+      when(
+        () => vm.resolveForNavigation('r-tacos'),
+      ).thenReturn(RecipeFactory.build(id: 'r-tacos', title: 'Tacos'));
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(host());
+
+        expect(
+          find.bySemanticsLabel(RegExp('Byt tillbaka till Tacos')),
+          findsOneWidget,
+        );
+        final size = tester.getSize(swapBack);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+        final drag = find.descendant(
+          of: find.byKey(const ValueKey('week-list-mon')),
+          matching: find.byType(ReorderableDragStartListener),
+        );
+        expect(
+          tester.getCenter(swapBack).dx,
+          lessThan(tester.getCenter(drag).dx),
+        );
+
+        await tester.tap(swapBack);
+        await tester.pumpAndSettle();
+
+        verify(
+          () => vm.replaceEntryRecipe(
+            entryId: swapped.id,
+            recipeId: 'r-tacos',
+            recipeTitle: 'Tacos',
+          ),
+        ).called(1);
+        expect(find.textContaining('Pasta bytt mot Tacos'), findsOneWidget);
+
+        await tester.tap(find.text('Ångra'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => vm.replaceEntryRecipe(
+            entryId: swapped.id,
+            recipeId: 'r-pasta',
+            recipeTitle: 'Pasta',
+            recipeImageUrl: null,
+          ),
+        ).called(1);
+      } finally {
+        handle.dispose();
+      }
+    });
   });
 
   testWidgets('a button switches the meal and keeps seven rows', (

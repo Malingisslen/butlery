@@ -112,6 +112,11 @@ class WeeklyMenuPlanEntry {
   /// [proposedBy]: poll-close only, empty everywhere else.
   final List<String> votedInBy;
 
+  /// The recipe this entry held before its last "Byt rätt", for "Bytt från"
+  /// and "Byt tillbaka", which needs the recipe for its allergen check.
+  final String? previousRecipeId;
+  final String? previousRecipeTitle;
+
   const WeeklyMenuPlanEntry({
     required this.id,
     required this.day,
@@ -121,6 +126,8 @@ class WeeklyMenuPlanEntry {
     this.recipeImageUrl,
     this.proposedBy,
     this.votedInBy = const [],
+    this.previousRecipeId,
+    this.previousRecipeTitle,
   });
 
   /// The name to show: the recipe's own title when [current] is loaded, so a
@@ -176,6 +183,8 @@ class WeeklyMenuPlanEntry {
       recipeImageUrl: recipeImageUrl,
       proposedBy: proposedBy ?? this.proposedBy,
       votedInBy: votedInBy ?? this.votedInBy,
+      previousRecipeId: previousRecipeId,
+      previousRecipeTitle: previousRecipeTitle,
     );
   }
 

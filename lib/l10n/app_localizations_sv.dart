@@ -15896,6 +15896,49 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ingredientSearchSelectionKept => 'Dina ingredienser ligger kvar.';
 
   @override
+  String get weeklyMenuOverflowTapHint =>
+      'Tryck på en rätt för att se vad du kan göra med den.';
+
+  @override
+  String get weeklyMenuPlaceSelfHint =>
+      'Tryck på en ruta som lyser för att lägga en rätt där.';
+
+  @override
+  String get weeklyMenuPlaceSelfUnchecked =>
+      'Det gick inte att kontrollera rätterna mot hushållets allergier. Försök igen.';
+
+  @override
+  String weeklyMenuOverflowDisplaced(String dish) {
+    return '$dish fick lämna veckan och ligger kvar här.';
+  }
+
+  @override
+  String get weeklyMenuTraySheetReplaceHeading => 'Ersätt en rätt i veckan';
+
+  @override
+  String weeklyMenuTraySheetReplaceRow(String day, String dish) {
+    return '$day · $dish';
+  }
+
+  @override
+  String get weeklyMenuTraySheetDrop => 'Släng';
+
+  @override
+  String weeklyMenuTrayDishDropped(String dish) {
+    return '$dish slängdes ur brickan';
+  }
+
+  @override
+  String weeklyMenuTrayDishMovedToNextWeek(String dish, int week) {
+    return '$dish lades i vecka $week';
+  }
+
+  @override
+  String weeklyMenuTrayDishNoRoom(String dish, int week) {
+    return '$dish fick ingen plats i vecka $week och ligger kvar i brickan.';
+  }
+
+  @override
   String weeklyMenuOverflowPlacedCount(int placed, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -23874,6 +23917,16 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String weeklyMealRemovedUndo(String dish) {
     return '$dish borttagen';
+  }
+
+  @override
+  String weeklyMenuSwappedFrom(String dish) {
+    return 'Bytt från $dish';
+  }
+
+  @override
+  String a11yWeeklyMenuSwapBack(String dish) {
+    return 'Byt tillbaka till $dish';
   }
 
   @override

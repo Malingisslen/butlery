@@ -1109,6 +1109,122 @@ void main() {
     });
   });
 
+  group('replaceEntryRecipe — "Bytt från"', () {
+    const tacos = WeeklyMenuPlanEntry(
+      id: 'e1',
+      day: DayOfWeek.wed,
+      slot: MealSlot.middag,
+      recipeId: 'r-tacos',
+      recipeTitle: 'Tacos',
+      recipeImageUrl: 'tacos.jpg',
+    );
+
+    WeeklyMenuPlanEntry only(WeeklyMenuPlan plan) => plan.entries.single;
+
+    test('a swap keeps the old dish as the previous one', () {
+      final swapped = service.replaceEntryRecipe(
+        plan: _emptyPlan(mon).copyWith(entries: [tacos]),
+        entryId: 'e1',
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+        recipeImageUrl: 'pasta.jpg',
+      );
+
+      final e = only(swapped);
+      expect(e.id, 'e1');
+      expect(e.recipeId, 'r-pasta');
+      expect(e.recipeTitle, 'Pasta');
+      expect(e.recipeImageUrl, 'pasta.jpg');
+      expect(e.previousRecipeId, 'r-tacos');
+      expect(e.previousRecipeTitle, 'Tacos');
+    });
+
+    test('swapping back to the previous dish clears it', () {
+      final swapped = service.replaceEntryRecipe(
+        plan: _emptyPlan(mon).copyWith(entries: [tacos]),
+        entryId: 'e1',
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+      );
+      final back = service.replaceEntryRecipe(
+        plan: swapped,
+        entryId: 'e1',
+        recipeId: 'r-tacos',
+        recipeTitle: 'Tacos',
+      );
+
+      final e = only(back);
+      expect(e.recipeId, 'r-tacos');
+      expect(e.previousRecipeId, isNull);
+      expect(e.previousRecipeTitle, isNull);
+      expect(
+        back.toFirestore()['entries'].single,
+        isNot(contains('previousRecipeId')),
+      );
+    });
+
+    test('a second swap to a third dish names the dish just left', () {
+      final pasta = service.replaceEntryRecipe(
+        plan: _emptyPlan(mon).copyWith(entries: [tacos]),
+        entryId: 'e1',
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+      );
+      final soppa = service.replaceEntryRecipe(
+        plan: pasta,
+        entryId: 'e1',
+        recipeId: 'r-soppa',
+        recipeTitle: 'Soppa',
+      );
+
+      expect(only(soppa).previousRecipeId, 'r-pasta');
+      expect(only(soppa).previousRecipeTitle, 'Pasta');
+    });
+
+    // The doc comment on `replaceEntryRecipe` states the drop is deliberate:
+    // the provenance names who proposed and voted for the OLD dish.
+    test('poll provenance does not follow onto the new dish', () {
+      const voted = WeeklyMenuPlanEntry(
+        id: 'e1',
+        day: DayOfWeek.wed,
+        slot: MealSlot.middag,
+        recipeId: 'r-tacos',
+        recipeTitle: 'Tacos',
+        proposedBy: 'user-alice',
+        votedInBy: ['user-alice', 'user-bob'],
+      );
+      final swapped = service.replaceEntryRecipe(
+        plan: _emptyPlan(mon).copyWith(entries: [voted]),
+        entryId: 'e1',
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+      );
+
+      expect(only(swapped).proposedBy, isNull);
+      expect(only(swapped).votedInBy, isEmpty);
+    });
+
+    test('a moved dish keeps its previous one', () {
+      final swapped = service.replaceEntryRecipe(
+        plan: _emptyPlan(mon).copyWith(entries: [tacos]),
+        entryId: 'e1',
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+      );
+      final moved = service.moveEntry(
+        plan: swapped,
+        entryId: 'e1',
+        toDay: DayOfWeek.fri,
+        toSlot: MealSlot.lunch,
+      );
+
+      final e = only(moved);
+      expect(e.day, DayOfWeek.fri);
+      expect(e.previousRecipeId, 'r-tacos');
+      expect(e.previousRecipeTitle, 'Tacos');
+    });
+  });
+
   group('restoreWeek and lunchboxes (BUT-2486)', () {
     test('a lunch dish on a day that became a lunchbox is dropped, the '
         'other entries come back', () {

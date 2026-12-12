@@ -1,8 +1,7 @@
 // lib/widgets/menu/menu_new_badge.dart
 //
 // BUT-1241: "NY" badge marking weekly-menu entries placed by the latest
-// generation/placement session. One shared widget so the calendar grid and
-// the manual placement grid can't drift visually.
+// generation/placement session.
 
 import 'package:flutter/material.dart';
 

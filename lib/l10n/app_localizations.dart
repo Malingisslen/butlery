@@ -24628,6 +24628,66 @@ abstract class AppLocalizations {
   /// **'Dina ingredienser ligger kvar.'**
   String get ingredientSearchSelectionKept;
 
+  /// Brickan C: the overflow tray's last sentence; each dish is a chip that opens a sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en rätt för att se vad du kan göra med den.'**
+  String get weeklyMenuOverflowTapHint;
+
+  /// Jag placerar själv (Malin 2026-12-07): the tray text while the suggestion is placed by hand; the free places its dishes fit are lit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en ruta som lyser för att lägga en rätt där.'**
+  String get weeklyMenuPlaceSelfHint;
+
+  /// Jag placerar själv: the allergen-safe pool could not be read, so no dish went into the tray and the suggestion stays in Lista.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att kontrollera rätterna mot hushållets allergier. Försök igen.'**
+  String get weeklyMenuPlaceSelfUnchecked;
+
+  /// Brickan C: the tray's text right after a tray dish replaced a week dish, which went to the tray.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} fick lämna veckan och ligger kvar här.'**
+  String weeklyMenuOverflowDisplaced(String dish);
+
+  /// Brickan C: section heading in a tray dish's sheet, over the week dishes it can replace.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ersätt en rätt i veckan'**
+  String get weeklyMenuTraySheetReplaceHeading;
+
+  /// Brickan C: one week dish the tray dish can replace: short weekday and dish name.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {dish}'**
+  String weeklyMenuTraySheetReplaceRow(String day, String dish);
+
+  /// Brickan C: takes this one dish out of the tray; 7 s Ångra follows.
+  ///
+  /// In sv, this message translates to:
+  /// **'Släng'**
+  String get weeklyMenuTraySheetDrop;
+
+  /// Brickan C: undo snackbar after one tray dish was discarded.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} slängdes ur brickan'**
+  String weeklyMenuTrayDishDropped(String dish);
+
+  /// Brickan C: receipt after one tray dish was placed in the next week.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} lades i vecka {week}'**
+  String weeklyMenuTrayDishMovedToNextWeek(String dish, int week);
+
+  /// Brickan C: the next week had no free place this dish may go to (full, or not for whoever is home).
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} fick ingen plats i vecka {week} och ligger kvar i brickan.'**
+  String weeklyMenuTrayDishNoRoom(String dish, int week);
+
   /// P5-U23: overflow tray title, counted in dishes.
   ///
   /// In sv, this message translates to:
@@ -36329,6 +36389,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{dish} borttagen'**
   String weeklyMealRemovedUndo(String dish);
+
+  /// Week list, under a dish: the dish it replaced with Byt rätt
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytt från {dish}'**
+  String weeklyMenuSwappedFrom(String dish);
+
+  /// Week list: name of the button that puts back the dish this one replaced
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tillbaka till {dish}'**
+  String a11yWeeklyMenuSwapBack(String dish);
 
   /// Meny-rutan del 1: words of the wish the parser did not understand, comma separated, shown under Inga recept matchar.
   ///

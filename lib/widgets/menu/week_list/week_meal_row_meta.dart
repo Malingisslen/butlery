@@ -7,6 +7,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
@@ -26,7 +27,9 @@ Widget? weekMealRowMeta(
   final unsafe = vm.isAllergenUnsafe(entry.id);
   // An unsafe verdict wins: "not checked" is never shown beside "contains".
   final unchecked = !unsafe && vm.isAllergenUnchecked(entry.id);
+  final swappedFrom = previousTitleOf(vm, entry);
   final facts = <String>[
+    if (swappedFrom != null) l10n.weeklyMenuSwappedFrom(swappedFrom),
     if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,
     ?_eatersAndBoxes(l10n, plan, entry, roster),
   ];
@@ -51,6 +54,39 @@ Widget? weekMealRowMeta(
         ),
       for (final fact in facts) Text('· $fact', style: quiet),
     ],
+  );
+}
+
+/// The dish [entry] replaced with "Byt rätt", by its current name when the
+/// recipe is loaded, as the dish itself is named; null when it replaced none.
+String? previousTitleOf(WeeklyMenuPlanViewModel vm, WeeklyMenuPlanEntry entry) {
+  final id = entry.previousRecipeId;
+  final stored = entry.previousRecipeTitle;
+  if (id == null || stored == null) return null;
+  final title = vm.resolveForNavigation(id)?.title;
+  return title == null || title.trim().isEmpty ? stored : title;
+}
+
+/// "Byt tillbaka": the 48 px button that puts back the dish [entry] replaced,
+/// or null when it replaced none or that recipe is not loaded, since the
+/// swap back goes through the allergen confirmation and that needs it.
+Widget? weekMealRowSwapBack(
+  BuildContext context, {
+  required WeeklyMenuPlanViewModel vm,
+  required WeeklyMenuPlanEntry entry,
+  required VoidCallback onPressed,
+}) {
+  final title = previousTitleOf(vm, entry);
+  if (title == null ||
+      vm.resolveForNavigation(entry.previousRecipeId!) == null) {
+    return null;
+  }
+  return AppIconButton(
+    key: ValueKey('week-list-swap-back-${entry.id}'),
+    icon: ButleryIcons.swapHorizontal,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+    semanticLabel: context.l10n.a11yWeeklyMenuSwapBack(title),
+    onPressed: onPressed,
   );
 }
 

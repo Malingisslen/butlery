@@ -469,7 +469,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       // owns the write.
       isPlacing: planVm.isPlacingGeneratedMenu,
       onPlaceAuto: () => unawaited(onPlaceAutomatically()),
-      onPlaceManual: () => unawaited(openPlacement(redoAuto: false)),
+      onPlaceManual: () => unawaited(placeSelf()),
     );
   }
 }

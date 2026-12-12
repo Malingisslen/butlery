@@ -103,11 +103,11 @@
       "flow": "01",
       "status": "TESTED",
       "test_file": "test/views/flows/flow_01_transitions_test.dart",
-      "test_name": "the automatic placement shows a receipt with Ändra, and Ändra opens the manual placement on an empty week",
+      "test_name": "the automatic placement shows a receipt with Ångra, and Ångra takes the whole placement back",
       "tests": [
         {
           "file": "test/views/flows/flow_01_transitions_test.dart",
-          "name": "the automatic placement shows a receipt with Ändra, and Ändra opens the manual placement on an empty week",
+          "name": "the automatic placement shows a receipt with Ångra, and Ångra takes the whole placement back",
           "group": "TR::FLOW::01::placering::kvitto-7-s-andra"
         },
         {
@@ -117,7 +117,7 @@
         }
       ],
       "ticket": null,
-      "reason": "New tests: the receipt with Ändra, Ändra opens manual placement with an empty working week, and the receipt leaves by itself after 7 s (UndoSnackBar.showReceipt, on the undo window)."
+      "reason": "The receipt with Ångra, which brings back the week as it was before the suggestion (Ändra efter förslaget = A, Malin 2026-12-07), and the receipt leaves by itself after 7 s (UndoSnackBar.show, on the undo window)."
     },
     {
       "id": "TR::FLOW::01::resultat::placera-i-veckan",
@@ -133,7 +133,7 @@
         }
       ],
       "ticket": null,
-      "reason": "Rewritten (Malin 2026-11-26): a suggestion always goes into the saved week, from either tab, and lands in Kalender with Till inköpslista; the placement choice survives only under a suggestion stopped offline (the offline test in TR::FLOW::01::genererar::offline); no undo on the result."
+      "reason": "Rewritten (Malin 2026-11-26): a suggestion always goes into the saved week, from either tab, and lands in Kalender with Till inköpslista; the placement choice survives only under a suggestion stopped offline (the offline test in TR::FLOW::01::genererar::offline); the receipt carries the 7 s Ångra (Malin 2026-12-07)."
     },
     {
       "id": "TR::FLOW::01::tom-vecka::generera",

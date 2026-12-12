@@ -330,6 +330,49 @@ void main() {
       expect(kept.recipeIdIn(week), 'r-new');
       expect(vm.lastLunchboxChange, isNull);
     });
+
+    test('"Byt tillbaka" puts the previous dish back and clears the mark; '
+        'its Ångra brings the swapped-in dish and the mark back', () async {
+      const swapped = WeeklyMenuPlanEntry(
+        id: 'e-middag',
+        day: DayOfWeek.tue,
+        slot: MealSlot.middag,
+        recipeId: 'r-pasta',
+        recipeTitle: 'Pasta',
+        previousRecipeId: 'r-tacos',
+        previousRecipeTitle: 'Tacos',
+      );
+      await load(_week(entries: [swapped]));
+
+      expect(
+        await vm.replaceEntryRecipe(
+          entryId: swapped.id,
+          recipeId: swapped.previousRecipeId!,
+          recipeTitle: swapped.previousRecipeTitle!,
+        ),
+        isTrue,
+      );
+      final back = saved.last.entries.single;
+      expect(back.recipeId, 'r-tacos');
+      expect(back.previousRecipeId, isNull);
+      expect(back.previousRecipeTitle, isNull);
+
+      expect(
+        await vm.replaceEntryRecipe(
+          entryId: swapped.id,
+          recipeId: swapped.recipeId,
+          recipeTitle: swapped.recipeTitle,
+          recipeImageUrl: swapped.recipeImageUrl,
+        ),
+        isTrue,
+      );
+      final undone = saved.last.entries.single;
+      expect(saved, hasLength(2));
+      expect(undone.recipeId, 'r-pasta');
+      expect(undone.previousRecipeId, 'r-tacos');
+      expect(undone.previousRecipeTitle, 'Tacos');
+      expect(vm.plan!.entries.single.previousRecipeTitle, 'Tacos');
+    });
   });
 
   group('removeEntry and restoreEntry', () {

@@ -5,8 +5,8 @@
 /// - the tray is the shared partial outcome (surface.raised + warning edge,
 ///   I-29) in light and dark;
 /// - it counts in dishes, says why, and names each recipe as written;
-/// - next week is a choice in the tray, with an accessible name that says how
-///   many and which week; it is absent when not offered;
+/// - each dish is a chip a tap opens (Brickan C); next week is offered per
+///   dish in that sheet, not for the whole tray;
 /// - the cells show the order the placement followed, and announce it.
 library;
 
@@ -27,6 +27,7 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
+import 'package:butlery/widgets/menu/calendar/tray_dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
@@ -69,7 +70,8 @@ final _recipes = [
 ];
 
 OverflowTray _tray({
-  VoidCallback? onNext,
+  ValueChanged<Recipe>? onTap,
+  String? displaced,
   bool pastDays = false,
   bool offered = true,
   bool allergenBlocked = false,
@@ -83,7 +85,8 @@ OverflowTray _tray({
     nextWeekOffered: offered,
     allergenBlocked: allergenBlocked,
   ),
-  onPlaceInNextWeek: onNext,
+  displacedTitle: displaced,
+  onTapDish: onTap,
 );
 
 /// The calendar opens on today's week, so its plan is this week's.
@@ -111,7 +114,7 @@ void main() {
     testWidgets('the tray is the partial outcome on surface.raised ($mode)', (
       tester,
     ) async {
-      await tester.pumpWidget(_app(theme, _tray(onNext: () {})));
+      await tester.pumpWidget(_app(theme, _tray(onTap: (_) {})));
 
       expect(find.byType(PartialOutcome), findsOneWidget);
       final box = tester.widget<DecoratedBox>(
@@ -130,7 +133,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(AppTheme.lightTheme, _tray(onNext: () {}, pastDays: true)),
+      _app(AppTheme.lightTheme, _tray(onTap: (_) {}, pastDays: true)),
     );
 
     expect(find.text('6 av 9 rätter placerade'), findsOneWidget);
@@ -138,7 +141,8 @@ void main() {
       find.text(
         'Vecka 16 hade inga fler lediga platser för de här. '
         'Dagar som redan har passerat fylls aldrig. '
-        'De ligger kvar här tills du placerar dem eller lägger dem i vecka 17.',
+        'De ligger kvar här tills du placerar dem. '
+        'Tryck på en rätt för att se vad du kan göra med den.',
       ),
       findsOneWidget,
     );
@@ -157,12 +161,12 @@ void main() {
     final reason = AppLocalizationsSv().weeklyMenuOverflowAllergen;
 
     await tester.pumpWidget(
-      _app(AppTheme.lightTheme, _tray(onNext: () {}, allergenBlocked: true)),
+      _app(AppTheme.lightTheme, _tray(onTap: (_) {}, allergenBlocked: true)),
     );
     expect(find.textContaining(reason), findsOneWidget);
 
     await tester.pumpWidget(
-      _app(AppTheme.lightTheme, _tray(onNext: () {})),
+      _app(AppTheme.lightTheme, _tray(onTap: (_) {})),
     );
     // Positive control: the tray still says why, just not that.
     expect(
@@ -172,34 +176,50 @@ void main() {
     expect(find.textContaining(reason), findsNothing);
   });
 
-  testWidgets('next week is a choice in the tray', (tester) async {
-    final handle = tester.ensureSemantics();
-    var taps = 0;
+  testWidgets('a tap on a chip names its dish; the tray offers no '
+      'next week for all of them', (tester) async {
+    final tapped = <String>[];
     await tester.pumpWidget(
-      _app(AppTheme.lightTheme, _tray(onNext: () => taps++)),
+      _app(AppTheme.lightTheme, _tray(onTap: (r) => tapped.add(r.id))),
     );
 
-    expect(find.text('Lägg i vecka 17'), findsOneWidget);
-    expect(find.bySemanticsLabel('Lägg de 3 i vecka 17'), findsOneWidget);
-    await tester.tap(find.byKey(OverflowTray.nextWeekKey));
-    expect(taps, 1);
-    handle.dispose();
+    await tester.tap(find.byKey(OverflowTray.chipKey('o2')));
+    expect(tapped, ['o2']);
+    // Brickan C: next week is offered per dish, in the dish's sheet.
+    expect(find.text('Lägg i vecka 17'), findsNothing);
   });
 
-  testWidgets('without next week the tray says it stays until placed', (
+  testWidgets('without a tap the chips say nothing about tapping', (
     tester,
   ) async {
     await tester.pumpWidget(_app(AppTheme.lightTheme, _tray(offered: false)));
 
-    expect(find.byKey(OverflowTray.nextWeekKey), findsNothing);
     expect(
       find.textContaining('De ligger kvar här tills du placerar dem.'),
       findsOneWidget,
     );
+    expect(find.textContaining('Tryck på en rätt'), findsNothing);
+  });
+
+  testWidgets('after a replacement the tray names the dish that left', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(AppTheme.lightTheme, _tray(onTap: (_) {}, displaced: 'Tacos')),
+    );
+
+    expect(
+      find.text(
+        'Tacos fick lämna veckan och ligger kvar här. '
+        'Tryck på en rätt för att se vad du kan göra med den.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('hade inga fler lediga platser'), findsNothing);
   });
 
   testWidgets('each chip is at least 48 dp tall', (tester) async {
-    await tester.pumpWidget(_app(AppTheme.lightTheme, _tray(onNext: () {})));
+    await tester.pumpWidget(_app(AppTheme.lightTheme, _tray(onTap: (_) {})));
 
     for (final r in _recipes) {
       expect(
@@ -309,28 +329,36 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the tray in the calendar offers next week', (tester) async {
+    testWidgets('a chip in the calendar opens its sheet with next week', (
+      tester,
+    ) async {
       await placed(tester);
 
       expect(find.byType(OverflowTray), findsOneWidget);
       expect(find.text('2 av 3 rätter placerade'), findsOneWidget);
-      expect(find.byKey(OverflowTray.nextWeekKey), findsOneWidget);
+      await tester.tap(find.byKey(OverflowTray.chipKey('o1')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TrayDishSheet), findsOneWidget);
+      expect(find.byKey(TrayDishSheet.nextWeekKey), findsOneWidget);
     });
 
-    testWidgets('nothing fitting next week gives no success receipt', (
+    testWidgets('a dish with no place next week stays, and says so', (
       tester,
     ) async {
       // The same stub answers for next week: the one recipe overflows
       // there too, so nothing moves (content-style-guide.md:56: a zero is
       // never reported as a count).
       final vm = await placed(tester);
-      await tester.tap(find.byKey(OverflowTray.nextWeekKey));
+      await tester.tap(find.byKey(OverflowTray.chipKey('o1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(TrayDishSheet.nextWeekKey));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('lades i vecka'), findsNothing);
+      expect(find.textContaining('fick ingen plats i vecka'), findsOneWidget);
       expect(vm.overflow, hasLength(1));
-      // The tray now says that week was full too and offers no third week.
-      expect(find.byKey(OverflowTray.nextWeekKey), findsNothing);
+      expect(vm.canPlaceOverflowInNextWeek, isTrue);
     });
 
     // Q5-01 = A (produktbeslut 2026-09-24): "Släng resten" empties the
