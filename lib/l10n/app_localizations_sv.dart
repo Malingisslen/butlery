@@ -24178,4 +24178,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String friendProfileShareRecipeRowOf(String name) {
     return 'Dela ett recept med $name';
   }
+
+  @override
+  String ingredientSuggestionLead(String allergen) {
+    return 'Innehåller $allergen. Byt till';
+  }
+
+  @override
+  String get a11yApplySubstitution => 'Byt ut ingrediensen';
+
+  @override
+  String get ingredientSwapFailed => 'Ingrediensen gick inte att byta';
 }

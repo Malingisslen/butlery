@@ -47,6 +47,8 @@ import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/recipe/recipe_section_heading.dart';
 import 'package:butlery/widgets/recipe/recipe_step_row.dart';
+import 'package:butlery/widgets/recipe/ingredient_suggestion_row.dart';
+import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
@@ -343,6 +345,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       context,
       index,
       line.text,
+      ingredientIndex: line.ingredientIndex,
       showDivider: prevIsLine,
     );
   }
@@ -369,6 +372,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     BuildContext context,
     int index,
     String ingredient, {
+    required int ingredientIndex,
     required bool showDivider,
   }) {
     final cs = Theme.of(context).colorScheme;
@@ -520,8 +524,33 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             ),
           ),
         ),
+        if (_canSuggestSwap)
+          IngredientSuggestionRow(
+            ingredientName: parsed.name,
+            allergenKeys: userAllergenPrefs!,
+            onSwap: (swap) => _applySwap(ingredientIndex, swap),
+          ),
       ],
     );
+  }
+
+  /// A swap writes to the recipe, so only the owner's own recipe offers one.
+  bool get _canSuggestSwap =>
+      viewModel.recipe.isPersonal && (userAllergenPrefs?.isNotEmpty ?? false);
+
+  Future<void> _applySwap(int index, IngredientSubstitution swap) async {
+    final recipe = viewModel.recipe;
+    if (index < 0 || index >= recipe.ingredients.length) return;
+    final snackBars = CapturedSnackBars.capture(context);
+    final failed = context.l10n.ingredientSwapFailed;
+    final ok = await viewModel.recipeService.updateIngredient(
+      recipe.id,
+      index,
+      swappedIngredientLine(recipe.ingredients[index], swap),
+    );
+    if (!ok && mounted) {
+      snackBars.showFailure(what: failed);
+    }
   }
 
   /// Instructions tab with checkable steps.

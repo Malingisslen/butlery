@@ -20312,5 +20312,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ingredientSuggestionLead": "Innehåller {allergen}. Byt till",
+  "@ingredientSuggestionLead": {
+    "description": "Lead of the red suggestion row under an ingredient the household cannot eat; the safe substitute follows in bold",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yApplySubstitution": "Byt ut ingrediensen",
+  "ingredientSwapFailed": "Ingrediensen gick inte att byta"
 }

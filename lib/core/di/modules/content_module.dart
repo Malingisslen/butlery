@@ -172,6 +172,7 @@ import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/services/notifications/local_timer_notification_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
+import 'package:butlery/services/cooking/substitution_safety_filter.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
 
@@ -257,6 +258,8 @@ class ContentModule implements DIModule {
     NeuralLineClassifier,
     // Cooking-mode substitution suggestions (BUT-202)
     SubstitutionSuggestionService,
+    // Allergen-safe substitutes for the recipe page's suggestion row
+    SubstitutionSafetyFilter,
     // Köksbutlern: OS TTS readouts
     TtsService,
     // Cooking-mode step timer (BUT-406) + backgrounded-expiry alert (BUT-1242)
@@ -453,6 +456,15 @@ class ContentModule implements DIModule {
       () => SubstitutionSuggestionService(
         firestoreRepository: app<FirestoreRepository>(),
         lookupService: app<IngredientLookupService>(),
+      ),
+    );
+
+    // Same scope as SubstitutionSuggestionService, for the same reason. The
+    // uid lets the lookup read the user's own ingredient rows, as tagging does.
+    container.registerLazySingleton<SubstitutionSafetyFilter>(
+      () => SubstitutionSafetyFilter(
+        lookupService: app<IngredientLookupService>(),
+        currentUserId: () => app<PermissionService>().currentUserId,
       ),
     );
 
