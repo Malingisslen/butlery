@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../design_states/hosts/menu_hosts.dart' show veckomenyPartialHost;
 import '../design_states/hosts/recipe_hosts.dart' show fullRecipeDetailHost;
+import '../design_states/hosts/review_hosts_c.dart' show reviewCHosts;
 import '../design_states/hosts/shopping_hosts.dart' show pantryWithItemsHost;
 import '../design_states/state_harness.dart';
 import '../design_states/state_host.dart';
@@ -76,6 +77,7 @@ final _screens = <_KeyScreen>[
   _KeyScreen('skafferi', host: pantryWithItemsHost),
   _KeyScreen('mer', host: moreHost),
   _KeyScreen('vantar_pa_synk', host: syncQueueHost),
+  _KeyScreen('notiser', host: reviewCHosts['NotificationsView']),
   const _KeyScreen('inloggning', row: 'start::DEFAULT'),
   // The recipe detail and Mina recept at 200 % text.
   const _KeyScreen(
@@ -96,7 +98,7 @@ void main() {
   });
 
   test('every key screen names a harness row or a host', () {
-    expect(_screens, hasLength(19));
+    expect(_screens, hasLength(20));
     for (final s in _screens) {
       expect(s.row != null || s.host != null, isTrue, reason: s.name);
       if (s.row != null) expect(rows, contains(s.row), reason: s.name);

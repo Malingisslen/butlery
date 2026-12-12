@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -152,7 +153,7 @@ class _NotificationsContentState extends State<_NotificationsContent> {
     List<NotificationHistoryEntry> entries,
   ) {
     final l10n = context.l10n;
-    final now = DateTime.now();
+    final now = clock.now();
     bool isToday(DateTime d) {
       final local = d.toLocal();
       return local.year == now.year &&
