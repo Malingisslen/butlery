@@ -26158,6 +26158,18 @@ abstract class AppLocalizations {
   /// **'Se förslaget'**
   String get recipeSuggestionSee;
 
+  /// The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 sak väntar på dig} other{{count} saker väntar på dig}}'**
+  String recipeWaitingRow(int count);
+
+  /// Semantics label for the row that lists what waits for the recipe's owner. The count is read from the visible text.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa vad som väntar'**
+  String get a11yRecipeWaitingRowOpen;
+
   /// P5-U27b: owner's notice in recipe detail; name = who suggested it.
   ///
   /// In sv, this message translates to:
@@ -36713,6 +36725,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{dish} och {other} bytte plats'**
   String weeklyMealSwappedUndo(String dish, String other);
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden kunde inte sparas. Kontrollera uppkopplingen och försök igen.'**
+  String get recipeHeroPhotoFailed;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Ska bilden också bli en lagningsbild?'**
+  String get recipePhotoAlsoSnapTitle;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Då visas den under Lagade detta, bredvid de andras bilder.'**
+  String get recipePhotoAlsoSnapBody;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, lägg till'**
+  String get recipePhotoAlsoSnapYes;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej, bara receptbild'**
+  String get recipePhotoAlsoSnapNo;
 
   /// Vilka äter sheet: one line under the person chips for a ticked person whose allergy the dish contains
   ///

@@ -93,13 +93,16 @@ Future<void> loadGoldenFonts() async {
 /// turns what it caught into a violation nobody here reads, so the test
 /// passed with the diff images written (BUT-2282). Every error the filter
 /// lets through is therefore kept here and fails the test on the spot.
-Future<void> expectScreenGolden(String file) async {
+Future<void> expectScreenGolden(String file, {Finder? of}) async {
   final outer = FlutterError.onError;
   final errors = <FlutterErrorDetails>[];
   FlutterError.onError = errors.add;
   installGoldenImageErrorFilter();
   try {
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile(file));
+    await expectLater(
+      of ?? find.byType(MaterialApp),
+      matchesGoldenFile(file),
+    );
   } finally {
     FlutterError.onError = outer;
   }

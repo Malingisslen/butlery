@@ -25,6 +25,7 @@ class RecipeDetailTabletContent extends StatefulWidget {
   final bool scrollToComments;
   final RecipeDetailActions actions;
   final bool canAddPhoto;
+  final GlobalKey? commentsKey;
 
   /// A public copy: nothing that reads or writes the owner's social data.
   final bool publicCopy;
@@ -36,6 +37,7 @@ class RecipeDetailTabletContent extends StatefulWidget {
     required this.scrollToComments,
     required this.actions,
     this.canAddPhoto = false,
+    this.commentsKey,
     this.publicCopy = false,
   });
 
@@ -91,6 +93,7 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
                     ),
                     const SizedBox(height: AppDimensions.space16),
                     RecipeDetailComments(
+                      key: widget.commentsKey,
                       recipe: recipe,
                       initiallyExpanded: widget.scrollToComments,
                       onCommentPosted: () => setState(() {}),

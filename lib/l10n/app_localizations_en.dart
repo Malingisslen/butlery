@@ -17123,6 +17123,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSee => 'See the suggestion';
 
   @override
+  String recipeWaitingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things are waiting for you',
+      one: '1 thing is waiting for you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get a11yRecipeWaitingRowOpen => 'Show what is waiting';
+
+  @override
   String recipeSuggestionFromOne(String name) {
     return '$name suggests a change to the recipe.';
   }
@@ -24324,6 +24338,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMealSwappedUndo(String dish, String other) {
     return '$dish and $other swapped places';
   }
+
+  @override
+  String get recipeHeroPhotoFailed =>
+      'The photo couldn\'t be saved. Check your connection and try again.';
+
+  @override
+  String get recipePhotoAlsoSnapTitle => 'Make this a cooking photo too?';
+
+  @override
+  String get recipePhotoAlsoSnapBody =>
+      'It will also show under Cooked this, next to everyone else\'s photos.';
+
+  @override
+  String get recipePhotoAlsoSnapYes => 'Yes, add it';
+
+  @override
+  String get recipePhotoAlsoSnapNo => 'No, recipe photo only';
 
   @override
   String menuEatersConflict(String allergens, String name) {

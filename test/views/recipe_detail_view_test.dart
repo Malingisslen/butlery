@@ -22,6 +22,8 @@
 ///   UnifiedFriendsService (default).
 library;
 
+import 'dart:io';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -91,6 +93,7 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
     required String recipeName,
     required ImageSource source,
     String? caption,
+    File? pickedFile,
     CookSnapVisibility visibility = CookSnapVisibility.sameAsRecipe,
     bool allowMultiple = false,
   }) async {

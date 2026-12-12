@@ -7,6 +7,7 @@ import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
+import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/services/shopping/dismissed_dietary_hints_store.dart';
 import 'package:butlery/services/shopping/store_order_learner.dart';
@@ -31,6 +32,8 @@ Map<String, Object> _everyDraft() {
   values[StoreOrderLearner.storageKey] = '{}';
   // The recipes whose stored page text the owner deleted, not yet answered.
   values['${DeletedSourceTextsStore.keyPrefix}alice'] = ['r1'];
+  // When the owner last had a recipe's comments open, per account.
+  values['${RecipeCommentSeenStore.keyPrefix}alice'] = '{"r1":1}';
   values['unrelated_setting'] = 'keep';
   return values;
 }
@@ -64,6 +67,25 @@ void main() {
       reason: DeviceCleanupReason.explicitSignOut,
     );
     expect(await store.contains('alice', 'r1'), isFalse);
+  });
+
+  test('the comment-seen markers go on an explicit sign-out, not an automatic '
+      'one', () async {
+    const store = RecipeCommentSeenStore();
+    final at = DateTime(2026, 12, 12, 9);
+    await store.markSeen('alice', 'r1', at);
+
+    await LocalUserDataRegistry.clearDrafts(
+      userId: 'alice',
+      reason: DeviceCleanupReason.automaticSignOut,
+    );
+    expect(await store.lastSeen('alice', 'r1'), at);
+
+    await LocalUserDataRegistry.clearDrafts(
+      userId: 'alice',
+      reason: DeviceCleanupReason.explicitSignOut,
+    );
+    expect(await store.lastSeen('alice', 'r1'), isNull);
   });
 
   test(

@@ -321,4 +321,76 @@ void main() {
       verify(() => imagePicker.pickImage(ImageSource.camera)).called(1);
     });
   });
+
+  group('CookSnapService — photo the caller already picked', () {
+    test('pickedFile is uploaded as the single photo and the picker is never '
+        'opened', () async {
+      // Proves: a caller that already has the photo (the recipe-hero camera)
+      // does not make the user pick it a second time, and the snap holds
+      // exactly that file. allowMultiple + gallery would otherwise reach
+      // pickMultipleImages.
+      final imagePicker =
+          production.ServiceLocator.get<ImagePickerService>()
+              as MockImagePickerService;
+      final uploadService =
+          production.ServiceLocator.get<ImageUploadService>()
+              as _MockImageUploadService;
+      final picked = File('hero.jpg');
+      // Stubbed so that a service that still opens the picker completes the
+      // flow and is caught by the upload and picker assertions below.
+      when(
+        () =>
+            imagePicker.pickMultipleImages(maxImages: any(named: 'maxImages')),
+      ).thenAnswer((_) async => [File('from-picker.jpg')]);
+
+      final snap = await service.addCookSnap(
+        recipeId: 'recipe-1',
+        recipeAuthorId: _testUserId,
+        recipeName: 'Köttbullar',
+        source: ImageSource.gallery,
+        allowMultiple: true,
+        pickedFile: picked,
+      );
+
+      expect(snap, isNotNull);
+      expect(repository.saved.single.photoUrls, hasLength(1));
+      final uploaded = verify(
+        () => uploadService.uploadImage(
+          file: captureAny(named: 'file'),
+          userId: any(named: 'userId'),
+        ),
+      ).captured;
+      expect(uploaded, [same(picked)]);
+      verifyNever(() => imagePicker.pickImage(any()));
+      verifyNever(
+        () =>
+            imagePicker.pickMultipleImages(maxImages: any(named: 'maxImages')),
+      );
+    });
+
+    test('without pickedFile the picker supplies the uploaded file', () async {
+      final imagePicker =
+          production.ServiceLocator.get<ImagePickerService>()
+              as MockImagePickerService;
+      final uploadService =
+          production.ServiceLocator.get<ImageUploadService>()
+              as _MockImageUploadService;
+      final fromPicker = File('from-picker.jpg');
+      when(
+        () => imagePicker.pickImage(any()),
+      ).thenAnswer((_) async => fromPicker);
+
+      final snap = await addSnap();
+
+      expect(snap, isNotNull);
+      verify(() => imagePicker.pickImage(ImageSource.gallery)).called(1);
+      final uploaded = verify(
+        () => uploadService.uploadImage(
+          file: captureAny(named: 'file'),
+          userId: any(named: 'userId'),
+        ),
+      ).captured;
+      expect(uploaded, [same(fromPicker)]);
+    });
+  });
 }

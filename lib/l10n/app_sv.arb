@@ -12367,6 +12367,19 @@
   "@recipeSuggestionSee": {
     "description": "P5-U27b: the owner's action that opens a suggestion made to their recipe."
   },
+  "recipeWaitingRow": "{count, plural, =1{1 sak väntar på dig} other{{count} saker väntar på dig}}",
+  "@recipeWaitingRow": {
+    "description": "The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yRecipeWaitingRowOpen": "Visa vad som väntar",
+  "@a11yRecipeWaitingRowOpen": {
+    "description": "Semantics label for the row that lists what waits for the recipe's owner. The count is read from the visible text."
+  },
   "recipeSuggestionFromOne": "{name} föreslår en ändring i receptet.",
   "@recipeSuggestionFromOne": {
     "description": "P5-U27b: owner's notice in recipe detail; name = who suggested it.",
@@ -20311,6 +20324,16 @@
   "@weeklyMealEmptyPlacedUndo": {"description": "Snackbar after a dish was placed on an empty place, with Ångra", "placeholders": {"dish": {"type": "String"}, "day": {"type": "String"}, "meal": {"type": "String"}}},
   "weeklyMealSwappedUndo": "{dish} och {other} bytte plats",
   "@weeklyMealSwappedUndo": {"description": "Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra", "placeholders": {"dish": {"type": "String"}, "other": {"type": "String"}}},
+  "recipeHeroPhotoFailed": "Bilden kunde inte sparas. Kontrollera uppkopplingen och försök igen.",
+  "@recipeHeroPhotoFailed": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapTitle": "Ska bilden också bli en lagningsbild?",
+  "@recipePhotoAlsoSnapTitle": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapBody": "Då visas den under Lagade detta, bredvid de andras bilder.",
+  "@recipePhotoAlsoSnapBody": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapYes": "Ja, lägg till",
+  "@recipePhotoAlsoSnapYes": {"description": "Recipe photo camera flow"},
+  "recipePhotoAlsoSnapNo": "Nej, bara receptbild",
+  "@recipePhotoAlsoSnapNo": {"description": "Recipe photo camera flow"},
   "menuEatersConflict": "Rätten innehåller {allergens}, som {name} inte tål. Ta bort {name} eller byt rätt.",
   "@menuEatersConflict": {"description": "Vilka äter sheet: one line under the person chips for a ticked person whose allergy the dish contains", "placeholders": {"allergens": {"type": "String"}, "name": {"type": "String"}}},
   "menuEatersNoConflict": "Inget i rätten krockar med någons allergi.",
