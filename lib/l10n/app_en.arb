@@ -10144,6 +10144,14 @@
   "@moderatorHideConfirmBody": {
     "description": "BUT-729: confirmation dialog body before admin hides a profile."
   },
+  "contactUsLabel": "Contact us",
+  "@contactUsLabel": {
+    "description": "Help area row that opens an email to the contact address"
+  },
+  "contactEmailLaunchFailed": "Could not open the email app. Please email info@butlery.se manually.",
+  "@contactEmailLaunchFailed": {
+    "description": "Shown when the email app cannot be opened from Kontakta oss"
+  },
   "appealEmailLinkLabel": "Appeal a decision",
   "@appealEmailLinkLabel": {
     "description": "BUT-556: settings tile label that opens the appeal mailto."
@@ -11949,6 +11957,10 @@
   "mfaAppTitle": "Authenticator app",
   "mfaAppIntro": "With two-step verification on, we ask for a six-digit code from an authenticator app when you sign in, for example Google Authenticator or Microsoft Authenticator. First you get ten backup codes.",
   "mfaTurnOn": "Switch on two-step verification",
+  "mfaStepDownloadApp": "Download an authenticator app",
+  "mfaStepAddKey": "Add the key in the app",
+  "mfaStepEnterCode": "Enter the code",
+  "mfaStepSaveBackupCodes": "Save the backup codes",
   "mfaSetupTitle": "Add Butlery to your authenticator app",
   "mfaSetupOpenApp": "Open in authenticator app",
   "mfaSetupKeyIntro": "Add an account in the app and type in this key:",
@@ -20395,5 +20407,13 @@
   "recipePhotoAlsoSnapYes": "Yes, add it",
   "@recipePhotoAlsoSnapYes": {"description": "Recipe photo camera flow"},
   "recipePhotoAlsoSnapNo": "No, recipe photo only",
-  "@recipePhotoAlsoSnapNo": {"description": "Recipe photo camera flow"}
+  "@recipePhotoAlsoSnapNo": {"description": "Recipe photo camera flow"},
+  "menuEatersConflict": "The dish contains {allergens}, which {name} cannot eat. Remove {name} or change the dish.",
+  "@menuEatersConflict": {"description": "Vilka äter sheet: one line under the person chips for a ticked person whose allergy the dish contains", "placeholders": {"allergens": {"type": "String"}, "name": {"type": "String"}}},
+  "menuEatersNoConflict": "Nothing in the dish clashes with anyone's allergy.",
+  "@menuEatersNoConflict": {"description": "Vilka äter sheet: shown only when every ticked person was checked against a checked dish and none conflicts"},
+  "menuEatersUnknownPerson": "We don't know what {name} can eat.",
+  "@menuEatersUnknownPerson": {"description": "Vilka äter sheet: a ticked person whose allergies the app cannot read", "placeholders": {"name": {"type": "String"}}},
+  "menuEatersUncheckedDish": "The dish has not been checked for everything {name} avoids.",
+  "@menuEatersUncheckedDish": {"description": "Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids", "placeholders": {"name": {"type": "String"}}}
 }

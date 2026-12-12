@@ -1,8 +1,7 @@
 // lib/views/more/account_form_parts.dart
 //
 // What the E-postadress, Lösenord and Inloggningssätt sheets under Konto &
-// säkerhet are built from, so the three draw the same frame, button and
-// failure line.
+// säkerhet are built from.
 library;
 
 import 'package:flutter/material.dart';

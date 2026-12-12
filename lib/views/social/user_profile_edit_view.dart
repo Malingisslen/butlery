@@ -22,6 +22,7 @@ import 'package:butlery/core/keyboard/keyboard_submittable_form.dart';
 import 'package:butlery/services/tagging/tag_config_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/recipe/collection_insights_card.dart';
 import 'package:butlery/widgets/social/profile_header.dart';
 import 'package:butlery/views/social/user_profile_edit/identity_sections.dart';
@@ -270,6 +271,10 @@ class _UserProfileEditViewContentState
     if (viewModel.isLoading && !viewModel.hasProfile) {
       return StateWidget.loading(message: context.l10n.profileLoading);
     }
+    final displayName = viewModel.displayName.isNotEmpty
+        ? viewModel.displayName
+        : context.l10n.profileNewUser;
+    final pendingAvatar = viewModel.pendingAvatarPath;
 
     return KeyboardSubmittableForm(
       formKey: _formKey,
@@ -282,10 +287,18 @@ class _UserProfileEditViewContentState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ProfileHeader(
-              displayName: viewModel.displayName.isNotEmpty
-                  ? viewModel.displayName
-                  : context.l10n.profileNewUser,
+              displayName: displayName,
               avatarUrl: viewModel.avatarUrl,
+              // A picture picked offline has no URL yet, so it is drawn from
+              // the device.
+              avatar: pendingAvatar == null
+                  ? null
+                  : PendingAvatarPreview(
+                      path: pendingAvatar,
+                      avatarUrl: viewModel.avatarUrl,
+                      displayName: displayName,
+                      tone: AvatarCircleTone.onInk,
+                    ),
               stats: const [],
             ),
             Padding(

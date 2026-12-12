@@ -22799,6 +22799,18 @@ abstract class AppLocalizations {
   /// **'Profilen tas bort från sök och vänlistor. Användaren kan fortfarande logga in men visas som en platshållare för andra. Du kan ångra det senare.'**
   String get moderatorHideConfirmBody;
 
+  /// Help area row that opens an email to the contact address
+  ///
+  /// In sv, this message translates to:
+  /// **'Kontakta oss'**
+  String get contactUsLabel;
+
+  /// Shown when the email app cannot be opened from Kontakta oss
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte öppna e-postappen. Skicka manuellt till info@butlery.se.'**
+  String get contactEmailLaunchFailed;
+
   /// BUT-556: settings tile label that opens the appeal mailto.
   ///
   /// In sv, this message translates to:
@@ -25833,6 +25845,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Slå på tvåstegsverifiering'**
   String get mfaTurnOn;
+
+  /// No description provided for @mfaStepDownloadApp.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ladda ned en autentiseringsapp'**
+  String get mfaStepDownloadApp;
+
+  /// No description provided for @mfaStepAddKey.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till nyckeln i appen'**
+  String get mfaStepAddKey;
+
+  /// No description provided for @mfaStepEnterCode.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv in koden'**
+  String get mfaStepEnterCode;
+
+  /// No description provided for @mfaStepSaveBackupCodes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara reservkoderna'**
+  String get mfaStepSaveBackupCodes;
 
   /// No description provided for @mfaSetupTitle.
   ///
@@ -36911,6 +36947,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Nej, bara receptbild'**
   String get recipePhotoAlsoSnapNo;
+
+  /// Vilka äter sheet: one line under the person chips for a ticked person whose allergy the dish contains
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten innehåller {allergens}, som {name} inte tål. Ta bort {name} eller byt rätt.'**
+  String menuEatersConflict(String allergens, String name);
+
+  /// Vilka äter sheet: shown only when every ticked person was checked against a checked dish and none conflicts
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i rätten krockar med någons allergi.'**
+  String get menuEatersNoConflict;
+
+  /// Vilka äter sheet: a ticked person whose allergies the app cannot read
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi vet inte vad {name} tål.'**
+  String menuEatersUnknownPerson(String name);
+
+  /// Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten är inte kontrollerad för allt som {name} undviker.'**
+  String menuEatersUncheckedDish(String name);
 }
 
 class _AppLocalizationsDelegate

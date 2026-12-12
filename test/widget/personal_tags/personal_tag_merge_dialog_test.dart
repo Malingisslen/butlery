@@ -1,5 +1,8 @@
-// The merge dialog on the personal-tags screen: the user keeps ONE of the
-// selected tags and every other selected tag is merged into it.
+// The merge sheet on the personal-tags screen: the user keeps ONE of the
+// selected tags and every other selected tag is merged into it. Picking is a
+// choice, so it is a sheet (regel 72).
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,7 +37,7 @@ void main() {
     when(() => viewModel.loadTagStatistics()).thenAnswer((_) async {});
   });
 
-  Future<void> openDialog(WidgetTester tester) async {
+  Future<void> openSheet(WidgetTester tester) async {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -47,7 +50,7 @@ void main() {
           child: Builder(
             builder: (context) => TextButton(
               onPressed: () =>
-                  PersonalTagBulkDialogs.showMergeDialog(context, tags),
+                  PersonalTagBulkDialogs.showMergeSheet(context, tags),
               child: const Text('open'),
             ),
           ),
@@ -60,7 +63,7 @@ void main() {
 
   testWidgets('merges the other tags into the one the user keeps and leaves '
       'selection mode', (tester) async {
-    await openDialog(tester);
+    await openSheet(tester);
 
     await tester.tap(find.byKey(const ValueKey('merge-keep-b')));
     await tester.pumpAndSettle();
@@ -73,7 +76,7 @@ void main() {
   });
 
   testWidgets('keeps the first tag by default', (tester) async {
-    await openDialog(tester);
+    await openSheet(tester);
 
     await tester.tap(find.text('Slå ihop'));
     await tester.pumpAndSettle();
@@ -81,10 +84,66 @@ void main() {
     verify(() => viewModel.mergeTagsInto('a', ['b', 'c'])).called(1);
   });
 
-  testWidgets('Avbryt closes the dialog without merging', (tester) async {
-    await openDialog(tester);
+  testWidgets('opens as a sheet with the title, every tag and the button', (
+    tester,
+  ) async {
+    await openSheet(tester);
 
-    await tester.tap(find.text('Avbryt'));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Slå ihop taggar'), findsOneWidget);
+    for (final tag in tags) {
+      expect(find.byKey(ValueKey('merge-keep-${tag.id}')), findsOneWidget);
+    }
+    expect(find.text('Slå ihop'), findsOneWidget);
+  });
+
+  testWidgets('fits at 320 dp and 200 % text', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await openSheet(tester);
+
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Slå ihop'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Slå ihop'));
+    await tester.pumpAndSettle();
+    verify(() => viewModel.mergeTagsInto('a', ['b', 'c'])).called(1);
+  });
+
+  testWidgets('the close button does nothing while the merge is running, and '
+      'the sheet closes once it is done', (tester) async {
+    final merging = Completer<int>();
+    when(
+      () => viewModel.mergeTagsInto(any(), any()),
+    ).thenAnswer((_) => merging.future);
+    await openSheet(tester);
+
+    await tester.tap(find.text('Slå ihop'));
+    // The spinner animates for as long as the merge is held.
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Stäng'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Slå ihop taggar'), findsOneWidget);
+
+    merging.complete(2);
+    await tester.pumpAndSettle();
+    expect(find.text('Slå ihop taggar'), findsNothing);
+  });
+
+  testWidgets('the close button shuts the sheet without merging', (
+    tester,
+  ) async {
+    await openSheet(tester);
+
+    await tester.tap(find.byTooltip('Stäng'));
     await tester.pumpAndSettle();
 
     verifyNever(() => viewModel.mergeTagsInto(any(), any()));

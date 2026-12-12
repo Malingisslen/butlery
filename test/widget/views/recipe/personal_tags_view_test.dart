@@ -395,7 +395,7 @@ void main() {
 
       await tester.tap(find.text('Ny grupp'));
       await tester.pumpAndSettle();
-      expect(find.text('Skapa grupp'), findsOneWidget); // the existing dialog
+      expect(find.text('Skapa grupp'), findsOneWidget);
     });
 
     testWidgets('a group ends with a row whose sheet renames or deletes it', (
@@ -513,7 +513,7 @@ void main() {
       await tester.tap(
         find.ancestor(
           of: find.text('Slå ihop').last,
-          matching: find.bySubtype<FilledButton>(),
+          matching: find.bySubtype<ButtonStyleButton>(),
         ),
       );
       await tester.pumpAndSettle();

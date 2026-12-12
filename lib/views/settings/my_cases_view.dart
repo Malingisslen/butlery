@@ -149,6 +149,7 @@ class MyReportsTab extends StatelessWidget {
     return DecisionListBody(
       intro: l10n.myReportsIntro,
       isLoading: vm.isLoading,
+      hasLoaded: vm.hasLoaded,
       hasError: vm.hasError,
       loadingMessage: l10n.loadingMyReports,
       errorMessage: l10n.myReportsLoadFailed,

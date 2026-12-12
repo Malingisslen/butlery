@@ -154,7 +154,7 @@ void main() {
       expect(find.text(_sv.commonClose), findsOneWidget);
     });
 
-    testWidgets('a refused tag name is an alert in the dialog, never OK', (
+    testWidgets('a refused tag name is an alert in the sheet, never OK', (
       tester,
     ) async {
       final vm = _TagDialogVm(validation: _sv.tagAlreadyExists);
@@ -166,7 +166,7 @@ void main() {
               builder: (context) => Scaffold(
                 body: TextButton(
                   onPressed: () =>
-                      PersonalTagDialogs.showCreateTagDialog(context),
+                      PersonalTagDialogs.showCreateTagSheet(context),
                   child: const Text('öppna'),
                 ),
               ),
@@ -182,7 +182,7 @@ void main() {
 
       expect(find.text(_sv.tagAlreadyExists), findsOneWidget);
       expect(_alertNode(), findsOneWidget);
-      expect(find.text(_sv.commonCancel), findsOneWidget);
+      expect(find.byTooltip(_sv.commonClose), findsOneWidget);
       expect(find.text('OK'), findsNothing);
     });
   });
@@ -260,7 +260,7 @@ void main() {
               builder: (context) => Scaffold(
                 body: TextButton(
                   onPressed: () =>
-                      PersonalTagDialogs.showCreateTagDialog(context),
+                      PersonalTagDialogs.showCreateTagSheet(context),
                   child: const Text('öppna'),
                 ),
               ),

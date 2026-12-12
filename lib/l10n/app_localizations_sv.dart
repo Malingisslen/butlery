@@ -14773,6 +14773,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Profilen tas bort från sök och vänlistor. Användaren kan fortfarande logga in men visas som en platshållare för andra. Du kan ångra det senare.';
 
   @override
+  String get contactUsLabel => 'Kontakta oss';
+
+  @override
+  String get contactEmailLaunchFailed =>
+      'Kunde inte öppna e-postappen. Skicka manuellt till info@butlery.se.';
+
+  @override
   String get appealEmailLinkLabel => 'Överklaga ett beslut';
 
   @override
@@ -16812,6 +16819,18 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get mfaTurnOn => 'Slå på tvåstegsverifiering';
+
+  @override
+  String get mfaStepDownloadApp => 'Ladda ned en autentiseringsapp';
+
+  @override
+  String get mfaStepAddKey => 'Lägg till nyckeln i appen';
+
+  @override
+  String get mfaStepEnterCode => 'Skriv in koden';
+
+  @override
+  String get mfaStepSaveBackupCodes => 'Spara reservkoderna';
 
   @override
   String get mfaSetupTitle => 'Lägg till Butlery i din autentiseringsapp';
@@ -24285,4 +24304,23 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipePhotoAlsoSnapNo => 'Nej, bara receptbild';
+
+  @override
+  String menuEatersConflict(String allergens, String name) {
+    return 'Rätten innehåller $allergens, som $name inte tål. Ta bort $name eller byt rätt.';
+  }
+
+  @override
+  String get menuEatersNoConflict =>
+      'Inget i rätten krockar med någons allergi.';
+
+  @override
+  String menuEatersUnknownPerson(String name) {
+    return 'Vi vet inte vad $name tål.';
+  }
+
+  @override
+  String menuEatersUncheckedDish(String name) {
+    return 'Rätten är inte kontrollerad för allt som $name undviker.';
+  }
 }
