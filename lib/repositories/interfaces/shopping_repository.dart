@@ -227,37 +227,4 @@ abstract class ShoppingRepository extends Repository<UnifiedShoppingList> {
   /// could not be confirmed (cached read, missing list, failed read). Callers
   /// deleting an original after copying it MUST treat null as "keep it".
   Future<int?> confirmPersistedItemCount(String listId);
-
-  // Template operations
-  Future<String> saveAsTemplate({
-    required String listId,
-    required String templateName,
-    String? description,
-    List<String>? tags,
-    bool isPublic = false,
-  });
-
-  Future<void> updateTemplate({
-    required String templateId,
-    String? name,
-    String? description,
-    List<String>? tags,
-    bool? isPublic,
-  });
-
-  Future<void> deleteTemplate(String templateId);
-
-  Future<List<Map<String, dynamic>>> getUserTemplates();
-
-  Future<List<Map<String, dynamic>>> getPublicTemplates({
-    int limit = 20,
-    String? searchQuery,
-    List<String>? tags,
-  });
-
-  Future<String> createListFromTemplate({
-    required String templateId,
-    required String listName,
-    String? description,
-  });
 }
