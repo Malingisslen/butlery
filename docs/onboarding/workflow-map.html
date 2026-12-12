@@ -3020,7 +3020,7 @@
         {
           "from": "vm-menu",
           "to": "vm-weekly-plan",
-          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten), placeras i innevarande vecka från båda flikarna",
+          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten; BUT-2483: en rätt som förslaget släppt in bara för att en ”eller”-rad kan väljas bort från allergenen (choiceAdmitted) stannar bara där det sparade valet frigör den mot måltidens allergener och veckans önskemål, annars tas den bort och hamnar aldrig på brickan; bara egen vecka utan val per måltid tar in sådana rätter), placeras i innevarande vecka från båda flikarna",
           "transport": "method call (applyGeneratedMenu)",
           "verified": true
         },
@@ -5311,7 +5311,7 @@
         {
           "from": "vm-menu-placement",
           "to": "svc-weekly-plan",
-          "payload": "confirm(): ett enda batchat sparande för hela placeringssessionen",
+          "payload": "confirm(): ett enda batchat sparande för hela placeringssessionen; varje rätt som lagts på i sessionen får sitt valda alternativ för ”eller”-rader (t.ex. margarin i stället för smör) mot allergenomfånget som lästes med veckan; med per-måltidsvalet av lästes inget omfång och ingen rätt får något val",
           "transport": "method call",
           "verified": true
         },
@@ -5437,7 +5437,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "svc-weekly-plan",
-          "payload": "copyWeek: kopierar varje post med nytt id, hoppar över redan befintliga dubbletter, och bär per-pass-närvaron och antalet som äter (eaterCounts) vidare (även från en närvaro-endast källvecka) — BUT-1611. BUT-1993 (2026-09-02): utloggad KASTAR nu i stället för att returnera 0 — 0 betyder ”inget att kopiera” och renderades som ”allt finns redan nästa vecka”, alltså ett lyckat-meddelande för en vecka som aldrig lästes. En äkta tom källvecka ger fortfarande 0 och framgångsrutan.",
+          "payload": "copyWeek: kopierar varje post med nytt id (en kopierad rätt får ett nytt val för ”eller”-rader mot personens egna allergener och kosthållning ur minnet, OwnWeekChoices, ingen läsning — aldrig det den hade på källveckan; samma gäller assignRecipeToTargets och bulkAssignRecipes), hoppar över redan befintliga dubbletter, och bär per-pass-närvaron och antalet som äter (eaterCounts) vidare (även från en närvaro-endast källvecka) — BUT-1611. BUT-1993 (2026-09-02): utloggad KASTAR nu i stället för att returnera 0 — 0 betyder ”inget att kopiera” och renderades som ”allt finns redan nästa vecka”, alltså ett lyckat-meddelande för en vecka som aldrig lästes. En äkta tom källvecka ger fortfarande 0 och framgångsrutan.",
           "transport": "method call",
           "verified": true
         },
@@ -5458,7 +5458,7 @@
         {
           "from": "vm-week-template",
           "to": "svc-weekly-plan",
-          "payload": "saveRevisionQueued(plan.nextRevision()) — en vecka som ändrats på en annan enhet nekas i stället för att skrivas över; Ångra tar bort det som lades på och lägger tillbaka det som ersattes, om platsen inte fyllts igen",
+          "payload": "apply(): rätterna som läggs på får sitt valda alternativ för ”eller”-rader mot omfånget som förhandsvisningen läste för veckan, sedan saveRevisionQueued(plan.nextRevision()) — en vecka som ändrats på en annan enhet nekas i stället för att skrivas över; Ångra tar bort det som lades på och lägger tillbaka det som ersattes, om platsen inte fyllts igen",
           "transport": "method call",
           "verified": true
         },

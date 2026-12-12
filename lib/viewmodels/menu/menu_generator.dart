@@ -201,10 +201,19 @@ class MenuGenerator {
   /// as if it had been drawn.
   final Set<String> drawnRecipeIds = {};
 
+  /// BUT-2483: what the last [generateMenuFromPrompt] took only because a
+  /// choice line frees it ([MenuPoolPrefs.admittedByChoice] and the week
+  /// wish), for the week to keep only where that choice is saved.
+  ChoiceAdmitted? lastChoiceAdmitted;
+  ChoicePool? _choicePool;
+
   /// A run cancelled while the preferences are read leaves [lastPoolStats]
   /// alone, since the screen has gone back to the suggestion they describe.
+  /// [admitByChoice] (the suggested week only) also takes the dishes
+  /// [MenuPoolPrefs.admittedByChoice] lets in.
   Future<List<Recipe>> getAvailableRecipesAsync({
     bool Function()? isCancelled,
+    bool admitByChoice = false,
   }) async {
     if (!_recipeService.isInitialized) return [];
 
@@ -229,16 +238,18 @@ class MenuGenerator {
         unknownSoftCollector: unknownSoft,
       );
       final safeIds = {for (final r in safe) r.id};
-      final scoped = await _mealScopedIn([
+      final removed = [
         for (final r in recipes)
           if (!safeIds.contains(r.id)) r,
-      ]);
-      recipes = scoped.isEmpty
-          ? safe
-          : [
-              for (final r in recipes)
-                if (safeIds.contains(r.id) || scoped.contains(r.id)) r,
-            ];
+      ];
+      final scoped = await _mealScopedIn(removed);
+      final byChoice = admitByChoice ? ChoicePool.of(removed, prefs) : null;
+      if (byChoice != null) _choicePool = byChoice;
+      final kept = {...safeIds, ...scoped, ...?byChoice?.ids};
+      recipes = [
+        for (final r in recipes)
+          if (kept.contains(r.id)) r,
+      ];
     }
     if (filterByDietary) {
       recipes = MenuPoolPrefs.filterByPrefs(recipes, prefs, allergens: false);
@@ -290,14 +301,20 @@ class MenuGenerator {
   ///
   /// BUT-2157: [isCancelled] is asked after each step; once it answers true
   /// no further read starts and [MenuGenerationCancelled] is thrown.
+  ///
+  /// BUT-2483: [admitByChoice] with a [scope] also takes dishes only a saved
+  /// choice makes free ([lastChoiceAdmitted]); otherwise the pool and the
+  /// wish are strict.
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
     String prompt, {
     bool Function()? isCancelled,
     bool pantryFocus = false,
     MenuWeekScope? scope,
+    bool admitByChoice = false,
   }) async {
     // A failed or cancelled run must not repeat the last run's misses.
     lastUnmatchedRules = const [];
+    lastChoiceAdmitted = _choicePool = null;
     await ensureRecipeServiceInitialized();
     _stopIfCancelled(isCancelled);
 
@@ -305,7 +322,10 @@ class MenuGenerator {
     // trust guards). Computed once — both the emptiness check and the
     // keyword filter must see the same filtered pool, never the sync
     // single-user one.
-    final available = await getAvailableRecipesAsync(isCancelled: isCancelled);
+    final available = await getAvailableRecipesAsync(
+      isCancelled: isCancelled,
+      admitByChoice: admitByChoice && scope != null,
+    );
     _stopIfCancelled(isCancelled);
     lastPoolSize = available.length;
     if (available.isEmpty) {
@@ -331,8 +351,9 @@ class MenuGenerator {
       pool,
       recentlyUsedRecipeIds: recentIds,
       scoringContext: scoringContext,
-      scope: scope,
+      scope: _choicePool?.widen(scope) ?? scope,
     );
+    lastChoiceAdmitted = _choicePool?.withWish(_menuService.lastChoiceAdmitted);
     final rules = _activeRules;
     lastUnmatchedRules = rules.isEmpty
         ? const []

@@ -749,6 +749,8 @@ class ContentModule implements DIModule {
         final service = WeeklyMenuPlanService(
           repository: container<WeeklyMenuPlanRepository>(),
           userService: container<UserService>(),
+          recipeById: (id) =>
+              container<UnifiedRecipeService>().getRecipeById(id),
         );
         // Kärnflöde 8B: the week's shopping list follows saves of the week.
         // Wired here because every save goes through this service.

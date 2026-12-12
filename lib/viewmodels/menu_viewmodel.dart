@@ -55,6 +55,7 @@ typedef _MenuScreen = ({
   MenuPoolStats? poolStats,
   bool recencyReadFailed,
   MenuWeekScope? scope,
+  ChoiceAdmitted? choiceAdmitted,
 });
 
 /// P5-U25: one meal type the generation could not fill.
@@ -144,6 +145,27 @@ class MenuViewModel extends BaseViewModel {
   // BUT-2530: the part of the week the prompt on screen was generated for.
   // Placing it reads the prompt again, and must read it the same way.
   MenuWeekScope? _scope;
+
+  ChoiceAdmitted? _choiceAdmitted;
+
+  /// BUT-2483 D2: the dishes of the menu on screen that the generation took
+  /// only because a saved choice frees them. Null for a menu not generated
+  /// here.
+  ChoiceAdmitted? get choiceAdmitted => _choiceAdmitted;
+
+  /// [menu] without the dishes of [choiceAdmitted], for a path that saves
+  /// no choice on what it places.
+  Map<String, List<Recipe>> get menuWithoutChoiceAdmitted {
+    final ids = _choiceAdmitted?.recipeIds ?? const <String>{};
+    if (ids.isEmpty) return menu;
+    return {
+      for (final MapEntry(:key, :value) in menu.entries)
+        key: [
+          for (final r in value)
+            if (!ids.contains(r.id)) r,
+        ],
+    };
+  }
 
   // Modules
   late final MenuStateManager _stateManager;
@@ -506,17 +528,22 @@ class MenuViewModel extends BaseViewModel {
     _generator.drawnRecipeIds.clear();
     _generator.lastUnmetSoftWishCount = 0;
     _scope = null;
+    _choiceAdmitted = null;
   }
 
   /// A prompt with an allergy word the parser could not read is not used
   /// until the user has answered for it: each such phrase must be in
   /// [answeredDoubts], or the call ends [MenuGenerationEnd.needsAllergyAnswer]
   /// without touching the screen.
+  ///
+  /// [admitByChoice]: whether the week it is for can save a dish's choice
+  /// (see [MenuGenerator.generateMenuFromPrompt]).
   Future<MenuGenerationEnd> generateMenu(
     String prompt, {
     bool pantryFocus = false,
     Set<String> answeredDoubts = const {},
     MenuWeekScope? scope,
+    bool admitByChoice = false,
   }) async {
     _leaveLiveMenu();
     // BUT-2362: someone's allergens may have changed since the last read.
@@ -554,6 +581,7 @@ class MenuViewModel extends BaseViewModel {
           isCancelled: run.isCancelled,
           pantryFocus: pantryFocus,
           scope: scope,
+          admitByChoice: admitByChoice,
         ),
       );
       if (generatedMenu.isEmpty) {
@@ -567,6 +595,7 @@ class MenuViewModel extends BaseViewModel {
           constraints: List.unmodifiable(constraints.labels),
           missed: List.unmodifiable(constraints.missed),
         );
+        _choiceAdmitted = null;
         _stateManager.setMenu(const {});
         _stateManager.clearErrorAfterSuccess();
         _drafts.stopTracking();
@@ -579,6 +608,7 @@ class MenuViewModel extends BaseViewModel {
       _requestedByMealType = await run.guard(
         _requestedCountsFor(prompt.trim()),
       );
+      _choiceAdmitted = _generator.lastChoiceAdmitted;
       _stateManager.setMenu(generatedMenu);
       _stateManager.clearErrorAfterSuccess();
 
@@ -650,6 +680,7 @@ class MenuViewModel extends BaseViewModel {
     _requestedByMealType = before.requested;
     _noMatch = before.noMatch;
     _scope = before.scope;
+    _choiceAdmitted = before.choiceAdmitted;
     _generator.lastPoolStats = before.poolStats;
     _generator.lastRecencyReadFailed = before.recencyReadFailed;
     _stateManager.loadMenuFromData(
@@ -677,6 +708,7 @@ class MenuViewModel extends BaseViewModel {
     poolStats: _generator.lastPoolStats,
     recencyReadFailed: _generator.lastRecencyReadFailed,
     scope: _scope,
+    choiceAdmitted: _choiceAdmitted,
   );
 
   /// BUT-2157: the kept draft found by [checkForDraft], until it is restored
@@ -706,6 +738,7 @@ class MenuViewModel extends BaseViewModel {
         : restored.requestedByMealType;
     _noMatch = null;
     _scope = null;
+    _choiceAdmitted = null;
     _stateManager.loadMenuFromData(
       menu: restored.menu,
       lastPrompt: restored.prompt,
