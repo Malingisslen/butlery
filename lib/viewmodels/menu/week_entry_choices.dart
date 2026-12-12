@@ -22,16 +22,68 @@ class WeekEntryChoices {
   final MealAllergenScope? Function(WeeklyMenuPlan plan) _scopeFor;
 
   /// [next] as it is to be shown and saved, with choices on the dishes that
-  /// are new since [previous] or have another recipe there.
-  WeeklyMenuPlan apply(WeeklyMenuPlan next, WeeklyMenuPlan? previous) {
+  /// are new since [previous] or have another recipe there, made against
+  /// what each meal avoids and [wish], the allergens of a week's wish.
+  WeeklyMenuPlan apply(
+    WeeklyMenuPlan next,
+    WeeklyMenuPlan? previous, {
+    Set<String> wish = const {},
+  }) {
     final scope = _scopeFor(next);
     if (scope == null) return next;
     return EntryChoiceWriter.apply(
       next,
       previous: previous,
       recipeFor: _recipeFor,
-      avoidedAt: scope.prefsAt,
+      avoidedAt: wish.isEmpty
+          ? scope.prefsAt
+          : (day, slot) {
+              final meal = scope.prefsAt(day, slot);
+              return meal.copyWith(
+                trackedAllergens: {...meal.trackedAllergens, ...wish},
+              );
+            },
     );
+  }
+
+  /// BUT-2483 D2: [next] without each dish that is new since [previous] or
+  /// has another recipe there, holds one of [recipeIds], and is not safe as
+  /// cooked at its own meal for what that meal avoids and [wish]
+  /// ([MealAllergenScope.entrySafeWith]). [recipeIds] are dishes a
+  /// suggestion took only because a choice makes them free, so they stay
+  /// only where that choice is saved on the dish; with no scope in memory,
+  /// or the recipe not loaded, every one of them goes. [removed] lists the
+  /// dishes taken out; [plan] is [next] itself when there are none.
+  ({WeeklyMenuPlan plan, List<WeeklyMenuPlanEntry> removed}) keepChosen(
+    WeeklyMenuPlan next,
+    WeeklyMenuPlan? previous, {
+    required Set<String> recipeIds,
+    Set<String> wish = const {},
+  }) {
+    const none = <WeeklyMenuPlanEntry>[];
+    if (recipeIds.isEmpty) return (plan: next, removed: none);
+    final scope = _scopeFor(next);
+    final recipeBefore = {
+      for (final e in previous?.entries ?? none) e.id: e.recipeId,
+    };
+    final kept = <WeeklyMenuPlanEntry>[];
+    final removed = <WeeklyMenuPlanEntry>[];
+    for (final entry in next.entries) {
+      final judged =
+          recipeIds.contains(entry.recipeId) &&
+          recipeBefore[entry.id] != entry.recipeId;
+      final recipe = judged ? _recipeFor(entry.recipeId) : null;
+      if (!judged ||
+          (scope != null &&
+              recipe != null &&
+              scope.entrySafeWith(recipe, entry, wish))) {
+        kept.add(entry);
+      } else {
+        removed.add(entry);
+      }
+    }
+    if (removed.isEmpty) return (plan: next, removed: none);
+    return (plan: next.copyWith(entries: kept), removed: removed);
   }
 
   /// See [EntryChoiceWriter.withoutChoice].

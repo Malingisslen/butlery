@@ -15,6 +15,7 @@ import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/menu_storage.dart';
+import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
 /// One dish of the preview, with what the check found for the meal it lands
@@ -82,6 +83,10 @@ class WeekTemplateViewModel extends BaseViewModel {
   DateTime? _targetWeek;
   DateTime? get targetWeek => _targetWeek;
 
+  /// The scope [preview] read for [targetWeek]; [apply] makes the dishes'
+  /// choices against it (BUT-2483 D3).
+  MealAllergenScope? _scope;
+
   bool _previewFailed = false;
   bool get previewFailed => _previewFailed;
 
@@ -123,6 +128,7 @@ class WeekTemplateViewModel extends BaseViewModel {
     _targetWeek = target;
     _previewFailed = false;
     _rows = const [];
+    _scope = null;
     setLoading(true);
     await _calendar.loadWeek(target);
     if (isDisposed || _targetWeek != target) return;
@@ -143,6 +149,7 @@ class WeekTemplateViewModel extends BaseViewModel {
       dislikesByMember = const {};
     }
     if (isDisposed || _targetWeek != target) return;
+    _scope = scope;
     final dislikes = MealDislikes(
       dislikesByMember: dislikesByMember,
       plan: plan,
@@ -206,6 +213,13 @@ class WeekTemplateViewModel extends BaseViewModel {
 
   List<TemplateDish> get _dishes => [for (final row in _rows) row.dish];
 
+  Recipe? _recipeFor(String recipeId) {
+    for (final dish in _dishes) {
+      if (dish.recipe?.id == recipeId) return dish.recipe;
+    }
+    return _recipes.getRecipeById(recipeId);
+  }
+
   /// Whether the target week already has a dish where the template has one,
   /// which is when the person chooses between filling and replacing.
   bool get needsChoice {
@@ -231,8 +245,12 @@ class WeekTemplateViewModel extends BaseViewModel {
       mode: mode,
     );
     if (!result.changed) return result;
+    final chosen = WeekEntryChoices(
+      recipeFor: _recipeFor,
+      scopeFor: (_) => _scope,
+    ).apply(result.plan, plan);
     final saved = await _write(
-      result.plan,
+      chosen,
       AppLocale.current.weekTemplateApplyFailed,
       placed: result.addedEntryIds.toSet(),
     );

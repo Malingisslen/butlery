@@ -20,7 +20,7 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 /// Priority-ordered list of dietary keys used by TagResultDisplay.
 /// Derived from DietaryConfig to prevent key drift.
-final _defaultDietaryOrder = DietaryConfig.allKeys;
+final _defaultDietaryOrder = DietaryConfig.userVisibleKeys;
 
 /// Resolves the status a screen should show for an allergen, so the badges
 /// agree with the menu and sharing (see `AllergenVerdict`) rather than reading
@@ -390,9 +390,10 @@ class TagResultDisplay extends StatelessWidget {
   }
 
   List<String> _getDietaryToShow() {
-    if (userDietaryPrefs != null && userDietaryPrefs!.isNotEmpty) {
-      return userDietaryPrefs!.toList();
-    }
+    final tracked = userDietaryPrefs
+        ?.where((d) => !DietaryConfig.hiddenFromUsers.contains(d))
+        .toList();
+    if (tracked != null && tracked.isNotEmpty) return tracked;
 
     return _defaultDietaryOrder.where((diet) {
       return dietaryStatusOf(diet) == TriState.free;

@@ -27,6 +27,7 @@ import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart
 import 'package:butlery/services/menu/day_pin_placement.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// Result of [WeeklyMenuPlanService.distributeFromGeneratedMenu]: the new
@@ -314,11 +315,31 @@ class WeeklyMenuPlanService extends BaseService {
   final WeeklyMenuPlanRepository _repository;
   final OwnProfileReader _userService;
 
+  /// BUT-2483 D3: a recipe already in memory, for the choices on a copied
+  /// week's dishes. Without it they get none.
+  final Recipe? Function(String recipeId)? _recipeById;
+
   WeeklyMenuPlanService({
     required WeeklyMenuPlanRepository repository,
     required OwnProfileReader userService,
+    Recipe? Function(String recipeId)? recipeById,
   }) : _repository = repository,
-       _userService = userService;
+       _userService = userService,
+       _recipeById = recipeById;
+
+  /// BUT-2483 D3: [next] with choices on the dishes it adds to [previous]
+  /// ([OwnWeekChoices]).
+  WeeklyMenuPlan _withChoices(
+    WeeklyMenuPlan next,
+    WeeklyMenuPlan? previous, [
+    List<Recipe> recipes = const [],
+  ]) => OwnWeekChoices.apply(
+    next,
+    previous: previous,
+    profile: _userService.currentUserProfile,
+    recipes: recipes,
+    recipeById: _recipeById,
+  );
 
   @override
   String get serviceName => 'WeeklyMenuPlanService';
@@ -611,7 +632,7 @@ class WeeklyMenuPlanService extends BaseService {
     // not hear about: the reads were hoisted out by BUT-1972, the save by
     // BUT-1962, and what is left in between is pure computation over values
     // already in hand. A wrapper here would only be able to swallow.
-    await save(dest);
+    await save(_withChoices(dest, destFetched));
     return newEntries.length;
   }
 
@@ -995,7 +1016,11 @@ class WeeklyMenuPlanService extends BaseService {
     if (userId == null) {
       throw StateError('No authenticated user for bulkAssignRecipes');
     }
-    var plan = await _loadPlanForWrite(userId: userId, weekStart: weekStart);
+    final loaded = await _loadPlanForWrite(
+      userId: userId,
+      weekStart: weekStart,
+    );
+    var plan = loaded;
 
     var added = 0;
     var overflowed = 0;
@@ -1028,7 +1053,7 @@ class WeeklyMenuPlanService extends BaseService {
         dayIdx++;
       }
     }
-    if (added > 0) await save(plan);
+    if (added > 0) await save(_withChoices(plan, loaded, recipes));
     return (added: added, overflowed: overflowed);
   }
 
@@ -1055,7 +1080,11 @@ class WeeklyMenuPlanService extends BaseService {
     if (userId == null) {
       throw StateError('No authenticated user for assignRecipeToTargets');
     }
-    var plan = await _loadPlanForWrite(userId: userId, weekStart: weekStart);
+    final loaded = await _loadPlanForWrite(
+      userId: userId,
+      weekStart: weekStart,
+    );
+    var plan = loaded;
 
     // toSet() dedupes record-equal targets, preserving first-seen order.
     final unique = targets.toSet();
@@ -1071,7 +1100,7 @@ class WeeklyMenuPlanService extends BaseService {
       plan = updated;
       placed++;
     }
-    if (placed > 0) await save(plan);
+    if (placed > 0) await save(_withChoices(plan, loaded, [recipe]));
     return placed;
   }
 

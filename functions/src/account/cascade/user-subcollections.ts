@@ -57,8 +57,8 @@ export const EXPORT_EXEMPT: Record<string, string> = {
   counters:
     "PLUMBING. Derived unread tallies over content this export already " +
     "reproduces in full, so they add nothing the bundle lacks. Their values " +
-    "are also partly OTHER people's actions (the update limb accepts a " +
-    "cross-user increment), so a per-actor breakdown must never be added. " +
+    "are also partly OTHER people's actions, so a per-actor breakdown " +
+    "must never be added. " +
     "Malin, 2026-09-03. Named in the bundle's data_minimisation line.",
   report_throttle:
     "PLUMBING: the cooldown between abuse reports, written by " +
@@ -221,7 +221,7 @@ export const USER_SUBCOLLECTIONS: readonly string[] = [
   "onboarding", // onboarding_progress_service.dart
   "ingredients", // firebase_user_ingredient_repository.dart
   "rate_limits", // firebase_activity_event_repository.dart, and others
-  "counters", // base_shared_content_repository.dart (unread counters)
+  "counters",
   // BUT-612 attribution (channel, campaign, timestamps), written to
   // `users/{uid}/acquisition/current` by firebase_acquisition_repository.dart.
   // Found by the `integration-reviewer` gate, NOT by the drift guard, which

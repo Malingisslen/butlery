@@ -285,6 +285,21 @@ void main() {
     },
   );
 
+  test('a tag result from an older generator gives no choice through a '
+      'stored margarine (BUT-2483 D2)', () async {
+    final fresh = await tagged([...rest, butter]);
+    final r = fresh.copyWith(
+      tagResult: fresh.tagResult!.copyWith(generatorVersion: '2.0.0'),
+    );
+    expect(r.tagResult!.needsRetagging, isTrue, reason: 'premise: stale');
+    expect(milkRead(r, [choice(r, 'margarin')]), ChoiceVerdict.contains);
+    expect(
+      milkRead(fresh, [choice(fresh, 'margarin')]),
+      ChoiceVerdict.freeWithChoice,
+      reason: 'control: the same choice on the current tag result',
+    );
+  });
+
   test(
     'a line outside the choice line that is not known free blocks it',
     () async {

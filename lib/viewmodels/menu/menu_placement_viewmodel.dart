@@ -17,6 +17,7 @@ import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -79,14 +80,32 @@ class MenuPlacementViewModel extends BaseViewModel {
   /// per-meal choice is off or nothing is wired.
   final Future<MealAllergenScope> Function(WeeklyMenuPlan plan)? _allergenScope;
   final bool Function() _allergenScopeOn;
-  bool Function(Recipe, DayOfWeek, MealSlot)? _allowedAt;
 
-  Future<bool Function(Recipe, DayOfWeek, MealSlot)?> _allowedAtFor(
-    WeeklyMenuPlan plan,
-  ) async {
+  /// The scope read with the week: the placement guard, and what the
+  /// choices [confirm] saves are made against (BUT-2483 D3). Without it no
+  /// dish gets a choice.
+  MealAllergenScope? _scope;
+
+  /// The week as loaded, which [confirm]'s choices compare against: only a
+  /// dish placed in this session gets one.
+  WeeklyMenuPlan? _loaded;
+
+  late final _choices = WeekEntryChoices(
+    recipeFor: _recipeFor,
+    scopeFor: (_) => _scope,
+  );
+
+  Recipe? _recipeFor(String recipeId) {
+    for (final item in _items) {
+      if (item.recipe.id == recipeId) return item.recipe;
+    }
+    return _recipeById?.call(recipeId);
+  }
+
+  Future<MealAllergenScope?> _scopeFor(WeeklyMenuPlan plan) async {
     final resolve = _allergenScope;
     if (resolve == null || !_allergenScopeOn()) return null;
-    return (await resolve(plan)).safeAt;
+    return resolve(plan);
   }
 
   /// A dislike is not a safety control, so a read that throws means none
@@ -203,9 +222,10 @@ class MenuPlacementViewModel extends BaseViewModel {
         if (startFromEmptyWeek && normalized == _originalWeekStart) {
           fetched = fetched.copyWith(entries: const []);
         }
-        final allowedAt = await _allowedAtFor(fetched);
+        final scope = await _scopeFor(fetched);
         if (isDisposed) return;
-        _allowedAt = allowedAt;
+        _scope = scope;
+        _loaded = fetched;
         _plan = fetched;
         for (final item in _items) {
           item.placedEntryId = null;
@@ -298,7 +318,7 @@ class MenuPlacementViewModel extends BaseViewModel {
       dislikes: _dislikesByMember.isEmpty
           ? null
           : MealDislikes(dislikesByMember: _dislikesByMember, plan: current),
-      allowedAt: _allowedAt,
+      allowedAt: _scope?.safeAt,
     );
 
     // Map each new entry back to the item it placed: first unclaimed
@@ -335,7 +355,7 @@ class MenuPlacementViewModel extends BaseViewModel {
     if (working == null || !hasPlacements) return null;
     // BUT-2215: the week menu adopts the returned plan and builds its next
     // edit on it, so it must carry the revision that was saved.
-    final current = working.nextRevision();
+    final current = _choices.apply(working, _loaded).nextRevision();
     final ok = await executeAsyncVoid(
       () => _service.saveRevisionQueued(current),
       errorPrefix: AppLocale.current.weeklyMenuSaveError,
