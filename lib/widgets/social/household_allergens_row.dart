@@ -7,7 +7,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/family/household_allergen_sharing_state.dart';
 import 'package:butlery/services/household_service.dart';
-import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/social/household_allergens_sheet.dart';
@@ -25,7 +25,7 @@ class HouseholdAllergensRow extends StatefulWidget {
 
 class _HouseholdAllergensRowState extends State<HouseholdAllergensRow> {
   HouseholdService? _householdService;
-  late final UserService _userService;
+  late final OwnProfileReader _userService;
   HouseholdAllergenSharingState? _sharing;
   bool _resolved = false;
 
@@ -33,7 +33,7 @@ class _HouseholdAllergensRowState extends State<HouseholdAllergensRow> {
   void initState() {
     super.initState();
     _householdService = ServiceLocator.tryGet<HouseholdService>();
-    _userService = ServiceLocator.get<UserService>();
+    _userService = ServiceLocator.get<OwnProfileReader>();
     _userService.addListener(_onProfileChanged);
     _resolveSharing();
   }

@@ -16,6 +16,7 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/family/household_allergen_sharing_state.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/social/household_allergens_row.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -68,7 +69,7 @@ void main() {
     when(() => household.hasHousehold).thenReturn(hasHousehold);
     final container = DIContainer();
     container.container
-      ..registerSingleton<UserService>(users)
+      ..registerSingleton<OwnProfileReader>(users)
       ..registerSingleton<HouseholdService>(household);
     ServiceLocator.initialize(container);
 
@@ -134,7 +135,7 @@ void main() {
     when(() => household.hasHousehold).thenReturn(true);
     final container = DIContainer();
     container.container
-      ..registerSingleton<UserService>(users)
+      ..registerSingleton<OwnProfileReader>(users)
       ..registerSingleton<HouseholdService>(household);
     ServiceLocator.initialize(container);
     final never = Future<HouseholdAllergenSharingState?>.delayed(
