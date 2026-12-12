@@ -112,15 +112,26 @@ void main() {
     );
 
     test(
-      'fuzzy prefix match: short query matches longer index entry',
+      'fuzzy prefix match: a query reaches its own inflected form',
       () async {
         final firestore = FakeFirebaseFirestore();
-        await _seedBasic(firestore, id: 'chicken', swedish: 'kycklingbrost');
+        await _seedBasic(firestore, id: 'olives', swedish: 'oliver');
         final repo = FirebaseIngredientRepository(firestore: firestore);
 
-        // 'kyckling' is a prefix of 'kycklingbrost'.
-        final got = await repo.findByName('kyckling');
-        expect(got?.id, 'chicken');
+        final got = await repo.findByName('oliv');
+        expect(got?.id, 'olives');
+      },
+    );
+
+    test(
+      'fuzzy prefix match: a query that is only the first part of a compound '
+      'does not take the compound (BUT-2573)',
+      () async {
+        final firestore = FakeFirebaseFirestore();
+        await _seedBasic(firestore, id: 'hot-dog-bun', swedish: 'korvbrod');
+        final repo = FirebaseIngredientRepository(firestore: firestore);
+
+        expect(await repo.findByName('korv'), isNull);
       },
     );
 
