@@ -21,6 +21,7 @@ import 'package:butlery/services/tagging/tag_editing_service.dart';
 import 'package:butlery/viewmodels/onboarding_banner_decision.dart';
 import 'package:butlery/viewmodels/recipe_list/recipe_selection_manager.dart';
 import 'package:butlery/viewmodels/recipe_list/recipe_delete_manager.dart';
+import 'package:butlery/viewmodels/recipe_list/recipe_choice_filter.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/widgets/common/search_filter/filter_models.dart';
@@ -341,6 +342,12 @@ class RecipeListViewModel extends BaseViewModel {
       Set.unmodifiable(_excludedPersonalTagFilters);
 
   bool get favoritesOnly => _favoritesOnly;
+
+  /// The alternatives a recipe in the list [recipes] last returned is free
+  /// with ("margarin") under the allergen and diet filters, or null when it
+  /// is plainly free or no such filter is on (BUT-2483).
+  List<String>? choicePicksFor(String recipeId) => _choicePicks[recipeId];
+  Map<String, List<String>> _choicePicks = const {};
 
   /// Whether the "Laga med vad jag har" (cook with what I have) pantry
   /// filter is active.
@@ -989,14 +996,9 @@ class RecipeListViewModel extends BaseViewModel {
       filtered = _applyRatingFilters(filtered);
     }
 
-    // Applicera allergenfilter
-    if (_activeAllergenFilters.isNotEmpty) {
-      filtered = _applyAllergenFilters(filtered);
-    }
-
-    // Applicera kostfilter
-    if (_activeDietaryFilters.isNotEmpty) {
-      filtered = _applyDietaryFilters(filtered);
+    _choicePicks = const {};
+    if (_activeAllergenFilters.isNotEmpty || _activeDietaryFilters.isNotEmpty) {
+      filtered = _applyAllergenAndDietFilters(filtered);
     }
 
     // Applicera personliga taggar filter
@@ -1134,74 +1136,48 @@ class RecipeListViewModel extends BaseViewModel {
     }).toList();
   }
 
-  /// Applies allergen-free filters on the shared verdict (`AllergenVerdict`):
-  /// a recipe must be FREE from ALL selected allergens (AND logic). A stale or
-  /// not fully known FREE reads UNKNOWN there and is excluded; the user's own
-  /// correction wins, as in the menu.
-  List<Recipe> _applyAllergenFilters(List<Recipe> recipes) {
-    return recipes.where((recipe) {
-      final tagResult = recipe.tagResult;
-      // Seeded starter recipes ship without allergen analysis. Treat their
-      // unknown status as "show" so default/persisted filters don't hide the
-      // very first content a new user sees. This does NOT claim allergen-free
-      // — it only declines to exclude system seeds for missing analysis.
-      if (tagResult == null && _isSeedRecipe(recipe)) return true;
-
-      for (final filterId in _activeAllergenFilters) {
-        final filterValue = RecipeFilters.allergenFilterValue(filterId);
-        if (filterValue != null) {
-          final effectiveStatus = _tagEditingService.getEffectiveAllergenStatus(
-            recipe,
-            filterValue,
-          );
-          if (effectiveStatus != TriState.free) {
-            return false;
-          }
-        }
-      }
-      return true;
-    }).toList();
-  }
-
-  /// Applies dietary filters on the shared verdict (`AllergenVerdict`): a
-  /// recipe must hold ALL selected diets (AND logic), judged as
-  /// [_applyAllergenFilters] judges allergens.
-  List<Recipe> _applyDietaryFilters(List<Recipe> recipes) {
+  /// Applies the allergen and diet filters on the shared verdict
+  /// (`AllergenVerdict`): a recipe must hold every selected tag-backed diet
+  /// and pass [RecipeChoiceFilter] for the allergens and the other diets
+  /// together. A stale or not fully known FREE reads UNKNOWN there and is
+  /// excluded; the user's own correction wins, as in the menu.
+  List<Recipe> _applyAllergenAndDietFilters(List<Recipe> recipes) {
     final tagValues = {
       for (final id in _activeDietaryFilters)
         if (RecipeFilters.tagBackedDietaryFilterIds.contains(id))
           RecipeFilters.dietaryFilterValue(id)!,
     };
-    final statusFilters = _activeDietaryFilters.where(
-      (id) => !RecipeFilters.tagBackedDietaryFilterIds.contains(id),
+    final filter = RecipeChoiceFilter(
+      allergens: {
+        for (final id in _activeAllergenFilters)
+          ?RecipeFilters.allergenFilterValue(id),
+      },
+      diets: {
+        for (final id in _activeDietaryFilters)
+          if (!RecipeFilters.tagBackedDietaryFilterIds.contains(id))
+            ?RecipeFilters.dietaryFilterValue(id),
+      },
     );
+    final picks = <String, List<String>>{};
 
-    return recipes.where((recipe) {
+    final kept = recipes.where((recipe) {
       if (tagValues.isNotEmpty &&
           !_tagEditingService.getEffectiveTags(recipe).containsAll(tagValues)) {
         return false;
       }
-      if (statusFilters.isEmpty) return true;
-
-      final tagResult = recipe.tagResult;
-      // See _applyAllergenFilters: keep seeded starter recipes visible under
-      // dietary filters rather than excluding them for missing tag analysis.
-      if (tagResult == null && _isSeedRecipe(recipe)) return true;
-
-      for (final filterId in statusFilters) {
-        final filterValue = RecipeFilters.dietaryFilterValue(filterId);
-        if (filterValue != null) {
-          final effectiveStatus = _tagEditingService.getEffectiveDietaryStatus(
-            recipe,
-            filterValue,
-          );
-          if (effectiveStatus != TriState.free) {
-            return false;
-          }
-        }
-      }
+      if (filter.isEmpty) return true;
+      // Seeded starter recipes ship without allergen analysis. Treat their
+      // unknown status as "show" so default/persisted filters don't hide the
+      // very first content a new user sees. This does NOT claim allergen-free
+      // — it only declines to exclude system seeds for missing analysis.
+      if (recipe.tagResult == null && _isSeedRecipe(recipe)) return true;
+      final match = filter.match(recipe);
+      if (match == null) return false;
+      if (match.picks.isNotEmpty) picks[recipe.id] = match.picks;
       return true;
     }).toList();
+    _choicePicks = picks;
+    return kept;
   }
 
   /// Identifies system-seeded starter recipes (RecipeSeeds), which ship without

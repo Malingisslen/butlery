@@ -51,6 +51,10 @@ class RecipeCard extends StatelessWidget {
   /// not rated the dish and the pool clears the display floor (n>=5).
   final PooledStats? pooledStats;
 
+  /// One line under the metadata, "Fritt med margarin", when the list's
+  /// allergen or diet filter kept the recipe only with a choice (BUT-2483).
+  final String? choiceNote;
+
   const RecipeCard({
     super.key,
     required this.recipe,
@@ -66,6 +70,7 @@ class RecipeCard extends StatelessWidget {
     this.showMealType = false,
     this.matchPercent,
     this.pooledStats,
+    this.choiceNote,
   });
 
   static const double _initialPlateSize = 36;
@@ -181,6 +186,7 @@ class RecipeCard extends StatelessWidget {
                 const SizedBox(height: AppDimensions.space4),
                 _buildMetadataRow(context),
               ],
+              ..._buildChoiceNote(context),
             ],
           ),
         ),
@@ -233,6 +239,7 @@ class RecipeCard extends StatelessWidget {
                     const SizedBox(height: AppDimensions.space4),
                     _buildMetadataRow(context),
                   ],
+                  ..._buildChoiceNote(context),
                 ],
               ),
             ),
@@ -246,6 +253,24 @@ class RecipeCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildChoiceNote(BuildContext context) {
+    final note = choiceNote;
+    if (note == null) return const [];
+    return [
+      const SizedBox(height: AppDimensions.space4),
+      Text(
+        note,
+        style: AppTextStyles.captionText.copyWith(
+          color: AppModeColors.textSecondaryOnRaised(
+            Theme.of(context).brightness,
+          ),
+        ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ];
   }
 
   Widget _buildPhoto(BuildContext context) {

@@ -11,6 +11,7 @@ import 'package:butlery/widgets/recipe/missing_part_view_band.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
+import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
@@ -184,6 +185,12 @@ abstract final class RecipeDetailSharedWidgets {
                   ),
                 );
               }
+              final choices = RecipeChoiceReading.of(
+                recipe,
+                weekVariants: viewModel.weekVariants,
+                allergens: allergenPrefs.trackedAllergens,
+                diets: allergenPrefs.trackedDietary,
+              );
               return Padding(
                 padding: const EdgeInsets.only(top: AppDimensions.space8),
                 child: TagResultDisplay(
@@ -197,6 +204,7 @@ abstract final class RecipeDetailSharedWidgets {
                   tagOverrides: recipe.tagOverrides,
                   onResetAllergenOverride: (key) =>
                       viewModel.resetAllergenOverride(key),
+                  choiceOf: choices?.choiceOf,
                   showCoverage: tagResult.coverage < 1.0,
                   isDegraded:
                       ServiceLocator.tryGet<TaggingService>()

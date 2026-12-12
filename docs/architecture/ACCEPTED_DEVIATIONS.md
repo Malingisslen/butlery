@@ -7641,6 +7641,35 @@ included) still read the recipe without choices.
 - Facit 0d: one mjölk verdict the key calls free now reads unknown (a ströbröd line); the
   pickled rows change no facit verdict.
 
+## SUPERSEDES "filters, the recipe view" in the BUT-2483 del C D2 entry and in the BUT-2483 del C calendar entry (BUT-2483 del C D4–D5, 2026-12-11)
+
+Retires "Swap, re-roll, search, filters, the recipe view and lunchbox verdicts still read the recipe
+without choices" (del C D2) and "Search, filters, the recipe view, menu generation and lunchbox
+verdicts (a box that follows a middag included) still read the recipe without choices" (del C
+calendar) for the recipe view and the recipe list's filters.
+
+- The recipe page (`RecipeChoiceReading`) reads the allergens and diets the person tracks on it
+  (`UserService.allergenPreferences`: the profile's, or the app's defaults before a profile is
+  loaded; nothing when "show on the recipe" is off or nothing is tracked). Opened from the person's
+  week (`RecipeDetailRouteArgs.weekVariants` is a list: the calendar's meal sheet, the who-eats
+  sheet, the övrigt list and the week's detail pane pass the dish's `variants`; the household
+  recipe flow and a teen's read-only household week pass an empty list) it reads
+  `AllergenVerdict.forEntry` with those variants and never the recipe's own choice lines. Opened
+  anywhere else (`weekVariants` null) it reads `AllergenVerdict.forHousehold`. A page the week
+  pushes, rather than shows beside itself, reads the dish's choices as they were when it opened.
+- A key read `freeWithChoice` replaces its badge with a row: the key, "Fritt med {val}", and
+  "Receptet säger ”{rad}”. Appen väljer {val} när någon hemma undviker {allergen}." (a diet:
+  "… så att rätten blir {kost}."), followed by "Läs förpackningen." when a pick has
+  `checkPackage`. Opened from the week, the ingredient line a shown choice rests on says
+  "Valt för veckan: {val}". The ingredient rows' "innehåller {allergen}" hint skips an allergen
+  read `freeWithChoice`.
+- The recipe list (`RecipeListViewModel`, `RecipeChoiceFilter`) treats the active allergen filters
+  and the status-backed diet filters as one set. A recipe passes when it is plainly free of every
+  key, or when one `forHousehold` call over the set reads every key free or `freeWithChoice` and
+  at least one `freeWithChoice`; its tile (list and grid) then has one line "Fritt med {val}"
+  ("… och …" for more picks) and nothing about the package. The tag-backed diet filter
+  (barnvänlig) and seeded recipes without a tag result are judged as before.
+- The free-text search (`RecipeSearchMatcher`) still reads the recipe without choices.
 ## The diet `aip-vänlig` is hidden from users (BUT-2576, Malin 2026-12-11)
 
 - Malin chose "Dölj AIP tills vidare": the registry cannot tell grains, legumes, seeds, sugar,

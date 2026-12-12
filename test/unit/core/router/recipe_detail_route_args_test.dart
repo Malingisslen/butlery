@@ -1,4 +1,5 @@
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/social_request.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,6 +119,39 @@ void main() {
 
       expect(args.cookbookName, 'Vardagsmat');
       expect(args.cookbookNote, isNull);
+    });
+
+    // BUT-2483: null means "not opened from a week" and the page reads the
+    // recipe's own choice lines; a list, even an empty one, means "from a
+    // week" and only the dish's stored choices count.
+    test('weekVariants is null outside a week and a list from one', () {
+      const margarin = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: 'margarin',
+      );
+
+      expect(decodeRecipeDetailRouteArgs(recipe('r8')).weekVariants, isNull);
+      expect(
+        decodeRecipeDetailRouteArgs(<String, dynamic>{
+          'recipe': recipe('r8'),
+        }).weekVariants,
+        isNull,
+      );
+      expect(
+        decodeRecipeDetailRouteArgs(<String, dynamic>{
+          'recipe': recipe('r8'),
+          'weekVariants': const <EntryVariant>[],
+        }).weekVariants,
+        isEmpty,
+      );
+      expect(
+        decodeRecipeDetailRouteArgs(<String, dynamic>{
+          'recipe': recipe('r8'),
+          'weekVariants': [margarin],
+        }).weekVariants,
+        [margarin],
+      );
     });
 
     // BUT-1779: four save paths pushed the id instead of the object, and the

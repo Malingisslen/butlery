@@ -383,7 +383,7 @@ void main() {
                   vm: vm,
                   day: DayOfWeek.mon,
                   slot: MealSlot.middag,
-                  openRecipe: (id, {presentServings}) {},
+                  openRecipe: (_) {},
                   household: household,
                 ),
                 child: const Text('open'),

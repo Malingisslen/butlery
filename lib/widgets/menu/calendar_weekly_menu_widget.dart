@@ -36,6 +36,7 @@ import 'package:butlery/widgets/menu/calendar/box_actions.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
+import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
@@ -261,6 +262,8 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             todayIndex: todayIndex,
             roster: _roster,
             onTapEmptySlot: (d, s) => _onTapEmptySlot(context, vm, d, s),
+            // Only a teen's read-only household week opens a dish here, and
+            // a household week carries no choices.
             onTapRecipe: (id, {presentServings}) => _navigateToRecipe(
               context,
               id,
@@ -292,8 +295,8 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         ? (d, s) => _onTapPresence(context, vm, d, s)
         : null,
     household: _household,
-    openRecipe: (id, {presentServings}) =>
-        _navigateToRecipe(context, id, presentServings: presentServings),
+    openRecipe: (entry) =>
+        _navigateToRecipe(context, entry.recipeId, entry: entry),
   );
 
   Future<void> _onTapEmptySlot(
@@ -389,8 +392,8 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     );
     if (!context.mounted) return;
     switch (result) {
-      case OvrigtOpenDish(:final recipeId):
-        await _navigateToRecipe(context, recipeId);
+      case OvrigtOpenDish(:final entry):
+        await _navigateToRecipe(context, entry.recipeId, entry: entry);
       case OvrigtAddDish():
         await _onTapEmptySlot(context, vm, day, MealSlot.ovrigt);
       case null:
@@ -410,14 +413,21 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     day: day,
     slot: slot,
     perMealAllergens: _perMealAllergens,
-    openRecipe: (id, servings) =>
-        _navigateToRecipe(context, id, presentServings: servings),
+    openRecipe: (entry, servings) => _navigateToRecipe(
+      context,
+      entry.recipeId,
+      presentServings: servings,
+      entry: entry,
+    ),
   );
 
+  /// [entry] is the dish opened, whose chosen alternatives the recipe page
+  /// reads (BUT-2483); null for a household week's dish.
   Future<void> _navigateToRecipe(
     BuildContext context,
     String recipeId, {
     int? presentServings,
+    WeeklyMenuPlanEntry? entry,
   }) async {
     final vm = context.read<WeeklyMenuPlanViewModel>();
     final recipe = vm.resolveForNavigation(recipeId);
@@ -437,11 +447,12 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         Routes.recipeDetail,
         selectionKey: recipe.id,
         // BUT-1613: carry the present count via the map form so recipe detail
-        // can forward it to cooking mode. Bare-Recipe form kept when there's no
-        // presence, so the 8+ other recipe-detail callers are untouched.
-        arguments: presentServings == null
-            ? recipe
-            : {'recipe': recipe, 'presentServings': presentServings},
+        // can forward it to cooking mode.
+        arguments: WeekRecipeRoute.args(
+          recipe,
+          entry: entry,
+          presentServings: presentServings,
+        ),
       );
     }
   }

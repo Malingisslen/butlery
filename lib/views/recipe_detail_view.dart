@@ -13,6 +13,8 @@ import 'package:butlery/core/utils/firebase_url_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
+import 'package:butlery/core/router/recipe_detail_route_args.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility_dialog.dart';
@@ -153,6 +155,9 @@ class RecipeDetailView extends StatefulWidget {
   final bool householdRecipe;
   final String? householdOwnerName;
 
+  /// See [RecipeDetailRouteArgs.weekVariants].
+  final List<EntryVariant>? weekVariants;
+
   const RecipeDetailView({
     super.key,
     required this.recipe,
@@ -166,7 +171,25 @@ class RecipeDetailView extends StatefulWidget {
     this.cookbookNote,
     this.householdRecipe = false,
     this.householdOwnerName,
+    this.weekVariants,
   });
+
+  /// The page `Routes.recipeDetail` opens for [args], which must carry a
+  /// recipe.
+  factory RecipeDetailView.fromRouteArgs(RecipeDetailRouteArgs args) =>
+      RecipeDetailView(
+        recipe: args.recipe!,
+        scrollToComments: args.scrollToComments,
+        readOnly: args.readOnly,
+        publicCopy: args.publicCopy,
+        shareRequest: args.shareRequest,
+        presentServings: args.presentServings,
+        cookbookName: args.cookbookName,
+        cookbookNote: args.cookbookNote,
+        householdRecipe: args.householdRecipe,
+        householdOwnerName: args.householdOwnerName,
+        weekVariants: args.weekVariants,
+      );
 
   @override
   State<RecipeDetailView> createState() => _RecipeDetailViewState();
@@ -192,7 +215,10 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => RecipeDetailViewModel(recipe: widget.recipe),
+          create: (_) => RecipeDetailViewModel(
+            recipe: widget.recipe,
+            weekVariants: widget.weekVariants,
+          ),
         ),
         ChangeNotifierProvider<SocialRecipeViewModel>.value(
           value: _socialRecipeViewModel,

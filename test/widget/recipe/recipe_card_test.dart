@@ -4,6 +4,7 @@ import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/content_sized_grid.dart';
 import 'package:butlery/widgets/recipe/recipe_card.dart';
 import 'package:butlery/widgets/recipe/recipe_initial_plate.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -247,6 +248,54 @@ void main() {
         // Grid style should not show description
         expect(find.text('Klassisk svensk husmanskost'), findsNothing);
         expect(_metaHas('45 min \u00B7 4 port'), findsOneWidget);
+      });
+
+      testWidgets('a choice note on two tiles side by side at 320 dp and '
+          '2.0 text size fits its tile (BUT-2483)', (tester) async {
+        tester.view.physicalSize = const Size(320, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        const note = 'Fritt med margarin och havregrädde';
+
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(2.0)),
+                child: ContentSizedGrid(
+                  itemCount: 2,
+                  columns: 2,
+                  spacing: AppDimensions.responsiveGridSpacing(context),
+                  padding: AppDimensions.responsiveContentPadding(context),
+                  itemBuilder: (_, i) => RecipeCard(
+                    recipe: i == 0 ? testRecipe : recipeWithoutImage,
+                    style: RecipeCardStyle.grid,
+                    choiceNote: note,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        final notes = find.text(note);
+        expect(notes, findsNWidgets(2));
+        // The premise: the note is drawn at twice the size.
+        expect(
+          MediaQuery.textScalerOf(tester.element(notes.first)).scale(10),
+          20,
+        );
+        for (var i = 0; i < 2; i++) {
+          final card = tester.getRect(find.byType(RecipeCard).at(i));
+          final text = tester.getRect(notes.at(i));
+          expect(text.left, greaterThanOrEqualTo(card.left));
+          expect(text.right, lessThanOrEqualTo(card.right));
+          expect(text.bottom, lessThanOrEqualTo(card.bottom));
+        }
       });
     });
 
