@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-12): Receptsidan skiva 4, PR 2 timers A+C
+
+Se `tasks/spar-b-skiva4-2-plan.md`.
+
 # Aktiv plan (2026-12-12): Receptsidan skiva 4, PR 1b (spår B)
 
 Se `tasks/spar-b-skiva4-1b-plan.md`: röd förslagsrad med färdigt byte, ny bytesmodul. Skiva 4 i stort: `tasks/spar-b-skiva4-plan.md`.

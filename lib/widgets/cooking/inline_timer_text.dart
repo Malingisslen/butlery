@@ -13,12 +13,30 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/utils/duration_parser.dart';
 import 'package:butlery/utils/step_quantity_matcher.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/layout/inline_widget_span.dart';
+
+/// How a started timer shows in its chip instead of the phrase.
+enum TimerChipMode { running, paused, finished }
+
+class TimerChipView {
+  const TimerChipView({
+    required this.label,
+    required this.mode,
+    this.progress = 0,
+  });
+
+  final String label;
+  final TimerChipMode mode;
+
+  /// Share of the time already used, 0 to 1; fills the chip from the left.
+  final double progress;
+}
 
 class InlineTimerText extends StatelessWidget {
   /// The full instruction line.
@@ -49,6 +67,9 @@ class InlineTimerText extends StatelessWidget {
   /// False keeps the square outlined chip.
   final bool pillChip;
 
+  /// A started timer: the chip then shows this instead of the phrase.
+  final TimerChipView? timerChip;
+
   const InlineTimerText({
     super.key,
     required this.text,
@@ -58,6 +79,7 @@ class InlineTimerText extends StatelessWidget {
     this.chipFill,
     this.chipForeground,
     this.pillChip = false,
+    this.timerChip,
     this.quantityMarks = const [],
   });
 
@@ -109,8 +131,44 @@ class InlineTimerText extends StatelessWidget {
   WidgetSpan _timerChip(BuildContext context, DurationMatch match) {
     final cs = Theme.of(context).colorScheme;
     final accent = chipColor ?? style?.color ?? cs.onSurface;
-    final onChip = chipForeground ?? accent;
-    final phrase = text.substring(match.start, match.end);
+    final view = timerChip;
+    final saffron = AppModeColors.actionPrimary(cs.brightness);
+    final finished = view?.mode == TimerChipMode.finished;
+    final onChip = finished
+        ? AppModeColors.onActionPrimary(cs.brightness)
+        : (chipForeground ?? accent);
+    final phrase = view?.label ?? text.substring(match.start, match.end);
+    final fill = finished ? saffron : (chipFill ?? cs.surfaceContainerHighest);
+    final progressColor = view?.mode == TimerChipMode.paused
+        ? cs.surfaceContainerHigh
+        : context.modeColors.surfaceTintWarning;
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space4,
+        vertical: AppDimensions.space4,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ButleryIcon(
+            ButleryIcons.clock,
+            size: AppDimensions.iconSizeS,
+            color: onChip,
+          ),
+          const SizedBox(width: AppDimensions.space4),
+          Text(
+            phrase,
+            style: (style ?? DefaultTextStyle.of(context).style)
+                .merge(SpanStyles.semibold)
+                .copyWith(
+                  color: onChip,
+                  height: 1.0,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+          ),
+        ],
+      ),
+    );
     return inlineWidgetSpan(
       alignment: PlaceholderAlignment.middle,
       child: Semantics(
@@ -124,32 +182,29 @@ class InlineTimerText extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: () => onTimerTap(match),
           child: ButleryOutlinedBox(
-            color: chipFill ?? cs.surfaceContainerHighest,
+            color: fill,
             border: pillChip ? null : Border.all(color: accent),
             borderRadius: pillChip
                 ? BorderRadius.circular(AppDimensions.radiusPill)
                 : BorderRadius.zero,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space4,
-              vertical: AppDimensions.space4,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ButleryIcon(
-                  ButleryIcons.clock,
-                  size: AppDimensions.iconSizeS,
-                  color: onChip,
-                ),
-                const SizedBox(width: AppDimensions.space4),
-                Text(
-                  phrase,
-                  style: (style ?? DefaultTextStyle.of(context).style)
-                      .merge(SpanStyles.semibold)
-                      .copyWith(color: onChip, height: 1.0),
-                ),
-              ],
-            ),
+            clipBehavior: Clip.antiAlias,
+            child: view == null || finished
+                ? content
+                : Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: FractionallySizedBox(
+                            widthFactor: view.progress.clamp(0.0, 1.0),
+                            heightFactor: 1,
+                            child: ColoredBox(color: progressColor),
+                          ),
+                        ),
+                      ),
+                      content,
+                    ],
+                  ),
           ),
         ),
       ),
