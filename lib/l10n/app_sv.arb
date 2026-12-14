@@ -19770,6 +19770,8 @@
   "@weeklyMealRemovedUndo": {"description": "Snackbar after a dish was removed from the week, with Ångra", "placeholders": {"dish": {"type": "String"}}},
   "weeklyMenuSwappedFrom": "Bytt från {dish}",
   "@weeklyMenuSwappedFrom": {"description": "Week list, under a dish: the dish it replaced with Byt rätt", "placeholders": {"dish": {"type": "String"}}},
+  "weeklyMenuLegendSwapped": "bytt rätt",
+  "@weeklyMenuLegendSwapped": {"description": "Calendar legend entry for the swapped-dish mark: a dish that replaced another with Byt rätt"},
   "a11yWeeklyMenuSwapBack": "Byt tillbaka till {dish}",
   "@a11yWeeklyMenuSwapBack": {"description": "Week list: name of the button that puts back the dish this one replaced", "placeholders": {"dish": {"type": "String"}}},
   "menuNoMatchMissed": "Vi förstod inte: {words}",

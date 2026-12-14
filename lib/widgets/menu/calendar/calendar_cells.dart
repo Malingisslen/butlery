@@ -116,6 +116,7 @@ class CalendarWeekTable extends StatelessWidget {
         showPresence: false,
         showLunchbox: boxVerdicts.isNotEmpty,
         showFixedDay: entries.any((e) => vm.isFixedDayBroken(e.id)),
+        showSwapped: entries.any((e) => previousTitleOf(vm, e) != null),
         showUnjudged:
             entries.any((e) => vm.isAllergenUnchecked(e.id)) ||
             boxVerdicts.contains(LunchboxVerdict.unjudged),
