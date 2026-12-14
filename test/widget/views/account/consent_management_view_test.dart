@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -83,6 +84,7 @@ void main() {
     String? backTo,
     bool startWithTermsOpen = false,
     Size size = const Size(800, 2400),
+    Route<dynamic>? Function(RouteSettings)? onGenerateRoute,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -91,6 +93,7 @@ void main() {
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScaffold: false,
+        onGenerateRoute: onGenerateRoute,
         child: ChangeNotifierProvider<ConsentViewModel>.value(
           value: viewModel,
           child: ConsentManagementView(
@@ -281,6 +284,14 @@ void main() {
     await tester.tap(find.text(sv.consentRevokeAllOptional));
     await tester.pumpAndSettle();
     expect(find.text(sv.consentRevokeAllTitle), findsOneWidget);
+    // The household's allergy consents are not part of this record.
+    expect(
+      find.textContaining(
+        'Allergier i hushållet påverkas inte – dem ändrar du under Mitt '
+        'hushåll.',
+      ),
+      findsOneWidget,
+    );
     verifyNever(service.revokeOptionalConsents);
 
     await tester.tap(find.text(sv.commonCancel));
@@ -299,8 +310,54 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(service.revokeOptionalConsents).called(1);
-    expect(find.text(sv.consentAllRevoked), findsOneWidget);
+    expect(find.text('Valen på den här sidan har återkallats'), findsOneWidget);
     expect(tester.widget<Switch>(switchOf(sv.consentAnalytics)).value, isFalse);
+  });
+
+  testWidgets('Allergier i hushållet sits under Dina val and opens Mitt '
+      'hushåll', (tester) async {
+    RouteSettings? opened;
+    await pump(
+      tester,
+      onGenerateRoute: (settings) {
+        opened = settings;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const SizedBox(),
+        );
+      },
+    );
+
+    final row = find.byKey(const ValueKey('consent-household-allergies'));
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.text(sv.consentHouseholdAllergiesTitle),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.text(sv.consentHouseholdAllergiesSubtitle),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(row).dy,
+      greaterThan(tester.getTopLeft(find.text(sv.consentAiProcessing)).dy),
+    );
+    expect(
+      tester.getTopLeft(row).dy,
+      lessThan(tester.getTopLeft(find.text(sv.consentHistory)).dy),
+    );
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(opened?.name, Routes.settingsFamily);
+    expect(opened?.arguments, sv.settingsConsents);
   });
 
   group('Villkor för att appen finns', () {
