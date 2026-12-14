@@ -41,6 +41,9 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
     final directory = ServiceLocator.tryGet<ProfileDirectory>();
     final permissions = ServiceLocator.tryGet<PermissionService>();
     final ingredients = ServiceLocator.tryGet<IngredientLookupService>();
+    // A share withdrawn by a member must stop naming them the next time the
+    // list is opened, so an answer cached by an earlier open is not reused.
+    HouseholdShoppingChoices.forget();
     final choices = HouseholdShoppingChoices(
       links: householdLinksFromLocator(),
       ownProfile: () => users?.currentUserProfile,

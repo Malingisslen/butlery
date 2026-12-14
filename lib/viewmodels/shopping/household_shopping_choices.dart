@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/profile_lookup.dart';
@@ -51,6 +52,10 @@ class HouseholdShoppingChoices {
 
   /// Drops the cached answer, so the next [load] reads again.
   static void forget() => _cache = null;
+
+  @visibleForTesting
+  static void seedCache(String uid, HouseholdChoices choices) =>
+      _cache = (uid: uid, at: clock.now(), choices: choices);
 
   Future<HouseholdChoices> load() async {
     final uid = _links.currentUserId();

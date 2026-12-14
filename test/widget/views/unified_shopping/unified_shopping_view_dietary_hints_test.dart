@@ -156,4 +156,38 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('opening the list again does not reuse an answer that named '
+      'a member', (tester) async {
+    HouseholdShoppingChoices.seedCache(
+      _ownerId,
+      const HouseholdChoices(
+        namesByKey: {
+          'laktos': {'Anna'},
+        },
+      ),
+    );
+    service.setShoppingState(
+      lists: [
+        ShoppingListFactory.build(
+          id: _listId,
+          name: 'Veckans inköp',
+          ownerId: _ownerId,
+          items: [
+            ShoppingListFactory.buildItem(
+              id: 'open',
+              name: 'Smör',
+              category: 'Mejeri',
+            ),
+          ],
+        ),
+      ],
+      activeListId: _listId,
+    );
+
+    await mount(tester);
+
+    expect(find.text(_reminder), findsOneWidget);
+    expect(find.textContaining('Anna'), findsNothing);
+  });
 }

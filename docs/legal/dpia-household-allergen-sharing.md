@@ -449,6 +449,9 @@ shares given under consent wording `v3` only:
   nowhere; children's and guests' diner profiles, the viewer's own choices and
   `v1`/`v2` shares are never named. Both older-app effects show less, never more.
 - **Residual:** Low.
+- **2026-12-14 (Malin chose "Direkt"):** opening the list drops the cached
+  answer before the first read, so a withdrawn share or a departed member stops
+  being named from an earlier answer on the next open.
 
 ---
 
