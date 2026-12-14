@@ -6449,3 +6449,9 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
 - So the "refused from a non-member" control is over-determined: the outsider is neither a
   member nor in the fixture's `contributorUserIds`. A payload carried VERBATIM from a writer
   fixture fixes every actor list inside it.
+
+## 2026-12-14 — shopping_list_templates phase 1 retirement (gate review)
+- Retired map row, verbatim: "| `/shopping_list_templates`, `/menu_templates` (block REMOVED; every client op denied) | `shopping-list-templates-rules.test.ts`, `menu-templates-rules.test.ts` | `test:rules:shopping-list-templates`, `test:rules:menu-templates` |" — false for `shopping_list_templates`, whose block keeps read and owner delete; superseded in place.
+- Staged rules: `allow create, update: if false;` replaces the two write limbs; read and delete unchanged. Suite rewritten to 13 tests (W1-W6, R1-R4, D1-D3); guest-mode T1-T4 removed.
+- Probes via PROBE_RULES_PATH (count-asserted splice inside the block slice): HEAD rules 7/13 (exactly W1-W6 die, i.e. every refused payload was allowed before, rule is the only variable); create-only open kills W1,W2,W5; update-only open kills W3,W4,W6 (limb attribution clean, no pre-seed leak); read `if true` kills R3, read `if false` kills R1,R2,R4; delete `if true` kills D2, delete `if false` kills D1,D3.
+- guest-mode 74/74; check-test-registration OK. No client writer in lib/ (only the export reader); on-profile-updated fan-out is Admin SDK.

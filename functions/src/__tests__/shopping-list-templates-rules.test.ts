@@ -1,11 +1,17 @@
 /**
- * Firestore rules tests for `shopping_list_templates` (BUT-2355).
+ * Firestore rules tests for `shopping_list_templates`.
  *
- * The update limb checked only that the caller owned the stored template, so
- * the owner could rewrite `ownerId` to another uid and plant a public template
- * under someone else's account. These tests pin that the owner stays the
- * owner, and that the owner's ordinary edits and the read and delete limbs
- * are unchanged.
+ * The app no longer creates or edits templates, so the rules refuse every
+ * client create and update, the owner's and a guest's included. Stored
+ * documents stay readable (owner, or anyone signed in when public) and
+ * deletable by their owner.
+ *
+ * Each W test sends a create or update the previous rules allowed: the
+ * owner writing as themselves with every required field, and for a guest a
+ * private template. W3 and W4 differ from D1, and W6 from D3, only in the
+ * operation.
+ *
+ * `PROBE_RULES_PATH` points the suite at another rules file.
  *
  * Run with: npx ts-node src/__tests__/shopping-list-templates-rules.test.ts
  */
@@ -14,18 +20,21 @@ import * as fs from "fs";
 import * as path from "path";
 import {
   initializeTestEnvironment,
+  RulesTestContext,
   RulesTestEnvironment,
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
 
 const PROJECT_ID = "butlery-rules-shopping-list-templates";
-const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
+const RULES_PATH =
+  process.env.PROBE_RULES_PATH ??
+  path.resolve(__dirname, "../../../firestore.rules");
 const COLLECTION = "shopping_list_templates";
 
 const OWNER = "uidOwner";
-const VICTIM = "uidVictim";
 const STRANGER = "uidStranger";
+const GUEST = "uidGuest";
 
 let env: RulesTestEnvironment;
 
@@ -48,6 +57,25 @@ function test(name: string, fn: TestFn): void {
   tests.push({ name, fn });
 }
 
+type Db = ReturnType<RulesTestContext["firestore"]>;
+
+function ownerDb(): Db {
+  return env.authenticatedContext(OWNER).firestore();
+}
+
+function strangerDb(): Db {
+  return env.authenticatedContext(STRANGER).firestore();
+}
+
+// Replaces the default `firebase` claim, so `isGuest()` reads 'anonymous'.
+function guestDb(): Db {
+  return env
+    .authenticatedContext(GUEST, {
+      firebase: { sign_in_provider: "anonymous", identities: {} },
+    })
+    .firestore();
+}
+
 function template(
   ownerId: string,
   overrides: Record<string, unknown> = {},
@@ -57,83 +85,96 @@ function template(
     ownerDisplayName: "Ägare",
     name: "Veckohandling",
     items: [],
-    isPublic: true,
+    isPublic: false,
     createdAt: new Date(),
     ...overrides,
   };
 }
 
 // Each test gets its own seeded document, so no test sees another's write.
-async function seedTemplate(id: string, ownerId: string): Promise<void> {
+async function seedTemplate(
+  id: string,
+  ownerId: string,
+  overrides: Record<string, unknown> = {},
+): Promise<void> {
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().doc(`${COLLECTION}/${id}`).set(template(ownerId));
+    await ctx
+      .firestore()
+      .doc(`${COLLECTION}/${id}`)
+      .set(template(ownerId, overrides));
   });
 }
 
-test("T1 the owner can edit their template's name", async () => {
-  await seedTemplate("t1", OWNER);
-  const db = env.authenticatedContext(OWNER).firestore();
-  await assertSucceeds(
-    db.doc(`${COLLECTION}/t1`).update({ name: "Fest" }),
-  );
+test("W1 the owner cannot create a private template as themselves", async () => {
+  await assertFails(ownerDb().doc(`${COLLECTION}/w1-new`).set(template(OWNER)));
 });
 
-test("T2 the owner can rewrite the template keeping ownerId", async () => {
-  await seedTemplate("t2", OWNER);
-  const db = env.authenticatedContext(OWNER).firestore();
-  await assertSucceeds(
-    db.doc(`${COLLECTION}/t2`).set(template(OWNER, { name: "Ny" })),
-  );
-});
-
-test("T3 the owner cannot move the template to another uid", async () => {
-  await seedTemplate("t3", OWNER);
-  const db = env.authenticatedContext(OWNER).firestore();
-  await assertFails(db.doc(`${COLLECTION}/t3`).update({ ownerId: VICTIM }));
-});
-
-test("T4 the owner cannot move it by rewriting the whole document", async () => {
-  await seedTemplate("t4", OWNER);
-  const db = env.authenticatedContext(OWNER).firestore();
+test("W2 the owner cannot create a public template as themselves", async () => {
   await assertFails(
-    db.doc(`${COLLECTION}/t4`).set(template(VICTIM, { ownerDisplayName: "Offer" })),
+    ownerDb()
+      .doc(`${COLLECTION}/w2-new`)
+      .set(template(OWNER, { isPublic: true })),
   );
 });
 
-test("T5 the owner cannot drop ownerId", async () => {
-  await seedTemplate("t5", OWNER);
-  const db = env.authenticatedContext(OWNER).firestore();
-  const data = template(OWNER);
-  delete data.ownerId;
-  await assertFails(db.doc(`${COLLECTION}/t5`).set(data));
+test("W3 the owner cannot rename their template", async () => {
+  await seedTemplate("w3", OWNER);
+  await assertFails(ownerDb().doc(`${COLLECTION}/w3`).update({ name: "Fest" }));
 });
 
-test("T6 another user cannot edit the template", async () => {
-  await seedTemplate("t6", OWNER);
-  const db = env.authenticatedContext(STRANGER).firestore();
-  await assertFails(db.doc(`${COLLECTION}/t6`).update({ name: "Kapad" }));
+test("W4 the owner cannot rewrite their template keeping ownerId", async () => {
+  await seedTemplate("w4", OWNER);
+  await assertFails(
+    ownerDb()
+      .doc(`${COLLECTION}/w4`)
+      .set(template(OWNER, { name: "Ny" })),
+  );
 });
 
-test("T7 creating a template under another uid is refused", async () => {
-  const db = env.authenticatedContext(OWNER).firestore();
-  await assertFails(db.doc(`${COLLECTION}/t7-new`).set(template(VICTIM)));
+test("W5 a guest cannot create a private template as themselves", async () => {
+  await assertFails(guestDb().doc(`${COLLECTION}/w5-new`).set(template(GUEST)));
 });
 
-test("T8 creating a template as yourself is allowed", async () => {
-  const db = env.authenticatedContext(OWNER).firestore();
-  await assertSucceeds(db.doc(`${COLLECTION}/t8-new`).set(template(OWNER)));
+test("W6 a guest cannot rename their private template", async () => {
+  await seedTemplate("w6", GUEST);
+  await assertFails(guestDb().doc(`${COLLECTION}/w6`).update({ name: "Fest" }));
 });
 
-test("T9 a public template is readable by another signed-in user", async () => {
-  await seedTemplate("t9", OWNER);
-  const db = env.authenticatedContext(STRANGER).firestore();
-  await assertSucceeds(db.doc(`${COLLECTION}/t9`).get());
+test("R1 the owner can read their private template", async () => {
+  await seedTemplate("r1", OWNER);
+  await assertSucceeds(ownerDb().doc(`${COLLECTION}/r1`).get());
 });
 
-test("T10 the owner can delete their template", async () => {
-  await seedTemplate("t10", OWNER);
-  const db = env.authenticatedContext(OWNER).firestore();
-  await assertSucceeds(db.doc(`${COLLECTION}/t10`).delete());
+test("R2 another user can read a public template", async () => {
+  await seedTemplate("r2", OWNER, { isPublic: true });
+  await assertSucceeds(strangerDb().doc(`${COLLECTION}/r2`).get());
+});
+
+test("R3 another user cannot read a private template", async () => {
+  await seedTemplate("r3", OWNER);
+  await assertFails(strangerDb().doc(`${COLLECTION}/r3`).get());
+});
+
+test("R4 the owner can list their templates by ownerId", async () => {
+  await seedTemplate("r4", OWNER);
+  await assertSucceeds(
+    ownerDb().collection(COLLECTION).where("ownerId", "==", OWNER).get(),
+  );
+});
+
+test("D1 the owner can delete their template", async () => {
+  await seedTemplate("d1", OWNER);
+  await assertSucceeds(ownerDb().doc(`${COLLECTION}/d1`).delete());
+});
+
+test("D2 another user cannot delete the template", async () => {
+  await seedTemplate("d2", OWNER);
+  await assertFails(strangerDb().doc(`${COLLECTION}/d2`).delete());
+});
+
+test("D3 a guest can delete their private template", async () => {
+  await seedTemplate("d3", GUEST);
+  await assertSucceeds(guestDb().doc(`${COLLECTION}/d3`).delete());
 });
 
 async function run(): Promise<void> {

@@ -3447,8 +3447,10 @@ service cloud.firestore {
         && request.auth.uid == resource.data.ownerId;
     }
 
-    // SHOPPING LIST TEMPLATES - Reusable shopping list patterns
-    
+    // SHOPPING LIST TEMPLATES - retired. No client creates or changes one;
+    // stored documents stay readable and deletable by their owner so the
+    // Art. 15 export can still read them until they are removed.
+
     match /shopping_list_templates/{templateId} {
       // Public templates can be read by anyone
       // Private templates can only be read by the owner
@@ -3457,16 +3459,7 @@ service cloud.firestore {
         request.auth.uid == resource.data.ownerId
       );
 
-      // Can create if authenticated and setting yourself as owner
-      allow create: if isAuthenticated() && (!isGuest() || request.resource.data.isPublic == false)
-        && request.auth.uid == request.resource.data.ownerId
-        && hasRequiredFields(['ownerId', 'name', 'items', 'isPublic', 'createdAt']);
-
-      // Can update if you're the owner. BUT-2355: and the owner stays the
-      // owner, so nobody can plant a template under someone else's uid.
-      allow update: if isAuthenticated() && (!isGuest() || request.resource.data.isPublic == false)
-        && request.auth.uid == resource.data.ownerId
-        && request.resource.data.ownerId == resource.data.ownerId;
+      allow create, update: if false;
 
       // Can delete if you're the owner
       allow delete: if isAuthenticated()

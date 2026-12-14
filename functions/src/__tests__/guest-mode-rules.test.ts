@@ -4,8 +4,7 @@
  * `isGuest()` reads `request.auth.token.firebase.sign_in_provider ==
  * 'anonymous'`. The writes that share, publish, befriend, message or report
  * carry `!isGuest()`, `isAgeCompliant()` is false for a guest whatever its
- * claims say, `shopping_list_templates` admits a guest only with
- * `isPublic == false`, and `guest_quotas` is closed to every client.
+ * claims say, and `guest_quotas` is closed to every client.
  *
  * Every pair below sends the SAME write twice, from two accounts that carry
  * identical claims (`ageCompliant` and `email_verified` both true, so the age
@@ -686,56 +685,6 @@ guestPair("X2", "deep_links create", (uid, db) =>
     createdBy: uid,
   })
 );
-
-// ====================================================================
-// SHOPPING_LIST_TEMPLATES (a guest keeps private templates only)
-// ====================================================================
-
-function templateBody(
-  ownerId: string,
-  isPublic: boolean
-): Record<string, unknown> {
-  return {
-    ownerId,
-    name: "Veckohandling",
-    items: [],
-    isPublic,
-    createdAt: new Date(),
-  };
-}
-
-// T1: public create.
-guestPair("T1", "shopping_list_templates public create", (uid, db) =>
-  db.doc(`shopping_list_templates/${uid}-pub`).set(templateBody(uid, true))
-);
-
-// T2: guest private create is allowed.
-test("T2 shopping_list_templates: a guest can create a private template", async () => {
-  const uid = `t2-guest-${RUN}`;
-  await assertSucceeds(
-    guestDb(uid)
-      .doc(`shopping_list_templates/${uid}-priv`)
-      .set(templateBody(uid, false))
-  );
-});
-
-// T3: making a private template public by update.
-guestPair(
-  "T3",
-  "shopping_list_templates update to public",
-  (uid, db) =>
-    db.doc(`shopping_list_templates/${uid}-tpl`).update({ isPublic: true }),
-  (uid) => seedDoc(`shopping_list_templates/${uid}-tpl`, templateBody(uid, false))
-);
-
-// T4: guest edit that keeps the template private is allowed.
-test("T4 shopping_list_templates: a guest can rename a private template", async () => {
-  const uid = `t4-guest-${RUN}`;
-  await seedDoc(`shopping_list_templates/${uid}-tpl`, templateBody(uid, false));
-  await assertSucceeds(
-    guestDb(uid).doc(`shopping_list_templates/${uid}-tpl`).update({ name: "Fest" })
-  );
-});
 
 // ====================================================================
 // PERSONAL DATA a guest keeps
