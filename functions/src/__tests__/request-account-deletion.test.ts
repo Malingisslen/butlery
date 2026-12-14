@@ -508,8 +508,6 @@ test("BUT-788: full cascade reports every step + writes audit + calls auth.delet
     "message_reactions",
     // BUT-2272, same reason.
     "recipe_member_permissions",
-    // BUT-2354, same reason.
-    "shopping_list_templates",
     // BUT-2463, same reason.
     "deep_links",
     "messages",

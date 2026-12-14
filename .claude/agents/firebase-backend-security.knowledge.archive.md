@@ -11691,3 +11691,23 @@ closed; verdict pass.
   stay on `WeeklyMenuPlanRepository` only, so the household store cannot be handed to the
   personal cascade/export by type. Info only: the interface doc names an `ownerId` that is
   not a parameter (`userId` carries the household id on the household implementation).
+
+## 2026-12-14 — shopping_list_templates phase 2 removal (gate review)
+- Staged diff removes the collection whole: Art. 15 section (`ShoppingTemplateExport`,
+  `exportShoppingListTemplates`, `ExportResourceType.shoppingListTemplates`), Art. 17 step
+  (`deleteShoppingListTemplates`, `TEMPLATE_SWEEP_PAGE`), residual-probe leg, BUT-2319 rename
+  fan-out, reset-list entry, `Collections`/`FirestoreCollections` constants, rules block,
+  two composite indexes. Rules suite rewritten to all-deny (T1-T9). `tsc --noEmit` exit 0;
+  `dart analyze` on the four touched Dart files clean. No tracked reference left outside
+  `tasks/` and agent knowledge (functions/lib is gitignored build output).
+- Pairwise export/erasure/probe consistency holds. The residual risk is the premise:
+  `tasks/shopping-template-removal-phase2.md` gated this step on an operator prod `count()`
+  == 0 (Step A); Malin decided to remove without it, stating no real data exists
+  (unmeasured). If rows exist: not exported, not erased, not probed (erasure reports
+  `gdprCompliant: true`), not cleared by the reset script, unreachable by clients; only the
+  Admin SDK reaches them. No ACCEPTED_DEVIATIONS entry records the decision. Filed Medium
+  (record the decision, run the count before the rules deploy), non-blocking: founder's
+  call, code correct for the stated premise. Principle added to the gdpr-erasure chapter.
+- Old app builds still query the collection in their export; after the rules deploy that
+  section returns its own error envelope (caught in `ShoppingTemplateExport.export`), the
+  rest of the bundle ships.

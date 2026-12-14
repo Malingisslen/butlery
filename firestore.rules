@@ -33,7 +33,7 @@ service cloud.firestore {
     //   menus, blocks, presence, feedback, deep_links, reports,
     //   audit_logs, deletion_audit_logs, llm_response_samples (server-only),
     //   ingredient_suggestions, ingredient_change_requests, butlery_archive,
-    //   unified_shared_shopping_lists, shopping_list_templates,
+    //   unified_shared_shopping_lists,
     //   user_shared_shopping_lists, user_shared_menus,
     //   corpus_books, corpus_pages, corpus_runs (kokboksprovet, admin only)
     //
@@ -3447,25 +3447,6 @@ service cloud.firestore {
         && request.auth.uid == resource.data.ownerId;
     }
 
-    // SHOPPING LIST TEMPLATES - retired. No client creates or changes one;
-    // stored documents stay readable and deletable by their owner so the
-    // Art. 15 export can still read them until they are removed.
-
-    match /shopping_list_templates/{templateId} {
-      // Public templates can be read by anyone
-      // Private templates can only be read by the owner
-      allow read: if isAuthenticated() && (
-        resource.data.isPublic == true ||
-        request.auth.uid == resource.data.ownerId
-      );
-
-      allow create, update: if false;
-
-      // Can delete if you're the owner
-      allow delete: if isAuthenticated()
-        && request.auth.uid == resource.data.ownerId;
-    }
-    
     // USER SHARED SHOPPING LISTS - Tracking received lists
 
     match /user_shared_shopping_lists/{userId}/received_lists/{listId} {

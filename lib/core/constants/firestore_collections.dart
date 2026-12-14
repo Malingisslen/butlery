@@ -103,7 +103,6 @@ abstract final class FirestoreCollections {
   static const String groupWeeklyMenuPlans = 'group_weekly_menu_plans';
   static const String menuLexicon = 'menu_lexicon';
 
-  static const String shoppingListTemplates = 'shopping_list_templates';
   static const String categoryOverrides = 'category_overrides';
 
   // ── User subcollections (under users/{userId}/) ──

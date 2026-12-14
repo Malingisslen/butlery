@@ -87,9 +87,7 @@ enum ExportResourceType {
   // BUT-2413: the user's own chat poll votes, read by collection group.
   pollVotes('poll_votes'),
   // BUT-2082: titles of the recipes the user commented on or rated.
-  recipeTitles('users/{owner}/recipes title'),
-  // BUT-2354: the user's shopping-list templates (Art. 15 ⊇ Art. 17).
-  shoppingListTemplates('shopping_list_templates');
+  recipeTitles('users/{owner}/recipes title');
 
   const ExportResourceType(this.tag);
   final String tag;
@@ -1267,20 +1265,6 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
         )
         .toList();
   }
-
-  /// BUT-2354: `shopping_list_templates` where `ownerId == userId`, public
-  /// and private alike.
-  Future<List<Map<String, dynamic>>> exportShoppingListTemplates(
-    String userId, {
-    int maxDocuments = 500,
-  }) => _queryList(
-    firestore
-        .collection(FirestoreCollections.shoppingListTemplates)
-        .where('ownerId', isEqualTo: userId),
-    userId,
-    ExportResourceType.shoppingListTemplates,
-    limit: maxDocuments,
-  );
 
   // ── BUT-1732: shared shopping lists (Art. 15 ⊇ erased) ──
 

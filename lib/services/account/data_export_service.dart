@@ -35,7 +35,6 @@ import 'package:butlery/services/account/export/comment_reactions_export_manager
 import 'package:butlery/services/account/export/moderation_appeals_export_manager.dart';
 import 'package:butlery/services/account/export/erasure_residue_export_manager.dart';
 import 'package:butlery/services/account/export/shared_residue_export_manager.dart';
-import 'package:butlery/services/account/export/shopping_template_export.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart'
     show sanitizeForJson, sanitizeTimestamp;
 
@@ -317,10 +316,6 @@ class DataExportService extends BaseService {
       'live_menus': _contentManager.exportLiveMenus(userId),
       // BUT-2118: erased with the account by the cascade, so exported.
       'live_menu_votes': _contentManager.exportLiveMenuVotes(userId),
-      // BUT-2354: erased with the account by the cascade, so exported.
-      'shopping_list_templates': ShoppingTemplateExport(_exportRepo).export(
-        userId,
-      ),
       'ingredient_suggestions': _contentManager.exportIngredientSuggestions(
         userId,
       ),
