@@ -171,7 +171,7 @@ void main() {
   });
 
   group('another adult', () {
-    test('today\'s v2 share does not name them, and nothing is read', () async {
+    test('a v2 share does not name them', () async {
       stubShares([
         _share(_anna, {'gluten'}, version: 'v2'),
       ]);
@@ -179,8 +179,27 @@ void main() {
       final sources = await production().sourcesFor([_adult(_anna)]);
 
       expect(verdicts(sources), {_anna: 'unknown'});
-      verifyNever(() => shares.getByHousehold(any()));
-      verifyNever(() => households.getActiveForUser(any()));
+      verify(() => shares.getByHousehold(_hh)).called(1);
+    });
+
+    test('a v1 share does not name them', () async {
+      stubShares([
+        _share(_anna, {'gluten'}, version: 'v1'),
+      ]);
+
+      final sources = await production().sourcesFor([_adult(_anna)]);
+
+      expect(verdicts(sources), {_anna: 'unknown'});
+    });
+
+    test('the production reader names a v3 share', () async {
+      stubShares([
+        _share(_anna, {'gluten'}, version: 'v3'),
+      ]);
+
+      final sources = await production().sourcesFor([_adult(_anna)]);
+
+      expect(verdicts(sources), {_anna: 'conflict'});
     });
 
     test('a share under a naming wording names them', () async {

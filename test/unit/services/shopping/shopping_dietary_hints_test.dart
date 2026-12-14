@@ -21,11 +21,27 @@ List<ShoppingDietaryHint> _hints(
 ) => ShoppingDietaryHints.forItem(
   itemName: name,
   properties: props,
-  householdChoices: choices,
+  householdChoices: HouseholdChoices.unnamed(choices),
 );
 
-ShoppingDietaryHint _h(String key, ShoppingDietaryHintKind kind) =>
-    ShoppingDietaryHint(choiceKey: key, kind: kind);
+ShoppingDietaryHint _h(
+  String key,
+  ShoppingDietaryHintKind kind, {
+  List<String> names = const [],
+  bool othersToo = false,
+}) => ShoppingDietaryHint(
+  choiceKey: key,
+  kind: kind,
+  names: names,
+  othersToo: othersToo,
+);
+
+List<ShoppingDietaryHint> _butter(HouseholdChoices choices) =>
+    ShoppingDietaryHints.forItem(
+      itemName: 'Smör',
+      properties: const {'contains-lactose', 'dairy'},
+      householdChoices: choices,
+    );
 
 void main() {
   group('ShoppingDietaryHints.forItem', () {
@@ -109,6 +125,78 @@ void main() {
         _hints('Glutenfri pasta', {'contains-gluten'}, {'gluten'}),
         isEmpty,
       );
+    });
+  });
+
+  group('who a hint names', () {
+    test('a choice only named members have names them, sorted', () {
+      expect(
+        _butter(
+          const HouseholdChoices(
+            namesByKey: {
+              'laktos': {'Bo', 'Anna'},
+            },
+          ),
+        ),
+        [
+          _h('laktos', _free, names: ['Anna', 'Bo']),
+        ],
+      );
+    });
+
+    test('the same choice from a named and an unnamed source adds others', () {
+      expect(
+        _butter(
+          const HouseholdChoices(
+            namesByKey: {
+              'laktos': {'Anna'},
+            },
+            unnamedKeys: {'laktos'},
+          ),
+        ),
+        [
+          _h('laktos', _free, names: ['Anna'], othersToo: true),
+        ],
+      );
+    });
+
+    test('an unnamed choice beside a named one of another key adds no '
+        'others', () {
+      expect(
+        _butter(
+          const HouseholdChoices(
+            namesByKey: {
+              'laktos': {'Anna'},
+            },
+            unnamedKeys: {'gluten'},
+          ),
+        ),
+        [
+          _h('laktos', _free, names: ['Anna']),
+        ],
+      );
+    });
+
+    test('more than three names keeps the first three and folds the rest '
+        'into others', () {
+      expect(
+        _butter(
+          const HouseholdChoices(
+            namesByKey: {
+              'laktos': {'Dan', 'Cia', 'Bo', 'Anna'},
+            },
+          ),
+        ),
+        [
+          _h('laktos', _free, names: ['Anna', 'Bo', 'Cia'], othersToo: true),
+        ],
+      );
+    });
+
+    test('an unnamed-only choice names nobody and adds no others', () {
+      expect(_butter(const HouseholdChoices.unnamed({'laktos'})), [
+        _h('laktos', _free),
+      ]);
     });
   });
 

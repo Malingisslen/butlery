@@ -1352,9 +1352,9 @@
   "@householdAllergenShareConfirmTitle": {
     "description": "BUT-1693: title of the explicit-consent dialog shown when turning sharing ON"
   },
-  "householdAllergenShareConfirmBody": "Your household can see the allergies and dietary choices you have entered, so the weekly menu can be planned around them and the shopping list can remind you about items that often contain them. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees the list, including anyone who joins later.\n\nIt is shown as one combined list for the whole household. Nobody sees which allergy belongs to whom, not in the reminders either, which only household members see and never anyone else on a shared shopping list.\n\nDietary choices count as a requirement when the menu is planned: if you share “vegan”, the whole household's menu is planned vegan.\n\nYou can stop sharing at any time. The list is removed immediately and the menu goes back to being cautious on your behalf.",
+  "householdAllergenShareConfirmBody": "Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.",
   "@householdAllergenShareConfirmBody": {
-    "description": "BUT-1693: the Art. 9(2)(a) consent copy, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
+    "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
   "householdAllergenShareConfirmAction": "Share",
   "@householdAllergenShareConfirmAction": {
@@ -1371,6 +1371,10 @@
   "householdAllergenShareFailed": "Could not change sharing just now. Please try again.",
   "@householdAllergenShareFailed": {
     "description": "BUT-1693: shown when granting or withdrawing the share could not be saved"
+  },
+  "householdAllergenShareRenewFailed": "Could not approve the new text. Your list is not shared right now – turn sharing on again to try again.",
+  "@householdAllergenShareRenewFailed": {
+    "description": "samtycke-namn: approving the new consent text removed the old share but the new one could not be saved, so the member is not sharing at all; the switch shows off"
   },
   "commonTurnOff": "Turn off",
   "@commonTurnOff": {
@@ -2568,9 +2572,17 @@
   "consentPushNotificationsDescription": "The system's permission is set separately, in the settings.",
   "consentSaved": "Consents have been saved",
   "consentRevokeAllTitle": "Revoke all optional consents?",
-  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time.",
+  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies in the household are not affected – you change those under My household.",
   "consentRevokeAll": "Revoke all",
-  "consentAllRevoked": "All optional consents have been revoked",
+  "consentAllRevoked": "The choices on this page have been withdrawn",
+  "consentHouseholdAllergiesTitle": "Allergies in the household",
+  "@consentHouseholdAllergiesTitle": {
+    "description": "samtycke-namn: row on Samtycken that leads to Mitt hushåll, where household allergen sharing and children's allergy consent are switched"
+  },
+  "consentHouseholdAllergiesSubtitle": "Sharing your allergies and children’s allergy details is switched on and off under My household.",
+  "@consentHouseholdAllergiesSubtitle": {
+    "description": "samtycke-namn: subtitle of the Samtycken row pointing to Mitt hushåll"
+  },
   "consentRenewalTitle": "We've updated our terms",
   "consentRenewalDescription": "We've made changes to how we process your data. Please review and confirm your consents to continue.",
   "consentRenewalReview": "Review consents",
@@ -18970,11 +18982,45 @@
   },
   "shoppingHintChooseLactoseFree": "Lactose in the household, choose lactose-free",
   "@shoppingHintChooseLactoseFree": {
-    "description": "BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. Never names a person."
+    "description": "BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. The unnamed form; see the Named keys."
   },
   "shoppingHintChooseGlutenFree": "Gluten in the household, choose gluten-free",
   "@shoppingHintChooseGlutenFree": {
-    "description": "BUT-2494: reminder under a shopping row when the household avoids gluten and the item often contains it. Never names a person."
+    "description": "BUT-2494: reminder under a shopping row when the household avoids gluten and the item often contains it. The unnamed form; see the Named keys."
+  },
+  "shoppingHintChooseLactoseFreeNamed": "Lactose for {names}, choose lactose-free",
+  "@shoppingHintChooseLactoseFreeNamed": {
+    "description": "samtycke-namn: the lactose reminder naming household members who shared under consent v3. names is one to three names joined with partialOutcomeListAnd, possibly ending in shoppingHintOthersInHousehold.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHintChooseGlutenFreeNamed": "Gluten for {names}, choose gluten-free",
+  "@shoppingHintChooseGlutenFreeNamed": {
+    "description": "samtycke-namn: the gluten reminder naming household members who shared under consent v3; names as in shoppingHintChooseLactoseFreeNamed.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHintCheckContentsNamed": "Often contains {allergen}, avoided by {names} – check the label",
+  "@shoppingHintCheckContentsNamed": {
+    "description": "samtycke-namn: the check-the-label reminder naming household members who shared under consent v3. allergen is the lower-case allergen name; names as in shoppingHintChooseLactoseFreeNamed.",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHintOthersInHousehold": "others in the household",
+  "@shoppingHintOthersInHousehold": {
+    "description": "samtycke-namn: last item in a named reminder's list of names when someone who may not be named (the viewer, a child, an older share) has the same choice"
   },
   "shoppingHintCheckContents": "Often contains {allergen}, check the label",
   "@shoppingHintCheckContents": {
@@ -18998,13 +19044,13 @@
       }
     }
   },
-  "householdAllergenShareRenewSubtitle": "Approve the new text so your choices also count on the shopping list",
+  "householdAllergenShareRenewSubtitle": "New text: the household sees whose allergies they are. Until you approve it, you share as before, without your name.",
   "@householdAllergenShareRenewSubtitle": {
-    "description": "BUT-2494: shown on the sharing row for a member who shared under the v1 consent text, which covered the weekly menu only"
+    "description": "samtycke-namn: shown on the sharing row for a member who shared under the v1 or v2 consent text, which do not show their name. Neutral and optional: the old consent keeps counting"
   },
   "householdAllergenShareRenewAction": "Read and approve",
   "@householdAllergenShareRenewAction": {
-    "description": "BUT-2494: button opening the v2 consent dialog for a member who shared under v1"
+    "description": "BUT-2494, samtycke-namn: button opening the current consent dialog for a member who shared under an older text"
   },
   "familyAllergenConsentTextV2": "I explicitly consent to {name}'s allergy and dietary data (health data) being stored and used for the household's menus and for reminders on the shopping list.",
   "@familyAllergenConsentTextV2": {

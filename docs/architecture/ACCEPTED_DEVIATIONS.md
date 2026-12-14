@@ -7699,3 +7699,35 @@ under its own kind". That check (`checkRecurringDayRules`) still runs for a requ
   allergens.
 - The disclaimer is shown once: at the top when the red row shows, otherwise inside "Om
   receptet". With no red row and the section closed, neither it nor "Ej kontrollerat" is visible.
+
+## Household allergen shares under consent `v3` show the member's name (samtycke-namn, Malin 2026-12-12)
+
+Decided on three cards to Malin; DPIA addendum `docs/legal/dpia-household-allergen-sharing.md`
+§9, decision 7, and R10–R12.
+
+- New grants are written under consent `v3` only (`HouseholdAllergenShare.currentConsentVersion`).
+  A share whose `consentVersion` is in `HouseholdAllergenShare.namedConsentVersions` (`{'v3'}`)
+  is shown with the member's name: "Vilka äter?" names the person whose allergy a dish clashes
+  with (`MealEaterAllergenReader.namedShareConsentVersions` points at the same set), and the
+  shopping-list reminder names other members who shared under `v3`
+  (`HouseholdShoppingChoices`, names from `ProfileDirectory.getUserProfiles`, never a uid).
+- `v1` and `v2` shares keep counting as before (menu for `v1`, menu and list for `v2`) and are
+  shown without a name until the member approves `v3`. The settings row offers that renewal; it
+  is neutral and optional, and the old consent never stops counting on its own.
+- The no-name display is enforced in the app, not in `firestore.rules`. The read rule lets every
+  household member read every share in the household with its `userId`, and the document id is
+  `<household>_<uid>`, so a household member's hand-rolled client could always attribute a share.
+  `firestore.rules` cannot hide single fields from a reader.
+- An app from before `v3` counts no `v3` share on the shopping list
+  (`shoppingListConsentVersions` was `{'v2'}` there), and offers a `v3` sharer a renewal that would
+  replace `v3` with `v2`. Both show less, never more. There is no version gate.
+- Account holders aged 15–17 may grant `v3` themselves; no guardian consent is asked. A lawyer
+  confirms before launch (DPIA R11, V10).
+- Children's and guests' diner profiles, the viewer's own choices and `v1`/`v2` shares are never
+  named on the shopping list.
+
+## SUPERSEDES "a household share counts only under consent `v2`" in the BUT-2494 entry (samtycke-namn, 2026-12-12)
+
+- `coversShoppingList` admits a share whose `consentVersion` is in
+  `shoppingListConsentVersions`, which is `{'v2', 'v3'}`. Retires "`consentVersion` in `{'v2'}`" in
+  the BUT-2494 long form. The rest of that entry stands.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/utils/unsaved_changes_guard.dart';
@@ -142,6 +143,24 @@ class _ConsentManagementViewState extends State<ConsentManagementView> {
             subtitle: l10n.consentAiProcessingDescription,
             checked: viewModel.aiProcessing,
             onChanged: viewModel.setAiProcessing,
+          ),
+        ],
+      ),
+      // Household allergen sharing and children's allergy consent are not
+      // part of this record and "Återkalla alla" does not touch them, so the
+      // page points to where they are switched instead (samtycke-namn).
+      ButleryListSection(
+        rows: [
+          ButleryListRow(
+            key: const ValueKey('consent-household-allergies'),
+            label: l10n.consentHouseholdAllergiesTitle,
+            subtitle: l10n.consentHouseholdAllergiesSubtitle,
+            leading: ButleryIcons.shieldCheck,
+            onTap: () => Navigator.pushNamed(
+              context,
+              Routes.settingsFamily,
+              arguments: l10n.settingsConsents,
+            ),
           ),
         ],
       ),

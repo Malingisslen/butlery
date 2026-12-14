@@ -167,37 +167,55 @@ void main() {
           _doc(consentVersion: version, consentGranted: granted),
         );
 
-    test('a v1 share is a valid consent for menus but not for shopping', () {
+    test('a v1 share is a valid consent for menus only', () {
       final v1 = share('v1');
 
       expect(v1.isValidConsent, isTrue);
       expect(v1.coversShoppingList, isFalse);
+      expect(v1.showsMemberName, isFalse);
     });
 
-    test('a v2 share covers both', () {
+    test('a v2 share covers menu and shopping list, never the name', () {
       final v2 = share('v2');
 
       expect(v2.isValidConsent, isTrue);
       expect(v2.coversShoppingList, isTrue);
+      expect(v2.showsMemberName, isFalse);
     });
 
-    test('a later wording that is not listed covers nothing', () {
+    test('a v3 share covers menu, shopping list and the name', () {
       final v3 = share('v3');
 
       expect(v3.isValidConsent, isTrue);
-      expect(v3.coversShoppingList, isFalse);
+      expect(v3.coversShoppingList, isTrue);
+      expect(v3.showsMemberName, isTrue);
     });
 
-    test('a v2 share whose consent is withdrawn covers neither', () {
-      final withdrawn = share('v2', granted: false);
+    test('a later wording that is not listed covers nothing', () {
+      final v4 = share('v4');
+
+      expect(v4.isValidConsent, isTrue);
+      expect(v4.coversShoppingList, isFalse);
+      expect(v4.showsMemberName, isFalse);
+    });
+
+    test('a v3 share whose consent is withdrawn covers nothing', () {
+      final withdrawn = share('v3', granted: false);
 
       expect(withdrawn.isValidConsent, isFalse);
       expect(withdrawn.coversShoppingList, isFalse);
+      expect(withdrawn.showsMemberName, isFalse);
     });
 
-    test('the wording a new grant is written under covers shopping', () {
+    test('the wording a new grant is written under covers shopping and '
+        'the name', () {
+      expect(HouseholdAllergenShare.currentConsentVersion, 'v3');
       expect(
         HouseholdAllergenShare.shoppingListConsentVersions,
+        contains(HouseholdAllergenShare.currentConsentVersion),
+      );
+      expect(
+        HouseholdAllergenShare.namedConsentVersions,
         contains(HouseholdAllergenShare.currentConsentVersion),
       );
     });

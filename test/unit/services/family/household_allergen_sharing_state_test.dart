@@ -153,8 +153,11 @@ void main() {
       expect(state?.needsRenewal, isFalse);
     });
 
-    test('on, with a v2 share', () async {
-      stage(household: _household(), own: _share());
+    test('on, with a v3 share', () async {
+      stage(
+        household: _household(),
+        own: _share(version: 'v3'),
+      );
 
       final state = await resolveHouseholdAllergenSharingState(links());
 
@@ -162,17 +165,19 @@ void main() {
       expect(state?.needsRenewal, isFalse);
     });
 
-    test('on and due for renewal, with a v1 share', () async {
-      stage(
-        household: _household(),
-        own: _share(version: 'v1'),
-      );
+    for (final version in const ['v1', 'v2']) {
+      test('on and due for renewal, with a $version share', () async {
+        stage(
+          household: _household(),
+          own: _share(version: version),
+        );
 
-      final state = await resolveHouseholdAllergenSharingState(links());
+        final state = await resolveHouseholdAllergenSharingState(links());
 
-      expect(state?.isSharing, isTrue);
-      expect(state?.needsRenewal, isTrue);
-    });
+        expect(state?.isSharing, isTrue);
+        expect(state?.needsRenewal, isTrue);
+      });
+    }
 
     test(
       'on in a household of one that HAS shared, so it can be withdrawn',
