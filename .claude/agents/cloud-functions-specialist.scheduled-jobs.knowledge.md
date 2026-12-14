@@ -57,8 +57,9 @@
 ### Auth-context triggers (`onDocumentWrittenWithAuthContext`)
 - **`authType` is not a person/server classifier you can deny-list from the SDK docs** — a
   signed-in end user's own REST write (ID token + web API key) reached the trigger as
-  `api_key`, which `isPersonAuth` (moderation) counts as no person. A gate whose real check is
-  `authId === <uid field>` refuses only `service_account`/`system`/`unauthenticated`/`unknown`
-  (`writerUid`, `on-household-week-written.ts`) and lets the uid equality do the work; log a
+  `api_key`. Keep ONE classifier: `isPersonAuth` (`moderation/report-decision.ts`,
+  `NON_USER_AUTH` = `service_account`/`system`/`unauthenticated`/`unknown`); a gate whose real
+  check is `authId === <uid field>` calls it rather than a local copy (`writerUid`,
+  `on-household-week-written.ts`) and lets the uid equality do the work; log a
   uid-free match boolean (`ownerMatch`) so the next staging run shows whether `authId` is the
   uid for that type. Emulator tests cannot show the deployed `authType`; only a staging journey can.
