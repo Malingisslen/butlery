@@ -51,7 +51,6 @@ import {
   deleteParseEvents,
   deleteCookSnaps,
   deleteActivityEvents,
-  deleteShoppingListTemplates,
   deleteDeepLinks,
   deleteIngredientSuggestions,
   deleteHouseholdAllergenShares,
@@ -393,10 +392,6 @@ export async function runAccountDeletionWithDeps(
     ],
     ["cook_snaps", () => deleteCookSnaps(database, uid)],
     ["activity_events", () => deleteActivityEvents(database, uid)],
-    [
-      "shopping_list_templates",
-      () => deleteShoppingListTemplates(database, uid),
-    ],
     // BUT-2463: the user's short links and their clicks. Ships with its probe leg.
     ["deep_links", () => deleteDeepLinks(database, uid)],
     // BUT-2028: uid-keyed rows no erasure path reached. Ships with its probe

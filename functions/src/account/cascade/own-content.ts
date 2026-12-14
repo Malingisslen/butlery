@@ -202,42 +202,10 @@ export async function deleteActivityEvents(
   return true;
 }
 
-export const TEMPLATE_SWEEP_PAGE = 500;
-
-export async function deleteShoppingListTemplates(
-  db: Firestore,
-  uid: string,
-): Promise<boolean> {
-  // BUT-2354: a public template is readable by every signed-in user and
-  // carries `ownerDisplayName`, so a surviving one keeps showing the erased
-  // user's name. Paged like `deleteRecipeSuggestions`.
-  let previous: Set<string> | null = null;
-  for (;;) {
-    const snap = await db
-      .collection(Collections.shoppingListTemplates)
-      .where("ownerId", "==", uid)
-      .limit(TEMPLATE_SWEEP_PAGE)
-      .get();
-    if (snap.empty) return true;
-    const paths = new Set(snap.docs.map((doc) => doc.ref.path));
-    const prior: Set<string> | null = previous;
-    if (prior !== null && [...paths].every((path) => prior.has(path))) {
-      logger.error(
-        "[deletion-cascade] template page did not shrink; stopping",
-        { uid_prefix: uid.slice(0, 6), rows: snap.size },
-      );
-      return false;
-    }
-    previous = paths;
-    await batchDeleteAll(db, snap.docs);
-  }
-}
-
 /**
  * BUT-2463: the user's short links. Each one's `longUrl` carries their uid
- * (`from=`), and any signed-in account that has the code can read it. Paged
- * like `deleteShoppingListTemplates`; `deleteDeepLinkDocs` takes each link's
- * `clicks` with it.
+ * (`from=`), and any signed-in account that has the code can read it.
+ * `deleteDeepLinkDocs` takes each link's `clicks` with it.
  */
 export async function deleteDeepLinks(
   db: Firestore,

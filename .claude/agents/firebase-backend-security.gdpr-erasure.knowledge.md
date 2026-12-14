@@ -26,6 +26,15 @@
   and the surviving rows disclose nothing to anyone who could not already read them — file the
   ticket, do not redesign the frozen decline. Then grep the SIBLING caps: the stale recovery
   sentence is the neighbour you did not stage.
+- RETIRING a whole collection (export section + cascade step + residual probe + rules block
+  together) is internally consistent, so every pairwise "export ⊇ erasure" check passes —
+  and that is the hazard: the probe was the only thing that would have reported surviving
+  rows, so if the store is NOT empty the erasure now reports `gdprCompliant: true` over
+  personal data nothing exports, erases or (with the block gone) lets the owner reach.
+  The premise "no rows exist" is the whole safety argument; ask for a live Admin-SDK
+  `count()` before the rules deploy, and where the founder decides without one, require a
+  dated decision record naming the premise as unmeasured, as the BUT-2109/BUT-2110
+  removals recorded "butlery-prod held 0 rows".
 - Deleting a parent doc does NOT delete its subcollections — child sweep (STRICT) before
   parent delete (best-effort), covering every legacy name variant. TTL fields need three
   things: the `gcloud --enable-ttl` policy (separate admin action), a backfill for
