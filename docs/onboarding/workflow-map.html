@@ -2232,6 +2232,30 @@
       "path": "lib/services/notifications/notification_deep_link_router.dart"
     },
     {
+      "id": "svc-local-reminder",
+      "label": "LocalReminderService — lokal planeringspåminnelse",
+      "context": "service",
+      "path": "lib/services/notifications/local_reminder_service.dart"
+    },
+    {
+      "id": "svc-local-reminder-bootstrap",
+      "label": "LocalReminderBootstrap — följer inloggning, kallstart",
+      "context": "service",
+      "path": "lib/app/local_reminder_bootstrap.dart"
+    },
+    {
+      "id": "v-reminder-settings",
+      "label": "Påminnelser (avsnitt i Notiser)",
+      "context": "view",
+      "path": "lib/views/settings/reminder_settings_section.dart"
+    },
+    {
+      "id": "v-planning-reminder-offer",
+      "label": "Erbjudande: påminn mig att planera veckan",
+      "context": "view",
+      "path": "lib/widgets/menu/planning_reminder_offer_sheet.dart"
+    },
+    {
       "id": "svc-fcm",
       "label": "FCMService — push-mottagning",
       "context": "service",
@@ -7998,6 +8022,69 @@
           "to": "cf-record-notification-opened",
           "payload": "speglar öppning server-sidan för CTR (fire-and-forget)",
           "transport": "HTTPS callable (recordNotificationOpened)",
+          "verified": true
+        },
+        {
+          "from": "v-butlery-app",
+          "to": "svc-local-reminder-bootstrap",
+          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar en kallstartstryck till routern efter första bildrutan. Bara när flaggan enable_planning_reminder är på (av som standard)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-local-reminder-bootstrap",
+          "to": "svc-local-reminder",
+          "payload": "syncOnStart/reschedule/cancelAll — schemalägger lokala notiser fyra veckor framåt, hoppar över veckor som redan har en meny, payload local:planning:<måndag>; ingen server inblandad",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-weekly-plan",
+          "to": "svc-local-reminder",
+          "payload": "plannedWeeks-ström: en sparad vecka med minst en rätt avbokar den veckans påminnelse (en tömd vecka annonseras inte)",
+          "transport": "Stream<DateTime> (followPlannedWeeks)",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "v-planning-reminder-offer",
+          "payload": "offerPlanningReminderIfDue när rätter placerats i veckomenyn: erbjudandet visas högst en gång per konto och enhet (Inte nu eller svep = aldrig igen)",
+          "transport": "bottom sheet",
+          "verified": true
+        },
+        {
+          "from": "v-planning-reminder-offer",
+          "to": "svc-local-reminder",
+          "payload": "ja → begär notistillstånd, sparar ReminderSettings och schemalägger",
+          "transport": "method call (requestPermission/saveSettings/reschedule)",
+          "verified": true
+        },
+        {
+          "from": "v-notification-prefs",
+          "to": "v-reminder-settings",
+          "payload": "avsnittet Påminnelser (dag/tid, av/på) visas bara när flaggan är på och plattformen stöder lokala notiser",
+          "transport": "widget composition",
+          "verified": true
+        },
+        {
+          "from": "v-reminder-settings",
+          "to": "svc-local-reminder",
+          "payload": "ändrad inställning sparas per användare och schemaläggs om",
+          "transport": "method call (saveSettings/reschedule)",
+          "verified": true
+        },
+        {
+          "from": "svc-local-reminder",
+          "to": "svc-deep-link-router",
+          "payload": "tryck på lokal notis (delad tryckhanterare, ingen FCM) → payload local:planning:<måndag>; routern känner igen prefixet local: före serverns rutt-tabell och loggar notificationOpened (route local:planning)",
+          "transport": "onNotificationTapped(payload)",
+          "verified": true
+        },
+        {
+          "from": "svc-deep-link-router",
+          "to": "v-veckomeny",
+          "payload": "Navigator.pushNamed(Routes.weeklyMenu, arguments: WeeklyMenuLaunch) — veckomenyn öppnas på den påminda veckan; okänd local:-payload → hem",
+          "transport": "Navigator.pushNamed(Routes.weeklyMenu)",
           "verified": true
         },
         {
