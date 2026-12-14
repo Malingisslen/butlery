@@ -23758,6 +23758,9 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuLegendSwapped => 'bytt rätt';
+
+  @override
   String a11yWeeklyMenuSwapBack(String dish) {
     return 'Byt tillbaka till $dish';
   }

@@ -23958,6 +23958,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuLegendSwapped => 'swapped dish';
+
+  @override
   String a11yWeeklyMenuSwapBack(String dish) {
     return 'Swap back to $dish';
   }

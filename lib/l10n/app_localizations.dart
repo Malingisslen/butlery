@@ -36215,6 +36215,12 @@ abstract class AppLocalizations {
   /// **'Bytt från {dish}'**
   String weeklyMenuSwappedFrom(String dish);
 
+  /// Calendar legend entry for the swapped-dish mark: a dish that replaced another with Byt rätt
+  ///
+  /// In sv, this message translates to:
+  /// **'bytt rätt'**
+  String get weeklyMenuLegendSwapped;
+
   /// Week list: name of the button that puts back the dish this one replaced
   ///
   /// In sv, this message translates to:

@@ -215,6 +215,38 @@ void main() {
     expect(find.byKey(CalendarUnjudgedMark.markKey), findsNothing);
   });
 
+  WeeklyMenuPlanEntry swapped({
+    String? id = 'old-r',
+    String? title = 'Gammal',
+  }) => WeeklyMenuPlanEntry(
+    id: 'e-swapped',
+    day: DayOfWeek.tue,
+    slot: MealSlot.ovrigt,
+    recipeId: 'r3',
+    recipeTitle: 'Nötmix',
+    previousRecipeId: id,
+    previousRecipeTitle: title,
+  );
+
+  testWidgets('a swapped dish adds the swap entry and nothing else', (
+    tester,
+  ) async {
+    await pump(tester, plan(extra: [swapped()]));
+
+    expect(find.byKey(CalendarSwappedMark.markKey), findsOneWidget);
+    expect(find.text(_sv.weeklyMenuLegendSwapped), findsOneWidget);
+    expect(find.text(_sv.weeklyMenuLegendNew), findsNothing);
+    expect(find.text(_sv.weeklyMenuLegendAllergen), findsNothing);
+  });
+
+  testWidgets('a dish that replaced none leaves the swap entry out, and so '
+      'does one with a stored name but no id', (tester) async {
+    await pump(tester, plan(extra: [swapped(id: null, title: 'Gammal')]));
+
+    expect(find.byKey(CalendarSwappedMark.markKey), findsNothing);
+    expect(find.text(_sv.weeklyMenuLegendSwapped), findsNothing);
+  });
+
   testWidgets('a meal with only some home says so in its cell, not in the '
       'legend', (tester) async {
     await pump(
