@@ -203,9 +203,10 @@ class CalendarCellMarks {
   /// 1-based order of the automatic placement, or null.
   final int? placementOrder;
 
-  /// Room the corner takes from the first line of the name. The dot and the
-  /// swap mark overlay the line instead: they do not push the name aside, so
-  /// the name keeps its type size in a narrow column.
+  /// Room the corner takes from the first line of the name. The dot overlays
+  /// the line instead: it does not push the name aside. The swap mark has a
+  /// line of its own under the name, where no word of the name can reach it,
+  /// so the name keeps its type size in a narrow column.
   /// The widths are approximations of each mark's painted width, not derived
   /// from the text scale.
   double get reservedWidth =>
@@ -289,7 +290,6 @@ class CalendarDishCell extends StatelessWidget {
       if (marks.placementOrder != null)
         PlacementOrderNumber(order: marks.placementOrder!),
       if (marks.lunchbox) const CalendarLunchboxMark(),
-      if (marks.swappedFrom case final from?) CalendarSwappedMark(from: from),
       if (marks.allergenUnsafe) const CalendarAllergenMark(),
       if (marks.fixedDayBroken) const CalendarFixedDayMark(),
       if (marks.unjudged) const CalendarUnjudgedMark(),
@@ -331,14 +331,29 @@ class CalendarDishCell extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         name,
-                        if (meta case final text?)
-                          Text(
-                            text,
-                            style:
-                                (metaBold
-                                        ? AppTextStyles.labelSmallBold
-                                        : AppTextStyles.labelSmall)
-                                    .copyWith(color: cs.onSurfaceVariant),
+                        if (marks.swappedFrom != null || meta != null)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            spacing: AppDimensions.space4,
+                            children: [
+                              Expanded(
+                                child: meta == null
+                                    ? const SizedBox.shrink()
+                                    : Text(
+                                        meta!,
+                                        style:
+                                            (metaBold
+                                                    ? AppTextStyles
+                                                          .labelSmallBold
+                                                    : AppTextStyles.labelSmall)
+                                                .copyWith(
+                                                  color: cs.onSurfaceVariant,
+                                                ),
+                                      ),
+                              ),
+                              if (marks.swappedFrom case final from?)
+                                CalendarSwappedMark(from: from),
+                            ],
                           ),
                       ],
                     ),

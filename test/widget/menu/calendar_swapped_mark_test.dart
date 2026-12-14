@@ -16,6 +16,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/base_unit_test.dart';
@@ -222,6 +223,42 @@ void main() {
           .toList();
       expect(scalers, hasLength(2));
       expect(scalers.first, scalers.last);
+    });
+  }
+
+  for (final scale in [1.0, 1.15, 1.2]) {
+    testWidgets('the mark sits under the title, inside its cell, at text '
+        'x$scale', (tester) async {
+      await pumpMonday(tester, [
+        for (final slot in MealSlot.values)
+          WeeklyMenuPlanEntry(
+            id: 'g-${slot.name}',
+            day: DayOfWeek.mon,
+            slot: slot,
+            recipeId: 'r-${slot.name}',
+            recipeTitle: 'Ugnsbakad lax med dill',
+            previousRecipeId: 'old',
+            previousRecipeTitle: 'Gammal',
+          ),
+      ], textScale: scale);
+
+      final marks = find.byKey(mark);
+      expect(marks, findsNWidgets(MealSlot.values.length));
+      for (final m in marks.evaluate()) {
+        final icon = tester.getRect(find.byElementPredicate((e) => e == m));
+        final cell = find.ancestor(
+          of: find.byElementPredicate((e) => e == m),
+          matching: find.byType(CalendarDishCell),
+        );
+        final title = tester.getRect(
+          find.descendant(
+            of: cell,
+            matching: find.text('Ugnsbakad lax med dill'),
+          ),
+        );
+        expect(icon.top, greaterThanOrEqualTo(title.bottom - 0.5));
+        expect(icon.right, lessThanOrEqualTo(tester.getRect(cell).right));
+      }
     });
   }
 
