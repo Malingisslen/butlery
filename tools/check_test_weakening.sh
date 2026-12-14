@@ -80,7 +80,7 @@ scan() {
 report() { # <findings> <messages>
   local findings="$1" messages="$2"
   [ -z "$findings" ] && return 0
-  if printf '%s\n' "$messages" | grep -Eq "$TRAILER_RE"; then
+  if grep -Eq "$TRAILER_RE" <<<"$messages"; then
     echo "Test weakening allowed by a Tests-removed: line:"
     printf '  %s\n' "$findings"
     return 0
