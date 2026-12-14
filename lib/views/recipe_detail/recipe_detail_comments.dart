@@ -135,20 +135,23 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
     final summary = count > 0
         ? context.l10n.socialCommentsCount(count)
         : preview;
-    return ButleryDisclosureRow(
-      title: context.l10n.socialComments,
-      summary: summary,
-      expanded: _isExpanded,
-      onTap: () {
-        if (!mounted) return;
-        setState(() => _isExpanded = !_isExpanded);
-        if (_isExpanded) {
-          _markSeen();
-          vm.startWatchingComments(widget.recipe.id);
-        } else {
-          vm.stopWatchingComments();
-        }
-      },
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
+      child: ButleryDisclosureRow(
+        title: context.l10n.socialComments,
+        summary: summary,
+        expanded: _isExpanded,
+        onTap: () {
+          if (!mounted) return;
+          setState(() => _isExpanded = !_isExpanded);
+          if (_isExpanded) {
+            _markSeen();
+            vm.startWatchingComments(widget.recipe.id);
+          } else {
+            vm.stopWatchingComments();
+          }
+        },
+      ),
     );
   }
 

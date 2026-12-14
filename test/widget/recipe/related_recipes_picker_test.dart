@@ -153,7 +153,7 @@ void main() {
       await tester.pump(); // complete dialog route push
 
       // Dialog title confirms the picker is open.
-      expect(find.text('Välj relaterade recept'), findsOneWidget);
+      expect(find.text('Välj liknande recept'), findsOneWidget);
 
       // The seeded recipe should appear as a ListTile.
       expect(find.text('Pastasås'), findsOneWidget);
@@ -289,7 +289,7 @@ void main() {
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Välj relaterade recept'), findsNothing);
+    expect(find.text('Välj liknande recept'), findsNothing);
     expect(linked, 0);
   });
 

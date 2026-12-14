@@ -15,6 +15,7 @@ class RecipeFoldSection extends StatefulWidget {
     required this.child,
     this.summary,
     this.initiallyExpanded = false,
+    this.rowPadding = EdgeInsets.zero,
     this.onToggle,
     this.identifier,
     super.key,
@@ -24,6 +25,9 @@ class RecipeFoldSection extends StatefulWidget {
   final String? summary;
   final Widget child;
   final bool initiallyExpanded;
+
+  /// Inset of the row alone; the content under it keeps its own layout.
+  final EdgeInsetsGeometry rowPadding;
   final ValueChanged<bool>? onToggle;
   final String? identifier;
 
@@ -44,12 +48,15 @@ class _RecipeFoldSectionState extends State<RecipeFoldSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ButleryDisclosureRow(
-          title: widget.title,
-          summary: widget.summary,
-          expanded: _expanded,
-          onTap: _toggle,
-          identifier: widget.identifier,
+        Padding(
+          padding: widget.rowPadding,
+          child: ButleryDisclosureRow(
+            title: widget.title,
+            summary: widget.summary,
+            expanded: _expanded,
+            onTap: _toggle,
+            identifier: widget.identifier,
+          ),
         ),
         if (_expanded) ...[
           const SizedBox(height: AppDimensions.space8),

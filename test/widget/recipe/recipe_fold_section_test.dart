@@ -45,4 +45,23 @@ void main() {
     await pump(tester, open: true);
     expect(find.text('innehåll'), findsOneWidget);
   });
+
+  testWidgets('rowPadding insets the row but not the opened content', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: const RecipeFoldSection(
+          title: 'Lagade detta',
+          initiallyExpanded: true,
+          rowPadding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text('innehåll'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final title = tester.getTopLeft(find.text('Lagade detta')).dx;
+    final content = tester.getTopLeft(find.text('innehåll')).dx;
+    expect(title - content, 16);
+  });
 }

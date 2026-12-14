@@ -1021,6 +1021,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         builder: (context, vm, _) {
           return RecipeFoldSection(
             title: context.l10n.cookSnapSectionTitle,
+            rowPadding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space16,
+            ),
             summary: vm.isLoading || vm.error != null
                 ? null
                 : vm.snaps.isEmpty

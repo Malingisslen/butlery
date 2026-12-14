@@ -15010,7 +15010,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unnamedSharedList => '(Unnamed list)';
 
   @override
-  String get recipeRelatedSectionTitle => 'Related recipes';
+  String get recipeRelatedSectionTitle => 'Similar recipes';
 
   @override
   String get recipeUsedInSectionTitle => 'Used in';
@@ -15019,7 +15019,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeRelatedLinkButton => '+ Link related recipe';
 
   @override
-  String get recipeRelatedPickerTitle => 'Select related recipes';
+  String get recipeRelatedPickerTitle => 'Select similar recipes';
 
   @override
   String get recipeRelatedLinkSuccess => 'Recipe linked';
@@ -23997,7 +23997,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipePartPickRelatedHint =>
-      'Only want to show a side dish next to this one? Use Related recipes further down.';
+      'Only want to show a side dish next to this one? Use Similar recipes further down.';
 
   @override
   String recipePartPortions(String mealType, int portions) {
@@ -24204,7 +24204,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String relatedFromImportBand(String name, String recipe) {
-    return '$name is mentioned as a side. Add $recipe under Related recipes?';
+    return '$name is mentioned as a side. Add $recipe under Similar recipes?';
   }
 
   @override
@@ -24212,7 +24212,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String relatedFromImportChosen(String recipe) {
-    return '$recipe will be added under Related recipes when you save.';
+    return '$recipe will be added under Similar recipes when you save.';
   }
 
   @override

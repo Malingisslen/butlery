@@ -14900,7 +14900,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get unnamedSharedList => '(Namnlös lista)';
 
   @override
-  String get recipeRelatedSectionTitle => 'Relaterade recept';
+  String get recipeRelatedSectionTitle => 'Liknande recept';
 
   @override
   String get recipeUsedInSectionTitle => 'Används i';
@@ -14909,7 +14909,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeRelatedLinkButton => '+ Länka relaterat recept';
 
   @override
-  String get recipeRelatedPickerTitle => 'Välj relaterade recept';
+  String get recipeRelatedPickerTitle => 'Välj liknande recept';
 
   @override
   String get recipeRelatedLinkSuccess => 'Recept länkat';
@@ -23798,7 +23798,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipePartPickRelatedHint =>
-      'Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.';
+      'Vill du bara visa ett tillbehör bredvid rätten? Använd Liknande recept längre ned.';
 
   @override
   String recipePartPortions(String mealType, int portions) {
@@ -24004,7 +24004,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String relatedFromImportBand(String name, String recipe) {
-    return '$name nämns som tillbehör. Vill du lägga $recipe under Relaterade recept?';
+    return '$name nämns som tillbehör. Vill du lägga $recipe under Liknande recept?';
   }
 
   @override
@@ -24012,7 +24012,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String relatedFromImportChosen(String recipe) {
-    return '$recipe läggs under Relaterade recept när du sparar.';
+    return '$recipe läggs under Liknande recept när du sparar.';
   }
 
   @override

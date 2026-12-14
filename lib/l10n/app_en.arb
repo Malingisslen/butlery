@@ -10437,7 +10437,7 @@
   "@unnamedSharedList": {
     "description": "BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data)."
   },
-  "recipeRelatedSectionTitle": "Related recipes",
+  "recipeRelatedSectionTitle": "Similar recipes",
   "@recipeRelatedSectionTitle": {
     "description": "BUT-1057: heading for the related-recipes section in recipe detail and edit form."
   },
@@ -10449,7 +10449,7 @@
   "@recipeRelatedLinkButton": {
     "description": "BUT-1057: button label that opens the related-recipe picker in the edit form."
   },
-  "recipeRelatedPickerTitle": "Select related recipes",
+  "recipeRelatedPickerTitle": "Select similar recipes",
   "@recipeRelatedPickerTitle": {
     "description": "BUT-1057: title of the dialog for selecting recipes to link."
   },
@@ -19778,7 +19778,7 @@
   "@recipePartPickNoMatch": {
     "description": "The 'add part from recipe' search found nothing."
   },
-  "recipePartPickRelatedHint": "Only want to show a side dish next to this one? Use Related recipes further down.",
+  "recipePartPickRelatedHint": "Only want to show a side dish next to this one? Use Similar recipes further down.",
   "@recipePartPickRelatedHint": {
     "description": "Hint at the bottom of the 'add part from recipe' sheet in the recipe editor."
   },
@@ -20087,7 +20087,7 @@
   "@missingPartViewAction": {
     "description": "Action of the recipe-view band."
   },
-  "relatedFromImportBand": "{name} is mentioned as a side. Add {recipe} under Related recipes?",
+  "relatedFromImportBand": "{name} is mentioned as a side. Add {recipe} under Similar recipes?",
   "@relatedFromImportBand": {
     "description": "Band in the recipe editor after an import: a side the import named matches one own recipe.",
     "placeholders": {
@@ -20103,7 +20103,7 @@
   "@relatedFromImportAction": {
     "description": "Button on the related-from-import band: link the recipe once the dish is saved."
   },
-  "relatedFromImportChosen": "{recipe} will be added under Related recipes when you save.",
+  "relatedFromImportChosen": "{recipe} will be added under Similar recipes when you save.",
   "@relatedFromImportChosen": {
     "description": "Band after tapping: the link is written on save.",
     "placeholders": {
