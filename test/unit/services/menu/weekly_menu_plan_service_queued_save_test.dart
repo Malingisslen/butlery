@@ -203,4 +203,62 @@ void main() {
       await sub.cancel();
     });
   });
+
+  group(
+    'plannedWeeks (the planning reminder drops for a week with dishes)',
+    () {
+      WeeklyMenuPlan withDish() => _week('rev-1').copyWith(
+        entries: const [
+          WeeklyMenuPlanEntry(
+            id: 'e1',
+            day: DayOfWeek.mon,
+            slot: MealSlot.middag,
+            recipeId: 'r1',
+            recipeTitle: 'Köttfärssås',
+          ),
+        ],
+      );
+
+      test('a week saved with a dish is announced', () async {
+        when(() => repo.save(any())).thenAnswer((_) async {});
+        final planned = <DateTime>[];
+        final sub = service.plannedWeeks.listen(planned.add);
+
+        await service.saveRevision(withDish().nextRevision());
+        await pumpEventQueue();
+
+        expect(planned, [DateTime(2026, 10, 12)]);
+        await sub.cancel();
+      });
+
+      test('an emptied week is not: it still needs planning', () async {
+        when(() => repo.save(any())).thenAnswer((_) async {});
+        final planned = <DateTime>[];
+        final sub = service.plannedWeeks.listen(planned.add);
+
+        await service.saveRevision(_week('rev-1').nextRevision());
+        await pumpEventQueue();
+
+        expect(planned, isEmpty);
+        await sub.cancel();
+      });
+
+      test('a refused save announces nothing', () async {
+        when(
+          () => repo.save(any()),
+        ).thenAnswer((_) async => throw WeekPlanConflictException(_week('x')));
+        final planned = <DateTime>[];
+        final sub = service.plannedWeeks.listen(planned.add);
+
+        await expectLater(
+          service.saveRevision(withDish().nextRevision()),
+          throwsA(isA<WeekPlanConflictException>()),
+        );
+        await pumpEventQueue();
+
+        expect(planned, isEmpty);
+        await sub.cancel();
+      });
+    },
+  );
 }

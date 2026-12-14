@@ -21,6 +21,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/menu_placement_view.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
+import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
 /// The suggest, fill-in, replan, place and reveal steps of the week menu screen.
@@ -232,6 +233,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
         );
       }
       if (unmatchedNotice != null) _showUnmatchedNotice(unmatchedNotice);
+      if (placed > 0) unawaited(offerPlanningReminderIfDue(context));
     };
   }
 
@@ -409,6 +411,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget> on State<T> {
       context,
       context.l10n.menuPlacementSaved(result.placed),
     );
+    unawaited(offerPlanningReminderIfDue(context));
   }
 
   /// Asks about each word of the wish that may be an allergy the app did not

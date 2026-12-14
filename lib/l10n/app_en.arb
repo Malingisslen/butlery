@@ -20216,5 +20216,90 @@
         "type": "String"
       }
     }
+  },
+  "planningReminderTitle": "Time to plan next week?",
+  "@planningReminderTitle": {
+    "description": "Local reminder notification title."
+  },
+  "planningReminderBody": "Write what you feel like eating.",
+  "@planningReminderBody": {
+    "description": "Local reminder notification body."
+  },
+  "planningReminderChannelTitle": "Week planning",
+  "@planningReminderChannelTitle": {
+    "description": "Android channel name for the planning reminder."
+  },
+  "planningReminderChannelDescription": "Reminder to plan the week's meals",
+  "@planningReminderChannelDescription": {
+    "description": "Android channel description for the planning reminder."
+  },
+  "reminderSectionTitle": "Reminders",
+  "@reminderSectionTitle": {
+    "description": "Section title in notification settings."
+  },
+  "reminderPlanWeekRow": "Plan the week",
+  "@reminderPlanWeekRow": {
+    "description": "Toggle row for the planning reminder."
+  },
+  "reminderPlanWeekSubtitle": "One reminder a week to write what you feel like eating",
+  "@reminderPlanWeekSubtitle": {
+    "description": "Subtitle under the planning reminder toggle."
+  },
+  "reminderDayRow": "Day",
+  "@reminderDayRow": {
+    "description": "Row label for the reminder weekday."
+  },
+  "reminderTimeRow": "Time",
+  "@reminderTimeRow": {
+    "description": "Row label for the reminder time."
+  },
+  "reminderDayPickerTitle": "Choose day",
+  "@reminderDayPickerTitle": {
+    "description": "Title of the weekday picker sheet."
+  },
+  "reminderSystemOffRow": "Notifications are turned off on the phone",
+  "@reminderSystemOffRow": {
+    "description": "Shown instead of the toggle when the phone blocks notifications."
+  },
+  "reminderOfferTitle": "Want a reminder?",
+  "@reminderOfferTitle": {
+    "description": "Title of the one-time reminder offer sheet."
+  },
+  "reminderOfferEnable": "Turn on",
+  "@reminderOfferEnable": {
+    "description": "Button that turns the offered reminder on."
+  },
+  "reminderOfferPlanRow": "Plan the week · {weekdayPlural} {time}",
+  "@reminderOfferPlanRow": {
+    "description": "Offer sheet row; weekdayPlural is e.g. Sundays, time e.g. 18:00.",
+    "placeholders": {
+      "weekdayPlural": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderWeekdayPlural": "{weekday}s",
+  "@reminderWeekdayPlural": {
+    "description": "Plural of an English weekday name (Sunday becomes Sundays).",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderClockTime": "{hour}:{minute}",
+  "@reminderClockTime": {
+    "description": "Clock time as shown in the reminder rows.",
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "minute": {
+        "type": "String"
+      }
+    }
   }
 }

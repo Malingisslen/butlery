@@ -24331,4 +24331,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String a11yChoiceKeyRow(String name, String verdict, String detail) {
     return '$name: $verdict. $detail';
   }
+
+  @override
+  String get planningReminderTitle => 'Time to plan next week?';
+
+  @override
+  String get planningReminderBody => 'Write what you feel like eating.';
+
+  @override
+  String get planningReminderChannelTitle => 'Week planning';
+
+  @override
+  String get planningReminderChannelDescription =>
+      'Reminder to plan the week\'s meals';
+
+  @override
+  String get reminderSectionTitle => 'Reminders';
+
+  @override
+  String get reminderPlanWeekRow => 'Plan the week';
+
+  @override
+  String get reminderPlanWeekSubtitle =>
+      'One reminder a week to write what you feel like eating';
+
+  @override
+  String get reminderDayRow => 'Day';
+
+  @override
+  String get reminderTimeRow => 'Time';
+
+  @override
+  String get reminderDayPickerTitle => 'Choose day';
+
+  @override
+  String get reminderSystemOffRow =>
+      'Notifications are turned off on the phone';
+
+  @override
+  String get reminderOfferTitle => 'Want a reminder?';
+
+  @override
+  String get reminderOfferEnable => 'Turn on';
+
+  @override
+  String reminderOfferPlanRow(String weekdayPlural, String time) {
+    return 'Plan the week · $weekdayPlural $time';
+  }
+
+  @override
+  String reminderWeekdayPlural(String weekday) {
+    return '${weekday}s';
+  }
+
+  @override
+  String reminderClockTime(String hour, String minute) {
+    return '$hour:$minute';
+  }
 }
