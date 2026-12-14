@@ -169,7 +169,9 @@ import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/services/voice/whisper_model_manager.dart';
 import 'package:butlery/services/voice/tts_service.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
+import 'package:butlery/services/notifications/local_reminder_service.dart';
 import 'package:butlery/services/notifications/local_timer_notification_service.dart';
+import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
 import 'package:butlery/services/cooking/substitution_safety_filter.dart';
@@ -265,6 +267,9 @@ class ContentModule implements DIModule {
     // Cooking-mode step timer (BUT-406) + backgrounded-expiry alert (BUT-1242)
     StepTimerService,
     LocalTimerNotificationService,
+    // Local "planera veckan" reminder and its per-account choices
+    LocalReminderService,
+    ReminderSettingsStore,
     // Menu lexicon overlay (BUT-370)
     FirebaseMenuLexiconRepository,
     // Ingredient registry (enriches static KnownIngredients from Firestore)
@@ -754,6 +759,15 @@ class ContentModule implements DIModule {
 
       WeekPlanRegistrations.register(container);
 
+      // Local reminder to plan next week: app-scoped because it has to cancel
+      // on sign-out and account switch, which tear the user scope down.
+      container.registerLazySingleton<ReminderSettingsStore>(
+        () => const ReminderSettingsStore(),
+      );
+      container.registerLazySingleton<LocalReminderService>(
+        () => LocalReminderService(store: container<ReminderSettingsStore>()),
+      );
+
       // Lazy resolution of UserService: it's registered in SocialModule
       // which loads after ContentModule. Lazy singleton resolves at first
       // get() which happens after all modules are configured.
@@ -764,6 +778,13 @@ class ContentModule implements DIModule {
           recipeById: (id) =>
               container<UnifiedRecipeService>().getRecipeById(id),
         );
+        // A week saved with dishes needs no planning reminder.
+        if (container.isRegistered<LocalReminderService>()) {
+          container<LocalReminderService>().followPlannedWeeks(
+            service.plannedWeeks,
+            userId: () => container<UserService>().currentUserProfile?.uid,
+          );
+        }
         // Kärnflöde 8B: the week's shopping list follows saves of the week.
         // Wired here because every save goes through this service.
         container<MenuShoppingListGenerator>().followMenuSaves(

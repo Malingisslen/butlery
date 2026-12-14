@@ -367,8 +367,19 @@ class WeeklyMenuPlanService extends BaseService {
   /// edits as well, unlike [weekWrites].
   Stream<DateTime> get savedWeeks => _savedWeeks.stream;
 
+  final StreamController<DateTime> _plannedWeeks =
+      StreamController<DateTime>.broadcast();
+
+  /// The start of every week saved with at least one dish in it, so the
+  /// planning reminder for that week can be dropped. An emptied week is not
+  /// announced: it still needs planning.
+  Stream<DateTime> get plannedWeeks => _plannedWeeks.stream;
+
   void _announceSaved(WeeklyMenuPlan plan) {
     if (!_savedWeeks.isClosed) _savedWeeks.add(plan.weekStartDate);
+    if (plan.entries.isNotEmpty && !_plannedWeeks.isClosed) {
+      _plannedWeeks.add(plan.weekStartDate);
+    }
   }
 
   final StreamController<LateWeekConflict> _lateConflicts =
@@ -382,6 +393,7 @@ class WeeklyMenuPlanService extends BaseService {
   Future<void> onDispose() async {
     await _weekWrites.close();
     await _savedWeeks.close();
+    await _plannedWeeks.close();
     await _lateConflicts.close();
   }
 

@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/models/menu/weekly_menu_launch.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/models/social/moderation_outcome.dart';
 import 'package:butlery/models/account/user_consent.dart';
@@ -414,6 +415,49 @@ void main() {
         expect(unknown.parameters?['route'], '/unsupported_route_v9');
       },
     );
+
+    test('a local planning payload opens the week menu on that week with the '
+        'wishes sheet asked for', () async {
+      router.handle('local:planning:2026-12-21', <String, String?>{});
+      await drain();
+
+      expect(nav.calls, hasLength(1));
+      expect(nav.calls.single.kind, 'push');
+      expect(nav.calls.single.route, Routes.weeklyMenu);
+      final launch = nav.calls.single.arguments as WeeklyMenuLaunch;
+      expect(launch.weekStart, DateTime(2026, 12, 21));
+      expect(launch.openWishes, isTrue);
+      expect(fetchedIds, isEmpty);
+      final opened = analyticsRepo.events.firstWhere(
+        (e) => e.name == 'notification_opened',
+      );
+      expect(opened.parameters?['route'], 'local:planning');
+    });
+
+    test('a local payload this build does not know goes home', () async {
+      for (final payload in [
+        'local:something:else',
+        'local:planning:not-a-date',
+        'local:planning:2026-12-22',
+      ]) {
+        nav.calls.clear();
+        router.handle(payload, <String, String?>{});
+        await drain();
+
+        expect(nav.calls.single.route, Routes.home, reason: payload);
+      }
+      expect(
+        analyticsRepo.events.map((e) => e.name),
+        contains('notification_payload_unknown_route'),
+      );
+    });
+
+    test('local routes stay out of the server route contract', () {
+      expect(
+        NotificationRoutes.all.any((r) => r.startsWith('local:')),
+        isFalse,
+      );
+    });
 
     test('does not crash when navigator is null', () async {
       // Push notification can fire before the navigator has been built

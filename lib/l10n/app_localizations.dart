@@ -37192,6 +37192,102 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{name}: {verdict}. {detail}'**
   String a11yChoiceKeyRow(String name, String verdict, String detail);
+
+  /// Local reminder notification title.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dags att planera nästa vecka?'**
+  String get planningReminderTitle;
+
+  /// Local reminder notification body.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv vad ni är sugna på.'**
+  String get planningReminderBody;
+
+  /// Android channel name for the planning reminder.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckoplanering'**
+  String get planningReminderChannelTitle;
+
+  /// Android channel description for the planning reminder.
+  ///
+  /// In sv, this message translates to:
+  /// **'Påminnelse om att planera veckans mat'**
+  String get planningReminderChannelDescription;
+
+  /// Section title in notification settings.
+  ///
+  /// In sv, this message translates to:
+  /// **'Påminnelser'**
+  String get reminderSectionTitle;
+
+  /// Toggle row for the planning reminder.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera veckan'**
+  String get reminderPlanWeekRow;
+
+  /// Subtitle under the planning reminder toggle.
+  ///
+  /// In sv, this message translates to:
+  /// **'En påminnelse i veckan om att skriva vad ni är sugna på'**
+  String get reminderPlanWeekSubtitle;
+
+  /// Row label for the reminder weekday.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dag'**
+  String get reminderDayRow;
+
+  /// Row label for the reminder time.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tid'**
+  String get reminderTimeRow;
+
+  /// Title of the weekday picker sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj dag'**
+  String get reminderDayPickerTitle;
+
+  /// Shown instead of the toggle when the phone blocks notifications.
+  ///
+  /// In sv, this message translates to:
+  /// **'Notiser är avstängda i telefonen'**
+  String get reminderSystemOffRow;
+
+  /// Title of the one-time reminder offer sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vill du ha en påminnelse?'**
+  String get reminderOfferTitle;
+
+  /// Button that turns the offered reminder on.
+  ///
+  /// In sv, this message translates to:
+  /// **'Slå på'**
+  String get reminderOfferEnable;
+
+  /// Offer sheet row; weekdayPlural is e.g. söndagar, time e.g. 18.00.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera veckan · {weekdayPlural} {time}'**
+  String reminderOfferPlanRow(String weekdayPlural, String time);
+
+  /// Plural of a Swedish weekday name (söndag becomes söndagar).
+  ///
+  /// In sv, this message translates to:
+  /// **'{weekday}ar'**
+  String reminderWeekdayPlural(String weekday);
+
+  /// Clock time as shown in the reminder rows.
+  ///
+  /// In sv, this message translates to:
+  /// **'{hour}.{minute}'**
+  String reminderClockTime(String hour, String minute);
 }
 
 class _AppLocalizationsDelegate

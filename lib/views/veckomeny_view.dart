@@ -8,8 +8,8 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/weekly_menu_launch.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/persistence_service.dart';
@@ -34,6 +34,8 @@ import 'package:butlery/widgets/menu/templates/week_template_save_dialog.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_cart.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_draft_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_footer_row.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_launch_flow.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_week_summary.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
@@ -52,7 +54,15 @@ class VeckomenyView extends StatelessWidget {
   /// Opens the shared menu with this `realtime_resources` id live.
   final String? realtimeMenuId;
 
-  const VeckomenyView({super.key, this.sharedMenu, this.realtimeMenuId});
+  /// A week to open on, and whether the wishes sheet follows.
+  final WeeklyMenuLaunch? launch;
+
+  const VeckomenyView({
+    super.key,
+    this.sharedMenu,
+    this.realtimeMenuId,
+    this.launch,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +87,7 @@ class VeckomenyView extends StatelessWidget {
       child: _VeckomenyViewContent(
         sharedMenu: sharedMenu,
         realtimeMenuId: realtimeMenuId,
+        launch: launch,
       ),
     );
   }
@@ -85,8 +96,13 @@ class VeckomenyView extends StatelessWidget {
 class _VeckomenyViewContent extends StatefulWidget {
   final SharedMenu? sharedMenu;
   final String? realtimeMenuId;
+  final WeeklyMenuLaunch? launch;
 
-  const _VeckomenyViewContent({this.sharedMenu, this.realtimeMenuId});
+  const _VeckomenyViewContent({
+    this.sharedMenu,
+    this.realtimeMenuId,
+    this.launch,
+  });
 
   @override
   State<_VeckomenyViewContent> createState() => _VeckomenyViewContentState();
@@ -98,6 +114,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         VeckomenyPlacementFlow<_VeckomenyViewContent>,
         VeckomenyDraftFlow<_VeckomenyViewContent>,
         VeckomenyWishFlow<_VeckomenyViewContent>,
+        VeckomenyLaunchFlow<_VeckomenyViewContent>,
         VeckomenyShoppingFlow<_VeckomenyViewContent> {
   final TextEditingController _promptController = TextEditingController();
   final FocusNode _promptFocusNode = FocusNode();
@@ -112,6 +129,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
 
   @override
   bool get isLiveMenu => widget.realtimeMenuId != null;
+
+  @override
+  WeeklyMenuLaunch? get launch => widget.launch;
 
   @override
   TextEditingController get promptController => _promptController;
@@ -162,6 +182,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     _promptFocusNode.addListener(onPromptFocus);
     _loadViewModePreference();
     initShoppingRequest();
+    startLaunch();
     if (widget.realtimeMenuId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -340,17 +361,6 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     );
   }
 
-  /// The week line counts the SAVED week, never the generated suggestion: a
-  /// suggestion is not planned until it is placed, and a week saved on
-  /// another device or in an earlier session has no suggestion at all.
-  String _weekLine(BuildContext context, WeeklyMenuPlanViewModel planVm) {
-    final week = IsoWeekUtils.isoWeekNumber(planVm.currentWeekStart);
-    final dishes = planVm.plannedDishCount;
-    if (dishes == null) return context.l10n.menuWeekBadgeOnly(week);
-    if (dishes == 0) return context.l10n.menuWeekBadgeEmpty(week);
-    return context.l10n.menuWeekBadgeWithCount(week, dishes);
-  }
-
   Widget _buildScaffold(
     BuildContext context,
     MenuViewModel viewModel,
@@ -363,7 +373,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     final page = ButleryPage.rot(
       onInk: true,
       title: wishOpen ? context.l10n.menuPromptQuestion : context.l10n.menuWeek,
-      secondaryLine: wishOpen ? null : _weekLine(context, planVm),
+      secondaryLine: wishOpen ? null : weekLineFor(context, planVm),
       actions: wishOpen
           ? [wishCancelButton(context)]
           : buildVeckomenyRootActions(
@@ -410,7 +420,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
           pantryFocus: pantryFocus,
         ),
         weekState: _weekState(planVm),
-        openDinners: _openDinners(planVm),
+        openDinners: openDinnersFor(planVm, wishesVm),
         onReplan: () => unawaited(runWeekAction(WeekAction.replan)),
         onCancelPlanning: cancelPlanning,
         onPromptChanged: () => setState(() {}),
@@ -454,20 +464,6 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
           dinnerDays: wishesVm.dinnerDays,
           lunchboxDays: wishesVm.lunchboxDays,
         );
-
-  /// The middagar "Snabb vecka" asks for; null falls back to what is left of
-  /// this week.
-  int? _openDinners(WeeklyMenuPlanViewModel planVm) {
-    final plan = planVm.plan;
-    if (plan == null) return null;
-    final open = WeekFillRest.scopeFor(
-      WeekAction.fillRest,
-      plan,
-      now: clock.now(),
-      dinnerDays: wishesVm.dinnerDays,
-    ).dinnerDays.length;
-    return open == 0 ? null : open;
-  }
 
   /// The cart, in the same corner on every week, with the main button beside
   /// it. A suggestion in Lista that is not in the week (stopped offline, a

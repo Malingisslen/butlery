@@ -32,6 +32,7 @@ import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
+import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
 import 'package:butlery/services/notifications/notification_routes.dart';
 
 export 'package:butlery/services/notifications/notification_routes.dart';
@@ -169,6 +170,13 @@ class NotificationDeepLinkRouter {
       return;
     }
 
+    // Reminders this phone scheduled itself carry their own payload, outside
+    // the server's route contract.
+    if (LocalNotificationPayloadParser.isLocal(route)) {
+      _handleLocal(route, navigator, analytics);
+      return;
+    }
+
     if (!NotificationRoutes.all.contains(route)) {
       AppLogger.warning(
         '🔔 Notification tap with unknown route "$route" — defaulting to home',
@@ -259,6 +267,31 @@ class NotificationDeepLinkRouter {
         _goHome(navigator);
         break;
     }
+  }
+
+  void _handleLocal(
+    String payload,
+    NavigatorState? navigator,
+    AnalyticsService? analytics,
+  ) {
+    final launch = LocalNotificationPayloadParser.parse(payload);
+    if (launch == null) {
+      AppLogger.warning('🔔 Unknown local notification payload "$payload"');
+      _logEvent(
+        analytics,
+        name: AnalyticsEvents.notificationPayloadUnknownRoute,
+        route: payload,
+      );
+      _goHome(navigator);
+      return;
+    }
+    _logEvent(
+      analytics,
+      name: AnalyticsEvents.notificationOpened,
+      route: 'local:planning',
+    );
+    if (navigator == null || !navigator.mounted) return;
+    navigator.pushNamed(Routes.weeklyMenu, arguments: launch);
   }
 
   /// Resolves [id] to a full Recipe before navigating, because the

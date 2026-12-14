@@ -8,6 +8,7 @@ import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
+import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/services/shopping/dismissed_dietary_hints_store.dart';
@@ -252,6 +253,35 @@ void main() {
                 k.startsWith(LunchboxDaysStore.dinnerKeyPrefix),
           ),
           clears ? isEmpty : hasLength(4),
+        );
+        expect(prefs.containsKey('unrelated_setting'), isTrue);
+      },
+    );
+  }
+
+  // The reminder choices are per account and local, so they go with the
+  // drafts on an explicit sign-out and stay through an automatic one.
+  for (final reason in DeviceCleanupReason.values) {
+    final clears = reason != DeviceCleanupReason.automaticSignOut;
+    test(
+      'a $reason ${clears ? 'clears' : 'keeps'} the reminder choices',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          ..._everyDraft(),
+          '${ReminderSettingsStore.settingsKeyPrefix}alice': '{}',
+          '${ReminderSettingsStore.plannedWeeksKeyPrefix}alice': ['2026-12-21'],
+          '${ReminderSettingsStore.checkedWeekKeyPrefix}bob': '2026-12-21',
+        });
+
+        await LocalUserDataRegistry.clearDrafts(
+          userId: 'alice',
+          reason: reason,
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getKeys().where((k) => k.startsWith('reminder_')),
+          clears ? isEmpty : hasLength(3),
         );
         expect(prefs.containsKey('unrelated_setting'), isTrue);
       },

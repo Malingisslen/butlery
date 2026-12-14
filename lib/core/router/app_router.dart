@@ -79,6 +79,7 @@ import 'package:butlery/views/sync/sync_queue_view.dart';
 // Models (needed for route arguments)
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
+import 'package:butlery/models/menu/weekly_menu_launch.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -250,7 +251,16 @@ class AppRouter {
           );
 
         case Routes.weeklyMenu:
-          final menu = settings.arguments as SharedMenu?;
+          final args = settings.arguments;
+          final launch = args is WeeklyMenuLaunch ? args : null;
+          final menu = args is SharedMenu ? args : null;
+          if (launch != null) {
+            return _buildRoute(
+              vecko.VeckomenyView(launch: launch),
+              settings,
+              Routes.getAnimationType(routeName),
+            );
+          }
           if (menu != null) {
             return _buildRoute(
               vecko.VeckomenyView(sharedMenu: menu),

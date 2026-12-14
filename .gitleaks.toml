@@ -21,4 +21,7 @@ paths = [
   # Frozen design measurements (BUT-2202): sha256 bindings and CSS token names
   # such as --ikon-fristaende-d1 match the generic-api-key shape.
   '''test/fixtures/design/block288-uxfrysning\.json''',
+  # SharedPreferences key-name constants ("..._planned_weeks_v1_") match the
+  # generic-api-key shape; they hold no secret.
+  '''lib/services/notifications/reminder_settings_store\.dart''',
 ]

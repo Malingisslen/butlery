@@ -253,6 +253,10 @@ class FeatureFlagService {
     // tried in TestFlight; the camera falls back to the plain picker either way.
     'enable_document_scanner': false,
 
+    // Local "dags att planera nästa vecka" reminder and its one-time offer.
+    // Off until it has been tried on a phone; local only, no server read.
+    'enable_planning_reminder': false,
+
     // Gradual Rollout Flags
     'new_search_rollout_percentage': 0,
 
@@ -517,6 +521,8 @@ abstract final class FeatureFlags {
   static const enableLayoutRecipeSplit = 'enable_layout_recipe_split';
   // Photo-import camera opens the OS document scanner (VisionKit / ML Kit).
   static const enableDocumentScanner = 'enable_document_scanner';
+  // Local reminder to plan next week, and the offer shown after the first menu.
+  static const enablePlanningReminder = 'enable_planning_reminder';
 
   // Gradual Rollout Flags
   static const newSearchRolloutPercentage = 'new_search_rollout_percentage';

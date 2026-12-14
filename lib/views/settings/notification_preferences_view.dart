@@ -12,6 +12,7 @@ import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/views/settings/notification_category_items.dart';
+import 'package:butlery/views/settings/reminder_settings_section.dart';
 import 'package:butlery/views/settings/notification_preferences/notification_system_off_row.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
@@ -216,6 +217,7 @@ class _NotificationPreferencesViewState
                         _buildCategoryFootnote(),
                         _buildDigestSection(),
                         _buildQuietHoursSection(),
+                        const ReminderSettingsSection(),
                       ],
                     ),
                   ),

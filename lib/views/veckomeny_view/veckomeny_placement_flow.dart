@@ -19,6 +19,7 @@ import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
+import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
 /// The suggest, fill-in, replan, place and reveal steps of the week menu screen.
@@ -223,6 +224,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         );
       }
       if (unmatchedNotice != null) _showUnmatchedNotice(unmatchedNotice);
+      if (placed > 0) unawaited(offerPlanningReminderIfDue(context));
     };
   }
 

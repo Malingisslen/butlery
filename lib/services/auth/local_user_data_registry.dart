@@ -10,6 +10,7 @@ import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/menu/weekly_menu_draft_store.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/services/shopping/dismissed_dietary_hints_store.dart';
 import 'package:butlery/services/shopping/store_order_learner.dart';
@@ -92,6 +93,7 @@ class LocalUserDataRegistry {
     await LunchboxDaysStore.clearAll();
     await DeletedSourceTextsStore.clearAll();
     await RecipeCommentSeenStore.clearAll();
+    await ReminderSettingsStore.clearAll();
     await RecipeFormAutoSaveManager.clearDraftsFor(userId);
     if (firestoreWritesSettled) {
       await FirestoreCacheWipe.request();

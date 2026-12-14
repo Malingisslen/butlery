@@ -30,6 +30,7 @@ import 'package:butlery/services/notifications/fcm_service/push_access_revoker.d
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
+import 'package:butlery/services/notifications/local_notification_tap_handler.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/models/account/user_consent.dart';
@@ -126,7 +127,7 @@ class FCMService extends BaseService {
 
         await FcmPlatformSetup.initializeAndroidChannels(
           _localNotifications,
-          onTapped: _onLocalNotificationTapped,
+          onTapped: handleLocalNotificationTap,
         );
         await _setupMessageHandlers();
 
@@ -427,16 +428,6 @@ class FCMService extends BaseService {
   /// Uses [appNavigatorKey] to avoid stale BuildContext crashes.
   Future<void> handleNotificationNavigation(RemoteMessage message) =>
       _navigation.handle(message);
-
-  void _onLocalNotificationTapped(NotificationResponse response) {
-    final payload = response.payload;
-    if (payload == null || payload.isEmpty) return;
-
-    NotificationService.onNotificationTapped?.call(
-      payload,
-      <String, String?>{},
-    );
-  }
 
   /// BUT-1744: the sender stores no placeholder, so the fallback is resolved
   /// here, in the recipient's own language.
