@@ -22,7 +22,7 @@ abstract final class StrictSafePool {
       userService: userService,
       filterByAllergens: true,
       filterByDietary: true,
-    );
+    )..includeHouseholdShared = true;
     await generator.ensureRecipeServiceInitialized();
     final pool = await generator.getAvailableRecipesAsync();
     final unknownSoft = generator.lastPoolStats?.unknownSoftRecipeIds ?? {};

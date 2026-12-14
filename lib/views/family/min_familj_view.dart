@@ -23,6 +23,7 @@ import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/page_rule.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/family/household_recipe_share_section.dart';
 
 /// "Familj & hushåll": who the household is, how many portions recipes open
 /// with, and how allergies apply to everyone (Mer, omtänkt del 2).
@@ -99,6 +100,7 @@ class _MinFamiljContent extends StatelessWidget {
                   rows: const [_PortionsRow()],
                 ),
                 const _HouseholdAllergenSection(),
+                const HouseholdRecipeShareSection(),
               ],
             ),
     );

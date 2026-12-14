@@ -2083,4 +2083,133 @@ void main() {
       expect(row.note, isNull);
     });
   });
+
+  group('sourceForWeek: another household member\'s dish', () {
+    const mjol = RecipeIngredient(
+      amount: 2,
+      unit: 'dl',
+      name: 'mjöl',
+      raw: '2 dl mjöl',
+    );
+
+    WeeklyMenuPlanEntry annasDish() => WeeklyMenuPlanEntry(
+      id: 'e-anna',
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: 'annas',
+      recipeTitle: 'annas',
+      recipeOwnerId: 'anna',
+    );
+
+    void seedWeek() {
+      when(
+        () => menuService.readWeek(any()),
+      ).thenAnswer((_) async => _read(_planWith([annasDish()])));
+      recipeService.setRecipeState(recipes: const [], isInitialized: true);
+    }
+
+    test('a dish absent from the own cache is read from its owner and '
+        'counted', () async {
+      seedWeek();
+      when(
+        () => recipeService.fetchFriendRecipe(
+          ownerId: any(named: 'ownerId'),
+          recipeId: any(named: 'recipeId'),
+        ),
+      ).thenAnswer((_) async => _recipe('annas', const [mjol]));
+
+      final source = await generator.sourceForWeek(_date);
+
+      expect(source, isNotNull, reason: 'unauthenticated trap or read failed');
+      verify(
+        () => recipeService.fetchFriendRecipe(
+          ownerId: 'anna',
+          recipeId: 'annas',
+        ),
+      ).called(1);
+      expect(source!.unresolvedRecipes, 0);
+      expect(source.recipeCount, 1);
+      expect(source.placements, hasLength(1));
+    });
+
+    test('a failed owner read leaves the dish out without failing the '
+        'list', () async {
+      seedWeek();
+      when(
+        () => recipeService.fetchFriendRecipe(
+          ownerId: any(named: 'ownerId'),
+          recipeId: any(named: 'recipeId'),
+        ),
+      ).thenThrow(StateError('permission-denied'));
+
+      final source = await generator.sourceForWeek(_date);
+
+      expect(source, isNotNull, reason: 'a throw must not fail the week');
+      verify(
+        () => recipeService.fetchFriendRecipe(
+          ownerId: 'anna',
+          recipeId: 'annas',
+        ),
+      ).called(1);
+      expect(source!.unresolvedRecipes, 1);
+      expect(source.placements, isEmpty);
+    });
+
+    test('an unreadable dish placed on two days is fetched once', () async {
+      final tuesday = WeeklyMenuPlanEntry(
+        id: 'e-anna-2',
+        day: DayOfWeek.tue,
+        slot: MealSlot.middag,
+        recipeId: 'annas',
+        recipeTitle: 'annas',
+        recipeOwnerId: 'anna',
+      );
+      when(() => menuService.readWeek(any())).thenAnswer(
+        (_) async => _read(_planWith([annasDish(), tuesday])),
+      );
+      recipeService.setRecipeState(recipes: const [], isInitialized: true);
+      when(
+        () => recipeService.fetchFriendRecipe(
+          ownerId: any(named: 'ownerId'),
+          recipeId: any(named: 'recipeId'),
+        ),
+      ).thenThrow(StateError('permission-denied'));
+
+      final source = await generator.sourceForWeek(_date);
+
+      expect(source, isNotNull);
+      verify(
+        () => recipeService.fetchFriendRecipe(
+          ownerId: 'anna',
+          recipeId: 'annas',
+        ),
+      ).called(1);
+      expect(source!.unresolvedRecipes, 1);
+    });
+
+    test(
+      'a dish already in the own cache is not fetched from its owner',
+      () async {
+        when(
+          () => menuService.readWeek(any()),
+        ).thenAnswer((_) async => _read(_planWith([annasDish()])));
+        recipeService.setRecipeState(
+          recipes: [
+            _recipe('annas', const [mjol]),
+          ],
+          isInitialized: true,
+        );
+
+        final source = await generator.sourceForWeek(_date);
+
+        expect(source!.unresolvedRecipes, 0);
+        verifyNever(
+          () => recipeService.fetchFriendRecipe(
+            ownerId: any(named: 'ownerId'),
+            recipeId: any(named: 'recipeId'),
+          ),
+        );
+      },
+    );
+  });
 }

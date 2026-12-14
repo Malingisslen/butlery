@@ -7753,3 +7753,34 @@ share's `readerIds`. Plan: `tasks/hushallet-del3-plan.md` (utkast 5 and "Tilläg
   (other people's uids) and without the rows; a reader's export does not show the shares
   naming them (BUT-2414's shape). Erasure stops the user sharing, deletes their share and
   index, and removes them as a reader of every other share.
+
+## Shared recipes in the app: suggestions, the shopping list and Mitt hushåll (BUT-2561 del 3b, 2026-12-14)
+
+- **Where they are drawn.** `MenuGenerator.includeHouseholdShared` is set on the person's own
+  week generation (`MenuViewModel`), the one-day suggestion (`StrictSafePool`) and the overflow
+  restore (`readHouseholdSafePool`); a group's vote suggestions (`GroupMealVoteManager`) leave
+  it off. With the flag off or no household week, `HouseholdWeekScope` answers null and nothing
+  is read. Nothing is shared in for a minor, or when the person has the household allergen
+  filter off or no household to union (`HouseholdService.hasHousehold`).
+- **Stricter than the own pool, on purpose.** `SharedHouseholdPool.admit` takes a row only when
+  its `tagResult` is current (`needsRetagging` false), coverage is 1.0, no baked-in part is
+  missing, and every allergen and diet the whole household tracks reads FREE through
+  `MenuAllergenTrust`; `includeUnknownInMenu` does not apply. A shared dish is judged against
+  the whole household even when the own pool was narrowed to who is eating, and never enters
+  the per-meal scope or the choice admission.
+- **Owner stamp.** An index row carries no owner; the app sets `core.createdBy` to the index
+  owner, so a placed dish writes that owner as `recipeOwnerId`.
+- **Shopping list.** A household-week dish whose recipe is not in the person's own cache is
+  read from its owner (`fetchFriendRecipe`, one attempt per distinct dish per generation); a failed
+  read leaves that dish out of the list and the rest is generated.
+- **Mitt hushåll.** The switch changes the household of the week scope, shown to adults only;
+  the count line reads the other sharers' indexes through the same five-minute cache and counts
+  what `admit` takes.
+- **Cache.** The household and each sharer's index are kept five minutes on the reading
+  device (`HouseholdRecipePoolService.cacheFor`), on top of the server's minute: an owner's
+  edit, a stop or a leave reaches the other adults' suggestions up to about six minutes later.
+  The allergen gate still runs on every suggestion, over the cached rows.
+- **Saved and sent menus.** "Spara menyn" with or without sending it to friends leaves out every
+  dish the household pool handed out this session, by owner and id
+  (`HouseholdRecipePoolService.handedOut`, `SharedHouseholdPool.withoutShared`); every other
+  dish is kept, also one not in the person's recipes. Default taken (2026-12-14).

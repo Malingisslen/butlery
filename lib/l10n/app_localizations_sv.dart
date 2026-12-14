@@ -18533,6 +18533,42 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyAllergiesSection => 'Allergier i hushållet';
 
   @override
+  String get familyRecipeShareSection => 'Dina recept';
+
+  @override
+  String get familyRecipeShareTitle => 'Dela mina recept med hushållet';
+
+  @override
+  String get familyRecipeShareOn =>
+      'De andra vuxna i hushållet kan öppna dem och få dem i sina veckoförslag. Bara du ändrar.';
+
+  @override
+  String get familyRecipeShareOff =>
+      'Av: bara rätterna i veckan går att öppna.';
+
+  @override
+  String get familyRecipeSharePending =>
+      'På. Dina recept syns i de andras förslag inom några minuter.';
+
+  @override
+  String get familyRecipeShareFailed => 'Det gick inte att ändra. Försök igen.';
+
+  @override
+  String familyRecipeShareCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recept från hushållet kan komma med i dina förslag',
+      one: '$count recept från hushållet kan komma med i dina förslag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get familyRecipeShareCountNone =>
+      'Inga delade recept klarar hushållets allergier än';
+
+  @override
   String get allergenIntro => 'Välj vad du vill se status för på recepten.';
 
   @override

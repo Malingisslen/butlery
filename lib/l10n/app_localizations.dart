@@ -28486,6 +28486,54 @@ abstract class AppLocalizations {
   /// **'Allergier i hushållet'**
   String get familyAllergiesSection;
 
+  /// BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina recept'**
+  String get familyRecipeShareSection;
+
+  /// BUT-2561 del 3b: switch title
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela mina recept med hushållet'**
+  String get familyRecipeShareTitle;
+
+  /// BUT-2561 del 3b: switch subtitle when sharing is on
+  ///
+  /// In sv, this message translates to:
+  /// **'De andra vuxna i hushållet kan öppna dem och få dem i sina veckoförslag. Bara du ändrar.'**
+  String get familyRecipeShareOn;
+
+  /// BUT-2561 del 3b: switch subtitle when sharing is off
+  ///
+  /// In sv, this message translates to:
+  /// **'Av: bara rätterna i veckan går att öppna.'**
+  String get familyRecipeShareOff;
+
+  /// BUT-2561 del 3b: switch subtitle when on but the server index is not built yet
+  ///
+  /// In sv, this message translates to:
+  /// **'På. Dina recept syns i de andras förslag inom några minuter.'**
+  String get familyRecipeSharePending;
+
+  /// BUT-2561 del 3b: shown under the switch when the change failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att ändra. Försök igen.'**
+  String get familyRecipeShareFailed;
+
+  /// BUT-2561 del 3b: how many recipes other adults share that pass the household's allergens
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{{count} recept från hushållet kan komma med i dina förslag} other{{count} recept från hushållet kan komma med i dina förslag}}'**
+  String familyRecipeShareCount(int count);
+
+  /// BUT-2561 del 3b: others share, but none pass the household's allergens
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga delade recept klarar hushållets allergier än'**
+  String get familyRecipeShareCountNone;
+
   /// Intro text on the allergens and diet page
   ///
   /// In sv, this message translates to:
