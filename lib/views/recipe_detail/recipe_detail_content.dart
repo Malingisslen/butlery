@@ -7,7 +7,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
@@ -28,7 +27,8 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/image/universal_image_manager.dart' as img;
 import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
-import 'package:butlery/widgets/cooking/step_timer_widget.dart';
+import 'package:butlery/widgets/cooking/inline_timer_text.dart';
+import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
 import 'package:butlery/widgets/recipe/ingredient_substitution_sheet.dart';
 import 'package:butlery/widgets/tagging/uncertain_tags_line.dart';
 import 'package:butlery/services/tagging/tag_display_utils.dart';
@@ -119,6 +119,10 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   /// silently never renders (the parent views pass nothing).
   Map<String, String>? _resolvedTagNames;
 
+  /// Null where the service is not registered: the chips then keep their
+  /// phrase and nothing starts.
+  StepTimerService? _timerService;
+
   RecipeDetailViewModel get viewModel => widget.viewModel;
   List<String> get scaledIngredients => widget.scaledIngredients;
   int get currentPortions => widget.currentPortions;
@@ -135,6 +139,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   @override
   void initState() {
     super.initState();
+    _timerService = ServiceLocator.tryGet<StepTimerService>();
     _rebuildIngredientRows();
     _resolvePersonalTagNames();
   }
@@ -593,19 +598,15 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             label: label,
           ),
           IngredientLineRow(:final ingredientIndex) => Padding(
+            key: RecipeTimerRowKeys.of(context)?.keyFor(
+              recipeStepTimerId(viewModel.recipe.id, ingredientIndex),
+            ),
             padding: const EdgeInsets.only(bottom: AppDimensions.space8),
-            child: RecipeStepRow(
-              text: instructions[ingredientIndex],
-              isDone: _completedSteps.contains(ingredientIndex),
+            child: _stepRow(
+              context,
+              instructions[ingredientIndex],
+              ingredientIndex,
               isActive: ingredientIndex == activeIndex,
-              onToggle: () => _toggleStepCompletion(ingredientIndex),
-              // BUT-604: a duration phrase opens the step-timer sheet, as in
-              // cooking mode.
-              onTimerTap: (match) => _openStepTimer(
-                context,
-                instructions[ingredientIndex],
-                match,
-              ),
             ),
           ),
         },
@@ -613,32 +614,48 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     );
   }
 
-  /// BUT-604: opens the step-timer bottom sheet pre-filled with the tapped
-  /// chip's duration. Mirrors cooking mode's `_openStepTimer` — the
-  /// DI-registered [StepTimerService] is reused so a running timer survives
-  /// sheet re-opens and view switches.
-  void _openStepTimer(
+  Widget _stepRow(
     BuildContext context,
     String instruction,
+    int index, {
+    required bool isActive,
+  }) {
+    Widget row(TimerChipView? chip) => RecipeStepRow(
+      text: instruction,
+      isDone: _completedSteps.contains(index),
+      isActive: isActive,
+      onToggle: () => _toggleStepCompletion(index),
+      timerChip: chip,
+      // BUT-604: a duration phrase starts the step's timer; a running one
+      // opens the sheet.
+      onTimerTap: (match) =>
+          _onStepTimerTap(context, instruction, index, match),
+    );
+    final service = _timerService;
+    if (service == null) return row(null);
+    return RecipeStepTimerBuilder(
+      service: service,
+      timerId: recipeStepTimerId(viewModel.recipe.id, index),
+      builder: (_, chip) => row(chip),
+    );
+  }
+
+  void _onStepTimerTap(
+    BuildContext context,
+    String instruction,
+    int index,
     DurationMatch match,
   ) {
-    final service = ServiceLocator.get<StepTimerService>();
-    final snackBars = CapturedSnackBars.capture(context);
-    final timerExpired = context.l10n.timerExpired;
-
-    showButlerySheet<void>(
-      context: context,
-      builder: (sheetContext) => StepTimerWidget(
-        service: service,
-        initialDuration: match.duration,
-        sourcePhrase: instruction,
-        beforeStart: () => _offerExactAlarms(sheetContext),
-        onExpired: () {
-          HapticFeedback.mediumImpact();
-          // The messenger is captured before the sheet opens.
-          snackBars.showConfirmation(timerExpired);
-        },
-      ),
+    final service = _timerService;
+    if (service == null) return;
+    handleRecipeStepTimerTap(
+      context,
+      service: service,
+      recipeId: viewModel.recipe.id,
+      stepIndex: index,
+      instruction: instruction,
+      match: match,
+      beforeStart: () => _offerExactAlarms(context),
     );
   }
 

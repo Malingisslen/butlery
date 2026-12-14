@@ -24,6 +24,7 @@ import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/core/di/service_roles_registration.dart';
+import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -184,24 +185,34 @@ void main() {
       );
     });
 
-    testWidgets('strip shows per-portion values and coverage when on', (
+    testWidgets('strip is one line of per-portion values when on', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await pumpSection(tester, strip: true);
 
       expect(find.byKey(const ValueKey('nutrition-strip')), findsOneWidget);
-      expect(find.text('210'), findsOneWidget);
-      expect(find.text(sv.nutritionCoverage(1, 2)), findsOneWidget);
       expect(
-        find.bySemanticsLabel('Energi 210 kilokalorier per portion'),
+        find.textContaining('210 kcal · 7,5 g protein · '),
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel('Protein 7,5 gram per portion'),
+        find.bySemanticsLabel(RegExp(r'^210 kcal.*, per portion$')),
         findsOneWidget,
       );
       handle.dispose();
+    });
+
+    testWidgets('a tap on the strip opens the nutrition values', (
+      tester,
+    ) async {
+      await pumpSection(tester, strip: true);
+      expect(find.byType(SegmentedButton<NutritionBasis>), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('nutrition-strip')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SegmentedButton<NutritionBasis>), findsOneWidget);
     });
 
     testWidgets('strip does not overflow at 1.4x text on a 320 dp screen', (
