@@ -475,6 +475,16 @@ void main() {
 
     failing.addError(StateError('offline'));
     await tester.pump();
+    final fold = find.text(AppLocalizationsSv().cookSnapSectionTitle);
+    await tester.ensureVisible(fold);
+    expect(
+      find.text(AppLocalizationsSv().cookSnapEmptyTitle),
+      findsNothing,
+      reason: 'a failed load must not claim that nobody has cooked it',
+    );
+    await tester.pump();
+    await tester.tap(fold);
+    await tester.pump();
     final retry = find.text(AppLocalizationsSv().commonRetry);
     await tester.ensureVisible(retry);
     await tester.pump();

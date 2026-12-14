@@ -9228,6 +9228,23 @@
       }
     }
   },
+  "recipeSharedWithTitle": "Delat med",
+  "recipeSharedWithSummary": "{count, plural, one{1 mottagare} other{{count} mottagare}}",
+  "@recipeSharedWithSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cookSnapFoldSummary": "{count, plural, one{1 inlägg} other{{count} inlägg}}",
+  "@cookSnapFoldSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cookSnapAddTooltip": "Lägg till matfoto",
   "cookSnapEmptyTitle": "Ingen har lagat detta än",
   "cookSnapEmptySubtitle": "Var först.",
@@ -10433,10 +10450,6 @@
   "a11yToggleFullscreenChrome": "Visa eller dölj kontroller",
   "@a11yToggleFullscreenChrome": {
     "description": "Semantics label for tapping the fullscreen image to toggle the app bar."
-  },
-  "a11yCommentsToggle": "Visa eller dölj",
-  "@a11yCommentsToggle": {
-    "description": "Semantics label for the comments-section toggle. Expanded/collapsed state is announced separately via Semantics(toggled:)."
   },
   "a11yShowSubstitutionsFor": "Visa substitut",
   "@a11yShowSubstitutionsFor": {

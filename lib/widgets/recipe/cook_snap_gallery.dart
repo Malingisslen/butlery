@@ -36,6 +36,7 @@ class CookSnapGallery extends StatelessWidget {
     required this.currentUserId,
     this.error,
     this.onRetry,
+    this.showTitle = true,
   });
 
   final List<CookSnap> snaps;
@@ -47,6 +48,9 @@ class CookSnapGallery extends StatelessWidget {
   final String? currentUserId;
   final String? error;
   final VoidCallback? onRetry;
+
+  /// False when a fold row above already names the section.
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -73,14 +77,18 @@ class CookSnapGallery extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  snaps.isEmpty
-                      ? context.l10n.cookSnapSectionTitle
-                      : context.l10n.cookSnapSectionTitleCount(snaps.length),
-                  style: AppTextStyles.labelLarge.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                child: showTitle
+                    ? Text(
+                        snaps.isEmpty
+                            ? context.l10n.cookSnapSectionTitle
+                            : context.l10n.cookSnapSectionTitleCount(
+                                snaps.length,
+                              ),
+                        style: AppTextStyles.labelLarge.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
               if (isUploading)
                 SizedBox(

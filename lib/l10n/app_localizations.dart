@@ -21203,6 +21203,24 @@ abstract class AppLocalizations {
   /// **'Lagade detta ({count})'**
   String cookSnapSectionTitleCount(int count);
 
+  /// No description provided for @recipeSharedWithTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delat med'**
+  String get recipeSharedWithTitle;
+
+  /// No description provided for @recipeSharedWithSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 mottagare} other{{count} mottagare}}'**
+  String recipeSharedWithSummary(int count);
+
+  /// No description provided for @cookSnapFoldSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 inlägg} other{{count} inlägg}}'**
+  String cookSnapFoldSummary(int count);
+
   /// No description provided for @cookSnapAddTooltip.
   ///
   /// In sv, this message translates to:
@@ -22923,12 +22941,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa eller dölj kontroller'**
   String get a11yToggleFullscreenChrome;
-
-  /// Semantics label for the comments-section toggle. Expanded/collapsed state is announced separately via Semantics(toggled:).
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa eller dölj'**
-  String get a11yCommentsToggle;
 
   /// Semantics label for tapping an ingredient row to open its substitution sheet.
   ///

@@ -9147,6 +9147,23 @@
       }
     }
   },
+  "recipeSharedWithTitle": "Shared with",
+  "recipeSharedWithSummary": "{count, plural, one{1 recipient} other{{count} recipients}}",
+  "@recipeSharedWithSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cookSnapFoldSummary": "{count, plural, one{1 post} other{{count} posts}}",
+  "@cookSnapFoldSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cookSnapAddTooltip": "Add cooking photo",
   "cookSnapEmptyTitle": "No one has cooked this yet",
   "cookSnapEmptySubtitle": "Be the first.",
@@ -10317,10 +10334,6 @@
   "a11yToggleFullscreenChrome": "Show or hide controls",
   "@a11yToggleFullscreenChrome": {
     "description": "Semantics label for tapping the fullscreen image to toggle the app bar."
-  },
-  "a11yCommentsToggle": "Show or hide",
-  "@a11yCommentsToggle": {
-    "description": "Semantics label for the comments-section toggle. Expanded/collapsed state is announced separately via Semantics(toggled:)."
   },
   "a11yShowSubstitutionsFor": "Show substitutions",
   "@a11yShowSubstitutionsFor": {

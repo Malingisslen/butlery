@@ -13828,6 +13828,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get recipeSharedWithTitle => 'Shared with';
+
+  @override
+  String recipeSharedWithSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipients',
+      one: '1 recipient',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cookSnapFoldSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts',
+      one: '1 post',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get cookSnapAddTooltip => 'Add cooking photo';
 
   @override
@@ -14913,9 +14938,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yToggleFullscreenChrome => 'Show or hide controls';
-
-  @override
-  String get a11yCommentsToggle => 'Show or hide';
 
   @override
   String get a11yShowSubstitutionsFor => 'Show substitutions';
