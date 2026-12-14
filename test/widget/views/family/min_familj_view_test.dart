@@ -12,7 +12,12 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/diner_profile.dart';
+import 'package:butlery/models/household.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/widgets/family/household_recipe_share_section.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -26,6 +31,10 @@ import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../views/helpers/view_test_helpers.dart';
 
 class _MockRoster extends Mock implements HouseholdRosterService {}
+
+class _MockHouseholds extends Mock implements HouseholdRepository {}
+
+class _MockProfile extends Mock implements OwnProfileReader {}
 
 class _MockDinerRepo extends Mock implements DinerProfileRepository {}
 
@@ -149,5 +158,54 @@ void main() {
     // Another group's name, so the label cannot come from a fixed string.
     expect((await bar('Fredagsmiddag')).backTo, 'Fredagsmiddag');
     expect((await bar(null)).backTo, isNull);
+  });
+
+  testWidgets('Mitt hushåll offers recipe sharing to an adult who plans in a '
+      'household week', (tester) async {
+    final roster = _MockRoster();
+    when(() => roster.getRoster(any())).thenAnswer((_) async => []);
+    final dinerRepo = _MockDinerRepo();
+    when(() => dinerRepo.getByHousehold(any())).thenAnswer((_) async => []);
+    final households = _MockHouseholds();
+    final household = Household(
+      id: 'h1',
+      name: 'Vi',
+      members: [
+        HouseholdMember(
+          userId: 'u1',
+          permission: SharedListPermission.edit,
+          addedAt: DateTime(2026),
+        ),
+      ],
+      createdBy: 'u1',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    when(() => households.read('h1')).thenAnswer((_) async => household);
+    when(
+      () => households.ensureForUser(any()),
+    ).thenAnswer((_) async => household);
+    final profile = _MockProfile();
+    when(
+      () => profile.currentUserProfile,
+    ).thenReturn(MockFactory.createUserProfile(userId: 'u1'));
+    TestServiceLocator.registerSingleton<HouseholdRosterService>(roster);
+    TestServiceLocator.registerSingleton<DinerProfileRepository>(dinerRepo);
+    TestServiceLocator.registerSingleton<HouseholdRepository>(households);
+    TestServiceLocator.registerSingleton<OwnProfileReader>(profile);
+    TestServiceLocator.registerSingleton<HouseholdWeekScope>(
+      HouseholdWeekScope(enabled: () => true, resolve: (_) async => 'h1'),
+    );
+
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: const MinFamiljView(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HouseholdRecipeShareSection), findsOneWidget);
+    expect(find.text('Dela mina recept med hushållet'), findsOneWidget);
   });
 }

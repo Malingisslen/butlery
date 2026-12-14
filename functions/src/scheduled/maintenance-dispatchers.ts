@@ -61,6 +61,8 @@ import { updateRecipeRatingStats } from "../ratings/update-recipe-rating-stats";
 import { recordRatingReads } from "../ratings/rating-read-counter";
 import { updatePooledRatingStats } from "../ratings/update-pooled-rating-stats";
 import { runQuarantineSweep } from "../storage/quarantine-restore";
+import { refreshDirtyIndexes } from "../family/household-recipe-index-store";
+import { getFirestore } from "firebase-admin/firestore";
 
 /**
  * BUT-1814: budget for a daily task.
@@ -210,18 +212,21 @@ export const weeklyReports = onSchedule(
 );
 
 /**
- * Rating + pool aggregation drains, every minute.
+ * Rating + pool aggregation drains, and the household recipe index pass
+ * (Hushållet del 3b), every minute.
  *
- * These two queues are INDEPENDENT and already able to overlap across
+ * These queues are INDEPENDENT and already able to overlap across
  * invocations, so they run CONCURRENTLY via `Promise.allSettled` — not through
  * `runTaskChain`. Serialising them would add pool latency on top of rating
- * latency for no benefit. `timeoutSeconds: 120` is what both carried before.
+ * latency for no benefit. `timeoutSeconds: 120` is what both rating drains
+ * carried before; the index pass starts no owner after its own
+ * `REFRESH_BUDGET_MS` and defers a full build when time runs short.
  */
 export const drainAggregations = onSchedule(
   { schedule: "every 1 minutes", timeoutSeconds: 120, retryCount: 0 },
   async () => {
     let ratingDocsRead = 0;
-    const [rating, pool] = await Promise.allSettled([
+    const [rating, pool, household] = await Promise.allSettled([
       drainRatingAggregationQueue({
         aggregate: async (recipeId) => {
           const { docsRead } = await updateRecipeRatingStats(recipeId);
@@ -229,6 +234,7 @@ export const drainAggregations = onSchedule(
         },
       }),
       drainPoolAggregationQueue({ aggregate: updatePooledRatingStats }),
+      refreshDirtyIndexes(getFirestore(), new Date()),
     ]);
 
     if (rating.status === "fulfilled") {
@@ -254,9 +260,23 @@ export const drainAggregations = onSchedule(
       logDrainRejection("pool_aggregation.drain_failed", pool.reason);
     }
 
+    if (household.status === "fulfilled") {
+      // With nothing marked the pass is one empty query: no log line. A pass
+      // that deferred a build or ran out of time warns.
+      const pass = household.value;
+      const payload = { event: "household_index.drain_complete", ...pass };
+      if (pass.deferred > 0 || pass.outOfTime) {
+        logger.warn("household_index.drain_complete", payload);
+      } else if (pass.owners > 0) {
+        logger.info("household_index.drain_complete", payload);
+      }
+    } else {
+      logDrainRejection("household_index.drain_failed", household.reason);
+    }
+
     await recordRatingReads(ratingDocsRead);
 
-    const dead = deadDrainQueues(rating.status, pool.status);
+    const dead = deadDrainQueues(rating.status, pool.status, household.status);
     if (dead.length > 0) {
       throw new Error(`drainAggregations: ${dead.join(", ")} queue(s) failed`);
     }
@@ -267,14 +287,11 @@ export const drainAggregations = onSchedule(
  * Which drain queues rejected — the seam that decides whether the run is
  * recorded as failed.
  *
- * EITHER queue rejecting is a failure, not only both. A rejection here means
+ * ANY queue rejecting is a failure, not only all of them. A rejection here means
  * the marker scan itself failed (`shared/debounce-queue.ts` catches per-item
  * failures and counts them into `failed`), and each queue is the SOLE producer
  * of its stats collection — a persistently failing rating drain returning HTTP
  * 200 every minute is exactly the silence this merge must not introduce.
- * `Promise.allSettled` has already run both legs, so failing the run costs no
- * work, and `retryCount: 0` means no re-drain: the next minute's tick is the
- * retry.
  *
  * Extracted rather than inlined so the decision is testable — the `onSchedule`
  * wrapper around it cannot be invoked from a unit test.
@@ -282,10 +299,12 @@ export const drainAggregations = onSchedule(
 export function deadDrainQueues(
   ratingStatus: "fulfilled" | "rejected",
   poolStatus: "fulfilled" | "rejected",
+  householdStatus: "fulfilled" | "rejected",
 ): string[] {
   return [
     ratingStatus === "rejected" ? "rating" : null,
     poolStatus === "rejected" ? "pool" : null,
+    householdStatus === "rejected" ? "household" : null,
   ].filter((q): q is string => q !== null);
 }
 

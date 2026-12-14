@@ -13,6 +13,9 @@ Se `tasks/spar-b-skiva4-plan.md` (tråd "Bygg skiva 4 av receptsidan"). Beslut 2
 # Aktiv plan (2026-12-09): Spår B receptsidan
 
 Se `tasks/spar-b-recept-plan.md` (spår B, tråd "Bygg receptsidan").
+# Aktiv plan (2026-12-14): Hushållet del 3b (BUT-2561, delade samlingar)
+
+Se `tasks/hushallet-del3-plan.md` (kopia av /mnt/project-files/hushallet/del3-plan.md, utkast 5, panel klar 9 dec). Malin 14 dec: bygg klart del 3 och slå sedan på flaggan (kort: efter del 3).
 
 # Aktiv plan (2026-12-06): Hushållet del 0a (BUT-2558 + veckans serialisering)
 

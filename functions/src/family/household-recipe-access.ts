@@ -137,6 +137,14 @@ export function pruneEnded(byHousehold: ByHousehold, nowMs: number): ByHousehold
   return out;
 }
 
+/** A household's `recipeSharerIds` (del 3b, server-written), well-formed only. */
+export function sharerIdsOf(household: Record<string, unknown> | undefined): string[] {
+  const raw = household?.recipeSharerIds;
+  return Array.isArray(raw)
+    ? [...new Set(raw.filter((id): id is string => typeof id === "string" && id.length > 0))]
+    : [];
+}
+
 /** The readers of a household: its members other than the recipe's owner. */
 export function readersFor(ownerId: string, members: readonly string[]): string[] {
   return [...new Set(members)].filter((m) => m !== ownerId && m.length > 0).sort();
@@ -157,13 +165,18 @@ export interface WeekChange {
   addedByOwner: boolean;
   /** A basis written by a trusted server path (`copy`), or undefined. */
   serverBasis?: GrantBasis;
+  /** The owner is in the household's `recipeSharerIds` (del 3b). */
+  ownerShares?: boolean;
 }
 
 /**
  * [stored] after one week's change. A new week gets a basis only when the
- * owner added the dish themselves, a trusted server path names one, or the
+ * owner added the dish themselves, a trusted server path names one, the
  * recipe already has a basis in the household (a dish copied on to the next
- * week). An owner no longer in the household takes the household out.
+ * week), or the owner shares their collection with the household. A `share`
+ * basis is passed on to a new week only while the owner still shares, so
+ * turning sharing off opens no new weeks. An owner no longer in the
+ * household takes the household out.
  */
 export function applyWeekChange(
   stored: ByHousehold,
@@ -180,8 +193,13 @@ export function applyWeekChange(
   if (!change.inLiveWeek) {
     delete g.weeks[weekKey];
   } else if (g.weeks[weekKey] === undefined) {
-    const inherited = BASIS_ORDER.find((b) => Object.values(g.weeks).includes(b));
-    const basis = change.addedByOwner ? "owner" : change.serverBasis ?? inherited;
+    const shares = change.ownerShares === true;
+    const inherited = BASIS_ORDER
+      .filter((b) => b !== "share" || shares)
+      .find((b) => Object.values(g.weeks).includes(b));
+    const basis = change.addedByOwner
+      ? "owner"
+      : change.serverBasis ?? inherited ?? (shares ? "share" : undefined);
     if (basis !== undefined) g.weeks[weekKey] = basis;
   }
   g.readers = readersFor(ownerId, change.members);
@@ -212,6 +230,29 @@ export function applyMembers(
   } else {
     g.readers = readersFor(ownerId, members);
   }
+  return out;
+}
+
+/**
+ * The owner stopped sharing with [householdId]: weeks there whose only basis
+ * was the share and that give no readers yet (further ahead than the window
+ * from [currentWeekMondayMs]) are dropped. Weeks already giving readers stay
+ * until they end.
+ */
+export function withoutPendingShareWeeks(
+  stored: ByHousehold,
+  householdId: string,
+  currentWeekMondayMs: number,
+): ByHousehold {
+  const out = cloneByHousehold(stored);
+  const g = out[householdId];
+  if (g === undefined) return out;
+  const horizon = currentWeekMondayMs + ACCESS_WINDOW_WEEKS * WEEK_MS;
+  for (const [wk, basis] of Object.entries(g.weeks)) {
+    const monday = weekMondayMs(wk);
+    if (basis === "share" && monday !== null && monday > horizon) delete g.weeks[wk];
+  }
+  if (Object.keys(g.weeks).length === 0) delete out[householdId];
   return out;
 }
 

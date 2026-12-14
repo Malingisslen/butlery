@@ -63,6 +63,12 @@ export const Collections = {
   // week, at `recipe_household_access/{ownerId}/household_recipe_grants/{recipeId}`.
   recipeHouseholdAccess: "recipe_household_access",
   householdRecipeGrants: "household_recipe_grants",
+  // Hushållet del 3b: server-only, per owner who shares their recipes with
+  // their households: `recipe_household_share/{ownerId}` (who reads, which
+  // recipes changed) and `recipe_household_index/{ownerId}` (the rows the
+  // household's adults read for suggestions).
+  recipeHouseholdShare: "recipe_household_share",
+  recipeHouseholdIndex: "recipe_household_index",
   recipeComments: "recipe_comments",
   unifiedShoppingLists: "unified_shopping_lists",
   unifiedSharedShoppingLists: "unified_shared_shopping_lists",

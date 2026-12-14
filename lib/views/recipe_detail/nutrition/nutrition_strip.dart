@@ -27,9 +27,11 @@ class NutritionStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final summary = viewModel.summary;
     final values = viewModel.stripValues;
-    if (summary == null || values == null || summary.countedLines == 0) {
+    if (summary == null || summary.countableLines == 0) {
       return const SizedBox.shrink();
     }
+    if (!summary.isReliable) return _UnreliableStrip(onTap: onTap);
+    if (values == null) return const SizedBox.shrink();
     final cs = Theme.of(context).colorScheme;
     final basis = NutritionFormat.basisPhrase(context, viewModel.stripBasis);
     final line = context.l10n.nutritionStripLine(
@@ -58,6 +60,51 @@ class NutritionStrip extends StatelessWidget {
                     line,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ),
+                const ButleryChevron(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Said instead of the figures when they are not reliable; opens the full
+/// values, where the missing lines can be filled in.
+class _UnreliableStrip extends StatelessWidget {
+  const _UnreliableStrip({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      key: const ValueKey('nutrition-strip'),
+      button: true,
+      label: l10n.a11yNutritionStripUnreliable,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PressFill(
+        surface: PressSurface.base,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppDimensions.minTouchTarget,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.nutritionStripUnreliable,
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: cs.onSurface,
                     ),

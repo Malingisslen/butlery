@@ -23,6 +23,7 @@ import { SOCIAL_SECTIONS } from "./social-sections";
 import { MESSAGE_SECTIONS } from "./messages-section";
 import { REALTIME_LEGACY_SECTIONS } from "./realtime-legacy-sections";
 import { STORAGE_SECTIONS } from "./storage-section";
+import { HOUSEHOLD_SHARE_SECTIONS } from "./household-share-sections";
 import {
   FileLister,
   RESPONSE_TOO_LARGE_ERROR_CODE,
@@ -46,6 +47,7 @@ export const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 
 export const SECTIONS: readonly SectionDef[] = [
   ...ACCOUNT_SECTIONS,
+  ...HOUSEHOLD_SHARE_SECTIONS,
   ...SOCIAL_SECTIONS,
   ...MESSAGE_SECTIONS,
   ...REALTIME_LEGACY_SECTIONS,

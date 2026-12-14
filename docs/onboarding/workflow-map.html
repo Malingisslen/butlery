@@ -318,6 +318,18 @@
       "path": "lib/viewmodels/menu/menu_generator.dart"
     },
     {
+      "id": "svc-household-recipe-pool",
+      "label": "Hushållets delade recept i förslagen",
+      "context": "service",
+      "path": "lib/services/family/household_recipe_pool_service.dart, lib/viewmodels/menu/menu_generator/shared_household_pool.dart"
+    },
+    {
+      "id": "repo-household-recipe-index",
+      "label": "HouseholdRecipeIndexRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_household_recipe_index_repository.dart"
+    },
+    {
       "id": "vm-present-diner-resolver",
       "label": "PresentDinerPrefsResolver",
       "context": "service",
@@ -662,6 +674,18 @@
     {
       "id": "ds-recipe-household-access",
       "label": "recipe_household_access/{owner}/household_recipe_grants/{recipe}",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "cf-household-recipe-share",
+      "label": "setHouseholdRecipeShare · indexpasset i drainAggregations — delade receptsamlingar i hushållet",
+      "context": "cloud-function",
+      "path": "functions/src/family/set-household-recipe-share.ts, functions/src/scheduled/maintenance-dispatchers.ts, functions/src/family/household-recipe-share-store.ts, functions/src/family/household-recipe-index-store.ts"
+    },
+    {
+      "id": "ds-recipe-household-share",
+      "label": "recipe_household_share/{owner} · recipe_household_index/{owner}",
       "context": "datastore",
       "path": "Firestore"
     },
@@ -3018,6 +3042,20 @@
         },
         {
           "from": "vm-menu-generator",
+          "to": "svc-household-recipe-pool",
+          "payload": "BUT-2561 del 3b: den egna veckan, när den är hushållets vecka (flaggan på, includeHouseholdShared; inte en grupps omröstning), får efter egna allergenfiltret de andra vuxnas delade recept; en rad kommer med bara om taggningen är aktuell och fullständig, inga inbakade delar saknas och varje allergen och kost hela hushållet spårar läses FREE (kriterium 8); egen kopia vinner vid samma id; ägaren stämplas som createdBy så rätten får rätt recipeOwnerId",
+          "transport": "method call (SharedHouseholdPool.merge)",
+          "verified": true
+        },
+        {
+          "from": "svc-household-recipe-pool",
+          "to": "repo-household-recipe-index",
+          "payload": "veckans hushåll (HouseholdWeekScope) → households/{hid}.recipeSharerIds → get recipe_household_index/{ägare} per annan delande vuxen, cachat 5 min; nekad läsning, okänt schemaVersion eller fel = inga delade recept",
+          "transport": "Firestore get",
+          "verified": true
+        },
+        {
+          "from": "vm-menu-generator",
           "to": "vm-menu",
           "payload": "menykarta + MenuPoolStats (antal dolda, UNKNOWN-mjuka recept, prefkälla) + lastUnmatchedRules (BUT-2490) → hint-raden om dolda recept, ”Inga recept matchar” med orden som inte lästs, ”allergener okända”-chips och notisen om vilken fast dag som hoppades över, i UI:t",
           "transport": "in-memory return",
@@ -3743,6 +3781,13 @@
           "from": "cf-request-deletion",
           "to": "ds-recipe-household-access",
           "payload": "kaskadsteget household_recipe_grants: användarens egna behörigheter raderas och uid tas bort som läsare i andras; slutkontrollen (residual probe) kontrollerar båda; hushållsveckornas rätter förlorar användarens recipeOwnerId",
+          "transport": "Admin SDK delete + write",
+          "verified": true
+        },
+        {
+          "from": "cf-request-deletion",
+          "to": "ds-recipe-household-share",
+          "payload": "kaskadsteget household_recipe_shares: användarens delning och index raderas, uid tas bort som läsare i andras delningar och ur hushållens recipeSharerIds; slutkontrollen kontrollerar alla fyra",
           "transport": "Admin SDK delete + write",
           "verified": true
         },
@@ -5582,8 +5627,36 @@
         {
           "from": "cf-household-week-written",
           "to": "ds-recipe-household-access",
-          "payload": "skriver household_recipe_grants/{recept} under ägarens recipe_household_access",
+          "payload": "skriver household_recipe_grants/{recept} under ägarens recipe_household_access; en rätt ur en delad samling (ägaren står i hushållets recipeSharerIds) får grunden share, som bara ärvs till nya veckor medan ägaren delar",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "cf-household-recipe-share",
+          "to": "ds-recipe-household-share",
+          "payload": "setHouseholdRecipeShare (App Check, hastighetsgräns; bara en vuxen medlem kan slå på): slår på eller av delningen per hushåll i en transaktion — delningsdokumentet med hushållets andra vuxna som läsare, hushållets recipeSharerIds och en samtyckesrad i audit_logs; påslag bygger indexet med upp till 1000 recept, avslag tar bort behörighetsveckor med enbart grunden share som ligger mer än åtta veckor fram",
+          "transport": "Callable + Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "cf-sync-public-recipe",
+          "to": "ds-recipe-household-share",
+          "payload": "syncPublicRecipe markerar receptet som ändrat (dirty) i ägarens delningsdokument innan något annat steg, när receptets indexrad ändrats, utan förläsning; finns ingen delning skrivs ingenting",
+          "transport": "Firestore update",
+          "verified": true
+        },
+        {
+          "from": "cf-household-recipe-share",
+          "to": "ds-recipe-household-share",
+          "payload": "drainAggregations (varje minut) kör indexpasset refreshDirtyIndexes: uppdaterar de markerade raderna i recipe_household_index, eller bygger om hela indexet när en radvis uppdatering inte räcker; en ombyggnad som passet inte har tid för väntar till ett senare pass",
+          "transport": "Scheduled function + Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "cf-household-week-written",
+          "to": "ds-recipe-household-share",
+          "payload": "måndagsfunktionen activateHouseholdRecipeAccess stämmer också av delningarnas läsare mot hushållens vuxna medlemmar; onHouseholdWritten gör samma sak när ett hushåll ändrar medlemmar eller raderas",
+          "transport": "Firestore transaction",
           "verified": true
         }
       ],
@@ -5616,6 +5689,13 @@
           "to": "svc-weekly-plan",
           "payload": "hämta veckans plan och de recept den och dess matlådor refererar till; portionerna skalas med servingsFor (antal som äter först, annars ikryssade); rester gör middagen större, lagardag och förslag köps som egen rätt (BUT-2486)",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-menu-shopping-generator",
+          "to": "svc-unified-recipe",
+          "payload": "BUT-2561: en rätt i hushållets vecka vars recept inte finns bland ens egna läses hos ägaren (recipeOwnerId) med fetchFriendRecipe; en läsning som fallerar lämnar rätten utanför listan, resten genereras",
+          "transport": "method call (fetchFriendRecipe)",
           "verified": true
         },
         {
@@ -8543,6 +8623,13 @@
           "to": "ds-recipe-household-access",
           "payload": "tar bort receptets hushållsbehörighet (household_recipe_grants/{recept}), utom när receptet ligger kvar i papperskorgen eller har återställts",
           "transport": "Firestore delete",
+          "verified": true
+        },
+        {
+          "from": "cf-cleanup-recipe-storage",
+          "to": "ds-recipe-household-share",
+          "payload": "markerar receptet som ändrat i ägarens delningsdokument, även när receptet ligger i papperskorgen, så att minutpasset tar bort raden ur indexet",
+          "transport": "Firestore update",
           "verified": true
         },
         {

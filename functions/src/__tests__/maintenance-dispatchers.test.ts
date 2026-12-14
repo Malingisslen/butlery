@@ -452,25 +452,31 @@ async function testDrainFailureIsNeverSilent(): Promise<void> {
   // broken rating drain would have returned success every minute forever.
   record(
     "both queues fine → run is not failed",
-    deadDrainQueues("fulfilled", "fulfilled").length === 0,
+    deadDrainQueues("fulfilled", "fulfilled", "fulfilled").length === 0,
   );
   record(
     "rating queue alone rejecting fails the run",
-    JSON.stringify(deadDrainQueues("rejected", "fulfilled")) ===
+    JSON.stringify(deadDrainQueues("rejected", "fulfilled", "fulfilled")) ===
       JSON.stringify(["rating"]),
-    JSON.stringify(deadDrainQueues("rejected", "fulfilled")),
+    JSON.stringify(deadDrainQueues("rejected", "fulfilled", "fulfilled")),
   );
   record(
     "pool queue alone rejecting fails the run",
-    JSON.stringify(deadDrainQueues("fulfilled", "rejected")) ===
+    JSON.stringify(deadDrainQueues("fulfilled", "rejected", "fulfilled")) ===
       JSON.stringify(["pool"]),
-    JSON.stringify(deadDrainQueues("fulfilled", "rejected")),
+    JSON.stringify(deadDrainQueues("fulfilled", "rejected", "fulfilled")),
   );
   record(
     "both rejecting names both queues",
-    JSON.stringify(deadDrainQueues("rejected", "rejected")) ===
+    JSON.stringify(deadDrainQueues("rejected", "rejected", "fulfilled")) ===
       JSON.stringify(["rating", "pool"]),
-    JSON.stringify(deadDrainQueues("rejected", "rejected")),
+    JSON.stringify(deadDrainQueues("rejected", "rejected", "fulfilled")),
+  );
+  record(
+    "household index pass alone rejecting fails the run",
+    JSON.stringify(deadDrainQueues("fulfilled", "fulfilled", "rejected")) ===
+      JSON.stringify(["household"]),
+    JSON.stringify(deadDrainQueues("fulfilled", "fulfilled", "rejected")),
   );
 }
 

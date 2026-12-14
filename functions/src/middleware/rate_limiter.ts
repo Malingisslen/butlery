@@ -208,6 +208,14 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillRate: 5,
     refillIntervalMs: 60000,
   },
+  // Hushållet del 3b. Turning sharing on reads every recipe the caller has to
+  // build the index, so the toggle gets a daily cap besides its burst bucket.
+  setHouseholdRecipeShare: {
+    maxTokens: 5,
+    refillRate: 5,
+    refillIntervalMs: 60000,
+    dailyLimit: 20,
+  },
   // BUT-2321. A handover moves one group.
   handOverGroup: {
     maxTokens: 5,

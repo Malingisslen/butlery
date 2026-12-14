@@ -173,6 +173,8 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
   { name: "cook_snaps" },
   { name: "households", subcollections: ["weeks"] },
   { name: "recipe_household_access", subcollections: ["household_recipe_grants"] },
+  { name: "recipe_household_share" },
+  { name: "recipe_household_index" },
   { name: "diner_profiles" },
   { name: "family_ratings" },
   { name: "weekly_menu_plans" },

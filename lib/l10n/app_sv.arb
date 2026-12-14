@@ -14354,6 +14354,43 @@
   "@familyAllergiesSection": {
     "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the three household allergen switches"
   },
+  "familyRecipeShareSection": "Dina recept",
+  "@familyRecipeShareSection": {
+    "description": "BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household"
+  },
+  "familyRecipeShareTitle": "Dela mina recept med hushållet",
+  "@familyRecipeShareTitle": {
+    "description": "BUT-2561 del 3b: switch title"
+  },
+  "familyRecipeShareOn": "De andra vuxna i hushållet kan öppna dem och få dem i sina veckoförslag. Bara du ändrar.",
+  "@familyRecipeShareOn": {
+    "description": "BUT-2561 del 3b: switch subtitle when sharing is on"
+  },
+  "familyRecipeShareOff": "Av: bara rätterna i veckan går att öppna.",
+  "@familyRecipeShareOff": {
+    "description": "BUT-2561 del 3b: switch subtitle when sharing is off"
+  },
+  "familyRecipeSharePending": "På. Dina recept syns i de andras förslag inom några minuter.",
+  "@familyRecipeSharePending": {
+    "description": "BUT-2561 del 3b: switch subtitle when on but the server index is not built yet"
+  },
+  "familyRecipeShareFailed": "Det gick inte att ändra. Försök igen.",
+  "@familyRecipeShareFailed": {
+    "description": "BUT-2561 del 3b: shown under the switch when the change failed"
+  },
+  "familyRecipeShareCount": "{count, plural, one{{count} recept från hushållet kan komma med i dina förslag} other{{count} recept från hushållet kan komma med i dina förslag}}",
+  "@familyRecipeShareCount": {
+    "description": "BUT-2561 del 3b: how many recipes other adults share that pass the household's allergens",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyRecipeShareCountNone": "Inga delade recept klarar hushållets allergier än",
+  "@familyRecipeShareCountNone": {
+    "description": "BUT-2561 del 3b: others share, but none pass the household's allergens"
+  },
   "allergenIntro": "Välj vad du vill se status för på recepten.",
   "@allergenIntro": {
     "description": "Intro text on the allergens and diet page"
@@ -15106,6 +15143,34 @@
         "type": "int"
       }
     }
+  },
+  "nutritionUnreliableTitle": "Kunde inte räkna ut näringen",
+  "@nutritionUnreliableTitle": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionUnreliableBody": "En stor del av receptet saknas. Fyll i så räknar appen om.",
+  "@nutritionUnreliableBody": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionFillInHeading": "Fyll i för att räkna",
+  "@nutritionFillInHeading": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionStripUnreliable": "Näring: kunde inte räkna ut näringen",
+  "@nutritionStripUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionStripUnreliable": "Näring: kunde inte räkna ut näringen. Öppna för att fylla i det som saknas",
+  "@a11yNutritionStripUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionBecameUnreliable": "Näringen kunde inte räknas ut. Fyll i det som saknas.",
+  "@a11yNutritionBecameUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionBecameReliable": "Näringen kunde räknas ut.",
+  "@a11yNutritionBecameReliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
   },
   "nutritionMissingHeading": "Ingredienser som inte räknats med",
   "@nutritionMissingHeading": {

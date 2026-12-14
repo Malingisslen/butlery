@@ -58,6 +58,26 @@ class MenuShoppingSourceReader {
       final resolved = recipeService.getRecipeById(id);
       if (resolved != null) recipeById[id] = resolved;
     }
+    // BUT-2561: a household week holds other members' dishes, which are
+    // not in the person's own recipes; the dish names its owner.
+    final tried = <String>{};
+    for (final entry in plan.entries) {
+      final owner = entry.recipeOwnerId;
+      if (owner == null || recipeById.containsKey(entry.recipeId)) continue;
+      if (!tried.add(entry.recipeId)) continue;
+      try {
+        final fetched = await recipeService.fetchFriendRecipe(
+          ownerId: owner,
+          recipeId: entry.recipeId,
+        );
+        if (fetched != null) recipeById[entry.recipeId] = fetched;
+      } catch (e) {
+        AppLogger.warning(
+          '$logName: a household dish could not be read '
+          '(${e.runtimeType}) — left out of the list',
+        );
+      }
+    }
     final unresolved = distinctIds.length - recipeById.length;
     if (unresolved > 0) {
       AppLogger.warning(

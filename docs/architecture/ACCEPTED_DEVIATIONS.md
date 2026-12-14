@@ -7935,6 +7935,8 @@ included) still read the recipe without choices.
   `docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv` by `tools/ingredient_snapshot.dart`, and
   `test/tools/ingredient_snapshot_test.dart` fails when the two differ.
 
+- SUPERSEDES "`kTagGeneratorVersion` is 2.4.6" in the BUT-2573 entry above: it is 2.4.7; a known food after a comma on an ingredient line ("vatten, mjölk", "olja, smör, margarin") is read as a name of the line, and an alternative that holds a comma is no choice ("vatten, mjölk eller grädde" stays CONTAINS, no `lineChoices`); a piece after a comma that is no known food adds nothing (BUT-2571, Malin 2026-12-08, 2026-12-14)
+
 
 ## SUPERSEDES "filters, the recipe view" in the BUT-2483 del C D2 entry and in the BUT-2483 del C calendar entry (BUT-2483 del C D4–D5, 2026-12-11)
 
@@ -8026,3 +8028,77 @@ Decided on three cards to Malin; DPIA addendum `docs/legal/dpia-household-allerg
 - `coversShoppingList` admits a share whose `consentVersion` is in
   `shoppingListConsentVersions`, which is `{'v2', 'v3'}`. Retires "`consentVersion` in `{'v2'}`" in
   the BUT-2494 long form. The rest of that entry stands.
+## Shared recipe collections: an adult shares their recipes with the household (BUT-2561 del 3b, 2026-12-14)
+
+`recipe_household_share/{ownerId}` and `recipe_household_index/{ownerId}`, written only by
+`setHouseholdRecipeShare`, `syncPublicRecipe` and `onRecipeDeleted` (the marks),
+`drainAggregations` (every minute), `onHouseholdWritten`, the Monday pass
+`activateHouseholdRecipeAccess` and the erasure; the households' `recipeSharerIds` are
+server-written. The recipe rule's second `allow get` and the index's `allow get` read the
+share's `readerIds`. Plan: `tasks/hushallet-del3-plan.md` (utkast 5 and "Tillägg 14 dec").
+
+- **Delay.** A recipe write marks the recipe on the owner's share; the minute pass writes the
+  row, so an edit reaches the other adults' suggestions up to about a minute later; when the
+  index must be rebuilt and the pass is short of time, the rebuild waits for a later pass. An owner
+  who does not share has no share document: the mark fails with NOT_FOUND and nothing is
+  written or read. A write that leaves the recipe's index row as it was marks nothing.
+- **Cap.** The index holds the most recently updated recipes up to 1000, or fewer when the
+  rows pass about 700 kB, and then says `truncated`. While it is truncated, a new recipe or the
+  removal of one in the index rebuilds the whole index (one read per recipe). A recipe edited outside the
+  row's fields is not re-ordered.
+- **Teens.** Readers of a share are the adult members other than the owner (`isAccountAdult`:
+  the year count, else `isMinor == false`, else not adult). A teen or a member of unknown age
+  never reads a share or its index; they open a dish in the week through its grant, as in del 3a.
+- **Turning off.** Weeks further ahead than the window that only the share let in lose their
+  basis; dishes in weeks already inside the window stay open until each week ends. A failure of
+  that step is logged and not retried. A `share` basis is passed on to a new week only while
+  the owner shares. Dishes already in the week when sharing is turned on get their grant the
+  next time that week is saved.
+- **Other households.** The index stays while the owner shares with another household; only
+  the readers change.
+- **The row.** A row is the recipe's `core` with the keys in `INDEX_ROW_CORE_KEYS` only,
+  including the owner's own rating, favourite flag and last cooked date, which suggestions
+  read; every reader may already get the whole recipe through the share. A recipe in the
+  trash leaves the index and comes back when restored.
+- **A lost trigger.** If `onHouseholdWritten` fails for good, a member who left stays a reader
+  of a share until the Monday pass rechecks it (at most a week). Blocking between members
+  does not stop one reading the other's share.
+- **Consent.** Each choice is an `audit_logs` row (`consent_granted` / `consent_revoked`,
+  `resourceType: household_recipe_share`), one per user and household, holding the latest
+  choice under `userIdHash`, kept under the consent retention and not removed by erasure.
+- **Art. 15.** The owner's export (`exportErasureResidue`, `household_recipe_share`) lists the
+  households they share with and the ids of the recipes in the index, without the readers
+  (other people's uids) and without the rows; a reader's export does not show the shares
+  naming them (BUT-2414's shape). Erasure stops the user sharing, deletes their share and
+  index, and removes them as a reader of every other share.
+
+## Shared recipes in the app: suggestions, the shopping list and Mitt hushåll (BUT-2561 del 3b, 2026-12-14)
+
+- **Where they are drawn.** `MenuGenerator.includeHouseholdShared` is set on the person's own
+  week generation (`MenuViewModel`), the one-day suggestion (`StrictSafePool`) and the overflow
+  restore (`readHouseholdSafePool`); a group's vote suggestions (`GroupMealVoteManager`) leave
+  it off. With the flag off or no household week, `HouseholdWeekScope` answers null and nothing
+  is read. Nothing is shared in for a minor, or when the person has the household allergen
+  filter off or no household to union (`HouseholdService.hasHousehold`).
+- **Stricter than the own pool, on purpose.** `SharedHouseholdPool.admit` takes a row only when
+  its `tagResult` is current (`needsRetagging` false), coverage is 1.0, no baked-in part is
+  missing, and every allergen and diet the whole household tracks reads FREE through
+  `MenuAllergenTrust`; `includeUnknownInMenu` does not apply. A shared dish is judged against
+  the whole household even when the own pool was narrowed to who is eating, and never enters
+  the per-meal scope or the choice admission.
+- **Owner stamp.** An index row carries no owner; the app sets `core.createdBy` to the index
+  owner, so a placed dish writes that owner as `recipeOwnerId`.
+- **Shopping list.** A household-week dish whose recipe is not in the person's own cache is
+  read from its owner (`fetchFriendRecipe`, one attempt per distinct dish per generation); a failed
+  read leaves that dish out of the list and the rest is generated.
+- **Mitt hushåll.** The switch changes the household of the week scope, shown to adults only;
+  the count line reads the other sharers' indexes through the same five-minute cache and counts
+  what `admit` takes.
+- **Cache.** The household and each sharer's index are kept five minutes on the reading
+  device (`HouseholdRecipePoolService.cacheFor`), on top of the server's minute: an owner's
+  edit, a stop or a leave reaches the other adults' suggestions up to about six minutes later.
+  The allergen gate still runs on every suggestion, over the cached rows.
+- **Saved and sent menus.** "Spara menyn" with or without sending it to friends leaves out every
+  dish the household pool handed out this session, by owner and id
+  (`HouseholdRecipePoolService.handedOut`, `SharedHouseholdPool.withoutShared`); every other
+  dish is kept, also one not in the person's recipes. Default taken (2026-12-14).

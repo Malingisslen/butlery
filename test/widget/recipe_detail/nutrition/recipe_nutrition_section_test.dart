@@ -63,6 +63,21 @@ const _flour = NutritionFood(
   per100g: NutrientValues(kcal: 340),
 );
 
+const _countedFlour = NutritionLine(
+  name: 'Mjöl',
+  storageKey: 'mjol',
+  food: _flour,
+  grams: 240,
+  status: NutritionLineStatus.counted,
+);
+
+const _noMatchSaffron = NutritionLine(
+  name: 'Saffran',
+  storageKey: 'saffran',
+  status: NutritionLineStatus.noMatch,
+);
+
+// Four of five counted: reliable, with one line left to fill in.
 NutritionSummary _summary({int? portions = 4}) => NutritionSummary(
   total: const NutrientValues(
     kcal: 840,
@@ -76,18 +91,29 @@ NutritionSummary _summary({int? portions = 4}) => NutritionSummary(
   ),
   basePortions: portions,
   lines: const [
+    _countedFlour,
     NutritionLine(
-      name: 'Mjöl',
-      storageKey: 'mjol',
+      name: 'Socker',
+      storageKey: 'socker',
       food: _flour,
-      grams: 240,
+      grams: 10,
       status: NutritionLineStatus.counted,
     ),
     NutritionLine(
-      name: 'Saffran',
-      storageKey: 'saffran',
-      status: NutritionLineStatus.noMatch,
+      name: 'Smör',
+      storageKey: 'smor',
+      food: _flour,
+      grams: 10,
+      status: NutritionLineStatus.counted,
     ),
+    NutritionLine(
+      name: 'Mjölk',
+      storageKey: 'mjolk',
+      food: _flour,
+      grams: 10,
+      status: NutritionLineStatus.counted,
+    ),
+    _noMatchSaffron,
   ],
 );
 

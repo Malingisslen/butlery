@@ -243,19 +243,11 @@ void main() {
       expect(find.textContaining('20 g kolhydr. · 10 g fett'), findsOneWidget);
     });
 
-    testWidgets('nothing countable hides the strip but keeps the button', (
+    testWidgets('a recipe with nothing to count hides the strip', (
       tester,
     ) async {
       when(() => nutrition.summarize(any())).thenAnswer(
-        (_) async => _summary(
-          lines: const [
-            NutritionLine(
-              name: 'Saffran',
-              storageKey: 'saffran',
-              status: NutritionLineStatus.noMatch,
-            ),
-          ],
-        ),
+        (_) async => _summary(lines: const []),
       );
       await pumpSection(tester, strip: true);
 

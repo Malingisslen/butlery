@@ -130,6 +130,11 @@ class Household {
   /// callable; read here, never written by [toFirestore].
   final DateTime? householdWeekStartedAt;
 
+  /// The adults who share their recipe collection with this household
+  /// (BUT-2561 del 3b). Written only by `setHouseholdRecipeShare`; read here,
+  /// never written by [toFirestore] (`firestore.rules` refuses the field).
+  final List<String> recipeSharerIds;
+
   const Household({
     required this.id,
     required this.name,
@@ -143,6 +148,7 @@ class Household {
     this.nutritionFoodChoices = const {},
     this.nutritionAmountChoices = const {},
     this.householdWeekStartedAt,
+    this.recipeSharerIds = const [],
   });
 
   /// Linked to a group by its owner. Only a household the group's owner
@@ -295,6 +301,7 @@ class Household {
       nutritionFoodChoices: nutritionFoodChoices,
       nutritionAmountChoices: nutritionAmountChoices,
       householdWeekStartedAt: householdWeekStartedAt,
+      recipeSharerIds: recipeSharerIds,
     );
   }
 
@@ -346,6 +353,10 @@ class Household {
       householdWeekStartedAt: SerializationUtils.safeDateTime(
         data,
         'householdWeekStartedAt',
+      ),
+      recipeSharerIds: SerializationUtils.safeStringList(
+        data,
+        'recipeSharerIds',
       ),
     );
   }

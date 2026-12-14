@@ -21,6 +21,7 @@ import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { deleteRecipeGrant } from "../family/household-recipe-access-store";
+import { markRecipeDirty } from "../family/household-recipe-index-store";
 import { OPEN_REPORT_STATUSES, REPORTS } from "../moderation/report-status";
 import {
   deleteRecipePhotos,
@@ -213,6 +214,8 @@ export async function onRecipeDeletedEvent(
     refs: ReferenceCleanupDb;
     /** Hushållet del 3a: removes the recipe's household read grant. */
     dropHouseholdGrant?: (userId: string, recipeId: string) => Promise<void>;
+    /** Hushållet del 3b: marks the recipe so the minute pass drops its index row. */
+    markHouseholdIndex?: (userId: string, recipeId: string) => Promise<unknown>;
   },
   userId: string,
   recipeId: string,
@@ -236,6 +239,19 @@ export async function onRecipeDeletedEvent(
       recipeId,
       errName: err instanceof Error ? err.name : typeof err,
     });
+  }
+  // The minute pass reads the recipe live: a restored recipe keeps its row,
+  // one in the trash loses it until a restore writes it back. The mark is
+  // also made by `syncPublicRecipe`; this one covers a lost mark there.
+  if (deps.markHouseholdIndex !== undefined) {
+    try {
+      await deps.markHouseholdIndex(userId, recipeId);
+    } catch (err) {
+      logger.error("[onRecipeDeleted] household index mark failed", {
+        recipeId,
+        errName: err instanceof Error ? err.name : typeof err,
+      });
+    }
   }
   if (deps.dropHouseholdGrant === undefined) return;
   // A recipe in the trash or back in the list keeps its grant: a restore
@@ -266,6 +282,7 @@ export const onRecipeDeleted = onDocumentDeleted(
         bucket: getStorage().bucket(),
         refs: db as unknown as ReferenceCleanupDb,
         dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
+        markHouseholdIndex: (owner, recipe) => markRecipeDirty(db, owner, recipe),
       },
       userId,
       recipeId,

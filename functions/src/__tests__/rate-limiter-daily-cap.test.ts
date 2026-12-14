@@ -377,6 +377,17 @@ const cases: UnitCase[] = [
       );
     },
   },
+  // Hushållet del 3b. Turning sharing on reads the caller's whole collection.
+  {
+    name: "RATE_LIMIT_CONFIGS: setHouseholdRecipeShare daily cap is 20",
+    fn: async () => {
+      assertEqual(
+        RATE_LIMIT_CONFIGS.setHouseholdRecipeShare.dailyLimit,
+        20,
+        "setHouseholdRecipeShare.dailyLimit"
+      );
+    },
+  },
   {
     name: "RATE_LIMIT_CONFIGS: findUserByEmail daily cap is 100",
     fn: async () => {
@@ -507,6 +518,7 @@ const cases: UnitCase[] = [
         "sendGroupInvitations",
         "sendListInvitations",
         "findUserByEmail",
+        "setHouseholdRecipeShare",
         "exportSharedResidue",
         "exportCommentReactions",
         "getMyReportOutcomes",

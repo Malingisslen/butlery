@@ -11753,3 +11753,10 @@ read and logs the refusal there. Refusal triage now records the server copy via
 - Old app builds still query the collection in their export; after the rules deploy that
   section returns its own error envelope (caught in `ShoppingTemplateExport.export`), the
   rest of the bundle ships.
+
+## 2026-12-14 — BUT-2561 del 3b app side (shared household recipe collections), commit-gate review
+
+- `FirebaseHouseholdRecipeIndexRepository.readSharedRecipes`: permission-denied/not-found -> empty, everything else rethrown; `HouseholdRecipePoolService` (user scope, popped on sign-out) swallows the rest to empty. Fail-closed throughout. Rule `recipe_household_index` get does not deref `resource`, so an unbuilt index reads as exists=false -> empty, not denied.
+- `Household.toFirestore` omits `recipeSharerIds`; base `update()` is `.update()` (not set), so the `cannotModify` conjunct is never tripped; create omits it too.
+- Finding filed: `SharedHouseholdPool.merge` judges shared rows against `MenuPoolPrefs.resolveHousehold`, which honours `useHouseholdAllergens == false` and then returns the person's OWN prefs (diners only when no friend household). Criterion 8 ("mot hela hushållets preferenser") and the deviation entry say "the whole household". A gate described as "against the whole household" must not reuse a resolver that honours a user opt-out — grep the resolver's toggles before crediting the claim.
+- Cost: 1 household get + per other sharer (1 index get + 1 rule get of the share doc), 5 min TTL. Teens bill the denied pair too.

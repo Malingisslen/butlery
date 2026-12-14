@@ -13788,6 +13788,43 @@
   "@familyAllergiesSection": {
     "description": "Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the three household allergen switches"
   },
+  "familyRecipeShareSection": "Your recipes",
+  "@familyRecipeShareSection": {
+    "description": "BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household"
+  },
+  "familyRecipeShareTitle": "Share my recipes with the household",
+  "@familyRecipeShareTitle": {
+    "description": "BUT-2561 del 3b: switch title"
+  },
+  "familyRecipeShareOn": "The other adults in the household can open them and get them in their weekly suggestions. Only you can edit them.",
+  "@familyRecipeShareOn": {
+    "description": "BUT-2561 del 3b: switch subtitle when sharing is on"
+  },
+  "familyRecipeShareOff": "Off: only the dishes in the week can be opened.",
+  "@familyRecipeShareOff": {
+    "description": "BUT-2561 del 3b: switch subtitle when sharing is off"
+  },
+  "familyRecipeSharePending": "On. Your recipes will show in the others' suggestions within a few minutes.",
+  "@familyRecipeSharePending": {
+    "description": "BUT-2561 del 3b: switch subtitle when on but the server index is not built yet"
+  },
+  "familyRecipeShareFailed": "That didn't work. Try again.",
+  "@familyRecipeShareFailed": {
+    "description": "BUT-2561 del 3b: shown under the switch when the change failed"
+  },
+  "familyRecipeShareCount": "{count, plural, one{{count} recipe from your household can appear in your suggestions} other{{count} recipes from your household can appear in your suggestions}}",
+  "@familyRecipeShareCount": {
+    "description": "BUT-2561 del 3b: how many recipes other adults share that pass the household's allergens",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyRecipeShareCountNone": "No shared recipes match your household's allergies yet",
+  "@familyRecipeShareCountNone": {
+    "description": "BUT-2561 del 3b: others share, but none pass the household's allergens"
+  },
   "allergenIntro": "Choose what you want to see the status of on recipes.",
   "@allergenIntro": {
     "description": "Intro text on the allergens and diet page"
@@ -14540,6 +14577,34 @@
         "type": "int"
       }
     }
+  },
+  "nutritionUnreliableTitle": "Could not work out the nutrition",
+  "@nutritionUnreliableTitle": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionUnreliableBody": "A large part of the recipe is missing. Fill it in and the app recalculates.",
+  "@nutritionUnreliableBody": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionFillInHeading": "Fill in to calculate",
+  "@nutritionFillInHeading": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionStripUnreliable": "Nutrition: could not be worked out",
+  "@nutritionStripUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionStripUnreliable": "Nutrition: could not be worked out. Open to fill in what is missing",
+  "@a11yNutritionStripUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionBecameUnreliable": "The nutrition could not be worked out. Fill in what is missing.",
+  "@a11yNutritionBecameUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionBecameReliable": "The nutrition could now be worked out.",
+  "@a11yNutritionBecameReliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
   },
   "nutritionMissingHeading": "Ingredients not counted",
   "@nutritionMissingHeading": {

@@ -78,17 +78,18 @@ const _unknown = NutritionLine(
   status: NutritionLineStatus.noMatch,
 );
 
-NutritionLine _saltLine(NutritionAmountSource source) => NutritionLine(
-  name: 'Salt',
-  storageKey: 'salt',
-  food: _salt,
-  grams: 6,
-  status: NutritionLineStatus.estimated,
-  amount: 1,
-  amountUnit: 'tsk',
-  amountSource: source,
-  enterableUnits: const ['g', 'kg', 'dl', 'msk', 'tsk', 'krm'],
-);
+NutritionLine _saltLine(NutritionAmountSource source, {String name = 'Salt'}) =>
+    NutritionLine(
+      name: name,
+      storageKey: name.toLowerCase(),
+      food: _salt,
+      grams: 6,
+      status: NutritionLineStatus.estimated,
+      amount: 1,
+      amountUnit: 'tsk',
+      amountSource: source,
+      enterableUnits: const ['g', 'kg', 'dl', 'msk', 'tsk', 'krm'],
+    );
 
 NutritionSummary _summary(List<NutritionLine> lines) => NutritionSummary(
   total: const NutrientValues(kcal: 440, fat: 8),
@@ -433,9 +434,13 @@ void main() {
 
     testWidgets('the buttons announce the action they take', (tester) async {
       final handle = tester.ensureSemantics();
+      // Four counted of five keeps the figure reliable, so the table and the
+      // counted list are shown beside the line still missing an amount.
       await openWith(tester, [
         _chicken,
         _saltLine(NutritionAmountSource.usual),
+        for (final other in ['Peppar', 'Chili', 'Dill'])
+          _saltLine(NutritionAmountSource.usual, name: other),
       ]);
       await tester.tap(find.text(sv.nutritionIngredientsHeading));
       await tester.pumpAndSettle();

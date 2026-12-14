@@ -82,6 +82,9 @@ abstract final class IngredientLineWeigher {
               .calculate(
                 ingredients: structured,
                 portions: recipe.core.portions,
+                // gramsOf indexes these lines by ingredient, so one
+                // ingredient must stay one line.
+                readLines: false,
               )
               .lines;
     double? gramsOf(int i) {
