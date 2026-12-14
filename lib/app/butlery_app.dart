@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:butlery/app/auth/auth_wrapper.dart';
+import 'package:butlery/app/local_reminder_bootstrap.dart';
 import 'package:butlery/core/bootstrap/application_bootstrap.dart';
 import 'package:butlery/core/bootstrap/firebase_env.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
@@ -202,6 +203,7 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
   late final LocaleProvider _localeProvider;
   ThemeService? _themeService;
   UserPropertyBootstrap? _userPropertyBootstrap;
+  LocalReminderBootstrap? _reminderBootstrap;
   String? _lastPromptedClipboardUrl;
   static final _inputDetector = InputDetector();
 
@@ -348,6 +350,7 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     _localeProvider.removeListener(_onLocaleChanged);
     _userService?.removeListener(_fillPreferredLocale);
     _themeService?.removeListener(_onThemeChanged);
+    _reminderBootstrap?.dispose();
     _disposeCacheManager();
     super.dispose();
   }
@@ -836,5 +839,6 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
       fetchRecipe: (id) => ServiceLocator.get<RecipeRepository>().read(id),
     );
     NotificationService.onNotificationTapped = notificationRouter.handle;
+    _reminderBootstrap ??= LocalReminderBootstrap.startFromLocator();
   }
 }

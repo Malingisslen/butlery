@@ -24184,4 +24184,60 @@ class AppLocalizationsSv extends AppLocalizations {
   String a11yChoiceKeyRow(String name, String verdict, String detail) {
     return '$name: $verdict. $detail';
   }
+
+  @override
+  String get planningReminderTitle => 'Dags att planera nästa vecka?';
+
+  @override
+  String get planningReminderBody => 'Skriv vad ni är sugna på.';
+
+  @override
+  String get planningReminderChannelTitle => 'Veckoplanering';
+
+  @override
+  String get planningReminderChannelDescription =>
+      'Påminnelse om att planera veckans mat';
+
+  @override
+  String get reminderSectionTitle => 'Påminnelser';
+
+  @override
+  String get reminderPlanWeekRow => 'Planera veckan';
+
+  @override
+  String get reminderPlanWeekSubtitle =>
+      'En påminnelse i veckan om att skriva vad ni är sugna på';
+
+  @override
+  String get reminderDayRow => 'Dag';
+
+  @override
+  String get reminderTimeRow => 'Tid';
+
+  @override
+  String get reminderDayPickerTitle => 'Välj dag';
+
+  @override
+  String get reminderSystemOffRow => 'Notiser är avstängda i telefonen';
+
+  @override
+  String get reminderOfferTitle => 'Vill du ha en påminnelse?';
+
+  @override
+  String get reminderOfferEnable => 'Slå på';
+
+  @override
+  String reminderOfferPlanRow(String weekdayPlural, String time) {
+    return 'Planera veckan · $weekdayPlural $time';
+  }
+
+  @override
+  String reminderWeekdayPlural(String weekday) {
+    return '${weekday}ar';
+  }
+
+  @override
+  String reminderClockTime(String hour, String minute) {
+    return '$hour.$minute';
+  }
 }

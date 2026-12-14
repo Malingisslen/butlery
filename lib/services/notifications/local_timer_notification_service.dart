@@ -13,6 +13,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/os_permission_helper.dart';
+import 'package:butlery/services/notifications/local_notification_tap_handler.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// Android's "Alarm och påminnelser" access. Without USE_EXACT_ALARM, Android
@@ -278,7 +279,10 @@ class LocalTimerNotificationService extends BaseService {
       ),
     );
     try {
-      await _plugin.initialize(settings: initSettings);
+      await _plugin.initialize(
+        settings: initSettings,
+        onDidReceiveNotificationResponse: handleLocalNotificationTap,
+      );
     } catch (e) {
       AppLogger.warning(
         'LocalTimerNotificationService: plugin init failed: $e',
