@@ -23,17 +23,13 @@ import { DocumentData, Firestore, getFirestore } from "firebase-admin/firestore"
 import { Collections } from "../shared/collections";
 import { dishPairsOf, weekMondayMs } from "./household-recipe-access";
 import { syncWeekGrants } from "./household-recipe-access-store";
-
-// Staging run 48871972539 (2026-12-11) saw an adult's own signed-in write
-// arrive as "api_key", which the moderation deny list counts as no person.
-// The grant itself still needs `authId` to be the dish's recipe owner.
-const SERVER_AUTH = ["service_account", "system", "unauthenticated", "unknown"];
+import { isPersonAuth } from "../moderation/report-decision";
 
 /** The writer's uid when [auth] can be a person's own write, else null. */
 export function writerUid(
   auth: { authType: string | undefined; authId: string | undefined },
 ): string | null {
-  if (typeof auth.authType !== "string" || SERVER_AUTH.includes(auth.authType)) return null;
+  if (!isPersonAuth(auth.authType)) return null;
   return typeof auth.authId === "string" && auth.authId.length > 0 ? auth.authId : null;
 }
 
