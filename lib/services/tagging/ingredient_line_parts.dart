@@ -98,6 +98,11 @@ abstract final class IngredientLineParts {
         if (IngredientAlternatives.describesOnly(part.parsed)) continue;
         if (_names(part, isKnown)) {
           if (own.add(part.normalized)) names.add(part);
+          // "vatten, mjölk" is two foods: the parser keeps one name and the
+          // normalizer cuts it to the first, so the rest would count as free.
+          for (final p in _foodsAfterComma(part.parsed, partsOf, isKnown)) {
+            if (own.add(p.normalized)) names.add(p);
+          }
           continue;
         }
         // "nymald svartpeppar": the food once the words describing it are
@@ -123,7 +128,15 @@ abstract final class IngredientLineParts {
 
     List<ChoiceNames>? choice;
     if (alternatives.length > 1) {
-      final each = [for (final a in alternatives) namesIn(partsOf(a))];
+      // The parser drops an alternative's commas ("fänkål, lite smör"), so
+      // the foods after them are read from the alternative as written.
+      final each = [
+        for (final a in alternatives)
+          namesIn([
+            ...partsOf(a),
+            ..._foodsAfterComma(a, partsOf, isKnown),
+          ]),
+      ];
       each.forEach(add);
       final offered = IngredientAlternatives.choices(raw, isKnown: isKnown);
       final named = {
@@ -135,6 +148,7 @@ abstract final class IngredientLineParts {
       bool oneFood(List<({String parsed, String normalized})> names) =>
           names.length == 1 && !names.single.parsed.contains(RegExp('[,;]'));
       if (offered != null &&
+          !alternatives.any(_comma.hasMatch) &&
           each.every(oneFood) &&
           parts.every((p) => named.contains(p.normalized))) {
         choice = [
@@ -156,11 +170,43 @@ abstract final class IngredientLineParts {
           .replaceAll(RegExp(r'\s*\([^()]*\)\s*'), ' ')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
-      if (whole.length > 1 || single != described) add(namesIn(whole));
+      if (whole.length > 1 || single != described || _comma.hasMatch(single)) {
+        add(namesIn(whole));
+      }
     }
     // A line never drops out of the lookup: one that found no name would
     // stop counting against coverage.
     return (names: parts.isEmpty ? partsOf(raw) : parts, choice: choice);
+  }
+
+  static final _comma = RegExp('[,;]');
+
+  /// The known foods in the pieces of [parsed] after its first comma: a piece
+  /// that is no known food ("hackad", "till servering") adds nothing, so a
+  /// description never turns into a name, and "lite smör" is still smör.
+  static List<({String parsed, String normalized})> _foodsAfterComma(
+    String parsed,
+    List<({String parsed, String normalized})> Function(String) partsOf,
+    bool Function(String) isKnown,
+  ) {
+    final found = <({String parsed, String normalized})>[];
+    for (final piece in parsed.split(_comma).skip(1)) {
+      final whole = [
+        for (final p in partsOf(piece))
+          if (_names(p, isKnown)) p,
+      ];
+      if (whole.isNotEmpty) {
+        found.addAll(whole);
+        continue;
+      }
+      // "lite smör" reads as an amount and no food; the words one by one do.
+      for (final word in piece.trim().split(RegExp(r'\s+'))) {
+        for (final p in partsOf(word)) {
+          if (_names(p, isKnown)) found.add(p);
+        }
+      }
+    }
+    return found;
   }
 
   /// A known name that is a word of the part, give or take a plural or

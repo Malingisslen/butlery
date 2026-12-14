@@ -7658,6 +7658,8 @@ included) still read the recipe without choices.
   `docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv` by `tools/ingredient_snapshot.dart`, and
   `test/tools/ingredient_snapshot_test.dart` fails when the two differ.
 
+- SUPERSEDES "`kTagGeneratorVersion` is 2.4.6" in the BUT-2573 entry above: it is 2.4.7; a known food after a comma on an ingredient line ("vatten, mjölk", "olja, smör, margarin") is read as a name of the line, and an alternative that holds a comma is no choice ("vatten, mjölk eller grädde" stays CONTAINS, no `lineChoices`); a piece after a comma that is no known food adds nothing (BUT-2571, Malin 2026-12-08, 2026-12-14)
+
 
 ## SUPERSEDES "filters, the recipe view" in the BUT-2483 del C D2 entry and in the BUT-2483 del C calendar entry (BUT-2483 del C D4–D5, 2026-12-11)
 

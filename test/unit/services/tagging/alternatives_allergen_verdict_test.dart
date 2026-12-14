@@ -210,6 +210,52 @@ void main() {
     }
   });
 
+  // BUT-2571: a food after a comma is a food, never dropped.
+  group('a comma line names every food in it', () {
+    final known = _foods.keys.toSet();
+
+    test('a food after a comma counts toward the allergen verdict', () async {
+      const lines = {
+        '2 dl olja, mjölk': 'mjölk',
+        '1 msk olja, smör, margarin': 'mjölk',
+        'olja, smör': 'mjölk',
+        '1 dl olja; mjölk': 'mjölk',
+        '1 dl socker, lite smör eller olja': 'mjölk',
+        '3 dl socker, mjölk eller havredryck': 'mjölk',
+      };
+      for (final entry in lines.entries) {
+        expect(
+          await allergen(entry.key, entry.value),
+          TriState.contains,
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('a comma that only describes the food adds no name', () {
+      for (final line in ['1 olja, hackad', '2 dl mjölk, ljummen']) {
+        final names = IngredientLineParts.read(
+          line,
+          additionalKnown: known,
+        ).names.map((p) => p.normalized.replaceAll(',', '')).toSet();
+        expect(names.length, 1, reason: line);
+      }
+    });
+
+    test('a comma inside an alternative is no choice', () {
+      for (final line in [
+        '½ stånd fänkål, lite smör eller olja',
+        '1 ½–2 dl socker, mjölk eller olja',
+      ]) {
+        expect(
+          IngredientLineParts.read(line, additionalKnown: known).choice,
+          isNull,
+          reason: line,
+        );
+      }
+    });
+  });
+
   // BUT-2483: the choice comes out of the same reading as the names.
   group('IngredientLineParts.read', () {
     final known = _foods.keys.toSet();
