@@ -92,6 +92,15 @@ declaration, and is deliberately not followed here.
 storage; the interface still shows only a combined list, never "Anna: mjölk").
 The June decision stands. This entry is the record so it is not re-litigated.
 
+**2026-12-12 — SUPERSEDES, for shares under consent `v3`, D4's "the interface
+still shows only a combined list, never "Anna: mjölk"" (samtycke-namn, Malin
+2026-12-12).** New grants are written under consent `v3`
+(`HouseholdAllergenShare.currentConsentVersion`). For a share whose
+`consentVersion` is in `HouseholdAllergenShare.namedConsentVersions` (`{'v3'}`),
+"Vilka äter?" and the shopping-list reminder show the member's name with their
+allergens; `v1` and `v2` shares count as before and are shown without a name. The
+share stores no name. DPIA addendum §9, decision 7.
+
 **Sequencing — Malin's call:** the DPIA addendum, the consent copy and the
 privacy-policy clause are written and approved **before** any code. Not a
 build-behind-a-flag-and-paper-it-later.

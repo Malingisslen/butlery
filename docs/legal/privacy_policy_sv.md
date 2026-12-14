@@ -33,6 +33,8 @@ Allergi- och kostpreferensdata kan klassas som hälsorelaterad data enligt Apple
 
 Om du väljer att dela din allergilista med ditt hushåll får hushållets medlemmar — även de som går med senare — se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem. Uppgifter om allergier är hälsouppgifter och behandlas därför med stöd av ditt **uttryckliga samtycke (art. 9.2 a)**. Delningen är avstängd som standard, sker per person och kan återkallas när som helst; listan tas då bort omedelbart. Uppgifterna lämnar aldrig hushållet, delas aldrig med tredje part och ingår inte i något offentligt eller sammanslaget mått.
 
+Har du delat med den nyare samtyckestexten, eller godkänt den i efterhand, visas ditt namn tillsammans med dina allergier, även för medlemmar som är under 18 år. Hushållet ser då i ”Vilka äter?” när en rätt innehåller något du inte tål, och påminnelserna på inköpslistan kan nämna dig. Har du delat med en äldre text visas dina allergier utan ditt namn tills du godkänner den nyare. Den som har eget konto och är 15–17 år kan själv dela.
+
 ## 4. Rättslig grund (GDPR Artikel 6)
 
 | Behandling | Rättslig grund |

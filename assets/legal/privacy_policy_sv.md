@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 9 december 2026
-**Version:** 1.49
+**Senast uppdaterad:** 14 december 2026
+**Version:** 1.50
 
 ---
 
@@ -154,9 +154,11 @@ Dessa funktioner använder AI (Google Cloud Vertex AI / Gemini, behandlas inom E
 
 Om du väljer att dela din allergilista med ditt hushåll får hushållets medlemmar – även de som går med senare – se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem. Uppgifter om allergier är hälsouppgifter och behandlas därför med stöd av ditt **uttryckliga samtycke (art. 9.2 a)**. Delningen är avstängd som standard, sker per person och kan återkallas när som helst; listan tas då bort omedelbart. Uppgifterna lämnar aldrig hushållet, delas aldrig med tredje part och ingår inte i något offentligt eller sammanslaget mått.
 
+Har du delat med den nyare samtyckestexten, eller godkänt den i efterhand, visas ditt namn tillsammans med dina allergier, även för medlemmar som är under 18 år. Hushållet ser då i ”Vilka äter?” när en rätt innehåller något du inte tål, och påminnelserna på inköpslistan kan nämna dig. Har du delat med en äldre text visas dina allergier utan ditt namn tills du godkänner den nyare. Den som har eget konto och är 15–17 år kan själv dela.
+
 **Påminnelser på inköpslistan (om samtycket gäller dem):**
 
-Har du delat din allergilista med den samtyckestext som nämner inköpslistan, eller godkänt den texten i efterhand, kan hushållets medlemmar få en påminnelse under en vara på inköpslistan som ofta innehåller något hushållet undviker, till exempel ”Laktos i hushållet, välj laktosfri”. Samma gäller allergier i ett barns eller en gästs matprofil när vårdnadshavaren har godkänt texten för inköpslistan. Ett samtycke som gavs med den äldre texten gäller bara veckomenyn. Påminnelsen räknas fram i den egna telefonen, sparas inte på listan, säger aldrig vems allergin är och visas inte för andra som har tillgång till en delad inköpslista. Vilka påminnelser du har markerat som ”Inte aktuellt” sparas bara i telefonen och tas bort när du loggar ut. En vara kan sakna påminnelse fast den innehåller något hushållet undviker, så läs alltid innehållet.
+Har du delat din allergilista med den samtyckestext som nämner inköpslistan, eller godkänt den texten i efterhand, kan hushållets medlemmar få en påminnelse under en vara på inköpslistan som ofta innehåller något hushållet undviker, till exempel ”Laktos i hushållet, välj laktosfri”. Samma gäller allergier i ett barns eller en gästs matprofil när vårdnadshavaren har godkänt texten för inköpslistan. Ett samtycke som gavs med den äldre texten gäller bara veckomenyn. Påminnelsen räknas fram i den egna telefonen, sparas inte på listan och visas inte för andra som har tillgång till en delad inköpslista. Den kan nämna en hushållsmedlem som har delat med den nyare samtyckestexten, till exempel ”Laktos för Anna, välj laktosfri”. Barns och gästers matprofiler och delningar med en äldre text nämns aldrig med namn. Vilka påminnelser du har markerat som ”Inte aktuellt” sparas bara i telefonen och tas bort när du loggar ut. En vara kan sakna påminnelse fast den innehåller något hushållet undviker, så läs alltid innehållet.
 
 **Ditt namn på rätter i delade menyer (om du har samtyckt):**
 
@@ -501,7 +503,7 @@ För att utöva dina GDPR-rättigheter:
 | **Radering** | Radera kontot | Mer → Integritet och data → Radera konto permanent |
 | **Portabilitet** | Exportera data | Mer → Integritet och data → Exportera mina data |
 | **Begränsning** | Pausa behandling | Kontakta integritet@butlery.se |
-| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken |
+| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken; för delade allergier Mer → Mitt hushåll → Allergier i hushållet, för ett barns allergiuppgifter Mer → Mitt hushåll → barnets rad |
 | **Invända** | Protestera behandling | Kontakta integritet@butlery.se |
 | **Klaga** | Rapportera till myndighet | Kontakta IMY (imy.se) |
 

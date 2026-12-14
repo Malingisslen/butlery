@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 9, 2026
-**Version:** 1.49
+**Last updated:** December 14, 2026
+**Version:** 1.50
 
 ---
 
@@ -154,9 +154,11 @@ These features use AI (Google Cloud Vertex AI / Gemini, processed within the EU 
 
 If you choose to share your allergy list with your household, its members — including anyone who joins later — can see the allergies and dietary choices you have entered, so the weekly menu can be planned around them. Allergy information is health data and is therefore processed on the basis of your **explicit consent (Art. 9(2)(a))**. Sharing is off by default, is per person, and can be withdrawn at any time, upon which the list is deleted immediately. The data never leaves your household, is never shared with third parties, and is not part of any public or aggregated figure.
 
+If you shared with the newer consent text, or approved it later, your name is shown with your allergies, also to members under 18. The household then sees in “Who’s eating?” when a dish contains something you can’t eat, and the shopping list reminders can name you. If you shared with an earlier text, your allergies are shown without your name until you approve the newer one. Account holders aged 15–17 can share for themselves.
+
 **Reminders on the shopping list (if the consent covers them):**
 
-If you shared your allergy list with the consent text that names the shopping list, or approved that text later, household members can see a reminder under an item on the shopping list that often contains something the household avoids, for example “Lactose in the household, choose lactose-free”. The same applies to allergies in a child's or guest's diner profile once the guardian has approved the text for the shopping list. A consent given with the earlier text covers the weekly menu only. The reminder is worked out on each person's own phone, is not stored on the list, never says whose allergy it is and is not shown to others who have access to a shared shopping list. Which reminders you have marked “Not relevant” is kept only on your phone and removed when you sign out. An item can lack a reminder even though it contains something the household avoids, so always read the contents.
+If you shared your allergy list with the consent text that names the shopping list, or approved that text later, household members can see a reminder under an item on the shopping list that often contains something the household avoids, for example “Lactose in the household, choose lactose-free”. The same applies to allergies in a child's or guest's diner profile once the guardian has approved the text for the shopping list. A consent given with the earlier text covers the weekly menu only. The reminder is worked out on each person's own phone, is not stored on the list and is not shown to others who have access to a shared shopping list. It can name a household member who shared with the newer consent text, for example “Lactose for Anna, choose lactose-free”. Children's and guests' diner profiles and shares made with an earlier text are never named. Which reminders you have marked “Not relevant” is kept only on your phone and removed when you sign out. An item can lack a reminder even though it contains something the household avoids, so always read the contents.
 
 **Your name on dishes in shared menus (if you have consented):**
 
@@ -500,7 +502,7 @@ To exercise your GDPR rights:
 | **Erasure** | Delete the account | More > Privacy and data > Delete account permanently |
 | **Portability** | Export data | More > Privacy and data > Export my data |
 | **Restriction** | Pause processing | Contact integritet@butlery.se |
-| **Withdraw consent** | Take back approval | More > Privacy and data > Consents |
+| **Withdraw consent** | Take back approval | More > Privacy and data > Consents; for shared allergies More > My household > Allergies in the household, for a child's allergy details More > My household > the child's row |
 | **Object** | Protest processing | Contact integritet@butlery.se |
 | **Complain** | Report to authority | Contact IMY (imy.se) |
 
