@@ -12199,9 +12199,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCollaborationDisable => 'Disable collaboration';
 
   @override
-  String get recipeSharingStatus => 'Sharing status';
-
-  @override
   String get recipeSharingStopAll => 'Stop sharing with all';
 
   @override

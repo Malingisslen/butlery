@@ -12139,9 +12139,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeCollaborationDisable => 'Avaktivera samarbete';
 
   @override
-  String get recipeSharingStatus => 'Delningsstatus';
-
-  @override
   String get recipeSharingStopAll => 'Sluta dela med alla';
 
   @override

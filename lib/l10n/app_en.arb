@@ -7932,7 +7932,6 @@
   "errorNetworkFallback": "Network error",
   "recipeCollaborationEnable": "Enable collaboration",
   "recipeCollaborationDisable": "Disable collaboration",
-  "recipeSharingStatus": "Sharing status",
   "recipeSharingStopAll": "Stop sharing with all",
   "recipeSharingStopAllConfirm": "Are you sure you want to stop sharing with everyone?",
   "recipeSharingStopAllSuccess": "Sharing stopped with everyone",

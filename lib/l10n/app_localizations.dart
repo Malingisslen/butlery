@@ -18784,12 +18784,6 @@ abstract class AppLocalizations {
   /// **'Avaktivera samarbete'**
   String get recipeCollaborationDisable;
 
-  /// No description provided for @recipeSharingStatus.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delningsstatus'**
-  String get recipeSharingStatus;
-
   /// No description provided for @recipeSharingStopAll.
   ///
   /// In sv, this message translates to:

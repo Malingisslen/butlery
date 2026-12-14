@@ -7987,7 +7987,6 @@
   "errorNetworkFallback": "Nätverksfel",
   "recipeCollaborationEnable": "Aktivera samarbete",
   "recipeCollaborationDisable": "Avaktivera samarbete",
-  "recipeSharingStatus": "Delningsstatus",
   "recipeSharingStopAll": "Sluta dela med alla",
   "recipeSharingStopAllConfirm": "Är du säker på att du vill sluta dela med alla?",
   "recipeSharingStopAllSuccess": "Delning avslutad med alla",
