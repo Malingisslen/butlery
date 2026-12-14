@@ -140,8 +140,7 @@ class NutritionLineReader {
       final fruit = citrus.group(3)!.toLowerCase();
       final parts = '${citrus.group(1)} ${citrus.group(2).orEmpty()}'
           .toLowerCase();
-      // Juice of lemon and lime is on the negligible list; orange juice has
-      // no entry, so a line naming both counts as the peel.
+      // Juice of lemon and lime is on the negligible list.
       final peel =
           parts.contains('skal') &&
           (fruit == 'apelsin' ||

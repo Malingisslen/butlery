@@ -201,6 +201,7 @@ void main() {
       '3 dl vetemjöl eller majsmjöl och 50 g smör',
       '50 g smör och 3 dl vetemjöl eller majsmjöl',
       '50 g smör, 3 dl vetemjöl eller majsmjöl',
+      '1 ½–2 dl vatten, mjölk eller grädde',
     ];
     for (final line in cases) {
       test('"$line" stays CONTAINS for a household avoiding milk', () async {
@@ -217,8 +218,6 @@ void main() {
       });
     }
 
-    // The stored status of these lines does not see the food after the comma
-    // at all (the line reader drops it), so only "no choice" is asserted.
     for (final line in [
       '3 dl vetemjöl eller majsmjöl, 50 g smör',
       '2 dl ris eller pasta, 1 dl grädde',
@@ -277,12 +276,10 @@ void main() {
       'the food as written', () {
     // Each alternative here reads free only because the lookup matched a row
     // that is not the food written: "rensad" found reindeer ("ren"), "korv"
-    // found hot-dog buns ("korvbröd"), and "vatten, mjölk" was read as
-    // "vatten".
+    // found hot-dog buns ("korvbröd").
     const cases = <String, String>{
       '1 kilo strömming (eller 600 g rensad)': 'fisk',
       '2 dl grädde eller korv': 'mjölk',
-      '1 ½–2 dl vatten, mjölk eller grädde': 'mjölk',
     };
     cases.forEach((line, key) {
       test('"$line" stays CONTAINS for a household avoiding $key', () async {

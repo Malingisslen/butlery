@@ -143,7 +143,7 @@ const List<LineCase> nutritionLineFacit = [
   LineCase('rivet skal av 1 apelsin', [
     ExpectedLine(_c, foodId: 598, grams: 6),
   ]),
-  LineCase('saft av 1 apelsin', [ExpectedLine(_noMatch)]),
+  LineCase('saft av 1 apelsin', [ExpectedLine(_c, foodId: 641, grams: 70)]),
   LineCase('½ knippa gräslök', [ExpectedLine(_c, foodId: 378, grams: 10)]),
   LineCase('1/2 knippa persilja', [ExpectedLine(_c, foodId: 352, grams: 25)]),
   // Lines that must not be counted from a guess.

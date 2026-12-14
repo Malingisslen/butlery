@@ -53,7 +53,9 @@ typedef ConfigBackedPhases = ({
 /// 2.4.5: bought breadcrumbs and pickles join them (BUT-2572).
 /// 2.4.6: a registry name inside another word counts only as its head
 /// (BUT-2573) — retag replaces verdicts read from a look-alike food.
-const String kTagGeneratorVersion = '2.4.6';
+/// 2.4.7: every food after a comma on an ingredient line is read
+/// (BUT-2571) — retag replaces verdicts that saw only the first.
+const String kTagGeneratorVersion = '2.4.7';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
