@@ -7999,7 +7999,6 @@
   "errorNetworkFallback": "Nätverksfel",
   "recipeCollaborationEnable": "Aktivera samarbete",
   "recipeCollaborationDisable": "Avaktivera samarbete",
-  "recipeSharingStatus": "Delningsstatus",
   "recipeSharingStopAll": "Sluta dela med alla",
   "recipeSharingStopAllConfirm": "Är du säker på att du vill sluta dela med alla?",
   "recipeSharingStopAllSuccess": "Delning avslutad med alla",
@@ -9240,6 +9239,23 @@
       }
     }
   },
+  "recipeSharedWithTitle": "Delat med",
+  "recipeSharedWithSummary": "{count, plural, one{1 mottagare} other{{count} mottagare}}",
+  "@recipeSharedWithSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cookSnapFoldSummary": "{count, plural, one{1 inlägg} other{{count} inlägg}}",
+  "@cookSnapFoldSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cookSnapAddTooltip": "Lägg till matfoto",
   "cookSnapEmptyTitle": "Ingen har lagat detta än",
   "cookSnapEmptySubtitle": "Var först.",
@@ -10446,10 +10462,6 @@
   "@a11yToggleFullscreenChrome": {
     "description": "Semantics label for tapping the fullscreen image to toggle the app bar."
   },
-  "a11yCommentsToggle": "Visa eller dölj",
-  "@a11yCommentsToggle": {
-    "description": "Semantics label for the comments-section toggle. Expanded/collapsed state is announced separately via Semantics(toggled:)."
-  },
   "a11yShowSubstitutionsFor": "Visa substitut",
   "@a11yShowSubstitutionsFor": {
     "description": "Semantics label for tapping an ingredient row to open its substitution sheet."
@@ -10552,7 +10564,7 @@
   "@unnamedSharedList": {
     "description": "BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data). Replaces the literal '?' character."
   },
-  "recipeRelatedSectionTitle": "Relaterade recept",
+  "recipeRelatedSectionTitle": "Liknande recept",
   "@recipeRelatedSectionTitle": {
     "description": "BUT-1057: heading for the related-recipes section in recipe detail and edit form."
   },
@@ -10564,7 +10576,7 @@
   "@recipeRelatedLinkButton": {
     "description": "BUT-1057: button label that opens the related-recipe picker in the edit form."
   },
-  "recipeRelatedPickerTitle": "Välj relaterade recept",
+  "recipeRelatedPickerTitle": "Välj liknande recept",
   "@recipeRelatedPickerTitle": {
     "description": "BUT-1057: title of the dialog for selecting recipes to link."
   },
@@ -19825,7 +19837,7 @@
   "@recipePartPickNoMatch": {
     "description": "The 'add part from recipe' search found nothing."
   },
-  "recipePartPickRelatedHint": "Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.",
+  "recipePartPickRelatedHint": "Vill du bara visa ett tillbehör bredvid rätten? Använd Liknande recept längre ned.",
   "@recipePartPickRelatedHint": {
     "description": "Hint at the bottom of the 'add part from recipe' sheet in the recipe editor."
   },
@@ -20134,7 +20146,7 @@
   "@missingPartViewAction": {
     "description": "Action of the recipe-view band."
   },
-  "relatedFromImportBand": "{name} nämns som tillbehör. Vill du lägga {recipe} under Relaterade recept?",
+  "relatedFromImportBand": "{name} nämns som tillbehör. Vill du lägga {recipe} under Liknande recept?",
   "@relatedFromImportBand": {
     "description": "Band in the recipe editor after an import: a side the import named matches one own recipe.",
     "placeholders": {
@@ -20150,7 +20162,7 @@
   "@relatedFromImportAction": {
     "description": "Button on the related-from-import band: link the recipe once the dish is saved."
   },
-  "relatedFromImportChosen": "{recipe} läggs under Relaterade recept när du sparar.",
+  "relatedFromImportChosen": "{recipe} läggs under Liknande recept när du sparar.",
   "@relatedFromImportChosen": {
     "description": "Band after tapping: the link is written on save.",
     "placeholders": {

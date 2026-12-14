@@ -18802,12 +18802,6 @@ abstract class AppLocalizations {
   /// **'Avaktivera samarbete'**
   String get recipeCollaborationDisable;
 
-  /// No description provided for @recipeSharingStatus.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delningsstatus'**
-  String get recipeSharingStatus;
-
   /// No description provided for @recipeSharingStopAll.
   ///
   /// In sv, this message translates to:
@@ -21221,6 +21215,24 @@ abstract class AppLocalizations {
   /// **'Lagade detta ({count})'**
   String cookSnapSectionTitleCount(int count);
 
+  /// No description provided for @recipeSharedWithTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delat med'**
+  String get recipeSharedWithTitle;
+
+  /// No description provided for @recipeSharedWithSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 mottagare} other{{count} mottagare}}'**
+  String recipeSharedWithSummary(int count);
+
+  /// No description provided for @cookSnapFoldSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 inlägg} other{{count} inlägg}}'**
+  String cookSnapFoldSummary(int count);
+
   /// No description provided for @cookSnapAddTooltip.
   ///
   /// In sv, this message translates to:
@@ -22942,12 +22954,6 @@ abstract class AppLocalizations {
   /// **'Visa eller dölj kontroller'**
   String get a11yToggleFullscreenChrome;
 
-  /// Semantics label for the comments-section toggle. Expanded/collapsed state is announced separately via Semantics(toggled:).
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa eller dölj'**
-  String get a11yCommentsToggle;
-
   /// Semantics label for tapping an ingredient row to open its substitution sheet.
   ///
   /// In sv, this message translates to:
@@ -23077,7 +23083,7 @@ abstract class AppLocalizations {
   /// BUT-1057: heading for the related-recipes section in recipe detail and edit form.
   ///
   /// In sv, this message translates to:
-  /// **'Relaterade recept'**
+  /// **'Liknande recept'**
   String get recipeRelatedSectionTitle;
 
   /// BUT-1057: heading for the reverse-link section showing recipes that link to this one.
@@ -23095,7 +23101,7 @@ abstract class AppLocalizations {
   /// BUT-1057: title of the dialog for selecting recipes to link.
   ///
   /// In sv, this message translates to:
-  /// **'Välj relaterade recept'**
+  /// **'Välj liknande recept'**
   String get recipeRelatedPickerTitle;
 
   /// BUT-1057: snackbar shown after a successful link operation.
@@ -36284,7 +36290,7 @@ abstract class AppLocalizations {
   /// Hint at the bottom of the 'add part from recipe' sheet in the recipe editor.
   ///
   /// In sv, this message translates to:
-  /// **'Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.'**
+  /// **'Vill du bara visa ett tillbehör bredvid rätten? Använd Liknande recept längre ned.'**
   String get recipePartPickRelatedHint;
 
   /// Subtitle of a recipe in the 'add part from recipe' list.
@@ -36584,7 +36590,7 @@ abstract class AppLocalizations {
   /// Band in the recipe editor after an import: a side the import named matches one own recipe.
   ///
   /// In sv, this message translates to:
-  /// **'{name} nämns som tillbehör. Vill du lägga {recipe} under Relaterade recept?'**
+  /// **'{name} nämns som tillbehör. Vill du lägga {recipe} under Liknande recept?'**
   String relatedFromImportBand(String name, String recipe);
 
   /// Button on the related-from-import band: link the recipe once the dish is saved.
@@ -36596,7 +36602,7 @@ abstract class AppLocalizations {
   /// Band after tapping: the link is written on save.
   ///
   /// In sv, this message translates to:
-  /// **'{recipe} läggs under Relaterade recept när du sparar.'**
+  /// **'{recipe} läggs under Liknande recept när du sparar.'**
   String relatedFromImportChosen(String recipe);
 
   /// Button on the related-from-import band: do not link after all.

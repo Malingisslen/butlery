@@ -7944,7 +7944,6 @@
   "errorNetworkFallback": "Network error",
   "recipeCollaborationEnable": "Enable collaboration",
   "recipeCollaborationDisable": "Disable collaboration",
-  "recipeSharingStatus": "Sharing status",
   "recipeSharingStopAll": "Stop sharing with all",
   "recipeSharingStopAllConfirm": "Are you sure you want to stop sharing with everyone?",
   "recipeSharingStopAllSuccess": "Sharing stopped with everyone",
@@ -9159,6 +9158,23 @@
       }
     }
   },
+  "recipeSharedWithTitle": "Shared with",
+  "recipeSharedWithSummary": "{count, plural, one{1 recipient} other{{count} recipients}}",
+  "@recipeSharedWithSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cookSnapFoldSummary": "{count, plural, one{1 post} other{{count} posts}}",
+  "@cookSnapFoldSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cookSnapAddTooltip": "Add cooking photo",
   "cookSnapEmptyTitle": "No one has cooked this yet",
   "cookSnapEmptySubtitle": "Be the first.",
@@ -10330,10 +10346,6 @@
   "@a11yToggleFullscreenChrome": {
     "description": "Semantics label for tapping the fullscreen image to toggle the app bar."
   },
-  "a11yCommentsToggle": "Show or hide",
-  "@a11yCommentsToggle": {
-    "description": "Semantics label for the comments-section toggle. Expanded/collapsed state is announced separately via Semantics(toggled:)."
-  },
   "a11yShowSubstitutionsFor": "Show substitutions",
   "@a11yShowSubstitutionsFor": {
     "description": "Semantics label for tapping an ingredient row to open its substitution sheet."
@@ -10436,7 +10448,7 @@
   "@unnamedSharedList": {
     "description": "BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data)."
   },
-  "recipeRelatedSectionTitle": "Related recipes",
+  "recipeRelatedSectionTitle": "Similar recipes",
   "@recipeRelatedSectionTitle": {
     "description": "BUT-1057: heading for the related-recipes section in recipe detail and edit form."
   },
@@ -10448,7 +10460,7 @@
   "@recipeRelatedLinkButton": {
     "description": "BUT-1057: button label that opens the related-recipe picker in the edit form."
   },
-  "recipeRelatedPickerTitle": "Select related recipes",
+  "recipeRelatedPickerTitle": "Select similar recipes",
   "@recipeRelatedPickerTitle": {
     "description": "BUT-1057: title of the dialog for selecting recipes to link."
   },
@@ -19811,7 +19823,7 @@
   "@recipePartPickNoMatch": {
     "description": "The 'add part from recipe' search found nothing."
   },
-  "recipePartPickRelatedHint": "Only want to show a side dish next to this one? Use Related recipes further down.",
+  "recipePartPickRelatedHint": "Only want to show a side dish next to this one? Use Similar recipes further down.",
   "@recipePartPickRelatedHint": {
     "description": "Hint at the bottom of the 'add part from recipe' sheet in the recipe editor."
   },
@@ -20120,7 +20132,7 @@
   "@missingPartViewAction": {
     "description": "Action of the recipe-view band."
   },
-  "relatedFromImportBand": "{name} is mentioned as a side. Add {recipe} under Related recipes?",
+  "relatedFromImportBand": "{name} is mentioned as a side. Add {recipe} under Similar recipes?",
   "@relatedFromImportBand": {
     "description": "Band in the recipe editor after an import: a side the import named matches one own recipe.",
     "placeholders": {
@@ -20136,7 +20148,7 @@
   "@relatedFromImportAction": {
     "description": "Button on the related-from-import band: link the recipe once the dish is saved."
   },
-  "relatedFromImportChosen": "{recipe} will be added under Related recipes when you save.",
+  "relatedFromImportChosen": "{recipe} will be added under Similar recipes when you save.",
   "@relatedFromImportChosen": {
     "description": "Band after tapping: the link is written on save.",
     "placeholders": {

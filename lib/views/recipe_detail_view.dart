@@ -58,6 +58,7 @@ import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 import 'package:butlery/widgets/recipe/cook_snap_gallery.dart';
+import 'package:butlery/widgets/recipe/recipe_fold_section.dart';
 import 'package:butlery/widgets/recipe/heirloom_section.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
 import 'package:butlery/services/cook_snap_service.dart';
@@ -1018,20 +1019,32 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
       ),
       child: Consumer<CookSnapViewModel>(
         builder: (context, vm, _) {
-          return CookSnapGallery(
-            snaps: vm.snaps,
-            isLoading: vm.isLoading,
-            isUploading: vm.isUploading,
-            currentUserId: currentUserId,
-            error: vm.error,
-            onRetry: vm.retryLoad,
-            onAdd: () => _showAddSnapSheet(context, vm, recipe),
-            onDelete: (snapId) => _deleteCookSnapWithUndo(snapId, vm),
-            onReport: (snap) => ReportContentDialog.show(
-              context: context,
-              contentType: ContentType.cookSnap,
-              contentId: snap.id,
-              contentOwnerId: snap.userId,
+          return RecipeFoldSection(
+            title: context.l10n.cookSnapSectionTitle,
+            rowPadding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space16,
+            ),
+            summary: vm.isLoading || vm.error != null
+                ? null
+                : vm.snaps.isEmpty
+                ? context.l10n.cookSnapEmptyTitle
+                : context.l10n.cookSnapFoldSummary(vm.snaps.length),
+            child: CookSnapGallery(
+              showTitle: false,
+              snaps: vm.snaps,
+              isLoading: vm.isLoading,
+              isUploading: vm.isUploading,
+              currentUserId: currentUserId,
+              error: vm.error,
+              onRetry: vm.retryLoad,
+              onAdd: () => _showAddSnapSheet(context, vm, recipe),
+              onDelete: (snapId) => _deleteCookSnapWithUndo(snapId, vm),
+              onReport: (snap) => ReportContentDialog.show(
+                context: context,
+                contentType: ContentType.cookSnap,
+                contentId: snap.id,
+                contentOwnerId: snap.userId,
+              ),
             ),
           );
         },

@@ -173,7 +173,7 @@ void main() {
       await tester.pumpWidget(_wrap(const RelatedRecipesSection(related: [])));
       await tester.pump();
 
-      expect(find.text('Relaterade recept'), findsNothing);
+      expect(find.text('Liknande recept'), findsNothing);
     });
 
     testWidgets('shows section title and thumbnails when related list is set', (
@@ -188,7 +188,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Relaterade recept'), findsOneWidget);
+      expect(find.text('Liknande recept'), findsOneWidget);
       expect(find.text('Pastasås'), findsOneWidget);
     });
   });
