@@ -16,6 +16,9 @@
  * - Members change (del 3a): every recipe grant naming the household takes
  *   its readers from the new members, and a leaver's own recipes leave it.
  *   A deleted household is taken out of every grant.
+ * - Members change (del 3b): every owner in the household's
+ *   `recipeSharerIds` gets their share's readers from the new members, and a
+ *   leaver stops sharing with it (`household-recipe-share-store.ts`).
  *
  * Who departed is read from the event's before and after, so a retry finds
  * the same uids, and a write that removes nobody reads nothing. Each changed
@@ -43,6 +46,7 @@ import { isValidDocId } from "../shared/valid-doc-id";
 import { memberIdsOf } from "./group-household";
 import { syncHouseholdChatLink } from "./household-chat-link";
 import { syncHouseholdMembers } from "./household-recipe-access-store";
+import { syncHouseholdShares } from "./household-recipe-share-store";
 
 export const WEEK_PAGE_SIZE = 50;
 /** About twenty years of weeks; a household holding more is planted. */
@@ -276,6 +280,7 @@ export async function handleHouseholdWritten(
       await syncHouseholdChatLink(db, householdId, linked);
     }
     await syncHouseholdMembers(db, householdId, [], new Date());
+    await syncHouseholdShares(db, before, undefined, new Date());
     logger.info("[onHouseholdWritten] household deleted, weeks deleted", {
       householdId,
     });
@@ -299,6 +304,13 @@ export async function handleHouseholdWritten(
       householdId,
       ...recipes,
     });
+    const shares = await syncHouseholdShares(db, before, after, new Date());
+    if (shares.owners > 0) {
+      logger.info("[onHouseholdWritten] shared collections follow the members", {
+        householdId,
+        ...shares,
+      });
+    }
   }
 }
 

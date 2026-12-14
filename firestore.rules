@@ -658,6 +658,15 @@ service cloud.firestore {
         return until is timestamp && until > request.time;
       }
 
+      // Hushållet del 3b: the owner shares their collection with a household
+      // the caller is an adult member of. The server writes `readerIds`;
+      // null-safe like the grant.
+      function householdRecipeShareOpen(ownerId) {
+        let share = get(/databases/$(database)/documents/recipe_household_share/$(ownerId));
+        let readers = share == null ? [] : share.data.get('readerIds', []);
+        return readers is list && request.auth.uid in readers;
+      }
+
       // User's recipes
       match /recipes/{recipeId} {
         // Read access for the owner, OR any uid the owner explicitly shared
@@ -673,6 +682,12 @@ service cloud.firestore {
         // last such week. Only the server writes the grant; one get.
         allow get: if isAuthenticated()
           && householdRecipeGrantOpen(userId, recipeId);
+
+        // Hushållet del 3b: an adult household member may GET (never list) any
+        // recipe of an owner who shares their collection with that household.
+        // One get; teens are never readers.
+        allow get: if isAuthenticated() && !isGuest()
+          && householdRecipeShareOpen(userId);
 
         // TagResult validation on create/update (allergen safety critical)
         allow create: if isOwner(userId)
@@ -1671,6 +1686,21 @@ service cloud.firestore {
     // ratings are scoped to it by householdId. Access reads the denormalised
     // memberUserIds/memberPermissions, so both are kept consistent on write.
 
+    // Hushållet del 3b: the rows of an owner's shared collection that the
+    // household's adults read for suggestions. Server-written only; a reader
+    // named in the owner's share may GET it, nobody lists. The share document
+    // `recipe_household_share/{ownerId}` has no block, so clients are denied.
+    match /recipe_household_index/{ownerId} {
+      function shareReadable() {
+        let share = get(/databases/$(database)/documents/recipe_household_share/$(ownerId));
+        let readers = share == null ? [] : share.data.get('readerIds', []);
+        return readers is list && request.auth.uid in readers;
+      }
+      allow get: if isAuthenticated() && !isGuest() && shareReadable();
+      allow list: if false;
+      allow write: if false;
+    }
+
     match /households/{householdId} {
       // Any member reads.
       allow read: if isAuthenticated()
@@ -1699,6 +1729,7 @@ service cloud.firestore {
         && !('nutritionChoiceKey' in request.resource.data)
         && !('nutritionAmountChoices' in request.resource.data)
         && !('nutritionAmountKey' in request.resource.data)
+        && !('recipeSharerIds' in request.resource.data)
         && hasRequiredFields(['name', 'members', 'memberUserIds',
              'memberPermissions', 'createdBy', 'createdAt', 'updatedAt']);
 
@@ -1710,7 +1741,7 @@ service cloud.firestore {
         && resource.data.memberPermissions[request.auth.uid] == 'admin'
         && cannotModify(['createdBy', 'createdAt', 'members', 'memberUserIds',
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
-             'conversationId', 'householdWeekStartedAt'])
+             'conversationId', 'householdWeekStartedAt', 'recipeSharerIds'])
         && (!nutritionChoicesTouched() || nutritionChoiceWriteValid())
         && (!nutritionAmountsTouched() || nutritionAmountWriteValid());
 

@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-14): Hushållet del 3b (BUT-2561, delade samlingar)
+
+Se `tasks/hushallet-del3-plan.md` (kopia av /mnt/project-files/hushallet/del3-plan.md, utkast 5, panel klar 9 dec). Malin 14 dec: bygg klart del 3 och slå sedan på flaggan (kort: efter del 3).
+
 # Aktiv plan (2026-12-06): Hushållet del 0a (BUT-2558 + veckans serialisering)
 
 Se `tasks/hushallet-del0-plan.md` (huvudplan /mnt/project-files/hushallet/plan.md). Malin godkände plan och skiss 6 dec ("kör"); koordinatorn startade bygget.

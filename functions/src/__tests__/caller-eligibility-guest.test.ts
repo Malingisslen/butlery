@@ -19,6 +19,7 @@ import {
 } from "../shared/caller-eligibility";
 import { joinGroupHousehold } from "../family/join-group-household";
 import { startHouseholdWeek } from "../family/start-household-week";
+import { setHouseholdRecipeShare } from "../family/set-household-recipe-share";
 import * as rateLimiter from "../middleware/rate_limiter";
 
 /**
@@ -29,7 +30,10 @@ function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 }
 
-type GatedCallable = typeof joinGroupHousehold | typeof startHouseholdWeek;
+type GatedCallable =
+  | typeof joinGroupHousehold
+  | typeof startHouseholdWeek
+  | typeof setHouseholdRecipeShare;
 
 /**
  * Runs a callable's body with `enforceRateLimit` swapped for a recorder that
@@ -65,6 +69,8 @@ const runJoin = (auth: CallerAuth) =>
   runGated(joinGroupHousehold, auth, { ownerId: "owner", groupId: "group" });
 const runStart = (auth: CallerAuth) =>
   runGated(startHouseholdWeek, auth, { householdId: "household" });
+const runShare = (auth: CallerAuth) =>
+  runGated(setHouseholdRecipeShare, auth, { householdId: "household", on: true });
 
 function refusal(fn: () => void): { code?: string; message?: string } | null {
   try {
@@ -173,6 +179,43 @@ const cases: UnitCase[] = [
     name: "control: startHouseholdWeek lets a password caller with the claim through to the rate limiter",
     fn: async () => {
       const { err, limiterCalls } = await runStart(passwordWithClaim);
+      assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
+      assertEqual(limiterCalls, 1, "limiter calls");
+    },
+  },
+  {
+    name: "setHouseholdRecipeShare refuses a guest holding ageCompliant:true before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runShare(anonymousWithClaim);
+      assertEqual(err?.code, "permission-denied", "code");
+      assertEqual(err?.message, "guest-not-allowed", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "setHouseholdRecipeShare refuses a non-guest without ageCompliant before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runShare({
+        uid: "u",
+        token: { firebase: { sign_in_provider: "password" } },
+      });
+      assertEqual(err?.message, "Account is not age-verified for social features.", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "setHouseholdRecipeShare refuses a malformed request before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runGated(setHouseholdRecipeShare, passwordWithClaim,
+        { householdId: "household", on: "yes" });
+      assertEqual(err?.code, "invalid-argument", "code");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "control: setHouseholdRecipeShare lets a password caller with the claim through to the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runShare(passwordWithClaim);
       assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
       assertEqual(limiterCalls, 1, "limiter calls");
     },

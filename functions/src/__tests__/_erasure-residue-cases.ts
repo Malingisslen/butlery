@@ -393,4 +393,30 @@ export const CASES: SectionCase[] = [
     overCap: (db) => many(db, ROWS,
       (i) => `recipe_household_access/${UID}/household_recipe_grants/x${i}`, { ownerId: UID }),
   },
+  {
+    section: "household_recipe_share",
+    idKey: "ownerId",
+    rows: [UID],
+    seed: (db) => {
+      db.seed(`recipe_household_share/${UID}`, {
+        schemaVersion: 1, ownerId: UID, householdIds: ["h2", "h1"],
+        readers: { h1: [OTHER], h2: [THIRD] }, readerIds: [OTHER, THIRD],
+        dirty: { r1: T0 }, hasDirty: true, createdAt: T0, ...STRAY,
+      });
+      db.seed(`recipe_household_index/${UID}`, {
+        schemaVersion: 1, recipes: { r2: { core: { title: "B" } }, r1: { core: { title: "A" } } },
+        count: 2, truncated: false, ...STRAY,
+      });
+      db.seed(`recipe_household_share/${OTHER}`, {
+        ownerId: OTHER, householdIds: ["h1"], readers: { h1: [UID] }, readerIds: [UID],
+      });
+    },
+    check: ([row]) => {
+      expect(JSON.stringify(row.householdIds) === '["h1","h2"]', "households kept");
+      expect(JSON.stringify(row.indexedRecipeIds) === '["r1","r2"]', "indexed recipe ids, not rows");
+      expect(!("readers" in row) && !("readerIds" in row) && !JSON.stringify(row).includes(THIRD),
+        "readers left out");
+      expect(row.createdAt === T0_ISO && row.indexTruncated === false, "dates as ISO, truncation kept");
+    },
+  },
 ];

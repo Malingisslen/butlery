@@ -117,6 +117,15 @@ interface FakeDbState {
   grants?: Map<string, Record<string, unknown>>;
   /** Makes a `limit(1)` read of the grants collection group throw (the probe). */
   throwOnGrantProbe?: boolean;
+  /**
+   * Hushållet del 3b: `recipe_household_share/*`, `recipe_household_index/*`
+   * and `households/*` documents by path. Only the share step's queries
+   * (`recipeSharerIds`, `readerIds`), its document refs, batch deletes and
+   * transactions see this map.
+   */
+  shares?: Map<string, Record<string, unknown>>;
+  /** Makes a `limit(1)` share query throw (the probe's sharer and reader legs). */
+  throwOnShareProbe?: boolean;
 }
 
 function emptySnapshot(): {
@@ -208,6 +217,95 @@ function makeFakeDb(state: FakeDbState): Firestore {
     };
   }
 
+  function shareMap(): Map<string, Record<string, unknown>> {
+    return state.shares ?? new Map();
+  }
+
+  /** Applies an update the way Firestore would, for the transforms the step uses. */
+  function patched(cur: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
+    const next = { ...cur };
+    for (const [k, v] of Object.entries(patch)) {
+      const kind = (v as { constructor?: { name?: string } })?.constructor?.name;
+      if (kind === "ArrayRemoveTransform") {
+        const gone = (v as unknown as { elements: unknown[] }).elements;
+        next[k] = Array.isArray(next[k]) ? (next[k] as unknown[]).filter((x) => !gone.includes(x)) : [];
+      } else if (kind === "ServerTimestampTransform") {
+        next[k] = new Date();
+      } else if (typeof kind === "string" && kind.endsWith("Transform")) {
+        throw new Error(`fake shares: ${kind} is not modelled`);
+      } else {
+        next[k] = v;
+      }
+    }
+    return next;
+  }
+
+  function shareDocRef(p: string): unknown {
+    return {
+      id: p.split("/")[1],
+      path: p,
+      async get() {
+        return shareDocSnap(p);
+      },
+      async update(patch: Record<string, unknown>) {
+        const cur = shareMap().get(p);
+        if (cur === undefined) throw Object.assign(new Error("not found"), { code: 5 });
+        shareMap().set(p, patched(cur, patch));
+      },
+      async delete() {
+        shareMap().delete(p);
+      },
+    };
+  }
+
+  function shareDocSnap(p: string) {
+    const data = shareMap().get(p);
+    return {
+      id: p.split("/")[1],
+      exists: data !== undefined,
+      ref: shareDocRef(p),
+      data: () => (data ? { ...data } : undefined),
+    };
+  }
+
+  function shareQuery(coll: string, field: string, value: unknown, limitN?: number, after?: string): unknown {
+    return {
+      orderBy() {
+        return shareQuery(coll, field, value, limitN, after);
+      },
+      limit(n: number) {
+        return shareQuery(coll, field, value, n, after);
+      },
+      startAfter(doc: { ref: { path: string } }) {
+        return shareQuery(coll, field, value, limitN, doc.ref.path);
+      },
+      async get() {
+        if (limitN === 1 && state.throwOnShareProbe) {
+          throw Object.assign(new Error("unavailable"), { code: 14 });
+        }
+        let paths = [...shareMap().keys()].sort().filter((p) => {
+          const arr = shareMap().get(p)?.[field];
+          return p.startsWith(`${coll}/`) && Array.isArray(arr) && arr.includes(value);
+        });
+        if (after !== undefined) paths = paths.filter((p) => p > after);
+        if (limitN !== undefined) paths = paths.slice(0, limitN);
+        const docs = paths.map(shareDocSnap);
+        return { empty: docs.length === 0, size: docs.length, docs, data: () => ({ count: docs.length }) };
+      },
+    };
+  }
+
+  function isShareQuery(name: string, field: unknown): field is string {
+    return state.shares !== undefined && (
+      (name === "households" && field === "recipeSharerIds") ||
+      (name === "recipe_household_share" && field === "readerIds"));
+  }
+
+  function isShareDoc(p: unknown): p is string {
+    return state.shares !== undefined && typeof p === "string" &&
+      /^recipe_household_(share|index)\/[^/]+$/.test(p);
+  }
+
   function makeCollection(name: string, whereDepth = 0, collPath = name): unknown {
     // See `FakeDbState.openReportRow`: two chained `where` clauses on `reports`
     // is `hasOpenModerationCase` and nothing else in the cascade.
@@ -283,6 +381,9 @@ function makeFakeDb(state: FakeDbState): Firestore {
           (state.queries ??= []).push([name, field]);
           state.log?.push(`query:${name}.${field}`);
         }
+        if (whereDepth === 0 && isShareQuery(name, field)) {
+          return shareQuery(name, field, _value) as typeof query;
+        }
         return makeCollection(name, whereDepth + 1, collPath) as typeof query;
       },
       // BUT-1838/BUT-1801 gave the capped sweeps a `.limit(CAP + 1)` so they can
@@ -336,6 +437,7 @@ function makeFakeDb(state: FakeDbState): Firestore {
         return [];
       },
       doc(id: string): unknown {
+        if (isShareDoc(`${collPath}/${id}`)) return shareDocRef(`${collPath}/${id}`);
         return makeDoc(name, id, `${collPath}/${id}`);
       },
       async add(data: RecordedAuditRow) {
@@ -419,7 +521,13 @@ function makeFakeDb(state: FakeDbState): Firestore {
       return query;
     },
     batch() {
-      return makeBatch();
+      const batch = makeBatch();
+      return {
+        ...batch,
+        delete(ref: { path?: unknown }) {
+          if (isShareDoc(ref?.path)) shareMap().delete(ref.path);
+        },
+      };
     },
     async recursiveDelete(ref: { path: string }) {
       state.log?.push(`recursiveDelete:${ref.path}`);
@@ -440,6 +548,7 @@ function makeFakeDb(state: FakeDbState): Firestore {
             const data = state.grants.get(ref.path);
             return { exists: data !== undefined, data: () => (data ? { ...data } : undefined) };
           }
+          if (isShareDoc(ref?.path)) return shareDocSnap(ref.path);
           // Every query here is empty, so no step should reach a transaction.
           // A stub that answered would let a seeded fixture pass having
           // scrubbed nothing.
@@ -447,7 +556,12 @@ function makeFakeDb(state: FakeDbState): Firestore {
             "contract fake reached runTransaction: seed the emulator suite instead",
           );
         },
-        update() {},
+        update(ref: { path?: string }, patch: Record<string, unknown>) {
+          if (!isShareDoc(ref?.path)) return;
+          const cur = shareMap().get(ref.path);
+          if (cur === undefined) throw Object.assign(new Error("not found"), { code: 5 });
+          shareMap().set(ref.path, patched(cur, patch));
+        },
         set(ref: { path?: string }, data: Record<string, unknown>) {
           if (state.grants !== undefined && isGrantPath(ref?.path)) state.grants.set(ref.path, data);
         },
@@ -1325,6 +1439,73 @@ test("Hushållet del 3a: a grant probe that cannot read reports residue and auth
     throw new Error(`expected residual_data_detected: ${JSON.stringify(result.failedCollections)}`);
   }
   if (result.failedCollections.includes("household_recipe_grants")) {
+    throw new Error("the throw must reach only the probe, not the erasure step");
+  }
+  if (authCalls.deleteUserUid !== "uid-ivan") throw new Error("auth.deleteUser must still run");
+});
+
+test("Hushållet del 3b: the cascade deletes own share and index, and removes the uid as reader and sharer", async () => {
+  const shares = new Map<string, Record<string, unknown>>([
+    ["recipe_household_share/uid-gina", {
+      ownerId: "uid-gina", householdIds: ["h1"], readerIds: ["uid-hugo"], readers: { h1: ["uid-hugo"] },
+    }],
+    ["recipe_household_index/uid-gina", { schemaVersion: 1, recipes: {}, count: 0 }],
+    ["recipe_household_share/uid-owner", {
+      ownerId: "uid-owner", householdIds: ["h1"],
+      readerIds: ["uid-gina", "uid-hugo"], readers: { h1: ["uid-gina", "uid-hugo"] },
+    }],
+    ["households/h1", { recipeSharerIds: ["uid-gina", "uid-owner"] }],
+  ]);
+  const authCalls: FakeAuthCalls = { deleteUserUid: null, throwOnDelete: false };
+  const result = await runAccountDeletionWithDeps(
+    {
+      db: makeFakeDb({ auditRows: [], shares }),
+      auth: makeFakeAuth(authCalls),
+      storage: makeFakeStorage({ deletePrefixes: [] }),
+    },
+    "uid-gina",
+    "gina@example.com",
+    "user_request",
+  );
+
+  if (shares.has("recipe_household_share/uid-gina")) throw new Error("the erased user's share must be deleted");
+  if (shares.has("recipe_household_index/uid-gina")) throw new Error("the erased user's index must be deleted");
+  const kept = shares.get("recipe_household_share/uid-owner");
+  if (kept === undefined) throw new Error("the other owner's share must stay for uid-hugo");
+  if (JSON.stringify(kept.readerIds) !== JSON.stringify(["uid-hugo"])) {
+    throw new Error(`readerIds must lose only uid-gina: ${JSON.stringify(kept.readerIds)}`);
+  }
+  const readers = (kept.readers as Record<string, string[]>).h1;
+  if (JSON.stringify(readers) !== JSON.stringify(["uid-hugo"])) {
+    throw new Error(`readers.h1 must lose only uid-gina: ${JSON.stringify(readers)}`);
+  }
+  const sharers = shares.get("households/h1")?.recipeSharerIds;
+  if (JSON.stringify(sharers) !== JSON.stringify(["uid-owner"])) {
+    throw new Error(`recipeSharerIds must lose only uid-gina: ${JSON.stringify(sharers)}`);
+  }
+  if (result.failedCollections.length !== 0) {
+    throw new Error(`expected no failed collections: ${JSON.stringify(result.failedCollections)}`
+      + ` — errors: ${JSON.stringify(result.errors)}`);
+  }
+  if (authCalls.deleteUserUid !== "uid-gina") throw new Error("auth.deleteUser must run");
+});
+
+test("Hushållet del 3b: a share probe that cannot read reports residue and auth still runs", async () => {
+  const authCalls: FakeAuthCalls = { deleteUserUid: null, throwOnDelete: false };
+  const result = await runAccountDeletionWithDeps(
+    {
+      db: makeFakeDb({ auditRows: [], shares: new Map(), throwOnShareProbe: true }),
+      auth: makeFakeAuth(authCalls),
+      storage: makeFakeStorage({ deletePrefixes: [] }),
+    },
+    "uid-ivan",
+    "ivan@example.com",
+    "user_request",
+  );
+  if (!result.failedCollections.includes("residual_data_detected")) {
+    throw new Error(`expected residual_data_detected: ${JSON.stringify(result.failedCollections)}`);
+  }
+  if (result.failedCollections.includes("household_recipe_shares")) {
     throw new Error("the throw must reach only the probe, not the erasure step");
   }
   if (authCalls.deleteUserUid !== "uid-ivan") throw new Error("auth.deleteUser must still run");

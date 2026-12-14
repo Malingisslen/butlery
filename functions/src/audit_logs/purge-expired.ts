@@ -74,6 +74,8 @@ export const CONSENT_OPERATION_PREFIX = "consent_";
  *   - lib/repositories/firebase/firebase_household_allergen_share_repository.dart
  *     → "consent_granted" (create/createBatch) and "consent_revoked" (revoke),
  *       resourceType "household_allergen_share"; behind a feature flag
+ *   - family/set-household-recipe-share.ts → "consent_granted" and
+ *     "consent_revoked", resourceType "household_recipe_share"
  *   - LEGACY, no live writer: "consent_deleted" was written by deleteConsent between
  *     BUT-498 (2026-04-27) and BUT-788 (2026-05-22), when the client-side
  *     deletion path existed, and rows from that window are still in
