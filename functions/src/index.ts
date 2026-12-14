@@ -252,6 +252,11 @@ export { onHouseholdGroupWritten } from "./family/on-household-group-written";
 // member who leaves is taken out of the weeks' role fields, and a deleted
 // household's weeks go with it.
 export { onHouseholdWritten } from "./family/on-household-written";
+// Hushållet del 3a: a dish its owner puts in the household's week opens the
+// recipe to the household's other members; the Monday pass opens weeks that
+// come within eight weeks and checks readers against each household.
+export { onHouseholdWeekWritten } from "./family/on-household-week-written";
+export { activateHouseholdRecipeAccess } from "./family/activate-household-recipe-access";
 
 // BUT-1629: the only path by which a minor can become searchable. The rules
 // hard-deny (BUT-1626) blocks every CLIENT write of isSearchable:true for a

@@ -171,9 +171,11 @@ class RetaggingScheduler with StreamManagementMixin {
     // No tags at all
     if (tagResult == null) return true;
 
-    // Skip all_unknown recipes — retagging will produce the same result
-    // until new ingredients are added to the database
-    if (tagResult.isAllUnknown) return false;
+    // Skip a recipe the current tagger found nothing in — retagging gives
+    // the same result until new ingredients are added to the database. One
+    // an older tagger found nothing in is read again: the new one may know
+    // more (BUT-2483).
+    if (tagResult.isAllUnknownToCurrentTagger) return false;
 
     // Skip recipes that have failed too many times consecutively
     final failures = _failureCounts[recipe.id] ?? 0;

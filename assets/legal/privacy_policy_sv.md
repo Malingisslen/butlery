@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 9 december 2026
-**Version:** 1.49
+**Senast uppdaterad:** 14 december 2026
+**Version:** 1.50
 
 ---
 
@@ -41,6 +41,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 - **Gruppens fasta dagar:** En grupps admin kan spara fasta dagar för gruppens veckomeny, till exempel tacos på fredagar. Vi sparar veckodagen, måltiden, vilken sorts mat eller kväll som valts och om regeln är pausad, men inte vem som sparade den. Alla i gruppen ser gruppens fasta dagar. Appen lägger inte in några rätter själv. När någon väljer en rätt ur sina egna recept kan det synas i veckomenyns historik vem som valde den. De fasta dagarna ingår i dataexporten och tas bort när adminen tar bort dem eller när gruppen tas bort.
 - **Sparade önskemål i veckomenyn:** Om du sparar ett önskemål för veckomenyn, till exempel ”Barnvänliga middagar, inget starkt”, sparar vi namnet och texten du skrev. Vi sparar också ditt senaste önskemål så att du kan välja ”Som förra veckan”. Texten är fri, så den kan innehålla sådant du själv skriver om kost eller hälsa, till exempel att någon äter glutenfritt. Önskemålen används bara för att fylla i veckomenyn, ser bara du, ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. Det senaste önskemålet skrivs över nästa gång du ber om en meny med ett annat önskemål.
 - **Matlådor i kyl och frys:** Om du sparar matlådor sparar vi rättens namn och vilket recept den kommer från, om lådorna står i kylen eller frysen, när maten lagades eller frystes och hur många lådor du har. När du väljer en låda som lunch i veckomenyn sparar vi vilken dag lådan tas, så att antalet stämmer. Matlådorna används bara för att hålla ordning på vad du har hemma och för veckomenyns luncher. De ser bara du, de ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. En tom låda raderas automatiskt efter 30 dagar.
+- **Val i recept med ”eller”:** Står det till exempel ”smör eller margarin” i ett recept i din egen veckomeny kan appen välja det alternativ som passar de allergier och kostval som gäller för måltiden. Då sparar vi på rätten vilket alternativ appen valde och vilken allergi eller kost som styrde valet. Det sparas bara i din egen veckomeny, aldrig i hushållets eller gruppens. Valen ser bara du, de ingår i dataexporten och raderas med veckomenyn eller när du raderar kontot.
 - **Kommunikation:** Meddelanden du skickar till oss eller andra användare
 - **Feedback:** När du skickar feedback i appen sparar vi det du skriver, vilken sorts feedback det är, din e-postadress om du anger den och en skärmbild om du bifogar en. Vi sparar också de senaste 20 skärmar och åtgärder du gjorde i appen före feedbacken, med tidpunkt, och vilken plattform, appversion och tidszon du har. Feedbacken sparas i cirka 12 månader och raderas tidigare om du raderar kontot.
 
@@ -308,6 +309,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Gruppens fasta dagar | Tills gruppens admin tar bort dem eller gruppen tas bort | Fullgörande av avtal |
 | Sparade önskemål i veckomenyn | Tills du tar bort dem eller raderar kontot | Fullgörande av avtal |
 | Hushållets gemensamma veckomeny (rätter, vem som äter och vem som är borta) | Två år efter veckan, då den raderas automatiskt kort därefter, eller när hushållet tas bort | Fullgörande av avtal |
+| Vem i hushållet som senast ändrade en rätt eller veckan och när (enligt telefonens klocka), synligt för hushållet och ingen bevisning för vem som gjort vad | För en rätt: tills någon sparar veckan när uppgiften är mer än två dagar gammal, och appen visar den högst till dagen efter. För veckan: så länge veckan finns. Raderas när personen lämnar hushållet eller raderar kontot | Fullgörande av avtal |
 | Matlådor i kyl och frys | Tills du tar bort dem eller raderar kontot; en tom låda efter 30 dagar | Fullgörande av avtal |
 | Recept du visar på din profil (det andra ser, med egna bildkopior) | Tills du slutar visa receptet, raderar det eller raderar kontot | Fullgörande av avtal |
 | Kortlänkar när du delar eller bjuder in med en länk (ditt användar-id, länkadressen och när den skapades) | 14 dagar efter att länken skapades, eller tills du raderar kontot | Fullgörande av avtal |
@@ -455,7 +457,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 9 december 2026
+**Senaste ändring:** 14 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---

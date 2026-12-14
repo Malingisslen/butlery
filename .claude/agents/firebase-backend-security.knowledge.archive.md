@@ -11691,3 +11691,46 @@ closed; verdict pass.
   stay on `WeeklyMenuPlanRepository` only, so the household store cannot be handed to the
   personal cascade/export by type. Info only: the interface doc names an `ownerId` that is
   not a parameter (`userId` carries the household id on the household implementation).
+
+
+## 2026-12-08 — BUT-2561 del 2a staged helpers (verified clean, archive only)
+
+Reviewed `household_week_attribution.dart`, `household_week_base_copies.dart`,
+`household_week_refusal_triage.dart` and their two tests. The stamp invariant holds by
+construction: every carried or base stamp passes `kept()`, which drops a `by` outside the
+`contributorUserIds` the save writes and anything older than two days; the fresh stamp and
+`lastChanged` name the actor, whom `contributorsAfterSave` always adds (past the 200 cap too).
+Base copies: `lookup` is uid-gated and keyed on the household-qualified model id, and
+`_record` clears on a uid or household change, so there is no cross-account or
+cross-household read path; the previous account's in-memory copies are not cleared at
+sign-out (`clear()` has no caller) but no other uid can reach them. Refusal triage is a
+verbatim move of the repository's `_storedAfterRefusal` branch (server-source read, no uid or
+name in its log line, no `logPermissionCheck` on the server-refusal throw, as before). The
+index held the helpers without the repository wiring (that file unstaged), so this change
+alone ships them uncalled. Nothing blocking.
+
+## 2026-12-08 — BUT-2561 del 2a gate review (household week change stamps), clean
+- Staged: `firebase_household_week_plan_repository.dart` (save stamps via `HouseholdWeekAttribution` against `HouseholdWeekBaseCopies`, refusal triage moved to `HouseholdWeekRefusalTriage`, `fetchForWeek` records non-pending reads as base), `family_export_manager.dart` (`weeks_note`, `lastChangedAt` in the UTC path list), four tests.
+- Verified: validate*/refusal `logPermissionCheck` unchanged; no `FirebaseFirestore.instance`; no uid in AppLogger lines (audit rows carry the actor by design). Invariant: `stamp()` drops any dish stamp whose `by` is outside the `contributorUserIds` the save writes, and `contributorsAfterSave` always holds the actor, so `lastChangedBy` and fresh stamps are in it, the >200 branch included; pinned in committed `household_week_attribution_test.dart`.
+- Export: stamps are stored as `Timestamp` (`AppTimestamp.toFirestore`), so entry `changedAt` reaches UTC through `sanitizeForJson`'s Timestamp arm; the `lastChangedAt` entry in `normalizeTimestampPaths` is redundant for today's writer (defence for a string writer), and deleting it would keep the UTC test green — not a defect.
+- Base copies are keyed by revId, so a cache-served `fetchForWeek` copy is still exactly the revision a plan names; an unknown base means no new stamp (fail-safe for a courtesy field).
+
+## 2026-12-09 — BUT-2561 live household-week listener gate review, clean
+- Staged: `household_week_live.dart` (new `HouseholdWeekLive`), `interfaces/week_plan_watcher.dart` (new), `household_week_refusal_triage.dart` (optional `onStored`, called in the repeat and conflict arms), two tests. The repository wiring (`FirebaseHouseholdWeekPlanRepository.live`, `_mayRead`), DI and `HouseholdWeekLiveService` were UNSTAGED, so the staged commit adds the class with no caller; it compiles against HEAD (`HouseholdWeekBaseCopies.lookup/recordServer/clear`, `IsoWeekUtils.weekKeyOf`, `FirestoreCollections.householdWeeks` present).
+- Verified: membership (`mayListen`) is awaited before `listen`, with generation and target re-checked after the await; a cache copy never answers a read (only a `!fromCache` snapshot completes the first answer); cache and pending copies are neither recorded as merge bases nor forwarded; logs carry only the error code or runtime type, no uid or household id.
+- The `_refused` latch is safe because the `households/{hid}/weeks/{weekKey}` read rule is `isHouseholdMember(householdId)`, path-gated, so an absent week does not deny. Not verified: that the unstaged service calls `resetWatching` on a household join or change.
+- Info (prose): `WeekPlanWatcher.watchedWeeks` "Each copy of the watched week the server sends": an absent-week answer and pending-write copies are not emitted; strike "Each".
+
+## 2026-12-09 — BUT-2561 D2b batch 3: household week listener wired into reads (verified clean)
+
+Reviewed `FirebaseHouseholdWeekPlanRepository` (new `live` HouseholdWeekLive, `_mayRead`
+shared by `fetchForWeek` and the listener's `mayListen` with operation `listen`) and
+`WeekPlanRouter` as `WeekPlanWatcher`. A read answered by the listener skips the per-read
+membership pre-check; that is sound because the listener only opens after the same
+`_mayRead` and only answers from a server snapshot, which the rules already authorised.
+A listener refusal is converted to `PermissionDeniedException` inside `HouseholdWeekLive`,
+so the router's `watchedWeeks.handleError` scope invalidation sees the typed exception
+(the reads-cache-offline "memoised scope / typed refusal" check passes). The listener
+refusal itself writes no audit row; the next `fetchForWeek` falls through to the server
+read and logs the refusal there. Refusal triage now records the server copy via
+`onStored` before a conflict throws. No blocking findings. No new principle.

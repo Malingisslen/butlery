@@ -60,7 +60,7 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
     if (!_overflow.any((r) => r.id == recipe.id)) return null;
     if (!(_plan?.entries.any((e) => e.id == entry.id) ?? false)) return null;
     final sorted = _overflow.any((r) => r.id == entry.recipeId)
-        ? const _PoolSort()
+        ? const OverflowPoolSort()
         : await _sortAgainstSafePool([entry.recipeId]);
     if (isDisposed) return null;
     final displaced = sorted.safe.isEmpty ? null : sorted.safe.single;
@@ -167,16 +167,7 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
     return replaced.copyWith(
       entries: [
         for (final e in replaced.entries)
-          e.id == entryId
-              ? WeeklyMenuPlanEntry(
-                  id: e.id,
-                  day: e.day,
-                  slot: e.slot,
-                  recipeId: e.recipeId,
-                  recipeTitle: e.recipeTitle,
-                  recipeImageUrl: e.recipeImageUrl,
-                )
-              : e,
+          e.id == entryId ? e.withoutSwapMark() : e,
       ],
     );
   }, errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed);

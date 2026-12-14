@@ -151,6 +151,25 @@ void main() {
         verifyNever(() => mockTaggingService.generateTags(any()));
       });
 
+      // BUT-2483: an older tagger's "nothing known" is not this one's.
+      test('should retag a recipe an older tagger knew nothing in', () async {
+        final recipe = buildRecipe(
+          id: 'unknown-old',
+          tagResult: TagResult.allUnknown(
+            ['mysterious ingredient'],
+          ).copyWith(generatorVersion: 'all_unknown'),
+        );
+        recipes = [recipe];
+        when(
+          () => mockTaggingService.generateTags(any()),
+        ).thenAnswer((_) async => successTagResult());
+
+        final count = await scheduler.triggerManualRetagging();
+
+        expect(count, 1);
+        expect(savedRecipes.containsKey('unknown-old'), isTrue);
+      });
+
       test('should skip recipes with allUnknown tagResult', () async {
         final recipe = buildRecipe(
           id: 'unknown-1',

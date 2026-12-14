@@ -61,7 +61,7 @@
           "type": "release-notes"
         }
       ],
-      "lastScan": "2026-12-07",
+      "lastScan": "2026-12-14",
       "snapshot": {
         "https://github.com/talsec/Free-RASP-Flutter/releases.atom": "2026-12-07: direct fetch succeeded -- freeRASP 9.1.0 (2026-11-25) and 9.0.0 (2026-11-13) both newer than baseline; app has freeRASP fully removed (c49a51281), so not material. Issue #1293 (9.0.0 breaking release) stays moot.",
         "https://github.com/OWASP/owasp-mastg/releases.atom": "2026-12-07: direct fetch succeeded -- still v2.0.0 (2026-06-30). No change.",
@@ -128,6 +128,11 @@
           "date": "2026-12-07",
           "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
           "note": "7/8 sources direct-fetched (pub advisories 406 again, 3rd straight cycle, carried forward). freeRASP 9.0.0/9.1.0 releases confirmed not material -- dependency fully removed, issue #1293 stays moot. whisper.cpp v1.9.6 (Nov 30) gap vs pinned 1.8.3 widens further, issue #234 stays the live item, no new ticket. New GCP bulletins (OpenJDK/PHP/NGINX/VMware/GKE/Dataform) confirmed not applicable (Node/TS functions, no GKE/VMware/Dataform). No new issues filed."
+        },
+        {
+          "date": "2026-12-14",
+          "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
+          "note": "Lean WebSearch pass (cloud sandbox, no Linear). Dart/pub ecosystem: only the standing CVE-2026-27704 (Zip Slip, path traversal, fixed in Dart SDK >=3.11.0/Flutter >=3.41.0) found, nothing new since baseline. whisper.cpp: search couldn't confirm any release past v1.9.6 (already recorded 2026-11-30). freeRASP source skipped -- dependency fully removed from the app, issue #1293 stays moot. No new GCP bulletin surfaced beyond the baseline (OpenJDK/PHP/NGINX/VMware/GKE/Dataform items, already confirmed not applicable -- Node/TS functions only). No new material item this cycle. No issues filed."
         }
       ]
     },
@@ -258,7 +263,7 @@
           "type": "rss"
         }
       ],
-      "lastScan": "2026-12-07",
+      "lastScan": "2026-12-14",
       "snapshot": {
         "https://developer.apple.com/news/rss/news.rss": "2026-12-07: direct fetch succeeded -- three items since baseline: Dec 3 App Store Awards (not applicable), Nov 17 tax/price updates (several African countries + Jan 2027 CA sales tax on some categories, not applicable), Nov 16 macOS 27.3 Device Control/Full Disk Access permission UI split (butlery requests neither entitlement). No App Review guideline or age-rating change. No ticket.",
         "https://developer.apple.com/news/upcoming-requirements/": "2026-12-07: direct fetch succeeded -- same gates as prior cycle (iOS 13 min since Sep 9 2026, Xcode 26/iOS 26 SDK since Apr 28 2026, privacy manifest since May 2024); nothing newly dated. No new gate.",
@@ -324,6 +329,11 @@
           "date": "2026-12-07",
           "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
           "note": "7/7 sources direct-fetched. Apple news: Dec 3 App Store Awards, Nov 17 tax/price updates, Nov 16 macOS permission UI split -- all checked, none applicable. Google Play timeline unchanged in substance from baseline; issue #223 (Android developer verification, deadline Sep 30 2026) is already past its deadline date and still open -- worth Malin's eyes to confirm it's actually done, flagged in this run's report, not re-ticketed. No new material item beyond issues #215/#220/#223/#235 already tracked. No new issues filed."
+        },
+        {
+          "date": "2026-12-14",
+          "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
+          "note": "Lean WebSearch pass (cloud sandbox, no Linear). Apple: no App Review Guidelines revision found past the Oct 16 2026 one (nonconsensual-intimate-imagery ban, 2.3.14 discount-price creative-assets restriction) already reviewed/judged not material -- no nudify/explicit-image feature, no discount-price creative assets. Google Play: no new announcement past the Jul 15 2026 wave; the Jan 27 2027 Location-button and Contacts-Picker deadlines, the Android developer-verification deadline (issue #223, past its own Sep 30 2026 date and still open -- same open item flagged last run, still worth Malin's eyes), and the geofencing/anonymous-chat items were all already reviewed and confirmed inapplicable or already tracked. No new material item beyond issues #215/#220/#223/#235 already tracked. No new issues filed."
         }
       ]
     }

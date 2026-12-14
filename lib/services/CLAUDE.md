@@ -32,6 +32,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   which open lunch days a suggested week fills with leftovers; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
+- `lib/services/menu/seen_changes_store.dart` (device-local SharedPreferences store for
+  which household-week changes this device has shown; no Firebase, never throws)
 - `lib/services/menu/usual_week_days.dart` (ChangeNotifier-only: the usual week's days in
   memory for the signed-in account, over `lunchbox_days_store.dart`; no Firebase)
 - `lib/services/menu/usual_week.dart` (pure function — lays the usual week over a parsed
@@ -48,6 +50,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   async, no Firebase)
 - `lib/services/menu/fixed_days/fixed_day_field_reader.dart` (pure function — splits the
   fixed-days field's free text into days, meal and a text per cell; no async, no Firebase)
+- `lib/services/menu/household_week_merge.dart` (pure function — lays one household week
+  save on top of another from the revision both were built on; no async, no Firebase)
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page
   references such as "se sidan 87" out of an imported recipe's rows and steps; no async,
   no Firebase)

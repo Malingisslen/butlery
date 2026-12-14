@@ -110,6 +110,38 @@ test("create: the app's week is accepted from an adult member (control: refused 
   await assertSucceeds(weekAs(WRITER).set(payload));
 });
 
+test("the fixture carries the change stamps the app's save writes", async () => {
+  const entries = payload.entries as Record<string, unknown>[];
+  const stamped = entries.filter((e) => typeof e.changedBy === "string");
+  if (stamped.length === 0 || typeof payload.lastChangedBy !== "string") {
+    throw new Error("fixture has no change stamps; regenerate it");
+  }
+  if (!(payload.lastChangedAt instanceof firebase.firestore.Timestamp)) {
+    throw new Error("lastChangedAt is not a timestamp");
+  }
+});
+
+// Documents a decided gap, not a wanted outcome: the rules do not check
+// `entries` element by element, so any adult member can write a stamp naming
+// someone else (ACCEPTED_DEVIATIONS, BUT-2561 change stamps).
+test("update: a forged changedBy and lastChangedBy are accepted (accepted deviation)", async () => {
+  await seed();
+  await assertSucceeds(weekAs(WRITER).set(payload));
+  const entries = (payload.entries as Record<string, unknown>[]).map((e) => ({
+    ...e,
+    changedBy: "hw-fixture-other",
+    changedAt: firebase.firestore.Timestamp.fromDate(new Date("2026-01-31T19:00:00Z")),
+  }));
+  const forged = {
+    ...payload,
+    entries,
+    lastChangedBy: "hw-fixture-other",
+    revId: "rev-fixture-forged",
+    baseRevId: payload.revId,
+  };
+  await assertSucceeds(weekAs(WRITER).set(forged));
+});
+
 test("update: a next revision of the app's week is accepted, a stale one refused", async () => {
   await seed();
   await assertSucceeds(weekAs(WRITER).set(payload));

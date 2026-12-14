@@ -30,12 +30,14 @@ class DishSheet extends StatefulWidget {
     super.key,
     required this.title,
     required this.subtitle,
+    this.showRecipe = true,
     required this.showWhoEats,
     required this.loadSuggestions,
   });
 
   final String title;
   final String subtitle;
+  final bool showRecipe;
   final bool showWhoEats;
   final Future<List<Recipe>> Function() loadSuggestions;
 
@@ -93,11 +95,12 @@ class _DishSheetState extends State<DishSheet> {
                 ],
               ),
             ),
-            _row(
-              ButleryIcons.utensils,
-              l10n.weeklyMealActionsOpenRecipe,
-              DishAction.recipe,
-            ),
+            if (widget.showRecipe)
+              _row(
+                ButleryIcons.utensils,
+                l10n.weeklyMealActionsOpenRecipe,
+                DishAction.recipe,
+              ),
             if (widget.showWhoEats)
               _row(
                 ButleryIcons.users,

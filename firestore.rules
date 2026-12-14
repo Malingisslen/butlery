@@ -7,7 +7,7 @@ service cloud.firestore {
     // User-scoped (under users/{userId}):
     //   recipes, unified_shopping_lists(/items), ingredients, personal_tags,
     //   personal_tag_groups, friends, friend_categories, conversations,
-    //   rate_limits, counters,
+    //   rate_limits,
     //   settings, consent, category_preferences, list_category_orders,
     //   canonical_rating_events (pooled-ratings pool events, server-only writes)
     //
@@ -225,7 +225,7 @@ service cloud.firestore {
                                   'coverage', 'unknownIngredients', 'generatedAt',
                                   'generatorVersion', 'isPartial', 'schemaVersion',
                                   'errorReason', 'hasDraftIngredients',
-                                  'configRevision']) &&
+                                  'configRevision', 'lineChoices']) &&
         // BUT-1482: configRevision is the combined tagConfigs version the tags
         // were generated under. Int, or absent when tagging ran on the static
         // fallback. Bounded so it cannot be used as free storage.
@@ -243,7 +243,10 @@ service cloud.firestore {
         (tagResult.get('unknownIngredients', []).size() <= 100) &&
         // H15: Validate allergenStatus and dietaryStatus have valid TriState values
         _isValidTriStateMap(tagResult.get('allergenStatus', {})) &&
-        _isValidTriStateMap(tagResult.get('dietaryStatus', {}))
+        _isValidTriStateMap(tagResult.get('dietaryStatus', {})) &&
+        // BUT-2483: a recipe's choice lines (`LineChoices` in
+        // lib/models/tagging/line_choices.dart), absent on most recipes.
+        _isValidLineChoices(tagResult.get('lineChoices', null))
       );
     }
 
@@ -256,6 +259,42 @@ service cloud.firestore {
         statusMap.size() <= 50 &&
         // Validate every value is a recognized TriState string
         statusMap.values().hasOnly(['contains', 'free', 'unknown', 'CONTAINS', 'FREE', 'UNKNOWN'])
+      );
+    }
+
+    // BUT-2483: the bounds `LineChoices` keeps (kMaxChoosableLines,
+    // kMaxLineAlternatives, kMaxChoiceKeys); rules_numeric_bound_drift_test
+    // compares them with the literals below. Rules cannot loop over a list, so
+    // each possible line is checked by index; what an alternative holds is
+    // bounded by the model, and by the 1 MiB document limit here.
+    function _isValidLineChoices(choices) {
+      return choices == null || (
+        choices is map &&
+        choices.keys().hasOnly(['lines', 'freeAllergens', 'freeDiets']) &&
+        choices.get('lines', []) is list &&
+        choices.get('lines', []).size() <= 10 &&
+        choices.get('freeAllergens', []) is list &&
+        choices.get('freeAllergens', []).size() <= 50 &&
+        choices.get('freeDiets', []) is list &&
+        choices.get('freeDiets', []).size() <= 50 &&
+        _choiceLineOk(choices.get('lines', []), 0) &&
+        _choiceLineOk(choices.get('lines', []), 1) &&
+        _choiceLineOk(choices.get('lines', []), 2) &&
+        _choiceLineOk(choices.get('lines', []), 3) &&
+        _choiceLineOk(choices.get('lines', []), 4) &&
+        _choiceLineOk(choices.get('lines', []), 5) &&
+        _choiceLineOk(choices.get('lines', []), 6) &&
+        _choiceLineOk(choices.get('lines', []), 7) &&
+        _choiceLineOk(choices.get('lines', []), 8) &&
+        _choiceLineOk(choices.get('lines', []), 9)
+      );
+    }
+
+    function _choiceLineOk(lines, i) {
+      return lines.size() <= i || (
+        lines[i] is map &&
+        lines[i].get('alternatives', []) is list &&
+        lines[i].get('alternatives', []).size() <= 4
       );
     }
 
@@ -609,6 +648,16 @@ service cloud.firestore {
       allow delete: if isOwner(userId)
         && !('birthYear' in resource.data);
 
+      // Hushållet del 3a: the caller holds an unexpired read grant on the
+      // recipe. Null-safe: a missing grant, a missing key or a wrong type
+      // is a no.
+      function householdRecipeGrantOpen(ownerId, recipeId) {
+        let grant = get(/databases/$(database)/documents/recipe_household_access/$(ownerId)/household_recipe_grants/$(recipeId));
+        let until = grant == null ? null
+          : grant.data.get('readerUntil', {}).get(request.auth.uid, null);
+        return until is timestamp && until > request.time;
+      }
+
       // User's recipes
       match /recipes/{recipeId} {
         // Read access for the owner, OR any uid the owner explicitly shared
@@ -618,6 +667,12 @@ service cloud.firestore {
           || (isAuthenticated()
               && request.auth.uid in resource.data.get('socialData', {})
                                              .get('memberPermissions', {}));
+
+        // Hushållet del 3a: a household member may GET (never list) a recipe
+        // its owner put in the household's week, until the day after the
+        // last such week. Only the server writes the grant; one get.
+        allow get: if isAuthenticated()
+          && householdRecipeGrantOpen(userId, recipeId);
 
         // TagResult validation on create/update (allergen safety critical)
         allow create: if isOwner(userId)
@@ -896,82 +951,6 @@ service cloud.firestore {
           && request.resource.data.expireAt > request.time + duration.value(60, 's')
           && request.resource.data.expireAt <= request.time + duration.value(4, 'd')
           && request.resource.data.lastDocId is string;
-      }
-
-      // Shared content counters — cross-user writes for sharing notifications
-      match /counters/{counterId} {
-        allow read: if isOwner(userId);
-
-        function countersShapeOk() {
-          return request.resource.data.keys().hasOnly([
-            'unreadSharedRecipes', 'unreadSharedMenus',
-            'unreadSharedShoppingLists',
-            'totalSharedContent', 'lastUpdated'
-          ]) && isServerTimestamp('lastUpdated');
-        }
-
-        // BUT-2100: a counter a stranger writes may step UP by one, or stay
-        // where it is. It needs no way down: every caller of
-        // `_getUserCountersRef` was read on 2026-09-20
-        // (`grep -rn "_getUserCountersRef\|markAsViewed\|recalculateUnreadCount" lib`)
-        // and the decrement and recalculate paths pass the signed-in uid, so
-        // the owner arm below serves them. Absent on create means the field
-        // arrives as 0 or 1; `resource` is null there, which is why the create
-        // and update arms below are separate statements.
-        function counterStepOk(field) {
-          return request.resource.data.get(field, 0) >= 0
-            && (request.resource.data.get(field, 0)
-                   == resource.data.get(field, 0)
-            || request.resource.data.get(field, 0)
-                   == resource.data.get(field, 0) + 1);
-        }
-
-        function counterCreateOk(field) {
-          return request.resource.data.get(field, 0) == 0
-            || request.resource.data.get(field, 0) == 1;
-        }
-        // Any authenticated user can increment counters (sharing notifications)
-        allow update: if isAuthenticated()
-          // BUT-1482 sprint, 2026-08-12: these used to name the counterTypeKey
-          // strings ('shared_recipes'), but the writer sends FIELD names from
-          // UserCounterIncrements — `fieldForType()` maps one to the other, and
-          // only the field name reaches Firestore. Two vocabularies for one
-          // fact; the write was denied on every share, swallowed by a
-          // best-effort catch, so the recipient's unread badge never moved.
-          // Writer: base_shared_content_repository.dart:59-63.
-          && countersShapeOk()
-          && counterStepOk('unreadSharedRecipes')
-          && counterStepOk('unreadSharedMenus')
-          && counterStepOk('unreadSharedShoppingLists')
-          && counterStepOk('totalSharedContent');
-
-        // The same grant on a document that does not exist yet: the first
-        // share for a recipient. `resource` is null there, so the step check
-        // above would be an evaluation error rather than a value bound.
-        //
-        // BUT-2122: the id is bound to the one document the app writes
-        // (`_getUserCountersRef` in base_shared_content_repository.dart).
-        // Without it a stranger could plant any number of documents under
-        // somebody else's counters tree at made-up ids; nothing read them,
-        // but it was write space in another person's subtree. The owner's
-        // absolute limb below keeps the wildcard for their own tree.
-        allow create: if isAuthenticated()
-          && counterId == 'shared_content'
-          && countersShapeOk()
-          && counterCreateOk('unreadSharedRecipes')
-          && counterCreateOk('unreadSharedMenus')
-          && counterCreateOk('unreadSharedShoppingLists')
-          && counterCreateOk('totalSharedContent');
-
-        // BUT-2100: the owner keeps ABSOLUTE writes. `recalculateUnreadCount`
-        // (base_shared_content_repository.dart) is the documented repair path
-        // and sets a recomputed total, which no ±1 step can express.
-        // BUT-2122: the owner's wildcard is bound to the same id; the repair
-        // path writes `shared_content` and nothing else.
-        allow create, update: if isOwner(userId)
-          && counterId == 'shared_content'
-          && countersShapeOk();
-        allow delete: if isOwner(userId);
       }
 
       // User settings subcollection — owner-only.
@@ -1630,6 +1609,36 @@ service cloud.firestore {
                   'fri_ovrigt', 'sat_ovrigt', 'sun_ovrigt']));
     }
 
+    // BUT-2483: the alternatives chosen on a week's dishes (`EntryVariant` in
+    // lib/models/menu/entry_variant.dart). Nothing reads this field for
+    // safety, so the bound is storage hygiene: the list's length, and per row
+    // its keys and the length of `chosen`, the one free-text field. The model
+    // reader drops any other malformed row. Rules cannot loop over a list, so
+    // each row is checked by index.
+    // A household week refuses the key altogether (`householdWeekWriteValid`).
+    function weekVariantsBounded() {
+      let d = request.resource.data;
+      return !('variants' in d)
+        || (d.variants is list
+            && d.variants.size() <= 12
+            && _weekVariantOk(d.variants, 0) && _weekVariantOk(d.variants, 1)
+            && _weekVariantOk(d.variants, 2) && _weekVariantOk(d.variants, 3)
+            && _weekVariantOk(d.variants, 4) && _weekVariantOk(d.variants, 5)
+            && _weekVariantOk(d.variants, 6) && _weekVariantOk(d.variants, 7)
+            && _weekVariantOk(d.variants, 8) && _weekVariantOk(d.variants, 9)
+            && _weekVariantOk(d.variants, 10) && _weekVariantOk(d.variants, 11));
+    }
+
+    function _weekVariantOk(rows, i) {
+      return rows.size() <= i || (
+        rows[i] is map
+        && rows[i].keys().hasOnly(['entryId', 'ingredientIndex', 'lineHash',
+             'chosen', 'kind', 'reasonKey', 'auto', 'personId'])
+        && rows[i].get('chosen', null) is string
+        && rows[i].chosen.size() <= 60
+      );
+    }
+
     match /weekly_menu_plans/{planId} {
       allow read: if isAuthenticated()
         && planId.matches('^' + request.auth.uid + '_.*');
@@ -1637,7 +1646,8 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && planId.matches('^' + request.auth.uid + '_.*')
         && request.auth.uid == request.resource.data.userId
-        && weekLunchboxesBounded();
+        && weekLunchboxesBounded()
+        && weekVariantsBounded();
 
       // `'userId'` in `cannotModify` is deliberately redundant with the two
       // `uid == …userId` conjuncts: today they deny a changed owner on their
@@ -1649,7 +1659,8 @@ service cloud.firestore {
         && request.auth.uid == request.resource.data.userId
         && cannotModify(['userId', 'createdAt'])
         && weekSaveBuiltOnStored()
-        && weekLunchboxesBounded();
+        && weekLunchboxesBounded()
+        && weekVariantsBounded();
 
       allow delete: if isAuthenticated()
         && planId.matches('^' + request.auth.uid + '_.*');

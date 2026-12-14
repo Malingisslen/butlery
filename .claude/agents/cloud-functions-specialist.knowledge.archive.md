@@ -21645,3 +21645,40 @@ Folded into the gdpr-erasure chapter's failFirstBatchCommit bullet.
 Retired verbatim from the gdpr-erasure chapter (cap 20,000) in the same edit:
 - **`additionalUserInfo.isNewUser` is false in EVERY `beforeSignIn`** (set only
   for `beforeCreate`); find the sign-up on `event.data.metadata`, pinned via `.run`.
+
+### 2026-12-08 — staged cascade scrub compiles only against an unstaged helper [review][BUT-2561]
+Reviewed the staged `functions/src/account/cascade/household-weeks.ts` + its cascade test (D2a change stamps).
+The logic was right, and the worktree suite passed 35/35. But the file imports `withoutChangeStampOf`, `lastChangedDeletes` and
+`WeekScrubPatch.removeLastChanged` from `family/on-household-written.ts`, which was ` M` (modified, NOT staged).
+I typechecked HEAD's `git archive functions` with the two staged blobs overlaid (`git show :<path>`) and `tsc --noEmit` gave TS2305 x2 + TS2339.
+Committed alone, the pair breaks the build. Filed as blocking; it clears when the helper is committed with or before the pair.
+Mutation probes run in a scratch copy: dropping `changed = true` on a stamp match reddened 3 tests; forcing `removeLastChanged` false reddened 3;
+dropping the tx `lastChangedDeletes()` (compiling form `&& Date.now() < 0`) reddened 2. The plain deletion was INVALID (TS6133).
+Dropping `!removeLastChanged` from the null check stayed green. It is an EQUIVALENT mutant: the flag is true only when the roles patch is non-null.
+Retired verbatim from the core card's STAGED-copy bullet (cap 15,000) in the same edit:
+- "(never `md5sum`: CRLF moves it, not the blob hash)."
+- "The index holds PRE-FIX bytes on `MM`."
+- "(Bash `grep` is refused by its own hook)."
+
+### 2026-12-08 — re-review: helper staged with the cascade, BUT-2561 D2a [review]
+The coordinator staged `family/on-household-written.ts`, its test and `household-week-dart-payload-rules.test.ts` with the earlier pair.
+`tsc --noEmit` over HEAD's `git archive` with all five staged blobs overlaid: exit 0, so the earlier blocker is cleared.
+From that staged-only tree: `test:on-household-written` 15/15, cascade suite 35/35. The fixture `serialized_week.json` is committed with stamps.
+Leaver-scrub probes, all red: tx without `lastChangedDeletes()` (1); null check without `!removeLastChanged` (1; NOT equivalent here, it is the only flag);
+stamp match not flagged (3); `changedAt` kept (2). The emulator payload rules test was not run: no firebase CLI in the environment.
+
+### 2026-12-11 — household grant `authType` gate: `api_key` for a signed-in write [review, BUT-2561]
+Commit-gate review of `writerUid` replacing `isPersonAuth` in `on-household-week-written.ts`.
+Evidence is the caller's, not re-run by me: staging run 48871972539 logged `authType: "api_key"` for the
+owner's own password-session REST PATCH of `households/{hid}/weeks/{key}`, and no grant was written.
+SDK `AuthType` doc calls `api_key` "a non-user client API key"; `NON_USER_AUTH` in
+`moderation/report-decision.ts` lists it. The old log line had no `authId` field, so that `authId` is the
+uid under `api_key` is still unmeasured; `ownerMatch` was added to measure it. `isPersonAuth` callers
+(`on-menu-dish-creator.ts`, report decisions) left unchanged on purpose. Grant still needs
+`authId === recipeOwnerId`, owner in `members` (`applyWeekChange`), dish new in this write.
+`tsc --noEmit` clean. Verdict pass; Info: the two empty-`authId` integration cases cannot redden under
+removal of the length check (`undefined`/`""` never equal an owner id).
+### 2026-12-11 — signed-in client writes carry authType api_key [BUT-2574]
+Gate review of the BUT-2574 staged diff. `isPersonAuth` (moderation/report-decision.ts) listed `api_key` in NON_USER_AUTH; staging run 48871972539 (per the brief) showed a signed-in user's own REST/app write reaching an `onDocumentWrittenWithAuthContext` trigger as `authType: "api_key"` with the uid as `authId`. Effect before the fix: `onMenuDishCreatorWrite` skipped every app write, `recordDecision` stored `moderatorId: null`, and `onHouseholdWeekWritten` (also imports `isPersonAuth`) never granted. Fix drops `api_key` from the list. Brief-reported, not measured by me: Admin SDK writes arrive as `unknown`/`service_account`. The "strip introduces nothing whatever its auth type" case in menu-dish-creator.integration.test.ts is what keeps the trigger's own strip from looping if that report is wrong. Core-card line added; it fit under the 15,000 cap.
+### 2026-12-14 — writerUid reuses isPersonAuth, one auth-type list [BUT-2574 follow-up]
+Gate review of the staged on-household-week-written.ts: `writerUid` dropped its local SERVER_AUTH (service_account, system, unauthenticated, unknown) and calls `isPersonAuth`, whose NON_USER_AUTH holds the same four values. Behaviour identical for every input (non-string -> null; listed -> null). Import side effects: report-decision's transitive graph (report-status, motivation, moderation-notices -> shared/fcm-tokens, decision-revision -> appeal-reversal/appeals) has no top-level Firestore/Messaging call and no trigger definition; report-decision is already loaded earlier in index.ts via storage/quarantine-restore, so eval order and cold-start are unchanged. The moderation-internal cycle (report-decision -> decision-revision -> appeal-reversal -> report-decision) is pre-existing and only uses MODERATION_DECISIONS inside function bodies; no family <-> moderation cycle. `tsc --noEmit` clean. Retired verbatim from the scheduled-jobs chapter (false since #1496 dropped api_key from NON_USER_AUTH): "`api_key`, which `isPersonAuth` (moderation) counts as no person. A gate whose real check is `authId === <uid field>` refuses only `service_account`/`system`/`unauthenticated`/`unknown` (`writerUid`, `on-household-week-written.ts`) and lets the uid equality do the work;". Verdict pass.

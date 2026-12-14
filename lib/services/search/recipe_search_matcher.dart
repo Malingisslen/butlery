@@ -124,7 +124,7 @@ class RecipeSearchMatcher {
       yield TagDisplayUtils.getDisplayName(tag);
     }
 
-    for (final diet in DietaryConfig.all) {
+    for (final diet in DietaryConfig.userVisible) {
       // The shared verdict: a stale FREE, a missing baked-in part (BUT-2519)
       // and the user's own correction count here as on the recipe page.
       final verdict = AllergenVerdict.forDietary(recipe, diet.key);

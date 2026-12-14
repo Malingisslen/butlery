@@ -3,18 +3,7 @@
  * BUT-2424: end-to-end journeys against the STAGING project with synthetic
  * accounts. Where staging-smoke.js only reads, this writes: each journey makes
  * its own throwaway account, runs real backend code against real Firestore and
- * Auth, asserts what is left, and removes everything it made.
- *
- * Journeys (server side, through the same functions the callables use):
- *   1. deletion-grace: schedule an account deletion, see the claim and the
- *      request, cancel it, see both gone.
- *   2. erasure: erase an account that owns a profile and a recipe, see the
- *      Auth user and both documents gone.
- *   3. revoke-other-sessions (BUT-2507): two real sessions for one account, the
- *      real revoke core, then the second session can no longer refresh or pass
- *      a revocation check while the fresh session works. This is the part the
- *      Auth emulator cannot show. The Google/Apple sign-in itself is the one
- *      thing synthetic accounts cannot do, so the caller's claims are supplied.
+ * Auth, and asserts what is left.
  *
  * Never production: the project gate (BUT-2419) refuses anything but
  * butlery-app-staging, and an emulator host variable is refused because it
@@ -157,6 +146,287 @@ async function journeyRevokeOtherSessions({ db, auth, uid, email, revoke, fetchF
   return { name, ok: problems.length === 0, detail: problems.join("; ") || `second session ends with "${bAfter}", new session works, notice written` };
 }
 
+/** A plain JS value as a Firestore REST `Value`. */
+function restValue(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (v instanceof Date) return { timestampValue: v.toISOString() };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(restValue) } };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "string") return { stringValue: v };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, restValue(x)])) } };
+}
+
+function restDocUrl(path) {
+  return `https://firestore.googleapis.com/v1/projects/${STAGING_PROJECT}/databases/(default)/documents/${path}`;
+}
+
+/** ISO week key ("2026-W50") of [date]. */
+function isoWeekKey(date) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return { key: `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`, monday: new Date(d.getTime() - 3 * 86400000) };
+}
+
+/**
+ * The function's log lines since [since], one per line, for a red journey to
+ * show what the deployed trigger saw. [getToken] is the admin app's own
+ * credential, so no second auth client picks its own project. Needs logging
+ * read access; says so when it has none.
+ */
+async function readFunctionLogs(fetchFn, getToken, service, since) {
+  try {
+    const token = await getToken();
+    const res = await fetchFn("https://logging.googleapis.com/v2/entries:list", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        resourceNames: [`projects/${STAGING_PROJECT}`],
+        filter: `resource.type="cloud_run_revision" AND resource.labels.service_name="${service}" AND timestamp>="${since.toISOString()}"`,
+        orderBy: "timestamp asc",
+        pageSize: 20,
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) return `unreadable (http ${res.status} ${(body.error && body.error.status) || ""})`;
+    const lines = (body.entries || []).map((e) => {
+      const p = e.jsonPayload || {};
+      const fields = ["authType", "person", "ownerMatch", "pairs", "written"].filter((k) => k in p).map((k) => `${k}=${JSON.stringify(p[k])}`);
+      return `${e.severity || "?"} ${p.message || (e.textPayload || "").slice(0, 120)} ${fields.join(" ")}`.trim();
+    });
+    return lines.length ? lines.join(" | ") : "no log entries (did the trigger run?)";
+  } catch (err) {
+    return `unreadable (${err.message})`;
+  }
+}
+
+/**
+ * Del 3a (BUT-2561): an adult's OWN client write of a household week, signed
+ * in with a password like the app, must open the dish's recipe to the other
+ * member. This is the part the emulator cannot show: the auth type the
+ * deployed trigger sees for a real end-user write.
+ */
+async function journeyHouseholdRecipeGrant({ db, auth, owner, member, fetchFn, apiKey, runId, pollMs, maxPolls, readLogs }) {
+  const name = "household-recipe-grant";
+  const problems = [];
+  const hid = `e2e-hh-${runId}`;
+  const recipeId = "e2e-hh-recipe";
+  const notInWeek = "e2e-hh-other-recipe";
+  const year = new Date().getUTCFullYear();
+  const members = [owner.uid, member.uid];
+  try {
+    for (const u of [owner, member]) {
+      await db.collection("users").doc(u.uid).set({ e2e: true, birthYear: year - 35, createdAt: new Date() });
+    }
+    for (const id of [recipeId, notInWeek]) {
+      await db.collection("users").doc(owner.uid).collection("recipes").doc(id)
+        .set({ title: `E2E ${id}`, createdBy: owner.uid, e2e: true });
+    }
+    await db.collection("households").doc(hid).set({
+      name: "E2E-hushållet",
+      members: members.map((userId) => ({ userId, permission: "view", addedAt: new Date() })),
+      memberUserIds: members,
+      memberPermissions: Object.fromEntries(members.map((u) => [u, "view"])),
+      createdBy: owner.uid,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      schemaVersion: 1,
+      e2e: true,
+    });
+
+    const sessions = {};
+    for (const u of [owner, member]) {
+      const password = `Pw-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}!`;
+      await auth.updateUser(u.uid, { password });
+      // The app's accounts get this claim from the age check at sign-up.
+      await auth.setCustomUserClaims(u.uid, { ageCompliant: true });
+      sessions[u.uid] = await restSession(fetchFn, { email: u.email, password }, apiKey);
+    }
+    const readRecipe = async (id) => (await fetchFn(
+      `${restDocUrl(`users/${owner.uid}/recipes/${id}`)}?key=${apiKey}`,
+      { headers: { authorization: `Bearer ${sessions[member.uid].idToken}`, referer: STAGING_REFERER } },
+    )).status;
+
+    if ((await readRecipe(recipeId)) !== 403) problems.push("member could read the recipe before any week named it");
+
+    const now = new Date();
+    const { key: weekKey, monday } = isoWeekKey(now);
+    const week = {
+      contributorUserIds: [owner.uid],
+      createdAt: now,
+      entries: [{
+        changedAt: now, changedBy: owner.uid, day: "wed", id: "e2e-e1",
+        recipeId, recipeOwnerId: owner.uid, recipeTitle: `E2E ${recipeId}`, slot: "middag",
+      }],
+      householdId: hid,
+      lastChangedAt: now,
+      lastChangedBy: owner.uid,
+      revId: `rev-e2e-${runId}`,
+      schemaVersion: 1,
+      updatedAt: now,
+      userId: hid,
+      weekStartDate: monday,
+    };
+    const write = await fetchFn(`${restDocUrl(`households/${hid}/weeks/${weekKey}`)}?key=${apiKey}`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${sessions[owner.uid].idToken}`, referer: STAGING_REFERER, "content-type": "application/json" },
+      body: JSON.stringify({ fields: restValue(week).mapValue.fields }),
+    });
+    if (!write.ok) {
+      problems.push(`owner's week write refused: http ${write.status} ${(await write.text()).slice(0, 200)}`);
+      return { name, ok: false, detail: problems.join("; ") };
+    }
+
+    const grant = db.collection("recipe_household_access").doc(owner.uid).collection("household_recipe_grants").doc(recipeId);
+    let readerUntil = null;
+    for (let i = 0; i < maxPolls && !readerUntil; i++) {
+      await sleep(pollMs);
+      readerUntil = (((await grant.get()).data() || {}).readerUntil || {})[member.uid] || null;
+    }
+    if (!readerUntil) {
+      problems.push(`no grant for the member ${maxPolls * pollMs / 1000} s after the owner's write`);
+      if (readLogs) problems.push(`trigger log: ${await readLogs("onhouseholdweekwritten", now)}`);
+    }
+    if (readerUntil && ((await grant.get()).data().readerUntil || {})[owner.uid]) problems.push("owner listed as their own reader");
+    const after = await readRecipe(recipeId);
+    if (after !== 200) problems.push(`member's read of the recipe answered ${after} after the grant`);
+    if ((await readRecipe(notInWeek)) !== 403) problems.push("member could read a recipe the week does not name");
+    return { name, ok: problems.length === 0, detail: problems.join("; ") || `owner's write in ${weekKey} opened the recipe to the member; a recipe outside the week stayed closed` };
+  } finally {
+    await db.recursiveDelete(db.collection("households").doc(hid)).catch(() => {});
+    await db.recursiveDelete(db.collection("recipe_household_access").doc(owner.uid)).catch(() => {});
+  }
+}
+
+/** A password session for [u], signed in through REST like the app. */
+async function appSession(auth, fetchFn, u, apiKey) {
+  const password = `Pw-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}!`;
+  await auth.updateUser(u.uid, { password });
+  await auth.setCustomUserClaims(u.uid, { ageCompliant: true });
+  return restSession(fetchFn, { email: u.email, password }, apiKey);
+}
+
+/** PATCH of only [fields] on [path] as the signed-in [idToken]. */
+function restPatch(fetchFn, path, fields, idToken, apiKey) {
+  const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join("&");
+  return fetchFn(`${restDocUrl(path)}?key=${apiKey}&${mask}`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${idToken}`, referer: STAGING_REFERER, "content-type": "application/json" },
+    body: JSON.stringify({ fields: restValue(fields).mapValue.fields }),
+  });
+}
+
+/**
+ * BUT-2574: a moderator's own signed-in close must name them in
+ * `moderation_decisions`. Prints whether it did, never the uid.
+ */
+async function journeyReportCloseModerator({ db, auth, moderator, reporter, fetchFn, apiKey, runId, pollMs, maxPolls, readLogs }) {
+  const name = "report-close-moderator";
+  const reportId = `e2e-report-${runId}`;
+  const decision = db.collection("moderation_decisions").doc(reportId);
+  // No account: the reported person is nobody, so no strike lands on a real one.
+  const owner = `e2e-owner-${runId}`;
+  try {
+    await db.collection("admins").doc(moderator.uid).set({ e2e: true, createdAt: new Date() });
+    await db.collection("reports").doc(reportId).set({
+      reporterId: reporter.uid,
+      contentType: "comment",
+      contentId: `e2e-comment-${runId}`,
+      contentOwnerId: owner,
+      reason: "harassment",
+      status: "actioned",
+      createdAt: new Date(),
+    });
+    const session = await appSession(auth, fetchFn, moderator, apiKey);
+    const now = new Date();
+    const close = await restPatch(fetchFn, `reports/${reportId}`, { status: "closed" }, session.idToken, apiKey);
+    if (!close.ok) {
+      return { name, ok: false, detail: `moderator's close refused: http ${close.status} ${(await close.text()).slice(0, 200)}` };
+    }
+    let row = null;
+    for (let i = 0; i < maxPolls && !row; i++) {
+      await sleep(pollMs);
+      row = (await decision.get()).data() || null;
+    }
+    if (!row) {
+      const log = readLogs ? `; trigger log: ${await readLogs("onreportdecision", now)}` : "";
+      return { name, ok: false, detail: `no decision record ${maxPolls * pollMs / 1000} s after the close${log}` };
+    }
+    const named = row.moderatorId === moderator.uid;
+    return {
+      name,
+      ok: named,
+      detail: named ? "the signed-in close recorded its moderator" : `moderator recorded: ${row.moderatorId === null ? "none" : "someone else"}`,
+    };
+  } finally {
+    // What the deployed report triggers write beside the record, best effort.
+    await decision.delete().catch(() => {});
+    await db.collection("reports").doc(reportId).delete().catch(() => {});
+    await db.collection("admins").doc(moderator.uid).delete().catch(() => {});
+    await db.collection("system_events").doc(`content_report_${reportId}`).delete().catch(() => {});
+    await db.recursiveDelete(db.collection("user_moderation").doc(owner)).catch(() => {});
+    await db.recursiveDelete(db.collection("users").doc(owner)).catch(() => {});
+    for (const [c, f, v] of [["audit_logs", "resourceId", reportId], ["report_processing_markers", "reportId", reportId],
+      ["notification_history", "userId", reporter.uid], ["notification_history", "userId", owner]]) {
+      try {
+        const found = await db.collection(c).where(f, "==", v).get();
+        await Promise.all(found.docs.map((d) => d.ref.delete().catch(() => {})));
+      } catch { /* best effort */ }
+    }
+  }
+}
+
+/**
+ * BUT-2352/BUT-2574: a sharer's own signed-in save that names someone else
+ * as a dish's creator, with no recipe of theirs behind it, loses that name.
+ */
+async function journeyMenuForgedCreator({ db, auth, sharer, named, fetchFn, apiKey, runId, pollMs, maxPolls, readLogs }) {
+  const name = "menu-forged-creator";
+  const menuId = `e2e-menu-${runId}`;
+  const menu = db.collection("shared_content").doc(menuId);
+  try {
+    await menu.set({
+      sharedByUserId: sharer.uid,
+      contentType: "menu",
+      sharedAt: new Date(),
+      sharedToUserIds: [named.uid],
+      menuName: "E2E-veckan",
+      menuSnapshot: { Middag: [] },
+      e2e: true,
+    });
+    const session = await appSession(auth, fetchFn, sharer, apiKey);
+    const now = new Date();
+    const snapshot = {
+      Middag: [
+        { id: "e2e-forged", createdBy: named.uid, title: "E2E Gryta" },
+        { id: "e2e-own", createdBy: sharer.uid, title: "E2E Egen" },
+      ],
+    };
+    const save = await restPatch(fetchFn, `shared_content/${menuId}`, { menuSnapshot: snapshot }, session.idToken, apiKey);
+    if (!save.ok) {
+      return { name, ok: false, detail: `sharer's save refused: http ${save.status} ${(await save.text()).slice(0, 200)}` };
+    }
+    let dishes = null;
+    for (let i = 0; i < maxPolls && !dishes; i++) {
+      await sleep(pollMs);
+      const current = (((await menu.get()).data() || {}).menuSnapshot || {}).Middag || [];
+      if (!current.some((d) => d.id === "e2e-forged" && "createdBy" in d)) dishes = current;
+    }
+    if (!dishes) {
+      const log = readLogs ? `; trigger log: ${await readLogs("onmenudishcreatorwrite", now)}` : "";
+      return { name, ok: false, detail: `forged name still on the menu ${maxPolls * pollMs / 1000} s after the save${log}` };
+    }
+    const own = dishes.find((d) => d.id === "e2e-own");
+    if (!own || own.createdBy !== sharer.uid) return { name, ok: false, detail: "the sharer's own name was removed too" };
+    return { name, ok: true, detail: "the forged name was removed and the sharer's own name kept" };
+  } finally {
+    await menu.delete().catch(() => {});
+  }
+}
+
 async function withSyntheticAccount({ auth, db, runId, suffix }, body) {
   const email = syntheticEmail(`${runId}-${suffix}`);
   const user = await auth.createUser({ email, emailVerified: true, disabled: false });
@@ -197,6 +467,38 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
       journeyRevokeOtherSessions({ db, auth, uid, email, revoke: sessions.revoke, fetchFn: sessions.fetchFn, pauseMs: sessions.pauseMs, apiKey: sessions.apiKey }),
     );
   }
+  if (sessions) {
+    try {
+      results.push(await withSyntheticAccount({ auth, db, runId, suffix: "hh-owner" }, (ownerUid, ownerEmail) =>
+        withSyntheticAccount({ auth, db, runId, suffix: "hh-member" }, (memberUid, memberEmail) =>
+          journeyHouseholdRecipeGrant({
+            db, auth, runId,
+            owner: { uid: ownerUid, email: ownerEmail },
+            member: { uid: memberUid, email: memberEmail },
+            fetchFn: sessions.fetchFn, apiKey: sessions.apiKey,
+            pollMs: 2000, maxPolls: 45,
+            readLogs: sessions.readLogs,
+          }))));
+    } catch (err) {
+      results.push({ name: "household-recipe-grant", ok: false, detail: `threw: ${err.message}` });
+    }
+  }
+  if (sessions) {
+    const pair = async (name, a, b, journey) => {
+      try {
+        results.push(await withSyntheticAccount({ auth, db, runId, suffix: a }, (uidA, emailA) =>
+          withSyntheticAccount({ auth, db, runId, suffix: b }, (uidB, emailB) =>
+            journey({ uid: uidA, email: emailA }, { uid: uidB, email: emailB }))));
+      } catch (err) {
+        results.push({ name, ok: false, detail: `threw: ${err.message}` });
+      }
+    };
+    const common = { db, auth, runId, fetchFn: sessions.fetchFn, apiKey: sessions.apiKey, pollMs: 2000, maxPolls: 45, readLogs: sessions.readLogs };
+    await pair("report-close-moderator", "mod", "mod-reporter", (moderator, reporter) =>
+      journeyReportCloseModerator({ ...common, moderator, reporter }));
+    await pair("menu-forged-creator", "menu-sharer", "menu-named", (sharer, named) =>
+      journeyMenuForgedCreator({ ...common, sharer, named }));
+  }
   if (injectFailure) {
     results.push({ name: "injected-failure", ok: false, detail: "requested with --inject-failure" });
   }
@@ -212,7 +514,7 @@ async function main() {
   const { requireProject } = require("../lib/admin/require-project");
   const project = requireProject({ allowed: [STAGING_PROJECT] });
 
-  const { initializeApp } = require("firebase-admin/app");
+  const { initializeApp, applicationDefault } = require("firebase-admin/app");
   const { getAuth } = require("firebase-admin/auth");
   const { getFirestore } = require("firebase-admin/firestore");
   const { getStorage } = require("firebase-admin/storage");
@@ -239,6 +541,8 @@ async function main() {
       fetchFn: fetch,
       apiKey: stagingWebApiKey(),
       pauseMs: 1500,
+      readLogs: (service, since) =>
+        readFunctionLogs(fetch, async () => (await applicationDefault().getAccessToken()).access_token, service, since),
     },
   });
 
@@ -255,4 +559,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyMenuForgedCreator, isoWeekKey, restValue, syntheticEmail, parseArgs };

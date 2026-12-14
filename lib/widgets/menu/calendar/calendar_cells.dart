@@ -10,14 +10,18 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_week_grid.dart';
@@ -41,6 +45,7 @@ class CalendarWeekTable extends StatelessWidget {
     this.onTapDay,
     this.ruleDays = const {},
     this.isLit,
+    this.household,
   });
 
   final WeeklyMenuPlanViewModel vm;
@@ -49,6 +54,10 @@ class CalendarWeekTable extends StatelessWidget {
   /// "Jag placerar själv": whether a free place is lit because a tray dish
   /// fits there. Null lights nothing.
   final bool Function(DayOfWeek day, MealSlot slot)? isLit;
+
+  /// Set on a household week: change lines and the view an account that
+  /// cannot edit gets. Null leaves every cell as a personal week draws it.
+  final HouseholdWeekViewModel? household;
 
   /// Opens the day's rule sheet (BUT-2490); null leaves the day names inert.
   final void Function(DayOfWeek day)? onTapDay;
@@ -98,6 +107,7 @@ class CalendarWeekTable extends StatelessWidget {
         onTapMeal: onTapMeal,
         onTapLunchbox: onTapLunchbox,
         isLit: isLit,
+        household: household,
       ).cell(context, slot),
       footer: CalendarLegend(
         showNew:
@@ -138,7 +148,25 @@ class _DayCells {
     this.onTapMeal,
     required this.onTapLunchbox,
     this.isLit,
+    this.household,
   });
+
+  final HouseholdWeekViewModel? household;
+
+  bool get _readOnly => household?.isTeen ?? false;
+
+  /// Marks the dish's change as seen when it is opened, then runs [open].
+  VoidCallback _seenThen(WeeklyMenuPlanEntry entry, VoidCallback open) {
+    return () {
+      household?.markEntrySeen(entry);
+      open();
+    };
+  }
+
+  String? _noteFor(BuildContext context, WeeklyMenuPlanEntry entry) {
+    final note = household?.noteFor(plan, entry);
+    return note == null ? null : changedByText(context.l10n, note);
+  }
 
   final WeeklyMenuPlanViewModel vm;
   final WeeklyMenuPlan plan;
@@ -220,10 +248,29 @@ class _DayCells {
     return palette[sources.indexOf(from) % palette.length];
   }
 
+  Future<void> _switchBack(
+    BuildContext context,
+    String entryId,
+    EntryChoiceNote choice,
+  ) async {
+    final undo = UndoSnackBar.capture(context);
+    final message = context.l10n.weeklyMenuChoiceSwitchedBack(choice.original);
+    final done = await vm.useOriginalLine(
+      entryId,
+      choice.variant.ingredientIndex,
+    );
+    if (!done) return;
+    undo.show(
+      message,
+      onUndo: () => vm.restoreChoice(entryId, choice.variant),
+    );
+  }
+
   Widget _mealCell(BuildContext context, MealSlot slot) {
     if (plan.boxAt(day, slot) != null) return _boxCell(context, slot);
     final entry = plan.entryAt(day, slot);
     if (entry == null) {
+      if (_readOnly) return const CalendarReadOnlyEmptyCell();
       return wrapAsDropTarget(
         context: context,
         vm: vm,
@@ -245,6 +292,7 @@ class _DayCells {
     final order = vm.placementOrderOf(entry.id);
     final selecting = vm.selectionMode;
     final l10n = context.l10n;
+    final choice = vm.choiceNoteFor(entry);
     return wrapAsDropTarget(
       context: context,
       vm: vm,
@@ -254,6 +302,16 @@ class _DayCells {
         title: vm.entryTitle(entry),
         meta: _eatersMeta(l10n, slot),
         metaBold: family && _eatersDeviate(slot),
+        changeNote: _noteFor(context, entry),
+        choiceNote: choice == null
+            ? null
+            : l10n.weeklyMenuChoiceNote(choice.variant.chosen, choice.original),
+        choiceSemanticsLabel: choice == null
+            ? null
+            : l10n.a11yWeeklyMenuChoiceSwitchBack(choice.original),
+        onChoiceTap: choice == null || _readOnly
+            ? null
+            : () => _switchBack(context, entry.id, choice),
         edgeColor: slot == MealSlot.middag && _boxesMadeHere() > 0
             ? _middagColor(Theme.of(context).colorScheme, day)
             : null,
@@ -276,8 +334,15 @@ class _DayCells {
             : l10n.a11yWeeklyMenuPlacementOrder(order),
         selectionMode: selecting,
         selected: vm.isSelected(entry.id),
-        onTap: () {
-          if (selecting) {
+        onTap: _seenThen(entry, () {
+          if (_readOnly) {
+            // A recipe this device can already read opens, and so may one
+            // whose owner shared it with the household.
+            if (vm.resolveForNavigation(entry.recipeId) != null ||
+                (entry.recipeOwnerId?.isNotEmpty ?? false)) {
+              onTapRecipe(entry.recipeId);
+            }
+          } else if (selecting) {
             vm.toggleSelection(entry.id);
           } else if (onTapMeal != null) {
             onTapMeal!(day, slot);
@@ -286,8 +351,10 @@ class _DayCells {
           } else {
             onTapRecipe(entry.recipeId);
           }
-        },
-        dragPayload: MovePayload(entry, title: vm.entryTitle(entry)),
+        }),
+        dragPayload: _readOnly
+            ? null
+            : MovePayload(entry, title: vm.entryTitle(entry)),
       ),
     );
   }
@@ -314,7 +381,7 @@ class _DayCells {
           ? l10n.a11yLunchboxOpen(day.displayLabel)
           : l10n.a11yBoxOpenAt(slot.displayLabel, day.displayLabel),
       onTap: () {
-        if (!vm.selectionMode) onTapLunchbox(day, slot);
+        if (!vm.selectionMode && !_readOnly) onTapLunchbox(day, slot);
       },
     );
   }
@@ -337,6 +404,7 @@ class _DayCells {
   Widget _ovrigtDishesCell(BuildContext context) {
     final entries = plan.entriesAt(day, MealSlot.ovrigt);
     if (entries.isEmpty) {
+      if (_readOnly) return const CalendarReadOnlyEmptyCell();
       return wrapAsDropTarget(
         context: context,
         vm: vm,
@@ -380,14 +448,19 @@ class _DayCells {
             : l10n.a11yWeeklyMenuPlacementOrder(order),
         selectionMode: selecting,
         selected: allSelected,
+        changeNote: _noteFor(context, entries.first),
         onTap: () {
+          for (final e in entries) {
+            household?.markEntrySeen(e);
+          }
+          if (_readOnly) return;
           if (!selecting) return onTapOvrigt(day);
           // One tap chooses or clears every dish in the place.
           for (final e in entries) {
             if (vm.isSelected(e.id) == allSelected) vm.toggleSelection(e.id);
           }
         },
-        dragPayload: entries.length == 1
+        dragPayload: entries.length == 1 && !_readOnly
             ? MovePayload(entries.first, title: vm.entryTitle(entries.first))
             : null,
       ),

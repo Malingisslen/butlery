@@ -1,7 +1,7 @@
 [
   {
     "id": "a-fil",
-    "swedish": "a-fil",
+    "swedish": "A-fil",
     "group": "protein/dairy",
     "aliasesSv": [
       "acidofilus fil"
@@ -15,10 +15,10 @@
   },
   {
     "id": "milk-a2",
-    "swedish": "a2-mjölk",
+    "swedish": "A2-mjölk",
     "group": "protein/dairy",
     "aliasesSv": [
-      "a2 protein mjölk"
+      "A2 protein mjölk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -242,7 +242,8 @@
     "swedish": "amaro",
     "group": "other/beverage",
     "aliasesSv": [
-      "italiensk bitter,digestif"
+      "italiensk bitter",
+      "digestif"
     ],
     "isCompoundName": false,
     "properties": [
@@ -457,7 +458,8 @@
     "swedish": "ansjovisfiléer",
     "group": "protein/seafood",
     "aliasesSv": [
-      "ansjovis,sardeller"
+      "ansjovis",
+      "sardeller"
     ],
     "isCompoundName": false,
     "properties": [
@@ -471,7 +473,8 @@
     "swedish": "ansjovisspad",
     "group": "protein/seafood",
     "aliasesSv": [
-      "ansjovislag,sardellspad"
+      "ansjovislag",
+      "sardellspad"
     ],
     "isCompoundName": false,
     "properties": [
@@ -513,7 +516,7 @@
     "group": "other/beverage",
     "aliasesSv": [
       "apelsinsaft",
-      "oj",
+      "OJ",
       "färskpressad apelsin"
     ],
     "isCompoundName": false,
@@ -783,7 +786,9 @@
     "isCompoundName": false,
     "properties": [
       "needs-cooking",
-      "nightshade"
+      "nightshade",
+      "plant-based",
+      "vegan-friendly"
     ]
   },
   {
@@ -863,7 +868,8 @@
     "swedish": "babylökar",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "pärllök,smålök"
+      "pärllök",
+      "smålök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -876,7 +882,8 @@
     "swedish": "babyspenat",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "späd spenat,ung spenat"
+      "späd spenat",
+      "ung spenat"
     ],
     "isCompoundName": false,
     "properties": [
@@ -922,7 +929,9 @@
     "swedish": "baconskivor",
     "group": "protein/meat/pork",
     "aliasesSv": [
-      "bacon,fläskbacon,stekt bacon"
+      "bacon",
+      "fläskbacon",
+      "stekt bacon"
     ],
     "isCompoundName": false,
     "properties": [
@@ -1039,7 +1048,8 @@
     "swedish": "balsamico",
     "group": "other/condiment",
     "aliasesSv": [
-      "balsamvinäger,italiensk vinäger"
+      "balsamvinäger",
+      "italiensk vinäger"
     ],
     "isCompoundName": false,
     "properties": [
@@ -1070,7 +1080,8 @@
     "swedish": "bambuskott",
     "group": "vegetable/stem",
     "aliasesSv": [
-      "bambuskott konserv,skivad bambu"
+      "bambuskott konserv",
+      "skivad bambu"
     ],
     "isCompoundName": false,
     "properties": [
@@ -1224,7 +1235,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -1278,7 +1288,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "animal-product"
+      "animal-product",
+      "beef",
+      "meat"
     ]
   },
   {
@@ -1329,7 +1341,8 @@
     "swedish": "besciamelsås",
     "group": "other/condiment",
     "aliasesSv": [
-      "vit sås,mjölksås"
+      "vit sås",
+      "mjölksås"
     ],
     "isCompoundName": false,
     "properties": [
@@ -1348,7 +1361,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "needs-cooking"
+      "needs-cooking",
+      "plant-based",
+      "vegan-friendly"
     ]
   },
   {
@@ -1356,7 +1371,9 @@
     "swedish": "biff",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "köttbit,stek,nötbiff"
+      "köttbit",
+      "stek",
+      "nötbiff"
     ],
     "isCompoundName": false,
     "properties": [
@@ -1371,7 +1388,9 @@
     "swedish": "biffar",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "biffar,stekar,köttbiffar"
+      "biffar",
+      "stekar",
+      "köttbiffar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -1440,13 +1459,15 @@
     "swedish": "biscoff",
     "group": "other/baking",
     "aliasesSv": [
-      "speculoos,lotuskaka"
+      "speculoos",
+      "lotuskaka"
     ],
     "isCompoundName": false,
     "properties": [
       "plant-based",
       "processed",
-      "vegan-friendly"
+      "vegan-friendly",
+      "contains-gluten"
     ]
   },
   {
@@ -1454,12 +1475,14 @@
     "swedish": "biscoff spread",
     "group": "other/sweetener",
     "aliasesSv": [
-      "speculoospread,karamellspread"
+      "speculoospread",
+      "karamellspread"
     ],
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "vegan-friendly"
+      "vegan-friendly",
+      "contains-gluten"
     ]
   },
   {
@@ -1558,7 +1581,7 @@
     "group": "protein/seafood/shellfish",
     "aliasesSv": [
       "toffelkräfta",
-      "moreton bay bug"
+      "Moreton Bay bug"
     ],
     "isCompoundName": false,
     "properties": [
@@ -1674,7 +1697,9 @@
     "swedish": "blockchoklad",
     "group": "other/baking",
     "aliasesSv": [
-      "blockchoklad,mörk choklad,bakchoklad"
+      "blockchoklad",
+      "mörk choklad",
+      "bakchoklad"
     ],
     "isCompoundName": false,
     "properties": [
@@ -1705,6 +1730,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "meat",
       "pork",
       "processed"
@@ -1761,6 +1787,9 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
       "processed"
     ]
   },
@@ -1800,7 +1829,7 @@
     "swedish": "blåkrabba",
     "group": "protein/seafood/shellfish",
     "aliasesSv": [
-      "chesapeake krabba"
+      "Chesapeake krabba"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2009,13 +2038,15 @@
     "swedish": "bordelaisesås",
     "group": "other/condiment",
     "aliasesSv": [
-      "rödvinssås,bordelaissås"
+      "rödvinssås",
+      "bordelaissås"
     ],
     "isCompoundName": false,
     "properties": [
       "plant-based",
       "processed",
-      "vegan-friendly"
+      "vegan-friendly",
+      "sulfites"
     ]
   },
   {
@@ -2059,6 +2090,8 @@
     "isCompoundName": false,
     "properties": [
       "doesnt-freeze-well",
+      "mustard",
+      "plant-based",
       "processed",
       "vegan-friendly"
     ]
@@ -2336,7 +2369,8 @@
     "swedish": "broccoliört",
     "group": "vegetable/leaf",
     "aliasesSv": [
-      "rapini,broccoli rabe"
+      "rapini",
+      "broccoli rabe"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2406,7 +2440,6 @@
     "swedish": "brunkål",
     "group": "vegetable/cruciferous",
     "aliasesSv": [
-      "långkål",
       "julkål"
     ],
     "isCompoundName": false,
@@ -2436,8 +2469,10 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "contains-lactose",
       "dairy",
+      "meat",
       "processed"
     ]
   },
@@ -2474,8 +2509,7 @@
     "swedish": "brynt smör",
     "group": "fat/solid",
     "aliasesSv": [
-      "beurre noisette",
-      "nötsmör"
+      "beurre noisette"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2515,7 +2549,8 @@
     "swedish": "bränbär",
     "group": "fruit/common",
     "aliasesSv": [
-      "hjortron,multebär"
+      "hjortron",
+      "multebär"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2573,7 +2608,9 @@
     "swedish": "brödkryddor",
     "group": "spice/blend",
     "aliasesSv": [
-      "brödkrydda,brödkryddor,brödblandning"
+      "brödkrydda",
+      "brödkryddor",
+      "brödblandning"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2603,7 +2640,8 @@
     "swedish": "brödsirap",
     "group": "other/sweetener",
     "aliasesSv": [
-      "brödsirap,mörk sirap"
+      "brödsirap",
+      "mörk sirap"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2616,13 +2654,15 @@
     "swedish": "bubbel",
     "group": "other/beverage",
     "aliasesSv": [
-      "mousserande vin,champagne"
+      "mousserande vin",
+      "champagne"
     ],
     "isCompoundName": false,
     "properties": [
       "contains-alcohol",
       "plant-based",
-      "vegan-friendly"
+      "vegan-friendly",
+      "sulfites"
     ]
   },
   {
@@ -2695,6 +2735,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "celery",
       "plant-based",
       "vegan-friendly"
     ]
@@ -2709,6 +2750,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "celery",
       "plant-based",
       "processed",
       "vegan-friendly"
@@ -2724,6 +2766,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "celery",
       "plant-based",
       "processed",
       "vegan-friendly"
@@ -2740,6 +2783,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "celery",
       "meat",
       "poultry",
       "processed"
@@ -2756,6 +2800,8 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "beef",
+      "celery",
       "meat",
       "processed"
     ]
@@ -2809,7 +2855,8 @@
     "swedish": "bärcompott",
     "group": "fruit/common",
     "aliasesSv": [
-      "fruktcompott,kompott"
+      "fruktcompott",
+      "kompott"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2822,7 +2869,8 @@
     "swedish": "bärjuice",
     "group": "other/beverage",
     "aliasesSv": [
-      "bärsaft,bärdryck"
+      "bärsaft",
+      "bärdryck"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2835,7 +2883,8 @@
     "swedish": "bärmousse",
     "group": "other/dessert",
     "aliasesSv": [
-      "mousse,bärdessert"
+      "mousse",
+      "bärdessert"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2924,7 +2973,8 @@
     "swedish": "bönor",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "blandade bönor,kokta bönor"
+      "blandade bönor",
+      "kokta bönor"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2951,7 +3001,8 @@
     "swedish": "caesar dressing",
     "group": "other/condiment",
     "aliasesSv": [
-      "caesarsås,caesardressing"
+      "caesarsås",
+      "caesardressing"
     ],
     "isCompoundName": false,
     "properties": [
@@ -2979,6 +3030,7 @@
       "contains-lactose",
       "dairy",
       "doesnt-freeze-well",
+      "egg",
       "fish",
       "processed",
       "seafood"
@@ -3003,7 +3055,8 @@
     "swedish": "cajunskrydda",
     "group": "spice/blend",
     "aliasesSv": [
-      "cajun,kreolkrydda"
+      "cajun",
+      "kreolkrydda"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3016,7 +3069,8 @@
     "swedish": "calamansi",
     "group": "fruit/citrus",
     "aliasesSv": [
-      "calamondin,filippinsk lime"
+      "calamondin",
+      "filippinsk lime"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3180,8 +3234,7 @@
     "properties": [
       "animal-product",
       "beef",
-      "meat",
-      "needs-cooking"
+      "meat"
     ]
   },
   {
@@ -3193,7 +3246,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "tree-nut"
+      "plant-based",
+      "tree-nut",
+      "vegan-friendly"
     ]
   },
   {
@@ -3235,7 +3290,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "tree-nut"
+      "plant-based",
+      "tree-nut",
+      "vegan-friendly"
     ]
   },
   {
@@ -3243,7 +3300,9 @@
     "swedish": "caviar",
     "group": "protein/seafood",
     "aliasesSv": [
-      "kaviar,rysk kaviar,stör-rom"
+      "kaviar",
+      "rysk kaviar",
+      "stör-rom"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3257,7 +3316,8 @@
     "swedish": "caviar saus",
     "group": "other/condiment",
     "aliasesSv": [
-      "kaviarsås,rom-sås"
+      "kaviarsås",
+      "rom-sås"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3346,7 +3406,8 @@
     "swedish": "champinjoner",
     "group": "vegetable/mushroom",
     "aliasesSv": [
-      "svamp,vit champinjon"
+      "svamp",
+      "vit champinjon"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3393,6 +3454,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "processed",
       "soy",
@@ -3465,7 +3527,8 @@
     "swedish": "cheddarost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "cheddar,engelsk ost"
+      "cheddar",
+      "engelsk ost"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3567,7 +3630,8 @@
     "swedish": "chili pepper",
     "group": "spice/other",
     "aliasesSv": [
-      "chilipeppar,färsk chili"
+      "chilipeppar",
+      "färsk chili"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3646,7 +3710,8 @@
     "swedish": "chipotle",
     "group": "spice/ground",
     "aliasesSv": [
-      "rökt jalapeño,chipotle"
+      "rökt jalapeño",
+      "chipotle"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3662,7 +3727,8 @@
     "swedish": "chipotle i adobo",
     "group": "other/condiment",
     "aliasesSv": [
-      "chipotle i adobosås,mexikansk chili"
+      "chipotle i adobosås",
+      "mexikansk chili"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3700,6 +3766,7 @@
       "is-spicy",
       "nightshade",
       "plant-based",
+      "soy",
       "vegan-friendly"
     ]
   },
@@ -3710,8 +3777,9 @@
     "aliasesSv": [],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "vegan-friendly"
+      "animal-product",
+      "contains-lactose",
+      "dairy"
     ]
   },
   {
@@ -3719,7 +3787,8 @@
     "swedish": "chokladdryck",
     "group": "other/beverage",
     "aliasesSv": [
-      "varm choklad,kakao"
+      "varm choklad",
+      "kakao"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3750,7 +3819,8 @@
     "swedish": "chokladglass",
     "group": "other/dessert",
     "aliasesSv": [
-      "chokladglass,glass"
+      "chokladglass",
+      "glass"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3780,8 +3850,7 @@
     "swedish": "chokladmjölk",
     "group": "protein/dairy",
     "aliasesSv": [
-      "kakaomjölk",
-      "o'boy"
+      "kakaomjölk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3796,13 +3865,16 @@
     "swedish": "chokladmousse",
     "group": "other/dessert",
     "aliasesSv": [
-      "mousse au chocolat,chokladmousse"
+      "mousse au chocolat",
+      "chokladmousse"
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "egg",
+      "processed"
     ]
   },
   {
@@ -3810,7 +3882,8 @@
     "swedish": "chokladsås",
     "group": "other/condiment",
     "aliasesSv": [
-      "chokladsås,chokladtopping"
+      "chokladsås",
+      "chokladtopping"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3885,7 +3958,8 @@
     "swedish": "citronbalm",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "citronmeliss,melissa"
+      "citronmeliss",
+      "melissa"
     ],
     "isCompoundName": false,
     "properties": [
@@ -3912,7 +3986,8 @@
     "swedish": "citrongele",
     "group": "fruit/common",
     "aliasesSv": [
-      "citrongelé,citronmarmelad"
+      "citrongelé",
+      "citronmarmelad"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4007,7 +4082,8 @@
     "swedish": "citronzest",
     "group": "fruit/common",
     "aliasesSv": [
-      "citronskal riven,citronrivet"
+      "citronskal riven",
+      "citronrivet"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4020,7 +4096,8 @@
     "swedish": "citrusskal",
     "group": "vegetable/leaf",
     "aliasesSv": [
-      "citrusskal,skal"
+      "citrusskal",
+      "skal"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4034,7 +4111,7 @@
     "group": "protein/dairy",
     "aliasesSv": [
       "devongrädde",
-      "devon cream"
+      "Devon cream"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4082,7 +4159,8 @@
     "swedish": "cocktailtomater",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "små tomater,minitomater"
+      "små tomater",
+      "minitomater"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4132,7 +4210,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -4141,12 +4218,14 @@
     "swedish": "cookie butter",
     "group": "other/sweetener",
     "aliasesSv": [
-      "kakmjör,speculoospread"
+      "kakmjör",
+      "speculoospread"
     ],
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "vegan-friendly"
+      "vegan-friendly",
+      "contains-gluten"
     ]
   },
   {
@@ -4214,7 +4293,8 @@
     "swedish": "courgette",
     "group": "vegetable/fruit-veg",
     "aliasesSv": [
-      "zucchini,squash"
+      "zucchini",
+      "squash"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4242,7 +4322,8 @@
     "swedish": "cream cheese frosting",
     "group": "protein/dairy",
     "aliasesSv": [
-      "färskostglasyr,cream cheese-glasyr"
+      "färskostglasyr",
+      "cream cheese-glasyr"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4262,7 +4343,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "contains-alcohol"
+      "contains-alcohol",
+      "plant-based",
+      "vegan-friendly"
     ]
   },
   {
@@ -4275,7 +4358,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "contains-alcohol"
+      "contains-alcohol",
+      "plant-based",
+      "vegan-friendly"
     ]
   },
   {
@@ -4283,7 +4368,8 @@
     "swedish": "crème fraiche",
     "group": "protein/dairy",
     "aliasesSv": [
-      "creme fraiche,gräddfil"
+      "creme fraiche",
+      "gräddfil"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4322,7 +4408,8 @@
       "animal-product",
       "contains-gluten",
       "contains-lactose",
-      "dairy"
+      "dairy",
+      "egg"
     ]
   },
   {
@@ -4335,7 +4422,8 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "vegan-friendly"
+      "vegan-friendly",
+      "mustard"
     ]
   },
   {
@@ -4343,7 +4431,8 @@
     "swedish": "cumin",
     "group": "spice/other",
     "aliasesSv": [
-      "spiskummin,kummin"
+      "spiskummin",
+      "kummin"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4427,13 +4516,16 @@
     "swedish": "daim bits",
     "group": "other/baking",
     "aliasesSv": [
-      "daimkross,chokladbitar"
+      "daimkross",
+      "chokladbitar"
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
+      "animal-product",
+      "contains-lactose",
+      "dairy",
       "processed",
-      "vegan-friendly"
+      "tree-nut"
     ]
   },
   {
@@ -4470,8 +4562,7 @@
     "group": "other/beverage",
     "aliasesSv": [
       "japansk buljong",
-      "dashi pulver",
-      "kombu dashi"
+      "dashi pulver"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4485,7 +4576,8 @@
     "swedish": "demerara",
     "group": "other/sweetener",
     "aliasesSv": [
-      "demerarasocker,råsocker"
+      "demerarasocker",
+      "råsocker"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4498,7 +4590,8 @@
     "swedish": "digestive biscuit",
     "group": "grain/bread",
     "aliasesSv": [
-      "digestivekex,fullkornskex"
+      "digestivekex",
+      "fullkornskex"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4528,7 +4621,8 @@
     "swedish": "dijonsenap",
     "group": "spice/other",
     "aliasesSv": [
-      "dijonsenap,fransk senap"
+      "dijonsenap",
+      "fransk senap"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4543,7 +4637,8 @@
     "swedish": "dill",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "dillört,färsk dill"
+      "dillört",
+      "färsk dill"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4569,7 +4664,8 @@
     "swedish": "dillfrön",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "dillfrö,torkade dillfrön"
+      "dillfrö",
+      "torkade dillfrön"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4584,9 +4680,9 @@
     "aliasesSv": [],
     "isCompoundName": false,
     "properties": [
-      "doesnt-freeze-well",
-      "plant-based",
-      "vegan-friendly"
+      "animal-product",
+      "dairy",
+      "doesnt-freeze-well"
     ]
   },
   {
@@ -4610,7 +4706,8 @@
     "swedish": "dinkelmjöl",
     "group": "grain/flour",
     "aliasesSv": [
-      "dinkel,speltmjöl"
+      "dinkel",
+      "speltmjöl"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4624,7 +4721,8 @@
     "swedish": "dinkelvete",
     "group": "grain/whole",
     "aliasesSv": [
-      "dinkelkorn,spelt"
+      "dinkelkorn",
+      "spelt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4638,7 +4736,8 @@
     "swedish": "doce de leche",
     "group": "other/sweetener",
     "aliasesSv": [
-      "dulce de leche,mjölkkaramell"
+      "dulce de leche",
+      "mjölkkaramell"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4656,6 +4755,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "processed",
       "soy",
@@ -4684,6 +4784,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-alcohol"
     ]
   },
@@ -4692,7 +4793,8 @@
     "swedish": "dressing",
     "group": "other/condiment",
     "aliasesSv": [
-      "salladsdressing,vinegrette"
+      "salladsdressing",
+      "vinegrette"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4806,7 +4908,8 @@
       "needs-cooking",
       "plant-based",
       "processed",
-      "vegan-friendly"
+      "sesame",
+      "soy"
     ]
   },
   {
@@ -4814,7 +4917,7 @@
     "swedish": "dungenesskrabba",
     "group": "protein/seafood/shellfish",
     "aliasesSv": [
-      "pacific krabba"
+      "Pacific krabba"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4914,7 +5017,7 @@
     "swedish": "ekologisk mjölk",
     "group": "protein/dairy",
     "aliasesSv": [
-      "krav-mjölk",
+      "KRAV-mjölk",
       "ekomjölk"
     ],
     "isCompoundName": false,
@@ -4929,7 +5032,7 @@
     "swedish": "ekologiska ägg",
     "group": "protein/egg",
     "aliasesSv": [
-      "krav-ägg"
+      "KRAV-ägg"
     ],
     "isCompoundName": false,
     "properties": [
@@ -4949,7 +5052,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -5063,7 +5165,8 @@
     "swedish": "enkornvete",
     "group": "grain/whole",
     "aliasesSv": [
-      "einkorn,urvete"
+      "einkorn",
+      "urvete"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5151,7 +5254,8 @@
     "swedish": "espresso",
     "group": "other/beverage",
     "aliasesSv": [
-      "espressokaffe,stark kaffe"
+      "espressokaffe",
+      "stark kaffe"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5164,7 +5268,8 @@
     "swedish": "extra virgin",
     "group": "other/condiment",
     "aliasesSv": [
-      "extra virgin olivolja,kallpressad"
+      "extra virgin olivolja",
+      "kallpressad"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5178,7 +5283,8 @@
     "swedish": "fajita steak",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "fajitakött,mexikanskt kött"
+      "fajitakött",
+      "mexikanskt kött"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5207,7 +5313,8 @@
     "swedish": "falafel",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "kikärtsbullar,vegobullar"
+      "kikärtsbullar",
+      "vegobullar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5269,6 +5376,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "beef",
       "meat",
       "needs-cooking",
       "pork",
@@ -5372,7 +5480,8 @@
     "swedish": "fast tofu",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "fast tofu,extra firm tofu"
+      "fast tofu",
+      "extra firm tofu"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5399,7 +5508,8 @@
     "swedish": "fermenterad vitlök",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "svart vitlök,jäst vitlök"
+      "svart vitlök",
+      "jäst vitlök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5430,7 +5540,9 @@
     "swedish": "fetaost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "feta,grekisk ost,salladsost"
+      "feta",
+      "grekisk ost",
+      "salladsost"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5449,9 +5561,9 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
-      "vegan-friendly"
+      "egg"
     ]
   },
   {
@@ -5499,7 +5611,8 @@
     "swedish": "filet mignon",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "tournedos,filé mignon"
+      "tournedos",
+      "filé mignon"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5574,7 +5687,8 @@
     "swedish": "fiskbakelse",
     "group": "protein/seafood",
     "aliasesSv": [
-      "fiskpaté,fiskmos"
+      "fiskpaté",
+      "fiskmos"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5604,7 +5718,8 @@
     "swedish": "fiskbullare",
     "group": "protein/seafood",
     "aliasesSv": [
-      "fiskbullar,fiskbollar"
+      "fiskbullar",
+      "fiskbollar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5625,6 +5740,8 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-lactose",
+      "dairy",
       "fish",
       "needs-cooking",
       "processed",
@@ -5636,7 +5753,8 @@
     "swedish": "fiskfrikadeller",
     "group": "protein/seafood",
     "aliasesSv": [
-      "fiskkaker,fiskbiffar"
+      "fiskkaker",
+      "fiskbiffar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5682,7 +5800,9 @@
     "swedish": "fiskrom",
     "group": "protein/seafood",
     "aliasesSv": [
-      "rom,löjrom,sikrom"
+      "rom",
+      "löjrom",
+      "sikrom"
     ],
     "isCompoundName": false,
     "properties": [
@@ -5703,6 +5823,9 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-lactose",
+      "crustacean",
+      "dairy",
       "fish",
       "processed",
       "seafood"
@@ -6077,7 +6200,9 @@
     "swedish": "fläskkarré",
     "group": "protein/meat/pork",
     "aliasesSv": [
-      "fläskkarré,karré,kotlett"
+      "fläskkarré",
+      "karré",
+      "kotlett"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6279,7 +6404,8 @@
     "swedish": "foie gras",
     "group": "protein/meat/other",
     "aliasesSv": [
-      "gåslever,anklever"
+      "gåslever",
+      "anklever"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6358,7 +6484,6 @@
     "properties": [
       "animal-product",
       "fish",
-      "needs-cooking",
       "seafood"
     ]
   },
@@ -6367,7 +6492,10 @@
     "swedish": "formfranska",
     "group": "grain/bread",
     "aliasesSv": [
-      "formbröd,rostbröd,vitt bröd,skivat bröd"
+      "formbröd",
+      "rostbröd",
+      "vitt bröd",
+      "skivat bröd"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6411,7 +6539,8 @@
     "swedish": "fransk senap",
     "group": "other/condiment",
     "aliasesSv": [
-      "dijon,stark senap"
+      "dijon",
+      "stark senap"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6470,7 +6599,8 @@
     "swedish": "frisk koriander",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "färsk koriander,cilantro"
+      "färsk koriander",
+      "cilantro"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6500,7 +6630,8 @@
     "swedish": "frukt",
     "group": "fruit/common",
     "aliasesSv": [
-      "blandad frukt,färsk frukt"
+      "blandad frukt",
+      "färsk frukt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6528,7 +6659,8 @@
     "swedish": "fruktcompott",
     "group": "fruit/common",
     "aliasesSv": [
-      "kompott,kokt frukt"
+      "kompott",
+      "kokt frukt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6541,7 +6673,8 @@
     "swedish": "fruktmos",
     "group": "fruit/common",
     "aliasesSv": [
-      "fruktpuré,mosad frukt"
+      "fruktpuré",
+      "mosad frukt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6554,7 +6687,8 @@
     "swedish": "fruktpuré",
     "group": "fruit/common",
     "aliasesSv": [
-      "fruktmos,krossad frukt"
+      "fruktmos",
+      "krossad frukt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6567,7 +6701,8 @@
     "swedish": "fruktsaft",
     "group": "fruit/common",
     "aliasesSv": [
-      "juice,saft"
+      "juice",
+      "saft"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6767,7 +6902,8 @@
     "swedish": "frystblåbär",
     "group": "fruit/common",
     "aliasesSv": [
-      "frysta blåbär,djupfrysta blåbär"
+      "frysta blåbär",
+      "djupfrysta blåbär"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6780,7 +6916,8 @@
     "swedish": "frystbär",
     "group": "fruit/common",
     "aliasesSv": [
-      "frysta bär,djupfrysta bär"
+      "frysta bär",
+      "djupfrysta bär"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6793,7 +6930,8 @@
     "swedish": "frysthallon",
     "group": "fruit/common",
     "aliasesSv": [
-      "frysta hallon,djupfrysta hallon"
+      "frysta hallon",
+      "djupfrysta hallon"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6806,7 +6944,8 @@
     "swedish": "frystjordgubbar",
     "group": "fruit/berry",
     "aliasesSv": [
-      "frysta jordgubbar,djupfrysta jordgubbar"
+      "frysta jordgubbar",
+      "djupfrysta jordgubbar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -6899,6 +7038,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "fish",
       "processed",
       "seafood",
       "sesame"
@@ -6926,7 +7066,7 @@
     "swedish": "fårmjölk",
     "group": "protein/dairy",
     "aliasesSv": [
-      "tackjölk"
+      "tackmjölk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -7042,10 +7182,11 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
+      "animal-product",
+      "contains-lactose",
+      "dairy",
       "processed",
-      "tree-nut",
-      "vegan-friendly"
+      "tree-nut"
     ]
   },
   {
@@ -7057,9 +7198,10 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "processed"
     ]
   },
   {
@@ -7442,7 +7584,10 @@
     "swedish": "färskost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "philadelphiaost,smörgåsost,cream cheese,creamcheese"
+      "philadelphiaost",
+      "smörgåsost",
+      "cream cheese",
+      "creamcheese"
     ],
     "isCompoundName": false,
     "properties": [
@@ -7500,7 +7645,8 @@
     "swedish": "galanga",
     "group": "spice/other",
     "aliasesSv": [
-      "galanga,thailändsk ingefära"
+      "galanga",
+      "thailändsk ingefära"
     ],
     "isCompoundName": false,
     "properties": [
@@ -7527,7 +7673,8 @@
     "swedish": "ganache",
     "group": "other/baking",
     "aliasesSv": [
-      "chokladganache,chokladkräm"
+      "chokladganache",
+      "chokladkräm"
     ],
     "isCompoundName": false,
     "properties": [
@@ -7542,7 +7689,8 @@
     "swedish": "ganachetryfflar",
     "group": "other/baking",
     "aliasesSv": [
-      "chokladtryfflar,tryfflar"
+      "chokladtryfflar",
+      "tryfflar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -7606,7 +7754,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "animal-product"
+      "animal-product",
+      "meat",
+      "pork"
     ]
   },
   {
@@ -7614,11 +7764,14 @@
     "swedish": "gelatinblad",
     "group": "other/baking",
     "aliasesSv": [
-      "gelatin,bladgelatin"
+      "gelatin",
+      "bladgelatin"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "meat",
+      "pork",
       "processed"
     ]
   },
@@ -7752,7 +7905,9 @@
       "animal-product",
       "contains-gluten",
       "contains-lactose",
-      "dairy"
+      "dairy",
+      "egg",
+      "tree-nut"
     ]
   },
   {
@@ -7819,7 +7974,8 @@
     "swedish": "glass",
     "group": "other/dessert",
     "aliasesSv": [
-      "glass,vaniljglass"
+      "glass",
+      "vaniljglass"
     ],
     "isCompoundName": false,
     "properties": [
@@ -7931,7 +8087,8 @@
     "swedish": "glutenfri soja",
     "group": "other/condiment",
     "aliasesSv": [
-      "glutenfri sojasås,tamari"
+      "glutenfri sojasås",
+      "tamari"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8023,6 +8180,7 @@
     "properties": [
       "contains-alcohol",
       "plant-based",
+      "sulfites",
       "vegan-friendly"
     ]
   },
@@ -8095,7 +8253,8 @@
     "swedish": "gojibär",
     "group": "fruit/dried",
     "aliasesSv": [
-      "goji,wolfberries"
+      "goji",
+      "wolfberries"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8390,7 +8549,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -8399,7 +8557,8 @@
     "swedish": "griljerad skinka",
     "group": "protein/meat/pork",
     "aliasesSv": [
-      "julskinka,glaserad skinka"
+      "julskinka",
+      "glaserad skinka"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8472,8 +8631,7 @@
     "swedish": "grisfötter",
     "group": "protein/meat/pork",
     "aliasesSv": [
-      "fötter",
-      "kroketter"
+      "fötter"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8562,7 +8720,8 @@
     "swedish": "grovt salt",
     "group": "spice/other",
     "aliasesSv": [
-      "havssalt,flingsalt"
+      "havssalt",
+      "flingsalt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8581,7 +8740,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -8638,7 +8796,8 @@
     "swedish": "grå vinäger",
     "group": "other/condiment",
     "aliasesSv": [
-      "vitvinsvinger,vit vinäger"
+      "vitvinsvinger",
+      "vit vinäger"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8665,7 +8824,9 @@
     "swedish": "gräddersättning",
     "group": "fat/solid",
     "aliasesSv": [
-      "gräddersättning,kaffegrädde,mellangrädde"
+      "gräddersättning",
+      "kaffegrädde",
+      "mellangrädde"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8779,7 +8940,8 @@
     "swedish": "grön fondant",
     "group": "other/condiment",
     "aliasesSv": [
-      "grön sockerpasta,fondant"
+      "grön sockerpasta",
+      "fondant"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8793,7 +8955,8 @@
     "swedish": "grön gurka",
     "group": "vegetable/fruit-veg",
     "aliasesSv": [
-      "slanggurka,växthusgurka"
+      "slanggurka",
+      "växthusgurka"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8822,7 +8985,8 @@
     "swedish": "grön salsa",
     "group": "other/condiment",
     "aliasesSv": [
-      "salsa verde,grön salsa"
+      "salsa verde",
+      "grön salsa"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8850,7 +9014,8 @@
     "swedish": "gröna bönor",
     "group": "vegetable/legume",
     "aliasesSv": [
-      "haricots verts,brytbönor"
+      "haricots verts",
+      "brytbönor"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8945,7 +9110,8 @@
     "swedish": "grönsaksblandning",
     "group": "vegetable/leaf",
     "aliasesSv": [
-      "grönsaksmix,blandade grönsaker"
+      "grönsaksmix",
+      "blandade grönsaker"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8973,7 +9139,8 @@
     "swedish": "grönsaksbuljon",
     "group": "other/condiment",
     "aliasesSv": [
-      "grönsakbuljong,vegetabilisk buljong"
+      "grönsakbuljong",
+      "vegetabilisk buljong"
     ],
     "isCompoundName": false,
     "properties": [
@@ -8995,7 +9162,8 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "vegan-friendly"
+      "vegan-friendly",
+      "celery"
     ]
   },
   {
@@ -9003,7 +9171,8 @@
     "swedish": "grönsaksfond",
     "group": "other/condiment",
     "aliasesSv": [
-      "vegetabilisk fond,grönsaksspäd"
+      "vegetabilisk fond",
+      "grönsaksspäd"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9022,6 +9191,9 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
       "processed"
     ]
   },
@@ -9146,7 +9318,8 @@
     "swedish": "gul senap",
     "group": "other/condiment",
     "aliasesSv": [
-      "amerikansk senap,mild senap"
+      "amerikansk senap",
+      "mild senap"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9161,7 +9334,8 @@
     "swedish": "gul zucchini",
     "group": "vegetable/fruit-veg",
     "aliasesSv": [
-      "gul squash,gul zucchini"
+      "gul squash",
+      "gul zucchini"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9235,7 +9409,8 @@
     "swedish": "gulsirap",
     "group": "other/sweetener",
     "aliasesSv": [
-      "ljus sirap,golden syrup"
+      "ljus sirap",
+      "golden syrup"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9456,7 +9631,8 @@
     "swedish": "hallon godis",
     "group": "fruit/common",
     "aliasesSv": [
-      "hallongodis,hallon karamell"
+      "hallongodis",
+      "hallon karamell"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9469,7 +9645,8 @@
     "swedish": "hallong sylt",
     "group": "fruit/common",
     "aliasesSv": [
-      "hallonsylt,hallon sylt"
+      "hallonsylt",
+      "hallon sylt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9482,7 +9659,8 @@
     "swedish": "hallonjuice",
     "group": "other/beverage",
     "aliasesSv": [
-      "hallonsaft,hallon juice"
+      "hallonsaft",
+      "hallon juice"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9495,13 +9673,14 @@
     "swedish": "hallonmousse",
     "group": "other/dessert",
     "aliasesSv": [
-      "mousse hallon,hallondessert"
+      "mousse hallon",
+      "hallondessert"
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "dairy",
+      "processed"
     ]
   },
   {
@@ -9509,7 +9688,8 @@
     "swedish": "hallonpuré",
     "group": "fruit/common",
     "aliasesSv": [
-      "hallonmos,krossade hallon"
+      "hallonmos",
+      "krossade hallon"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9548,7 +9728,8 @@
     "swedish": "hallonsås",
     "group": "fruit/common",
     "aliasesSv": [
-      "hallon sås,halloncoulis"
+      "hallon sås",
+      "halloncoulis"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9593,7 +9774,8 @@
     "swedish": "halvkorn",
     "group": "grain/whole",
     "aliasesSv": [
-      "pärlkorn,pärlgryn"
+      "pärlkorn",
+      "pärlgryn"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9607,7 +9789,8 @@
     "swedish": "hamburgare nöt",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "hamburgare,hamburgarkött"
+      "hamburgare",
+      "hamburgarkött"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9693,7 +9876,8 @@
     "swedish": "hare",
     "group": "protein/meat/game",
     "aliasesSv": [
-      "vilthare,fälthare"
+      "vilthare",
+      "fälthare"
     ],
     "isCompoundName": false,
     "properties": [
@@ -9796,13 +9980,16 @@
     "swedish": "hasselnötskräm",
     "group": "other/nut-seed/tree-nut",
     "aliasesSv": [
-      "nötkräm"
+      "nötkräm",
+      "nutella"
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "tree-nut",
-      "vegan-friendly"
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "processed",
+      "tree-nut"
     ]
   },
   {
@@ -9843,7 +10030,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "tree-nut"
+      "plant-based",
+      "tree-nut",
+      "vegan-friendly"
     ]
   },
   {
@@ -9883,7 +10072,7 @@
     "aliasesSv": [
       "havremjölk",
       "oatly",
-      "ikaffe"
+      "iKaffe"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10022,7 +10211,9 @@
     "properties": [
       "contains-gluten",
       "doesnt-freeze-well",
-      "processed"
+      "plant-based",
+      "processed",
+      "vegan-friendly"
     ]
   },
   {
@@ -10392,7 +10583,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -10418,7 +10608,8 @@
     "swedish": "heta jalapeños",
     "group": "other/condiment",
     "aliasesSv": [
-      "picklade jalapeños,heta chili"
+      "picklade jalapeños",
+      "heta chili"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10487,7 +10678,8 @@
     "swedish": "hjort",
     "group": "protein/meat/game",
     "aliasesSv": [
-      "hjortkött,kronhjort"
+      "hjortkött",
+      "kronhjort"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10502,7 +10694,8 @@
     "swedish": "hjorthornsalt",
     "group": "other/baking",
     "aliasesSv": [
-      "ammoniumkarbonat,bakpulversalt"
+      "ammoniumkarbonat",
+      "bakpulversalt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10619,7 +10812,9 @@
     "swedish": "hoki",
     "group": "protein/seafood",
     "aliasesSv": [
-      "hoki,blå kummel,nyazeeländsk kummel"
+      "hoki",
+      "blå kummel",
+      "nyazeeländsk kummel"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10689,9 +10884,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "animal-product",
       "doesnt-freeze-well",
-      "plant-based"
+      "plant-based",
+      "vegan-friendly"
     ]
   },
   {
@@ -10699,7 +10894,8 @@
     "swedish": "honungssirap",
     "group": "other/sweetener",
     "aliasesSv": [
-      "honungsirap,honey syrup"
+      "honungsirap",
+      "honey syrup"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10763,6 +10959,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "nightshade",
       "plant-based",
       "processed",
@@ -10790,7 +10987,8 @@
     "swedish": "hummerfond",
     "group": "other/condiment",
     "aliasesSv": [
-      "hummerbuljong,skaldjursfond"
+      "hummerbuljong",
+      "skaldjursfond"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10811,7 +11009,9 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-lactose",
       "crustacean",
+      "dairy",
       "processed",
       "seafood"
     ]
@@ -10850,9 +11050,7 @@
     "id": "household-cheese",
     "swedish": "hushållsost",
     "group": "protein/dairy",
-    "aliasesSv": [
-      "husmanskost"
-    ],
+    "aliasesSv": [],
     "isCompoundName": false,
     "properties": [
       "animal-product",
@@ -10913,7 +11111,9 @@
     "swedish": "högrrev",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "högrev,nötrev,grytbit"
+      "högrev",
+      "nötrev",
+      "grytbit"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10928,7 +11128,8 @@
     "swedish": "höstgurka",
     "group": "vegetable/fruit-veg",
     "aliasesSv": [
-      "inläggningsgurka,saltgurka"
+      "inläggningsgurka",
+      "saltgurka"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10971,7 +11172,8 @@
     "swedish": "imat fraiche",
     "group": "other/condiment",
     "aliasesSv": [
-      "matlagningscreme,lätt creme fraiche"
+      "imat",
+      "imat fraiche"
     ],
     "isCompoundName": false,
     "properties": [
@@ -10991,7 +11193,9 @@
     "isCompoundName": false,
     "properties": [
       "needs-cooking",
-      "soy"
+      "plant-based",
+      "soy",
+      "vegan-friendly"
     ]
   },
   {
@@ -11027,7 +11231,8 @@
     "swedish": "inlagd grönsaker",
     "group": "other/condiment",
     "aliasesSv": [
-      "pickles,syrade grönsaker"
+      "pickles",
+      "syrade grönsaker"
     ],
     "isCompoundName": false,
     "properties": [
@@ -11080,6 +11285,7 @@
     "properties": [
       "animal-product",
       "fish",
+      "mustard",
       "processed",
       "seafood"
     ]
@@ -11229,6 +11435,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "meat",
       "needs-cooking",
       "pork",
@@ -11241,7 +11448,7 @@
     "group": "protein/meat/pork",
     "aliasesSv": [
       "salsiccia",
-      "fenkorvkorv"
+      "fänkålskorv"
     ],
     "isCompoundName": false,
     "properties": [
@@ -11310,7 +11517,8 @@
     "swedish": "jalapeños",
     "group": "other/condiment",
     "aliasesSv": [
-      "jalapeño,grön chili"
+      "jalapeño",
+      "grön chili"
     ],
     "isCompoundName": false,
     "properties": [
@@ -11350,7 +11558,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -11403,7 +11610,8 @@
     "swedish": "jordgubbe",
     "group": "fruit/berry",
     "aliasesSv": [
-      "jordgubbar,smultron"
+      "jordgubbar",
+      "smultron"
     ],
     "isCompoundName": false,
     "properties": [
@@ -11516,9 +11724,10 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "processed"
     ]
   },
   {
@@ -11537,7 +11746,8 @@
     "swedish": "juiced citron",
     "group": "other/beverage",
     "aliasesSv": [
-      "citronsaft,pressad citron"
+      "citronsaft",
+      "pressad citron"
     ],
     "isCompoundName": false,
     "properties": [
@@ -11632,7 +11842,6 @@
     "properties": [
       "animal-product",
       "meat",
-      "needs-cooking",
       "pork",
       "processed"
     ]
@@ -11740,7 +11949,8 @@
     "swedish": "kakao",
     "group": "other/baking",
     "aliasesSv": [
-      "kakaopulver,osötat kakao"
+      "kakaopulver",
+      "osötat kakao"
     ],
     "isCompoundName": false,
     "properties": [
@@ -11840,7 +12050,8 @@
     "swedish": "kalamata oliver",
     "group": "other/condiment",
     "aliasesSv": [
-      "kalamata,grekiska oliver"
+      "kalamata",
+      "grekiska oliver"
     ],
     "isCompoundName": false,
     "properties": [
@@ -11854,7 +12065,8 @@
     "swedish": "kalebass",
     "group": "other/condiment",
     "aliasesSv": [
-      "flaskpumpa,kalebasskvuask"
+      "flaskpumpa",
+      "kalebasskvuask"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12032,6 +12244,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "beef",
       "meat"
     ]
   },
@@ -12047,6 +12260,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "beef",
       "meat",
       "processed"
     ]
@@ -12160,7 +12374,8 @@
     "swedish": "kanderad frukt",
     "group": "fruit/common",
     "aliasesSv": [
-      "kanderad,glacerad frukt"
+      "kanderad",
+      "glacerad frukt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12173,7 +12388,8 @@
     "swedish": "kanderade frukter",
     "group": "fruit/common",
     "aliasesSv": [
-      "kanderade frukter,glacerade frukter"
+      "kanderade frukter",
+      "glacerade frukter"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12201,7 +12417,8 @@
     "swedish": "kandis",
     "group": "other/sweetener",
     "aliasesSv": [
-      "kandissocker,kristallsocker"
+      "kandissocker",
+      "kristallsocker"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12259,7 +12476,8 @@
     "swedish": "kanin",
     "group": "protein/meat/game",
     "aliasesSv": [
-      "kaninköt,tamkanin"
+      "kaninköt",
+      "tamkanin"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12303,7 +12521,8 @@
     "swedish": "kantareller",
     "group": "vegetable/mushroom",
     "aliasesSv": [
-      "kantarell,gyllenkantarell"
+      "kantarell",
+      "gyllenkantarell"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12330,7 +12549,8 @@
     "swedish": "kapriser",
     "group": "other/condiment",
     "aliasesSv": [
-      "kapris,inlagda kapris"
+      "kapris",
+      "inlagda kapris"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12344,7 +12564,8 @@
     "swedish": "karameliserad lök",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "stekt lök,söt lök"
+      "stekt lök",
+      "söt lök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12357,7 +12578,8 @@
     "swedish": "karameliserad mjölk",
     "group": "other/sweetener",
     "aliasesSv": [
-      "dulce de leche,karamellmjölk"
+      "dulce de leche",
+      "karamellmjölk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12514,7 +12736,8 @@
     "swedish": "karvé",
     "group": "spice/other",
     "aliasesSv": [
-      "kummin,brödkummin"
+      "kummin",
+      "brödkummin"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12725,7 +12948,9 @@
     "swedish": "ketjap manis",
     "group": "other/condiment",
     "aliasesSv": [
-      "ketjap manis,söt sojasås,indonesisk soja"
+      "ketjap manis",
+      "söt sojasås",
+      "indonesisk soja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12781,7 +13006,8 @@
     "swedish": "kikärter",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "kikärtor,garbanzo"
+      "kikärtor",
+      "garbanzo"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12868,7 +13094,8 @@
     "swedish": "kinesisk broccoli",
     "group": "vegetable/leaf",
     "aliasesSv": [
-      "kai-lan,gai lan"
+      "kai-lan",
+      "gai lan"
     ],
     "isCompoundName": false,
     "properties": [
@@ -12894,7 +13121,8 @@
     "swedish": "kinesisk gräslök",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "purjolök kinesisk,vitlöksgräslök"
+      "purjolök kinesisk",
+      "vitlöksgräslök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13117,7 +13345,8 @@
     "swedish": "kokos toddy",
     "group": "other/condiment",
     "aliasesSv": [
-      "kokosnektar,palmsocker"
+      "kokosnektar",
+      "palmsocker"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13158,7 +13387,9 @@
     "swedish": "kokosflingor",
     "group": "fruit/exotic",
     "aliasesSv": [
-      "kokosraspel,riven kokos,kokos"
+      "kokosraspel",
+      "riven kokos",
+      "kokos"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13232,7 +13463,6 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "tree-nut",
       "vegan-friendly"
     ]
   },
@@ -13416,7 +13646,8 @@
     "swedish": "koriander",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "cilantro,korianderblad"
+      "cilantro",
+      "korianderblad"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13429,7 +13660,8 @@
     "swedish": "korianderblad",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "koriander,cilantro"
+      "koriander",
+      "cilantro"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13442,7 +13674,8 @@
     "swedish": "korianderfrö",
     "group": "spice/other",
     "aliasesSv": [
-      "korianderfrö,hel koriander"
+      "korianderfrö",
+      "hel koriander"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13468,7 +13701,8 @@
     "swedish": "korint",
     "group": "fruit/dried",
     "aliasesSv": [
-      "korintsrussin,små russin"
+      "korintsrussin",
+      "små russin"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13554,7 +13788,8 @@
     "swedish": "korsbär",
     "group": "fruit/common",
     "aliasesSv": [
-      "körsbär,bigarråer"
+      "körsbär",
+      "bigarråer"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13582,10 +13817,14 @@
     "id": "hot-dog-buns",
     "swedish": "korvbröd",
     "group": "grain/pasta-bread",
-    "aliasesSv": [],
+    "aliasesSv": [
+      "varmkorvsbröd"
+    ],
     "isCompoundName": false,
     "properties": [
-      "contains-gluten"
+      "contains-gluten",
+      "plant-based",
+      "vegan-friendly"
     ]
   },
   {
@@ -13691,11 +13930,14 @@
     "swedish": "kronärtskockskräm",
     "group": "other/condiment",
     "aliasesSv": [
-      "kronärtskockscréme,kronärtskockspasta"
+      "kronärtskockscréme",
+      "kronärtskockspasta"
     ],
     "isCompoundName": false,
     "properties": [
-      "processed"
+      "plant-based",
+      "processed",
+      "vegan-friendly"
     ]
   },
   {
@@ -13703,7 +13945,8 @@
     "swedish": "krossad tomat",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "krossade tomater,hackade tomater"
+      "krossade tomater",
+      "hackade tomater"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13764,7 +14007,10 @@
     "swedish": "krutonger",
     "group": "grain/pasta-bread",
     "aliasesSv": [
-      "brödbitar,salladskrutonger,brödkrutonger,brodkrutonger"
+      "brödbitar",
+      "salladskrutonger",
+      "brödkrutonger",
+      "brodkrutonger"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13778,7 +14024,8 @@
     "swedish": "kryddad chili",
     "group": "spice/other",
     "aliasesSv": [
-      "chilipulver,kryddchili"
+      "chilipulver",
+      "kryddchili"
     ],
     "isCompoundName": false,
     "properties": [
@@ -13807,7 +14054,8 @@
     "swedish": "kryddkål",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "savoykål,krusig kål"
+      "savoykål",
+      "krusig kål"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14140,7 +14388,8 @@
     "swedish": "kycklingbröst",
     "group": "protein/meat/poultry",
     "aliasesSv": [
-      "kycklingfilé,bröstfilé"
+      "kycklingfilé",
+      "bröstfilé"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14221,7 +14470,8 @@
     "swedish": "kycklingfiléer",
     "group": "protein/meat/poultry",
     "aliasesSv": [
-      "kycklingbröst,filéer"
+      "kycklingbröst",
+      "filéer"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14417,7 +14667,9 @@
     "swedish": "kycklinglårfilé",
     "group": "protein/meat/poultry",
     "aliasesSv": [
-      "kycklinglårfilé,lårfilé,mörk filé"
+      "kycklinglårfilé",
+      "lårfilé",
+      "mörk filé"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14438,6 +14690,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "meat",
       "needs-cooking",
       "poultry",
@@ -14449,7 +14702,6 @@
     "swedish": "kycklingoystern",
     "group": "protein/meat/poultry",
     "aliasesSv": [
-      "ostron",
       "ryggbit"
     ],
     "isCompoundName": false,
@@ -14590,8 +14842,10 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "contains-lactose",
       "dairy",
+      "egg",
       "processed"
     ]
   },
@@ -14600,7 +14854,8 @@
     "swedish": "källarrygg",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "entrecôte,ryggbiff"
+      "entrecôte",
+      "ryggbiff"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14615,7 +14870,8 @@
     "swedish": "kärnmjöl",
     "group": "grain/flour",
     "aliasesSv": [
-      "fullkornsmjöl,grahamsmjöl"
+      "fullkornsmjöl",
+      "grahamsmjöl"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14705,7 +14961,8 @@
     "swedish": "körsbärssaft",
     "group": "fruit/common",
     "aliasesSv": [
-      "körsbärsjuice,cherry juice"
+      "körsbärsjuice",
+      "cherry juice"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14734,7 +14991,8 @@
     "swedish": "körsbärstomater",
     "group": "vegetable/fruit-veg",
     "aliasesSv": [
-      "körsbärstomater,små tomater"
+      "körsbärstomater",
+      "små tomater"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14764,12 +15022,14 @@
     "swedish": "köttbuljong",
     "group": "other/condiment",
     "aliasesSv": [
-      "köttbuljong,oxbuljong"
+      "köttbuljong",
+      "oxbuljong"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "processed"
+      "processed",
+      "meat"
     ]
   },
   {
@@ -14781,9 +15041,13 @@
     "properties": [
       "animal-product",
       "beef",
+      "contains-gluten",
+      "contains-lactose",
+      "dairy",
       "egg",
       "meat",
-      "needs-cooking"
+      "needs-cooking",
+      "pork"
     ]
   },
   {
@@ -14805,7 +15069,8 @@
     "swedish": "köttfärssås",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "bolognese,färssås"
+      "bolognese",
+      "färssås"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14852,7 +15117,8 @@
     "swedish": "ladyfinger",
     "group": "grain/bread",
     "aliasesSv": [
-      "savoiardi,tiramisukaka"
+      "savoiardi",
+      "tiramisukaka"
     ],
     "isCompoundName": false,
     "properties": [
@@ -14884,7 +15150,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -14913,7 +15178,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -14928,7 +15192,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -14940,7 +15203,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -14955,7 +15217,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -14980,7 +15241,8 @@
     "swedish": "lakrits",
     "group": "other/sweetener",
     "aliasesSv": [
-      "lakritsrot,salmiak"
+      "lakritsrot",
+      "salmiak"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15008,7 +15270,7 @@
     "swedish": "laktosfri grädde",
     "group": "protein/dairy",
     "aliasesSv": [
-      "lf grädde",
+      "LF grädde",
       "laktosbefriad grädde"
     ],
     "isCompoundName": false,
@@ -15023,7 +15285,7 @@
     "group": "protein/dairy",
     "aliasesSv": [
       "lf mjölk",
-      "minus l"
+      "minus L"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15036,7 +15298,7 @@
     "swedish": "laktosfri yoghurt",
     "group": "protein/dairy",
     "aliasesSv": [
-      "lf yoghurt"
+      "LF yoghurt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15104,7 +15366,8 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "lamb"
+      "lamb",
+      "meat"
     ]
   },
   {
@@ -15287,7 +15550,7 @@
     "group": "protein/seafood/shellfish",
     "aliasesSv": [
       "taggig hummer",
-      "caribbean lobster"
+      "Caribbean lobster"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15302,7 +15565,8 @@
     "swedish": "lantbröd",
     "group": "grain/bread",
     "aliasesSv": [
-      "lantbröd,rustikt bröd"
+      "lantbröd",
+      "rustikt bröd"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15322,7 +15586,6 @@
     "properties": [
       "animal-product",
       "meat",
-      "needs-cooking",
       "pork",
       "processed"
     ]
@@ -15350,7 +15613,8 @@
     "swedish": "lasagneplatta",
     "group": "grain/pasta-bread",
     "aliasesSv": [
-      "lasagneplattor,lasagneark"
+      "lasagneplattor",
+      "lasagneark"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15369,9 +15633,9 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
-      "vegan-friendly"
+      "egg"
     ]
   },
   {
@@ -15410,7 +15674,8 @@
     "swedish": "lavendel",
     "group": "spice/other",
     "aliasesSv": [
-      "lavendelblomma,torkad lavendel"
+      "lavendelblomma",
+      "torkad lavendel"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15468,7 +15733,8 @@
     "swedish": "laxöring",
     "group": "protein/seafood",
     "aliasesSv": [
-      "öring,sjööring"
+      "öring",
+      "sjööring"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15503,6 +15769,8 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-lactose",
+      "dairy",
       "meat",
       "needs-cooking",
       "pork",
@@ -15514,13 +15782,15 @@
     "swedish": "leverpatté",
     "group": "other/condiment",
     "aliasesSv": [
-      "leverpaté,leverpastej"
+      "leverpaté",
+      "leverpastej"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
       "meat",
-      "processed"
+      "processed",
+      "pork"
     ]
   },
   {
@@ -15544,7 +15814,8 @@
     "swedish": "limeblad",
     "group": "spice/other",
     "aliasesSv": [
-      "kaffir lime,kaffirlimeblad"
+      "kaffir lime",
+      "kaffirlimeblad"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15557,7 +15828,8 @@
     "swedish": "limeklyftor",
     "group": "fruit/common",
     "aliasesSv": [
-      "lime skivor,citronklyftor"
+      "lime skivor",
+      "citronklyftor"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15629,7 +15901,8 @@
     "swedish": "linfrö",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "linfrön,flaxfrö"
+      "linfrön",
+      "flaxfrö"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15818,7 +16091,8 @@
     "swedish": "ljus soja",
     "group": "other/condiment",
     "aliasesSv": [
-      "ljus sojasås,saltad soja"
+      "ljus sojasås",
+      "saltad soja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15834,7 +16108,8 @@
     "swedish": "lotus spread",
     "group": "other/sweetener",
     "aliasesSv": [
-      "lotuskräm,cookie butter"
+      "lotuskräm",
+      "cookie butter"
     ],
     "isCompoundName": false,
     "properties": [
@@ -15952,7 +16227,8 @@
     "swedish": "lutfisk",
     "group": "protein/seafood",
     "aliasesSv": [
-      "julmat,torsk i lut"
+      "julmat",
+      "torsk i lut"
     ],
     "isCompoundName": false,
     "properties": [
@@ -16069,9 +16345,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "dairy",
+      "processed"
     ]
   },
   {
@@ -16260,7 +16536,8 @@
     "properties": [
       "plant-based",
       "processed",
-      "vegan-friendly"
+      "vegan-friendly",
+      "contains-gluten"
     ]
   },
   {
@@ -16296,7 +16573,8 @@
     "swedish": "maizena",
     "group": "other/baking",
     "aliasesSv": [
-      "majsstärkelse,majsmjöl"
+      "majsstärkelse",
+      "majsmjöl"
     ],
     "isCompoundName": false,
     "properties": [
@@ -16318,6 +16596,7 @@
       "animal-product",
       "doesnt-freeze-well",
       "egg",
+      "mustard",
       "processed"
     ]
   },
@@ -16326,7 +16605,8 @@
     "swedish": "majs",
     "group": "vegetable/fruit-veg",
     "aliasesSv": [
-      "majs konserv,sockermajs"
+      "majs konserv",
+      "sockermajs"
     ],
     "isCompoundName": false,
     "properties": [
@@ -16395,7 +16675,8 @@
     "swedish": "majssalsa",
     "group": "other/condiment",
     "aliasesSv": [
-      "majsrelish,cornsalsa"
+      "majsrelish",
+      "cornsalsa"
     ],
     "isCompoundName": false,
     "properties": [
@@ -16510,7 +16791,8 @@
     "swedish": "mald ingefära",
     "group": "spice/other",
     "aliasesSv": [
-      "ingefärspulver,torkad ingefära"
+      "ingefärspulver",
+      "torkad ingefära"
     ],
     "isCompoundName": false,
     "properties": [
@@ -16682,12 +16964,14 @@
     "swedish": "malsocker",
     "group": "other/sweetener",
     "aliasesSv": [
-      "maltsocker,maltextrakt"
+      "maltsocker",
+      "maltextrakt"
     ],
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "vegan-friendly"
+      "vegan-friendly",
+      "contains-gluten"
     ]
   },
   {
@@ -16722,7 +17006,8 @@
     "swedish": "mandel",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "mandlar,mandelkärna"
+      "mandlar",
+      "mandelkärna"
     ],
     "isCompoundName": false,
     "properties": [
@@ -16740,11 +17025,11 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
+      "egg",
       "processed",
-      "tree-nut",
-      "vegan-friendly"
+      "tree-nut"
     ]
   },
   {
@@ -16830,7 +17115,6 @@
     "properties": [
       "nightshade",
       "plant-based",
-      "tree-nut",
       "vegan-friendly"
     ]
   },
@@ -16843,7 +17127,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "tree-nut"
+      "plant-based",
+      "tree-nut",
+      "vegan-friendly"
     ]
   },
   {
@@ -16941,7 +17227,7 @@
     "group": "protein/seafood/shellfish",
     "aliasesSv": [
       "svart krabba",
-      "scylla"
+      "Scylla"
     ],
     "isCompoundName": false,
     "properties": [
@@ -16971,7 +17257,8 @@
     "swedish": "manitoba cream",
     "group": "grain/flour",
     "aliasesSv": [
-      "manitoba mjöl,starkt vetemjöl"
+      "manitoba mjöl",
+      "starkt vetemjöl"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17044,7 +17331,8 @@
     "swedish": "marinerad kyckling",
     "group": "protein/meat/poultry",
     "aliasesSv": [
-      "kryddad kyckling,färdig kyckling"
+      "kryddad kyckling",
+      "färdig kyckling"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17059,7 +17347,8 @@
     "swedish": "marinerad tempeh",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "kryddad tempeh,färdig tempeh"
+      "kryddad tempeh",
+      "färdig tempeh"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17073,7 +17362,8 @@
     "swedish": "marmelad",
     "group": "other/condiment",
     "aliasesSv": [
-      "fruktmarmelad,citrusmarmelad"
+      "fruktmarmelad",
+      "citrusmarmelad"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17147,7 +17437,8 @@
     "swedish": "maräng",
     "group": "other/baking",
     "aliasesSv": [
-      "maräng,vispad äggvita"
+      "maräng",
+      "vispad äggvita"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17199,7 +17490,6 @@
     "properties": [
       "animal-product",
       "fish",
-      "needs-cooking",
       "seafood"
     ]
   },
@@ -17299,8 +17589,7 @@
     "group": "protein/dairy",
     "aliasesSv": [
       "matgrädde",
-      "grädde 15%",
-      "vispningsgrädde"
+      "grädde 15%"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17314,7 +17603,8 @@
     "swedish": "matvete",
     "group": "grain/whole",
     "aliasesSv": [
-      "vetekorn,kokvete"
+      "vetekorn",
+      "kokvete"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17404,8 +17694,7 @@
     "swedish": "medwurst",
     "group": "protein/meat/pork",
     "aliasesSv": [
-      "medisterkorv",
-      "leverwurst"
+      "medisterkorv"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17476,7 +17765,8 @@
     "swedish": "melsocker",
     "group": "other/sweetener",
     "aliasesSv": [
-      "florsocker,pudersock"
+      "florsocker",
+      "pudersock"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17591,7 +17881,8 @@
     "swedish": "mindre ägg",
     "group": "protein/egg",
     "aliasesSv": [
-      "små ägg,s-ägg"
+      "små ägg",
+      "S-ägg"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17604,7 +17895,8 @@
     "swedish": "mineralvatten",
     "group": "other/beverage",
     "aliasesSv": [
-      "kolsyrat vatten,sodavatten"
+      "kolsyrat vatten",
+      "sodavatten"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17662,7 +17954,8 @@
     "swedish": "minneola",
     "group": "fruit/citrus",
     "aliasesSv": [
-      "tangelo,citrusfrukt"
+      "tangelo",
+      "citrusfrukt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17720,7 +18013,8 @@
     "swedish": "miso",
     "group": "other/condiment",
     "aliasesSv": [
-      "misopasta,japansk miso"
+      "misopasta",
+      "japansk miso"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17889,7 +18183,9 @@
     "swedish": "mjölmask",
     "group": "protein/meat/other",
     "aliasesSv": [
-      "mjölmask,mjölmaskar,ätbara insekter"
+      "mjölmask",
+      "mjölmaskar",
+      "ätbara insekter"
     ],
     "isCompoundName": false,
     "properties": [
@@ -17904,7 +18200,8 @@
     "swedish": "mogen gurka",
     "group": "other/condiment",
     "aliasesSv": [
-      "gul gurka,överväxt gurka"
+      "gul gurka",
+      "överväxt gurka"
     ],
     "isCompoundName": false,
     "properties": [
@@ -18022,7 +18319,8 @@
     "swedish": "mulbär",
     "group": "fruit/common",
     "aliasesSv": [
-      "mullbär,mulberry"
+      "mullbär",
+      "mulberry"
     ],
     "isCompoundName": false,
     "properties": [
@@ -18109,7 +18407,8 @@
     "swedish": "muskatblomma",
     "group": "spice/other",
     "aliasesSv": [
-      "mace,muskat"
+      "mace",
+      "muskat"
     ],
     "isCompoundName": false,
     "properties": [
@@ -18136,7 +18435,8 @@
     "swedish": "muskotnöt",
     "group": "spice/other",
     "aliasesSv": [
-      "muskotnöt,muskot"
+      "muskotnöt",
+      "muskot"
     ],
     "isCompoundName": false,
     "properties": [
@@ -18149,12 +18449,12 @@
     "swedish": "musslor",
     "group": "protein/seafood",
     "aliasesSv": [
-      "blåmusslor,havsmussla"
+      "blåmusslor",
+      "havsmussla"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "fish",
       "mollusc",
       "needs-cooking",
       "seafood"
@@ -18215,6 +18515,7 @@
     "properties": [
       "contains-gluten",
       "plant-based",
+      "tree-nut",
       "vegan-friendly"
     ]
   },
@@ -18313,7 +18614,8 @@
     "swedish": "mörk soja",
     "group": "other/condiment",
     "aliasesSv": [
-      "mörk sojasås,kinesisk soja"
+      "mörk sojasås",
+      "kinesisk soja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -18347,9 +18649,10 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
-      "vegan-friendly"
+      "contains-lactose",
+      "dairy"
     ]
   },
   {
@@ -18414,7 +18717,8 @@
     "swedish": "nejlikor",
     "group": "spice/other",
     "aliasesSv": [
-      "kryddnejlika,hel nejlika"
+      "kryddnejlika",
+      "hel nejlika"
     ],
     "isCompoundName": false,
     "properties": [
@@ -18489,7 +18793,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "animal-product"
+      "animal-product",
+      "beef",
+      "meat"
     ]
   },
   {
@@ -18561,7 +18867,6 @@
     "properties": [
       "animal-product",
       "fish",
-      "needs-cooking",
       "seafood"
     ]
   },
@@ -18576,7 +18881,9 @@
     "properties": [
       "animal-product",
       "contains-alcohol",
+      "dairy",
       "doesnt-freeze-well",
+      "egg",
       "fish",
       "processed",
       "seafood"
@@ -18669,6 +18976,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "beef",
       "meat"
     ]
   },
@@ -18738,6 +19046,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "peanut",
       "plant-based",
       "tree-nut",
       "vegan-friendly"
@@ -18854,7 +19163,8 @@
     "swedish": "olivolja extra virgin",
     "group": "fat/oil",
     "aliasesSv": [
-      "evoo,kallpressad olivolja"
+      "EVOO",
+      "kallpressad olivolja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -18893,8 +19203,7 @@
     "swedish": "opastöriserad mjölk",
     "group": "protein/dairy",
     "aliasesSv": [
-      "gårdsmjölk",
-      "färsk mjölk"
+      "gårdsmjölk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -18945,6 +19254,7 @@
     "properties": [
       "contains-gluten",
       "plant-based",
+      "soy",
       "vegan-friendly"
     ]
   },
@@ -19010,7 +19320,8 @@
     "swedish": "ossobuco",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "osso buco,oxben"
+      "osso buco",
+      "oxben"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19134,6 +19445,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "mollusc",
       "seafood"
     ]
@@ -19143,7 +19455,8 @@
     "swedish": "ostsås",
     "group": "other/condiment",
     "aliasesSv": [
-      "ostsås,cheddarsås"
+      "ostsås",
+      "cheddarsås"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19187,7 +19500,9 @@
     "swedish": "oxbiff",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "nötbiff,biff,entrecôte"
+      "nötbiff",
+      "biff",
+      "entrecôte"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19202,7 +19517,9 @@
     "swedish": "oxfile",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "oxfilé,tournedos,chateaubriand"
+      "oxfilé",
+      "tournedos",
+      "chateaubriand"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19265,7 +19582,8 @@
     "swedish": "oxkött",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "nötkött,biff"
+      "nötkött",
+      "biff"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19462,6 +19780,10 @@
     "properties": [
       "animal-product",
       "beef",
+      "contains-gluten",
+      "contains-lactose",
+      "dairy",
+      "egg",
       "meat",
       "needs-cooking"
     ]
@@ -19493,10 +19815,10 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "dairy",
+      "processed"
     ]
   },
   {
@@ -19538,9 +19860,9 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
-      "vegan-friendly"
+      "egg"
     ]
   },
   {
@@ -19603,7 +19925,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -19612,12 +19933,12 @@
     "swedish": "parmesanost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "parmesan,parmigiano"
+      "parmesan",
+      "parmigiano"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -19626,7 +19947,8 @@
     "swedish": "passerad tomat",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "tomatsås,passata"
+      "tomatsås",
+      "passata"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19682,7 +20004,8 @@
     "swedish": "passionsfruktskärnor",
     "group": "fruit/exotic",
     "aliasesSv": [
-      "passionsfruktskärnor,passionsfrukt"
+      "passionsfruktskärnor",
+      "passionsfrukt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19707,13 +20030,14 @@
     "swedish": "pastejer",
     "group": "other/condiment",
     "aliasesSv": [
-      "paté,leverpastej"
+      "paté",
+      "leverpastej"
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "meat",
+      "processed"
     ]
   },
   {
@@ -19737,7 +20061,8 @@
     "swedish": "paté",
     "group": "other/condiment",
     "aliasesSv": [
-      "pastej,leverpaté"
+      "pastej",
+      "leverpaté"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19750,9 +20075,7 @@
     "id": "pecorino",
     "swedish": "pecorino",
     "group": "protein/dairy",
-    "aliasesSv": [
-      "fårostost"
-    ],
+    "aliasesSv": [],
     "isCompoundName": false,
     "properties": [
       "animal-product",
@@ -19770,7 +20093,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -19854,7 +20176,6 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "contains-gluten",
       "plant-based",
       "vegan-friendly"
     ]
@@ -19864,7 +20185,8 @@
     "swedish": "pepparmynta",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "peppermint,mint"
+      "peppermint",
+      "mint"
     ],
     "isCompoundName": false,
     "properties": [
@@ -19929,7 +20251,6 @@
     "properties": [
       "animal-product",
       "meat",
-      "needs-cooking",
       "nightshade",
       "pork",
       "processed"
@@ -19986,7 +20307,8 @@
     "swedish": "persilja",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "bladpersilja,färsk persilja"
+      "bladpersilja",
+      "färsk persilja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20029,7 +20351,8 @@
     "swedish": "petersiljrot",
     "group": "vegetable/root",
     "aliasesSv": [
-      "rotpersilja,persiljerot"
+      "rotpersilja",
+      "persiljerot"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20079,7 +20402,8 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "vegan-friendly"
+      "vegan-friendly",
+      "mustard"
     ]
   },
   {
@@ -20087,7 +20411,8 @@
     "swedish": "picklad gurka",
     "group": "other/condiment",
     "aliasesSv": [
-      "saltgurka,inlagd gurka"
+      "saltgurka",
+      "inlagd gurka"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20102,7 +20427,8 @@
     "swedish": "picklad rödlök",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "syrad rödlök,inlagd rödlök"
+      "syrad rödlök",
+      "inlagd rödlök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20115,7 +20441,8 @@
     "swedish": "picklade grönsaker",
     "group": "other/condiment",
     "aliasesSv": [
-      "inlagda grönsaker,syrade grönsaker"
+      "inlagda grönsaker",
+      "syrade grönsaker"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20129,7 +20456,8 @@
     "swedish": "pico de gallo",
     "group": "other/condiment",
     "aliasesSv": [
-      "salsa fresca,färsk salsa"
+      "salsa fresca",
+      "färsk salsa"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20217,7 +20545,8 @@
     "swedish": "pinjenötter",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "pinjekärnor,tallfrön"
+      "pinjekärnor",
+      "tallfrön"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20231,7 +20560,8 @@
     "swedish": "pinto bönor",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "pintobönor,mexicanska bönor"
+      "pintobönor",
+      "mexicanska bönor"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20265,6 +20595,9 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
       "tree-nut"
     ]
   },
@@ -20572,7 +20905,8 @@
     "swedish": "portabello",
     "group": "vegetable/mushroom",
     "aliasesSv": [
-      "portobello,stor champinjon"
+      "portobello",
+      "stor champinjon"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20751,10 +21085,12 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
       "nightshade",
-      "plant-based",
       "processed",
-      "vegan-friendly"
+      "sulfites"
     ]
   },
   {
@@ -20767,11 +21103,11 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "doesnt-freeze-well",
+      "egg",
       "nightshade",
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "processed"
     ]
   },
   {
@@ -20807,7 +21143,8 @@
     "swedish": "pressylta",
     "group": "other/condiment",
     "aliasesSv": [
-      "sylta,aladåb"
+      "sylta",
+      "aladåb"
     ],
     "isCompoundName": false,
     "properties": [
@@ -20815,7 +21152,8 @@
       "contains-lactose",
       "dairy",
       "meat",
-      "processed"
+      "processed",
+      "pork"
     ]
   },
   {
@@ -20933,9 +21271,7 @@
     "id": "provolone",
     "swedish": "provolone",
     "group": "protein/dairy",
-    "aliasesSv": [
-      "italiensk dragenfilamost"
-    ],
+    "aliasesSv": [],
     "isCompoundName": false,
     "properties": [
       "animal-product",
@@ -20953,7 +21289,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -21100,7 +21435,8 @@
     "swedish": "pumpakärnor",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "pumpafrö,kurbitsfrö"
+      "pumpafrö",
+      "kurbitsfrö"
     ],
     "isCompoundName": false,
     "properties": [
@@ -21165,7 +21501,9 @@
       "beef",
       "egg",
       "meat",
-      "needs-cooking"
+      "needs-cooking",
+      "nightshade",
+      "pork"
     ]
   },
   {
@@ -21248,7 +21586,9 @@
     "swedish": "pärllök",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "pärllök,silverlök,cocktaillök"
+      "pärllök",
+      "silverlök",
+      "cocktaillök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -21347,6 +21687,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "meat",
       "needs-cooking",
       "pork",
@@ -21429,7 +21770,8 @@
     "swedish": "quorn",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "mycoprotein,svampprotein"
+      "mycoprotein",
+      "svampprotein"
     ],
     "isCompoundName": false,
     "properties": [
@@ -21446,9 +21788,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "egg",
+      "processed"
     ]
   },
   {
@@ -21461,9 +21803,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "egg",
+      "processed"
     ]
   },
   {
@@ -21588,9 +21930,9 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
-      "vegan-friendly"
+      "egg"
     ]
   },
   {
@@ -21598,7 +21940,8 @@
     "swedish": "raw socker",
     "group": "other/sweetener",
     "aliasesSv": [
-      "råsocker,oraffinerat"
+      "råsocker",
+      "oraffinerat"
     ],
     "isCompoundName": false,
     "properties": [
@@ -21625,7 +21968,8 @@
     "swedish": "red salsa",
     "group": "other/condiment",
     "aliasesSv": [
-      "röd salsa,salsa roja"
+      "röd salsa",
+      "salsa roja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -21647,6 +21991,7 @@
     "properties": [
       "animal-product",
       "egg",
+      "mustard",
       "processed"
     ]
   },
@@ -21655,7 +22000,8 @@
     "swedish": "ren",
     "group": "protein/meat/game",
     "aliasesSv": [
-      "renkött,rendjur"
+      "renkött",
+      "rendjur"
     ],
     "isCompoundName": false,
     "properties": [
@@ -21688,6 +22034,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "game",
       "meat",
       "processed"
@@ -21816,7 +22163,8 @@
     "swedish": "ribeye",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "entrecôte,ryggbiff"
+      "entrecôte",
+      "ryggbiff"
     ],
     "isCompoundName": false,
     "properties": [
@@ -21848,7 +22196,8 @@
     "swedish": "ricottaost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "ricotta,italiensk färskost"
+      "ricotta",
+      "italiensk färskost"
     ],
     "isCompoundName": false,
     "properties": [
@@ -21878,7 +22227,8 @@
     "swedish": "rillette",
     "group": "other/condiment",
     "aliasesSv": [
-      "rillettes,köttpaté"
+      "rillettes",
+      "köttpaté"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22131,7 +22481,8 @@
     "swedish": "rivna nötter",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "malda nötter,nötmjöl"
+      "malda nötter",
+      "nötmjöl"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22171,7 +22522,8 @@
     "swedish": "romanesco broccoli",
     "group": "vegetable/cruciferous",
     "aliasesSv": [
-      "romanesco,fraktalbroccoli"
+      "romanesco",
+      "fraktalbroccoli"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22271,7 +22623,8 @@
     "swedish": "rostad lök",
     "group": "other/condiment",
     "aliasesSv": [
-      "stekt lök,friterad lök"
+      "stekt lök",
+      "friterad lök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22285,7 +22638,8 @@
     "swedish": "rostad paprika",
     "group": "spice/other",
     "aliasesSv": [
-      "rökt paprika,pimentón"
+      "rökt paprika",
+      "pimentón"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22386,7 +22740,8 @@
     "swedish": "ruccola",
     "group": "vegetable/leaf",
     "aliasesSv": [
-      "rucola,senapskål"
+      "rucola",
+      "senapskål"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22548,7 +22903,8 @@
     "swedish": "rysk yoghurt",
     "group": "protein/dairy",
     "aliasesSv": [
-      "rysk fil,ryazhenka"
+      "rysk fil",
+      "ryazhenka"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22563,7 +22919,8 @@
     "swedish": "rådjur",
     "group": "protein/meat/game",
     "aliasesSv": [
-      "rådjurskött,vilt"
+      "rådjurskött",
+      "vilt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22781,8 +23138,7 @@
     "swedish": "råmjölk",
     "group": "protein/dairy",
     "aliasesSv": [
-      "kalvdans",
-      "nässelost"
+      "kalvdans"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22839,7 +23195,8 @@
     "swedish": "räka",
     "group": "protein/seafood",
     "aliasesSv": [
-      "räkor,shrimp"
+      "räkor",
+      "shrimp"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22906,7 +23263,8 @@
       "crustacean",
       "needs-cooking",
       "processed",
-      "seafood"
+      "seafood",
+      "dairy"
     ]
   },
   {
@@ -22928,7 +23286,8 @@
     "swedish": "räkpaté",
     "group": "protein/seafood",
     "aliasesSv": [
-      "räkröra,räkpasta"
+      "räkröra",
+      "räkpasta"
     ],
     "isCompoundName": false,
     "properties": [
@@ -22959,7 +23318,10 @@
     "swedish": "röd currypasta",
     "group": "spice/paste",
     "aliasesSv": [
-      "röd curry pasta,currypasta,curry-paste,curry paste"
+      "röd curry pasta",
+      "currypasta",
+      "curry-paste",
+      "curry paste"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23045,7 +23407,8 @@
     "swedish": "röda vinbär",
     "group": "fruit/common",
     "aliasesSv": [
-      "röda vinbär,vinbär"
+      "röda vinbär",
+      "vinbär"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23058,7 +23421,8 @@
     "swedish": "röda vinäger",
     "group": "other/condiment",
     "aliasesSv": [
-      "rödvinsvinäger,röd vinäger"
+      "rödvinsvinäger",
+      "röd vinäger"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23087,7 +23451,8 @@
     "swedish": "rödbetor",
     "group": "vegetable/root",
     "aliasesSv": [
-      "rödbeta,beta"
+      "rödbeta",
+      "beta"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23222,7 +23587,8 @@
     "swedish": "rödvin",
     "group": "other/beverage",
     "aliasesSv": [
-      "vin,rött vin"
+      "vin",
+      "rött vin"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23237,7 +23603,8 @@
     "swedish": "rödvinssås",
     "group": "other/condiment",
     "aliasesSv": [
-      "rött vinssås,bordelaissås"
+      "rött vinssås",
+      "bordelaissås"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23476,7 +23843,8 @@
     "swedish": "rörsocker",
     "group": "other/sweetener",
     "aliasesSv": [
-      "rörsockerbit,sockerrör"
+      "rörsockerbit",
+      "sockerrör"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23705,7 +24073,8 @@
     "swedish": "salsa fresca",
     "group": "other/condiment",
     "aliasesSv": [
-      "färsk salsa,pico de gallo"
+      "färsk salsa",
+      "pico de gallo"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23720,7 +24089,8 @@
     "swedish": "salt",
     "group": "spice/other",
     "aliasesSv": [
-      "bordssalt,koksalt"
+      "bordssalt",
+      "koksalt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23733,7 +24103,8 @@
     "swedish": "salta jordnötter",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "jordnötter,rostade jordnötter"
+      "jordnötter",
+      "rostade jordnötter"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23853,7 +24224,8 @@
     "swedish": "sambal",
     "group": "spice/blend",
     "aliasesSv": [
-      "sambal oelek,chilipasta"
+      "sambal oelek",
+      "chilipasta"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23973,7 +24345,8 @@
     "swedish": "sardeller",
     "group": "protein/seafood",
     "aliasesSv": [
-      "ansjovis,sardiner"
+      "ansjovis",
+      "sardiner"
     ],
     "isCompoundName": false,
     "properties": [
@@ -23987,7 +24360,8 @@
     "swedish": "sardellfilé",
     "group": "protein/seafood",
     "aliasesSv": [
-      "ansjovisfilé,sardellfiléer"
+      "ansjovisfilé",
+      "sardellfiléer"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24064,7 +24438,6 @@
     "properties": [
       "animal-product",
       "fish",
-      "needs-cooking",
       "seafood"
     ]
   },
@@ -24082,7 +24455,6 @@
       "animal-product",
       "fish",
       "high-mercury",
-      "needs-cooking",
       "seafood"
     ]
   },
@@ -24105,7 +24477,8 @@
     "swedish": "sauce forestiere",
     "group": "other/condiment",
     "aliasesSv": [
-      "skogssås,svampsås"
+      "skogssås",
+      "svampsås"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24136,7 +24509,8 @@
     "swedish": "savojardi",
     "group": "grain/bread",
     "aliasesSv": [
-      "savoiardi,ladyfinger"
+      "savoiardi",
+      "ladyfinger"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24169,7 +24543,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -24178,7 +24551,8 @@
     "swedish": "scampi",
     "group": "protein/seafood",
     "aliasesSv": [
-      "havskräfta,jätteräka"
+      "havskräfta",
+      "jätteräka"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24193,7 +24567,8 @@
     "swedish": "schalotte",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "schalottenlök,fransk lök"
+      "schalottenlök",
+      "fransk lök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24279,7 +24654,8 @@
       "contains-gluten",
       "contains-lactose",
       "dairy",
-      "egg"
+      "egg",
+      "tree-nut"
     ]
   },
   {
@@ -24321,12 +24697,15 @@
     "swedish": "senapsdressing",
     "group": "other/condiment",
     "aliasesSv": [
-      "senapssås,honung-senap"
+      "senapssås",
+      "honung-senap"
     ],
     "isCompoundName": false,
     "properties": [
       "mustard",
-      "processed"
+      "plant-based",
+      "processed",
+      "vegan-friendly"
     ]
   },
   {
@@ -24410,7 +24789,8 @@
     "swedish": "sesam paste",
     "group": "other/condiment",
     "aliasesSv": [
-      "tahini,sesamsmör"
+      "tahini",
+      "sesamsmör"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24570,7 +24950,8 @@
     "swedish": "siciliansk olivolja",
     "group": "fat/oil",
     "aliasesSv": [
-      "italiensk olivolja,sicilien olja"
+      "italiensk olivolja",
+      "sicilien olja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24636,7 +25017,6 @@
     "properties": [
       "animal-product",
       "fish",
-      "needs-cooking",
       "seafood"
     ]
   },
@@ -24645,7 +25025,8 @@
     "swedish": "silkestofu",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "silkestofu,mjuk tofu"
+      "silkestofu",
+      "mjuk tofu"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24705,7 +25086,9 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "dairy",
       "doesnt-freeze-well",
+      "egg",
       "fish",
       "processed",
       "seafood"
@@ -24727,7 +25110,8 @@
     "swedish": "sirloin",
     "group": "protein/meat/beef",
     "aliasesSv": [
-      "ryggbiff,yttrefilé"
+      "ryggbiff",
+      "yttrefilé"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24772,7 +25156,8 @@
     "swedish": "sjöföring",
     "group": "protein/seafood",
     "aliasesSv": [
-      "havsöring,laxöring"
+      "havsöring",
+      "laxöring"
     ],
     "isCompoundName": false,
     "properties": [
@@ -24850,13 +25235,15 @@
     "swedish": "skaldjursfond",
     "group": "other/condiment",
     "aliasesSv": [
-      "skaldjursbuljong,fiskkraft"
+      "skaldjursbuljong",
+      "fiskkraft"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
       "processed",
-      "seafood"
+      "seafood",
+      "crustacean"
     ]
   },
   {
@@ -24934,7 +25321,6 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "tree-nut",
       "vegan-friendly"
     ]
   },
@@ -24957,7 +25343,8 @@
     "swedish": "skrei",
     "group": "protein/seafood",
     "aliasesSv": [
-      "vintorsk,norsk torsk"
+      "vintorsk",
+      "norsk torsk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25090,7 +25477,8 @@
     "swedish": "små lökar",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "smålök,sättlök"
+      "smålök",
+      "sättlök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25134,8 +25522,7 @@
     "swedish": "smältost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "bredbar ost",
-      "ostskiva"
+      "bredbar ost"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25190,7 +25577,9 @@
     "isCompoundName": false,
     "properties": [
       "doesnt-freeze-well",
-      "processed"
+      "plant-based",
+      "processed",
+      "vegan-friendly"
     ]
   },
   {
@@ -25200,8 +25589,8 @@
     "aliasesSv": [],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "vegan-friendly"
+      "animal-product",
+      "egg"
     ]
   },
   {
@@ -25209,7 +25598,8 @@
     "swedish": "smörkex",
     "group": "grain/bread",
     "aliasesSv": [
-      "smörkaka,butterscotch"
+      "smörkaka",
+      "butterscotch"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25224,7 +25614,8 @@
     "swedish": "smörkräm",
     "group": "protein/dairy",
     "aliasesSv": [
-      "buttercream,smörfrosting"
+      "buttercream",
+      "smörfrosting"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25312,7 +25703,8 @@
     "swedish": "snaps",
     "group": "other/beverage",
     "aliasesSv": [
-      "akvavit,brännvin"
+      "akvavit",
+      "brännvin"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25339,7 +25731,7 @@
     "swedish": "snäckor",
     "group": "grain/pasta-bread",
     "aliasesSv": [
-      "pastaskålor",
+      "pastasnäckor",
       "shells"
     ],
     "isCompoundName": false,
@@ -25471,7 +25863,8 @@
     "swedish": "soft cheese",
     "group": "protein/dairy",
     "aliasesSv": [
-      "mjukost,bredbar ost"
+      "mjukost",
+      "bredbar ost"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25518,7 +25911,8 @@
     "swedish": "sojabönor",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "edamame,soja"
+      "edamame",
+      "soja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25620,7 +26014,8 @@
     "swedish": "sojaprotein",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "sojaflingor,tvp"
+      "sojaflingor",
+      "TVP"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25634,7 +26029,8 @@
     "swedish": "sojaprotein färs",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "sojafärs,texturerad soja"
+      "sojafärs",
+      "texturerad soja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25670,7 +26066,8 @@
     "swedish": "sojasås japansk",
     "group": "other/condiment",
     "aliasesSv": [
-      "japansk soja,shoyu"
+      "japansk soja",
+      "shoyu"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25685,7 +26082,8 @@
     "swedish": "sojasås kinesisk",
     "group": "other/condiment",
     "aliasesSv": [
-      "kinesisk soja,mörk soja"
+      "kinesisk soja",
+      "mörk soja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25705,8 +26103,10 @@
     "isCompoundName": false,
     "properties": [
       "doesnt-freeze-well",
+      "plant-based",
       "processed",
-      "soy"
+      "soy",
+      "vegan-friendly"
     ]
   },
   {
@@ -25729,7 +26129,8 @@
     "swedish": "solros",
     "group": "other/condiment",
     "aliasesSv": [
-      "solrosor,solrosblomma"
+      "solrosor",
+      "solrosblomma"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25743,7 +26144,8 @@
     "swedish": "solrosfrö",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "solrosfrön,solkärnor"
+      "solrosfrön",
+      "solkärnor"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25771,7 +26173,8 @@
     "swedish": "solroskärnor",
     "group": "other/nut-seed",
     "aliasesSv": [
-      "skalade solrosfrön,solfrön"
+      "skalade solrosfrön",
+      "solfrön"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25823,7 +26226,8 @@
     "swedish": "soltorkad tomat",
     "group": "vegetable/leaf",
     "aliasesSv": [
-      "soltorkade tomater,torkad tomat"
+      "soltorkade tomater",
+      "torkad tomat"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25891,7 +26295,8 @@
     "swedish": "spearmint",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "grönmynta,trädgårdsmynta"
+      "grönmynta",
+      "trädgårdsmynta"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25919,13 +26324,15 @@
     "swedish": "speculaas",
     "group": "other/baking",
     "aliasesSv": [
-      "spekulatius,kryddkakor"
+      "spekulatius",
+      "kryddkakor"
     ],
     "isCompoundName": false,
     "properties": [
       "plant-based",
       "processed",
-      "vegan-friendly"
+      "vegan-friendly",
+      "contains-gluten"
     ]
   },
   {
@@ -25933,7 +26340,8 @@
     "swedish": "spelta",
     "group": "grain/whole",
     "aliasesSv": [
-      "speltkorn,dinkel"
+      "speltkorn",
+      "dinkel"
     ],
     "isCompoundName": false,
     "properties": [
@@ -25977,7 +26385,8 @@
     "swedish": "spenat",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "bladspenat,fryst spenat"
+      "bladspenat",
+      "fryst spenat"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26004,7 +26413,9 @@
     "swedish": "spetspaprika",
     "group": "vegetable/fruit-veg",
     "aliasesSv": [
-      "spetspaprika,söt spetspaprika,snackpaprika"
+      "spetspaprika",
+      "söt spetspaprika",
+      "snackpaprika"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26023,7 +26434,6 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-gluten",
       "egg"
     ]
   },
@@ -26046,7 +26456,8 @@
     "swedish": "spiskummin",
     "group": "spice/other",
     "aliasesSv": [
-      "kummin,cumin"
+      "kummin",
+      "cumin"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26087,7 +26498,8 @@
     "swedish": "sprouts",
     "group": "vegetable/leaf",
     "aliasesSv": [
-      "groddar,böngroddar"
+      "groddar",
+      "böngroddar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26100,7 +26512,8 @@
     "swedish": "squash",
     "group": "vegetable/fruit-veg",
     "aliasesSv": [
-      "zucchini,squashgrönsak"
+      "zucchini",
+      "squashgrönsak"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26130,7 +26543,8 @@
     "swedish": "srirachaketchup",
     "group": "other/condiment",
     "aliasesSv": [
-      "stark ketchup,chilliketchup"
+      "stark ketchup",
+      "chilliketchup"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26146,7 +26560,8 @@
     "swedish": "srirachamajonnäs",
     "group": "other/condiment",
     "aliasesSv": [
-      "stark majonnäs,srirachamajo"
+      "stark majonnäs",
+      "srirachamajo"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26169,6 +26584,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "processed",
       "soy",
@@ -26180,7 +26596,9 @@
     "swedish": "standardmjölk",
     "group": "protein/dairy",
     "aliasesSv": [
-      "mjölk,helmjölk,vanlig mjölk"
+      "mjölk",
+      "helmjölk",
+      "vanlig mjölk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26224,7 +26642,7 @@
     "swedish": "stenkrabba",
     "group": "protein/seafood/shellfish",
     "aliasesSv": [
-      "florida stone crab",
+      "Florida stone crab",
       "klokrabba"
     ],
     "isCompoundName": false,
@@ -26240,7 +26658,7 @@
     "swedish": "stenräka",
     "group": "protein/seafood/shellfish",
     "aliasesSv": [
-      "florida rock shrimp"
+      "Florida rock shrimp"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26470,13 +26888,15 @@
     "swedish": "streusel",
     "group": "other/baking",
     "aliasesSv": [
-      "smulpaj,crumble"
+      "smulpaj",
+      "crumble"
     ],
     "isCompoundName": false,
     "properties": [
       "plant-based",
       "processed",
-      "vegan-friendly"
+      "vegan-friendly",
+      "contains-gluten"
     ]
   },
   {
@@ -26542,7 +26962,8 @@
     "swedish": "strömming",
     "group": "protein/seafood",
     "aliasesSv": [
-      "strömmingsfilé,östersjösill"
+      "strömmingsfilé",
+      "östersjösill"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26556,7 +26977,9 @@
     "swedish": "strömmingsfiléer",
     "group": "protein/seafood",
     "aliasesSv": [
-      "strömming,strömmingsfilé,inlagd strömming"
+      "strömming",
+      "strömmingsfilé",
+      "inlagd strömming"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26570,7 +26993,8 @@
     "swedish": "strösocker",
     "group": "other/sweetener",
     "aliasesSv": [
-      "vitt socker,granulerat socker"
+      "vitt socker",
+      "granulerat socker"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26642,7 +27066,9 @@
     "swedish": "större ägg",
     "group": "protein/egg",
     "aliasesSv": [
-      "stora ägg,l-ägg,xl-ägg"
+      "stora ägg",
+      "L-ägg",
+      "XL-ägg"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26671,7 +27097,8 @@
     "swedish": "sultanina",
     "group": "fruit/dried",
     "aliasesSv": [
-      "sultanin,gyllene russin"
+      "sultanin",
+      "gyllene russin"
     ],
     "isCompoundName": false,
     "properties": [
@@ -26764,6 +27191,8 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
+      "egg",
       "fish",
       "processed",
       "seafood"
@@ -26847,6 +27276,7 @@
     "isCompoundName": false,
     "properties": [
       "contains-alcohol",
+      "contains-gluten",
       "plant-based",
       "vegan-friendly"
     ]
@@ -26951,7 +27381,8 @@
     "swedish": "svart vitlök",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "fermenterad vitlök,black garlic"
+      "fermenterad vitlök",
+      "black garlic"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27005,7 +27436,8 @@
     "swedish": "svarta vinbär",
     "group": "fruit/common",
     "aliasesSv": [
-      "svarta vinbär,cassis"
+      "svarta vinbär",
+      "cassis"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27022,6 +27454,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "processed",
       "soy",
@@ -27074,7 +27507,8 @@
     "swedish": "svartpeppar",
     "group": "spice/other",
     "aliasesSv": [
-      "peppar,mald peppar"
+      "peppar",
+      "mald peppar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27156,7 +27590,8 @@
     "swedish": "sweet basil",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "söt basilika,italiensk basilika"
+      "söt basilika",
+      "italiensk basilika"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27169,7 +27604,8 @@
     "swedish": "sweet chili",
     "group": "spice/blend",
     "aliasesSv": [
-      "söt chilisås,sweet chili sauce"
+      "söt chilisås",
+      "sweet chili sauce"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27184,7 +27620,8 @@
     "swedish": "sylt",
     "group": "other/sweetener",
     "aliasesSv": [
-      "bärsylt,fruktsylt"
+      "bärsylt",
+      "fruktsylt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27213,7 +27650,8 @@
     "swedish": "sås",
     "group": "other/condiment",
     "aliasesSv": [
-      "sås,matsås"
+      "sås",
+      "matsås"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27243,7 +27681,8 @@
     "swedish": "söt thaibasilika",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "thai basilika,horapha"
+      "thai basilika",
+      "horapha"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27278,7 +27717,6 @@
     "isCompoundName": false,
     "properties": [
       "needs-cooking",
-      "nightshade",
       "plant-based",
       "vegan-friendly"
     ]
@@ -27293,7 +27731,6 @@
     "isCompoundName": false,
     "properties": [
       "needs-cooking",
-      "nightshade",
       "plant-based",
       "processed",
       "vegan-friendly"
@@ -27310,7 +27747,6 @@
     "isCompoundName": false,
     "properties": [
       "needs-cooking",
-      "nightshade",
       "plant-based",
       "processed",
       "vegan-friendly"
@@ -27367,7 +27803,8 @@
     "swedish": "tabasco",
     "group": "spice/blend",
     "aliasesSv": [
-      "tabascoås,pepparås"
+      "tabascoås",
+      "pepparås"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27382,7 +27819,8 @@
     "swedish": "taco shell",
     "group": "other/condiment",
     "aliasesSv": [
-      "tacoskal,hårt tacoskal"
+      "tacoskal",
+      "hårt tacoskal"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27396,7 +27834,8 @@
     "swedish": "taco spice",
     "group": "spice/blend",
     "aliasesSv": [
-      "tacokrydda,mexikansk krydda"
+      "tacokrydda",
+      "mexikansk krydda"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27410,7 +27849,11 @@
     "swedish": "tacokrydda",
     "group": "spice/blend",
     "aliasesSv": [
-      "taco krydda,taco-kryddmix,tacokryddmix,taco kryddmix,tacomix"
+      "taco krydda",
+      "taco-kryddmix",
+      "tacokryddmix",
+      "taco kryddmix",
+      "tacomix"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27429,7 +27872,6 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "contains-gluten",
       "plant-based",
       "vegan-friendly"
     ]
@@ -27456,9 +27898,9 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
-      "vegan-friendly"
+      "egg"
     ]
   },
   {
@@ -27503,7 +27945,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "animal-product"
+      "animal-product",
+      "beef",
+      "meat"
     ]
   },
   {
@@ -27613,9 +28057,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "egg",
+      "processed"
     ]
   },
   {
@@ -27705,7 +28149,8 @@
     "swedish": "tempé",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "tempeh,indonesisk tofu"
+      "tempeh",
+      "indonesisk tofu"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27765,7 +28210,8 @@
     "swedish": "terrin",
     "group": "other/condiment",
     "aliasesSv": [
-      "terrine,paté"
+      "terrine",
+      "paté"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27809,7 +28255,8 @@
     "swedish": "thai basil",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "thailändsk basilika,horapha"
+      "thailändsk basilika",
+      "horapha"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27822,7 +28269,8 @@
     "swedish": "thaisoja",
     "group": "other/condiment",
     "aliasesSv": [
-      "thailändsk soja,asiatisk soja"
+      "thailändsk soja",
+      "asiatisk soja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27946,7 +28394,6 @@
     "properties": [
       "animal-product",
       "fish",
-      "needs-cooking",
       "seafood"
     ]
   },
@@ -27955,7 +28402,8 @@
     "swedish": "toffee bits",
     "group": "other/baking",
     "aliasesSv": [
-      "toffeebitar,knäck"
+      "toffeebitar",
+      "knäck"
     ],
     "isCompoundName": false,
     "properties": [
@@ -27970,7 +28418,8 @@
     "swedish": "toffee krossad",
     "group": "other/baking",
     "aliasesSv": [
-      "krossad toffee,toffeekross"
+      "krossad toffee",
+      "toffeekross"
     ],
     "isCompoundName": false,
     "properties": [
@@ -28000,12 +28449,15 @@
     "swedish": "tom kha-pasta",
     "group": "spice/blend",
     "aliasesSv": [
-      "tom kha-krydda,tom kha-pasta,thailändsk soppkrydda"
+      "tom kha-krydda",
+      "tom kha-pasta",
+      "thailändsk soppkrydda"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "seafood"
+      "seafood",
+      "crustacean"
     ]
   },
   {
@@ -28154,7 +28606,8 @@
     "swedish": "tonfiskkonserv",
     "group": "protein/seafood",
     "aliasesSv": [
-      "tonfisk på burk,konserverad tonfisk"
+      "tonfisk på burk",
+      "konserverad tonfisk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -28184,7 +28637,8 @@
     "swedish": "topinambur",
     "group": "vegetable/root",
     "aliasesSv": [
-      "jordärtskocka,jerusalem artichoke"
+      "jordärtskocka",
+      "jerusalem artichoke"
     ],
     "isCompoundName": false,
     "properties": [
@@ -28583,7 +29037,8 @@
     "swedish": "torkade bär",
     "group": "fruit/dried",
     "aliasesSv": [
-      "torkad frukt,torkade frukter"
+      "torkad frukt",
+      "torkade frukter"
     ],
     "isCompoundName": false,
     "properties": [
@@ -28807,7 +29262,8 @@
     "swedish": "torkade räkor",
     "group": "protein/seafood",
     "aliasesSv": [
-      "torkad räka,räkflingor"
+      "torkad räka",
+      "räkflingor"
     ],
     "isCompoundName": false,
     "properties": [
@@ -28983,9 +29439,7 @@
     "id": "torskrom",
     "swedish": "torskrom",
     "group": "protein/seafood/fish",
-    "aliasesSv": [
-      "torsklöja"
-    ],
+    "aliasesSv": [],
     "isCompoundName": false,
     "properties": [
       "animal-product",
@@ -29019,7 +29473,10 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-gluten"
+      "contains-gluten",
+      "contains-lactose",
+      "dairy",
+      "egg"
     ]
   },
   {
@@ -29029,7 +29486,6 @@
     "aliasesSv": [
       "vetetortilla",
       "wrap",
-      "tunnbrödsrulle",
       "tortillabröd",
       "mjöltortilla"
     ],
@@ -29045,7 +29501,8 @@
     "swedish": "tortillabröd majs",
     "group": "grain/bread",
     "aliasesSv": [
-      "majtortilla,mexikansk tortilla"
+      "majtortilla",
+      "mexikansk tortilla"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29058,7 +29515,8 @@
     "swedish": "tortillabröd vete",
     "group": "grain/bread",
     "aliasesSv": [
-      "vetetortilla,mjuk tortilla"
+      "vetetortilla",
+      "mjuk tortilla"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29087,7 +29545,8 @@
     "swedish": "tortillachips med ost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "nachochips,ostchips"
+      "nachochips",
+      "ostchips"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29134,7 +29593,8 @@
     "swedish": "toscansk olivolja",
     "group": "fat/oil",
     "aliasesSv": [
-      "toskansk olja,italiensk olivolja"
+      "toskansk olja",
+      "italiensk olivolja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29314,7 +29774,8 @@
     "swedish": "turbinado socker",
     "group": "other/sweetener",
     "aliasesSv": [
-      "turbinado,råsocker"
+      "turbinado",
+      "råsocker"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29339,7 +29800,7 @@
   },
   {
     "id": "tvp",
-    "swedish": "tvp",
+    "swedish": "TVP",
     "group": "protein/plant-based",
     "aliasesSv": [
       "texturerat sojaprotein"
@@ -29412,10 +29873,9 @@
   },
   {
     "id": "milk-uht",
-    "swedish": "uht-mjölk",
+    "swedish": "UHT-mjölk",
     "group": "protein/dairy",
     "aliasesSv": [
-      "långfil mjölk",
       "hållbar mjölk"
     ],
     "isCompoundName": false,
@@ -29534,7 +29994,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "tree-nut"
+      "plant-based",
+      "tree-nut",
+      "vegan-friendly"
     ]
   },
   {
@@ -29651,7 +30113,8 @@
     "swedish": "vaniljkärnor",
     "group": "other/condiment",
     "aliasesSv": [
-      "vaniljfrön,scraped vanilj"
+      "vaniljfrön",
+      "scraped vanilj"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29678,13 +30141,15 @@
     "swedish": "vaniljprotein",
     "group": "other/condiment",
     "aliasesSv": [
-      "proteinpulver vanilj,vassle vanilj"
+      "proteinpulver vanilj",
+      "vassle vanilj"
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "processed"
     ]
   },
   {
@@ -29705,7 +30170,8 @@
     "swedish": "vaniljpuré",
     "group": "other/condiment",
     "aliasesSv": [
-      "vaniljpasta,vaniljextrakt"
+      "vaniljpasta",
+      "vaniljextrakt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29746,7 +30212,8 @@
     "swedish": "vaniljsås",
     "group": "other/condiment",
     "aliasesSv": [
-      "vaniljsås,vaniljkräm"
+      "vaniljsås",
+      "vaniljkräm"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29773,7 +30240,7 @@
   },
   {
     "id": "pork-hot-dog",
-    "swedish": "varmkorvsbröd",
+    "swedish": "varmkorv",
     "group": "protein/meat/pork",
     "aliasesSv": [],
     "isCompoundName": false,
@@ -29781,7 +30248,6 @@
       "animal-product",
       "contains-gluten",
       "meat",
-      "needs-cooking",
       "pork",
       "processed"
     ]
@@ -29841,7 +30307,6 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
-      "tree-nut",
       "vegan-friendly"
     ]
   },
@@ -29920,7 +30385,8 @@
     "swedish": "vaxbönor",
     "group": "vegetable/legume",
     "aliasesSv": [
-      "gula bönor,vaxböna"
+      "gula bönor",
+      "vaxböna"
     ],
     "isCompoundName": false,
     "properties": [
@@ -29969,6 +30435,7 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
+      "soy",
       "vegan-friendly"
     ]
   },
@@ -30013,6 +30480,7 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
+      "soy",
       "vegan-friendly"
     ]
   },
@@ -30069,6 +30537,7 @@
     "isCompoundName": false,
     "properties": [
       "plant-based",
+      "tree-nut",
       "vegan-friendly"
     ]
   },
@@ -30148,7 +30617,8 @@
     "swedish": "vegetarisk färs",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "vegofärs,sojafärs"
+      "vegofärs",
+      "sojafärs"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30168,7 +30638,12 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "needs-cooking"
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "egg",
+      "needs-cooking",
+      "soy"
     ]
   },
   {
@@ -30209,7 +30684,9 @@
     "aliasesSv": [],
     "isCompoundName": false,
     "properties": [
-      "processed"
+      "plant-based",
+      "processed",
+      "vegan-friendly"
     ]
   },
   {
@@ -30221,7 +30698,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "processed"
+      "plant-based",
+      "processed",
+      "vegan-friendly"
     ]
   },
   {
@@ -30229,7 +30708,8 @@
     "swedish": "vegofärs",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "vegetarisk färs,växtbaserad färs"
+      "vegetarisk färs",
+      "växtbaserad färs"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30260,7 +30740,8 @@
     "swedish": "verde salsa",
     "group": "other/condiment",
     "aliasesSv": [
-      "grön salsa,tomatillo salsa"
+      "grön salsa",
+      "tomatillo salsa"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30396,7 +30877,8 @@
     "swedish": "vetenudlar",
     "group": "grain/pasta-bread",
     "aliasesSv": [
-      "nudlar,pasta"
+      "nudlar",
+      "pasta"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30438,7 +30920,8 @@
     "swedish": "vialone nano",
     "group": "grain/whole",
     "aliasesSv": [
-      "vialonenanoris,italienskt ris"
+      "vialonenanoris",
+      "italienskt ris"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30451,7 +30934,8 @@
     "swedish": "vidalslök",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "vidalia,söt lök"
+      "vidalia",
+      "söt lök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30533,7 +31017,8 @@
     "swedish": "vildsvin",
     "group": "protein/meat/game",
     "aliasesSv": [
-      "vildsvinskött,vilt"
+      "vildsvinskött",
+      "vilt"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30689,7 +31174,8 @@
     "swedish": "vinaigrette",
     "group": "other/condiment",
     "aliasesSv": [
-      "vinägrett,salladsdressing"
+      "vinägrett",
+      "salladsdressing"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30823,7 +31309,8 @@
     "swedish": "vit fisk",
     "group": "protein/seafood",
     "aliasesSv": [
-      "vitfisk,torskfisk"
+      "vitfisk",
+      "torskfisk"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30838,7 +31325,8 @@
     "swedish": "vit fiskkött",
     "group": "protein/seafood",
     "aliasesSv": [
-      "vitfiskkött,fiskfilé"
+      "vitfiskkött",
+      "fiskfilé"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30965,7 +31453,8 @@
     "swedish": "vita kikärter",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "vita kikärtor,kabuli"
+      "vita kikärtor",
+      "kabuli"
     ],
     "isCompoundName": false,
     "properties": [
@@ -30978,7 +31467,8 @@
     "swedish": "vita tryffel",
     "group": "other/condiment",
     "aliasesSv": [
-      "vit tryffel,alba tryffel"
+      "vit tryffel",
+      "alba tryffel"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31052,7 +31542,8 @@
     "swedish": "vitlöksklyfta",
     "group": "vegetable/onion-family",
     "aliasesSv": [
-      "vitlök klyftad,en klyfta vitlök"
+      "vitlök klyftad",
+      "en klyfta vitlök"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31095,8 +31586,10 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "vegan-friendly"
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "egg"
     ]
   },
   {
@@ -31104,7 +31597,8 @@
     "swedish": "vitpeppar",
     "group": "spice/other",
     "aliasesSv": [
-      "vit peppar,ljus peppar"
+      "vit peppar",
+      "ljus peppar"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31171,15 +31665,16 @@
     "swedish": "vitvinssås",
     "group": "other/condiment",
     "aliasesSv": [
-      "vitvinssås,smörsås"
+      "vitvinssås",
+      "smörsås"
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-alcohol",
-      "plant-based",
+      "dairy",
       "processed",
-      "sulfites",
-      "vegan-friendly"
+      "sulfites"
     ]
   },
   {
@@ -31217,10 +31712,12 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "animal-product",
       "contains-gluten",
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "contains-lactose",
+      "dairy",
+      "egg",
+      "processed"
     ]
   },
   {
@@ -31254,6 +31751,7 @@
       "needs-cooking",
       "plant-based",
       "processed",
+      "soy",
       "vegan-friendly"
     ]
   },
@@ -31262,7 +31760,9 @@
     "swedish": "vårrulleark",
     "group": "grain/bread",
     "aliasesSv": [
-      "vårrulleark,rispapper,risdeg"
+      "vårrulleark",
+      "rispapper",
+      "risdeg"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31276,12 +31776,12 @@
     "swedish": "västerbottenost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "västerbotten,vb-ost"
+      "västerbotten",
+      "VB-ost"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -31308,13 +31808,12 @@
     "swedish": "västerbottensost",
     "group": "protein/dairy",
     "aliasesSv": [
-      "vb-ost",
+      "VB-ost",
       "västerbotten"
     ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
-      "contains-lactose",
       "dairy"
     ]
   },
@@ -31323,7 +31822,8 @@
     "swedish": "växtbaserad färs",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "vegofärs,kött-ersättning"
+      "vegofärs",
+      "kött-ersättning"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31343,7 +31843,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "processed"
+      "plant-based",
+      "processed",
+      "vegan-friendly"
     ]
   },
   {
@@ -31504,6 +32006,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "processed",
       "soy",
@@ -31515,7 +32018,9 @@
     "swedish": "wontondeg",
     "group": "grain/pasta-bread",
     "aliasesSv": [
-      "wonton ark,wontonark,wonton-ark"
+      "wonton ark",
+      "wontonark",
+      "wonton-ark"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31537,6 +32042,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "fish",
       "processed",
       "seafood"
@@ -31587,7 +32093,9 @@
     "id": "yoghurt",
     "swedish": "yoghurt",
     "group": "protein/dairy",
-    "aliasesSv": [],
+    "aliasesSv": [
+      "yoggi"
+    ],
     "isCompoundName": false,
     "properties": [
       "animal-product",
@@ -31700,7 +32208,8 @@
     "swedish": "ädelsvamp",
     "group": "vegetable/mushroom",
     "aliasesSv": [
-      "ädla svampar,finsvamp"
+      "ädla svampar",
+      "finsvamp"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31786,7 +32295,8 @@
     "swedish": "äggrom",
     "group": "protein/seafood",
     "aliasesSv": [
-      "rom,fiskrom"
+      "rom",
+      "fiskrom"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31830,7 +32340,8 @@
     "swedish": "äggulor",
     "group": "protein/egg",
     "aliasesSv": [
-      "äggula,gula"
+      "äggula",
+      "gula"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31872,7 +32383,8 @@
     "swedish": "äggvitor",
     "group": "protein/egg",
     "aliasesSv": [
-      "äggvita,vita"
+      "äggvita",
+      "vita"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31885,7 +32397,8 @@
     "swedish": "äkta körvel",
     "group": "spice/herb-fresh",
     "aliasesSv": [
-      "körvel,fransk persilja"
+      "körvel",
+      "fransk persilja"
     ],
     "isCompoundName": false,
     "properties": [
@@ -31898,7 +32411,8 @@
     "swedish": "älgbiff",
     "group": "protein/meat/game",
     "aliasesSv": [
-      "älgstek,älgkött"
+      "älgstek",
+      "älgkött"
     ],
     "isCompoundName": false,
     "properties": [
@@ -32073,7 +32587,8 @@
     "swedish": "äppelmarmelad",
     "group": "other/condiment",
     "aliasesSv": [
-      "äppelsylt,äppelmos"
+      "äppelsylt",
+      "äppelmos"
     ],
     "isCompoundName": false,
     "properties": [
@@ -32100,7 +32615,8 @@
     "swedish": "äppelsaft",
     "group": "other/beverage",
     "aliasesSv": [
-      "äpplejuice,must"
+      "äpplejuice",
+      "must"
     ],
     "isCompoundName": false,
     "properties": [
@@ -32113,7 +32629,8 @@
     "swedish": "äppelvinäger",
     "group": "other/condiment",
     "aliasesSv": [
-      "äpplecidervinäger,cidervinäger"
+      "äpplecidervinäger",
+      "cidervinäger"
     ],
     "isCompoundName": false,
     "properties": [
@@ -32232,9 +32749,10 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "processed",
-      "vegan-friendly"
+      "animal-product",
+      "meat",
+      "pork",
+      "processed"
     ]
   },
   {
@@ -32316,6 +32834,7 @@
     "isCompoundName": false,
     "properties": [
       "contains-alcohol",
+      "contains-gluten",
       "plant-based",
       "vegan-friendly"
     ]
@@ -32325,7 +32844,8 @@
     "swedish": "öring",
     "group": "protein/seafood",
     "aliasesSv": [
-      "laxöring,bäcköring"
+      "laxöring",
+      "bäcköring"
     ],
     "isCompoundName": false,
     "properties": [
@@ -32356,7 +32876,8 @@
     "swedish": "örtblandning",
     "group": "spice/blend",
     "aliasesSv": [
-      "örter,torkade örter"
+      "örter",
+      "torkade örter"
     ],
     "isCompoundName": false,
     "properties": [
@@ -32384,7 +32905,8 @@
     "swedish": "örtkryddor",
     "group": "spice/blend",
     "aliasesSv": [
-      "örter,blandade örter"
+      "örter",
+      "blandade örter"
     ],
     "isCompoundName": false,
     "properties": [
@@ -32418,6 +32940,80 @@
     "properties": [
       "plant-based",
       "vegan-friendly"
+    ]
+  },
+  {
+    "id": "skorpmjol",
+    "swedish": "skorpmjöl",
+    "group": "grain/pasta-bread",
+    "aliasesSv": [],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "processed",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "korv",
+    "swedish": "korv",
+    "group": "protein/meat/pork",
+    "aliasesSv": [
+      "korvar"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "beef",
+      "contains-gluten",
+      "meat",
+      "needs-cooking",
+      "pork",
+      "processed"
+    ]
+  },
+  {
+    "id": "vaniljyoghurt",
+    "swedish": "vaniljyoghurt",
+    "group": "protein/dairy",
+    "aliasesSv": [],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "doesnt-freeze-well",
+      "processed"
+    ]
+  },
+  {
+    "id": "gluten-free-flour",
+    "swedish": "glutenfritt mjöl",
+    "group": "grain/flour/gluten-free",
+    "aliasesSv": [
+      "glutenfri mjölmix"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "processed",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "pork-meat",
+    "swedish": "fläsk",
+    "group": "protein/meat/pork",
+    "aliasesSv": [
+      "fläskkött"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "meat",
+      "needs-cooking",
+      "pork"
     ]
   }
 ]

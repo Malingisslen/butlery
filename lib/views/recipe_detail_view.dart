@@ -13,6 +13,8 @@ import 'package:butlery/core/utils/firebase_url_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
+import 'package:butlery/core/router/recipe_detail_route_args.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
@@ -26,6 +28,7 @@ import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
+import 'package:butlery/widgets/menu/household_recipe_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
 import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
@@ -145,6 +148,14 @@ class RecipeDetailView extends StatefulWidget {
   final String? cookbookName;
   final String? cookbookNote;
 
+  /// A household member's recipe opened from the household week; see
+  /// [RecipeDetailRouteArgs.householdRecipe].
+  final bool householdRecipe;
+  final String? householdOwnerName;
+
+  /// See [RecipeDetailRouteArgs.weekVariants].
+  final List<EntryVariant>? weekVariants;
+
   const RecipeDetailView({
     super.key,
     required this.recipe,
@@ -156,7 +167,27 @@ class RecipeDetailView extends StatefulWidget {
     this.backTo,
     this.cookbookName,
     this.cookbookNote,
+    this.householdRecipe = false,
+    this.householdOwnerName,
+    this.weekVariants,
   });
+
+  /// The page `Routes.recipeDetail` opens for [args], which must carry a
+  /// recipe.
+  factory RecipeDetailView.fromRouteArgs(RecipeDetailRouteArgs args) =>
+      RecipeDetailView(
+        recipe: args.recipe!,
+        scrollToComments: args.scrollToComments,
+        readOnly: args.readOnly,
+        publicCopy: args.publicCopy,
+        shareRequest: args.shareRequest,
+        presentServings: args.presentServings,
+        cookbookName: args.cookbookName,
+        cookbookNote: args.cookbookNote,
+        householdRecipe: args.householdRecipe,
+        householdOwnerName: args.householdOwnerName,
+        weekVariants: args.weekVariants,
+      );
 
   @override
   State<RecipeDetailView> createState() => _RecipeDetailViewState();
@@ -182,7 +213,10 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => RecipeDetailViewModel(recipe: widget.recipe),
+          create: (_) => RecipeDetailViewModel(
+            recipe: widget.recipe,
+            weekVariants: widget.weekVariants,
+          ),
         ),
         ChangeNotifierProvider<SocialRecipeViewModel>.value(
           value: _socialRecipeViewModel,
@@ -195,12 +229,16 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
         recipe: widget.recipe,
         scrollToComments: widget.scrollToComments,
         readOnly: widget.readOnly || widget.publicCopy,
-        publicCopy: widget.publicCopy,
+        // The household grant opens only the recipe document, so the owner's
+        // social data is hidden as for a public copy.
+        publicCopy: widget.publicCopy || widget.householdRecipe,
         shareRequest: widget.shareRequest,
         presentServings: widget.presentServings,
         backTo: widget.backTo,
         cookbookName: widget.cookbookName,
         cookbookNote: widget.cookbookNote,
+        householdRecipe: widget.householdRecipe,
+        householdOwnerName: widget.householdOwnerName,
       ),
     );
   }
@@ -218,6 +256,8 @@ class _RecipeDetailViewContent extends StatefulWidget {
   final String? backTo;
   final String? cookbookName;
   final String? cookbookNote;
+  final bool householdRecipe;
+  final String? householdOwnerName;
 
   const _RecipeDetailViewContent({
     required this.recipe,
@@ -229,6 +269,8 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.backTo,
     this.cookbookName,
     this.cookbookNote,
+    this.householdRecipe = false,
+    this.householdOwnerName,
   });
 
   @override
@@ -870,6 +912,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                       child: CookbookNoteBanner(
                         cookbookName: widget.cookbookName!,
                         note: widget.cookbookNote!,
+                      ),
+                    ),
+
+                  if (widget.householdRecipe)
+                    SliverToBoxAdapter(
+                      child: HouseholdRecipeNotice(
+                        ownerName: widget.householdOwnerName,
                       ),
                     ),
 

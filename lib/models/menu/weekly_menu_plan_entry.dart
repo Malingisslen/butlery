@@ -3,6 +3,7 @@ library;
 
 import 'package:uuid/uuid.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -28,6 +29,10 @@ class WeeklyMenuPlanEntry {
   /// than a guarantee.
   final String? proposedBy;
 
+  /// Owner of the dish's recipe; written by the app for household weeks. A
+  /// server grant decides access to that recipe, this field never does.
+  final String? recipeOwnerId;
+
   /// Who voted for this dish in the poll that put it here. Same provenance as
   /// [proposedBy]: poll-close only, empty everywhere else.
   final List<String> votedInBy;
@@ -37,6 +42,15 @@ class WeeklyMenuPlanEntry {
   final String? previousRecipeId;
   final String? previousRecipeTitle;
 
+  /// On a household week only: who last put, swapped or moved this dish, set
+  /// by the household week's save and nowhere else (BUT-2561).
+  final ChangeStamp? changed;
+
+  /// On a person's own week only: the alternatives chosen on this dish's
+  /// recipe lines (BUT-2483). Never read for safety; the verdict is always
+  /// worked out from the recipe.
+  final List<EntryVariant> variants;
+
   const WeeklyMenuPlanEntry({
     required this.id,
     required this.day,
@@ -45,9 +59,12 @@ class WeeklyMenuPlanEntry {
     required this.recipeTitle,
     this.recipeImageUrl,
     this.proposedBy,
+    this.recipeOwnerId,
     this.votedInBy = const [],
     this.previousRecipeId,
     this.previousRecipeTitle,
+    this.changed,
+    this.variants = const [],
   });
 
   /// The name to show: the recipe's own title when [current] is loaded, so a
@@ -65,6 +82,7 @@ class WeeklyMenuPlanEntry {
     required String recipeTitle,
     String? recipeImageUrl,
     String? proposedBy,
+    String? recipeOwnerId,
     List<String> votedInBy = const [],
   }) {
     return WeeklyMenuPlanEntry(
@@ -75,10 +93,12 @@ class WeeklyMenuPlanEntry {
       recipeTitle: recipeTitle,
       recipeImageUrl: recipeImageUrl,
       proposedBy: proposedBy,
+      recipeOwnerId: recipeOwnerId,
       votedInBy: votedInBy,
     );
   }
 
+  /// Without [changed]: a group's week shares this shape and never stores it.
   Map<String, dynamic> toMap() => weeklyMenuPlanEntryToMap(this);
 
   factory WeeklyMenuPlanEntry.fromMap(Map<String, dynamic> data) =>
@@ -92,7 +112,9 @@ class WeeklyMenuPlanEntry {
     DayOfWeek? day,
     MealSlot? slot,
     String? proposedBy,
+    String? recipeOwnerId,
     List<String>? votedInBy,
+    List<EntryVariant>? variants,
   }) {
     return WeeklyMenuPlanEntry(
       id: id,
@@ -102,11 +124,46 @@ class WeeklyMenuPlanEntry {
       recipeTitle: recipeTitle,
       recipeImageUrl: recipeImageUrl,
       proposedBy: proposedBy ?? this.proposedBy,
+      recipeOwnerId: recipeOwnerId ?? this.recipeOwnerId,
       votedInBy: votedInBy ?? this.votedInBy,
       previousRecipeId: previousRecipeId,
       previousRecipeTitle: previousRecipeTitle,
+      changed: changed,
+      variants: variants ?? this.variants,
     );
   }
+
+  /// This entry without "Bytt från", every other field kept.
+  WeeklyMenuPlanEntry withoutSwapMark() => WeeklyMenuPlanEntry(
+    id: id,
+    day: day,
+    slot: slot,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    recipeImageUrl: recipeImageUrl,
+    proposedBy: proposedBy,
+    recipeOwnerId: recipeOwnerId,
+    votedInBy: votedInBy,
+    changed: changed,
+    variants: variants,
+  );
+
+  /// This entry with [stamp] as its [changed], null clearing it.
+  WeeklyMenuPlanEntry withChanged(ChangeStamp? stamp) => WeeklyMenuPlanEntry(
+    id: id,
+    day: day,
+    slot: slot,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    recipeImageUrl: recipeImageUrl,
+    proposedBy: proposedBy,
+    recipeOwnerId: recipeOwnerId,
+    votedInBy: votedInBy,
+    previousRecipeId: previousRecipeId,
+    previousRecipeTitle: previousRecipeTitle,
+    changed: stamp,
+    variants: variants,
+  );
 
   @override
   bool operator ==(Object other) =>

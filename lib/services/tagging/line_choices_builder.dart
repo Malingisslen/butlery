@@ -1,0 +1,204 @@
+import 'package:butlery/models/tagging/firebase_tag_config.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/models/tagging/ingredient_line.dart';
+import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/utils/text/ingredient_alternatives.dart';
+import 'package:butlery/services/tagging/config/package_check_ingredients.dart';
+import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
+import 'package:butlery/services/tagging/phases/tag_phase1_allergen.dart';
+import 'package:butlery/services/tagging/phases/tag_phase1_dietary.dart';
+
+/// Builds a recipe's [LineChoices] from the same lookup and the same Phase 1
+/// calculators that give the recipe its own status, so an alternative is
+/// judged by exactly the rules the whole recipe is (BUT-2483).
+abstract final class LineChoicesBuilder {
+  /// Null when the recipe has no choice line it can keep, or when [lookup]
+  /// does not carry one line per entry of [rawLines] (then no line can be
+  /// tied to its place in the recipe).
+  static LineChoices? build({
+    required IngredientLookupResult lookup,
+    required List<String> rawLines,
+    required FirebaseTagConfig? config,
+    PackageCheckPolicy policy = kPackageCheckPolicy,
+  }) {
+    if (!lookup.hasRecipeLines) return null;
+    final lines = lookup.lines;
+    if (lines.length != rawLines.length) return null;
+
+    final chosen = <ChoosableLine>[];
+    final rest = <IngredientLine>[];
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      final choice = line.choice;
+      final byName = {for (final p in line.parts) p.names.single: p};
+      final complete = line.names.every(byName.containsKey);
+      if (choice == null ||
+          !complete ||
+          choice.length > kMaxLineAlternatives ||
+          chosen.length >= kMaxChoosableLines) {
+        rest.addAll(complete && line.parts.isNotEmpty ? line.parts : [line]);
+        continue;
+      }
+      chosen.add(
+        ChoosableLine(
+          index: i,
+          hash: LineChoices.hashOf(rawLines[i]),
+          alternatives: [
+            for (final alternative in choice)
+              _judge(alternative, byName, config, policy),
+          ],
+        ),
+      );
+    }
+    if (chosen.isEmpty) return null;
+
+    final restLookup = _lookupOf(rest, policy);
+    final status = _statuses(restLookup, config);
+    // A diet that keeps FREE below full coverage still needs every other line
+    // known before a choice may lean on it.
+    final restKnown = restLookup.unmatched.isEmpty;
+    return LineChoices(
+      lines: chosen,
+      freeAllergens: restKnown ? status.free.allergens : const {},
+      freeDiets: restKnown ? status.free.diets : const {},
+    );
+  }
+
+  static LineAlternative _judge(
+    ChoiceNames alternative,
+    Map<String, IngredientLine> byName,
+    FirebaseTagConfig? config,
+    PackageCheckPolicy policy,
+  ) {
+    final parts = [
+      for (final name in alternative.names)
+        byName[name] ??
+            IngredientLine(names: [name], ingredients: const [], known: false),
+    ];
+    final lookup = _lookupOf(parts, policy);
+    final status = _statuses(lookup, config);
+    return LineAlternative(
+      name: alternative.label,
+      allergens: status.notFree.allergens,
+      diets: status.notFree.diets,
+      known:
+          lookup.unmatched.isEmpty &&
+          lookup.matched.isNotEmpty &&
+          _namedAsWritten(alternative, byName),
+      checkPackage:
+          policy == PackageCheckPolicy.freeCheckPackage &&
+          lookup.matched.any((i) => kPackageCheckIngredients.containsKey(i.id)),
+    );
+  }
+
+  /// Every name of [alternative] is, as written, the name or an alias of the
+  /// row it matched, give or take a plural or definite ending. Not a partial
+  /// match ("korv" found "korvbröd"), a compound cut to its first part, or a
+  /// name the normalizer cut short ("vatten, mjölk" read as "vatten"): an
+  /// alternative is picked BECAUSE it reads free, so a wrong row would be
+  /// picked for that reason.
+  static bool _namedAsWritten(
+    ChoiceNames alternative,
+    Map<String, IngredientLine> byName,
+  ) {
+    for (var i = 0; i < alternative.names.length; i++) {
+      final name = _stem(
+        IngredientAlternatives.withoutDescription(alternative.written[i]),
+      );
+      final rows = byName[alternative.names[i]]?.ingredients ?? const [];
+      final named = rows.any(
+        (row) => [
+          row.swedish,
+          // Some registry aliases are several joined by commas.
+          for (final alias in row.aliasesSv) ...alias.split(','),
+        ].any((k) => _stem(k) == name),
+      );
+      if (!named) return false;
+    }
+    return true;
+  }
+
+  static const _endings = [
+    'orna',
+    'erna',
+    'arna',
+    'or',
+    'ar',
+    'er',
+    'na',
+    'en',
+    'et',
+    'n',
+    'a',
+    'e',
+  ];
+
+  /// [text] as the lookup compares it, without its plural or definite
+  /// endings ("räkorna" and "räka" both give "rak").
+  static String _stem(String text) {
+    var stem = IngredientLookupService.cleanForLookup(text);
+    for (var cut = true; cut;) {
+      cut = false;
+      for (final ending in _endings) {
+        if (stem.endsWith(ending) && stem.length - ending.length >= 3) {
+          stem = stem.substring(0, stem.length - ending.length);
+          cut = true;
+          break;
+        }
+      }
+    }
+    return stem;
+  }
+
+  /// One lookup over [lines] as if they were a whole recipe: every row they
+  /// matched, every name they did not, and full coverage only when nothing
+  /// is unmatched. An empty set of lines is fully known and free of all.
+  static IngredientLookupResult _lookupOf(
+    List<IngredientLine> lines,
+    PackageCheckPolicy policy,
+  ) {
+    final matched = <IngredientData>[];
+    final unmatched = <String>[];
+    var names = 0;
+    var knownNames = 0;
+    for (final line in lines) {
+      names += line.names.length;
+      matched.addAll(line.ingredients.map((i) => _asPolicy(i, policy)));
+      if (line.known) {
+        knownNames += line.names.length;
+      } else {
+        unmatched.addAll(line.names);
+      }
+    }
+    return IngredientLookupResult(
+      matched: matched,
+      unmatched: unmatched,
+      coverage: names == 0 ? 1.0 : knownNames / names,
+    );
+  }
+
+  static IngredientData _asPolicy(IngredientData row, PackageCheckPolicy p) {
+    final mayCarry = kPackageCheckIngredients[row.id];
+    if (mayCarry == null || p != PackageCheckPolicy.unknown) return row;
+    return row.copyWith(properties: {...row.properties, ...mayCarry});
+  }
+
+  static ({
+    ({Set<String> allergens, Set<String> diets}) free,
+    ({Set<String> allergens, Set<String> diets}) notFree,
+  })
+  _statuses(IngredientLookupResult lookup, FirebaseTagConfig? config) {
+    final allergens = Phase1AllergenCalculator.calculate(lookup, config).status;
+    final diets = Phase1DietaryCalculator.calculate(lookup, config).status;
+    Set<String> where(Map<String, TriState> m, bool free) => {
+      for (final e in m.entries)
+        if ((e.value == TriState.free) == free) e.key,
+    };
+    return (
+      free: (allergens: where(allergens, true), diets: where(diets, true)),
+      notFree: (allergens: where(allergens, false), diets: where(diets, false)),
+    );
+  }
+}

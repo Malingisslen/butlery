@@ -10,6 +10,7 @@ class MenuWeekScope {
     required this.dinnerDays,
     required this.fromWeekday,
     this.excludeRecipeIds = const {},
+    this.choiceAllergens,
   });
 
   /// ISO weekdays that get a middag. Empty means none, not every day: a week
@@ -23,6 +24,19 @@ class MenuWeekScope {
   /// Dishes already in the week. They leave the pool rather than the result,
   /// so the generator picks another dish instead of losing a place.
   final Set<String> excludeRecipeIds;
+
+  /// BUT-2483: what the household avoids, when the suggestion may take a
+  /// dish the week's wish ("utan mjölk") refuses only because a choice line
+  /// ("smör eller margarin") carries the allergen. Null keeps the wish as
+  /// strict as before.
+  final Set<String>? choiceAllergens;
+
+  MenuWeekScope withChoiceAllergens(Set<String> allergens) => MenuWeekScope(
+    dinnerDays: dinnerDays,
+    fromWeekday: fromWeekday,
+    excludeRecipeIds: excludeRecipeIds,
+    choiceAllergens: allergens,
+  );
 
   List<Recipe> poolOf(List<Recipe> recipes) => excludeRecipeIds.isEmpty
       ? recipes

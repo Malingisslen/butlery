@@ -1,3 +1,4 @@
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/social_request.dart';
 
@@ -9,7 +10,7 @@ import 'package:butlery/models/social_request.dart';
 /// which is why two suites had hand-copied this decode; a copy cannot redden
 /// when the real one changes (BUT-1779, BUT-1804).
 ///
-/// This file imports two models and nothing else on purpose. Importing
+/// This file imports models and nothing else on purpose. Importing
 /// `app_router.dart` from a widget test pulls in the view and DI graph the
 /// suites deliberately do not build.
 class RecipeDetailRouteArgs {
@@ -22,6 +23,9 @@ class RecipeDetailRouteArgs {
     this.presentServings,
     this.cookbookName,
     this.cookbookNote,
+    this.householdRecipe = false,
+    this.householdOwnerName,
+    this.weekVariants,
   });
 
   final Recipe? recipe;
@@ -39,6 +43,18 @@ class RecipeDetailRouteArgs {
   /// BUT-1325: the cookbook the recipe was opened from, and its note.
   final String? cookbookName;
   final String? cookbookNote;
+
+  /// Another household member's recipe opened from the household week: the
+  /// view says only the owner can change it. [householdOwnerName] is null when
+  /// the name is unknown.
+  final bool householdRecipe;
+  final String? householdOwnerName;
+
+  /// The chosen alternatives of the week's dish the recipe was opened from
+  /// (BUT-2483). Null when it was not opened from a week; a list, even an
+  /// empty one, when it was, and the view then reads the recipe only with
+  /// these choices.
+  final List<EntryVariant>? weekVariants;
 }
 
 /// A bare id String decodes to a null [RecipeDetailRouteArgs.recipe], which is
@@ -58,6 +74,11 @@ RecipeDetailRouteArgs decodeRecipeDetailRouteArgs(Object? arguments) {
       presentServings: arguments['presentServings'] as int?,
       cookbookName: arguments['cookbookName'] as String?,
       cookbookNote: arguments['cookbookNote'] as String?,
+      householdRecipe: arguments['householdRecipe'] as bool? ?? false,
+      householdOwnerName: arguments['householdOwnerName'] as String?,
+      weekVariants: (arguments['weekVariants'] as List?)
+          ?.whereType<EntryVariant>()
+          .toList(growable: false),
     );
   }
   return const RecipeDetailRouteArgs();

@@ -284,13 +284,13 @@ void main() {
     );
   });
 
-  testWidgets('the summary keeps an acronym and lowers the rest', (
+  testWidgets('the summary lowers the labels it lists', (
     tester,
   ) async {
     when(() => userService.allergenPreferences).thenReturn(
       const UserAllergenPreferences(
         trackedAllergens: {'gluten', 'mjölk'},
-        trackedDietary: {'aip-vänlig', 'vegansk'},
+        trackedDietary: {'vegansk'},
       ),
     );
     await pumpView(tester);
@@ -298,7 +298,7 @@ void main() {
     expect(
       summaryText(tester),
       '${sv.allergenSummaryAllergens} gluten, mjölk.\n'
-      '${sv.allergenSummaryDietary} vegansk, AIP-vänlig.',
+      '${sv.allergenSummaryDietary} vegansk.',
     );
   });
 

@@ -6455,3 +6455,30 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
 - Staged rules: `allow create, update: if false;` replaces the two write limbs; read and delete unchanged. Suite rewritten to 13 tests (W1-W6, R1-R4, D1-D3); guest-mode T1-T4 removed.
 - Probes via PROBE_RULES_PATH (count-asserted splice inside the block slice): HEAD rules 7/13 (exactly W1-W6 die, i.e. every refused payload was allowed before, rule is the only variable); create-only open kills W1,W2,W5; update-only open kills W3,W4,W6 (limb attribution clean, no pre-seed leak); read `if true` kills R3, read `if false` kills R1,R2,R4; delete `if true` kills D2, delete `if false` kills D1,D3.
 - guest-mode 74/74; check-test-registration OK. No client writer in lib/ (only the export reader); on-profile-updated fan-out is Admin SDK.
+## 2026-12-08 — BUT-2561 D2a, household-week change stamps (dart-payload suite)
+- New tests: a fixture self-check (entries carry `changedBy`, week carries `lastChangedBy`
+  string + `lastChangedAt` Timestamp after `revive`) and a pinned-green accepted-deviation
+  allow: an update whose stamps name `hw-fixture-other` while the writer is
+  `hw-fixture-adult`. `firestore.rules` unchanged.
+- Graded with the DECLINED alternative as the mutant (the ACCEPTED_DEVIATIONS entry names
+  it): appending `&& request.resource.data.get('lastChangedBy', null) == request.auth.uid`
+  to the weeks `allow update` -> 4/5, killing the forged-stamp test alone; the next-revision
+  allow survives because the fixture's `lastChangedBy` IS the writer. So the pin is the
+  tripwire for anyone adding the binding without superseding the deviation.
+- Core card is at 14,973/15,000 chars, so the household-weeks rows (`household-weeks-rules`,
+  `household-week-dart-payload-rules`) are NOT in the collection map; adding them needs a
+  principle moved to a chapter first.
+
+## 2026-12-11 — BUT-2577 commit gate: `users/{uid}/counters` block deleted
+- Removal suite rewritten in place: 10 denies plus one allow control on `users/{uid}` (a
+  different path, because a removed block leaves no same-path allow to pair with).
+- Probes via the env seam: HEAD rules (old block) -> 4/11, killing the 7 cases the old block
+  allowed; a blanket `allow read, write: if isAuthenticated()` counters block -> 1/11 (all
+  10 denies killed, control survives). The 3 cases that survive HEAD (stranger made-up id,
+  stranger read/delete, owner made-up id) were denied by the old block too, so they guard a
+  future reopen, not this delta.
+- In a multi-assertion test only the first flip is graded: "a stranger cannot read or
+  delete" is killed on its read under the reopen mutant, so its delete is ungraded.
+- No `{path=**}/counters` wildcard; the only wildcard reaching the path is the terminal
+  `match /{document=**}` deny.
+- Map row in the core card edited in place to "block REMOVED".

@@ -6,9 +6,12 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/menu/present_diner_prefs_resolver.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
@@ -74,14 +77,68 @@ class MealAllergenScope {
     final unchecked = <String>{};
     for (final entry in plan.entries) {
       final recipe = recipeFor(entry.recipeId);
-      if (recipe == null || safeAt(recipe, entry.day, entry.slot)) continue;
-      if (_unknownPasses.safeAt(recipe, entry.day, entry.slot)) {
+      if (recipe == null || _entrySafe(this, recipe, entry)) continue;
+      if (_entrySafe(_unknownPasses, recipe, entry)) {
         unchecked.add(entry.id);
       } else {
         unsafe.add(entry.id);
       }
     }
     return (unsafe: unsafe, unchecked: unchecked);
+  }
+
+  /// BUT-2483 D2: whether [entry]'s dish, as cooked, is safe at its own
+  /// meal for what that meal avoids and for [wish], the allergens of a
+  /// week's wish. A wish allergen is judged as the wish judges it: only
+  /// FREE or freed by a stored choice passes, never unknown.
+  bool entrySafeWith(
+    Recipe recipe,
+    WeeklyMenuPlanEntry entry,
+    Set<String> wish,
+  ) => _entrySafe(this, recipe, entry, wish: wish);
+
+  /// Whether [scope] keeps [entry]'s dish in as cooked: an allergen the
+  /// dish's stored choices make free (BUT-2483, [AllergenVerdict.forEntry])
+  /// no longer keeps it out; every other allergen is judged as [safeAt] does,
+  /// and each of [wish] must besides read FREE.
+  static bool _entrySafe(
+    MealAllergenScope scope,
+    Recipe recipe,
+    WeeklyMenuPlanEntry entry, {
+    Set<String> wish = const {},
+  }) {
+    final meal = scope.prefsAt(entry.day, entry.slot);
+    final prefs = wish.isEmpty
+        ? meal
+        : meal.copyWith(trackedAllergens: {...meal.trackedAllergens, ...wish});
+    bool passes(Set<String> freed) =>
+        _passes(
+          recipe,
+          prefs.copyWith(
+            trackedAllergens: prefs.trackedAllergens.difference(freed),
+          ),
+        ) &&
+        wish
+            .difference(freed)
+            .every(
+              (a) =>
+                  AllergenVerdict.forAllergen(recipe, a).effective ==
+                  TriState.free,
+            );
+    final asWritten = passes(const {});
+    if (asWritten || entry.variants.isEmpty) return asWritten;
+    final verdict = AllergenVerdict.forEntry(
+      recipe,
+      entry.variants,
+      allergens: prefs.trackedAllergens,
+      diets: const {},
+    );
+    final freed = {
+      for (final MapEntry(:key, :value) in verdict.allergens.entries)
+        if (value.verdict == ChoiceVerdict.freeWithChoice) key,
+    };
+    if (freed.isEmpty) return false;
+    return passes(freed);
   }
 
   /// This scope with every unknown allergen let through, so that what it

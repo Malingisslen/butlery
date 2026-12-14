@@ -180,6 +180,8 @@ from `(err as {code?}).code`.
 - Don't trust a client-controlled field for a security decision unless the
   create/update RULE pins it to `request.auth.uid` — a PRESENCE requirement
   binds a tampered client, a CEL evaluation error only binds our own.
+- A signed-in app write reaches a `…WithAuthContext` trigger as `authType`
+  `api_key`, uid in `authId` (BUT-2574).
 
 ---
 
@@ -227,7 +229,8 @@ from `(err as {code?}).code`.
   cover the whole collection GROUP; the TTL must exceed the READER's window.
   An ENUMERATED allowlist fails silently toward the SHORTER window — derive it
   from the WRITER files.
-- **Review the STAGED copy** — `git hash-object <path>` must match
-  `git ls-files -s <path>` (never `md5sum`: CRLF moves it, not the blob hash).
-  The index holds PRE-FIX bytes on `MM`. Read `.claude/state/review-ledger.jsonl`
-  with the **Grep tool** (Bash `grep` is refused by its own hook).
+- **Review the STAGED copy; it must BUILD alone** — `git hash-object <path>` must
+  match `git ls-files -s <path>`. An import from an unstaged ` M` sibling is green
+  in the worktree, TS2305 at the commit: `tsc` HEAD's `git archive` + `git show
+  :<path>`. Read `.claude/state/review-ledger.jsonl`
+  with the **Grep tool**.

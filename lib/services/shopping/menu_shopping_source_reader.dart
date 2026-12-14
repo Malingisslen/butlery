@@ -1,13 +1,12 @@
 // lib/services/shopping/menu_shopping_source_reader.dart
 
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/menu_week_placements.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
 
 /// The read half of `MenuShoppingListGenerator`: what the week menu asks to
@@ -68,32 +67,15 @@ class MenuShoppingSourceReader {
     }
 
     final boxes = LunchboxShoppingPortions.of(plan, (id) => recipeById[id]);
-    var scaledMeals = 0;
-    final placements = <ScaledRecipe>[];
-    final slots = <ShoppingPlacementSlot>[];
-    for (final entry in plan.entries) {
-      final recipe = recipeById[entry.recipeId];
-      if (recipe == null) continue; // unresolved — already counted above
-      final factor = _presenceFactor(plan, entry, recipe);
-      if (factor != 1.0) scaledMeals++;
-      placements.add((
-        recipe: recipe,
-        factor: factor + _lunchboxFactor(entry, recipe, boxes),
-      ));
-      slots.add((day: entry.day, meal: _mealOf(entry.slot)));
-    }
-    placements.addAll(boxes.placements);
-    slots.addAll([
-      for (final day in boxes.placementDays)
-        (day: day, meal: ShoppingOriginMeal.lunchbox),
-    ]);
+    final week = MenuWeekPlacements.of(plan, recipeById, boxes);
     return MenuShoppingSource(
       week: date,
-      placements: List.unmodifiable(placements),
-      slots: List.unmodifiable(slots),
+      placements: week.placements,
+      slots: week.slots,
+      choices: week.choices,
       recipeCount: recipeById.length,
       unresolvedRecipes: unresolved,
-      scaledMeals: scaledMeals,
+      scaledMeals: week.scaledMeals,
       lunchboxPortions: boxes.portions,
     );
   }
@@ -137,52 +119,5 @@ class MenuShoppingSourceReader {
       );
       return const MenuShoppingPantry.unavailable();
     }
-  }
-
-  /// BUT-1613: the presence-derived scale factor for one plan entry. Returns
-  /// 1.0 (no scaling — buy/cook the authored amount) when:
-  /// - the slot is övrigt with no "Vilka äter?" count (snacks/baking are eaten
-  ///   by the whole household regardless of who's home — the BUT-1611→BUT-1625
-  ///   exemption, applied to quantities here rather than candidate scoping);
-  /// - the recipe has no usable authored serving count (can't form a ratio —
-  ///   the same guard cooking mode uses, BUT-1322); or
-  /// - presence is unset/empty, so [WeeklyMenuPlan.servingsFor] falls back to
-  ///   the recipe's own portions (→ factor 1.0).
-  /// Otherwise factor = [WeeklyMenuPlan.servingsFor] / authored portions.
-  double _presenceFactor(
-    WeeklyMenuPlan plan,
-    WeeklyMenuPlanEntry entry,
-    Recipe recipe,
-  ) {
-    final counted = plan.eaterCountFor(entry.day, entry.slot) != null;
-    if (entry.slot.isMulti && !counted) return 1.0; // övrigt
-    final portions = recipe.portions;
-    if (portions == null || portions <= 0) return 1.0;
-    final servings = plan.servingsFor(
-      entry.day,
-      entry.slot,
-      fallback: portions,
-    );
-    return servings / portions;
-  }
-
-  static ShoppingOriginMeal _mealOf(MealSlot slot) => switch (slot) {
-    MealSlot.lunch => ShoppingOriginMeal.lunch,
-    MealSlot.middag => ShoppingOriginMeal.middag,
-    MealSlot.ovrigt => ShoppingOriginMeal.ovrigt,
-  };
-
-  /// BUT-2486: what leftovers boxes add to a middag's factor, kept apart from
-  /// presence so "Mängderna följer vilka som är hemma" stays about presence.
-  double _lunchboxFactor(
-    WeeklyMenuPlanEntry entry,
-    Recipe recipe,
-    LunchboxShoppingPortions boxes,
-  ) {
-    if (entry.slot != MealSlot.middag) return 0;
-    final extra = boxes.extraMiddagPortions[entry.day];
-    final portions = recipe.portions;
-    if (extra == null || portions == null || portions <= 0) return 0;
-    return extra / portions;
   }
 }

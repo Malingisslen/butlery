@@ -155,6 +155,32 @@ void main() {
       expect(WeeklyMenuPlanEntry.fromMap(map).votedInBy, isEmpty);
     });
 
+    test(
+      'withoutSwapMark clears "Bytt från" and keeps the household grant',
+      () {
+        const e = WeeklyMenuPlanEntry(
+          id: 'e-swap',
+          day: DayOfWeek.wed,
+          slot: MealSlot.middag,
+          recipeId: 'r-pasta',
+          recipeTitle: 'Pasta',
+          recipeOwnerId: 'user-alice',
+          proposedBy: 'user-alice',
+          votedInBy: ['user-bob'],
+          previousRecipeId: 'r-tacos',
+          previousRecipeTitle: 'Tacos',
+        );
+
+        final cleared = e.withoutSwapMark();
+
+        expect(cleared.previousRecipeId, isNull);
+        expect(cleared.previousRecipeTitle, isNull);
+        expect(cleared.recipeOwnerId, 'user-alice');
+        expect(cleared.proposedBy, 'user-alice');
+        expect(cleared.votedInBy, ['user-bob']);
+      },
+    );
+
     test('toMap → fromMap round-trips the dish a swap replaced', () {
       const e = WeeklyMenuPlanEntry(
         id: 'e-swap',

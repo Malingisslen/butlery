@@ -14,6 +14,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/missing_part_guard.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
@@ -23,7 +24,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart'
-    show containedTrackedAllergens;
+    show choiceTrackedAllergens, containedTrackedAllergens;
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
@@ -92,6 +93,7 @@ class RecipeAboutSection extends StatefulWidget {
     required this.prefs,
     this.onResetAllergenOverride,
     this.isTaggingDegraded = false,
+    this.choices,
     super.key,
   });
 
@@ -102,6 +104,10 @@ class RecipeAboutSection extends StatefulWidget {
   final ValueChanged<String>? onResetAllergenOverride;
 
   final bool isTaggingDegraded;
+
+  /// What the page reads as "Fritt med …" (BUT-2483); null shows every key by
+  /// its status.
+  final RecipeChoiceReading? choices;
 
   @override
   State<RecipeAboutSection> createState() => _RecipeAboutSectionState();
@@ -260,13 +266,20 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
           AllergenVerdict.forDietary(recipe, key).effective,
       tagOverrides: recipe.tagOverrides,
       onResetAllergenOverride: widget.onResetAllergenOverride,
+      choiceOf: widget.choices?.choiceOf,
       showCoverage: tagResult.coverage < 1.0,
       isDegraded: widget.isTaggingDegraded,
       // Where RecipeAllergenRow draws, it carries the disclaimer.
-      showDisclaimer: containedTrackedAllergens(
-        recipe,
-        prefs.trackedAllergens,
-      ).isEmpty,
+      showDisclaimer:
+          containedTrackedAllergens(
+            recipe,
+            prefs.trackedAllergens,
+            freeWithChoice: widget.choices?.allergensFreeWithChoice ?? const {},
+          ).isEmpty &&
+          choiceTrackedAllergens(
+            prefs.trackedAllergens,
+            widget.choices?.allergensFreeWithChoice ?? const {},
+          ).isEmpty,
     );
   }
 }

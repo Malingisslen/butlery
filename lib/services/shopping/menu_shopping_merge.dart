@@ -5,6 +5,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -62,6 +63,7 @@ class MenuShoppingSource {
     this.scaledMeals = 0,
     this.lunchboxPortions = 0,
     this.slots,
+    this.choices,
   });
 
   /// A day in the week whose generated list receives the rows.
@@ -74,6 +76,10 @@ class MenuShoppingSource {
 
   /// BUT-2485: each placement's day and meal, by index; null when not on days.
   final List<ShoppingPlacementSlot>? slots;
+
+  /// BUT-2483: each placement's chosen alternatives, by index; null when the
+  /// placements are not dishes on a week.
+  final List<List<EntryVariant>>? choices;
 
   /// Distinct recipes ("5 rätter ger 24 rader").
   final int recipeCount;
@@ -289,6 +295,7 @@ class MenuShoppingMergePlanner {
       mergeDuplicates: options.mergeDuplicates,
       convertUnits: options.convertUnits,
       slots: source.slots,
+      choices: source.choices,
     );
     final subtract = options.subtractPantry && !pantry.unavailable;
     // A staple stays off the list even with the pantry switch off (Malin

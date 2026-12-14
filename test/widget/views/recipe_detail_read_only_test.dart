@@ -788,4 +788,77 @@ void main() {
       expect(find.byType(FlexibleSpaceBar), findsOneWidget);
     });
   });
+
+  group('RecipeDetailView — another member\'s household recipe', () {
+    final note = AppLocalizationsSv().householdRecipeOwnerNote('Malin');
+
+    testWidgets('names the owner as the one who can change it', (
+      tester,
+    ) async {
+      await pumpView(
+        tester,
+        RecipeDetailView(
+          recipe: friendRecipe,
+          readOnly: true,
+          householdRecipe: true,
+          householdOwnerName: 'Malin',
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(note), findsOneWidget);
+    });
+
+    testWidgets('an ordinary read-only recipe shows no such note', (
+      tester,
+    ) async {
+      await pumpView(
+        tester,
+        RecipeDetailView(
+          recipe: friendRecipe,
+          readOnly: true,
+          householdOwnerName: 'Malin',
+        ),
+      );
+
+      expect(find.text(note), findsNothing);
+      expect(find.textContaining('kan ändra receptet'), findsNothing);
+    });
+
+    testWidgets('hides the owner\'s sharing, which the reader cannot use', (
+      tester,
+    ) async {
+      Future<AppLocalizations> openShare(Widget view) async {
+        await pumpView(tester, view);
+        await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('test-recipe-detail-share-recipe')),
+        );
+        await tester.pumpAndSettle();
+        return AppLocalizations.of(
+          tester.element(find.byType(RecipeDetailView)),
+        );
+      }
+
+      var l10n = await openShare(
+        RecipeDetailView(recipe: friendRecipe, readOnly: true),
+      );
+      expect(find.text(l10n.recipeShareWithFriends), findsOneWidget);
+      Navigator.of(tester.element(find.byType(RecipeDetailView))).pop();
+      await tester.pumpAndSettle();
+
+      l10n = await openShare(
+        RecipeDetailView(
+          recipe: friendRecipe,
+          readOnly: true,
+          householdRecipe: true,
+          householdOwnerName: 'Malin',
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text(l10n.recipeShareExternal), findsOneWidget);
+      expect(find.text(l10n.recipeShareWithFriends), findsNothing);
+    });
+  });
 }

@@ -370,4 +370,27 @@ export const CASES: SectionCase[] = [
     check: ([row]) => expect(row.parentCollection === "recipePresence", "parent collection"),
     overCap: (db) => many(db, ROWS, (i) => `shoppingPresence/l${i}/activeUsers/${UID}`, { userId: UID }),
   },
+  {
+    section: "household_recipe_grants",
+    idKey: "recipeId",
+    rows: ["r1"],
+    seed: (db) => {
+      db.seed(`recipe_household_access/${UID}/household_recipe_grants/r1`, {
+        ownerId: UID, recipeId: "r1",
+        byHousehold: { h1: { weeks: { "2026-W50": "owner" }, readers: [OTHER] } },
+        householdIds: ["h1"], readerIds: [OTHER], readerUntil: { [OTHER]: T0 },
+        expireAt: T0, ...STRAY,
+      });
+      db.seed(`recipe_household_access/${OTHER}/household_recipe_grants/r2`, {
+        ownerId: OTHER, recipeId: "r2", readerIds: [UID], readerUntil: { [UID]: T0 },
+      });
+    },
+    check: ([row]) => {
+      expect(JSON.stringify(row.weeksByHousehold) === '{"h1":{"2026-W50":"owner"}}', "weeks and basis kept");
+      expect(!("readerUntil" in row) && !("readerIds" in row), "readers left out");
+      expect(row.expireAt === T0_ISO, "expireAt as ISO");
+    },
+    overCap: (db) => many(db, ROWS,
+      (i) => `recipe_household_access/${UID}/household_recipe_grants/x${i}`, { ownerId: UID }),
+  },
 ];

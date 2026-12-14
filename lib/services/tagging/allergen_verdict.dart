@@ -1,7 +1,9 @@
 // lib/services/tagging/allergen_verdict.dart
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/tagging/missing_part_guard.dart';
 
 /// The one answer to "does this recipe contain X", shared by the recipe list,
@@ -56,6 +58,33 @@ class AllergenVerdict {
         autoStatus: recipe.tagResult?.getDietaryStatus(dietaryKey),
         override: recipe.tagOverrides?.dietaryOverrides[dietaryKey],
       );
+
+  /// Every allergen and diet a household avoids, read together, with the
+  /// recipe's choice lines counted (BUT-2483). Its "fritt med val" is never
+  /// a plain FREE; see [HouseholdChoiceVerdict].
+  static HouseholdVerdict forHousehold(
+    Recipe recipe, {
+    required Set<String> allergens,
+    required Set<String> diets,
+  }) => HouseholdChoiceVerdict.resolve(
+    recipe,
+    allergens: allergens,
+    diets: diets,
+  );
+
+  /// A week's dish read with the choices stored on it; see
+  /// [HouseholdChoiceVerdict.forEntry].
+  static HouseholdVerdict forEntry(
+    Recipe recipe,
+    List<EntryVariant> variants, {
+    required Set<String> allergens,
+    required Set<String> diets,
+  }) => HouseholdChoiceVerdict.forEntry(
+    recipe,
+    variants,
+    allergens: allergens,
+    diets: diets,
+  );
 
   static AllergenVerdict _resolve(
     Recipe recipe, {

@@ -99,6 +99,37 @@ void main() {
     }
   });
 
+  // BUT-2483 D5: a recipe the allergen filter kept only with a choice says
+  // which, and nothing else: never "läs förpackningen", never a plain
+  // "mjölkfri" (villkor 6).
+  group('a recipe kept by the filter with a choice', () {
+    for (final gridView in [false, true]) {
+      testWidgets('names the picks in ${gridView ? 'grid' : 'list'} view', (
+        tester,
+      ) async {
+        when(
+          () => viewModel.choicePicksFor('assessed'),
+        ).thenReturn(['margarin', 'havredryck']);
+        await pumpCard(tester, gridView: gridView);
+
+        expect(find.text('Fritt med margarin och havredryck'), findsOneWidget);
+        expect(find.textContaining('förpackningen'), findsNothing);
+        expect(
+          find.textContaining(RegExp('mjölkfri', caseSensitive: false)),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a plainly free recipe gets no line', (tester) async {
+      when(() => viewModel.choicePicksFor('assessed')).thenReturn(null);
+      await pumpCard(tester);
+
+      expect(find.textContaining('Fritt med'), findsNothing);
+    });
+  });
+
   group('in selection mode', () {
     Future<void> pumpSelecting(
       WidgetTester tester, {

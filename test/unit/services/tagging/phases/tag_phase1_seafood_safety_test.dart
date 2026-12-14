@@ -51,6 +51,14 @@ IngredientData _skaldjursfond() => TaggingTestHelper.ingredient(
   {'animal-product', 'seafood'},
 );
 
+/// The same row shape under a name that is not a bought bouillon, so the
+/// marine rule can be read apart from BUT-2572's bouillon rule.
+IngredientData _blandadeSkaldjur() => TaggingTestHelper.ingredient(
+  'blandade skaldjur',
+  'protein/seafood',
+  {'animal-product', 'seafood'},
+);
+
 IngredientData _gradde() => TaggingTestHelper.ingredient('grädde', 'dairy', {
   'animal-product',
   'dairy',
@@ -169,7 +177,7 @@ void main() {
 
       test('[$branch] non-marine keys are untouched: mjölk FREE', () {
         final result = Phase1AllergenCalculator.calculate(
-          _seafoodOnlyLookup(),
+          _lookup([_blandadeSkaldjur()]),
           config,
         );
         expect(result.status['mjölk'], TriState.free);
@@ -235,7 +243,7 @@ void main() {
     );
 
     final result = Phase1AllergenCalculator.calculate(
-      _seafoodOnlyLookup(),
+      _lookup([_blandadeSkaldjur()]),
       config,
     );
 

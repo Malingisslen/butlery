@@ -570,6 +570,43 @@
       ]
     },
     {
+      "collectionGroup": "household_recipe_grants",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "household_recipe_grants",
+      "fieldPath": "householdIds",
+      "indexes": [
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "household_recipe_grants",
+      "fieldPath": "readerIds",
+      "indexes": [
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "household_recipe_grants",
+      "fieldPath": "extendAfter",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "household_recipe_grants",
+      "fieldPath": "byHousehold",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "household_recipe_grants",
+      "fieldPath": "readerUntil",
+      "indexes": []
+    },
+    {
       "collectionGroup": "canonical_rating_events",
       "fieldPath": "createdAt",
       "indexes": [

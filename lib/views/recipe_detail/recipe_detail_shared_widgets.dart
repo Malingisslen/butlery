@@ -15,6 +15,7 @@ import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
+import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
@@ -158,10 +159,13 @@ abstract final class RecipeDetailSharedWidgets {
             selector: (_, svc) => svc.allergenPreferences,
             builder: (context, allergenPrefs, _) {
               final about = RecipeAboutScope.maybeOf(context);
+              final reading = _choiceReading(recipe, viewModel, allergenPrefs);
               return RecipeAllergenRow(
                 recipe: recipe,
                 prefs: allergenPrefs,
                 onOpenAssessment: about?.reveal,
+                freeWithChoice: reading?.allergensFreeWithChoice ?? const {},
+                choiceOf: reading?.choiceOf,
               );
             },
           ),
@@ -184,6 +188,19 @@ abstract final class RecipeDetailSharedWidgets {
     );
   }
 
+  static RecipeChoiceReading? _choiceReading(
+    Recipe recipe,
+    RecipeDetailViewModel viewModel,
+    UserAllergenPreferences prefs,
+  ) => recipe.tagResult == null
+      ? null
+      : RecipeChoiceReading.of(
+          recipe,
+          weekVariants: viewModel.weekVariants,
+          allergens: prefs.trackedAllergens,
+          diets: prefs.trackedDietary,
+        );
+
   /// "Om receptet": the description and the full allergen assessment, below
   /// the lists. Both layouts place it inside the page's [RecipeAboutScope].
   static Widget buildAboutSection({
@@ -195,6 +212,7 @@ abstract final class RecipeDetailSharedWidgets {
       builder: (context, allergenPrefs, _) => RecipeAboutSection(
         recipe: recipe,
         prefs: allergenPrefs,
+        choices: _choiceReading(recipe, viewModel, allergenPrefs),
         onResetAllergenOverride: viewModel.resetAllergenOverride,
         isTaggingDegraded:
             ServiceLocator.tryGet<TaggingService>()?.isInDegradedMode ?? false,

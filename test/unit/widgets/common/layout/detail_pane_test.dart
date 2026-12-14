@@ -107,6 +107,30 @@ void main() {
       expect(controller.isSelected('b'), isTrue);
     });
 
+    test('replaceShown swaps the page and keeps the mark, Helskärm and an '
+        "offer's standing", () {
+      const a2 = RouteSettings(name: '/a');
+      controller.offerFirst(a, key: 'a');
+      controller.setExpanded(true);
+      notified = 0;
+
+      controller.replaceShown(a2);
+
+      expect(controller.selected, same(a2));
+      expect(controller.isSelected('a'), isTrue);
+      expect(controller.expanded, isTrue);
+      expect(notified, 1);
+      controller.offerFirst(b, key: 'b');
+      expect(controller.selected, same(b));
+    });
+
+    test('replaceShown with nothing shown changes nothing', () {
+      controller.replaceShown(a);
+
+      expect(controller.selected, isNull);
+      expect(notified, 0);
+    });
+
     test('setExpanded notifies only on a change', () {
       controller.setExpanded(true);
       controller.setExpanded(true);

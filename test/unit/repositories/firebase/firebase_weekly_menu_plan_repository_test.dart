@@ -27,6 +27,7 @@ import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -765,6 +766,87 @@ void main() {
       final data = await dataOf(firestore, plan.id);
       expect(data['revId'], plan.revId);
       expect(data['lunchboxes'], isNotEmpty);
+    });
+  });
+
+  group('removeRecipeFromAllPlans and chosen alternatives (BUT-2483)', () {
+    // As EntryChoiceWriter writes them: a 16-character line hash, the
+    // allergen the pick was made for, set by the app.
+    EntryVariant margarine(int index) => EntryVariant(
+      ingredientIndex: index,
+      lineHash: 'a1b2c3d4e5f60718',
+      chosen: 'margarin',
+      reasonKey: 'laktos',
+      auto: true,
+    );
+
+    WeeklyMenuPlanEntry dish(DayOfWeek day, String recipeId, int line) =>
+        WeeklyMenuPlanEntry.create(
+          day: day,
+          slot: MealSlot.middag,
+          recipeId: recipeId,
+          recipeTitle: recipeId,
+        ).copyWith(variants: [margarine(line)]);
+
+    Future<Map<String, dynamic>> dataOf(
+      FakeFirebaseFirestore firestore,
+      String id,
+    ) async =>
+        (await firestore
+                .collection(FirestoreCollections.weeklyMenuPlans)
+                .doc(id)
+                .get())
+            .data()!;
+
+    test('the removed dish\'s rows go and the other dish\'s stay', () async {
+      final firestore = FakeFirebaseFirestore();
+      final removed = dish(DayOfWeek.mon, _sharedRecipe, 2);
+      final kept = dish(DayOfWeek.tue, 'recipe-other', 4);
+      final plan = WeeklyMenuPlan.empty(
+        userId: _alice,
+        date: week1,
+      ).copyWith(entries: [removed, kept]);
+      await _seed(firestore, plan);
+      expect(
+        (await dataOf(firestore, plan.id))['variants'],
+        hasLength(2),
+        reason: 'premise: both dishes stored their row',
+      );
+
+      final changed = await _repo(
+        firestore,
+      ).removeRecipeFromAllPlans(userId: _alice, recipeId: _sharedRecipe);
+
+      expect(changed, 1);
+      final data = await dataOf(firestore, plan.id);
+      final rows = data['variants'] as List<dynamic>;
+      expect(rows.map((r) => (r as Map)['entryId']), [kept.id]);
+      final stored = WeeklyMenuPlan.fromMap(plan.id, data);
+      expect(stored.entries.single.variants.single.ingredientIndex, 4);
+    });
+
+    test('the last dish with rows going removes the stored field', () async {
+      final firestore = FakeFirebaseFirestore();
+      final plan = WeeklyMenuPlan.empty(userId: _alice, date: week1).copyWith(
+        entries: [
+          dish(DayOfWeek.mon, _sharedRecipe, 2),
+          WeeklyMenuPlanEntry.create(
+            day: DayOfWeek.tue,
+            slot: MealSlot.middag,
+            recipeId: 'recipe-other',
+            recipeTitle: 'Annan rätt',
+          ),
+        ],
+      );
+      await _seed(firestore, plan);
+
+      await _repo(
+        firestore,
+      ).removeRecipeFromAllPlans(userId: _alice, recipeId: _sharedRecipe);
+
+      final data = await dataOf(firestore, plan.id);
+      expect(data.containsKey('variants'), isFalse);
+      expect((data['entries'] as List<dynamic>), hasLength(1));
     });
   });
 

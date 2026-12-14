@@ -80,7 +80,7 @@ void main() {
             openPresence: family
                 ? (d, s) => calls.add('presence-${d.name}')
                 : null,
-            openRecipe: (id, {presentServings}) => calls.add(id),
+            openRecipe: (entry) => calls.add(entry.recipeId),
             swapSuggestions: swaps,
           ),
           child: const Text('open'),

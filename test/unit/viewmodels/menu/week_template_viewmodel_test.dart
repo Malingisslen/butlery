@@ -8,9 +8,11 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -32,6 +34,7 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
+import '../../services/menu/entry_choice_fixtures.dart';
 
 class _MockRepo extends Mock implements WeeklyMenuPlanRepository {}
 
@@ -311,6 +314,94 @@ void main() {
 
       final byDay = {for (final e in stored!.entries) e.day: e.recipeId};
       expect(byDay, {DayOfWeek.mon: 'soup', DayOfWeek.wed: 'pizza'});
+    });
+  });
+
+  // BUT-2483 D3: a template's dish gets its choice on the person's own
+  // week, made against the scope the preview read.
+  group('choices', () {
+    const avoidsMilk = UserAllergenPreferences(
+      trackedAllergens: {'mjölk'},
+      trackedDietary: {},
+    );
+    final kaka = butterOrMargarine();
+
+    /// A dish holding all [kMaxWeekVariants] rows, in övrigt on Sunday so
+    /// it takes no middag the template places on.
+    final fullDish = WeeklyMenuPlanEntry(
+      id: 'full',
+      day: DayOfWeek.sun,
+      slot: MealSlot.ovrigt,
+      recipeId: 'other',
+      recipeTitle: 'other',
+      variants: [
+        for (var i = 0; i < kMaxWeekVariants; i++)
+          EntryVariant(
+            ingredientIndex: i,
+            lineHash: LineChoices.hashOf(smorEllerMargarin),
+            chosen: 'margarin',
+            reasonKey: 'mjölk',
+            auto: true,
+          ),
+      ],
+    );
+
+    WeeklyMenuPlan week({
+      List<WeeklyMenuPlanEntry> entries = const [],
+      String? household,
+    }) => WeeklyMenuPlan(
+      id: 'u_2026-W15',
+      userId: 'u',
+      weekStartDate: mon,
+      entries: entries,
+      createdAt: DateTime(2026, 4, 1),
+      updatedAt: DateTime(2026, 4, 1),
+      householdId: household,
+    );
+
+    Future<WeeklyMenuPlanEntry> applied() async {
+      when(() => recipes.getRecipeById('kaka')).thenReturn(kaka);
+      final (_, vm) = build(scope: MealAllergenScope(household: avoidsMilk));
+      await vm.preview([_entry(DayOfWeek.mon, 'kaka')], mon);
+      await vm.apply(WeekTemplateApplyMode.fillEmpty);
+      return stored!.entries.singleWhere(
+        (e) => e.recipeId == 'kaka' && e.id != 'plain',
+      );
+    }
+
+    test('the dish gets the choice on the own week', () async {
+      expect((await applied()).variants.single.chosen, 'margarin');
+    });
+
+    test('a household week gets none', () async {
+      stored = week(household: 'h1');
+
+      expect((await applied()).variants, isEmpty);
+    });
+
+    test('a week whose cap is full gets none', () async {
+      stored = week(entries: [fullDish]);
+
+      expect((await applied()).variants, isEmpty);
+    });
+
+    test('a dish that stood on the week before gets no choice back', () async {
+      stored = week(
+        entries: const [
+          WeeklyMenuPlanEntry(
+            id: 'plain',
+            day: DayOfWeek.tue,
+            slot: MealSlot.middag,
+            recipeId: 'kaka',
+            recipeTitle: 'kaka',
+          ),
+        ],
+      );
+
+      await applied();
+
+      final plain = stored!.entries.singleWhere((e) => e.id == 'plain');
+      expect(plain.variants, isEmpty);
     });
   });
 }

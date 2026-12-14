@@ -16,10 +16,13 @@ void main() {
     final end = source.indexOf('case Routes.', start + 1);
     final branch = source.substring(start, end < 0 ? source.length : end);
 
+    expect(branch, contains('RecipeDetailView.fromRouteArgs(args)'));
+
+    final view = guardSource('lib/views/recipe_detail_view.dart');
     expect(
       RegExp(
-        r'RecipeDetailView\([^;]*publicCopy:\s*args\.publicCopy\b',
-      ).hasMatch(branch),
+        r'RecipeDetailView\.fromRouteArgs\([^;]*publicCopy:\s*args\.publicCopy\b',
+      ).hasMatch(view),
       isTrue,
     );
   });

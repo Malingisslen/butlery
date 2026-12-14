@@ -13,6 +13,8 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
 import 'package:butlery/widgets/common/feedback/inline_warning.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
+import 'package:butlery/models/tagging/choice_display.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/choice_key_row.dart';
 import 'package:butlery/widgets/tagging/tag_result_display/tag_coverage_section.dart';
 import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -20,7 +22,7 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 /// Priority-ordered list of dietary keys used by TagResultDisplay.
 /// Derived from DietaryConfig to prevent key drift.
-final _defaultDietaryOrder = DietaryConfig.allKeys;
+final _defaultDietaryOrder = DietaryConfig.userVisibleKeys;
 
 /// Resolves the status a screen should show for an allergen, so the badges
 /// agree with the menu and sharing (see `AllergenVerdict`) rather than reading
@@ -94,6 +96,10 @@ class TagResultDisplay extends StatelessWidget {
   /// once.
   final bool showDisclaimer;
 
+  /// A key this answers for is shown as "Fritt med …" with its reason in
+  /// place of its badge (BUT-2483). Null shows every key by its status.
+  final ChoiceDisplayOf? choiceOf;
+
   const TagResultDisplay({
     super.key,
     required this.tagResult,
@@ -109,6 +115,7 @@ class TagResultDisplay extends StatelessWidget {
     this.tagOverrides,
     this.onResetAllergenOverride,
     this.showDisclaimer = true,
+    this.choiceOf,
   });
 
   TriState _allergenStatus(String allergen) => allergenStatusOf(allergen);
@@ -221,10 +228,34 @@ class TagResultDisplay extends StatelessWidget {
   /// Renders allergen and dietary badges inline without card wrapper.
   Widget _buildInlineBadges(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final allergens = _getAllergensToShow();
-    final diets = _getDietaryToShow();
+    final choiceRows = <Widget>[];
+    bool shownAsChoice(ChoiceKeyKind kind, String key) {
+      final choice = choiceOf?.call(kind, key);
+      if (choice == null) return false;
+      choiceRows.add(ChoiceKeyRow(kind: kind, keyName: key, choice: choice));
+      return true;
+    }
+
+    final allergens = [
+      for (final key in _getAllergensToShow())
+        if (!shownAsChoice(ChoiceKeyKind.allergen, key)) key,
+    ];
+    final diets = [
+      for (final key in _getDietaryToShow())
+        if (!shownAsChoice(ChoiceKeyKind.diet, key)) key,
+    ];
 
     final unchecked = _hasUnchecked;
+    if (choiceRows.isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (allergens.isNotEmpty || diets.isNotEmpty || unchecked)
+            _badgeWrap(context, allergens, diets, unchecked: unchecked),
+          ...choiceRows,
+        ],
+      );
+    }
 
     if (allergens.isEmpty && diets.isEmpty && !unchecked) {
       return Text(
@@ -236,6 +267,15 @@ class TagResultDisplay extends StatelessWidget {
       );
     }
 
+    return _badgeWrap(context, allergens, diets, unchecked: unchecked);
+  }
+
+  Widget _badgeWrap(
+    BuildContext context,
+    List<String> allergens,
+    List<String> diets, {
+    required bool unchecked,
+  }) {
     return Wrap(
       spacing: AppDimensions.space4,
       runSpacing: AppDimensions.space4,
@@ -397,9 +437,10 @@ class TagResultDisplay extends StatelessWidget {
   }
 
   List<String> _getDietaryToShow() {
-    if (userDietaryPrefs != null && userDietaryPrefs!.isNotEmpty) {
-      return userDietaryPrefs!.toList();
-    }
+    final tracked = userDietaryPrefs
+        ?.where((d) => !DietaryConfig.hiddenFromUsers.contains(d))
+        .toList();
+    if (tracked != null && tracked.isNotEmpty) return tracked;
 
     return _defaultDietaryOrder.where((diet) {
       return dietaryStatusOf(diet) == TriState.free;

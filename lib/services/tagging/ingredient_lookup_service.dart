@@ -431,20 +431,14 @@ class IngredientLookupService extends BaseService {
     // H2: Deduplicate before lookup, preserving order
     final seen = <String>{};
     final normalized = <String>[];
-    final lineNames = <List<String>>[];
     final enrichedKnown = _registry()?.allIngredients;
-
-    for (final raw in rawIngredients) {
-      final names = [
-        for (final part in IngredientLineParts.withAlternatives(
-          raw,
-          additionalKnown: enrichedKnown,
-        ))
-          part.normalized,
-      ];
-      lineNames.add(names);
-      for (final name in names) {
-        if (seen.add(name)) normalized.add(name);
+    final reads = [
+      for (final raw in rawIngredients)
+        IngredientLineParts.read(raw, additionalKnown: enrichedKnown),
+    ];
+    for (final read in reads) {
+      for (final part in read.names) {
+        if (seen.add(part.normalized)) normalized.add(part.normalized);
       }
     }
 
@@ -452,15 +446,17 @@ class IngredientLookupService extends BaseService {
     final byName = {for (final line in result.lines) line.names.single: line};
     // One line per raw line, so a line's weight can be read beside it.
     return result.withLines([
-      for (final names in lineNames)
+      for (final read in reads)
         IngredientLine(
-          names: names,
+          names: [for (final p in read.names) p.normalized],
           ingredients: [
-            for (final name in names) ...?byName[name]?.ingredients,
+            for (final p in read.names) ...?byName[p.normalized]?.ingredients,
           ],
           known:
-              names.isNotEmpty &&
-              names.every((name) => byName[name]?.known ?? false),
+              read.names.isNotEmpty &&
+              read.names.every((p) => byName[p.normalized]?.known ?? false),
+          parts: [for (final p in read.names) ?byName[p.normalized]],
+          choice: read.choice,
         ),
     ]);
   }

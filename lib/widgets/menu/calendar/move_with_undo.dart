@@ -7,6 +7,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
 
 /// Moves a dish to another place and says what happened, with Ångra. A move
 /// onto an occupied place swaps the two dishes, so the notice names both
@@ -41,8 +42,15 @@ Future<void> moveDishWithUndo(
             mealName(context, toSlot),
           )
         : l10n.weeklyMealSwappedUndo(title, other),
-    onUndo: () => unawaited(
-      vm.moveEntry(entryId: entry.id, toDay: entry.day, toSlot: entry.slot),
+    onUndo: () => undoOrOffer(
+      context,
+      vm,
+      asLeft: (plan) => plan.entries.any(
+        (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
+      ),
+      apply: () => unawaited(
+        vm.moveEntry(entryId: entry.id, toDay: entry.day, toSlot: entry.slot),
+      ),
     ),
   );
 }

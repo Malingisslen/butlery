@@ -34,6 +34,7 @@ import 'package:butlery/services/account/export/content_export_manager.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart';
 import 'package:butlery/services/account/export/shared_shopping_list_export.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -942,6 +943,49 @@ void main() {
       ]);
       expect(result['total_count'], 1);
     });
+
+    // BUT-2483: a dish's chosen alternatives, with the allergen or diet each
+    // was chosen for, are the person's own data and leave with the week.
+    test(
+      'exportWeeklyMenuPlans carries the week\'s variants as stored',
+      () async {
+        final row = const EntryVariant(
+          ingredientIndex: 0,
+          lineHash: '0123456789abcdef',
+          chosen: 'margarin',
+          reasonKey: 'mjölk',
+          auto: true,
+        ).toFirestore('e1');
+        final manager = _manager(
+          weeklyMenus: [
+            {
+              'id': 'w1',
+              'data': {
+                'week': 22,
+                'variants': [row],
+              },
+            },
+          ],
+        );
+
+        final result = await manager.exportWeeklyMenuPlans('user-uid');
+
+        final data =
+            (result['weekly_menu_plans'] as List).single['data'] as Map;
+        expect(data['variants'], [
+          {
+            'entryId': 'e1',
+            'ingredientIndex': 0,
+            'lineHash': '0123456789abcdef',
+            'chosen': 'margarin',
+            'kind': 'choice',
+            'reasonKey': 'mjölk',
+            'auto': true,
+            'personId': null,
+          },
+        ]);
+      },
+    );
 
     // BUT-1971 follow-up. Weeks in groups the user has LEFT are not in the
     // export and cannot be: the query that finds them discovers on

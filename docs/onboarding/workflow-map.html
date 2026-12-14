@@ -325,9 +325,27 @@
     },
     {
       "id": "vm-weekly-plan",
-      "label": "WeeklyMenuPlanViewModel",
+      "label": "WeeklyMenuPlanViewModel (valda alternativ: byt tillbaka, Ångra)",
       "context": "viewmodel",
       "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart, lib/viewmodels/menu/fixed_day_allergen_marks.dart"
+    },
+    {
+      "id": "vm-household-week",
+      "label": "HouseholdWeekViewModel — ”Ändrad av”, toppraden och tonåringens vy",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/household_week_viewmodel.dart"
+    },
+    {
+      "id": "svc-seen-changes",
+      "label": "SeenChangesStore — vilka ändringar enheten visat (bara på enheten)",
+      "context": "service",
+      "path": "lib/services/menu/seen_changes_store.dart"
+    },
+    {
+      "id": "vm-week-conflicts",
+      "label": "WeekConflictManager — nekad sparning och hushållsveckans kopior",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/week_conflict_manager.dart, lib/viewmodels/menu/week_conflict_types.dart, lib/services/menu/household_week_merge.dart"
     },
     {
       "id": "vm-week-template",
@@ -432,6 +450,12 @@
       "path": "lib/services/menu/weekly_menu_plan_service.dart"
     },
     {
+      "id": "svc-household-week-live",
+      "label": "HouseholdWeekLiveService — lyssnaren på hushållets vecka",
+      "context": "service",
+      "path": "lib/services/menu/household_week_live_service.dart, lib/repositories/household_week_live.dart"
+    },
+    {
       "id": "svc-user",
       "label": "UserService — allergener (en användare)",
       "context": "service",
@@ -517,9 +541,9 @@
     },
     {
       "id": "repo-weekly-plan",
-      "label": "WeeklyMenuPlan-repository",
+      "label": "WeeklyMenuPlan-repository (WeekPlanRouter: egen vecka eller hushållets)",
       "context": "repository",
-      "path": "via WeeklyMenuPlanService._repository"
+      "path": "lib/repositories/week_plan_router.dart, lib/repositories/firebase/firebase_weekly_menu_plan_repository.dart, lib/repositories/firebase/firebase_household_week_plan_repository.dart"
     },
     {
       "id": "repo-family-rating",
@@ -614,6 +638,30 @@
     {
       "id": "ds-weekly-plans",
       "label": "weekly_menu_plans",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ds-household-weeks",
+      "label": "households/{hid}/weeks",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "vm-household-recipe-opener",
+      "label": "HouseholdRecipeOpener — öppnar en annan medlems recept skrivskyddat",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/household_recipe_opener.dart, lib/widgets/menu/calendar/household_recipe_flow.dart, lib/widgets/menu/household_recipe_notice.dart"
+    },
+    {
+      "id": "cf-household-week-written",
+      "label": "onHouseholdWeekWritten · activateHouseholdRecipeAccess — läsrätt till hushållsmedlemmens recept",
+      "context": "cloud-function",
+      "path": "functions/src/family/on-household-week-written.ts, functions/src/family/activate-household-recipe-access.ts"
+    },
+    {
+      "id": "ds-recipe-household-access",
+      "label": "recipe_household_access/{owner}/household_recipe_grants/{recipe}",
       "context": "datastore",
       "path": "Firestore"
     },
@@ -1231,7 +1279,7 @@
     },
     {
       "id": "svc-menu-shopping-aggregator",
-      "label": "Ingrediensaggregering",
+      "label": "Ingrediensaggregering (valt alternativ ur veckans variants)",
       "context": "service",
       "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart"
     },
@@ -2966,7 +3014,7 @@
         {
           "from": "vm-menu",
           "to": "vm-weekly-plan",
-          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten), placeras i innevarande vecka från båda flikarna",
+          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten; BUT-2483: en rätt som förslaget släppt in bara för att en ”eller”-rad kan väljas bort från allergenen (choiceAdmitted) stannar bara där det sparade valet frigör den mot måltidens allergener och veckans önskemål, annars tas den bort och hamnar aldrig på brickan; bara egen vecka utan val per måltid tar in sådana rätter), placeras i innevarande vecka från båda flikarna",
           "transport": "method call (applyGeneratedMenu)",
           "verified": true
         },
@@ -2975,6 +3023,13 @@
           "to": "svc-weekly-plan",
           "payload": "meny + veckostart (BUT-2486: en dag vars lunch är en matlåda får ingen lunchrätt); meny-inkop 3d: dinnerDays från den tolkade förfrågan, så en middag bara hamnar på en middagsdag (resten går till brickan); veckans matlådedagar = de sparade ändrade av önskemålet (”matlåda bara måndag”)",
           "transport": "method call (distributeFromGeneratedMenu)",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "vm-week-conflicts",
+          "payload": "BUT-2561 del 2b: sparningen går via WeekConflictManager.save; nekad på hushållets vecka slås den ihop med sparningen som hann före (se Redigera veckomenyn)",
+          "transport": "method call (save/onConflict)",
           "verified": true
         },
         {
@@ -2988,6 +3043,13 @@
           "from": "repo-weekly-plan",
           "to": "ds-weekly-plans",
           "payload": "WeeklyMenuPlan-dokument",
+          "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "repo-weekly-plan",
+          "to": "ds-household-weeks",
+          "payload": "hushållets vecka: WeekPlanRouter sparar en vecka med householdId under households/{hid}/weeks",
           "transport": "Firestore write",
           "verified": true
         }
@@ -3519,7 +3581,7 @@
     {
       "id": "flow5",
       "label": "GDPR-dataexport",
-      "description": "Hela exporten byggs klientsidigt i ett anrop — ingen e-post, ingen serverfil. Enda serverhoppet är audit-loggarna, som är admin-läsbara och därför kräver en callable. Rå motparts-UID i notification_delivery exporteras medvetet (beslutad avvikelse). BUT-2561 (2026-12-07): familjesektionen får weeks, varje vecka i varje hushåll användaren är medlem i (households/{hid}/weeks), läst i sidor och aldrig kapad. Andra medlemmars namn på rätter, vilka som äter och vem som är borta står kvar som i appen; contributorUserIds undanhålls, och ett hushåll man lämnat exporteras inte. BUT-1992 (2026-09-03): bundlen får sektionen account_subcollections — användarens eget ingrediensbibliotek, onboarding-förloppet och installationsattributionen, tre users/{uid}-underssamlingar som kontoraderingen tagit bort sedan BUT-1957 utan att de gick att begära ut först. Vilka som ingår avgjordes samling för samling av Malin (ADR-0011); rate_limits och counters undantas på hennes beslut, report_throttle eftersom anmälningarna själva exporteras, och utan att ha varit en av hennes frågor. Alla tre NAMNGES i sektionens data_minimisation, eftersom ett undantag användaren inte kan se är en oredovisad lucka och inte minimering. settings-läsningen breddades samtidigt till hela samlingen, speglat mot raderingen. Invarianten EXPORT ⊇ RADERING hålls nu av scenario_exportCoversEveryDeletedSubcollection, som härleder båda halvorna ur källkod. BUT-1990 (2026-09-02): sektionen fcm_tokens läste två sökvägar som ingen av dem kunde ge en rad — underssamlingen users/{uid}/fcm_tokens (ingen skrivare, ingen läsregel) och dokument-id:t user_fcm_tokens/{uid}, där id:t i själva verket är {userId}_{deviceId}. Båda ersätts av en fältfråga på userId, samma form som raderingskaskaden redan använder, så både fcm_tokens och fcm_token_registered i notification_preferences svarar nu sant. Tidsstämpeln i samma sektion läser numera fältet skrivarna faktiskt skriver (lastUpdated, med lastSeen som reserv) — det tidigare updatedAt hörde till ingen skrivare, så fcm_token_updated_at var null för alla. Increment 5: en ny sektion pooled_rating_events (users/{uid}/canonical_rating_events) exporteras nu också — pseudonyma poolade betygshändelser som raderingskaskaden tar bort, så Art. 15 kräver att de finns i exporten. BUT-1732 (2026-07-30): en ny sektion shared_shopping_lists (SharedShoppingListExport, delegerad från ContentExportManager) läser tre separata frågor — ägd, medlem, bidragit till — mot unified_shared_shopping_lists; tidigare täckte exporten bara den PERSONLIGA shopping_lists-subkollektionen medan raderingskaskaden redan skrubbade de delade listorna, så Art. 15 saknade det Art. 17 tog bort. Andra medlemmars cachade visningsnamn minimeras bort (BUT-1450-precedent), deras user-ID:n behålls. BUT-1721 (2026-07-30): export_metadata sammanställs nu i ETT djupbegränsat svep över bundlen — truncated_collections hittar även flaggor som ligger i en LISTA av kartor (messages.conversations[i].messages_truncated), vilket den gamla ettnivåkontrollen aldrig kunde se, så en bundle som tappat en konversations meddelanden inte längre rapporterar sig komplett; och warnings utlöses av `error` och inte bara `error_code`, så en sektion som havererat helt (vänner, recept, preferenser) inte längre kan se komplett ut. Varningstexten HÄRLEDS ur sektionsnamnet och kopierar aldrig sektionens `error` upp till bundlens rot, eftersom ett rått undantag kan bära en annan användares uid, en create_composite-URL eller interna collection-vägar (BUT-1732). BUT-1832 (2026-08-16): omröstningsröster flyttade från meddelandedokumentet till messages/{id}/poll_votes/{uid} — reglerna, indexet och raderingskaskaden följde med, men inte exporten, så användarens egna röster hade fallit ur bundlen medan meddelandets kvarvarande voterIds-listor står tomma. Varje exporterad omröstning bär nu den begärandes EGEN röstrad som your_poll_vote, aldrig någon annans. BUT-1801 (2026-08-17): receptsektionen hade ALDRIG levererat en enda rad — exportRecipes läste först users/{uid}/recipes och därefter en toppnivåsamling recipes som ingen regel ger en klient läsrätt till, och båda låg i SAMMA try, så permission-denied från den andra kastade bort de personliga recept den första redan hämtat och hela sektionen returnerade recipes-export-failed. Den andra läsningen är borttagen; sektionen har nu EN källa. Mönstret att se upp med är inte den döda frågan utan förstärkaren: två läsningar under ett try betyder att ett nekande i den andra kastar den förstas rader.",
+      "description": "Hela exporten byggs klientsidigt i ett anrop — ingen e-post, ingen serverfil. Enda serverhoppet är audit-loggarna, som är admin-läsbara och därför kräver en callable. Rå motparts-UID i notification_delivery exporteras medvetet (beslutad avvikelse). BUT-2561 (2026-12-07): familjesektionen får weeks, varje vecka i varje hushåll användaren är medlem i (households/{hid}/weeks), läst i sidor och aldrig kapad. Andra medlemmars namn på rätter, vilka som äter och vem som är borta står kvar som i appen; contributorUserIds undanhålls, och ett hushåll man lämnat exporteras inte. BUT-2561 del 2a (2026-12-08): veckorna bär också vem som senast ändrade en rätt och veckan (changedBy/changedAt, lastChangedBy/lastChangedAt) som lagrat, tiderna i UTC och märkta som telefonens klocka i weeks_note.BUT-1992 (2026-09-03): bundlen får sektionen account_subcollections — användarens eget ingrediensbibliotek, onboarding-förloppet och installationsattributionen, tre users/{uid}-underssamlingar som kontoraderingen tagit bort sedan BUT-1957 utan att de gick att begära ut först. Vilka som ingår avgjordes samling för samling av Malin (ADR-0011); rate_limits och counters undantas på hennes beslut, report_throttle eftersom anmälningarna själva exporteras, och utan att ha varit en av hennes frågor. Alla tre NAMNGES i sektionens data_minimisation, eftersom ett undantag användaren inte kan se är en oredovisad lucka och inte minimering. settings-läsningen breddades samtidigt till hela samlingen, speglat mot raderingen. Invarianten EXPORT ⊇ RADERING hålls nu av scenario_exportCoversEveryDeletedSubcollection, som härleder båda halvorna ur källkod. BUT-1990 (2026-09-02): sektionen fcm_tokens läste två sökvägar som ingen av dem kunde ge en rad — underssamlingen users/{uid}/fcm_tokens (ingen skrivare, ingen läsregel) och dokument-id:t user_fcm_tokens/{uid}, där id:t i själva verket är {userId}_{deviceId}. Båda ersätts av en fältfråga på userId, samma form som raderingskaskaden redan använder, så både fcm_tokens och fcm_token_registered i notification_preferences svarar nu sant. Tidsstämpeln i samma sektion läser numera fältet skrivarna faktiskt skriver (lastUpdated, med lastSeen som reserv) — det tidigare updatedAt hörde till ingen skrivare, så fcm_token_updated_at var null för alla. Increment 5: en ny sektion pooled_rating_events (users/{uid}/canonical_rating_events) exporteras nu också — pseudonyma poolade betygshändelser som raderingskaskaden tar bort, så Art. 15 kräver att de finns i exporten. BUT-1732 (2026-07-30): en ny sektion shared_shopping_lists (SharedShoppingListExport, delegerad från ContentExportManager) läser tre separata frågor — ägd, medlem, bidragit till — mot unified_shared_shopping_lists; tidigare täckte exporten bara den PERSONLIGA shopping_lists-subkollektionen medan raderingskaskaden redan skrubbade de delade listorna, så Art. 15 saknade det Art. 17 tog bort. Andra medlemmars cachade visningsnamn minimeras bort (BUT-1450-precedent), deras user-ID:n behålls. BUT-1721 (2026-07-30): export_metadata sammanställs nu i ETT djupbegränsat svep över bundlen — truncated_collections hittar även flaggor som ligger i en LISTA av kartor (messages.conversations[i].messages_truncated), vilket den gamla ettnivåkontrollen aldrig kunde se, så en bundle som tappat en konversations meddelanden inte längre rapporterar sig komplett; och warnings utlöses av `error` och inte bara `error_code`, så en sektion som havererat helt (vänner, recept, preferenser) inte längre kan se komplett ut. Varningstexten HÄRLEDS ur sektionsnamnet och kopierar aldrig sektionens `error` upp till bundlens rot, eftersom ett rått undantag kan bära en annan användares uid, en create_composite-URL eller interna collection-vägar (BUT-1732). BUT-1832 (2026-08-16): omröstningsröster flyttade från meddelandedokumentet till messages/{id}/poll_votes/{uid} — reglerna, indexet och raderingskaskaden följde med, men inte exporten, så användarens egna röster hade fallit ur bundlen medan meddelandets kvarvarande voterIds-listor står tomma. Varje exporterad omröstning bär nu den begärandes EGEN röstrad som your_poll_vote, aldrig någon annans. BUT-1801 (2026-08-17): receptsektionen hade ALDRIG levererat en enda rad — exportRecipes läste först users/{uid}/recipes och därefter en toppnivåsamling recipes som ingen regel ger en klient läsrätt till, och båda låg i SAMMA try, så permission-denied från den andra kastade bort de personliga recept den första redan hämtat och hela sektionen returnerade recipes-export-failed. Den andra läsningen är borttagen; sektionen har nu EN källa. Mönstret att se upp med är inte den döda frågan utan förstärkaren: två läsningar under ett try betyder att ett nekande i den andra kastar den förstas rader.",
       "steps": [
         {
           "from": "v-data-export",
@@ -3662,6 +3724,13 @@
           "from": "cf-request-deletion",
           "to": "ds-users",
           "payload": "erasure_hold FÖRST (öppet modereringsärende ⇒ underlaget behålls, GDPR 17.3(e), BUT-2046) → household_group_handover: en hushållsgrupp användaren äger lämnas till den vuxna som varit med längst i hushållet, utan systemmeddelande; kan ingen ta över kopplas hushållet loss från gruppen och chatten (group-handover.ts, villkor 13) → Tier 1 parallellt (recept, menyer, listor, taggar, taggkorrigeringar (tag_overrides_log, BUT-1473), parsningskorrigeringar (parsing_corrections), importloggen (parse_events, u10), inlärda ingrediensalias (learned_aliases: uid tas bort, en obeslutad kandidat utan andra röster raderas; samma steg körs i onUserDeleted för en Auth-användare som raderats på annat sätt), snaps, skafferi, familj, delat, notiser, moderationsrader i system_events (BUT-2032), Storage; anmälningar användaren SJÄLV gjort: stängt ärende raderas, öppet behålls utan reporterId men med fritexten, tills ärendet stängs eller senast 180 d — sveps dagligen av sweepRetainedReporterReports, 2026-09-18) → efter Tier 1: receptägarens uid tas bort från andras betyg, betyget ligger kvar (BUT-2072); uid tas bort från andras kommentarer (ägare, delningslista) och egna gillamarkeringar raderas (BUT-2112) → Tier 2/3 sekventiellt → users/{uid} SIST · audit-logg {emailHash, deletedCollections, expireAt +180 d}",
+          "transport": "Admin SDK delete + write",
+          "verified": true
+        },
+        {
+          "from": "cf-request-deletion",
+          "to": "ds-recipe-household-access",
+          "payload": "kaskadsteget household_recipe_grants: användarens egna behörigheter raderas och uid tas bort som läsare i andras; slutkontrollen (residual probe) kontrollerar båda; hushållsveckornas rätter förlorar användarens recipeOwnerId",
           "transport": "Admin SDK delete + write",
           "verified": true
         },
@@ -4167,7 +4236,7 @@
         {
           "from": "vm-recipe-list",
           "to": "svc-tag-editing",
-          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid",
+          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid. BUT-2483: allergen- och kostfiltren går som EN mängd genom RecipeChoiceFilter (lib/viewmodels/recipe_list/recipe_choice_filter.dart): ett recept passerar när det är fritt från varje nyckel, eller när ett enda AllergenVerdict.forHousehold-anrop läser varje nyckel som fri eller fri med ett val; receptkortet visar då ”Fritt med {val}”. Fritextsökningen är oförändrad",
           "transport": "method call",
           "verified": true
         },
@@ -4369,6 +4438,13 @@
           "from": "v-recipe-detail",
           "to": "vm-recipe-detail",
           "payload": "konstrueras med det öppnade Recipe-objektet, prenumererar på receptservicens strömmar",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "vm-recipe-detail",
+          "payload": "BUT-2483: RecipeDetailView.fromRouteArgs(RecipeDetailRouteArgs) för Routes.recipeDetail; weekVariants (valen på rätten receptet öppnades från) skickas vidare till RecipeDetailViewModel. Öppnat från veckan läses rättens sparade val (AllergenVerdict.forEntry, RecipeChoiceReading i lib/viewmodels/recipe/recipe_choice_reading.dart), annars hushållets val (forHousehold) över det personen följer; sidan visar ”Fritt med {val}” med skäl och ”Läs förpackningen.”",
           "transport": "method call",
           "verified": true
         },
@@ -5289,9 +5365,44 @@
           "verified": true
         },
         {
+          "from": "vm-weekly-plan",
+          "to": "vm-week-conflicts",
+          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-week-conflicts",
+          "to": "svc-weekly-plan",
+          "payload": "saveRevision(plan, previous): den sammanslagna veckan sparas byggd på deras revision",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-week-conflicts",
+          "to": "svc-household-week-live",
+          "payload": "showWeek(veckostart); serverWeeks: en kopia med ny revision ersätter veckan på skärmen (householdChanges, savedHere för en sammanslagning sparad här), och hålls tills en osänd egen sparning fått svar",
+          "transport": "method call + Stream",
+          "verified": true
+        },
+        {
+          "from": "svc-household-week-live",
+          "to": "repo-weekly-plan",
+          "payload": "watchWeek via WeekPlanRouter → HouseholdWeekLive, bara hushållets vecka; pausas i bakgrunden, stängs när ingen veckomeny är öppen och nollställs vid kontobyte eller nytt hushåll",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-weekly-plan",
+          "to": "ds-household-weeks",
+          "payload": "en snapshots()-lyssnare på den visade veckan, utan includeMetadataChanges; första svaret från servern besvarar fetchForWeek, annars läser repositoryt själv efter firstAnswerTimeout; serverns kopior sparas som sammanslagningsbaser",
+          "transport": "Firestore listener",
+          "verified": true
+        },
+        {
           "from": "v-veckomeny",
           "to": "v-eaters-sheet",
-          "payload": "tryck på en måltid i kalendern → openEatersForMeal: antal som äter (1–20) och vilka medlemmar; fler än ikryssade = gäster, då vidgas allergikontrollen till hela hushållet",
+          "payload": "tryck på en måltid i kalendern → openEatersForMeal (openRecipe får nu hela rätten, så receptsidan öppnas med dess val): antal som äter (1–20) och vilka medlemmar; fler än ikryssade = gäster, då vidgas allergikontrollen till hela hushållet",
           "transport": "bottenark",
           "verified": true
         },
@@ -5347,7 +5458,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "svc-weekly-plan",
-          "payload": "copyWeek: kopierar varje post med nytt id, hoppar över redan befintliga dubbletter, och bär per-pass-närvaron och antalet som äter (eaterCounts) vidare (även från en närvaro-endast källvecka) — BUT-1611. BUT-1993 (2026-09-02): utloggad KASTAR nu i stället för att returnera 0 — 0 betyder ”inget att kopiera” och renderades som ”allt finns redan nästa vecka”, alltså ett lyckat-meddelande för en vecka som aldrig lästes. En äkta tom källvecka ger fortfarande 0 och framgångsrutan.",
+          "payload": "copyWeek: kopierar varje post med nytt id (en kopierad rätt får ett nytt val för ”eller”-rader mot personens egna allergener och kosthållning ur minnet, OwnWeekChoices, ingen läsning — aldrig det den hade på källveckan; samma gäller assignRecipeToTargets och bulkAssignRecipes), hoppar över redan befintliga dubbletter, och bär per-pass-närvaron och antalet som äter (eaterCounts) vidare (även från en närvaro-endast källvecka) — BUT-1611. BUT-1993 (2026-09-02): utloggad KASTAR nu i stället för att returnera 0 — 0 betyder ”inget att kopiera” och renderades som ”allt finns redan nästa vecka”, alltså ett lyckat-meddelande för en vecka som aldrig lästes. En äkta tom källvecka ger fortfarande 0 och framgångsrutan.",
           "transport": "method call",
           "verified": true
         },
@@ -5368,8 +5479,78 @@
         {
           "from": "vm-week-template",
           "to": "svc-weekly-plan",
-          "payload": "saveRevisionQueued(plan.nextRevision()) — en vecka som ändrats på en annan enhet nekas i stället för att skrivas över; Ångra tar bort det som lades på och lägger tillbaka det som ersattes, om platsen inte fyllts igen",
+          "payload": "apply(): rätterna som läggs på får sitt valda alternativ för ”eller”-rader mot omfånget som förhandsvisningen läste för veckan, sedan saveRevisionQueued(plan.nextRevision()) — en vecka som ändrats på en annan enhet nekas i stället för att skrivas över; Ångra tar bort det som lades på och lägger tillbaka det som ersattes, om platsen inte fyllts igen",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-household-week",
+          "payload": "BUT-2561 del 2c: en vecka med householdId visar toppraden ”Hushållets vecka · namn” och ”Ändrad av {namn} i dag/i går” under annans rätt (en rad överst när en sparning ändrat tre rätter eller fler); ett konto som inte är vuxet får vyn utan ändringsknappar. Namnen kommer ur samma rosterläsning som kalendern gör, 0 extra läsningar",
+          "transport": "provider (HouseholdWeekViewModel)",
+          "verified": true
+        },
+        {
+          "from": "vm-household-week",
+          "to": "svc-seen-changes",
+          "payload": "en rätt som öppnats, eller en vecka man lämnat, är sedd: poster entryId|changedAtMs i SharedPreferences, rensas vid utloggning (LocalUserDataRegistry), äldre än 2 dagar faller bort",
+          "transport": "method call (markSeen)",
+          "verified": true
+        },
+        {
+          "from": "vm-week-conflicts",
+          "to": "v-veckomeny",
+          "payload": "householdMerges/householdChanges: en lyckad sammanslagning är en lugn rad, bara ”Din ändring kom inte med” är en ruta, och den som förlorar samma rätt får en rad; Ångra efter byt/ta bort/flytta kör bara om rätten är som åtgärden lämnade den, annars ”Lägg tillbaka”; Rensa veckan frågar först i hushållets vecka",
+          "transport": "stream (HouseholdWeekNotices)",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-household-recipe-opener",
+          "payload": "tryck på en annan medlems rätt i hushållets vecka (calendar_weekly_menu_widget _navigateToRecipe → household_recipe_flow): en egen rätt öppnas som vanligt (WeekRecipeRoute.args i lib/widgets/menu/calendar/week_recipe_route.dart bär rättens val som weekVariants till receptsidan), en annans via openern, utan val (en hushållsvecka bär inga)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-household-recipe-opener",
+          "to": "ds-recipes",
+          "payload": "läser receptet ur ägarens samling med entry.recipeOwnerId; null när det saknas eller reglerna nekar, andra fel (även offline) kastas",
+          "transport": "Firestore read",
+          "verified": true
+        },
+        {
+          "from": "vm-household-recipe-opener",
+          "to": "v-recipe-detail",
+          "payload": "receptet visas skrivskyddat med en notis (household_recipe_notice.dart); ägarens kommentarer, matbilder, delning och betyg döljs som för en publik kopia, eftersom tillgången bara öppnar receptdokumentet",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "v-recipe-detail",
+          "payload": "BUT-2483: receptsidan bredvid veckan byggs om när rättens val ändras — WeekRecipeRoute.refreshPane läser veckoplanen och anropar DetailPaneController.replaceShown med nya weekVariants; en rätt som nu öppnar ett annat recept lämnar den visade sidan utan val",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-weekly-plan",
+          "to": "ds-household-weeks",
+          "payload": "i en hushållsvecka bär varje rätt appen lägger till (addEntry, förslag, copyWeek, Byt rätt) recipeOwnerId = receptägarens uid",
+          "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "ds-household-weeks",
+          "to": "cf-household-week-written",
+          "payload": "onHouseholdWeekWritten: ger hushållets andra medlemmar läsrätt till receptet; veckor långt fram öppnas av måndagsfunktionen activateHouseholdRecipeAccess (måndagar 03:00 Stockholm: öppnar veckor långt fram, rensar avslutade veckor och kontrollerar läsarna mot hushållets medlemmar); ändras hushållets medlemmar (onHouseholdWritten) synkas läsarna också",
+          "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-household-week-written",
+          "to": "ds-recipe-household-access",
+          "payload": "skriver household_recipe_grants/{recept} under ägarens recipe_household_access",
+          "transport": "Firestore write",
           "verified": true
         }
       ],
@@ -8308,6 +8489,13 @@
           "to": "ext-firebase-storage",
           "payload": "tar bort receptets fullstorleks- och miniatyrfiler",
           "transport": "Storage delete",
+          "verified": true
+        },
+        {
+          "from": "cf-cleanup-recipe-storage",
+          "to": "ds-recipe-household-access",
+          "payload": "tar bort receptets hushållsbehörighet (household_recipe_grants/{recept}), utom när receptet ligger kvar i papperskorgen eller har återställts",
+          "transport": "Firestore delete",
           "verified": true
         },
         {

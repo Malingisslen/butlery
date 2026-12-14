@@ -134,6 +134,8 @@ function deletionSource(): string {
   ];
   const files = roots.flatMap((r) => walk(r));
   files.push(path.join(FUNCTIONS_SRC, "cleanup/on-user-deleted.ts"));
+  // The `household_recipe_grants` cascade step calls this module's eraser.
+  files.push(path.join(FUNCTIONS_SRC, "family/household-recipe-access-store.ts"));
   return files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
 }
 

@@ -284,6 +284,43 @@ void main() {
       await repo.save(mine);
     });
 
+    test('the week a conflict read is kept as the base a merge saves on '
+        '(BUT-2561 del 2b)', () async {
+      final mine = base.nextRevision();
+      final theirs = base.nextRevision();
+      final repo = await refusingRepo(stored: theirs);
+
+      await expectLater(
+        repo.save(mine),
+        throwsA(isA<WeekPlanConflictException>()),
+      );
+      expect(
+        repo.baseCopies.lookup(_alice, theirs.id, theirs.revId!),
+        isNotNull,
+      );
+      expect(repo.baseCopies.lookup(_alice, mine.id, mine.revId!), isNull);
+    });
+
+    test('a repeat of a save already stored keeps that revision', () async {
+      final mine = base.nextRevision();
+      final repo = await refusingRepo(stored: mine);
+
+      await repo.save(mine);
+      expect(repo.baseCopies.lookup(_alice, mine.id, mine.revId!), isNotNull);
+    });
+
+    test('a plain denial keeps nothing', () async {
+      final mine = base.nextRevision();
+      final repo = await refusingRepo(stored: base);
+
+      await expectLater(
+        repo.save(mine),
+        throwsA(isA<PermissionDeniedException>()),
+      );
+      expect(repo.baseCopies.lookup(_alice, base.id, base.revId!), isNull);
+      expect(repo.baseCopies.lookup(_alice, mine.id, mine.revId!), isNull);
+    });
+
     test('an unreadable stored week degrades to a permission denial, '
         'never a conflict', () async {
       final repo = await refusingRepo(storedReadError: StateError('offline'));

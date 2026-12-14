@@ -4,11 +4,13 @@ library;
 import 'package:clock/clock.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/menu/change_stamp.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
 import 'package:uuid/uuid.dart';
 
+export 'package:butlery/models/menu/change_stamp.dart';
 export 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
 
 /// Meal slot for weekly planning. Frukost is intentionally absent — breakfast
@@ -149,6 +151,10 @@ class WeeklyMenuPlan {
   /// proposed, voted). Only grows; the erasure cascade finds weeks through it.
   final List<String> contributorUserIds;
 
+  /// On a household week only: who saved it last and when, set by every save
+  /// of the household week (BUT-2561).
+  final ChangeStamp? lastChanged;
+
   const WeeklyMenuPlan({
     required this.id,
     required this.userId,
@@ -165,6 +171,7 @@ class WeeklyMenuPlan {
     this.eaterCounts = const {},
     this.householdId,
     this.contributorUserIds = const [],
+    this.lastChanged,
   });
 
   /// Creates an empty plan for the ISO week containing [date].
@@ -354,6 +361,7 @@ class WeeklyMenuPlan {
     Map<BoxSlot, Lunchbox>? lunchboxes,
     Map<DayOfWeek, Map<MealSlot, int>>? eaterCounts,
     List<String>? contributorUserIds,
+    ChangeStamp? lastChanged,
   }) {
     return WeeklyMenuPlan(
       id: id,
@@ -371,6 +379,7 @@ class WeeklyMenuPlan {
       baseRevId: baseRevId,
       householdId: householdId,
       contributorUserIds: contributorUserIds ?? this.contributorUserIds,
+      lastChanged: lastChanged ?? this.lastChanged,
     );
   }
 
@@ -392,6 +401,7 @@ class WeeklyMenuPlan {
     baseRevId: revId,
     householdId: householdId,
     contributorUserIds: contributorUserIds,
+    lastChanged: lastChanged,
   );
 
   Map<String, dynamic> toFirestore() => weeklyMenuPlanToFirestore(this);

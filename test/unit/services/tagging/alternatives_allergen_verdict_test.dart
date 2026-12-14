@@ -209,4 +209,37 @@ void main() {
       expect(now, containsAll(before), reason: line);
     }
   });
+
+  // BUT-2483: the choice comes out of the same reading as the names.
+  group('IngredientLineParts.read', () {
+    final known = _foods.keys.toSet();
+
+    test('a choice line names each alternative, and nothing else', () {
+      final read = IngredientLineParts.read(
+        '50 g smör eller margarin',
+        additionalKnown: known,
+      );
+      expect(read.choice?.map((a) => a.names), [
+        ['smör'],
+        ['margarin'],
+      ]);
+      expect(read.choice?.map((a) => a.label), ['smör', 'margarin']);
+      expect(
+        read.names.map((p) => p.normalized).toSet(),
+        {'smör', 'margarin'},
+      );
+    });
+
+    test('an adding line keeps its names and offers no choice', () {
+      for (final line in ['smör + olja', 'olja, ev. smör']) {
+        final read = IngredientLineParts.read(line, additionalKnown: known);
+        expect(read.choice, isNull, reason: line);
+        expect(
+          read.names.map((p) => p.normalized).toSet(),
+          {'smör', 'olja'},
+          reason: line,
+        );
+      }
+    });
+  });
 }

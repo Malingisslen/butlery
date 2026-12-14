@@ -13,10 +13,13 @@ import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
+import 'package:butlery/repositories/household_week_attribution.dart';
+import 'package:butlery/repositories/household_week_base_copies.dart';
+import 'package:butlery/repositories/household_week_live.dart';
+import 'package:butlery/repositories/household_week_refusal_triage.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/household_week_scope.dart'
     show HouseholdWeekScopeUnknownException;
-import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 
 export 'package:butlery/repositories/household_week_scope.dart'
     show HouseholdWeekScopeUnknownException;
@@ -62,6 +65,18 @@ class FirebaseHouseholdWeekPlanRepository
     super.timestampProvider,
     FirebaseFunctions? functions,
   }) : _injectedFunctions = functions;
+
+  /// The revisions a save's stamps and a merge are compared against.
+  final HouseholdWeekBaseCopies baseCopies = HouseholdWeekBaseCopies();
+
+  /// The listener on the household week on screen, which answers its reads.
+  late final HouseholdWeekLive live = HouseholdWeekLive(
+    listen: (hid, weekKey) =>
+        HouseholdWeekLive.snapshotsOf(_weeks(hid).doc(weekKey), fromFirestore),
+    mayListen: (hid) => _mayRead(requireCurrentUserId(), hid, 'listen'),
+    baseCopies: baseCopies,
+    currentUserId: () => currentUserId,
+  );
 
   // Resolved lazily, as in `FirebaseHouseholdRepository`, so unit tests that
   // never call [startHouseholdWeek] need no Firebase app.
@@ -153,7 +168,21 @@ class FirebaseHouseholdWeekPlanRepository
     String resourceId,
   ) async => false;
 
-  /// [userId] is the household id here.
+  Future<bool> _mayRead(String actorId, String householdId, String op) async {
+    if (await validateReadPermission(actorId, householdId, null)) return true;
+    logPermissionCheck(
+      userId: actorId,
+      resource: 'households/$householdId/$collectionName',
+      operation: op,
+      granted: false,
+      auditRepository: auditRepository,
+    );
+    return false;
+  }
+
+  /// [userId] is the household id here. The week [live] watches is answered
+  /// by its listener; any other, or that one once the listener gives up
+  /// waiting, is read from the server first.
   @override
   Future<WeeklyMenuPlan?> fetchForWeek({
     required String userId,
@@ -161,14 +190,12 @@ class FirebaseHouseholdWeekPlanRepository
   }) async {
     final householdId = userId;
     final actorId = requireCurrentUserId();
-    if (!await validateReadPermission(actorId, householdId, null)) {
-      logPermissionCheck(
-        userId: actorId,
-        resource: 'households/$householdId/$collectionName',
-        operation: 'fetchForWeek',
-        granted: false,
-        auditRepository: auditRepository,
-      );
+    final watched = await live.read(
+      householdId,
+      HouseholdWeekLive.weekKeyOf(weekStart),
+    );
+    if (watched.answered) return watched.week;
+    if (!await _mayRead(actorId, householdId, 'fetchForWeek')) {
       throw PermissionDeniedException(
         'Household week read denied',
         resource: collectionName,
@@ -199,7 +226,12 @@ class FirebaseHouseholdWeekPlanRepository
       );
     }
     if (!snapshot.exists) return null;
-    return fromFirestore(snapshot);
+    final week = fromFirestore(snapshot);
+    // With pending writes it is this device's own save, recorded when sent.
+    if (!snapshot.metadata.hasPendingWrites) {
+      baseCopies.recordServer(actorId, week);
+    }
+    return week;
   }
 
   /// The household whose week [userId] plans in: their active household
@@ -300,13 +332,18 @@ class FirebaseHouseholdWeekPlanRepository
     final ref = _weeks(householdId).doc(
       HouseholdWeekId.weekKeyOf(householdId, plan.id),
     );
-    final data = toFirestore(
-      plan.copyWith(
+    final stamped = HouseholdWeekAttribution.stamp(
+      plan: plan.copyWith(
         updatedAt: plan.updatedAt,
         contributorUserIds: contributorsAfterSave(plan, actorId),
       ),
+      baseEntries: baseCopies.entriesBefore(actorId, plan),
+      actorId: actorId,
+      now: clock.now(),
     );
+    final data = toFirestore(stamped);
     final ownTakes = await _ownBoxTakes(actorId, takes);
+    baseCopies.recordPending(actorId, stamped);
     try {
       if (ownTakes.isEmpty) {
         await ref.set(data);
@@ -321,23 +358,17 @@ class FirebaseHouseholdWeekPlanRepository
         }
         await batch.commit();
       }
+      baseCopies.confirm(actorId, stamped);
     } on FirebaseException catch (e) {
+      baseCopies.forget(actorId, stamped);
       if (e.code != 'permission-denied') rethrow;
-      final stored = await _storedAfterRefusal(ref);
-      if (stored != null &&
-          stored.revId != null &&
-          stored.revId == plan.revId) {
-        return;
-      }
-      if (stored != null &&
-          (stored.revId != plan.baseRevId ||
-              !stored.createdAt.isAtSameMomentAs(plan.createdAt))) {
-        throw WeekPlanConflictException(stored, originalError: e);
-      }
-      throw PermissionDeniedException(
-        'Household week save refused',
+      await HouseholdWeekRefusalTriage.resolve(
+        ref: ref,
+        plan: plan,
+        parse: fromFirestore,
+        error: e,
         resource: collectionName,
-        operation: 'save',
+        onStored: (stored) => baseCopies.recordServer(actorId, stored),
       );
     }
   }
@@ -355,6 +386,8 @@ class FirebaseHouseholdWeekPlanRepository
       actorId,
       for (final e in plan.entries) ...[
         if (e.proposedBy != null && e.proposedBy!.isNotEmpty) e.proposedBy!,
+        if (e.recipeOwnerId != null && e.recipeOwnerId!.isNotEmpty)
+          e.recipeOwnerId!,
         ...e.votedInBy.where((id) => id.isNotEmpty),
       ],
     };
@@ -381,20 +414,6 @@ class FirebaseHouseholdWeekPlanRepository
       }
     }
     return own;
-  }
-
-  Future<WeeklyMenuPlan?> _storedAfterRefusal(
-    DocumentReference<Map<String, dynamic>> ref,
-  ) async {
-    try {
-      final snapshot = await ref.get(const GetOptions(source: Source.server));
-      return snapshot.exists ? fromFirestore(snapshot) : null;
-    } catch (e) {
-      AppLogger.warning(
-        'Could not read the household week after a refusal: $e',
-      );
-      return null;
-    }
   }
 
   /// How many weeks from the current one a recipe deletion looks at. Older

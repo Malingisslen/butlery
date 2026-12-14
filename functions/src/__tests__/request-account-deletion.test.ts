@@ -28,6 +28,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { createHash } from "crypto";
 import { ERASURE_MARKER_WINDOW_MS } from "../social/hold-shares-on-block";
+import { grantDocument, mondayOf } from "../family/household-recipe-access";
+import { currentWeekKey } from "../family/start-household-week";
 if (!getApps().length) {
   initializeApp({ projectId: "butlery-test-acct-deletion" });
 }
@@ -107,6 +109,14 @@ interface FakeDbState {
   markerData?: unknown;
   /** Makes the marker write throw. */
   throwOnMarkerSet?: boolean;
+  /**
+   * Hushållet del 3a: household recipe grants by document path. Only the
+   * grant step's reads, transactions and `recursiveDelete` see this map, so
+   * every other collection stays empty.
+   */
+  grants?: Map<string, Record<string, unknown>>;
+  /** Makes a `limit(1)` read of the grants collection group throw (the probe). */
+  throwOnGrantProbe?: boolean;
 }
 
 function emptySnapshot(): {
@@ -135,8 +145,70 @@ function makeBatch() {
   };
 }
 
+const GRANTS = "household_recipe_grants";
+
+function isGrantPath(p: unknown): p is string {
+  return typeof p === "string" && p.startsWith("recipe_household_access/");
+}
+
 function makeFakeDb(state: FakeDbState): Firestore {
-  function makeCollection(name: string, whereDepth = 0): unknown {
+  function grantRefOf(p: string) {
+    const parts = p.split("/");
+    return {
+      path: p,
+      id: parts[3],
+      parent: { id: parts[2], parent: { id: parts[1] } },
+    };
+  }
+
+  function grantSnapshot(paths: string[]) {
+    const grants = state.grants ?? new Map();
+    const docs = paths.map((p) => ({
+      id: p.split("/")[3],
+      ref: grantRefOf(p),
+      data: () => ({ ...grants.get(p) }),
+    }));
+    return { empty: docs.length === 0, size: docs.length, docs, data: () => ({ count: docs.length }) };
+  }
+
+  function grantGroupQuery(
+    filters: Array<[string, unknown]>,
+    limitN?: number,
+    afterPath?: string,
+  ): unknown {
+    return {
+      where(field: string, op: string, value: unknown) {
+        if (op !== "array-contains") {
+          throw new Error(`fake grants: only array-contains is modelled, got ${op}`);
+        }
+        return grantGroupQuery([...filters, [field, value]], limitN, afterPath);
+      },
+      orderBy() {
+        return grantGroupQuery(filters, limitN, afterPath);
+      },
+      limit(n: number) {
+        return grantGroupQuery(filters, n, afterPath);
+      },
+      startAfter(doc: { ref: { path: string } }) {
+        return grantGroupQuery(filters, limitN, doc.ref.path);
+      },
+      async get() {
+        if (limitN === 1 && state.throwOnGrantProbe) {
+          throw Object.assign(new Error("unavailable"), { code: 14 });
+        }
+        const grants = state.grants ?? new Map<string, Record<string, unknown>>();
+        let paths = [...grants.keys()].sort().filter((p) => filters.every(([f, v]) => {
+          const arr = grants.get(p)?.[f];
+          return Array.isArray(arr) && arr.includes(v);
+        }));
+        if (afterPath !== undefined) paths = paths.filter((p) => p > afterPath);
+        if (limitN !== undefined) paths = paths.slice(0, limitN);
+        return grantSnapshot(paths);
+      },
+    };
+  }
+
+  function makeCollection(name: string, whereDepth = 0, collPath = name): unknown {
     // See `FakeDbState.openReportRow`: two chained `where` clauses on `reports`
     // is `hasOpenModerationCase` and nothing else in the cascade.
     const seeded =
@@ -160,6 +232,10 @@ function makeFakeDb(state: FakeDbState): Firestore {
       add(data: RecordedAuditRow): Promise<{ id: string }>;
     } = {
       async get() {
+        if (name === GRANTS && state.grants !== undefined) {
+          return grantSnapshot([...state.grants.keys()].sort()
+            .filter((p) => p.startsWith(`${collPath}/`)));
+        }
         if (name === "reports" && whereDepth >= 2 && state.throwOnReportsQuery) {
           throw Object.assign(new Error("unavailable"), { code: 14 });
         }
@@ -207,7 +283,7 @@ function makeFakeDb(state: FakeDbState): Firestore {
           (state.queries ??= []).push([name, field]);
           state.log?.push(`query:${name}.${field}`);
         }
-        return makeCollection(name, whereDepth + 1) as typeof query;
+        return makeCollection(name, whereDepth + 1, collPath) as typeof query;
       },
       // BUT-1838/BUT-1801 gave the capped sweeps a `.limit(CAP + 1)` so they can
       // DECLINE an implausible row count instead of truncating one. Without this
@@ -260,7 +336,7 @@ function makeFakeDb(state: FakeDbState): Firestore {
         return [];
       },
       doc(id: string): unknown {
-        return makeDoc(name, id);
+        return makeDoc(name, id, `${collPath}/${id}`);
       },
       async add(data: RecordedAuditRow) {
         if (name === "deletion_audit_logs") {
@@ -272,8 +348,10 @@ function makeFakeDb(state: FakeDbState): Firestore {
     return query;
   }
 
-  function makeDoc(collectionName: string, id?: string): unknown {
+  function makeDoc(collectionName: string, id?: string, docPath?: string): unknown {
     const docApi = {
+      id,
+      path: docPath,
       async get() {
         return emptySnapshot();
       },
@@ -288,7 +366,7 @@ function makeFakeDb(state: FakeDbState): Firestore {
         state.log?.push(`delete:${collectionName}/${id}`);
       },
       collection(sub: string) {
-        return makeCollection(sub);
+        return makeCollection(sub, 0, `${docPath}/${sub}`);
       },
       // BUT-1957: `probeResidualData` now ENUMERATES the `users/{uid}`
       // subcollections instead of naming them. That enumeration's catch fails
@@ -314,7 +392,8 @@ function makeFakeDb(state: FakeDbState): Firestore {
     collection(name: string) {
       return makeCollection(name);
     },
-    collectionGroup(_name: string) {
+    collectionGroup(name: string) {
+      if (name === GRANTS && state.grants !== undefined) return grantGroupQuery([]);
       // Always empty — cascade steps just walk past.
       //
       // BUT-1822: `limit()` and `count()` are here for the same reason
@@ -342,6 +421,12 @@ function makeFakeDb(state: FakeDbState): Firestore {
     batch() {
       return makeBatch();
     },
+    async recursiveDelete(ref: { path: string }) {
+      state.log?.push(`recursiveDelete:${ref.path}`);
+      for (const p of [...(state.grants?.keys() ?? [])]) {
+        if (p.startsWith(`${ref.path}/`)) state.grants?.delete(p);
+      }
+    },
     // BUT-1697: the shared shopping-list scrub runs one transaction per list.
     // Both shared queries return empty here, so the loop never spins — but a
     // fake missing the method turns any future seeded fixture into a TypeError
@@ -350,7 +435,11 @@ function makeFakeDb(state: FakeDbState): Firestore {
       fn: (tx: unknown) => Promise<T>,
     ): Promise<T> {
       return fn({
-        async get() {
+        async get(ref: { path?: string }) {
+          if (state.grants !== undefined && isGrantPath(ref?.path)) {
+            const data = state.grants.get(ref.path);
+            return { exists: data !== undefined, data: () => (data ? { ...data } : undefined) };
+          }
           // Every query here is empty, so no step should reach a transaction.
           // A stub that answered would let a seeded fixture pass having
           // scrubbed nothing.
@@ -359,7 +448,12 @@ function makeFakeDb(state: FakeDbState): Firestore {
           );
         },
         update() {},
-        delete() {},
+        set(ref: { path?: string }, data: Record<string, unknown>) {
+          if (state.grants !== undefined && isGrantPath(ref?.path)) state.grants.set(ref.path, data);
+        },
+        delete(ref: { path?: string }) {
+          if (state.grants !== undefined && isGrantPath(ref?.path)) state.grants.delete(ref.path);
+        },
       });
     },
   } as unknown as Firestore;
@@ -1160,6 +1254,80 @@ test("BUT-920 control: scheduleAccountDeletion still meets a stale password toke
   if (e?.details?.code !== "requires-recent-login") {
     throw new Error(`expected requires-recent-login, got ${JSON.stringify(e)}`);
   }
+});
+
+/**
+ * Hushållet del 3a: a grant document as `grantDocument` writes it, opening
+ * [recipeId] to [readers] of household `h1` for the current week.
+ */
+function seededGrant(ownerId: string, recipeId: string, readers: string[]) {
+  const week = currentWeekKey(new Date());
+  const doc = grantDocument(ownerId, recipeId, {
+    h1: { weeks: { [week]: "owner" }, readers },
+  }, mondayOf(week));
+  if (doc === null) throw new Error("fixture: grantDocument returned null");
+  return doc;
+}
+
+test("Hushållet del 3a: the cascade deletes own grants and removes the uid as a reader", async () => {
+  const own = "recipe_household_access/uid-gina/household_recipe_grants/r1";
+  const others = "recipe_household_access/uid-owner/household_recipe_grants/r2";
+  const grants = new Map<string, Record<string, unknown>>([
+    [own, seededGrant("uid-gina", "r1", ["uid-hugo"])],
+    [others, seededGrant("uid-owner", "r2", ["uid-gina", "uid-hugo"])],
+  ]);
+  if (!(grants.get(others)?.readerIds as string[]).includes("uid-gina")) {
+    throw new Error("fixture: the other owner's grant must name uid-gina as a reader");
+  }
+  const authCalls: FakeAuthCalls = { deleteUserUid: null, throwOnDelete: false };
+  const result = await runAccountDeletionWithDeps(
+    {
+      db: makeFakeDb({ auditRows: [], grants }),
+      auth: makeFakeAuth(authCalls),
+      storage: makeFakeStorage({ deletePrefixes: [] }),
+    },
+    "uid-gina",
+    "gina@example.com",
+    "user_request",
+  );
+
+  if (grants.has(own)) throw new Error("the erased user's own grant must be deleted");
+  const kept = grants.get(others);
+  if (kept === undefined) throw new Error("the other owner's grant must stay for uid-hugo");
+  if ((kept.readerIds as string[]).includes("uid-gina") ||
+      !(kept.readerIds as string[]).includes("uid-hugo")) {
+    throw new Error(`readerIds must lose only uid-gina: ${JSON.stringify(kept.readerIds)}`);
+  }
+  const readers = (kept.byHousehold as Record<string, { readers: string[] }>).h1.readers;
+  if (readers.includes("uid-gina")) {
+    throw new Error(`byHousehold.h1.readers must lose uid-gina: ${JSON.stringify(readers)}`);
+  }
+  if (result.failedCollections.length !== 0) {
+    throw new Error(`expected no failed collections: ${JSON.stringify(result.failedCollections)}`
+      + ` — errors: ${JSON.stringify(result.errors)}`);
+  }
+  if (authCalls.deleteUserUid !== "uid-gina") throw new Error("auth.deleteUser must run");
+});
+
+test("Hushållet del 3a: a grant probe that cannot read reports residue and auth still runs", async () => {
+  const authCalls: FakeAuthCalls = { deleteUserUid: null, throwOnDelete: false };
+  const result = await runAccountDeletionWithDeps(
+    {
+      db: makeFakeDb({ auditRows: [], grants: new Map(), throwOnGrantProbe: true }),
+      auth: makeFakeAuth(authCalls),
+      storage: makeFakeStorage({ deletePrefixes: [] }),
+    },
+    "uid-ivan",
+    "ivan@example.com",
+    "user_request",
+  );
+  if (!result.failedCollections.includes("residual_data_detected")) {
+    throw new Error(`expected residual_data_detected: ${JSON.stringify(result.failedCollections)}`);
+  }
+  if (result.failedCollections.includes("household_recipe_grants")) {
+    throw new Error("the throw must reach only the probe, not the erasure step");
+  }
+  if (authCalls.deleteUserUid !== "uid-ivan") throw new Error("auth.deleteUser must still run");
 });
 
 async function run(): Promise<void> {

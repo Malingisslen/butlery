@@ -20322,5 +20322,179 @@
     }
   },
   "a11yApplySubstitution": "Byt ut ingrediensen",
-  "ingredientSwapFailed": "Ingrediensen gick inte att byta"
+  "ingredientSwapFailed": "Ingrediensen gick inte att byta",
+  "weeklyMenuChoiceNote": "{chosen} i stället för {original}",
+  "@weeklyMenuChoiceNote": {
+    "description": "BUT-2483: the row under a dish in the week calendar when the app picked a free alternative on a recipe line (smör eller margarin).",
+    "placeholders": {
+      "chosen": {"type": "String"},
+      "original": {"type": "String"}
+    }
+  },
+  "weeklyMenuChoiceSwitchedBack": "Tillbaka till {original}",
+  "@weeklyMenuChoiceSwitchedBack": {
+    "description": "BUT-2483: snackbar after the person took a chosen alternative back, with Ångra.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
+  "a11yWeeklyMenuChoiceSwitchBack": "Byt tillbaka till {original}",
+  "@a11yWeeklyMenuChoiceSwitchBack": {
+    "description": "BUT-2483: screen-reader action on the choice row under a dish.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
+  "householdWeekLine": "Hushållets vecka · {names}",
+  "@householdWeekLine": {"description": "BUT-2561 del 2c: top row of a household week; names is the household's members, comma separated.", "placeholders": {"names": {"type": "String"}}},
+  "householdWeekLineTeen": "Hushållets vecka · bara vuxna ändrar",
+  "@householdWeekLineTeen": {"description": "BUT-2561 del 2c: top row of a household week for an account that is not an adult (Malin's wording)."},
+  "weeklyMenuTeenEmptySlot": "Inga rätter ännu",
+  "@weeklyMenuTeenEmptySlot": {"description": "BUT-2561 del 2c: an empty meal on the household week for an account that cannot edit."},
+  "weeklyMenuChangedByToday": "Ändrad av {name} i dag",
+  "@weeklyMenuChangedByToday": {"description": "BUT-2561 del 2c: line under a dish another member changed today.", "placeholders": {"name": {"type": "String"}}},
+  "weeklyMenuChangedByYesterday": "Ändrad av {name} i går",
+  "@weeklyMenuChangedByYesterday": {"description": "BUT-2561 del 2c: line under a dish another member changed yesterday.", "placeholders": {"name": {"type": "String"}}},
+  "householdWeekBulkChangedToday": "{name} ändrade veckan i dag",
+  "@householdWeekBulkChangedToday": {"description": "BUT-2561 del 2c: one week-level line when one save by another member changed three dishes or more, today.", "placeholders": {"name": {"type": "String"}}},
+  "householdWeekBulkChangedYesterday": "{name} ändrade veckan i går",
+  "@householdWeekBulkChangedYesterday": {"description": "BUT-2561 del 2c: the same line for yesterday.", "placeholders": {"name": {"type": "String"}}},
+  "householdWeekChangedTitle": "{name} ändrade veckan nyss",
+  "@householdWeekChangedTitle": {"description": "BUT-2561 del 2c: quiet notice when another member's save replaced the week on screen.", "placeholders": {"name": {"type": "String"}}},
+  "householdWeekChangedTitleNoName": "Veckan ändrades nyss",
+  "@householdWeekChangedTitleNoName": {"description": "BUT-2561 del 2c: the same notice when no name is known."},
+  "householdWeekMergedSnack": "Båda era ändringar finns kvar.",
+  "@householdWeekMergedSnack": {"description": "BUT-2561 del 2c: quiet notice after my save was laid on top of another member's."},
+  "householdWeekSameDishLost": "{name} ändrade samma rätt efter dig",
+  "@householdWeekSameDishLost": {"description": "BUT-2561 del 2c: notice for the member whose change to the same dish was replaced by a later save.", "placeholders": {"name": {"type": "String"}}},
+  "householdWeekSameDishLostNoName": "Någon ändrade samma rätt efter dig",
+  "@householdWeekSameDishLostNoName": {"description": "BUT-2561 del 2c: the same notice when no name is known."},
+  "householdWeekLostTitle": "Din ändring kom inte med",
+  "@householdWeekLostTitle": {"description": "BUT-2561 del 2c: dialog title when my change to a household week could not be kept."},
+  "householdWeekLostBody": "{day} {meal}: {dish}. Gör om den om du vill.",
+  "@householdWeekLostBody": {"description": "BUT-2561 del 2c: one line per change that did not come along.", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "dish": {"type": "String"}}},
+  "householdWeekChangedOk": "Okej",
+  "@householdWeekChangedOk": {"description": "BUT-2561 del 2c: button that closes the dialog above."},
+  "menuUndoPutBack": "Lägg tillbaka",
+  "@menuUndoPutBack": {"description": "BUT-2561 del 2c: action on the notice that Ångra did not run because the week had changed; lays the old week back on top as a new change."},
+  "householdClearWeekConfirm": "Rensa hela veckan för hushållet?",
+  "@householdClearWeekConfirm": {"description": "BUT-2561 del 2c: confirm before clearing a household week."},
+  "householdRecipeFetching": "Hämtar receptet…",
+  "@householdRecipeFetching": {
+    "description": "Del 3a: snackbar while a household member's recipe is fetched"
+  },
+  "householdRecipeTooFarAhead": "Receptet går att öppna närmare dagen",
+  "@householdRecipeTooFarAhead": {
+    "description": "Del 3a: tapped dish is further ahead than the access window; nothing is read"
+  },
+  "householdRecipeNotOpenable": "Receptet går inte att öppna längre",
+  "@householdRecipeNotOpenable": {
+    "description": "Del 3a: the recipe is gone or no longer shared after retries"
+  },
+  "householdRecipeOwnerNote": "Bara {name} kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.",
+  "@householdRecipeOwnerNote": {
+    "description": "Del 3a: line on a read-only recipe from another household member",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "householdRecipeOwnerNoteUnnamed": "Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.",
+  "@householdRecipeOwnerNoteUnnamed": {
+    "description": "Del 3a: same line when the owner's name is unknown"
+  },
+  "choiceFreeWith": "Fritt med {choices}",
+  "@choiceFreeWith": {
+    "description": "BUT-2483: an allergen or diet the recipe is free of only with the picked alternatives, on the recipe page and a filtered recipe tile. choices is one name or a list from choiceListAnd.",
+    "placeholders": {
+      "choices": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceListAnd": "{first} och {last}",
+  "@choiceListAnd": {
+    "description": "BUT-2483: joins the last item of a list of alternatives or recipe lines to the rest (margarin och havredryck). first may itself be a comma-separated list.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceQuotedLine": "”{line}”",
+  "@choiceQuotedLine": {
+    "description": "BUT-2483: a recipe line quoted in choiceWhyAllergen/choiceWhyDiet.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceWhyAllergen": "Receptet säger {lines}. Appen väljer {choices} när någon hemma undviker {allergen}.",
+  "@choiceWhyAllergen": {
+    "description": "BUT-2483: recipe page, under an allergen shown as choiceFreeWith. lines are quoted recipe lines (choiceQuotedLine), choices the picked alternatives, allergen the allergen name.",
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      },
+      "choices": {
+        "type": "String"
+      },
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceWhyDiet": "Receptet säger {lines}. Appen väljer {choices} så att rätten blir {diet}.",
+  "@choiceWhyDiet": {
+    "description": "BUT-2483: recipe page, under a diet shown as choiceFreeWith. diet is the diet's name (vegansk).",
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      },
+      "choices": {
+        "type": "String"
+      },
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceWhyCheckPackage": "{why} Läs förpackningen.",
+  "@choiceWhyCheckPackage": {
+    "description": "BUT-2483: recipe page, when a picked alternative (margarine) can still carry the allergen in some brands. why is the whole choiceWhyAllergen or choiceWhyDiet sentence. Shown on the recipe page only.",
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "choiceChosenForWeek": "Valt för veckan: {choice}",
+  "@choiceChosenForWeek": {
+    "description": "BUT-2483: recipe page opened from the week, under an ingredient line offering a choice (smör eller margarin): the alternative stored on the week's dish.",
+    "placeholders": {
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yChoiceKeyRow": "{name}: {verdict}. {detail}",
+  "@a11yChoiceKeyRow": {
+    "description": "BUT-2483: screen-reader label for an allergen or diet row shown as free with a choice. name is the allergen or diet, verdict is choiceFreeWith, detail the explanation under it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "verdict": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -61,9 +61,11 @@ const CONTENT_TYPES = [
 /**
  * Principal kinds that are not a signed-in person. Listed as exclusions rather
  * than matching the end-user value, so the moderator is kept whatever string
- * that value carries and a machine write never names one.
+ * that value carries and a machine write never names one. `api_key` is not
+ * here: staging run 48871972539 saw a signed-in user's own client write
+ * arrive with it (BUT-2574).
  */
-const NON_USER_AUTH = ["service_account", "api_key", "system", "unauthenticated", "unknown"];
+const NON_USER_AUTH = ["service_account", "system", "unauthenticated", "unknown"];
 
 /** True when a trigger's `authType` names a signed-in person. */
 export function isPersonAuth(authType: string | undefined): boolean {

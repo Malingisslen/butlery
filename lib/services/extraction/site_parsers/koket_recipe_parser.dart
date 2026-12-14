@@ -158,132 +158,43 @@ class KoketRecipeParser extends RecipeSiteParser {
 
   // CSS SELECTOR EXTRACTION (Fallback Methods)
 
-  String? _extractTitle(Document doc) {
-    final selectors = [
-      'h1.recipe-title',
-      '.koket-recipe-title',
-      '.recipe-header h1',
-      '[itemprop="name"]',
-      'h1',
-    ];
+  String? _extractTitle(Document doc) => firstText(doc, [
+    'h1.recipe-title',
+    '.koket-recipe-title',
+    '.recipe-header h1',
+    '[itemprop="name"]',
+    'h1',
+  ], 3);
 
-    for (final selector in selectors) {
-      final element = doc.querySelector(selector);
-      if (element != null) {
-        final title = element.text.trim();
-        if (title.isNotEmpty && title.length > 3) {
-          return cleanSwedishText(title);
-        }
-      }
-    }
+  String? _extractDescription(Document doc) => firstText(doc, [
+    '.recipe-description',
+    '.koket-description',
+    '[itemprop="description"]',
+    '.recipe-intro',
+    '.recipe-preamble',
+  ], 10);
 
-    return null;
-  }
+  List<String> _extractIngredients(Document doc) => listTexts(doc, [
+    '.ingredient-list li',
+    '.ingredients-list li',
+    '.koket-ingredients li',
+    '[itemprop="recipeIngredient"]',
+    '.recipe-ingredients li',
+  ]);
 
-  String? _extractDescription(Document doc) {
-    final selectors = [
-      '.recipe-description',
-      '.koket-description',
-      '[itemprop="description"]',
-      '.recipe-intro',
-      '.recipe-preamble',
-    ];
+  List<String> _extractInstructions(Document doc) => listTexts(doc, [
+    '.recipe-steps li',
+    '.instructions ol li',
+    '.recipe-instructions li',
+    '.koket-instructions li',
+    '[itemprop="recipeInstructions"] li',
+  ]);
 
-    for (final selector in selectors) {
-      final element = doc.querySelector(selector);
-      if (element != null) {
-        final desc = element.text.trim();
-        if (desc.isNotEmpty && desc.length > 10) {
-          return cleanSwedishText(desc);
-        }
-      }
-    }
-
-    return null;
-  }
-
-  List<String> _extractIngredients(Document doc) {
-    final ingredients = <String>[];
-
-    final selectors = [
-      '.ingredient-list li',
-      '.ingredients-list li',
-      '.koket-ingredients li',
-      '[itemprop="recipeIngredient"]',
-      '.recipe-ingredients li',
-    ];
-
-    for (final selector in selectors) {
-      final elements = doc.querySelectorAll(selector);
-      if (elements.isNotEmpty) {
-        for (final element in elements) {
-          final ingredient = element.text.trim();
-          if (ingredient.isNotEmpty) {
-            ingredients.add(cleanSwedishText(ingredient));
-          }
-        }
-
-        // If we found ingredients with this selector, stop
-        if (ingredients.isNotEmpty) break;
-      }
-    }
-
-    return ingredients;
-  }
-
-  List<String> _extractInstructions(Document doc) {
-    final instructions = <String>[];
-
-    final selectors = [
-      '.recipe-steps li',
-      '.instructions ol li',
-      '.recipe-instructions li',
-      '.koket-instructions li',
-      '[itemprop="recipeInstructions"] li',
-    ];
-
-    for (final selector in selectors) {
-      final elements = doc.querySelectorAll(selector);
-      if (elements.isNotEmpty) {
-        for (final element in elements) {
-          final text = element.text.trim();
-          if (text.isNotEmpty) instructions.add(cleanSwedishText(text));
-        }
-
-        // If we found instructions with this selector, stop
-        if (instructions.isNotEmpty) break;
-      }
-    }
-
-    return instructions;
-  }
-
-  String? _extractTime(Document doc) {
-    final selectors = [
-      '[itemprop="totalTime"]',
-      '.recipe-time',
-      '.koket-time',
-      '.cooking-time',
-      '.total-time',
-    ];
-
-    for (final selector in selectors) {
-      final element = doc.querySelector(selector);
-      if (element != null) {
-        final timeAttr =
-            element.attributes['content'] ?? element.attributes['datetime'];
-        if (timeAttr != null && timeAttr.startsWith('PT')) {
-          return timeAttr; // ISO 8601 format
-        }
-
-        final timeText = element.text.trim();
-        if (timeText.isNotEmpty) {
-          // Try to convert to ISO 8601
-          return swedishTimeToIso8601(timeText);
-        }
-      }
-    }
-
-    return null;
-  }
+  String? _extractTime(Document doc) => firstTime(doc, [
+    '[itemprop="totalTime"]',
+    '.recipe-time',
+    '.koket-time',
+    '.cooking-time',
+    '.total-time',
+  ]);
 }

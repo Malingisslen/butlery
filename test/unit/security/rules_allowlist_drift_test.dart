@@ -157,10 +157,6 @@ const _knowinglyUncovered = <_Uncovered>[
     'user_moderation — read gate, compared against the Art. 15 projection',
     'match /user_moderation/{userId}',
   ),
-  // BUT-2443: no Dart code writes `users/{uid}/counters` any more (the unread
-  // counter was removed); the block stays in the rules until a release without
-  // the old writer is out, so it is counted here and not compared to a writer.
-  _Uncovered('users/{uid}/counters — no writer', 'match /counters/{counterId}'),
   _Uncovered('recipe_comments/{id}/likes', 'match /likes/{userId}'),
   _Uncovered(
     'recipe_cook_events — CookEvent.toFirestore',
@@ -663,9 +659,13 @@ void main() {
     // BUT-2490 added two on the settings document: the keys().hasOnly over a
     // `fixedDays` cell and the one over the map's keys (both in
     // _knowinglyUncovered).
+    // BUT-2483 added one: the keys().hasOnly over a tag result's
+    // `lineChoices` map, guarded in allowlists.
+    // BUT-2483 del B added one: the keys().hasOnly over a week's `variants`
+    // row, guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      77,
+      78,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

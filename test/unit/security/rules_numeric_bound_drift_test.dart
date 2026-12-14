@@ -14,7 +14,9 @@ library;
 
 import 'dart:io';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'rules_source.dart';
@@ -92,4 +94,87 @@ void main() {
           'that many edits is DENIED and nothing else in the suite says so.',
     );
   });
+
+  group(
+    'the lineChoices bounds in firestore.rules match the Dart constants',
+    () {
+      final rules = withoutCStyleComments(
+        File('firestore.rules').readAsStringSync(),
+      );
+
+      // These functions take arguments and bound several arrays each, so the
+      // single-cap helper above cannot read them.
+      String body(String function) {
+        final match = RegExp(
+          r'function\s+' + function + r'\s*\([^)]*\)\s*\{([^}]*)\}',
+        ).firstMatch(rules);
+        expect(
+          match,
+          isNotNull,
+          reason:
+              '$function is gone from firestore.rules, or was rewritten '
+              'into a shape this guard cannot read. Do not delete this '
+              'expectation to go green.',
+        );
+        return match!.group(1)!;
+      }
+
+      int capOf(String body, String field) {
+        final match = RegExp(
+          r"\.get\('" + field + r"',\s*\[\]\)\.size\(\)\s*<=\s*(\d+)",
+        ).firstMatch(body);
+        expect(match, isNotNull, reason: 'no `<=` bound on $field');
+        return int.parse(match!.group(1)!);
+      }
+
+      test('lines', () {
+        final b = body('_isValidLineChoices');
+        expect(capOf(b, 'lines'), kMaxChoosableLines);
+        // Rules cannot loop, so every index the cap admits needs its own check.
+        final checked = RegExp(
+          r"_choiceLineOk\(choices\.get\('lines',\s*\[\]\),\s*(\d+)\)",
+        ).allMatches(b).map((m) => int.parse(m.group(1)!)).toSet();
+        expect(
+          checked,
+          {for (var i = 0; i < kMaxChoosableLines; i++) i},
+          reason: 'a line index the count cap admits is never checked',
+        );
+      });
+
+      test('alternatives', () {
+        expect(
+          capOf(body('_choiceLineOk'), 'alternatives'),
+          kMaxLineAlternatives,
+        );
+      });
+
+      test('week variants', () {
+        final bounded = body('weekVariantsBounded');
+        final cap = RegExp(
+          r'd\.variants\.size\(\)\s*<=\s*(\d+)',
+        ).firstMatch(bounded);
+        expect(cap, isNotNull, reason: 'no `<=` bound on variants');
+        expect(int.parse(cap!.group(1)!), kMaxWeekVariants);
+        final checked = RegExp(
+          r'_weekVariantOk\(d\.variants,\s*(\d+)\)',
+        ).allMatches(bounded).map((m) => int.parse(m.group(1)!)).toSet();
+        expect(
+          checked,
+          {for (var i = 0; i < kMaxWeekVariants; i++) i},
+          reason: 'a row index the count cap admits is never checked',
+        );
+        final chosen = RegExp(
+          r'rows\[i\]\.chosen\.size\(\)\s*<=\s*(\d+)',
+        ).firstMatch(body('_weekVariantOk'));
+        expect(chosen, isNotNull, reason: 'no `<=` bound on chosen');
+        expect(int.parse(chosen!.group(1)!), kMaxVariantChosenLength);
+      });
+
+      test('free keys', () {
+        final b = body('_isValidLineChoices');
+        expect(capOf(b, 'freeAllergens'), kMaxChoiceKeys);
+        expect(capOf(b, 'freeDiets'), kMaxChoiceKeys);
+      });
+    },
+  );
 }

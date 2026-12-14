@@ -124,6 +124,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       pantryFocus: wantPantry,
       answeredDoubts: answeredDoubts,
       scope: scope,
+      admitByChoice: calendarVm.acceptsChoiceAdmission,
     );
     if (!mounted) return;
     if (end != MenuGenerationEnd.completed) {
@@ -298,6 +299,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       parsedRequest: parsed,
       lunchboxDays: lunchboxDaysFor(parsed),
       onPublished: onPublished,
+      choiceAdmitted: boxesOnly ? null : menuVm.choiceAdmitted,
     );
     if (placed == null && mounted) {
       final error = calendarVm.error;
@@ -378,7 +380,12 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     final menuVm = context.read<MenuViewModel>();
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
     if (!menuVm.hasMenu) return;
-    final inTray = await calendarVm.trayForPlacingSelf(menuVm.menu);
+    // BUT-2483 D2: a dish the suggestion took only for its choice stays out
+    // of hand placement, which does not keep a dish whose saved choice fails
+    // to free it.
+    final inTray = await calendarVm.trayForPlacingSelf(
+      menuVm.menuWithoutChoiceAdmitted,
+    );
     if (!mounted) return;
     if (inTray == null) {
       SnackBarUtils.showInfo(

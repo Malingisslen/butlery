@@ -1,5 +1,6 @@
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
 /// What is known about a template dish's recipe when the template is used.
@@ -110,6 +111,7 @@ class WeekTemplateApply {
         recipeId: dish.entry.recipeId,
         recipeTitle: dish.title,
         recipeImageUrl: dish.recipe?.primaryImageUrl,
+        recipeOwnerId: plan.householdId == null ? null : dish.recipe?.ownerUid,
       );
       entries.add(entry);
       added.add(entry.id);

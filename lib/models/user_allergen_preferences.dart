@@ -1,4 +1,5 @@
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/services/tagging/config/dietary_config.dart';
 
 /// User preferences for allergen and dietary tracking in recipes.
 ///
@@ -166,7 +167,9 @@ class UserAllergenPreferences {
   /// Old onboarding offered "Glutenfri" and "Laktosfri" as diets, but tagging
   /// has no such diet: they matched nothing. They mean the allergens `gluten`
   /// and `laktos`, so a stored diet of that name is moved there on every read
-  /// (no migration script; the next save writes the new shape).
+  /// (no migration script; the next save writes the new shape). A diet
+  /// hidden from users ([DietaryConfig.hiddenFromUsers]) is dropped on read
+  /// the same way, so it neither filters nor shows.
   static const _legacyDietaryToAllergen = {
     'glutenfri': 'gluten',
     'laktosfri': 'laktos',
@@ -176,6 +179,11 @@ class UserAllergenPreferences {
     required Set<String> allergens,
     required Set<String> dietary,
   }) {
+    if (dietary.any(DietaryConfig.hiddenFromUsers.contains)) {
+      dietary = dietary
+          .where((d) => !DietaryConfig.hiddenFromUsers.contains(d))
+          .toSet();
+    }
     if (!dietary.any(_legacyDietaryToAllergen.containsKey)) {
       return (allergens: allergens, dietary: dietary);
     }
@@ -312,7 +320,6 @@ class AllergenPreferenceOptions {
     'graviditetssäker': 'Graviditetssäker',
     'barnvänlig': 'Barnvänlig',
     'nötkötsfri': 'Nötköttsfri',
-    'aip-vänlig': 'AIP-vänlig',
   };
 
   /// Gets Swedish label for an allergen key.

@@ -1,8 +1,8 @@
 {
-  "lastRun": "2026-12-07",
+  "lastRun": "2026-12-14",
   "dossiersRefreshed": 0,
   "worldWatchRoles": 2,
   "retroDue": false,
-  "acceptRate": 0.696,
-  "notes": "Dossier-staleness dir empty (only README.md, no .stale markers) -- genuinely clean, not blind this time. 2 of 3 world-watch roles due (Security Architect, Release/App-Store Compliance Manager; Legal Counsel monthly, not due until 2026-12-23); both scanned 7/8 and 7/7 sources, nothing material, no new tickets. freeRASP 9.0.0/9.1.0 releases confirmed not material (dependency removed), issue #1293 stays moot. whisper.cpp v1.9.6 widens #234's gap further, same pattern. Issue #223 (Android developer verification, deadline Sep 30 2026) is already past its own deadline and still open -- worth Malin confirming it's actually done. Accept rate 0.696/214 commits over 30 days (healthy per script, down from last run's 0.802/268 -- this reading is on a properly deepened clone back to Oct 31, so more trustworthy than some earlier weeks). tasks/*-plan.md cruft sweep: skipped this cycle -- every candidate plan (but-2486-del6, the five lankade-recept files) is still referenced as an active plan in tasks/todo.md, so 0 unchecked checkboxes does not mean shipped; left all in place."
+  "acceptRate": 0.572,
+  "notes": "Dossier-staleness dir still clean (only README.md, no .stale markers). 2 of 3 world-watch roles due (Security Architect, Release/App-Store Compliance Manager; Legal Counsel monthly, not due until 2026-12-23); lean WebSearch pass on both, nothing material, no new tickets. Issue #223 (Android developer verification, deadline Sep 30 2026) is still past its own deadline and open -- same flag as last run, worth Malin confirming it's actually done. Accept rate 0.572/159 commits over 30 days (healthy per script, down from last run's 0.696/214). Cruft sweep: archived tasks/lankade-recept-del4-plan.md and tasks/lankade-recept-del5c-plan.md -- both confirmed shipped (BUT-2518/2519 merged PRs #1424, #1429) and no longer referenced in tasks/todo.md; the other candidate plans stay in place as active work."
 }

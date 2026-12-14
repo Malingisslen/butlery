@@ -7699,3 +7699,298 @@ under its own kind". That check (`checkRecurringDayRules`) still runs for a requ
   allergens.
 - The disclaimer is shown once: at the top when the red row shows, otherwise inside "Om
   receptet". With no red row and the section closed, neither it nor "Ej kontrollerat" is visible.
+## SUPERSEDES "reads as containing what any alternative contains" in the BUT-2549 entry, for a household's verdict (BUT-2483, 2026-12-08)
+
+Retires, for a household's verdict only: "`Phase1AllergenCalculator` reads CONTAINS when one of
+them carries the allergen" (BUT-2549), and "`kTagGeneratorVersion` is `2.4.2`" (its SUPERSEDES
+entry).
+- The recipe's stored allergen and diet status is unchanged: CONTAINS when any alternative
+  carries the key. `AllergenVerdict.forAllergen` and `forDietary` read it as before.
+- `tagResult.lineChoices` (`LineChoices`, `lib/models/tagging/line_choices.dart`) keeps up to 10
+  lines that offer their alternatives in place of one another
+  (`IngredientAlternatives.choices`), each with its index in `core.ingredients`, a hash of its
+  text and up to 4 alternatives, each with the allergen and diet keys it is not free of on its
+  own, whether every name in it is known, and `checkPackage`. It also keeps the keys every other
+  line is known free of. A line that also adds a food ("+", ", ev.", "(ev. X)") is not a choice,
+  nor is one where an alternative reads as more than one food ("vetemjöl eller majsmjöl och
+  smör", "ris eller pasta, 1 dl grädde").
+- `AllergenVerdict.forHousehold` (`HouseholdChoiceVerdict`) reads a key `freeWithChoice`, never
+  `free`, only when the recipe's own verdict is CONTAINS and not from an override, the result is
+  current, no baked-in part is missing, every stored line still hashes the same, every other line
+  is known free of the key, and every choice line that may carry it has a picked alternative: the
+  first fully known one free of everything the household avoids. Anything else is the recipe's
+  own verdict.
+- A margarine pick counts as milk-free and carries `checkPackage`, so it must be shown with
+  "läs förpackningen" (`kPackageCheckPolicy`, Malin 2026-12-08, "Ja, men med varning"). The
+  same holds for a sulfite-free pick read as the registry row `frukt`, the row "torkad frukt"
+  is looked up as (`kPackageCheckIngredients`).
+- No screen reads `forHousehold` yet, so every surface still shows the plain CONTAINS.
+- `kTagGeneratorVersion` is `2.4.3`. A recipe stored as `all_unknown` is now stored as
+  `all_unknown@<version>` and retagged once when the version changes.
+
+
+## Household weeks: who changed a dish (BUT-2561, 2026-12-08)
+
+Hushållet del 2a. A household week stores, per dish, `changedBy` and `changedAt`, and on the
+week `lastChangedBy` and `lastChangedAt`. Malin decided 2026-12-08 that the app shows "Ändrad av"
+only until the week has been seen, at the latest the day after the change.
+
+- **Who writes them.** Only `FirebaseHouseholdWeekPlanRepository.saveWithMealBoxTakes` sets them
+  (`HouseholdWeekAttribution`), comparing the save with the revision it was built on: a new dish,
+  or one with another recipe, day or meal, is stamped with the saver and the phone's time; any
+  other dish keeps the stamp stored on that revision. When that revision is not on the device,
+  no dish gets a new stamp. The week's pair is the saver on every save. `_scrubRecipe` keeps the
+  stamps it reads; `startHouseholdWeek`, `onHouseholdWritten` and the erasure cascade never add
+  one. A personal week and a group's week never store either pair.
+- **Forgeable, so a courtesy only.** Any adult member's client can write any uid and time into
+  the four fields. They decide no permission and are no audit, moderation or dispute record; the
+  privacy policy says they are no proof of who did what.
+- **No rules binding.** Requiring `lastChangedBy == request.auth.uid` was weighed and declined:
+  `entries` is not checked element by element (the 2026-08-29 group-menu line), so the per-dish
+  stamps would stay unbound and the binding would look like a guarantee it is not; it would also
+  make `_scrubRecipe` stamp the week, so a recipe deletion would read as "X ändrade veckan", and it
+  would refuse every save from an app of del 1, which does not write the field.
+  `household-week-dart-payload-rules.test.ts` sends a forged `changedBy` and `lastChangedBy` and
+  shows the rules accept it.
+- **Phone clock.** `changedAt` and `lastChangedAt` are the saving phone's time:
+  `serverTimestamp()` cannot be written inside a list element. The Art. 15 export renders them
+  in UTC with a note (`weeks_note`) that they are the phone's clock.
+- **Every stamped uid is a contributor.** The save drops a dish stamp naming anyone outside the
+  `contributorUserIds` it writes, rather than adding that uid to a list that only grows and is
+  capped at 200, so account erasure finds every week naming a person through that list.
+
+## Household weeks: how long a change stamp is kept (BUT-2561, 2026-12-08)
+
+- A dish's stamp is removed by the first save of the week after it is two days old, by the
+  saving phone's clock; a week nobody saves keeps it until the week is deleted (two years).
+- The week's `lastChangedBy` and `lastChangedAt` are overwritten by every save and otherwise stay
+  with the week until it is deleted.
+- A member who leaves loses their stamps, dish and week, in every week of the household in the
+  same write as their role fields (`onHouseholdWritten`, newest 1000 weeks). This goes further
+  than BUT-1971's "the leaver keeps their name", which is about provenance (`proposedBy`,
+  `votedInBy`), not change stamps.
+- Account erasure removes the uid from every stamp in the weeks of each household the person is
+  in, and of each household they left that `contributorUserIds` leads to. In a household they
+  left, a stamp naming them that is not in `contributorUserIds` is not found and the probe does
+  not count it; only a hand-rolled client can write one, since the app's save keeps every stamped
+  uid in the list.
+- The Art. 15 export keeps other members' stamps as stored (Malin "Ja, som i appen", 2026-12-07);
+  `docs/security/article-15-4-balancing-register.md` row 26.
+
+## Household weeks: "seen" is per device (BUT-2561, 2026-12-08)
+
+- Whether the user has seen another member's change is kept only on the device
+  (`SeenChangesStore`, built in del 2c): entry id and change time, nothing else, cleared at
+  sign-out. A change seen on one device shows as unseen on another, until the app stops showing
+  it.
+
+## Household recipe grants: recipes in the household's week (BUT-2561 del 3a, 2026-12-09)
+
+`recipe_household_access/{ownerId}/household_recipe_grants/{recipeId}`, written only by
+`onHouseholdWeekWritten`, `startHouseholdWeek`, `onHouseholdWritten`, the Monday pass
+`activateHouseholdRecipeAccess`, `onRecipeDeleted` and the erasure; the recipe rule's `allow get`
+reads `readerUntil`. Plan: `tasks/hushallet-del3-plan.md` (utkast 5); window: ADR-0047.
+
+- **Who opens what.** A dish opens its recipe to the household's other members, teens included
+  (Malin 2026-12-09), only when the write that added it was the owner's own: `authId` equals the
+  dish's `recipeOwnerId` and `authType` is not on `isPersonAuth`'s deny list. A dish another
+  member adds, a server write, and a group-week dish someone else proposed (`startHouseholdWeek`
+  marks only the caller's own) open nothing. A recipe already open in the household stays open
+  when any member copies the dish into another week.
+- **`recipeOwnerId` is client-written and forgeable.** It never grants on its own; a forged one
+  either names the writer (their own recipe) or grants nothing.
+- **Window.** A week opens its recipes until the day after it ends; a week more than eight weeks
+  ahead is stored and opened by the Monday pass (Monday 03:00 Stockholm), not by the Sunday
+  family sweep, which would open it six days late. Removing a dish from every week removes its
+  readers at once.
+- **A lost trigger.** If `onHouseholdWritten` fails for good, a member who left stays a reader
+  until the Monday pass rechecks the grant against the household (at most a week).
+- **Blocking does not reach it.** A block between two household members does not stop one
+  opening the other's recipe through a grant.
+- **Images.** A recipe photo's download URL, once seen, keeps working after the grant ends, as
+  for every shared recipe.
+- **Art. 15.** Household recipe grants (`household_recipe_grants`): the owner's export
+  (`exportErasureResidue`) lists their own grants with households, weeks and basis, without the
+  readers (other people's uids); a reader's export does not show the grants naming them, and the
+  household weeks' export leaves out every dish's `recipeOwnerId` (BUT-2414's shape); erasure deletes the owner's grants, removes the uid as a reader and from every dish's
+  `recipeOwnerId` in the households the erasure finds (BUT-2561).
+
+## A dish's chosen alternatives on a person's own week (BUT-2483, 2026-12-09)
+
+`WeeklyMenuPlanEntry.variants` (`EntryVariant`, `lib/models/menu/entry_variant.dart`) is stored
+as a list `variants` on the week document, a row per choice with its `entryId`.
+- **Who sets it.** `EntryChoiceWriter` (`lib/services/menu/entry_choice_writer.dart`) picks the
+  alternative `AllergenVerdict.forHousehold` picks, on a dish that is new since the week it
+  replaces or has a new recipe there, and carries no variants. The view-model runs it where it shows a
+  week before saving it (`WeekEntryChoices`): `_publishThenSave`, `applyGeneratedMenu` and
+  `placeOverflowInNextWeek`. What a meal avoids comes from the allergen scope already in memory
+  (`WeeklyAllergenMarks.scopeFor`): no read, no AI. A dish that stood with the same recipe keeps
+  its variants as they are, so "byt tillbaka" (`useOriginalLine`) holds. A week copied with
+  `copyWeek` goes through the service, not these paths, and the dishes it adds get none.
+- **Who reads it.** The shopping list (`MenuShoppingAggregator`, through `EntryChoices`) writes the
+  chosen alternative of a recipe line that offers a choice, else the first. No allergen verdict
+  reads the field: the calendar, search and filters work from the recipe. A row counts only while
+  the recipe's `lineChoices` has a line at its index with the same hash, the recipe's line still
+  hashes the same, and `chosen` is one of that line's alternatives.
+- **Older apps.** An app from before this change parses the week without the field and its next
+  save drops it; the list then writes the first alternative. No schema version, as for
+  `lunchboxes` and `eaterCounts`.
+- **Bounds.** `weekVariantsBounded()` in `firestore.rules` allows at most 12 rows and checks a
+  row's type, its keys (`hasOnly`) and the length of `chosen`. The other fields are checked by
+  `EntryVariant.fromFirestore`, which drops a row outside its bounds.
+- **Other members.** `reasonKey` is the allergen or diet a choice was made for, and can be one
+  only another household member avoids; `personId` can name a member (the app writes null so
+  far). Both stay in the owner's weeks after that member's erasure, as `takerIds` does; the weeks
+  are exported whole and deleted with the owner's account (`deleteWeeklyMenuPlans`).
+- **Household weeks.** The household week's rule refuses the key, its serialisation never writes
+  it and its reader drops it. Malin: a choice shows with a name in the household's week only once
+  the person's allergies are shared under the consent in BUT-2494, built in the household thread.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.3" in the BUT-2483 entry of 2026-12-08 (BUT-2572, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.4.
+- `Phase1AllergenCalculator` turns FREE into UNKNOWN, never touching CONTAINS, when a matched
+  row is a bought product of unknown make (`_unknownMakeProperties`): a bouillon, fond, sausage
+  or sauce row (soy sauce and fish sauce excepted) for gluten, mjölk, laktos, soja and selleri;
+  a chocolate row for gluten, mjölk, laktos and soja; a mayonnaise or remoulade row for senap.
+  It goes by the row's name and id, whatever properties the row carries. Malin decided the
+  bouillon, sausage and sauce half on 2026-12-07; chocolate and mayonnaise are defaults taken.
+- `Phase1DietaryCalculator` turns FREE into UNKNOWN on every diet that excludes `meat` when a
+  matched row is named only buljong, buljongtärning, buljongpulver, fond or sås and has no
+  `meat`; and makes `kosheranpassad` CONTAINS when one matched row has `meat` and another
+  `dairy`.
+- Measured on facit 0d (100 recipes): allergens falsely FREE where the key says unknown 65 → 21,
+  where it says contains 7 → 4. Across the 379 corpus recipes 62 recipes change, every change
+  FREE → UNKNOWN or → CONTAINS.
+
+## SUPERSEDES "No allergen verdict reads the field" in the BUT-2483 week-choices entry, and "No screen reads `forHousehold` yet" in the BUT-2483 2026-12-08 entry, for the calendar (BUT-2483 del C, 2026-12-11)
+
+`MealAllergenScope.entryVerdicts` reads a dish's `variants` through `AllergenVerdict.forEntry`
+(`HouseholdChoiceVerdict.forEntry`): an allergen the meal avoids stops marking the dish when every
+choice line that may carry it has a stored row for that line as written now (same index and hash)
+naming a fully known alternative that does not carry it, the recipe's own verdict is the tagger's
+CONTAINS, and the rest of the recipe is known free of it. Every other allergen is judged as before.
+Search, filters, the recipe view, menu generation and lunchbox verdicts (a box that follows a middag
+included) still read the recipe without choices.
+
+## SUPERSEDES "menu generation … still read the recipe without choices" in the BUT-2483 del C calendar entry (BUT-2483 del C D2, 2026-12-11)
+
+- The suggested week (`MenuGenerator.generateMenuFromPrompt` with `admitByChoice`, which only the
+  placement flow sets, from `WeeklyMenuPlanViewModel.acceptsChoiceAdmission`: the person's own
+  week, the per-meal choice off, the allergen scope loaded, and a `MenuWeekScope`) admits a recipe
+  the strict allergen pass refuses when its tracked allergens read `freeWithChoice`
+  (`MenuPoolPrefs.admittedByChoice`), and a week wish's `globalAllergenAvoid` admits one when one
+  `forHousehold` call over the household's allergens and the wish reads `freeWithChoice` for every
+  wish allergen not trusted free and `contains` for none (`MenuService._wishFreeWithChoice`).
+  Diets, a per-dish demand ("5 nötfria middagar") and untagged recipes are judged as before.
+- `WeeklyMenuPlanViewModel.applyGeneratedMenu` chooses against the meal's set and the wish, then
+  keeps such a dish only where `WeekEntryChoices.keepChosen` finds that the saved choice frees it at
+  its own meal; otherwise (no room under the 12-row cap, no scope at placement) it is dropped, and a
+  dish admitted this way never goes to the tray, so the week gets fewer dishes than were suggested.
+- On a household week or with the per-meal choice on, generation admits nothing by choice. Hand
+  placement and ÄNDRA do not offer admitted dishes.
+- Swap, re-roll, search, filters, the recipe view and lunchbox verdicts still read the recipe
+  without choices.
+
+## SUPERSEDES "on the paths that show the week before saving it" in the BUT-2483 week-choices entry (BUT-2483 del C D3, 2026-12-11)
+
+- The placement guide (`MenuPlacementViewModel.confirm`) sets choices on every dish placed in the
+  session, by hand or by "Placera resten automatiskt", against the allergen scope it read with the
+  week; it reads that scope only with the per-meal choice on, so with it off no dish gets a choice
+  there.
+- Putting a template on a week (`WeekTemplateViewModel.apply`) sets them against the scope its
+  preview read for that week.
+- "Lägg i menyn" from a recipe (`assignRecipeToTargets`), the multi-select (`bulkAssignRecipes`)
+  and "Kopiera veckan" (`copyWeek`) set them against the signed-in person's own allergens and diets
+  (`HouseholdService.ownMenuPreferences` of `currentUserProfile`, which is the common-allergen
+  floor when the profile's settings were not read), from memory with no Firestore read
+  (`OwnWeekChoices`). A copied dish gets a new choice, not the one it had on the week it was copied
+  from. A meal with guests or another member's allergens can get a choice that does not free it;
+  the calendar judges the dish against that meal.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.4" in the BUT-2572 entry above (BUT-2572, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.5.
+- `_unknownMakeProperties` also withholds FREE on mjölk and laktos for a breadcrumb row
+  (ströbröd, panko) and on sulfiter for a pickled row (name contains `ättiks` or starts with
+  `inlagd` or `picklad`; id contains `pickle` or `relish`). Default taken, asked for after
+  the eller-val measurement.
+- Facit 0d: one mjölk verdict the key calls free now reads unknown (a ströbröd line); the
+  pickled rows change no facit verdict.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.5" in the entry above (BUT-2573, 2026-12-11)
+
+- `kTagGeneratorVersion` is 2.4.6.
+- `FirebaseIngredientRepository._fuzzyMatch` counts a registry name found inside the line's name
+  only as that word's head (`CompoundHead.keyIsHeadOfInput`: a stem of none or at least three
+  letters before it, an inflection after it, or a part word such as `pulver` or `skivor`), and the
+  line's name inside a longer registry name only as that name's last word
+  (`CompoundHead.inputNamesKeyHead`). With no candidate it tries the line's last word alone, unless
+  a word of the line matches `CompoundHead._freeOf` ("laktosfri", "vegansk"). A row that matches
+  nothing reads UNKNOWN, as any unmatched row does.
+- A head match is dropped when an earlier part of the line names a registry food
+  (`CompoundHead.leadingFoodForms`) whose properties, beyond the head's and the diet-neutral ones,
+  are not empty, so "jordnötsglaserad kyckling" is not matched to kyckling.
+- `scripts/crf/data/firebase_ingredients.json` is rebuilt from
+  `docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv` by `tools/ingredient_snapshot.dart`, and
+  `test/tools/ingredient_snapshot_test.dart` fails when the two differ.
+
+
+## SUPERSEDES "filters, the recipe view" in the BUT-2483 del C D2 entry and in the BUT-2483 del C calendar entry (BUT-2483 del C D4–D5, 2026-12-11)
+
+Retires "Swap, re-roll, search, filters, the recipe view and lunchbox verdicts still read the recipe
+without choices" (del C D2) and "Search, filters, the recipe view, menu generation and lunchbox
+verdicts (a box that follows a middag included) still read the recipe without choices" (del C
+calendar) for the recipe view and the recipe list's filters.
+
+- The recipe page (`RecipeChoiceReading`) reads the allergens and diets the person tracks on it
+  (`UserService.allergenPreferences`: the profile's, or the app's defaults before a profile is
+  loaded; nothing when "show on the recipe" is off or nothing is tracked). Opened from the person's
+  week (`RecipeDetailRouteArgs.weekVariants` is a list: the calendar's meal sheet, the who-eats
+  sheet, the övrigt list and the week's detail pane pass the dish's `variants`; the household
+  recipe flow and a teen's read-only household week pass an empty list) it reads
+  `AllergenVerdict.forEntry` with those variants and never the recipe's own choice lines. Opened
+  anywhere else (`weekVariants` null) it reads `AllergenVerdict.forHousehold`. A page the week
+  pushes, rather than shows beside itself, reads the dish's choices as they were when it opened.
+- A key read `freeWithChoice` replaces its badge with a row: the key, "Fritt med {val}", and
+  "Receptet säger ”{rad}”. Appen väljer {val} när någon hemma undviker {allergen}." (a diet:
+  "… så att rätten blir {kost}."), followed by "Läs förpackningen." when a pick has
+  `checkPackage`. Opened from the week, the ingredient line a shown choice rests on says
+  "Valt för veckan: {val}". The ingredient rows' "innehåller {allergen}" hint skips an allergen
+  read `freeWithChoice`.
+- The recipe list (`RecipeListViewModel`, `RecipeChoiceFilter`) treats the active allergen filters
+  and the status-backed diet filters as one set. A recipe passes when it is plainly free of every
+  key, or when one `forHousehold` call over the set reads every key free or `freeWithChoice` and
+  at least one `freeWithChoice`; its tile (list and grid) then has one line "Fritt med {val}"
+  ("… och …" for more picks) and nothing about the package. The tag-backed diet filter
+  (barnvänlig) and seeded recipes without a tag result are judged as before.
+- The free-text search (`RecipeSearchMatcher`) still reads the recipe without choices.
+## The diet `aip-vänlig` is hidden from users (BUT-2576, Malin 2026-12-11)
+
+- Malin chose "Dölj AIP tills vidare": the registry cannot tell grains, legumes, seeds, sugar,
+  cocoa or coffee, so a FREE on this diet can be a false "passar".
+- `DietaryConfig.hiddenFromUsers` holds the key. The tagger still computes it and stored
+  statuses still validate against `DietaryConfig.allKeys`.
+- `TagResultDisplay` and `RecipeSearchMatcher` walk `DietaryConfig.userVisible`;
+  `AllergenPreferenceOptions.dietary` does not offer it; `migrateLegacyDietary` drops it from a
+  profile's and a household share's tracked diets on read, so it filters nothing and the next
+  save writes the list without it.
+- No notice to users who had it ticked (ADR-0048). If it returns, those users tick it again.
+
+## SUPERSEDES the auth type in "Household recipe grants" (BUT-2561 del 3a, 2026-12-11)
+
+Retires "`authType` is not on `isPersonAuth`'s deny list" in the del 3a entry. `writerUid` in
+`functions/src/family/on-household-week-written.ts` refuses only `service_account`, `system`,
+`unauthenticated` and `unknown`; any other type, `api_key` included, passes with a non-empty
+`authId`, and the grant still needs `authId` to equal the dish's `recipeOwnerId`. Staging run
+48871972539 reported an adult's own signed-in write as `api_key`.
+
+## SUPERSEDES the recipe page head for an allergen read "free with choice" (BUT-2483 D4, 2026-12-14)
+
+Retires, for a tracked allergen read `freeWithChoice`, "`RecipeAllergenRow` draws only
+'Innehåller …' for a tracked allergen whose verdict is CONTAINS" (Malin 2026-12-11). The head
+draws the allergen's "Fritt med {val}" row (`ChoiceKeyRow`) under the red row, with the
+disclaimer under both, because the recipe contains that allergen unless the choice is made and
+a closed "Om receptet" would otherwise hide both facts. The row is also in "Om receptet"; the
+disclaimer moves there only when neither the red row nor a choice row shows. A default taken
+while merging main into the redesign branch, awaiting Malin.

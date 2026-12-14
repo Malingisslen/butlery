@@ -360,6 +360,15 @@ const TARGETS: {
     writer: "lib/repositories/firebase/firebase_signup_allowlist_repository.dart",
     stamp: /'expireAt':\s*Timestamp\.fromDate\(/,
   },
+  // Hushållet del 3a — a recipe grant outlives the last week it opens by
+  // `EXPIRE_GRACE_MS`.
+  {
+    group: "household_recipe_grants",
+    field: "expireAt",
+    retention: "last week + grace",
+    writer: "functions/src/family/household-recipe-access.ts",
+    stamp: /expireAt:\s*Timestamp\.fromMillis\(Math\.max\(lastUntil/,
+  },
 ];
 
 /**
@@ -384,6 +393,7 @@ const EXPECTED_TTL_GROUPS = [
   "engagements",
   "erasures_in_progress",
   "feedback",
+  "household_recipe_grants",
   "ingredient_change_requests",
   "ingredient_change_runs",
   "ingredients",

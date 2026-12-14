@@ -9,12 +9,14 @@ library;
 
 import 'package:butlery/models/acquisition_attribution.dart';
 import 'package:butlery/models/admin/signup_invite.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/realtime/menu_ballot.dart';
 import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
 import 'package:butlery/models/trash_item.dart';
 import 'package:butlery/models/realtime/realtime_menu.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -65,6 +67,18 @@ const allowlists = <Allowlist>[
     mustContain: 'generatorVersion',
     anchor: 'function isValidTagResult',
     writer: 'lib/models/tagging/tag_result.dart TagResult.toFirestore',
+  ),
+  Allowlist(
+    label: 'recipes: core.tagResult.lineChoices',
+    mustContain: 'freeAllergens',
+    anchor: 'function _isValidLineChoices',
+    writer: 'lib/models/tagging/line_choices.dart LineChoices.toFirestore',
+  ),
+  Allowlist(
+    label: 'weekly_menu_plans: variants row',
+    mustContain: 'ingredientIndex',
+    anchor: 'function _weekVariantOk',
+    writer: 'lib/models/menu/entry_variant.dart EntryVariant.toFirestore',
   ),
   Allowlist(
     label: 'users/{uid}/overwritten_versions',
@@ -271,6 +285,7 @@ Map<String, Set<String>> writtenKeys() => {
     generatorVersion: 'test',
     errorReason: 'x',
     configRevision: 1,
+    lineChoices: _lineChoicesFixture,
     // NON-EMPTY on purpose. An empty list would be the NARROWEST non-null value,
     // and the emission shape this is meant to see is
     // `decisions != null && decisions!.isNotEmpty` — which an empty list fails,
@@ -299,6 +314,19 @@ Map<String, Set<String>> writtenKeys() => {
       ),
     ],
   ).toFirestore().keys.toSet(),
+  // BUT-2483. Derived from the model, so a new field in toFirestore reddens
+  // here.
+  'recipes: core.tagResult.lineChoices': _lineChoicesFixture
+      .toFirestore()
+      .keys
+      .toSet(),
+  // BUT-2483. Derived from the model, so a new field in toFirestore reddens
+  // here.
+  'weekly_menu_plans: variants row': const EntryVariant(
+    ingredientIndex: 0,
+    lineHash: '0000000000000000',
+    chosen: 'margarin',
+  ).toFirestore('e').keys.toSet(),
   // Derived from the model, so a new field in toFirestore reddens here.
   'users/{uid}/overwritten_versions': OverwrittenVersion(
     id: 'v',
@@ -516,3 +544,29 @@ Map<String, Set<String>> writtenKeys() => {
     for (final c in IngredientColumn.values) c.csvName,
   },
 };
+
+const _lineChoicesFixture = LineChoices(
+  lines: [
+    ChoosableLine(
+      index: 0,
+      hash: '0000000000000000',
+      alternatives: [
+        LineAlternative(
+          name: 'smör',
+          allergens: {'mjölk'},
+          diets: {},
+          known: true,
+        ),
+        LineAlternative(
+          name: 'margarin',
+          allergens: {},
+          diets: {},
+          known: true,
+          checkPackage: true,
+        ),
+      ],
+    ),
+  ],
+  freeAllergens: {'gluten'},
+  freeDiets: {'vegetarisk'},
+);
