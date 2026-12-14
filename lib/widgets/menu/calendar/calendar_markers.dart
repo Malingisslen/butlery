@@ -116,6 +116,34 @@ class CalendarLunchboxMark extends StatelessWidget {
   }
 }
 
+/// A dish that replaced another with "Byt rätt". The words name the dish it
+/// replaced, as the week list does.
+class CalendarSwappedMark extends StatelessWidget {
+  const CalendarSwappedMark({super.key, required this.from});
+
+  final String from;
+
+  static const Key markKey = ValueKey('calendar-swapped-mark');
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.l10n.weeklyMenuSwappedFrom(from);
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: label,
+        child: ButleryIcon(
+          ButleryIcons.swapHorizontal,
+          key: markKey,
+          size: AppDimensions.iconSize14,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
 /// A dish or lunchbox whose allergens could not be checked against the
 /// people eating it (BUT-2486, BUT-2550). Says so in words, never passes as
 /// safe.
