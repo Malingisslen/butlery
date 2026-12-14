@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/diner_profile.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/household_allergen_share.dart';
+import 'package:butlery/models/profile_lookup.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
@@ -97,6 +98,33 @@ void main() {
   late String? signedIn;
   late UserProfile? own;
   late DateTime now;
+  late Map<String, String> displayNames;
+  late Set<String> unreadableNames;
+  late List<List<String>> nameLookups;
+
+  Future<ProfileBatchLookup> lookupNames(List<String> ids) async {
+    nameLookups.add(ids);
+    return ProfileBatchLookup(
+      profiles: [
+        for (final id in ids)
+          if (!unreadableNames.contains(id))
+            if (displayNames[id] case final name?)
+              UserProfile(
+                uid: id,
+                displayName: name,
+                email: '$id@example.com',
+                joinedAt: DateTime(2026, 1, 1),
+                lastActiveAt: DateTime(2026, 1, 1),
+              ),
+      ],
+      missingIds: {
+        for (final id in ids)
+          if (!displayNames.containsKey(id) && !unreadableNames.contains(id))
+            id,
+      },
+      unavailableIds: {...ids.where(unreadableNames.contains)},
+    );
+  }
 
   HouseholdShoppingChoices choices({bool includeDiners = true}) =>
       HouseholdShoppingChoices(
@@ -110,13 +138,17 @@ void main() {
           currentUserId: () => signedIn,
         ),
         ownProfile: () => own,
+        profiles: lookupNames,
         includeDinerProfiles: includeDiners,
       );
 
-  Future<Set<String>> load({bool includeDiners = true}) => withClock(
+  Future<HouseholdChoices> loadAll({bool includeDiners = true}) => withClock(
     Clock(() => now),
     () => choices(includeDiners: includeDiners).load(),
   );
+
+  Future<Set<String>> load({bool includeDiners = true}) async =>
+      (await loadAll(includeDiners: includeDiners)).keys;
 
   void stubShares(List<HouseholdAllergenShare> list) =>
       when(() => shares.getByHousehold(_hh)).thenAnswer((_) async => list);
@@ -130,6 +162,9 @@ void main() {
     signedIn = _me;
     own = _profile(_me, {'selleri'});
     now = DateTime(2026, 11, 24, 12);
+    displayNames = {'anna': 'Anna', 'bo': 'Bo'};
+    unreadableNames = {};
+    nameLookups = [];
 
     when(() => flags.isEnabled(any())).thenReturn(true);
     when(() => households.getActiveForUser(_me)).thenAnswer(
@@ -397,6 +432,153 @@ void main() {
 
       expect(await load(includeDiners: false), {'selleri'});
     });
+  });
+
+  group('names (samtycke-namn)', () {
+    test('another member\'s v3 share names them', () async {
+      stubShares([
+        _share('anna', {'sesam'}, version: 'v3'),
+      ]);
+
+      final result = await loadAll();
+
+      expect(result.namesByKey, {
+        'sesam': {'Anna'},
+      });
+      expect(result.unnamedKeys, {'selleri'});
+    });
+
+    test('a v2 share counts without a name, and no name is read', () async {
+      stubShares([
+        _share('anna', {'sesam'}),
+      ]);
+
+      final result = await loadAll();
+
+      expect(result.namesByKey, isEmpty);
+      expect(result.unnamedKeys, {'selleri', 'sesam'});
+      expect(nameLookups, isEmpty);
+    });
+
+    test('names are read once, only for the v3 sharers', () async {
+      stubShares([
+        _share('anna', {'sesam'}, version: 'v3'),
+        _share('bo', {'senap'}),
+      ]);
+
+      await loadAll();
+
+      expect(nameLookups, [
+        ['anna'],
+      ]);
+    });
+
+    test('the viewer\'s own choices are never named, even with their own '
+        'v3 share', () async {
+      stubShares([
+        _share(_me, {'selleri'}, version: 'v3'),
+      ]);
+      displayNames[_me] = 'Jag';
+
+      final result = await loadAll();
+
+      expect(result.namesByKey, isEmpty);
+      expect(result.unnamedKeys, {'selleri'});
+    });
+
+    test('children are never named', () async {
+      when(() => diners.getByHousehold(_hh)).thenAnswer(
+        (_) async => [
+          _diner({'nötter'}),
+        ],
+      );
+
+      final result = await loadAll();
+
+      expect(result.namesByKey, isEmpty);
+      expect(result.unnamedKeys, {'selleri', 'nötter'});
+    });
+
+    test('a member with no profile is counted unnamed, never by uid', () async {
+      stubShares([
+        _share('cia', {'sesam'}, version: 'v3'),
+      ]);
+
+      final result = await loadAll();
+
+      expect(result.namesByKey, isEmpty);
+      expect(result.unnamedKeys, contains('sesam'));
+      expect(
+        result.namesByKey.values.expand((n) => n),
+        isNot(contains('cia')),
+      );
+    });
+
+    test('a blank display name is counted unnamed', () async {
+      displayNames['anna'] = '  ';
+      stubShares([
+        _share('anna', {'sesam'}, version: 'v3'),
+      ]);
+
+      final result = await loadAll();
+
+      expect(result.namesByKey, isEmpty);
+      expect(result.unnamedKeys, contains('sesam'));
+    });
+
+    test(
+      'a failed name read counts the choice unnamed and is not cached',
+      () async {
+        unreadableNames = {'anna'};
+        stubShares([
+          _share('anna', {'sesam'}, version: 'v3'),
+        ]);
+
+        final first = await loadAll();
+        expect(first.namesByKey, isEmpty);
+        expect(first.unnamedKeys, contains('sesam'));
+
+        unreadableNames = {};
+        final second = await loadAll();
+        expect(second.namesByKey, {
+          'sesam': {'Anna'},
+        });
+        verify(() => shares.getByHousehold(_hh)).called(2);
+      },
+    );
+
+    test(
+      'the cache carries the names and is keyed on the signed-in uid',
+      () async {
+        stubShares([
+          _share('anna', {'sesam'}, version: 'v3'),
+        ]);
+        await loadAll();
+        now = now.add(const Duration(minutes: 5));
+
+        final cached = await loadAll();
+        expect(cached.namesByKey, {
+          'sesam': {'Anna'},
+        });
+        expect(nameLookups, hasLength(1));
+
+        signedIn = 'you';
+        own = _profile('you', const {});
+        when(() => households.getActiveForUser('you')).thenAnswer(
+          (_) async => Household(
+            id: _hh,
+            name: Household.defaultName,
+            members: const [],
+            createdBy: 'you',
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        );
+        stubShares(const []);
+
+        expect((await loadAll()).namesByKey, isEmpty);
+      },
+    );
   });
 
   test('signed out gives nothing, without reading anything', () async {

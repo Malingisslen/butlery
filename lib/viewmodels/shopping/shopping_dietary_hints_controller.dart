@@ -10,6 +10,9 @@ import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/shopping/household_shopping_choices.dart';
 
+export 'package:butlery/services/shopping/shopping_dietary_hints.dart'
+    show HouseholdChoices;
+
 /// One shopping row as the reminder sees it: an id to key dismissals on and
 /// the name the shopper typed.
 typedef HintRow = ({String id, String name});
@@ -24,7 +27,7 @@ typedef HintRow = ({String id, String name});
 /// looked up at all.
 class ShoppingDietaryHintsController extends ChangeNotifier {
   ShoppingDietaryHintsController({
-    required Future<Set<String>> Function() loadChoices,
+    required Future<HouseholdChoices> Function() loadChoices,
     required Future<List<Set<String>?>> Function(List<String> names) lookup,
     required String? Function() currentUserId,
     DismissedDietaryHintsStore store = const DismissedDietaryHintsStore(),
@@ -35,11 +38,13 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
 
   factory ShoppingDietaryHintsController.fromLocator() {
     final users = ServiceLocator.tryGet<OwnProfileReader>();
+    final directory = ServiceLocator.tryGet<ProfileDirectory>();
     final permissions = ServiceLocator.tryGet<PermissionService>();
     final ingredients = ServiceLocator.tryGet<IngredientLookupService>();
     final choices = HouseholdShoppingChoices(
       links: householdLinksFromLocator(),
       ownProfile: () => users?.currentUserProfile,
+      profiles: directory?.getUserProfiles,
     );
     return ShoppingDietaryHintsController(
       loadChoices: choices.load,
@@ -68,7 +73,7 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
     ];
   }
 
-  final Future<Set<String>> Function() _loadChoices;
+  final Future<HouseholdChoices> Function() _loadChoices;
   final Future<List<Set<String>?>> Function(List<String> names) _lookup;
   final String? Function() _currentUserId;
   final DismissedDietaryHintsStore _store;

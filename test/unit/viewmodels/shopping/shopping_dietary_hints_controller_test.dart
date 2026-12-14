@@ -3,11 +3,27 @@
 // pinned is what the controller decides and keeps, not the data sources.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/models/household.dart';
+import 'package:butlery/models/household_allergen_share.dart';
+import 'package:butlery/models/profile_lookup.dart';
+import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/interfaces/household_allergen_share_repository.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/services/family/household_links.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/shopping/dismissed_dietary_hints_store.dart';
 import 'package:butlery/services/shopping/shopping_dietary_hints.dart';
+import 'package:butlery/viewmodels/shopping/household_shopping_choices.dart';
 import 'package:butlery/viewmodels/shopping/shopping_dietary_hints_controller.dart';
+
+class _MockHouseholds extends Mock implements HouseholdRepository {}
+
+class _MockShares extends Mock implements HouseholdAllergenShareRepository {}
+
+class _MockFlags extends Mock implements FeatureFlagService {}
 
 const _butter = (id: 'row-butter', name: 'Smör');
 const _rice = (id: 'row-rice', name: 'Ris');
@@ -33,7 +49,7 @@ class _Harness {
   late final controller = ShoppingDietaryHintsController(
     loadChoices: () async {
       choiceLoads++;
-      return choices;
+      return HouseholdChoices.unnamed(choices);
     },
     lookup: (names) async {
       lookups.add(List.of(names));
@@ -298,5 +314,99 @@ void main() {
     await controller.update([_butter]);
 
     expect(controller.hasVisibleHints, isFalse);
+  });
+
+  // The promise in the v3 text: a named reminder is shown only to household
+  // members. Two viewers of the same rows, each with their own controller as
+  // each phone builds one; only the one in Anna's household reads her share.
+  test('the same rows name Anna for a household member and for nobody '
+      'else', () async {
+    HouseholdShoppingChoices.forget();
+    addTearDown(HouseholdShoppingChoices.forget);
+    final households = _MockHouseholds();
+    final shares = _MockShares();
+    final flags = _MockFlags();
+    when(() => flags.isEnabled(any())).thenReturn(true);
+    when(() => households.getActiveForUser('member')).thenAnswer(
+      (_) async => Household(
+        id: 'hh',
+        name: Household.defaultName,
+        members: const [],
+        createdBy: 'anna',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    );
+    when(() => households.getForUser(any())).thenAnswer((_) async => const []);
+    when(
+      () => households.getActiveForUser('outsider'),
+    ).thenAnswer((_) async => null);
+    when(() => shares.getByHousehold('hh')).thenAnswer(
+      (_) async => [
+        HouseholdAllergenShare(
+          householdId: 'hh',
+          userId: 'anna',
+          trackedAllergens: const {'laktos'},
+          trackedDietary: const {},
+          includeUnknownInMenu: true,
+          consentGranted: true,
+          consentVersion: 'v3',
+          consentGrantedAt: DateTime(2026, 12, 1),
+          updatedAt: DateTime(2026, 12, 1),
+        ),
+      ],
+    );
+
+    ShoppingDietaryHintsController viewer(String uid) {
+      final choices = HouseholdShoppingChoices(
+        links: HouseholdLinks(
+          featureFlags: () => flags,
+          households: () => households,
+          dinerProfiles: () => null,
+          roster: () => null,
+          householdService: () => null,
+          allergenShares: () => shares,
+          currentUserId: () => uid,
+        ),
+        ownProfile: () => null,
+        profiles: (ids) async => ProfileBatchLookup(
+          profiles: [
+            UserProfile(
+              uid: 'anna',
+              displayName: 'Anna',
+              email: 'anna@example.com',
+              joinedAt: DateTime(2026, 1, 1),
+              lastActiveAt: DateTime(2026, 1, 1),
+            ),
+          ],
+          missingIds: const {},
+          unavailableIds: const {},
+        ),
+        includeDinerProfiles: false,
+      );
+      return ShoppingDietaryHintsController(
+        loadChoices: choices.load,
+        lookup: (names) async => [for (final name in names) _properties[name]],
+        currentUserId: () => uid,
+      );
+    }
+
+    final member = viewer('member');
+    final outsider = viewer('outsider');
+    addTearDown(member.dispose);
+    addTearDown(outsider.dispose);
+
+    await member.update([_butter]);
+    await outsider.update([_butter]);
+
+    expect(member.hintsFor(_butter.id), [
+      const ShoppingDietaryHint(
+        choiceKey: 'laktos',
+        kind: ShoppingDietaryHintKind.chooseFreeVariant,
+        names: ['Anna'],
+      ),
+    ]);
+    expect(outsider.hintsFor(_butter.id), isEmpty);
+    verifyNever(() => shares.getByHousehold(any(that: isNot('hh'))));
   });
 }
