@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -87,12 +88,25 @@ List<Widget> buildVeckomenyRootActions(
   ];
 }
 
-/// The days a shared week carries; empty for a live menu or an empty week.
+/// Which dishes a menu holds, section by section, to tell whether the menu on
+/// screen is the one placed in the week.
+String menuSignature(Map<String, List<Recipe>> menu) => [
+  for (final section in menu.entries)
+    '${section.key}:${section.value.map((r) => r.id).join(',')}',
+].join('|');
+
+/// The days a shared week carries; empty for a live menu, an empty week, or
+/// when the menu on screen is not the one placed in the week (a loaded saved
+/// or shared menu, an unplaced suggestion): its dishes may share recipe ids
+/// with the week, which would hand it that week's days.
 List<WeekTemplateEntry> weekEntriesForShare(
   WeeklyMenuPlan? plan,
-  MenuViewModel viewModel,
-) {
-  if (plan == null) return const [];
+  MenuViewModel viewModel, {
+  required String? placedSignature,
+}) {
+  if (plan == null || placedSignature != menuSignature(viewModel.menu)) {
+    return const [];
+  }
   return WeekTemplateEntry.placementsFor(plan, {
     for (final dishes in viewModel.menu.values)
       for (final dish in dishes) dish.id,

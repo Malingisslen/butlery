@@ -21,6 +21,7 @@ import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_week_grid.dart';
+import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 
 export 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart'
     show PresenceTapCallback, RecipeNavCallback, SlotTapCallback;
@@ -263,6 +264,7 @@ class _DayCells {
           fixedDayBroken: vm.isFixedDayBroken(entry.id),
           unjudged: vm.isAllergenUnchecked(entry.id),
           placementOrder: order,
+          swappedFrom: previousTitleOf(vm, entry),
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry
@@ -371,6 +373,10 @@ class _DayCells {
           fixedDayBroken: entries.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: entries.any((e) => vm.isAllergenUnchecked(e.id)),
           placementOrder: order,
+          swappedFrom: entries
+              .map((e) => previousTitleOf(vm, e))
+              .nonNulls
+              .firstOrNull,
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry

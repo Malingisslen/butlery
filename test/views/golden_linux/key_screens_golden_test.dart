@@ -16,7 +16,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../design_states/hosts/menu_hosts.dart' show veckomenyPartialHost;
+import '../design_states/hosts/menu_hosts.dart'
+    show veckomenyPartialHost, veckomenySwappedHost;
 import '../design_states/hosts/recipe_hosts.dart' show fullRecipeDetailHost;
 import '../design_states/hosts/review_hosts_c.dart' show reviewCHosts;
 import '../design_states/hosts/shopping_hosts.dart' show pantryWithItemsHost;
@@ -49,6 +50,8 @@ final _screens = <_KeyScreen>[
   const _KeyScreen('veckomeny', row: 'veckomeny::DEFAULT'),
   const _KeyScreen('veckomeny_tom', row: 'veckomeny::EMPTY'),
   _KeyScreen('veckomeny_delvis', host: veckomenyPartialHost),
+  // Dishes swapped with "Byt rätt" carry the swap mark in their cell.
+  _KeyScreen('veckomeny_bytt', host: veckomenySwappedHost),
   // "Planerar veckan" after 6 s, when the slower line shows
   // (VeckomenyGeneratingOverlay.slowAfter).
   const _KeyScreen(
@@ -98,7 +101,7 @@ void main() {
   });
 
   test('every key screen names a harness row or a host', () {
-    expect(_screens, hasLength(20));
+    expect(_screens, hasLength(21));
     for (final s in _screens) {
       expect(s.row != null || s.host != null, isTrue, reason: s.name);
       if (s.row != null) expect(rows, contains(s.row), reason: s.name);

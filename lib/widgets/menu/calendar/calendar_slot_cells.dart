@@ -177,10 +177,14 @@ class CalendarCellMarks {
     this.lunchbox = false,
     this.unjudged = false,
     this.fixedDayBroken = false,
+    this.swappedFrom,
   });
 
   final bool isNew;
   final bool allergenUnsafe;
+
+  /// Name of the dish "Byt rätt" replaced; null when none was.
+  final String? swappedFrom;
 
   /// The dish does not clear the allergen demand of the fixed day on its
   /// place (BUT-2490).
@@ -199,8 +203,9 @@ class CalendarCellMarks {
   /// 1-based order of the automatic placement, or null.
   final int? placementOrder;
 
-  /// Room the corner takes from the first line of the name. The dot overlays
-  /// the line instead: it is the one mark that does not push the name aside.
+  /// Room the corner takes from the first line of the name. The dot and the
+  /// swap mark overlay the line instead: they do not push the name aside, so
+  /// the name keeps its type size in a narrow column.
   /// The widths are approximations of each mark's painted width, not derived
   /// from the text scale.
   double get reservedWidth =>
@@ -284,6 +289,7 @@ class CalendarDishCell extends StatelessWidget {
       if (marks.placementOrder != null)
         PlacementOrderNumber(order: marks.placementOrder!),
       if (marks.lunchbox) const CalendarLunchboxMark(),
+      if (marks.swappedFrom case final from?) CalendarSwappedMark(from: from),
       if (marks.allergenUnsafe) const CalendarAllergenMark(),
       if (marks.fixedDayBroken) const CalendarFixedDayMark(),
       if (marks.unjudged) const CalendarUnjudgedMark(),

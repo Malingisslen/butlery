@@ -14,7 +14,7 @@ import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_root_actions.dart'
-    show weekEntriesForShare;
+    show menuSignature, weekEntriesForShare;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -484,7 +484,10 @@ void main() {
       test('weekEntriesForShare: no plan gives no places', () async {
         await viewModel.generateMenu('Valid prompt');
 
-        expect(weekEntriesForShare(null, viewModel), isEmpty);
+        expect(
+          weekEntriesForShare(null, viewModel, placedSignature: null),
+          isEmpty,
+        );
       });
 
       test('weekEntriesForShare: only dishes in the menu keep their day and '
@@ -512,7 +515,11 @@ void main() {
               ],
             );
 
-        final places = weekEntriesForShare(plan, viewModel);
+        final places = weekEntriesForShare(
+          plan,
+          viewModel,
+          placedSignature: menuSignature(viewModel.menu),
+        );
 
         expect(places, hasLength(1));
         expect(places.single.recipeId, inMenu);
