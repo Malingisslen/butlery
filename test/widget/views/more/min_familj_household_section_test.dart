@@ -11,10 +11,20 @@ import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/di/household_links_from_locator.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/friend_category.dart';
+import 'package:butlery/models/household.dart';
+import 'package:butlery/models/household_allergen_share.dart';
+import 'package:butlery/repositories/interfaces/household_allergen_share_repository.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
+import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/models/user_profile.dart';
@@ -35,6 +45,20 @@ class _MockHouseholdService extends Mock implements HouseholdService {}
 class _FakeImagePickerService extends Fake implements ImagePickerService {}
 
 class _FakeImageUploadService extends Fake implements ImageUploadService {}
+
+class _MockFriendsActions extends Mock implements FriendsActions {}
+
+class _MockCategoriesOperations extends Mock
+    implements FriendsCategoriesOperations {}
+
+class _MockPermissionService extends Mock implements PermissionService {}
+
+class _MockFeatureFlags extends Mock implements FeatureFlagService {}
+
+class _MockHouseholdRepository extends Mock implements HouseholdRepository {}
+
+class _MockShareRepository extends Mock
+    implements HouseholdAllergenShareRepository {}
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -184,6 +208,126 @@ void main() {
     expect(find.text(sv.householdPortionsTitle), findsOneWidget);
     expect(find.byKey(const ValueKey('family-allergens-row')), findsNothing);
     expect(find.text(sv.householdAllergenFilterTitle), findsNothing);
+  });
+
+  // A member who JOINED someone else's household reaches the sharing switch
+  // only if `HouseholdService.hasHousehold` is true for them, so the real
+  // service runs here over the category list the member stream delivers: the
+  // owner's household-marked group with the joiner in it.
+  testWidgets('a member who joined someone else\'s household and shares sees '
+      'the allergen row and can stop sharing with one tap', (tester) async {
+    const me = 'joiner-uid';
+    const owner = 'owner-uid';
+    const householdId = 'hh-owner';
+
+    final group = FriendCategory(
+      id: 'grp-1',
+      ownerId: owner,
+      name: 'Hemma',
+      friendUserIds: const [owner, me],
+      isHousehold: true,
+    );
+    final categories = _MockCategoriesOperations();
+    when(() => categories.categoriesList).thenReturn([group]);
+    final friends = _MockFriendsActions();
+    when(() => friends.categories).thenReturn(categories);
+
+    final permissions = _MockPermissionService();
+    when(() => permissions.currentUserId).thenReturn(me);
+    final flags = _MockFeatureFlags();
+    when(() => flags.isEnabled(any())).thenReturn(false);
+    when(
+      () => flags.isEnabled(FeatureFlags.enableHouseholdAllergenSharing),
+    ).thenReturn(true);
+    final joined = Household(
+      id: householdId,
+      name: Household.defaultName,
+      members: [
+        for (final uid in const [owner, me])
+          HouseholdMember(
+            userId: uid,
+            permission: SharedListPermission.edit,
+            addedAt: DateTime.utc(2026, 1, 1),
+          ),
+      ],
+      createdBy: owner,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+      sourceGroupId: group.id,
+      sourceGroupOwnerId: owner,
+    );
+    final households = _MockHouseholdRepository();
+    when(
+      () => households.getActiveForUser(me),
+    ).thenAnswer((_) async => joined);
+    when(() => households.ensureForUser(me)).thenAnswer((_) async => joined);
+    final shares = _MockShareRepository();
+    when(() => shares.getOwn(householdId)).thenAnswer(
+      (_) async => HouseholdAllergenShare(
+        householdId: householdId,
+        userId: me,
+        trackedAllergens: const {'ägg'},
+        trackedDietary: const {},
+        includeUnknownInMenu: true,
+        consentGranted: true,
+        consentVersion: 'v2',
+        consentGrantedAt: DateTime.utc(2026, 11, 1),
+        updatedAt: DateTime.utc(2026, 11, 1),
+      ),
+    );
+    when(() => shares.revoke(householdId)).thenAnswer((_) async {});
+
+    TestServiceLocator.registerSingleton<PermissionService>(permissions);
+    TestServiceLocator.registerSingleton<FeatureFlagService>(flags);
+    TestServiceLocator.registerSingleton<HouseholdRepository>(households);
+    TestServiceLocator.registerSingleton<HouseholdAllergenShareRepository>(
+      shares,
+    );
+    final service = HouseholdService(
+      friendsService: friends,
+      userService: TestServiceLocator.get<UserService>(),
+      links: householdLinksFromLocator(),
+    );
+    expect(
+      service.hasHousehold,
+      isTrue,
+      reason: 'a group owned by someone else still counts as the household',
+    );
+    TestServiceLocator.registerSingleton<HouseholdService>(service);
+
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: const MinFamiljView(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('family-allergens-row'));
+    expect(row, findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    final toggle = find.widgetWithText(
+      ButleryListRow,
+      sv.householdAllergenShareTitle,
+    );
+    expect(toggle, findsOneWidget, reason: 'the withdrawal switch is shown');
+    expect(tester.widget<ButleryListRow>(toggle).checked, isTrue);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    verify(() => shares.revoke(householdId)).called(1);
+    expect(
+      find.text(sv.householdAllergenShareConfirmTitle),
+      findsNothing,
+      reason: 'stopping asks nothing',
+    );
   });
 
   testWidgets('the add row opens the new-member form', (tester) async {
