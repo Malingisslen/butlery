@@ -29356,6 +29356,48 @@ abstract class AppLocalizations {
   /// **'Beräknat på {counted} av {total, plural, =1{1 ingrediens} other{{total} ingredienser}}'**
   String nutritionCoverage(int counted, int total);
 
+  /// BUT-2499 del 3: nutrition figure not reliable.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte räkna ut näringen'**
+  String get nutritionUnreliableTitle;
+
+  /// BUT-2499 del 3: nutrition figure not reliable.
+  ///
+  /// In sv, this message translates to:
+  /// **'En stor del av receptet saknas. Fyll i så räknar appen om.'**
+  String get nutritionUnreliableBody;
+
+  /// BUT-2499 del 3: nutrition figure not reliable.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fyll i för att räkna'**
+  String get nutritionFillInHeading;
+
+  /// BUT-2499 del 3: nutrition figure not reliable.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näring: kunde inte räkna ut näringen'**
+  String get nutritionStripUnreliable;
+
+  /// BUT-2499 del 3: nutrition figure not reliable.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näring: kunde inte räkna ut näringen. Öppna för att fylla i det som saknas'**
+  String get a11yNutritionStripUnreliable;
+
+  /// BUT-2499 del 3: nutrition figure not reliable.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näringen kunde inte räknas ut. Fyll i det som saknas.'**
+  String get a11yNutritionBecameUnreliable;
+
+  /// BUT-2499 del 3: nutrition figure not reliable.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näringen kunde räknas ut.'**
+  String get a11yNutritionBecameReliable;
+
   /// BUT-643 nutrition values.
   ///
   /// In sv, this message translates to:

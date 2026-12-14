@@ -14466,6 +14466,34 @@
       }
     }
   },
+  "nutritionUnreliableTitle": "Could not work out the nutrition",
+  "@nutritionUnreliableTitle": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionUnreliableBody": "A large part of the recipe is missing. Fill it in and the app recalculates.",
+  "@nutritionUnreliableBody": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionFillInHeading": "Fill in to calculate",
+  "@nutritionFillInHeading": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "nutritionStripUnreliable": "Nutrition: could not be worked out",
+  "@nutritionStripUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionStripUnreliable": "Nutrition: could not be worked out. Open to fill in what is missing",
+  "@a11yNutritionStripUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionBecameUnreliable": "The nutrition could not be worked out. Fill in what is missing.",
+  "@a11yNutritionBecameUnreliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
+  "a11yNutritionBecameReliable": "The nutrition could now be worked out.",
+  "@a11yNutritionBecameReliable": {
+    "description": "BUT-2499 del 3: nutrition figure not reliable."
+  },
   "nutritionMissingHeading": "Ingredients not counted",
   "@nutritionMissingHeading": {
     "description": "BUT-643 nutrition values."

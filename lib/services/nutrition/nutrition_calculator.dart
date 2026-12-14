@@ -3,9 +3,11 @@ import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_amount.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/services/nutrition/nutrition_key.dart';
+import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/utils/text/ingredient_normalizer.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
+import 'package:butlery/utils/text/unit_converter.dart';
 
 enum NutritionLineStatus {
   counted,
@@ -46,6 +48,15 @@ class NutritionLine {
   /// for its food. Empty when no food matched.
   final List<String> enterableUnits;
 
+  /// The weight in grams the recipe states for a line that could not be
+  /// counted ("350 g krusbär"); null when it states none or states it in
+  /// pieces or volume, which cannot be weighed without a food.
+  final double? statedGrams;
+
+  /// A line the recipe marks as optional ("till pensling"): never counted
+  /// and kept apart from salt and pepper in the measurement.
+  final bool optional;
+
   const NutritionLine({
     required this.name,
     required this.storageKey,
@@ -57,6 +68,8 @@ class NutritionLine {
     this.amountUnit,
     this.amountSource,
     this.enterableUnits = const [],
+    this.optional = false,
+    this.statedGrams,
   });
 
   bool get isCounted =>
@@ -91,6 +104,33 @@ class NutritionSummary {
             l.status == NutritionLineStatus.noAmount,
       )
       .toList();
+
+  /// Share of the countable lines that are counted, below which no figure is
+  /// shown.
+  static const double minCountedShare = 0.8;
+
+  /// A missing line this heavy, against the weight counted, makes the figure
+  /// too low to show.
+  static const double maxMissingWeightShare = 0.15;
+
+  /// Whether the figure may be shown: at least [minCountedShare] of the lines
+  /// counted and no uncounted line with a stated weight of
+  /// [maxMissingWeightShare] or more of the counted weight.
+  bool get isReliable {
+    final countable = countableLines;
+    if (countable == 0) return false;
+    if (countedLines / countable < minCountedShare) return false;
+    final countedWeight = lines
+        .where((l) => l.isCounted)
+        .fold<double>(0, (sum, l) => sum + (l.grams ?? 0));
+    for (final line in missing) {
+      final stated = line.statedGrams;
+      if (stated != null && stated >= maxMissingWeightShare * countedWeight) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   /// Null when the recipe states no portion count.
   NutrientValues? get perPortion {
@@ -131,6 +171,11 @@ class NutritionCalculator {
     required List<RecipeIngredient> ingredients,
     required int? portions,
     String? recipeId,
+
+    /// False keeps exactly one line per ingredient, in order, for a caller
+    /// that indexes the lines by ingredient (the allergen weigher); the reader
+    /// may turn one ingredient into several lines.
+    bool readLines = true,
   }) {
     var total = NutrientValues.zero;
     final lines = <NutritionLine>[];
@@ -138,11 +183,18 @@ class NutritionCalculator {
         (portions == null || portions <= 0 ? referencePortions : portions) /
         referencePortions;
     for (final entry in ingredients) {
-      final line = _line(_structured(entry), recipeId, scale);
-      if (line.isCounted) {
-        total += line.food!.per100g.scale(line.grams! / 100);
+      final reads = readLines
+          ? NutritionLineReader.read(entry)
+          : [
+              NutritionReadLine([_legacyStructured(entry)]),
+            ];
+      for (final read in reads) {
+        final line = _readLine(read, recipeId, scale);
+        if (line.isCounted) {
+          total += line.food!.per100g.scale(line.grams! / 100);
+        }
+        lines.add(line);
       }
-      lines.add(line);
     }
     return NutritionSummary(
       total: total,
@@ -151,15 +203,39 @@ class NutritionCalculator {
     );
   }
 
-  // A legacy line has no parsed amount yet; derive one the same way the
-  // recipe form does.
-  RecipeIngredient _structured(RecipeIngredient entry) =>
+  // A line with no parsed amount yet is derived the way the recipe form does.
+  RecipeIngredient _legacyStructured(RecipeIngredient entry) =>
       entry.amount == null && entry.unit == null
       ? StructuredIngredientDeriver.derive(entry.raw)
       : entry;
 
+  /// The first alternative that counts; when none does, the first one, which
+  /// is the one the user sees and can fill in.
+  NutritionLine _readLine(
+    NutritionReadLine read,
+    String? recipeId,
+    double scale,
+  ) {
+    final first = _line(read.alternatives.first, recipeId, scale);
+    if (read.optional) {
+      return NutritionLine(
+        name: first.name,
+        storageKey: first.storageKey,
+        status: NutritionLineStatus.skipped,
+        optional: true,
+      );
+    }
+    if (first.isCounted) return first;
+    for (final alt in read.alternatives.skip(1)) {
+      final line = _line(alt, recipeId, scale);
+      if (line.isCounted) return line;
+    }
+    return first;
+  }
+
   NutritionLine _line(RecipeIngredient entry, String? recipeId, double scale) {
     final name = entry.name.trim().isEmpty ? entry.raw.trim() : entry.name;
+    final stated = _statedGrams(entry);
     final storageKey = NutritionKey.storageKey(name);
     final candidates = _candidates(name);
     final curated = _firstOrNull(candidates.map(table.curated));
@@ -180,6 +256,7 @@ class NutritionCalculator {
         name: name,
         storageKey: storageKey,
         status: NutritionLineStatus.noMatch,
+        statedGrams: stated,
       );
     }
     final weights = curated ?? IngredientMatch(foodId: food.id);
@@ -235,7 +312,16 @@ class NutritionCalculator {
       status: amount == null && weights.toTaste
           ? NutritionLineStatus.skipped
           : NutritionLineStatus.noAmount,
+      statedGrams: stated,
     );
+  }
+
+  static double? _statedGrams(RecipeIngredient entry) {
+    final amount = entry.amount;
+    final unit = entry.unit;
+    if (amount == null || unit == null) return null;
+    final measure = SmartUnitConverter.toCanonicalBase(amount.toDouble(), unit);
+    return measure != null && measure.baseUnit == 'g' ? measure.quantity : null;
   }
 
   /// The amount to count a line with none of its own: the household's amount

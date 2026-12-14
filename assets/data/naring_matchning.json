@@ -86,7 +86,8 @@
       "food": 1892,
       "gPerDl": 80,
       "units": {
-        "påse": 8
+        "påse": 8,
+        "paket": 8
       }
     },
     "honung": {
@@ -1978,7 +1979,8 @@
     },
     "vatten": {
       "food": 1953,
-      "gPerDl": 100
+      "gPerDl": 100,
+      "toTaste": true
     },
     "kaffe": {
       "food": 1957,
@@ -2113,6 +2115,109 @@
     "wasabi": {
       "food": 4025,
       "toTaste": true
+    },
+    "randigt fläsk": {
+      "food": 991
+    },
+    "fett fläsk": {
+      "food": 985
+    },
+    "kokt potatis": {
+      "food": 5153,
+      "units": {
+        "st": 90
+      }
+    },
+    "blockchoklad": {
+      "food": 2054,
+      "units": {
+        "bit": 5
+      }
+    },
+    "sötmandel": {
+      "food": 1575,
+      "gPerDl": 65
+    },
+    "äppelmos": {
+      "food": 1809,
+      "gPerDl": 105
+    },
+    "lättsockrat äppelmos": {
+      "food": 1810,
+      "gPerDl": 105
+    },
+    "kokosfett": {
+      "food": 4,
+      "gPerDl": 90
+    },
+    "emmentalerost": {
+      "food": 97,
+      "gPerDl": 40
+    },
+    "kruskakli": {
+      "food": 711,
+      "gPerDl": 25
+    },
+    "lättmajonnäs": {
+      "food": 53,
+      "gPerDl": 95
+    },
+    "vitt bröd": {
+      "food": 202,
+      "units": {
+        "skiva": 25
+      }
+    },
+    "blåmusslor": {
+      "food": 1385
+    },
+    "gösfilé": {
+      "food": 1263
+    },
+    "havtorn": {
+      "food": 4456,
+      "gPerDl": 60
+    },
+    "blekselleri": {
+      "food": 321
+    },
+    "böckling": {
+      "food": 1266
+    },
+    "vetegroddar": {
+      "food": 708
+    },
+    "tomatjuice": {
+      "food": 408,
+      "gPerDl": 100
+    },
+    "matjessill": {
+      "food": 1281
+    },
+    "remouladsås": {
+      "food": 25,
+      "gPerDl": 95
+    },
+    "oxbringa": {
+      "food": 947
+    },
+    "ättiksgurka": {
+      "food": 491
+    },
+    "krusbär": {
+      "food": 566,
+      "gPerDl": 60
+    },
+    "endivesallat": {
+      "food": 335
+    },
+    "vaniljglass": {
+      "food": 1690,
+      "gPerDl": 55
+    },
+    "äppelmust": {
+      "food": 659,
+      "gPerDl": 100
     }
   },
   "aliases": {
@@ -2479,12 +2584,54 @@
     "riven muskotnöt": "muskotnöt",
     "wasabipasta": "wasabi",
     "smördegsplattor": "smördeg",
-    "pajdeg": "smördeg"
+    "pajdeg": "smördeg",
+    "kokt potatis med skal": "kokt potatis",
+    "potatis med skal, kokt dagen före": "kokt potatis",
+    "potatis med skal": "kokt potatis",
+    "mörk blockchoklad": "blockchoklad",
+    "sötmandel, mald": "sötmandel",
+    "mald sötmandel": "sötmandel",
+    "skållad, mald sötmandel": "sötmandel",
+    "mald mandel": "sötmandel",
+    "skållad mandel": "sötmandel",
+    "råsocker": "strösocker",
+    "rårörsocker": "strösocker",
+    "vanillinsocker": "vaniljsocker",
+    "vanillinsocker/vanila": "vaniljsocker",
+    "vanilinsocker": "vaniljsocker",
+    "extra jungfruolivolja": "olivolja",
+    "neutral raps-": "rapsolja",
+    "riven emmentalerost": "emmentalerost",
+    "emmentaler": "emmentalerost",
+    "riven emmentaler": "emmentalerost",
+    "japansk soja, med låg salthalt": "sojasås",
+    "valnötskärnor": "valnötter",
+    "äggvitor": "äggvita",
+    "hackad bladpersilja": "persilja",
+    "bladpersilja": "persilja",
+    "vita brödskivor": "vitt bröd",
+    "vitt bröd, kantskurna": "vitt bröd",
+    "vita vitt bröd, kantskurna": "vitt bröd",
+    "vita brödskivor, kantskurna": "vitt bröd",
+    "runt sandwichbröd, kantskurna": "vitt bröd",
+    "sandwichbröd": "vitt bröd",
+    "avokador": "avokado",
+    "vindruvor, gröna": "vindruvor",
+    "riven parmesanost": "parmesan",
+    "riven parmesan-": "parmesan",
+    "parmesanost": "parmesan",
+    "fryst havtorn": "havtorn",
+    "stjälk blekselleri": "blekselleri",
+    "böcklingar": "böckling",
+    "hela hasselnötskärnor": "hasselnötter",
+    "matpäron": "päron",
+    "vispad grädde": "vispgrädde"
   },
   "negligible": [
     "anis",
     "basilika torkad",
     "bikarbonat",
+    "limeskal",
     "cayennepeppar",
     "chiliflakes",
     "chilipulver",
@@ -2520,6 +2667,11 @@
     "vaniljpulver",
     "vaniljstång",
     "vitpeppar",
-    "worcestershiresås"
+    "worcestershiresås",
+    "kryddnejlikor",
+    "kajennpeppar",
+    "citrongräs",
+    "viltkrydda",
+    "bockhornsklöverfrö"
   ]
 }

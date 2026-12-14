@@ -19085,6 +19085,30 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get nutritionUnreliableTitle => 'Kunde inte räkna ut näringen';
+
+  @override
+  String get nutritionUnreliableBody =>
+      'En stor del av receptet saknas. Fyll i så räknar appen om.';
+
+  @override
+  String get nutritionFillInHeading => 'Fyll i för att räkna';
+
+  @override
+  String get nutritionStripUnreliable => 'Näring: kunde inte räkna ut näringen';
+
+  @override
+  String get a11yNutritionStripUnreliable =>
+      'Näring: kunde inte räkna ut näringen. Öppna för att fylla i det som saknas';
+
+  @override
+  String get a11yNutritionBecameUnreliable =>
+      'Näringen kunde inte räknas ut. Fyll i det som saknas.';
+
+  @override
+  String get a11yNutritionBecameReliable => 'Näringen kunde räknas ut.';
+
+  @override
   String get nutritionMissingHeading => 'Ingredienser som inte räknats med';
 
   @override

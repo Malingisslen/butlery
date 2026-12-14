@@ -13,6 +13,7 @@ import 'package:butlery/views/recipe_detail/nutrition/nutrition_amount_sheet.dar
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_food_picker.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_format.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_ingredient_lists.dart';
+import 'package:butlery/views/recipe_detail/nutrition/nutrition_unreliable_section.dart';
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
@@ -46,6 +47,43 @@ class _NutritionSheetState extends State<NutritionSheet> {
   String get _savedMessage => _savedText ?? context.l10n.nutritionPickerSaved;
 
   NutritionViewModel get _vm => widget.viewModel;
+
+  final FocusNode _contentFocus = FocusNode(debugLabel: 'nutrition-content');
+  bool? _wasReliable;
+
+  @override
+  void initState() {
+    super.initState();
+    _wasReliable = _vm.summary?.isReliable;
+    _vm.addListener(_onSummaryChanged);
+  }
+
+  @override
+  void dispose() {
+    _vm.removeListener(_onSummaryChanged);
+    _contentFocus.dispose();
+    super.dispose();
+  }
+
+  // A fill-in can swap the table for the band or back. The button that was
+  // tapped may be gone, so focus moves to the content and the change is spoken.
+  void _onSummaryChanged() {
+    final reliable = _vm.summary?.isReliable;
+    final before = _wasReliable;
+    _wasReliable = reliable ?? before;
+    if (reliable == null || before == null || reliable == before) return;
+    final l10n = context.l10n;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      reliable
+          ? l10n.a11yNutritionBecameReliable
+          : l10n.a11yNutritionBecameUnreliable,
+      Directionality.of(context),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _contentFocus.requestFocus();
+    });
+  }
 
   void _announceBasis(NutritionBasis basis) {
     final l10n = context.l10n;
@@ -151,82 +189,102 @@ class _NutritionSheetState extends State<NutritionSheet> {
       );
     }
     final basis = _vm.basis;
+    final reliable = summary.isReliable;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppDimensions.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ButlerySegmentSwitch<NutritionBasis>(
-            choices: [
-              (NutritionBasis.perPortion, l10n.nutritionBasisPerPortion),
-              (NutritionBasis.wholeRecipe, l10n.nutritionBasisWhole),
-            ],
-            selected: basis,
-            disabledValues: {
-              if (!_vm.hasPerPortion) NutritionBasis.perPortion,
-            },
-            onChanged: (picked) {
-              _vm.setBasis(picked);
-              _announceBasis(picked);
-            },
-          ),
-          if (!_vm.hasPerPortion)
-            Padding(
-              padding: const EdgeInsets.only(top: AppDimensions.space8),
-              child: Text(
-                l10n.nutritionNoPortions,
+      child: Focus(
+        focusNode: _contentFocus,
+        skipTraversal: true,
+        includeSemantics: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!reliable) ...[
+              NutritionUnreliableSection(
+                missing: summary.missing,
+                onPick: _pick,
+                onEnterAmount: _enterAmount,
+              ),
+              if (_showSaved) _savedLine(cs),
+              const SizedBox(height: AppDimensions.space8),
+              _sourceLine(cs),
+            ] else ...[
+              ButlerySegmentSwitch<NutritionBasis>(
+                choices: [
+                  (NutritionBasis.perPortion, l10n.nutritionBasisPerPortion),
+                  (NutritionBasis.wholeRecipe, l10n.nutritionBasisWhole),
+                ],
+                selected: basis,
+                disabledValues: {
+                  if (!_vm.hasPerPortion) NutritionBasis.perPortion,
+                },
+                onChanged: (picked) {
+                  _vm.setBasis(picked);
+                  _announceBasis(picked);
+                },
+              ),
+              if (!_vm.hasPerPortion)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppDimensions.space8),
+                  child: Text(
+                    l10n.nutritionNoPortions,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: AppDimensions.space8),
+              ..._tableRows(context, values),
+              const SizedBox(height: AppDimensions.space8),
+              Text(
+                summary.estimatedLines > 0
+                    ? l10n.nutritionCoverageWithEstimates(
+                        summary.countedLines,
+                        summary.countableLines,
+                        summary.estimatedLines,
+                      )
+                    : l10n.nutritionCoverage(
+                        summary.countedLines,
+                        summary.countableLines,
+                      ),
                 style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
               ),
-            ),
-          const SizedBox(height: AppDimensions.space8),
-          ..._tableRows(context, values),
-          const SizedBox(height: AppDimensions.space8),
-          Text(
-            summary.estimatedLines > 0
-                ? l10n.nutritionCoverageWithEstimates(
-                    summary.countedLines,
-                    summary.countableLines,
-                    summary.estimatedLines,
-                  )
-                : l10n.nutritionCoverage(
-                    summary.countedLines,
-                    summary.countableLines,
-                  ),
-            style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
-          ),
-          if (_showSaved)
-            Padding(
-              padding: const EdgeInsets.only(top: AppDimensions.space8),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  _savedMessage,
-                  style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
-                ),
+              if (_showSaved) _savedLine(cs),
+              const SizedBox(height: AppDimensions.space16),
+              NutritionMissingList(
+                lines: summary.missing,
+                onPick: _pick,
+                onEnterAmount: _enterAmount,
               ),
-            ),
-          const SizedBox(height: AppDimensions.space16),
-          NutritionMissingList(
-            lines: summary.missing,
-            onPick: _pick,
-            onEnterAmount: _enterAmount,
-          ),
-          NutritionIngredientsSection(
-            lines: summary.lines,
-            onChange: _pick,
-            onChangeAmount: _enterAmount,
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          Text(
-            l10n.nutritionSource((_vm.table?.version).orEmpty()),
-            style: AppTextStyles.bodySmall.copyWith(
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-        ],
+              NutritionIngredientsSection(
+                lines: summary.lines,
+                onChange: _pick,
+                onChangeAmount: _enterAmount,
+              ),
+              const SizedBox(height: AppDimensions.space8),
+              _sourceLine(cs),
+            ],
+          ],
+        ),
       ),
     );
   }
+
+  Widget _savedLine(ColorScheme cs) => Padding(
+    padding: const EdgeInsets.only(top: AppDimensions.space8),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        _savedMessage,
+        style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
+      ),
+    ),
+  );
+
+  Widget _sourceLine(ColorScheme cs) => Text(
+    context.l10n.nutritionSource((_vm.table?.version).orEmpty()),
+    style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
+  );
 
   List<Widget> _tableRows(BuildContext context, NutrientValues v) {
     final l10n = context.l10n;

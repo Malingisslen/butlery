@@ -25,6 +25,7 @@ final NutritionTable _table = NutritionTable.fromJsonStrings(
       _food(1, 'Mjölk'),
       _food(11, 'Kycklingfilé'),
       _food(16, 'Ägg'),
+      _food(20, 'Parmesan'),
     ],
   }),
   matchingJson: jsonEncode({
@@ -39,6 +40,7 @@ final NutritionTable _table = NutritionTable.fromJsonStrings(
         'food': 16,
         'units': {'st': 50},
       },
+      'parmesan': {'food': 20, 'gPerDl': 40},
     },
   }),
 );
@@ -142,6 +144,19 @@ void main() {
         expect(_grams(result), [400, null, 200]);
       },
     );
+
+    test('an ingredient written as two amounts does not shift the weights of '
+        'the ingredients after it', () {
+      final lines = ['2 dl + 2 msk parmesan', '2 dl mjölk'];
+
+      final result = _weigh(
+        _lookupOf(['parmesan', 'mjölk']),
+        _recipe(lines),
+        lines,
+      );
+
+      expect(_grams(result)[1], 200);
+    });
 
     test('names that skip an empty line map to the non-empty lines', () {
       final lines = ['400 g kycklingfilé', '', '2 dl mjölk'];
