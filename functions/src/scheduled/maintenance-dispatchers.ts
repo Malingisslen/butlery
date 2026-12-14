@@ -261,12 +261,14 @@ export const drainAggregations = onSchedule(
     }
 
     if (household.status === "fulfilled") {
-      // With nothing marked the pass is one empty query: no log line.
-      if (household.value.owners > 0) {
-        logger.info("household_index.drain_complete", {
-          event: "household_index.drain_complete",
-          ...household.value,
-        });
+      // With nothing marked the pass is one empty query: no log line. A pass
+      // that deferred a build or ran out of time warns.
+      const pass = household.value;
+      const payload = { event: "household_index.drain_complete", ...pass };
+      if (pass.deferred > 0 || pass.outOfTime) {
+        logger.warn("household_index.drain_complete", payload);
+      } else if (pass.owners > 0) {
+        logger.info("household_index.drain_complete", payload);
       }
     } else {
       logDrainRejection("household_index.drain_failed", household.reason);
@@ -290,9 +292,6 @@ export const drainAggregations = onSchedule(
  * failures and counts them into `failed`), and each queue is the SOLE producer
  * of its stats collection — a persistently failing rating drain returning HTTP
  * 200 every minute is exactly the silence this merge must not introduce.
- * `Promise.allSettled` has already run both legs, so failing the run costs no
- * work, and `retryCount: 0` means no re-drain: the next minute's tick is the
- * retry.
  *
  * Extracted rather than inlined so the decision is testable — the `onSchedule`
  * wrapper around it cannot be invoked from a unit test.

@@ -406,6 +406,18 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "minute pass: drainAggregations runs it among its settled drains",
+    fn: () => {
+      const src = fs.readFileSync(path.join(REPO, "functions/src/scheduled/maintenance-dispatchers.ts"), "utf8");
+      const start = src.search(/export\s+const\s+drainAggregations\s*=\s*onSchedule\(/);
+      const end = start < 0 ? -1 : src.indexOf("\n);\n", start);
+      const body = end < 0 ? "" : src.slice(start, end);
+      const settled = /Promise\.allSettled\(\[([\s\S]*?)\]\);/.exec(body)?.[1] ?? "";
+      assertEqual(/refreshDirtyIndexes\(\s*getFirestore\(\)\s*,\s*new Date\(\)\s*\)/.test(settled), true,
+        "refreshDirtyIndexes(getFirestore(), new Date()) inside drainAggregations' Promise.allSettled");
+    },
+  },
+  {
     name: "a member who came of age: the year count, not the old flag",
     fn: () => {
       const users = new Map([["a", { birthYear: 2008, isMinor: true }]]);
