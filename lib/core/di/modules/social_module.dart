@@ -59,6 +59,7 @@ import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/family/family_rating_service.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_repository.dart';
+import 'package:butlery/core/di/modules/household_recipe_registrations.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_diner_profile_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
@@ -200,6 +201,8 @@ class SocialModule implements DIModule {
         authRepository: container<AuthRepository>(),
       ),
     );
+
+    HouseholdRecipeRegistrations.register(container);
 
     container.registerLazySingleton<NutritionService>(
       () => NutritionService(

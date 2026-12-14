@@ -35,6 +35,7 @@ import 'package:butlery/services/household_service.dart';
 // Focused modules
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/shared_household_pool.dart';
 import 'package:butlery/viewmodels/menu/menu_storage.dart';
 import 'package:butlery/viewmodels/menu/menu_social_manager.dart';
 import 'package:butlery/viewmodels/menu/menu_generation_run.dart';
@@ -212,7 +213,7 @@ class MenuViewModel extends BaseViewModel {
       // prompt-inline constraints still layer on top.
       filterByAllergens: true,
       filterByDietary: true,
-    );
+    )..includeHouseholdShared = true;
     _storage = MenuStorage();
     _drafts = MenuDraftManager(
       safePool: () async {
@@ -981,12 +982,15 @@ class MenuViewModel extends BaseViewModel {
       return false;
     }
 
+    // Another adult's household-shared recipe stays in the household week;
+    // a saved or shared menu leaves it out.
+    final ownMenu = SharedHouseholdPool.withoutShared(menu);
     try {
       // Save to Firestore
       final menuId = await _storage.saveMenu(
         menuName: menuName,
         comment: comment,
-        menu: menu,
+        menu: ownMenu,
         lastPrompt: lastPrompt,
         totalRecipeCount: totalRecipeCount,
       );
@@ -1012,7 +1016,7 @@ class MenuViewModel extends BaseViewModel {
           selectedFriendIds.isNotEmpty) {
         try {
           final shareSuccess = await _socialManager.shareMenuWithFriends(
-            menu: menu,
+            menu: ownMenu,
             friendUserIds: selectedFriendIds,
             menuName: menuName,
             shareMessage: shareMessage,

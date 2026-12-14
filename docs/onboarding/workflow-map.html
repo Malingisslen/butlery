@@ -312,6 +312,18 @@
       "path": "lib/viewmodels/menu/menu_generator.dart"
     },
     {
+      "id": "svc-household-recipe-pool",
+      "label": "Hushållets delade recept i förslagen",
+      "context": "service",
+      "path": "lib/services/family/household_recipe_pool_service.dart, lib/viewmodels/menu/menu_generator/shared_household_pool.dart"
+    },
+    {
+      "id": "repo-household-recipe-index",
+      "label": "HouseholdRecipeIndexRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_household_recipe_index_repository.dart"
+    },
+    {
       "id": "vm-present-diner-resolver",
       "label": "PresentDinerPrefsResolver",
       "context": "service",
@@ -3024,6 +3036,20 @@
         },
         {
           "from": "vm-menu-generator",
+          "to": "svc-household-recipe-pool",
+          "payload": "BUT-2561 del 3b: den egna veckan, när den är hushållets vecka (flaggan på, includeHouseholdShared; inte en grupps omröstning), får efter egna allergenfiltret de andra vuxnas delade recept; en rad kommer med bara om taggningen är aktuell och fullständig, inga inbakade delar saknas och varje allergen och kost hela hushållet spårar läses FREE (kriterium 8); egen kopia vinner vid samma id; ägaren stämplas som createdBy så rätten får rätt recipeOwnerId",
+          "transport": "method call (SharedHouseholdPool.merge)",
+          "verified": true
+        },
+        {
+          "from": "svc-household-recipe-pool",
+          "to": "repo-household-recipe-index",
+          "payload": "veckans hushåll (HouseholdWeekScope) → households/{hid}.recipeSharerIds → get recipe_household_index/{ägare} per annan delande vuxen, cachat 5 min; nekad läsning, okänt schemaVersion eller fel = inga delade recept",
+          "transport": "Firestore get",
+          "verified": true
+        },
+        {
+          "from": "vm-menu-generator",
           "to": "vm-menu",
           "payload": "menykarta + MenuPoolStats (antal dolda, UNKNOWN-mjuka recept, prefkälla) + lastUnmatchedRules (BUT-2490) → hint-raden om dolda recept, ”Inga recept matchar” med orden som inte lästs, ”allergener okända”-chips och notisen om vilken fast dag som hoppades över, i UI:t",
           "transport": "in-memory return",
@@ -5616,6 +5642,13 @@
           "to": "svc-weekly-plan",
           "payload": "hämta veckans plan och de recept den och dess matlådor refererar till; portionerna skalas med servingsFor (antal som äter först, annars ikryssade); rester gör middagen större, lagardag och förslag köps som egen rätt (BUT-2486)",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-menu-shopping-generator",
+          "to": "svc-unified-recipe",
+          "payload": "BUT-2561: en rätt i hushållets vecka vars recept inte finns bland ens egna läses hos ägaren (recipeOwnerId) med fetchFriendRecipe; en läsning som fallerar lämnar rätten utanför listan, resten genereras",
+          "transport": "method call (fetchFriendRecipe)",
           "verified": true
         },
         {

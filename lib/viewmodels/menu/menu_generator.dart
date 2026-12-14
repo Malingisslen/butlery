@@ -24,6 +24,7 @@ import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_prefs.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_scoring_reads.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/prompt_keyword_filter.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/recent_plan_reader.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/shared_household_pool.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/swap_candidates.dart';
 
 export 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
@@ -48,6 +49,12 @@ class MenuGenerator {
 
   /// Whether to use smart swap (cuisine/category/season scoring) vs random.
   bool useSmartSwap;
+
+  /// BUT-2561 del 3b: the person's own week, which is the household's week
+  /// when they plan in one, also draws on recipes other adults share with
+  /// the household. Off for a group's vote, whose members may not be able
+  /// to open them.
+  bool includeHouseholdShared = false;
 
   /// Whether to use aggregated household allergens instead of single-user.
   ///
@@ -139,7 +146,7 @@ class MenuGenerator {
       userService: userService,
       filterByAllergens: true,
       filterByDietary: true,
-    );
+    )..includeHouseholdShared = true;
     await generator.ensureRecipeServiceInitialized();
     return generator.getAvailableRecipesAsync();
   }
@@ -261,7 +268,13 @@ class MenuGenerator {
       trackedAllergenCount: prefs.trackedAllergens.length,
       prefSource: prefSource,
     );
-    return recipes;
+    if (!filterByAllergens || !includeHouseholdShared) return recipes;
+    return SharedHouseholdPool.merge(
+      recipes,
+      prefs,
+      _userService,
+      presentScoped: presentMemberIds != null,
+    );
   }
 
   /// Single-user allergen filtering (sync pool only) — same trust-guarded

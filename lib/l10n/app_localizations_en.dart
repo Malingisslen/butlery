@@ -18666,6 +18666,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyAllergiesSection => 'Allergies in the household';
 
   @override
+  String get familyRecipeShareSection => 'Your recipes';
+
+  @override
+  String get familyRecipeShareTitle => 'Share my recipes with the household';
+
+  @override
+  String get familyRecipeShareOn =>
+      'The other adults in the household can open them and get them in their weekly suggestions. Only you can edit them.';
+
+  @override
+  String get familyRecipeShareOff =>
+      'Off: only the dishes in the week can be opened.';
+
+  @override
+  String get familyRecipeSharePending =>
+      'On. Your recipes will show in the others\' suggestions within a few minutes.';
+
+  @override
+  String get familyRecipeShareFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String familyRecipeShareCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count recipes from your household can appear in your suggestions',
+      one: '$count recipe from your household can appear in your suggestions',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get familyRecipeShareCountNone =>
+      'No shared recipes match your household\'s allergies yet';
+
+  @override
   String get allergenIntro =>
       'Choose what you want to see the status of on recipes.';
 
