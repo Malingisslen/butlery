@@ -19222,6 +19222,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get nutritionUnreliableTitle => 'Could not work out the nutrition';
+
+  @override
+  String get nutritionUnreliableBody =>
+      'A large part of the recipe is missing. Fill it in and the app recalculates.';
+
+  @override
+  String get nutritionFillInHeading => 'Fill in to calculate';
+
+  @override
+  String get nutritionStripUnreliable => 'Nutrition: could not be worked out';
+
+  @override
+  String get a11yNutritionStripUnreliable =>
+      'Nutrition: could not be worked out. Open to fill in what is missing';
+
+  @override
+  String get a11yNutritionBecameUnreliable =>
+      'The nutrition could not be worked out. Fill in what is missing.';
+
+  @override
+  String get a11yNutritionBecameReliable =>
+      'The nutrition could now be worked out.';
+
+  @override
   String get nutritionMissingHeading => 'Ingredients not counted';
 
   @override

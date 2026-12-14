@@ -16,8 +16,12 @@ class NutritionMissingList extends StatelessWidget {
     required this.lines,
     required this.onPick,
     required this.onEnterAmount,
+    this.heading,
   });
 
+  /// Replaces the default heading when the list is the way to a figure
+  /// rather than a footnote to one.
+  final String? heading;
   final List<NutritionLine> lines;
   final void Function(NutritionLine line) onPick;
   final void Function(NutritionLine line) onEnterAmount;
@@ -33,7 +37,7 @@ class NutritionMissingList extends StatelessWidget {
         Semantics(
           header: true,
           child: Text(
-            l10n.nutritionMissingHeading,
+            heading ?? l10n.nutritionMissingHeading,
             style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
           ),
         ),
