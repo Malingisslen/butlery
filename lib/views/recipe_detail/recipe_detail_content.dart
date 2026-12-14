@@ -222,11 +222,15 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             _buildIngredientsSection(context)
           else
             _buildInstructionsSection(context),
-        ] else ...[
-          _buildIngredientsSection(context),
-          const SizedBox(height: AppDimensions.space16),
-          _buildInstructionsSection(context),
-        ],
+        ] else
+          // Wide screen: the two lists share the width instead of stacking.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _buildIngredientsSection(context)),
+              Expanded(child: _buildInstructionsSection(context)),
+            ],
+          ),
         const SizedBox(height: AppDimensions.space16),
         // BUT-1057: Related-recipe sections — hidden when empty. Lists are
         // resolved in the viewmodel; the sections are purely presentational.

@@ -26,7 +26,7 @@ Future<double> _gapBelowHeaders(
   WidgetTester tester, {
   required double topInset,
 }) async {
-  tester.view.physicalSize = const Size(420, 2400);
+  tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
     tester.view.resetPhysicalSize();
