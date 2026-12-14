@@ -4,20 +4,34 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
+import 'package:butlery/models/household.dart';
+import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/repositories/interfaces/household_allergen_share_repository.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/services/family/household_links.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
+import 'package:butlery/viewmodels/menu/meal_eater_allergen_reader.dart';
 import 'package:butlery/viewmodels/menu/meal_eater_allergens.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
+
+class _MockHouseholds extends Mock implements HouseholdRepository {}
+
+class _MockShares extends Mock implements HouseholdAllergenShareRepository {}
+
+class _MockFlags extends Mock implements FeatureFlagService {}
 
 const _roster = [
   HouseholdRosterMember(
@@ -187,5 +201,80 @@ void main() {
     await _open(tester, MealEaterAllergens.check(null, const []));
     expect(find.text(_oldNote), findsOneWidget);
     expect(find.text(_clearLine), findsNothing);
+  });
+
+  // The production reader over Alex's share: the consent version alone
+  // decides whether the sheet may say which allergy is Alex's.
+  group('another adult\'s share, through the production reader', () {
+    Future<MealEaterAllergens> checkWithAlexSharing(String version) async {
+      final households = _MockHouseholds();
+      final shares = _MockShares();
+      final flags = _MockFlags();
+      when(() => flags.isEnabled(any())).thenReturn(true);
+      when(() => households.getActiveForUser('a')).thenAnswer(
+        (_) async => Household(
+          id: 'hh',
+          name: Household.defaultName,
+          members: const [],
+          createdBy: 'a',
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      );
+      when(() => shares.getByHousehold('hh')).thenAnswer(
+        (_) async => [
+          HouseholdAllergenShare(
+            householdId: 'hh',
+            userId: 'c',
+            trackedAllergens: const {'mjölk'},
+            trackedDietary: const {},
+            includeUnknownInMenu: true,
+            consentGranted: true,
+            consentVersion: version,
+            consentGrantedAt: DateTime(2026, 12, 1),
+            updatedAt: DateTime(2026, 12, 1),
+          ),
+        ],
+      );
+      final reader = MealEaterAllergenReader(
+        links: HouseholdLinks(
+          featureFlags: () => flags,
+          households: () => households,
+          dinerProfiles: () => null,
+          roster: () => null,
+          householdService: () => null,
+          allergenShares: () => shares,
+          currentUserId: () => 'a',
+        ),
+        ownProfile: () => null,
+      );
+      final sources = await reader.sourcesFor(_roster);
+      return MealEaterAllergens.check(milk, [
+        for (final s in sources)
+          // Malin's own settings and Ester's profile are not what is tested
+          // here; both are declared clear so only Alex's line can show.
+          s.memberId == 'c' ? s : _avoids(s.memberId, {}),
+      ]);
+    }
+
+    testWidgets('a v3 share names Alex and the allergen', (tester) async {
+      final check = await tester.runAsync(() => checkWithAlexSharing('v3'));
+      await _open(tester, check);
+      expect(
+        find.text(
+          'Rätten innehåller Mjölk, som Alex inte tål. '
+          'Ta bort Alex eller byt rätt.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(_unknownLine), findsNothing);
+    });
+
+    testWidgets('a v2 share leaves Alex unknown', (tester) async {
+      final check = await tester.runAsync(() => checkWithAlexSharing('v2'));
+      await _open(tester, check);
+      expect(find.text(_unknownLine), findsOneWidget);
+      expect(find.textContaining('som Alex inte tål'), findsNothing);
+    });
   });
 }

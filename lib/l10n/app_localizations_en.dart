@@ -1918,7 +1918,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Your household can see the allergies and dietary choices you have entered, so the weekly menu can be planned around them and the shopping list can remind you about items that often contain them. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees the list, including anyone who joins later.\n\nIt is shown as one combined list for the whole household. Nobody sees which allergy belongs to whom, not in the reminders either, which only household members see and never anyone else on a shared shopping list.\n\nDietary choices count as a requirement when the menu is planned: if you share “vegan”, the whole household\'s menu is planned vegan.\n\nYou can stop sharing at any time. The list is removed immediately and the menu goes back to being cautious on your behalf.';
+      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
 
   @override
   String get householdAllergenShareConfirmAction => 'Share';
@@ -1934,6 +1934,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get householdAllergenShareFailed =>
       'Could not change sharing just now. Please try again.';
+
+  @override
+  String get householdAllergenShareRenewFailed =>
+      'Could not approve the new text. Your list is not shared right now – turn sharing on again to try again.';
 
   @override
   String get commonTurnOff => 'Turn off';
@@ -3877,13 +3881,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time.';
+      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies in the household are not affected – you change those under My household.';
 
   @override
   String get consentRevokeAll => 'Revoke all';
 
   @override
-  String get consentAllRevoked => 'All optional consents have been revoked';
+  String get consentAllRevoked =>
+      'The choices on this page have been withdrawn';
+
+  @override
+  String get consentHouseholdAllergiesTitle => 'Allergies in the household';
+
+  @override
+  String get consentHouseholdAllergiesSubtitle =>
+      'Sharing your allergies and children’s allergy details is switched on and off under My household.';
 
   @override
   String get consentRenewalTitle => 'We\'ve updated our terms';
@@ -23289,6 +23301,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Gluten in the household, choose gluten-free';
 
   @override
+  String shoppingHintChooseLactoseFreeNamed(String names) {
+    return 'Lactose for $names, choose lactose-free';
+  }
+
+  @override
+  String shoppingHintChooseGlutenFreeNamed(String names) {
+    return 'Gluten for $names, choose gluten-free';
+  }
+
+  @override
+  String shoppingHintCheckContentsNamed(String allergen, String names) {
+    return 'Often contains $allergen, avoided by $names – check the label';
+  }
+
+  @override
+  String get shoppingHintOthersInHousehold => 'others in the household';
+
+  @override
   String shoppingHintCheckContents(String allergen) {
     return 'Often contains $allergen, check the label';
   }
@@ -23303,7 +23333,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdAllergenShareRenewSubtitle =>
-      'Approve the new text so your choices also count on the shopping list';
+      'New text: the household sees whose allergies they are. Until you approve it, you share as before, without your name.';
 
   @override
   String get householdAllergenShareRenewAction => 'Read and approve';

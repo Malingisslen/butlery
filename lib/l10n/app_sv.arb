@@ -1358,9 +1358,9 @@
   "@householdAllergenShareConfirmTitle": {
     "description": "BUT-1693: title of the explicit-consent dialog shown when turning sharing ON"
   },
-  "householdAllergenShareConfirmBody": "Hushållet får se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem och inköpslistan kan påminna om varor som ofta innehåller dem. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser listan, även den som går med senare.\n\nListan visas som en gemensam lista för hela hushållet. Ingen ser vilken allergi som är vems, inte heller i påminnelserna, som bara visas för hushållets medlemmar och aldrig för andra på en delad inköpslista.\n\nKostval räknas som ett krav när menyn planeras: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.",
+  "householdAllergenShareConfirmBody": "Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.",
   "@householdAllergenShareConfirmBody": {
-    "description": "BUT-1693: the Art. 9(2)(a) consent copy, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
+    "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
   "householdAllergenShareConfirmAction": "Dela",
   "@householdAllergenShareConfirmAction": {
@@ -1377,6 +1377,10 @@
   "householdAllergenShareFailed": "Det gick inte att ändra delningen just nu. Försök igen.",
   "@householdAllergenShareFailed": {
     "description": "BUT-1693: shown when granting or withdrawing the share could not be saved"
+  },
+  "householdAllergenShareRenewFailed": "Det gick inte att godkänna den nya texten. Din lista delas inte just nu – slå på delningen igen för att försöka på nytt.",
+  "@householdAllergenShareRenewFailed": {
+    "description": "samtycke-namn: approving the new consent text removed the old share but the new one could not be saved, so the member is not sharing at all; the switch shows off"
   },
   "commonTurnOff": "Stäng av",
   "@commonTurnOff": {
@@ -2574,9 +2578,17 @@
   "consentPushNotificationsDescription": "Systemets tillåtelse styrs separat, i inställningarna.",
   "consentSaved": "Samtycken har sparats",
   "consentRevokeAllTitle": "Återkalla alla valfria samtycken?",
-  "consentRevokeAllMessage": "Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst.",
+  "consentRevokeAllMessage": "Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier i hushållet påverkas inte – dem ändrar du under Mitt hushåll.",
   "consentRevokeAll": "Återkalla alla",
-  "consentAllRevoked": "Alla valfria samtycken har återkallats",
+  "consentAllRevoked": "Valen på den här sidan har återkallats",
+  "consentHouseholdAllergiesTitle": "Allergier i hushållet",
+  "@consentHouseholdAllergiesTitle": {
+    "description": "samtycke-namn: row on Samtycken that leads to Mitt hushåll, where household allergen sharing and children's allergy consent are switched"
+  },
+  "consentHouseholdAllergiesSubtitle": "Delning av dina allergier och barns allergiuppgifter slås på och av under Mitt hushåll.",
+  "@consentHouseholdAllergiesSubtitle": {
+    "description": "samtycke-namn: subtitle of the Samtycken row pointing to Mitt hushåll"
+  },
   "consentRenewalTitle": "Vi har uppdaterat våra användarvillkor",
   "consentRenewalDescription": "Vi har gjort ändringar i hur vi behandlar dina uppgifter. Granska och bekräfta dina samtycken för att fortsätta.",
   "consentRenewalReview": "Granska samtycken",
@@ -18985,11 +18997,45 @@
   },
   "shoppingHintChooseLactoseFree": "Laktos i hushållet, välj laktosfri",
   "@shoppingHintChooseLactoseFree": {
-    "description": "BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. Never names a person."
+    "description": "BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. The unnamed form; see the Named keys."
   },
   "shoppingHintChooseGlutenFree": "Gluten i hushållet, välj glutenfri",
   "@shoppingHintChooseGlutenFree": {
-    "description": "BUT-2494: reminder under a shopping row when the household avoids gluten and the item often contains it. Never names a person."
+    "description": "BUT-2494: reminder under a shopping row when the household avoids gluten and the item often contains it. The unnamed form; see the Named keys."
+  },
+  "shoppingHintChooseLactoseFreeNamed": "Laktos för {names}, välj laktosfri",
+  "@shoppingHintChooseLactoseFreeNamed": {
+    "description": "samtycke-namn: the lactose reminder naming household members who shared under consent v3. names is one to three names joined with partialOutcomeListAnd, possibly ending in shoppingHintOthersInHousehold.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHintChooseGlutenFreeNamed": "Gluten för {names}, välj glutenfri",
+  "@shoppingHintChooseGlutenFreeNamed": {
+    "description": "samtycke-namn: the gluten reminder naming household members who shared under consent v3; names as in shoppingHintChooseLactoseFreeNamed.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHintCheckContentsNamed": "Innehåller ofta {allergen}, som {names} undviker – kolla innehållet",
+  "@shoppingHintCheckContentsNamed": {
+    "description": "samtycke-namn: the check-the-label reminder naming household members who shared under consent v3. allergen is the lower-case allergen name; names as in shoppingHintChooseLactoseFreeNamed.",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHintOthersInHousehold": "fler i hushållet",
+  "@shoppingHintOthersInHousehold": {
+    "description": "samtycke-namn: last item in a named reminder's list of names when someone who may not be named (the viewer, a child, an older share) has the same choice"
   },
   "shoppingHintCheckContents": "Innehåller ofta {allergen}, kolla innehållet",
   "@shoppingHintCheckContents": {
@@ -19013,13 +19059,13 @@
       }
     }
   },
-  "householdAllergenShareRenewSubtitle": "Godkänn den nya texten så räknas dina val även på inköpslistan",
+  "householdAllergenShareRenewSubtitle": "Ny text: hushållet ser vems allergierna är. Tills du godkänner delar du som förut, utan namn.",
   "@householdAllergenShareRenewSubtitle": {
-    "description": "BUT-2494: shown on the sharing row for a member who shared under the v1 consent text, which covered the weekly menu only"
+    "description": "samtycke-namn: shown on the sharing row for a member who shared under the v1 or v2 consent text, which do not show their name. Neutral and optional: the old consent keeps counting"
   },
   "householdAllergenShareRenewAction": "Läs och godkänn",
   "@householdAllergenShareRenewAction": {
-    "description": "BUT-2494: button opening the v2 consent dialog for a member who shared under v1"
+    "description": "BUT-2494, samtycke-namn: button opening the current consent dialog for a member who shared under an older text"
   },
   "familyAllergenConsentTextV2": "Jag samtycker uttryckligen till att {name}s allergi- och kostuppgifter (hälsouppgifter) sparas och används för hushållets menyer och för påminnelser på inköpslistan.",
   "@familyAllergenConsentTextV2": {

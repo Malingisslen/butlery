@@ -45,11 +45,9 @@ class MealEaterAllergenReader {
   );
 
   /// The share consent wordings under which another adult's allergies may be
-  /// shown under their name. Empty: `v1` and `v2` both tell the member
-  /// "Ingen ser vilken allergi som är vems", and the DPIA for household
-  /// sharing records a combined-list display only. A wording that says
-  /// otherwise goes in here; until then no share is read for this view.
-  static const Set<String> namedShareConsentVersions = {};
+  /// shown under their name.
+  static const Set<String> namedShareConsentVersions =
+      HouseholdAllergenShare.namedConsentVersions;
 
   static const String _logTag = 'MealEaterAllergenReader';
 
