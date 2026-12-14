@@ -109,7 +109,7 @@ async function main() {
   const projectId = checkTarget({ argv, env: process.env, requireProject });
   const { initializeApp } = require("firebase-admin/app");
   const { getFirestore } = require("firebase-admin/firestore");
-  initializeApp({ projectId });
+  initializeApp({ projectId: projectId });
   console.log(`project=${projectId}`);
   process.exitCode = await run(getFirestore(), {
     doDelete: argv.includes("--delete"),

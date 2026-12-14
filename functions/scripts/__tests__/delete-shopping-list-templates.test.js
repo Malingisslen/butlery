@@ -43,7 +43,7 @@ function fakeDb(docs, { stuck = false, onEmptyPage = null } = {}) {
   const writes = [];
   const reads = [];
   let pageReads = 0;
-  const doc =(id) => ({ id, ref: { path: `${COLLECTION}/${id}` } });
+  const doc = (id) => ({ id, ref: { path: `${COLLECTION}/${id}` } });
   const query = (name, filter, limit) => ({
     where: (field, op, value) => {
       assert.strictEqual(op, "==");
