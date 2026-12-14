@@ -21,6 +21,7 @@ class RecipeStepRow extends StatelessWidget {
     required this.isActive,
     required this.onToggle,
     required this.onTimerTap,
+    this.timerChip,
     super.key,
   });
 
@@ -29,6 +30,9 @@ class RecipeStepRow extends StatelessWidget {
   final bool isActive;
   final VoidCallback onToggle;
   final void Function(DurationMatch match) onTimerTap;
+
+  /// The chip's look while a timer for this step is on; null shows the phrase.
+  final TimerChipView? timerChip;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +71,7 @@ class RecipeStepRow extends StatelessWidget {
                       child: InlineTimerText(
                         text: text,
                         onTimerTap: onTimerTap,
+                        timerChip: timerChip,
                         chipColor: cs.onSurface,
                         style: style,
                       ),

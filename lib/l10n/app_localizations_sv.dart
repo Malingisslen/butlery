@@ -14309,6 +14309,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get startTimer => 'Starta timer';
 
   @override
+  String get timerStartedToast =>
+      'Timern går. Telefonen säger till när den är klar.';
+
+  @override
+  String get timerChipDone => 'Klart';
+
+  @override
+  String timerChipPaused(String clock) {
+    return 'Pausad $clock';
+  }
+
+  @override
+  String timerPillStep(int number) {
+    return 'Steg $number';
+  }
+
+  @override
+  String get a11yOpenRecipeTimer => 'Öppna timern';
+
+  @override
   String get timerExpired => 'Timern är klar.';
 
   @override
@@ -19062,16 +19082,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get nutritionSalt => 'Salt';
 
   @override
-  String get nutritionStripKcal => 'kcal';
-
-  @override
-  String get nutritionStripProtein => 'protein';
-
-  @override
-  String get nutritionStripCarbs => 'kolhydr.';
-
-  @override
-  String get nutritionStripFat => 'fett';
+  String nutritionStripLine(
+    String kcal,
+    String protein,
+    String carbs,
+    String fat,
+  ) {
+    return '$kcal kcal · $protein g protein · $carbs g kolhydr. · $fat g fett';
+  }
 
   @override
   String nutritionValueKcal(String value) {
@@ -19091,16 +19109,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String a11yNutritionSpokenGrams(String value) {
     return '$value gram';
-  }
-
-  @override
-  String a11yNutritionStripKcal(String value, String basis) {
-    return 'Energi $value kilokalorier $basis';
-  }
-
-  @override
-  String a11yNutritionStripGrams(String name, String value, String basis) {
-    return '$name $value gram $basis';
   }
 
   @override

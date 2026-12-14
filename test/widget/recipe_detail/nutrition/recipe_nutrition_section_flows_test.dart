@@ -237,21 +237,10 @@ void main() {
   });
 
   group('strip', () {
-    testWidgets('carbs and fat each announce their own per-portion value', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('the line carries carbs and fat per portion', (tester) async {
       await pumpSection(tester, strip: true);
 
-      expect(
-        find.bySemanticsLabel('${sv.nutritionCarbs} 20 gram per portion'),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel('${sv.nutritionFat} 10 gram per portion'),
-        findsOneWidget,
-      );
-      handle.dispose();
+      expect(find.textContaining('20 g kolhydr. · 10 g fett'), findsOneWidget);
     });
 
     testWidgets('nothing countable hides the strip but keeps the button', (
