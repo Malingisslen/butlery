@@ -29,7 +29,7 @@ Future<void> _pump(
   ThemeData? theme,
   bool tabbed = true,
 }) async {
-  tester.view.physicalSize = const Size(420, 2400);
+  tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
     tester.view.resetPhysicalSize();
@@ -120,6 +120,17 @@ void main() {
     expect(find.byType(RecipeStepRow), findsNWidgets(3));
     expect(find.text('Ingredienser'), findsOneWidget);
     expect(find.text('Instruktioner'), findsOneWidget);
+  });
+
+  testWidgets('without tabs the lists stand side by side, not stacked', (
+    tester,
+  ) async {
+    await _pump(tester, tabbed: false);
+
+    final ingredients = tester.getTopLeft(find.text('Ingredienser'));
+    final instructions = tester.getTopLeft(find.text('Instruktioner'));
+    expect(ingredients.dx, lessThan(instructions.dx));
+    expect(instructions.dy, ingredients.dy);
   });
 
   for (final dark in [false, true]) {
