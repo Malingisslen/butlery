@@ -28,7 +28,6 @@ import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/recipe/cook_snap_gallery.dart';
 import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
 
@@ -382,7 +381,7 @@ void main() {
     testWidgets('hides the owner\'s social data', (tester) async {
       await pump(tester, readOnly: true, publicCopy: true);
       expect(find.byType(RecipeDetailComments), findsNothing);
-      expect(find.byType(CookSnapGallery), findsNothing);
+      expect(find.text(l10n(tester).cookSnapSectionTitle), findsNothing);
       expect(find.byType(RecipeSuggestionNotice), findsNothing);
       expect(find.byType(RecipeDetailSharingStatus), findsNothing);
       final t = l10n(tester);
@@ -422,7 +421,8 @@ void main() {
     ) async {
       await pump(tester);
       expect(find.byType(RecipeDetailComments), findsOneWidget);
-      expect(find.byType(CookSnapGallery), findsOneWidget);
+      // The gallery sits in a fold that starts closed, so its row is the signal.
+      expect(find.text(l10n(tester).cookSnapSectionTitle), findsOneWidget);
       // The household rating entry lives in the rating sheet since the fact pills.
       await tester.tap(ratingSummary(tester).first);
       await tester.pumpAndSettle();
@@ -433,7 +433,8 @@ void main() {
         'ratings', (tester) async {
       await pump(tester, readOnly: true);
       expect(find.byType(RecipeDetailComments), findsOneWidget);
-      expect(find.byType(CookSnapGallery), findsOneWidget);
+      // The gallery sits in a fold that starts closed, so its row is the signal.
+      expect(find.text(l10n(tester).cookSnapSectionTitle), findsOneWidget);
       expect(find.byType(RecipeDetailSharingStatus), findsOneWidget);
       expect(ratingSummary(tester), findsOneWidget);
     });

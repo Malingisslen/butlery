@@ -11,6 +11,7 @@ import 'review_hosts_admin.dart';
 import 'review_hosts_auth.dart';
 import 'review_hosts_import.dart';
 import 'review_hosts_misc.dart';
+import 'review_hosts_named_allergies.dart';
 import 'review_hosts_recipes.dart';
 import 'review_hosts_settings.dart';
 import 'review_hosts_social.dart';
@@ -29,4 +30,5 @@ final Map<String, StateHost> reviewHosts = {
   ...reviewSettingsHosts,
   ...reviewSocialHosts,
   ...reviewSocial2Hosts,
+  ...reviewNamedAllergyHosts,
 };

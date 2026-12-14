@@ -2966,10 +2966,10 @@ abstract class AppLocalizations {
   /// **'Dela din allergilista'**
   String get householdAllergenShareConfirmTitle;
 
-  /// BUT-1693: the Art. 9(2)(a) consent copy, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there
+  /// BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there
   ///
   /// In sv, this message translates to:
-  /// **'Hushållet får se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem och inköpslistan kan påminna om varor som ofta innehåller dem. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser listan, även den som går med senare.\n\nListan visas som en gemensam lista för hela hushållet. Ingen ser vilken allergi som är vems, inte heller i påminnelserna, som bara visas för hushållets medlemmar och aldrig för andra på en delad inköpslista.\n\nKostval räknas som ett krav när menyn planeras: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
+  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
   String get householdAllergenShareConfirmBody;
 
   /// BUT-1693: confirm button on the consent dialog
@@ -2995,6 +2995,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Det gick inte att ändra delningen just nu. Försök igen.'**
   String get householdAllergenShareFailed;
+
+  /// samtycke-namn: approving the new consent text removed the old share but the new one could not be saved, so the member is not sharing at all; the switch shows off
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att godkänna den nya texten. Din lista delas inte just nu – slå på delningen igen för att försöka på nytt.'**
+  String get householdAllergenShareRenewFailed;
 
   /// Common action: turn a setting off
   ///
@@ -5921,7 +5927,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentRevokeAllMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst.'**
+  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier i hushållet påverkas inte – dem ändrar du under Mitt hushåll.'**
   String get consentRevokeAllMessage;
 
   /// No description provided for @consentRevokeAll.
@@ -5933,8 +5939,20 @@ abstract class AppLocalizations {
   /// No description provided for @consentAllRevoked.
   ///
   /// In sv, this message translates to:
-  /// **'Alla valfria samtycken har återkallats'**
+  /// **'Valen på den här sidan har återkallats'**
   String get consentAllRevoked;
+
+  /// samtycke-namn: row on Samtycken that leads to Mitt hushåll, where household allergen sharing and children's allergy consent are switched
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier i hushållet'**
+  String get consentHouseholdAllergiesTitle;
+
+  /// samtycke-namn: subtitle of the Samtycken row pointing to Mitt hushåll
+  ///
+  /// In sv, this message translates to:
+  /// **'Delning av dina allergier och barns allergiuppgifter slås på och av under Mitt hushåll.'**
+  String get consentHouseholdAllergiesSubtitle;
 
   /// No description provided for @consentRenewalTitle.
   ///
@@ -18784,12 +18802,6 @@ abstract class AppLocalizations {
   /// **'Avaktivera samarbete'**
   String get recipeCollaborationDisable;
 
-  /// No description provided for @recipeSharingStatus.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delningsstatus'**
-  String get recipeSharingStatus;
-
   /// No description provided for @recipeSharingStopAll.
   ///
   /// In sv, this message translates to:
@@ -21203,6 +21215,24 @@ abstract class AppLocalizations {
   /// **'Lagade detta ({count})'**
   String cookSnapSectionTitleCount(int count);
 
+  /// No description provided for @recipeSharedWithTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delat med'**
+  String get recipeSharedWithTitle;
+
+  /// No description provided for @recipeSharedWithSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 mottagare} other{{count} mottagare}}'**
+  String recipeSharedWithSummary(int count);
+
+  /// No description provided for @cookSnapFoldSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 inlägg} other{{count} inlägg}}'**
+  String cookSnapFoldSummary(int count);
+
   /// No description provided for @cookSnapAddTooltip.
   ///
   /// In sv, this message translates to:
@@ -22924,12 +22954,6 @@ abstract class AppLocalizations {
   /// **'Visa eller dölj kontroller'**
   String get a11yToggleFullscreenChrome;
 
-  /// Semantics label for the comments-section toggle. Expanded/collapsed state is announced separately via Semantics(toggled:).
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa eller dölj'**
-  String get a11yCommentsToggle;
-
   /// Semantics label for tapping an ingredient row to open its substitution sheet.
   ///
   /// In sv, this message translates to:
@@ -23059,7 +23083,7 @@ abstract class AppLocalizations {
   /// BUT-1057: heading for the related-recipes section in recipe detail and edit form.
   ///
   /// In sv, this message translates to:
-  /// **'Relaterade recept'**
+  /// **'Liknande recept'**
   String get recipeRelatedSectionTitle;
 
   /// BUT-1057: heading for the reverse-link section showing recipes that link to this one.
@@ -23077,7 +23101,7 @@ abstract class AppLocalizations {
   /// BUT-1057: title of the dialog for selecting recipes to link.
   ///
   /// In sv, this message translates to:
-  /// **'Välj relaterade recept'**
+  /// **'Välj liknande recept'**
   String get recipeRelatedPickerTitle;
 
   /// BUT-1057: snackbar shown after a successful link operation.
@@ -35315,17 +35339,41 @@ abstract class AppLocalizations {
   /// **'Lägg till fast dag {day} {meal}'**
   String a11yFixedDayCellAdd(String day, String meal);
 
-  /// BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. Never names a person.
+  /// BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. The unnamed form; see the Named keys.
   ///
   /// In sv, this message translates to:
   /// **'Laktos i hushållet, välj laktosfri'**
   String get shoppingHintChooseLactoseFree;
 
-  /// BUT-2494: reminder under a shopping row when the household avoids gluten and the item often contains it. Never names a person.
+  /// BUT-2494: reminder under a shopping row when the household avoids gluten and the item often contains it. The unnamed form; see the Named keys.
   ///
   /// In sv, this message translates to:
   /// **'Gluten i hushållet, välj glutenfri'**
   String get shoppingHintChooseGlutenFree;
+
+  /// samtycke-namn: the lactose reminder naming household members who shared under consent v3. names is one to three names joined with partialOutcomeListAnd, possibly ending in shoppingHintOthersInHousehold.
+  ///
+  /// In sv, this message translates to:
+  /// **'Laktos för {names}, välj laktosfri'**
+  String shoppingHintChooseLactoseFreeNamed(String names);
+
+  /// samtycke-namn: the gluten reminder naming household members who shared under consent v3; names as in shoppingHintChooseLactoseFreeNamed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Gluten för {names}, välj glutenfri'**
+  String shoppingHintChooseGlutenFreeNamed(String names);
+
+  /// samtycke-namn: the check-the-label reminder naming household members who shared under consent v3. allergen is the lower-case allergen name; names as in shoppingHintChooseLactoseFreeNamed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller ofta {allergen}, som {names} undviker – kolla innehållet'**
+  String shoppingHintCheckContentsNamed(String allergen, String names);
+
+  /// samtycke-namn: last item in a named reminder's list of names when someone who may not be named (the viewer, a child, an older share) has the same choice
+  ///
+  /// In sv, this message translates to:
+  /// **'fler i hushållet'**
+  String get shoppingHintOthersInHousehold;
 
   /// BUT-2494: reminder for an allergy with no free variant to pick (nuts, milk protein, fish). allergen is the lower-case allergen name.
   ///
@@ -35345,13 +35393,13 @@ abstract class AppLocalizations {
   /// **'Påminnelsen dold för {item}'**
   String shoppingHintDismissed(String item);
 
-  /// BUT-2494: shown on the sharing row for a member who shared under the v1 consent text, which covered the weekly menu only
+  /// samtycke-namn: shown on the sharing row for a member who shared under the v1 or v2 consent text, which do not show their name. Neutral and optional: the old consent keeps counting
   ///
   /// In sv, this message translates to:
-  /// **'Godkänn den nya texten så räknas dina val även på inköpslistan'**
+  /// **'Ny text: hushållet ser vems allergierna är. Tills du godkänner delar du som förut, utan namn.'**
   String get householdAllergenShareRenewSubtitle;
 
-  /// BUT-2494: button opening the v2 consent dialog for a member who shared under v1
+  /// BUT-2494, samtycke-namn: button opening the current consent dialog for a member who shared under an older text
   ///
   /// In sv, this message translates to:
   /// **'Läs och godkänn'**
@@ -36173,6 +36221,12 @@ abstract class AppLocalizations {
   /// **'Bytt från {dish}'**
   String weeklyMenuSwappedFrom(String dish);
 
+  /// Calendar legend entry for the swapped-dish mark: a dish that replaced another with Byt rätt
+  ///
+  /// In sv, this message translates to:
+  /// **'bytt rätt'**
+  String get weeklyMenuLegendSwapped;
+
   /// Week list: name of the button that puts back the dish this one replaced
   ///
   /// In sv, this message translates to:
@@ -36242,7 +36296,7 @@ abstract class AppLocalizations {
   /// Hint at the bottom of the 'add part from recipe' sheet in the recipe editor.
   ///
   /// In sv, this message translates to:
-  /// **'Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.'**
+  /// **'Vill du bara visa ett tillbehör bredvid rätten? Använd Liknande recept längre ned.'**
   String get recipePartPickRelatedHint;
 
   /// Subtitle of a recipe in the 'add part from recipe' list.
@@ -36542,7 +36596,7 @@ abstract class AppLocalizations {
   /// Band in the recipe editor after an import: a side the import named matches one own recipe.
   ///
   /// In sv, this message translates to:
-  /// **'{name} nämns som tillbehör. Vill du lägga {recipe} under Relaterade recept?'**
+  /// **'{name} nämns som tillbehör. Vill du lägga {recipe} under Liknande recept?'**
   String relatedFromImportBand(String name, String recipe);
 
   /// Button on the related-from-import band: link the recipe once the dish is saved.
@@ -36554,7 +36608,7 @@ abstract class AppLocalizations {
   /// Band after tapping: the link is written on save.
   ///
   /// In sv, this message translates to:
-  /// **'{recipe} läggs under Relaterade recept när du sparar.'**
+  /// **'{recipe} läggs under Liknande recept när du sparar.'**
   String relatedFromImportChosen(String recipe);
 
   /// Button on the related-from-import band: do not link after all.

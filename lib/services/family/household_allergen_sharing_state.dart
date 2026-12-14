@@ -19,9 +19,9 @@ class HouseholdAllergenSharingState {
   /// as corrupt.
   final bool isSharing;
 
-  /// Shares under a wording that did not name the shopping list (v1). Still a
-  /// valid consent for the weekly menu; the shopping list waits for the member
-  /// to approve the new text (BUT-2494).
+  /// Shares under a wording that does not show the member's name (v1, v2).
+  /// Still a valid consent where its wording reaches; the name waits for the
+  /// member to approve the current text (samtycke-namn).
   final bool needsRenewal;
 }
 
@@ -85,7 +85,7 @@ Future<HouseholdAllergenSharingState?> resolveHouseholdAllergenSharingState(
     return HouseholdAllergenSharingState(
       householdId: householdId,
       isSharing: own != null || corrupt,
-      needsRenewal: own != null && !own.coversShoppingList,
+      needsRenewal: own != null && !own.showsMemberName,
     );
   } catch (e) {
     // Leaving the row hidden is the honest outcome: we cannot say whether

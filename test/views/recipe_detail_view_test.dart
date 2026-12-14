@@ -76,6 +76,9 @@ import 'helpers/view_test_helpers.dart';
 class _FakeCookSnapService extends Fake implements CookSnapService {
   int addCalls = 0;
 
+  /// What the gallery loads.
+  List<CookSnap> snaps = const <CookSnap>[];
+
   /// What the next add answers with; null keeps the default created snap.
   CookSnapAddResult? nextResult;
   String? lastRecipeId;
@@ -84,7 +87,7 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
 
   @override
   Stream<List<CookSnap>> watchCookSnaps(String recipeId, {int limit = 20}) =>
-      Stream.value(const <CookSnap>[]);
+      Stream.value(snaps);
 
   @override
   Future<CookSnapAddResult?> addCookSnap({
@@ -443,6 +446,37 @@ void main() {
     });
   });
 
+  group('RecipeDetailView — the folded Lagade detta row', () {
+    testWidgets('says how many posts it holds without opening', (tester) async {
+      cookSnapService.snaps = [
+        for (final id in ['a', 'b'])
+          CookSnap(
+            id: id,
+            recipeId: recipe.id,
+            userId: 'u_$id',
+            userDisplayName: 'Anna',
+            photoUrls: const ['https://example.com/x.jpg'],
+          ),
+      ];
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+      final row = find.text(l10n.cookSnapFoldSummary(2));
+      await tester.ensureVisible(row);
+      expect(row, findsOneWidget);
+      expect(find.byTooltip(l10n.cookSnapAddTooltip), findsNothing);
+    });
+
+    testWidgets('says nobody has cooked it yet when there are no posts', (
+      tester,
+    ) async {
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+      final row = find.text(l10n.cookSnapEmptyTitle);
+      await tester.ensureVisible(row);
+      expect(row, findsOneWidget);
+    });
+  });
+
   group(
     'RecipeDetailView — cook-snap visibility wiring (BUT-1214/BUT-1231)',
     () {
@@ -452,6 +486,12 @@ void main() {
       /// public/shared recipes, direct upload for private ones).
       Future<void> startAddSnapFlow(WidgetTester tester) async {
         await pumpDetailView(tester);
+
+        final fold = find.text(l10nOf(tester).cookSnapSectionTitle);
+        await tester.ensureVisible(fold);
+        await tester.pump();
+        await tester.tap(fold);
+        await tester.pump();
 
         final addButton = find.byTooltip(
           l10nOf(tester).cookSnapAddTooltip,

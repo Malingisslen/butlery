@@ -16,8 +16,10 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../design_states/hosts/menu_hosts.dart' show veckomenyPartialHost;
-import '../design_states/hosts/recipe_hosts.dart' show fullRecipeDetailHost;
+import '../design_states/hosts/menu_hosts.dart'
+    show veckomenyPartialHost, veckomenySwappedHost;
+import '../design_states/hosts/recipe_hosts.dart'
+    show fullRecipeDetailHost, othersRecipeDetailHost, wideRecipeDetailHost;
 import '../design_states/hosts/review_hosts_c.dart' show reviewCHosts;
 import '../design_states/hosts/shopping_hosts.dart' show pantryWithItemsHost;
 import '../design_states/state_harness.dart';
@@ -36,6 +38,7 @@ class _KeyScreen {
     this.host,
     this.after = Duration.zero,
     this.textScale = 1.0,
+    this.size = stateSurface,
   });
 
   final String name;
@@ -43,12 +46,15 @@ class _KeyScreen {
   final StateHost? host;
   final Duration after;
   final double textScale;
+  final Size size;
 }
 
 final _screens = <_KeyScreen>[
   const _KeyScreen('veckomeny', row: 'veckomeny::DEFAULT'),
   const _KeyScreen('veckomeny_tom', row: 'veckomeny::EMPTY'),
   _KeyScreen('veckomeny_delvis', host: veckomenyPartialHost),
+  // Dishes swapped with "Byt rätt" carry the swap mark in their cell.
+  _KeyScreen('veckomeny_bytt', host: veckomenySwappedHost),
   // "Planerar veckan" after 6 s, when the slower line shows
   // (VeckomenyGeneratingOverlay.slowAfter).
   const _KeyScreen(
@@ -62,6 +68,14 @@ final _screens = <_KeyScreen>[
   // plain recipe never reaches (tags, finished allergen check, a sauce group,
   // timed steps, Lagade detta, Kommentarer).
   _KeyScreen('receptdetalj_fullt', host: fullRecipeDetailHost),
+  // Someone else's recipe: Spara at the top, Börja laga and the cart below.
+  _KeyScreen('receptdetalj_annans', host: othersRecipeDetailHost),
+  // The wide screen: ingredients and steps side by side.
+  _KeyScreen(
+    'receptdetalj_bred',
+    host: wideRecipeDetailHost,
+    size: const Size(1280, 800),
+  ),
   _KeyScreen('mina_recept', host: minaReceptHost),
   // The same library in list mode.
   _KeyScreen(
@@ -98,7 +112,7 @@ void main() {
   });
 
   test('every key screen names a harness row or a host', () {
-    expect(_screens, hasLength(20));
+    expect(_screens, hasLength(23));
     for (final s in _screens) {
       expect(s.row != null || s.host != null, isTrue, reason: s.name);
       if (s.row != null) expect(rows, contains(s.row), reason: s.name);
@@ -143,6 +157,7 @@ void main() {
                 mode,
                 host: screen.host,
                 textScale: screen.textScale,
+                size: screen.size,
               );
               if (screen.after > Duration.zero) {
                 await tester.pump(screen.after);

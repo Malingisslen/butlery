@@ -60,6 +60,12 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/models/household.dart';
+import 'package:butlery/models/household_allergen_share.dart';
+import 'package:butlery/models/profile_lookup.dart';
+import 'package:butlery/repositories/interfaces/household_allergen_share_repository.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/viewmodels/shopping/household_shopping_choices.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hint_box.dart';
 import 'package:butlery/l10n/app_localizations.dart';
@@ -92,6 +98,14 @@ const _testListId = 'collaborative_list_123';
 class _MockOwnProfile extends Mock implements OwnProfileReader {}
 
 class _MockIngredientLookup extends Mock implements IngredientLookupService {}
+
+class _MockFlags extends Mock implements FeatureFlagService {}
+
+class _MockHouseholds extends Mock implements HouseholdRepository {}
+
+class _MockShares extends Mock implements HouseholdAllergenShareRepository {}
+
+class _MockProfiles extends Mock implements ProfileDirectory {}
 
 void main() {
   late MockUnifiedShoppingService shoppingService;
@@ -1653,6 +1667,110 @@ void main() {
       expect(find.text('Gräddfil'), findsOneWidget);
       expect(find.text('Laktos i hushållet, välj laktosfri'), findsOneWidget);
       expect(find.byType(ShoppingDietaryHintBox), findsOneWidget);
+    });
+
+    // samtycke-namn: Anna shares lactose under v3 in household hh-anna. The
+    // viewer tracks lactose themselves, so a reminder shows either way; only
+    // membership of Anna's household decides whether it may name her.
+    group('a v3 share on the shared list', () {
+      Future<void> pumpAs(WidgetTester tester, {required bool member}) async {
+        final flags = _MockFlags();
+        when(() => flags.isEnabled(any())).thenReturn(false);
+        when(
+          () => flags.isEnabled(FeatureFlags.enableHouseholdAllergenSharing),
+        ).thenReturn(true);
+        final households = _MockHouseholds();
+        when(() => households.getForUser(any())).thenAnswer((_) async => []);
+        when(() => households.getActiveForUser('test-user-123')).thenAnswer(
+          (_) async => member
+              ? Household(
+                  id: 'hh-anna',
+                  name: Household.defaultName,
+                  members: const [],
+                  createdBy: 'anna',
+                  createdAt: DateTime(2026),
+                  updatedAt: DateTime(2026),
+                )
+              : null,
+        );
+        final shares = _MockShares();
+        when(() => shares.getByHousehold('hh-anna')).thenAnswer(
+          (_) async => [
+            HouseholdAllergenShare(
+              householdId: 'hh-anna',
+              userId: 'anna',
+              trackedAllergens: const {'laktos'},
+              trackedDietary: const {},
+              includeUnknownInMenu: true,
+              consentGranted: true,
+              consentVersion: 'v3',
+              consentGrantedAt: DateTime(2026, 12, 1),
+              updatedAt: DateTime(2026, 12, 1),
+            ),
+          ],
+        );
+        final profiles = _MockProfiles();
+        when(() => profiles.getUserProfiles(any())).thenAnswer(
+          (_) async => ProfileBatchLookup(
+            profiles: [
+              UserProfile(
+                uid: 'anna',
+                displayName: 'Anna',
+                email: 'anna@example.com',
+                joinedAt: DateTime(2024, 1, 1),
+                lastActiveAt: DateTime(2024, 1, 1),
+              ),
+            ],
+            missingIds: const {},
+            unavailableIds: const {},
+          ),
+        );
+        TestServiceLocator.registerMock<FeatureFlagService>(flags);
+        TestServiceLocator.registerMock<HouseholdRepository>(households);
+        TestServiceLocator.registerMock<HouseholdAllergenShareRepository>(
+          shares,
+        );
+        TestServiceLocator.registerMock<ProfileDirectory>(profiles);
+
+        tester.view.physicalSize = const Size(420, 3000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        shoppingService.setShoppingState(
+          lists: [
+            listWith([item('Smör', id: 'open')]),
+          ],
+          isInitialized: true,
+        );
+        await tester.pumpWidget(
+          localize(const CollaborativeShoppingView(listId: _testListId)),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('a member of Anna\'s household sees her named', (
+        tester,
+      ) async {
+        await pumpAs(tester, member: true);
+
+        expect(
+          find.text('Laktos för Anna och fler i hushållet, välj laktosfri'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('a viewer outside the household sees no name', (
+        tester,
+      ) async {
+        await pumpAs(tester, member: false);
+
+        expect(find.text('Laktos i hushållet, välj laktosfri'), findsOneWidget);
+        expect(find.textContaining('Anna'), findsNothing);
+      });
     });
   });
 }

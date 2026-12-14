@@ -120,23 +120,56 @@ final StateHost fullRecipeDetailHost = StateHost(
   build: (ctx) async => _detail(
     ctx,
     shown: _fullRecipe(),
-    prefs: const UserAllergenPreferences(
-      trackedAllergens: {'skaldjur'},
-      trackedDietary: {'graviditetssäker'},
-    ),
+    prefs: _fullPrefs,
   ),
-  reach: (tester, ctx) async {
-    await tester.pump(const Duration(milliseconds: 400));
-    final page = find.byType(Scrollable).first;
-    var height = tester.view.physicalSize.height;
-    for (var hidden = _scrollExtent(tester, page); hidden > 0;) {
-      height += hidden;
-      setStateSurface(tester, size: Size(stateSurface.width, height));
-      await tester.pump();
-      hidden = _scrollExtent(tester, page);
-    }
-  },
+  reach: _growToWholePage,
 );
+
+/// The same page on a recipe somebody else wrote: "Spara" at the top and the
+/// same footer as your own.
+final StateHost othersRecipeDetailHost = StateHost(
+  build: (ctx) async {
+    final widget = _detail(
+      ctx,
+      shown: _fullRecipe(createdBy: 'someone-else-456'),
+      prefs: _fullPrefs,
+    );
+    TestServiceLocator.registerMock<PermissionService>(
+      MockFactory.createPermissionService(currentUserId: _me),
+    );
+    return widget;
+  },
+  reach: _growToWholePage,
+);
+
+/// The full recipe on a wide surface: ingredients and steps side by side.
+/// Run it with a wide `size`; the surface keeps that width and grows tall.
+final StateHost wideRecipeDetailHost = StateHost(
+  build: (ctx) async => _detail(
+    ctx,
+    shown: _fullRecipe(),
+    prefs: _fullPrefs,
+  ),
+  reach: _growToWholePage,
+);
+
+const _fullPrefs = UserAllergenPreferences(
+  trackedAllergens: {'skaldjur'},
+  trackedDietary: {'graviditetssäker'},
+);
+
+Future<void> _growToWholePage(WidgetTester tester, HostContext ctx) async {
+  await tester.pump(const Duration(milliseconds: 400));
+  final page = find.byType(Scrollable).first;
+  final width = tester.view.physicalSize.width;
+  var height = tester.view.physicalSize.height;
+  for (var hidden = _scrollExtent(tester, page); hidden > 0;) {
+    height += hidden;
+    setStateSurface(tester, size: Size(width, height));
+    await tester.pump();
+    hidden = _scrollExtent(tester, page);
+  }
+}
 
 double _scrollExtent(WidgetTester tester, Finder scrollable) =>
     tester.state<ScrollableState>(scrollable).position.maxScrollExtent;
@@ -156,7 +189,7 @@ StateHost recipeDetailHostFor(
       _detail(ctx, shown: recipe, prefs: prefs, library: library),
 );
 
-Recipe _fullRecipe() {
+Recipe _fullRecipe({String createdBy = _me}) {
   const main = [
     '500 g köttfärs',
     '¾ dl ströbröd',
@@ -184,7 +217,7 @@ Recipe _fullRecipe() {
     timeMinutes: null,
     rating: null,
     personalTagIds: const [],
-    createdBy: _me,
+    createdBy: createdBy,
     ingredients: [...main, ...sauce],
     instructions: [
       'Blanda ingredienserna till biffarna, hacka de soltorkade tomaterna väl.',

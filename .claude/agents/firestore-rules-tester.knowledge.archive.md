@@ -6482,3 +6482,8 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
 - No `{path=**}/counters` wildcard; the only wildcard reaching the path is the terminal
   `match /{document=**}` deny.
 - Map row in the core card edited in place to "block REMOVED".
+
+## 2026-12-14 — shopping_list_templates phase 2: collection removed (opus-builder build, not a gate review)
+- Retired map row, verbatim: "| `/shopping_list_templates` (create/update `if false`), `/menu_templates` (no block) | `shopping-list-templates-rules.test.ts`, `menu-templates-rules.test.ts` | `test:rules:shopping-list-templates`, `test:rules:menu-templates` |" — the block is now deleted, so the terminal `match /{document=**}` decides; row now reads "`/shopping_list_templates`, `/menu_templates` (no block)".
+- Suite rewritten to the menu-templates shape: T1-T9 (create owner/guest, read owner/public stranger, list by ownerId, update, ownerId move, delete owner/guest), `PROBE_RULES_PATH` kept.
+- Probes via PROBE_RULES_PATH: f947eb8 rules (phase 1) 4/9, exactly T3, T4, T5, T8, T9 die; f947eb8^ rules (before phase 1) 1/9, only T7 passes. T7 (owner moves `ownerId` to another uid) passed on all three rules files run, so it discriminates against neither earlier rules file.

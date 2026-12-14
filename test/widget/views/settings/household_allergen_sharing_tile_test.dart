@@ -697,32 +697,43 @@ void main() {
     });
   });
 
-  group('renewing a v1 share (BUT-2494)', () {
+  group('renewing a share that does not show the name (samtycke-namn)', () {
     final renewRow = find.text(sv.householdAllergenShareRenewAction);
 
-    testWidgets('a v1 share offers the renewal and says the list waits', (
-      tester,
-    ) async {
+    for (final version in const ['v1', 'v2']) {
+      testWidgets('a $version share offers the renewal with the new text', (
+        tester,
+      ) async {
+        wire(
+          household: _household(),
+          existingShare: _share(version: version),
+        );
+        await pump(tester);
+
+        expect(renewRow, findsOneWidget);
+        expect(
+          find.text(
+            'Ny text: hushållet ser vems allergierna är. Tills du godkänner '
+            'delar du som förut, utan namn.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text(sv.householdAllergenShareSubtitleOn), findsNothing);
+        expect(
+          tester
+              .widget<ButleryListRow>(find.byType(ButleryListRow).first)
+              .checked,
+          isTrue,
+          reason: 'the older consent still stands',
+        );
+      });
+    }
+
+    testWidgets('a v3 share gets no renewal row', (tester) async {
       wire(
         household: _household(),
-        existingShare: _share(version: 'v1'),
+        existingShare: _share(version: 'v3'),
       );
-      await pump(tester);
-
-      expect(renewRow, findsOneWidget);
-      expect(find.text(sv.householdAllergenShareRenewSubtitle), findsOneWidget);
-      expect(find.text(sv.householdAllergenShareSubtitleOn), findsNothing);
-      expect(
-        tester
-            .widget<ButleryListRow>(find.byType(ButleryListRow).first)
-            .checked,
-        isTrue,
-        reason: 'a v1 consent still stands for the menu',
-      );
-    });
-
-    testWidgets('a v2 share gets no renewal row', (tester) async {
-      wire(household: _household(), existingShare: _share());
       await pump(tester);
 
       expect(find.text(sv.householdAllergenShareSubtitleOn), findsOneWidget);
@@ -737,12 +748,12 @@ void main() {
       expect(renewRow, findsNothing);
     });
 
-    testWidgets('confirming revokes v1, creates v2, and the row goes', (
+    testWidgets('confirming revokes v2, creates v3, and the row goes', (
       tester,
     ) async {
       wire(
         household: _household(),
-        existingShare: _share(version: 'v1'),
+        existingShare: _share(version: 'v2'),
       );
       await pump(tester);
 
@@ -757,10 +768,59 @@ void main() {
         () => shares.create(captureAny()),
       ]);
       final written = calls[1].captured.single as HouseholdAllergenShare;
-      expect(written.consentVersion, 'v2');
-      expect(written.coversShoppingList, isTrue);
+      expect(written.consentVersion, 'v3');
+      expect(written.showsMemberName, isTrue);
       expect(renewRow, findsNothing);
       expect(find.text(sv.householdAllergenShareSubtitleOn), findsOneWidget);
+    });
+
+    testWidgets('a create that fails after the old share is gone says the '
+        'list is not shared, and the switch shows off', (tester) async {
+      wire(
+        household: _household(),
+        existingShare: _share(version: 'v2'),
+      );
+      when(() => shares.create(any())).thenThrow(StateError('denied'));
+      await pump(tester);
+
+      await tester.tap(renewRow);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.householdAllergenShareConfirmAction));
+      await tester.pumpAndSettle();
+
+      verify(() => shares.revoke(_householdId)).called(1);
+      expect(
+        find.text(
+          'Det gick inte att godkänna den nya texten. Din lista delas inte '
+          'just nu – slå på delningen igen för att försöka på nytt.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(sv.householdAllergenShareFailed), findsNothing);
+      expect(
+        tester
+            .widget<ButleryListRow>(find.byType(ButleryListRow).first)
+            .checked,
+        isFalse,
+      );
+      expect(renewRow, findsNothing);
+    });
+
+    testWidgets('stopping is still one tap for a sharer offered the renewal', (
+      tester,
+    ) async {
+      wire(
+        household: _household(),
+        existingShare: _share(version: 'v2'),
+      );
+      await pump(tester);
+
+      await tester.tap(find.byType(ButleryListRow).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text(sv.householdAllergenShareConfirmBody), findsNothing);
+      verify(() => shares.revoke(_householdId)).called(1);
+      verifyNever(() => shares.create(any()));
     });
 
     testWidgets('cancelling changes nothing', (tester) async {

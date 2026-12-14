@@ -14,6 +14,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -28,7 +29,7 @@ Future<void> _pump(
   List<String> ingredients = _ingredients,
   EdgeInsets systemInsets = EdgeInsets.zero,
 }) async {
-  tester.view.physicalSize = const Size(420, 2400);
+  tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
     tester.view.resetPhysicalSize();
@@ -139,7 +140,14 @@ void main() {
     List<double> gaps() => [
       tester.getTopLeft(find.text('tomater')).dy -
           tester.getBottomLeft(find.text('Ingredienser')).dy,
-      tester.getTopLeft(find.text('Instruktioner')).dy -
+      tester
+              .getBottomLeft(
+                find.ancestor(
+                  of: find.text('mjölk'),
+                  matching: find.byType(ButleryCardSurface),
+                ),
+              )
+              .dy -
           tester.getBottomLeft(find.text('mjölk')).dy,
       tester.getTopLeft(find.text('Blanda.')).dy -
           tester.getBottomLeft(find.text('Instruktioner')).dy,

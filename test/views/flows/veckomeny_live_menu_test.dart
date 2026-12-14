@@ -505,6 +505,42 @@ void main() {
     expect(shared.single.recipeId, 'dinner-1');
   });
 
+  testWidgets('"Dela veckan" on a menu that is not the placed one carries no '
+      'days, though it shares a dish with the own week', (tester) async {
+    await openGeneratedPersonalWeek(tester);
+    final vm = Provider.of<MenuViewModel>(
+      tester.element(find.byType(VeckomenyBody)),
+      listen: false,
+    );
+    vm.loadFromSharedMenu(
+      SharedMenu(
+        id: 'menu-1',
+        sharedByUserId: 'u1',
+        sharedByDisplayName: 'Anna',
+        menuTitle: 'Veckomeny',
+        menuSnapshot: {
+          'Middag': [flowDinner(1), flowDinner(2)],
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openRootMenu(tester);
+
+    await tester.tap(find.text('Dela veckan'));
+    await tester.pumpAndSettle();
+
+    // Premise: the shared dish is also in the own week.
+    expect(
+      vm.menu.values.expand((d) => d).map((r) => r.id),
+      contains('dinner-1'),
+    );
+    expect(find.byType(SaveMenuDialog), findsOneWidget);
+    expect(
+      tester.widget<SaveMenuDialog>(find.byType(SaveMenuDialog)).weekEntries,
+      isEmpty,
+    );
+  });
+
   testWidgets('"Dela veckan" on a live menu carries no days, though the own '
       'week has dishes', (tester) async {
     h.seedWeek(2);

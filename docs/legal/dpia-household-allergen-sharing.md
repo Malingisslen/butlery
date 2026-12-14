@@ -9,6 +9,11 @@
 > advice. The build is cleared to start; the feature stays behind an off flag
 > until the policy clause is live (§9).
 
+**SUPERSEDED 2026-12-12 (samtycke-namn).** Retired verbatim: "the feature stays
+behind an off flag until the policy clause is live (§9)". The code's default for
+`enable_household_allergen_sharing` is `true` (`feature_flag_service.dart`); the
+value Remote Config serves in production was not measured for this entry.
+
 - **Feature:** an adult household member opts in to share their own declared
   allergens and dietary choices with their household, so weekly-menu generation
   filters on the real list instead of a guessed common-allergen floor.
@@ -70,6 +75,14 @@ choose to share it. Members who do not share keep exactly today's floor.
 beyond the uid the household can already resolve. The household UI shows a
 **combined list only** — never "Anna: mjölk". Data minimisation is the reason.
 
+**SUPERSEDED 2026-12-12 (samtycke-namn), for shares under consent `v3`.** Retired
+verbatim: "The household UI shows a **combined list only** — never "Anna: mjölk"."
+For a share whose `consentVersion` is in `HouseholdAllergenShare.namedConsentVersions`
+(`{'v3'}`), "Vilka äter?" and the shopping-list reminder show the member's name with
+their allergens. The name is looked up when it is shown (the household roster for
+"Vilka äter?", `ProfileDirectory.getUserProfiles` for the reminder) and is not
+stored on the share. A `v1` or `v2` share is never shown with a name.
+
 ### 1.4 Purposes
 
 1. Filter the household's weekly menu on the household's **real** allergens
@@ -90,6 +103,17 @@ only:
    .coversShoppingList` admits a share only when its `consentVersion` is in
    `shoppingListConsentVersions` (`{'v2'}`); a `v1` share keeps serving purposes
    1 and 2 and nothing else. The rest of the paragraph above stands.
+
+**SUPERSEDED 2026-12-12 (samtycke-namn).** Retired verbatim: "(`{'v2'}`)".
+`shoppingListConsentVersions` is `{'v2', 'v3'}`. A fourth purpose is added, for
+shares given under consent wording `v3` only:
+
+4. Show the household whose allergies they are: "Vilka äter?" says per person
+   which allergen a dish contains that they cannot eat, and the shopping-list
+   reminder names the member. `MealEaterAllergenReader` reads another member's
+   share for this only when `showsMemberName` is true (`consentVersion` in
+   `namedConsentVersions`, `{'v3'}`); for a `v1` or `v2` sharer the sheet keeps
+   saying "Vi vet inte vad {name} tål." and the reminder names nobody.
 
 ### 1.5 Lawful bases
 
@@ -122,6 +146,14 @@ only:
   a reminder. Which reminders the viewer ticked away is kept on the device only
   (`SharedPreferences`, row id and allergen key, no timestamps) and is cleared at
   every sign-out, which account deletion ends with.
+- **Names (2026-12-12, samtycke-namn).** The read rule (`firestore.rules`
+  1967–1971) admits the share's owner and `isHouseholdMember(resource.data.householdId)`,
+  with no age condition, so every member, 15–17-year-olds included, can read every
+  share in the household together with its `userId`. The reminder now also reads `v3` shares and, only when at
+  least one other member's `v3` share contributes, those members' display names in
+  one batch read; names are kept with the rest in memory for at most ten minutes
+  and never written to the list or its rows. "Vilka äter?" reads the household's
+  shares once per opening of the sheet when another adult is on the roster.
 
 ---
 
@@ -135,6 +167,11 @@ only:
 - **Minimisation:** only the fields the filter consumes. No name, no avatar, no
   free text, no history. The household sees a combined list, never per-person
   attribution.
+- **SUPERSEDED 2026-12-12 (samtycke-namn), for shares under consent `v3`.** Retired
+  verbatim: "The household sees a combined list, never per-person attribution."
+  A `v3` share is shown with its member's name in "Vilka äter?" and on the
+  shopping-list reminder (`namedConsentVersions`, `{'v3'}`); `v1` and `v2` shares
+  are shown without it. The share still stores no name.
 - **Proportionality:** the disclosure is to a household the member already lives
   and eats with, is opt-in per person, and is reversible in one tap with
   immediate effect.
@@ -155,6 +192,12 @@ only:
   already set for guardian allergen consent
   ([ADR-0003](../org/adr/ADR-0003-household-diner-profiles.md)).
 - **Residual:** Low, subject to the consent wording in **Annex A** being approved.
+- **STATUS 2026-12-12 (samtycke-namn).** New grants are written under consent `v3`
+  only (`currentConsentVersion`), whose text (Annex A) says the member's name is
+  shown with their allergies. A `v1` or `v2` sharer keeps counting as before and
+  sees a neutral, optional renewal row under the switch; confirming it revokes the
+  old share and creates a `v3` one, and a create that fails after the revoke says
+  so ("Det gick inte att godkänna den nya texten …") with the switch off.
 
 ### R2 — Someone outside the household reads the list
 - **Mitigation:** access is re-derived from live household membership on every
@@ -165,6 +208,13 @@ only:
   household that owner actually belongs to — so a share cannot be aimed at a
   stranger's household.
 - **Residual:** Low. Proven by allow/deny rules tests before release.
+- **STATUS 2026-12-12 (samtycke-namn).** A leak outside the household is now more
+  serious for `v3` shares, because the app shows them with the member's name. The
+  protection is unchanged: the same read rule and the same tests. Every share has
+  always carried `userId`, and its document id is `<household>_<uid>`, so a
+  household member with a hand-rolled client could always tell whose list it is;
+  the no-name display for `v1`/`v2` is kept by the app, not by `firestore.rules`
+  (accepted deviation, samtycke-namn).
 
 ### R3 — A member who joins later sees a list shared before they arrived
 - **What happens:** by design, yes. Access follows the household, not a snapshot
@@ -176,6 +226,8 @@ only:
   i hushållet — även den som går med senare"). Joining a household is an act the
   household controls.
 - **Residual:** Low–Medium, **accepted by the controller** (§9, decision 2).
+- **STATUS 2026-12-12 (samtycke-namn).** For a `v3` share, a member who joins later
+  also sees whose allergies they are. Assessed at R10.
 
 ### R4 — A stale or partially-written share filters on the wrong list
 - **What happens:** the member edits their allergies and only one of the two
@@ -339,6 +391,68 @@ only:
   §7, version 1.5, carries the allergen disclaimer in the wording Malin approved
   on 2026-12-06; `terms_of_service_en.md` carries its translation.
 
+### R10 — Name and allergy are seen by later members and by teenagers (2026-12-12, samtycke-namn)
+- **What happens:** under a `v3` share, everyone in the household sees whose
+  allergies they are, including anyone who joins later and members aged 15–17.
+- **Mitigation:** the `v3` text says so in its first and third paragraphs, before
+  the switch is turned on; sharing is off by default with no prompt or
+  notification to share; stopping is one tap with no dialog; joining a household
+  is something the household controls.
+- **Residual:** Low–Medium, accepted by the controller (§9, decision 7).
+
+### R11 — Teenagers consenting for themselves, and guardians (2026-12-12, samtycke-namn)
+- **Assessment (engineering, not legal advice):** accounts exist from 15
+  (`MIN_AGE_YEARS = 15`, `functions/src/account/verify-signup-age.ts`). Lag
+  (2018:218) 2 kap. 4 § sets 13 for a child's consent to an information-society
+  service; chapter 3 adds no condition of its own on consent under Art. 9(2)(a).
+  IMY ("Personuppgifter om barn") says children over 16 can as a rule consent for
+  themselves and that 13–16 is judged case by case, weighing how sensitive the
+  data is, the purpose, how long it is kept and the child's age, with information
+  the child can understand. EDPB Guidelines 05/2020 on consent (v1.1): points
+  42–44 (granularity), 46–48 (detriment on withdrawal), 124–127 (children). Not
+  verified for this entry: the Commission's 2025 guidelines on the protection of
+  minors under DSA art. 28, and whether Butlery is an online platform under the
+  DSA.
+- **Weighing:** for — the data is the teenager's own, the purpose protects them at
+  the table, the recipients are the household they live with, it is off by
+  default, stopping is one tap, and the text is short. Against — allergy data is
+  health data, and a household can include adults who are not family (households
+  are formed from friend groups, and a minor can be added to a group by a
+  friend). No guardian consent is asked: the law does not require it above 13,
+  and the app has no link between a teenager's account and a parent's. Guardian
+  consent for diner profiles (`DinerProfile` `v2`) covers children without an
+  account and is unchanged.
+- **Conditions:** V1 the `v3` text is short and readable for a 15-year-old; V2 off
+  by default, nothing pre-filled, no new prompt or notification, the renewal row
+  neutral and optional with `v1`/`v2` still counting; V3 stopping is one tap and
+  Samtycken points to it; V4 names only for `v3`, tested; V5 names on the list
+  only inside the household, nothing written to the list, tested; V6 this
+  addendum, Annex A `v3` and Annex B `v3` approved before the code ships; V7 the
+  policy ships in the same app version as the code; V8 the "app, not server"
+  deviation is recorded; V9 consent version, time and `consent_granted` /
+  `consent_revoked` with the version in the audit log (R5); V10 a lawyer
+  confirms before launch (a) a 15-year-old's capacity to give this Art. 9
+  consent, (b) that one consent covering menu, list and name meets the
+  granularity requirement (Art. 7(4), recital 43), and (c) that the text is
+  enough information under Art. 13.
+- **Residual:** Low–Medium, accepted by the controller (§9, decision 7), pending
+  V10.
+
+### R12 — The shopping list as a surface for names (2026-12-12, samtycke-namn)
+- **Risk:** a name and an allergy on a screen others can see over a shoulder or in
+  a shared screenshot; names kept in memory for up to ten minutes after someone
+  has left the household; an app from before `v3` does not count `v3` shares on
+  the list, and a `v3` sharer who opens such an app is offered a renewal that
+  would replace `v3` with `v2`.
+- **Mitigation:** only household members see the names: the reminder is worked
+  out on the viewer's phone from the viewer's active household and written
+  nowhere; children's and guests' diner profiles, the viewer's own choices and
+  `v1`/`v2` shares are never named. Both older-app effects show less, never more.
+- **Residual:** Low.
+- **2026-12-14 (Malin chose "Direkt"):** opening the list drops the cached
+  answer before the first read, so a withdrawn share or a departed member stops
+  being named from an earlier answer on the next open.
+
 ---
 
 ## 4. Relationship to the parent DPIA's premise
@@ -358,6 +472,12 @@ records that, so no future reviewer re-litigates it.
 What has **not** changed: the household is still the boundary, the combined list
 is still what the interface shows, and no allergen data of any kind becomes
 public.
+
+**SUPERSEDED 2026-12-12 (samtycke-namn), for shares under consent `v3`.** Retired
+verbatim: "the combined list is still what the interface shows". For a `v3` share
+"Vilka äter?" and the shopping-list reminder show the member's name with their
+allergens (`namedConsentVersions`, `{'v3'}`); `v1` and `v2` shares are shown
+without a name. The household is still the boundary and nothing becomes public.
 
 ---
 
@@ -449,6 +569,21 @@ is dated 2026-08-12, and `FamilyExportManager.exportHouseholdAllergenShares` shi
    guardian consent (`DinerProfile` `v2`, see the parent DPIA). No floor on the
    list (R9).
 
+7. **Names with the allergies — 2026-12-12 (samtycke-namn):** consent wording `v3`
+   replaces today's sharing text, and the member's name is always part of it;
+   `v1` and `v2` shares keep counting as they do today and are shown without a
+   name until the member approves `v3`. Name and allergy are shown in "Vilka
+   äter?" and in the shopping-list reminder, and the promise that reminders are
+   shown only to the household is kept and tested. Account holders aged 15–17
+   may give the `v3` consent themselves (Kort 2, option A). The reminder reads
+   "Laktos för Anna, välj laktosfri" (Kort 1, option A). The `v3` text, the
+   renewal row, the Samtycken pointer and the policy paragraph are approved as
+   written (Kort 3, option A). The residual risks R10–R12 and the granularity
+   risk (R11, V10 b) are accepted.
+
+- **Decision 7 reviewed & agreed:** ☐ Malin Gisslén (controller)
+- **Date:** 2026-12-12
+
 - **Reviewed & agreed:** ☑ Malin Gisslén (controller)
 - **Date:** 2026-08-12
 - **Decision:** ☑ **Approved**
@@ -479,10 +614,69 @@ normalise them back to `"`.
 
 ### The confirm dialog (shown when turning it ON)
 
-**Current wording: `v2` (2026-11-24, BUT-2494).** The `v1` body further down is
-RETIRED: shares given under it stay valid for the menu only. The `v2` body below
-is byte-identical to `householdAllergenShareConfirmBody` in the ARB files; title
-and buttons are unchanged.
+**Current wording: `v3` (2026-12-12, samtycke-namn).** The `v2` and `v1` bodies
+further down are RETIRED: shares given under `v2` keep counting for the menu and
+the shopping list, shares under `v1` for the menu only, both without the member's
+name. The `v3` body below is `householdAllergenShareConfirmBody` in the ARB files,
+paragraph for paragraph, with the same code points; title and buttons are
+unchanged.
+
+**Body v3 (SV):**
+
+> Alla i hushållet får se vilka allergier och kostval du har angett, och att de är
+> dina. Ditt namn visas tillsammans med dem.
+>
+> Det används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt
+> innehåller något du inte tål, och inköpslistan påminner om varor som ofta
+> innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra
+> vanliga allergier och missar resten.
+>
+> Alla som är med i hushållet ser det, även de som är under 18 och de som går med
+> senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig
+> för andra som har tillgång till listan.
+>
+> Kostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny
+> vegansk.
+>
+> Du kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan
+> bort direkt, och menyn går tillbaka till att vara försiktig åt dig.
+
+**Body v3 (EN):**
+
+> Everyone in the household can see the allergies and dietary choices you have
+> entered, and that they are yours. Your name is shown with them.
+>
+> They are used like this: the weekly menu is planned around them, “Who’s eating?”
+> shows when a dish contains something you can’t eat, and the shopping list reminds
+> you about items that often contain something you avoid. Today Butlery guesses on
+> your behalf – it assumes four common allergies and misses the rest.
+>
+> Everyone in the household sees this, including members under 18 and anyone who
+> joins later. Shopping list reminders are only shown to household members, never
+> to anyone else who has access to the list.
+>
+> Dietary choices count as a requirement: if you share “vegan”, the whole
+> household’s menu is planned vegan.
+>
+> You can stop sharing at any time with one tap under My household. The list is
+> removed immediately and the menu goes back to being cautious on your behalf.
+
+**Renewal (a member whose share is `v1` or `v2`):** the settings row shows "Ny
+text: hushållet ser vems allergierna är. Tills du godkänner delar du som förut,
+utan namn." / "New text: the household sees whose allergies they are. Until you
+approve it, you share as before, without your name.", with the action "Läs och
+godkänn" / "Read and approve". It opens the same dialog; confirming withdraws the
+old share and grants a new one under `v3`. If the new one cannot be saved after the
+old one was withdrawn: "Det gick inte att godkänna den nya texten. Din lista delas
+inte just nu – slå på delningen igen för att försöka på nytt." / "Could not approve
+the new text. Your list is not shared right now – turn sharing on again to try
+again." The row is neutral and optional: no notification, no reminder, and `v1`
+and `v2` never stop counting on their own.
+
+**Retired `v2` text (current 2026-11-24 to 2026-12-12; kept as the record of what
+`v2` shares agreed to).** Its sentence "Ingen ser vilken allergi som är vems, inte
+heller i påminnelserna" stays true for `v2` shares, which the app shows without a
+name.
 
 **Body v2 (SV):**
 
@@ -522,11 +716,11 @@ and buttons are unchanged.
 > You can stop sharing at any time. The list is removed immediately and the menu
 > goes back to being cautious on your behalf.
 
-**Renewal (a member whose share is `v1`):** the settings row shows
+**Retired renewal row (2026-11-24 to 2026-12-12, a member whose share is `v1`):**
 "Godkänn den nya texten så räknas dina val även på inköpslistan" / "Approve the
 new text so your choices also count on the shopping list", with the action
-"Läs och godkänn". It opens the same dialog; confirming withdraws the `v1` share
-and grants a new one under `v2`.
+"Läs och godkänn". It opened the same dialog; confirming withdrew the `v1` share
+and granted a new one under `v2`.
 
 **Retired `v1` text (kept as the record of what `v1` shares agreed to):**
 
@@ -618,3 +812,35 @@ kind of inaccuracy. Drafted now so the text exists before the code, per decision
 > and can be withdrawn at any time, upon which the list is deleted immediately.
 > The data never leaves your household, is never shared with third parties, and
 > is not part of any public or aggregated figure.
+
+**Addition for consent `v3` (2026-12-12, samtycke-namn).** Goes after the paragraph
+above in `assets/legal/privacy_policy_sv.md` and `_en.md` (version 1.50), with the
+reminder paragraph's "säger aldrig vems allergin är" / "never says whose allergy it
+is" replaced by the naming sentence below it, and the withdrawal row of the rights
+table pointing to Mitt hushåll.
+
+**Svenska:**
+
+> Har du delat med den nyare samtyckestexten, eller godkänt den i efterhand, visas
+> ditt namn tillsammans med dina allergier, även för medlemmar som är under 18 år.
+> Hushållet ser då i ”Vilka äter?” när en rätt innehåller något du inte tål, och
+> påminnelserna på inköpslistan kan nämna dig. Har du delat med en äldre text visas
+> dina allergier utan ditt namn tills du godkänner den nyare. Den som har eget konto
+> och är 15–17 år kan själv dela.
+>
+> (Påminnelser:) Den kan nämna en hushållsmedlem som har delat med den nyare
+> samtyckestexten, till exempel ”Laktos för Anna, välj laktosfri”. Barns och gästers
+> matprofiler och delningar med en äldre text nämns aldrig med namn.
+
+**English:**
+
+> If you shared with the newer consent text, or approved it later, your name is
+> shown with your allergies, also to members under 18. The household then sees in
+> “Who’s eating?” when a dish contains something you can’t eat, and the shopping
+> list reminders can name you. If you shared with an earlier text, your allergies
+> are shown without your name until you approve the newer one. Account holders aged
+> 15–17 can share for themselves.
+>
+> (Reminders:) It can name a household member who shared with the newer consent
+> text, for example “Lactose for Anna, choose lactose-free”. Children's and guests'
+> diner profiles and shares made with an earlier text are never named.

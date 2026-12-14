@@ -108,6 +108,101 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    group('naming who has the choice (samtycke-namn)', () {
+      testWidgets('lactose names the person', (tester) async {
+        await tester.pumpWidget(
+          _box(
+            const ShoppingDietaryHint(
+              choiceKey: 'laktos',
+              kind: ShoppingDietaryHintKind.chooseFreeVariant,
+              names: ['Anna'],
+            ),
+          ),
+        );
+
+        expect(find.text('Laktos för Anna, välj laktosfri'), findsOneWidget);
+      });
+
+      testWidgets('lactose with others adds "fler i hushållet" last', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _box(
+            const ShoppingDietaryHint(
+              choiceKey: 'laktos',
+              kind: ShoppingDietaryHintKind.chooseFreeVariant,
+              names: ['Anna'],
+              othersToo: true,
+            ),
+          ),
+        );
+
+        expect(
+          find.text('Laktos för Anna och fler i hushållet, välj laktosfri'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('gluten joins several names', (tester) async {
+        await tester.pumpWidget(
+          _box(
+            const ShoppingDietaryHint(
+              choiceKey: 'gluten',
+              kind: ShoppingDietaryHintKind.chooseFreeVariant,
+              names: ['Anna', 'Bo'],
+            ),
+          ),
+        );
+
+        expect(
+          find.text('Gluten för Anna och Bo, välj glutenfri'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('check-contents names the person and the allergen', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _box(
+            const ShoppingDietaryHint(
+              choiceKey: 'nötter',
+              kind: ShoppingDietaryHintKind.checkContents,
+              names: ['Anna', 'Bo', 'Cia'],
+              othersToo: true,
+            ),
+          ),
+        );
+
+        expect(
+          find.text(
+            'Innehåller ofta nötter, som Anna, Bo, Cia och fler i hushållet '
+            'undviker – kolla innehållet',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('a named reminder is dismissed like any other', (
+        tester,
+      ) async {
+        var dismissed = 0;
+        await tester.pumpWidget(
+          _box(
+            const ShoppingDietaryHint(
+              choiceKey: 'laktos',
+              kind: ShoppingDietaryHintKind.chooseFreeVariant,
+              names: ['Anna'],
+            ),
+            onDismiss: () => dismissed++,
+          ),
+        );
+
+        await tester.tap(find.byTooltip('Inte aktuellt'));
+        expect(dismissed, 1);
+      });
+    });
+
     testWidgets('no wording for any choice claims safety', (tester) async {
       late AppLocalizations l10n;
       await tester.pumpWidget(
@@ -124,10 +219,19 @@ void main() {
       final texts = [
         for (final entry in AllergenConfig.all)
           for (final kind in ShoppingDietaryHintKind.values)
-            ShoppingDietaryHintBox.textFor(
-              l10n,
-              ShoppingDietaryHint(choiceKey: entry.key, kind: kind),
-            ),
+            for (final names in const [
+              <String>[],
+              <String>['Anna'],
+            ])
+              ShoppingDietaryHintBox.textFor(
+                l10n,
+                ShoppingDietaryHint(
+                  choiceKey: entry.key,
+                  kind: kind,
+                  names: names,
+                  othersToo: names.isNotEmpty,
+                ),
+              ),
         l10n.shoppingHintsDisclaimer,
       ];
 
@@ -156,7 +260,7 @@ void main() {
       source = ChangeNotifier();
       rowTaps = 0;
       controller = ShoppingDietaryHintsController(
-        loadChoices: () async => {'laktos'},
+        loadChoices: () async => const HouseholdChoices.unnamed({'laktos'}),
         lookup: (names) async => [
           for (final _ in names) {'contains-lactose', 'dairy'},
         ],
@@ -214,7 +318,7 @@ void main() {
     ) async {
       controller.dispose();
       controller = ShoppingDietaryHintsController(
-        loadChoices: () async => {},
+        loadChoices: () async => const HouseholdChoices(),
         lookup: (names) async => [for (final _ in names) null],
         currentUserId: () => 'alice',
       );

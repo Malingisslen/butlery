@@ -101,6 +101,7 @@ void main() {
     WidgetTester tester, {
     String asUser = _ownerId,
     bool revokeSucceeds = true,
+    bool openFold = true,
   }) async {
     final permissions = FakePermissionService();
     permissions.setPermissionState(
@@ -168,6 +169,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // A non-owner gets no panel at all, so there is nothing to open.
+    final fold = find.text(l10n.recipeSharedWithTitle);
+    if (openFold && fold.evaluate().isNotEmpty) {
+      await tester.tap(fold);
+      await tester.pumpAndSettle();
+    }
     return l10n;
   }
 
@@ -307,15 +314,33 @@ void main() {
     // The panel is built unconditionally by both call sites, so this early
     // return is the only thing keeping a SHAREE from seeing everyone else the
     // recipe is shared with — and a revoke button for each of them.
-    await pumpPanel(tester, asUser: _memberId);
+    final l10n = await pumpPanel(tester, asUser: _memberId);
 
     expect(find.text(_memberId), findsNothing);
     expect(find.text(_groupId), findsNothing);
+    expect(
+      find.text(l10n.recipeSharedWithTitle),
+      findsNothing,
+    );
     expect(find.byIcon(ButleryIcons.share2), findsNothing);
     // The title says "no revoke buttons", so assert them rather than implying
     // them from the roster being absent.
     expect(find.byType(IconButton), findsNothing);
   });
+
+  testWidgets(
+    'folded, the row counts members and groups and hides the roster',
+    (
+      tester,
+    ) async {
+      final l10n = await pumpPanel(tester, openFold: false);
+
+      expect(find.text(l10n.recipeSharedWithTitle), findsOneWidget);
+      expect(find.text(l10n.recipeSharedWithSummary(2)), findsOneWidget);
+      expect(find.text(_memberId), findsNothing);
+      expect(find.text(_groupId), findsNothing);
+    },
+  );
 
   testWidgets('the MEMBER row still says "remove sharing"', (tester) async {
     await pumpPanel(tester);

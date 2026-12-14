@@ -11,7 +11,6 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
@@ -131,16 +130,11 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
 
   String? _placedSignature;
 
-  static String _signatureOf(Map<String, List<Recipe>> menu) => [
-    for (final section in menu.entries)
-      '${section.key}:${section.value.map((r) => r.id).join(',')}',
-  ].join('|');
-
   @override
   void markSuggestionPlaced(bool placed) {
     if (!mounted) return;
     final menu = context.read<MenuViewModel>().menu;
-    setState(() => _placedSignature = placed ? _signatureOf(menu) : null);
+    setState(() => _placedSignature = placed ? menuSignature(menu) : null);
   }
 
   MenuWishFill? _activeFill;
@@ -230,7 +224,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
 
   Future<void> _openSavedWeeks() async {
     final menuVm = context.read<MenuViewModel>();
-    final before = _signatureOf(menuVm.menu);
+    final before = menuSignature(menuVm.menu);
     await showTemplatesAndSavedMenus(
       context,
       viewModel: menuVm,
@@ -243,7 +237,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     // A loaded saved menu is a suggestion: it is drawn in Lista, where it is
     // placed from.
     if (!mounted || !menuVm.hasMenu) return;
-    if (_signatureOf(menuVm.menu) != before) {
+    if (menuSignature(menuVm.menu) != before) {
       lastWeekAction = null;
       await setViewMode(VeckomenyViewMode.lista);
     }
@@ -382,7 +376,11 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
                   viewModel: viewModel,
                   availableFriends: _friendsService.friends,
                   weekEntries: ownWeekWithDishes
-                      ? weekEntriesForShare(planVm.plan, viewModel)
+                      ? weekEntriesForShare(
+                          planVm.plan,
+                          viewModel,
+                          placedSignature: _placedSignature,
+                        )
                       : const [],
                 ),
               ),
@@ -513,7 +511,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
           _viewMode == VeckomenyViewMode.lista &&
           viewModel.hasMenu &&
           !viewModel.hasError &&
-          _signatureOf(viewModel.menu) != _placedSignature,
+          menuSignature(viewModel.menu) != _placedSignature,
       // BUT-1987: the placement state lives on the CALENDAR viewmodel, which
       // owns the write.
       isPlacing: planVm.isPlacingGeneratedMenu,

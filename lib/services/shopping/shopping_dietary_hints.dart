@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 
 /// What the reminder under a shopping row asks of the shopper.
@@ -10,25 +12,74 @@ enum ShoppingDietaryHintKind {
   checkContents,
 }
 
+/// The allergen choices the reminder counts for one viewer, and who may be
+/// named for each. A key can be both named and unnamed: Anna shares it under
+/// a wording that names her, and the viewer avoids it too.
+class HouseholdChoices {
+  const HouseholdChoices({
+    this.namesByKey = const {},
+    this.unnamedKeys = const {},
+  });
+
+  /// Choices whose sources may not be named: the viewer's own, children's and
+  /// guests' profiles, shares under a wording that does not name the member,
+  /// and a member whose name could not be read.
+  const HouseholdChoices.unnamed(this.unnamedKeys) : namesByKey = const {};
+
+  /// Choice key → the names of other members who shared it under a wording
+  /// that names them (`HouseholdAllergenShare.showsMemberName`).
+  final Map<String, Set<String>> namesByKey;
+  final Set<String> unnamedKeys;
+
+  Set<String> get keys => {...namesByKey.keys, ...unnamedKeys};
+
+  bool get isEmpty => namesByKey.isEmpty && unnamedKeys.isEmpty;
+
+  HouseholdChoices withUnnamed(Set<String> more) => more.isEmpty
+      ? this
+      : HouseholdChoices(
+          namesByKey: namesByKey,
+          unnamedKeys: {...unnamedKeys, ...more},
+        );
+}
+
 /// One reminder for one household choice on one shopping row.
 class ShoppingDietaryHint {
-  const ShoppingDietaryHint({required this.choiceKey, required this.kind});
+  const ShoppingDietaryHint({
+    required this.choiceKey,
+    required this.kind,
+    this.names = const [],
+    this.othersToo = false,
+  });
 
   /// The allergen key as stored in `trackedAllergens` (`laktos`, `nötter`).
   final String choiceKey;
   final ShoppingDietaryHintKind kind;
 
+  /// Who the reminder may name, sorted, at most [maxNames]. Empty means the
+  /// reminder names nobody.
+  final List<String> names;
+
+  /// Someone besides [names] has this choice too. Only set with [names].
+  final bool othersToo;
+
+  static const int maxNames = 3;
+
   @override
   bool operator ==(Object other) =>
       other is ShoppingDietaryHint &&
       other.choiceKey == choiceKey &&
-      other.kind == kind;
+      other.kind == kind &&
+      other.othersToo == othersToo &&
+      listEquals(other.names, names);
 
   @override
-  int get hashCode => Object.hash(choiceKey, kind);
+  int get hashCode => Object.hash(choiceKey, kind, Object.hashAll(names));
 
   @override
-  String toString() => 'ShoppingDietaryHint($choiceKey, ${kind.name})';
+  String toString() =>
+      'ShoppingDietaryHint($choiceKey, ${kind.name}, $names'
+      '${othersToo ? ' +others' : ''})';
 }
 
 /// The reminders a shopping row gets, decided from the item's name and the
@@ -50,14 +101,15 @@ abstract final class ShoppingDietaryHints {
   static List<ShoppingDietaryHint> forItem({
     required String itemName,
     required Set<String>? properties,
-    required Set<String> householdChoices,
+    required HouseholdChoices householdChoices,
   }) {
     if (properties == null || householdChoices.isEmpty) return const [];
     final name = itemName.toLowerCase();
+    final choiceKeys = householdChoices.keys;
 
     final hits = <AllergenEntry>[
       for (final entry in AllergenConfig.all)
-        if (householdChoices.contains(entry.key) &&
+        if (choiceKeys.contains(entry.key) &&
             !ignoredKeys.contains(entry.key) &&
             !_nameSaysFree(name, entry) &&
             entry.triggerProperties.any(properties.contains))
@@ -71,13 +123,24 @@ abstract final class ShoppingDietaryHints {
             // Milk allergy outranks lactose: "välj laktosfri" would point a
             // milk-allergic member at a product that still contains milk.
             !(entry.key == 'laktos' && hitKeys.contains('mjölk')))
-          ShoppingDietaryHint(
-            choiceKey: entry.key,
-            kind: freeVariantKeys.contains(entry.key)
-                ? ShoppingDietaryHintKind.chooseFreeVariant
-                : ShoppingDietaryHintKind.checkContents,
-          ),
+          _hint(entry.key, householdChoices),
     ];
+  }
+
+  static ShoppingDietaryHint _hint(String key, HouseholdChoices choices) {
+    final named = (choices.namesByKey[key] ?? const <String>{}).toList()
+      ..sort();
+    final shown = named.take(ShoppingDietaryHint.maxNames).toList();
+    return ShoppingDietaryHint(
+      choiceKey: key,
+      kind: freeVariantKeys.contains(key)
+          ? ShoppingDietaryHintKind.chooseFreeVariant
+          : ShoppingDietaryHintKind.checkContents,
+      names: shown,
+      othersToo:
+          shown.isNotEmpty &&
+          (named.length > shown.length || choices.unnamedKeys.contains(key)),
+    );
   }
 
   /// Per choice: "glutenfri" in the name says nothing about lactose.

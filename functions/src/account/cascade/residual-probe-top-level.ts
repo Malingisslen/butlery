@@ -83,31 +83,6 @@ export async function probeOwnerFieldCollections(
       errName: err instanceof Error ? err.name : typeof err,
     });
   }
-  // BUT-2354: templates are keyed on `ownerId`, not `userId`.
-  try {
-    const snap = await db
-      .collection(Collections.shoppingListTemplates)
-      .where("ownerId", "==", uid)
-      .count()
-      .get();
-    const count = snap.data().count ?? 0;
-    if (count > 0) {
-      residual += count;
-      logger.warn(
-        `[deletion-cascade] residual in ${Collections.shoppingListTemplates}: ${count} docs`,
-      );
-    }
-  } catch (err) {
-    residual += 1;
-    logger.error(
-      `[deletion-cascade] residual probe failed: ${Collections.shoppingListTemplates}`,
-      {
-        uid_prefix: uid.slice(0, 6),
-        errCode: (err as { code?: number | string }).code ?? null,
-        errName: err instanceof Error ? err.name : typeof err,
-      },
-    );
-  }
   // BUT-2463: short links are keyed on `createdBy`.
   try {
     const snap = await db

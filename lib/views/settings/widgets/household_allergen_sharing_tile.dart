@@ -59,9 +59,9 @@ class _HouseholdAllergenSharingTileState
 
   bool _busy = false;
 
-  /// Shares under a wording that did not name the shopping list (v1). Still a
-  /// valid consent for the weekly menu; the shopping list waits for the member
-  /// to approve the new text (BUT-2494).
+  /// Shares under a wording that does not show the member's name (v1, v2).
+  /// Still a valid consent where its wording reaches; the name waits for the
+  /// member to approve the current text (samtycke-namn).
   bool _needsRenewal = false;
 
   /// Read once in [initState] — the widgets layer resolves services there, not
@@ -123,9 +123,10 @@ class _HouseholdAllergenSharingTileState
     );
   }
 
-  /// A v1 sharer approving the v2 text. A consent record is never re-dated by
-  /// an edit, so the new one is a new grant: revoke, then create. If the
-  /// create fails the member is no longer sharing, and the row says so.
+  /// A sharer under an older wording approving the current one. A consent
+  /// record is never re-dated by an edit, so the new one is a new grant:
+  /// revoke, then create. If the create fails the member is no longer
+  /// sharing, and the row says so.
   Future<void> _renew() async {
     if (_busy) return;
     final consented = await _confirmShare();
@@ -146,6 +147,10 @@ class _HouseholdAllergenSharingTileState
     // (HouseholdAllergenShare.fromMap); the write side must too.
     final userService = ServiceLocator.tryGet<UserService>();
     if (householdId == null || shares == null || userId == null) return;
+
+    // Set once the old share is gone in the replace branch: a failure after
+    // that leaves the member sharing nothing, and the message must say so.
+    var oldShareRemoved = false;
 
     // Latched BEFORE the first await, not just before the write: the profile
     // re-read below is an await too, and leaving the switch live across it lets
@@ -226,6 +231,7 @@ class _HouseholdAllergenSharingTileState
       try {
         if (replacing) {
           await shares.revoke(householdId);
+          oldShareRemoved = true;
           if (mounted) setState(() => _isSharing = false);
         }
         // The consent record is written HERE, in the same act as the list —
@@ -258,7 +264,9 @@ class _HouseholdAllergenSharingTileState
       if (mounted) {
         SnackBarUtils.showFailure(
           context,
-          what: context.l10n.householdAllergenShareFailed,
+          what: oldShareRemoved
+              ? context.l10n.householdAllergenShareRenewFailed
+              : context.l10n.householdAllergenShareFailed,
         );
       }
     } finally {

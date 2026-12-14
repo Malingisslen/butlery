@@ -1881,7 +1881,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Hushållet får se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem och inköpslistan kan påminna om varor som ofta innehåller dem. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser listan, även den som går med senare.\n\nListan visas som en gemensam lista för hela hushållet. Ingen ser vilken allergi som är vems, inte heller i påminnelserna, som bara visas för hushållets medlemmar och aldrig för andra på en delad inköpslista.\n\nKostval räknas som ett krav när menyn planeras: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
+      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
 
   @override
   String get householdAllergenShareConfirmAction => 'Dela';
@@ -1897,6 +1897,10 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get householdAllergenShareFailed =>
       'Det gick inte att ändra delningen just nu. Försök igen.';
+
+  @override
+  String get householdAllergenShareRenewFailed =>
+      'Det gick inte att godkänna den nya texten. Din lista delas inte just nu – slå på delningen igen för att försöka på nytt.';
 
   @override
   String get commonTurnOff => 'Stäng av';
@@ -3821,13 +3825,20 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst.';
+      'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier i hushållet påverkas inte – dem ändrar du under Mitt hushåll.';
 
   @override
   String get consentRevokeAll => 'Återkalla alla';
 
   @override
-  String get consentAllRevoked => 'Alla valfria samtycken har återkallats';
+  String get consentAllRevoked => 'Valen på den här sidan har återkallats';
+
+  @override
+  String get consentHouseholdAllergiesTitle => 'Allergier i hushållet';
+
+  @override
+  String get consentHouseholdAllergiesSubtitle =>
+      'Delning av dina allergier och barns allergiuppgifter slås på och av under Mitt hushåll.';
 
   @override
   String get consentRenewalTitle => 'Vi har uppdaterat våra användarvillkor';
@@ -12139,9 +12150,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeCollaborationDisable => 'Avaktivera samarbete';
 
   @override
-  String get recipeSharingStatus => 'Delningsstatus';
-
-  @override
   String get recipeSharingStopAll => 'Sluta dela med alla';
 
   @override
@@ -13717,6 +13725,31 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get recipeSharedWithTitle => 'Delat med';
+
+  @override
+  String recipeSharedWithSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mottagare',
+      one: '1 mottagare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cookSnapFoldSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count inlägg',
+      one: '1 inlägg',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get cookSnapAddTooltip => 'Lägg till matfoto';
 
   @override
@@ -14806,9 +14839,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get a11yToggleFullscreenChrome => 'Visa eller dölj kontroller';
 
   @override
-  String get a11yCommentsToggle => 'Visa eller dölj';
-
-  @override
   String get a11yShowSubstitutionsFor => 'Visa substitut';
 
   @override
@@ -14878,7 +14908,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get unnamedSharedList => '(Namnlös lista)';
 
   @override
-  String get recipeRelatedSectionTitle => 'Relaterade recept';
+  String get recipeRelatedSectionTitle => 'Liknande recept';
 
   @override
   String get recipeUsedInSectionTitle => 'Används i';
@@ -14887,7 +14917,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeRelatedLinkButton => '+ Länka relaterat recept';
 
   @override
-  String get recipeRelatedPickerTitle => 'Välj relaterade recept';
+  String get recipeRelatedPickerTitle => 'Välj liknande recept';
 
   @override
   String get recipeRelatedLinkSuccess => 'Recept länkat';
@@ -23101,6 +23131,24 @@ class AppLocalizationsSv extends AppLocalizations {
       'Gluten i hushållet, välj glutenfri';
 
   @override
+  String shoppingHintChooseLactoseFreeNamed(String names) {
+    return 'Laktos för $names, välj laktosfri';
+  }
+
+  @override
+  String shoppingHintChooseGlutenFreeNamed(String names) {
+    return 'Gluten för $names, välj glutenfri';
+  }
+
+  @override
+  String shoppingHintCheckContentsNamed(String allergen, String names) {
+    return 'Innehåller ofta $allergen, som $names undviker – kolla innehållet';
+  }
+
+  @override
+  String get shoppingHintOthersInHousehold => 'fler i hushållet';
+
+  @override
   String shoppingHintCheckContents(String allergen) {
     return 'Innehåller ofta $allergen, kolla innehållet';
   }
@@ -23115,7 +23163,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get householdAllergenShareRenewSubtitle =>
-      'Godkänn den nya texten så räknas dina val även på inköpslistan';
+      'Ny text: hushållet ser vems allergierna är. Tills du godkänner delar du som förut, utan namn.';
 
   @override
   String get householdAllergenShareRenewAction => 'Läs och godkänn';
@@ -23729,6 +23777,9 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuLegendSwapped => 'bytt rätt';
+
+  @override
   String a11yWeeklyMenuSwapBack(String dish) {
     return 'Byt tillbaka till $dish';
   }
@@ -23776,7 +23827,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipePartPickRelatedHint =>
-      'Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.';
+      'Vill du bara visa ett tillbehör bredvid rätten? Använd Liknande recept längre ned.';
 
   @override
   String recipePartPortions(String mealType, int portions) {
@@ -23982,7 +24033,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String relatedFromImportBand(String name, String recipe) {
-    return '$name nämns som tillbehör. Vill du lägga $recipe under Relaterade recept?';
+    return '$name nämns som tillbehör. Vill du lägga $recipe under Liknande recept?';
   }
 
   @override
@@ -23990,7 +24041,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String relatedFromImportChosen(String recipe) {
-    return '$recipe läggs under Relaterade recept när du sparar.';
+    return '$recipe läggs under Liknande recept när du sparar.';
   }
 
   @override

@@ -8,6 +8,7 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/utils/allergen_label.dart';
 import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
+import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
@@ -15,8 +16,7 @@ import 'package:butlery/widgets/shopping/shopping_row.dart';
 /// The reminder under a shopping row (BUT-2494): the kit's band with a warning
 /// glyph, the text, and a tick that says "Inte aktuellt".
 ///
-/// The text names a choice "i hushållet", never a person or where the choice
-/// came from, and never claims anything about rows without a box.
+/// The text never claims anything about rows without a box.
 class ShoppingDietaryHintBox extends StatelessWidget {
   const ShoppingDietaryHintBox({
     required this.hint,
@@ -27,17 +27,34 @@ class ShoppingDietaryHintBox extends StatelessWidget {
   final ShoppingDietaryHint hint;
   final VoidCallback onDismiss;
 
-  /// The sentence a hint reads as.
-  static String textFor(AppLocalizations l10n, ShoppingDietaryHint hint) =>
-      switch (hint.kind) {
+  /// The sentence a hint reads as. A hint with no names keeps the household
+  /// wording.
+  static String textFor(AppLocalizations l10n, ShoppingDietaryHint hint) {
+    final allergen = allergenLabel(l10n, hint.choiceKey).toLowerCase();
+    if (hint.names.isEmpty) {
+      return switch (hint.kind) {
         ShoppingDietaryHintKind.chooseFreeVariant => switch (hint.choiceKey) {
           'gluten' => l10n.shoppingHintChooseGlutenFree,
           _ => l10n.shoppingHintChooseLactoseFree,
         },
         ShoppingDietaryHintKind.checkContents => l10n.shoppingHintCheckContents(
-          allergenLabel(l10n, hint.choiceKey).toLowerCase(),
+          allergen,
         ),
       };
+    }
+    final names = PartialOutcome.joinNames([
+      ...hint.names,
+      if (hint.othersToo) l10n.shoppingHintOthersInHousehold,
+    ], l10n.partialOutcomeListAnd);
+    return switch (hint.kind) {
+      ShoppingDietaryHintKind.chooseFreeVariant => switch (hint.choiceKey) {
+        'gluten' => l10n.shoppingHintChooseGlutenFreeNamed(names),
+        _ => l10n.shoppingHintChooseLactoseFreeNamed(names),
+      },
+      ShoppingDietaryHintKind.checkContents =>
+        l10n.shoppingHintCheckContentsNamed(allergen, names),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {

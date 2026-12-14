@@ -54,11 +54,6 @@ class HouseholdAllergenShare {
   /// as the member's own settings edit, because a share that lags behind is a
   /// household filtering on an allergen list its owner has already changed —
   /// on this field that is a safety defect, not an inconsistency (DPIA R4).
-  /// **That seam is not built yet.** The settings row (BUT-1693) writes this
-  /// field when a member grants consent, but nothing re-writes it when they
-  /// later edit their allergens, and the repository has no method taking an
-  /// externally-created `WriteBatch`. Do not read this doc comment as a
-  /// description of existing behaviour.
   final DateTime? updatedAt;
 
   const HouseholdAllergenShare({
@@ -79,18 +74,30 @@ class HouseholdAllergenShare {
   ///
   /// v2 (BUT-2494) adds the shopping-list reminder to what the member agrees
   /// to. A v1 share keeps counting for the weekly menu it was given for.
-  static const String currentConsentVersion = 'v2';
+  /// v3 (samtycke-namn, Malin 2026-12-12) adds that the household sees whose
+  /// allergies they are: the member's name is shown with them.
+  static const String currentConsentVersion = 'v3';
 
   /// The wordings that name the shopping list. An explicit set rather than an
   /// ordering: a later wording that drops the shopping list must not count
   /// just because its number is higher.
-  static const Set<String> shoppingListConsentVersions = {'v2'};
+  static const Set<String> shoppingListConsentVersions = {'v2', 'v3'};
+
+  /// The wordings that told the member their name is shown with their list.
+  /// The one set every surface that names a person reads, so a later wording
+  /// cannot be added to one surface and forgotten on another.
+  static const Set<String> namedConsentVersions = {'v3'};
 
   /// Whether this share may feed the shopping-list reminder (GDPR Art. 5(1)(b),
   /// 9(2)(a)): a valid consent given under a wording that named that purpose.
   /// The menu reads [isValidConsent] alone and is untouched by this.
   bool get coversShoppingList =>
       isValidConsent && shoppingListConsentVersions.contains(consentVersion);
+
+  /// Whether the household may be shown that this list is this member's. A
+  /// v1/v2 share still counts where its wording allows, without a name.
+  bool get showsMemberName =>
+      isValidConsent && namedConsentVersions.contains(consentVersion);
 
   /// Deterministic id, so a member can hold exactly one share per household and
   /// the rules can derive ownership from the path.

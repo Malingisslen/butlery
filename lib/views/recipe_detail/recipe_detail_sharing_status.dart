@@ -14,6 +14,7 @@ import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/recipe/recipe_fold_section.dart';
 
 /// Shows sharing status for a recipe the user owns.
 /// Displays shared members/groups with per-item revoke buttons.
@@ -70,94 +71,86 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
 
     final cs = Theme.of(context).colorScheme;
 
+    final sharees = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: ButleryTextButton(
+            onPressed: () => _confirmStopAll(context),
+            icon: ButleryIcons.x,
+            label: context.l10n.recipeSharingStopAll,
+            tone: ButleryTextButtonTone.danger,
+          ),
+        ),
+        const SizedBox(height: AppDimensions.space8),
+
+        // Shared friends
+        if (sharedMemberIds.isNotEmpty) ...[
+          Text(
+            context.l10n.recipeSharingFriends,
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: AppDimensions.space4),
+          ...sharedMemberIds.map((userId) {
+            final friend = _friendsService.friends
+                .where((f) => f.uid == userId)
+                .firstOrNull;
+            final displayName = friend?.displayName ?? userId;
+            return _ShareeRow(
+              name: displayName,
+              icon: ButleryIcons.user,
+              onRevoke: () => _confirmRevokeMember(
+                context,
+                userId,
+                displayName,
+                isGroup: false,
+              ),
+            );
+          }),
+        ],
+
+        // Shared groups
+        if (categoryIds.isNotEmpty) ...[
+          if (sharedMemberIds.isNotEmpty)
+            const SizedBox(height: AppDimensions.space8),
+          Text(
+            context.l10n.recipeSharingGroups,
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: AppDimensions.space4),
+          ...categoryIds.map((groupId) {
+            final group = _friendsService.categoriesList
+                .where((c) => c.id == groupId)
+                .firstOrNull;
+            final displayName = group?.name ?? groupId;
+            return _ShareeRow(
+              name: displayName,
+              icon: ButleryIcons.users,
+              onRevoke: () => _confirmRevokeMember(
+                context,
+                groupId,
+                displayName,
+                isGroup: true,
+              ),
+            );
+          }),
+        ],
+      ],
+    );
+
     return Padding(
       padding: AppDimensions.responsiveContentPadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            children: [
-              ButleryIcon(
-                ButleryIcons.share2,
-                size: AppDimensions.iconSizeM,
-                color: cs.onSurface,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              Text(
-                context.l10n.recipeSharingStatus,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(color: cs.onSurface),
-              ),
-              const Spacer(),
-              // Stop sharing with all
-              ButleryTextButton(
-                onPressed: () => _confirmStopAll(context),
-                icon: ButleryIcons.x,
-                label: context.l10n.recipeSharingStopAll,
-                tone: ButleryTextButtonTone.danger,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space8),
-
-          // Shared friends
-          if (sharedMemberIds.isNotEmpty) ...[
-            Text(
-              context.l10n.recipeSharingFriends,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppDimensions.space4),
-            ...sharedMemberIds.map((userId) {
-              final friend = _friendsService.friends
-                  .where((f) => f.uid == userId)
-                  .firstOrNull;
-              final displayName = friend?.displayName ?? userId;
-              return _ShareeRow(
-                name: displayName,
-                icon: ButleryIcons.user,
-                onRevoke: () => _confirmRevokeMember(
-                  context,
-                  userId,
-                  displayName,
-                  isGroup: false,
-                ),
-              );
-            }),
-          ],
-
-          // Shared groups
-          if (categoryIds.isNotEmpty) ...[
-            if (sharedMemberIds.isNotEmpty)
-              const SizedBox(height: AppDimensions.space8),
-            Text(
-              context.l10n.recipeSharingGroups,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppDimensions.space4),
-            ...categoryIds.map((groupId) {
-              final group = _friendsService.categoriesList
-                  .where((c) => c.id == groupId)
-                  .firstOrNull;
-              final displayName = group?.name ?? groupId;
-              return _ShareeRow(
-                name: displayName,
-                icon: ButleryIcons.users,
-                onRevoke: () => _confirmRevokeMember(
-                  context,
-                  groupId,
-                  displayName,
-                  isGroup: true,
-                ),
-              );
-            }),
-          ],
-        ],
+      child: RecipeFoldSection(
+        title: context.l10n.recipeSharedWithTitle,
+        summary: context.l10n.recipeSharedWithSummary(
+          sharedMemberIds.length + categoryIds.length,
+        ),
+        child: sharees,
       ),
     );
   }

@@ -1,15 +1,8 @@
 /**
  * Firestore rules tests for `shopping_list_templates`.
  *
- * The app no longer creates or edits templates, so the rules refuse every
- * client create and update, the owner's and a guest's included. Stored
- * documents stay readable (owner, or anyone signed in when public) and
- * deletable by their owner.
- *
- * Each W test sends a create or update the previous rules allowed: the
- * owner writing as themselves with every required field, and for a guest a
- * private template. W3 and W4 differ from D1, and W6 from D3, only in the
- * operation.
+ * These tests pin that every client operation is refused, including the
+ * owner's own, a guest's and a document marked public.
  *
  * `PROBE_RULES_PATH` points the suite at another rules file.
  *
@@ -23,7 +16,6 @@ import {
   RulesTestContext,
   RulesTestEnvironment,
   assertFails,
-  assertSucceeds,
 } from "@firebase/rules-unit-testing";
 
 const PROJECT_ID = "butlery-rules-shopping-list-templates";
@@ -33,6 +25,7 @@ const RULES_PATH =
 const COLLECTION = "shopping_list_templates";
 
 const OWNER = "uidOwner";
+const VICTIM = "uidVictim";
 const STRANGER = "uidStranger";
 const GUEST = "uidGuest";
 
@@ -105,76 +98,49 @@ async function seedTemplate(
   });
 }
 
-test("W1 the owner cannot create a private template as themselves", async () => {
-  await assertFails(ownerDb().doc(`${COLLECTION}/w1-new`).set(template(OWNER)));
+test("T1 the owner cannot create a template as themselves", async () => {
+  await assertFails(ownerDb().doc(`${COLLECTION}/t1-new`).set(template(OWNER)));
 });
 
-test("W2 the owner cannot create a public template as themselves", async () => {
+test("T2 a guest cannot create a template as themselves", async () => {
+  await assertFails(guestDb().doc(`${COLLECTION}/t2-new`).set(template(GUEST)));
+});
+
+test("T3 the owner cannot read their own template", async () => {
+  await seedTemplate("t3", OWNER);
+  await assertFails(ownerDb().doc(`${COLLECTION}/t3`).get());
+});
+
+test("T4 a public template is not readable by another signed-in user", async () => {
+  await seedTemplate("t4", OWNER, { isPublic: true });
+  await assertFails(strangerDb().doc(`${COLLECTION}/t4`).get());
+});
+
+test("T5 the owner cannot list their templates by ownerId", async () => {
+  await seedTemplate("t5", OWNER);
   await assertFails(
-    ownerDb()
-      .doc(`${COLLECTION}/w2-new`)
-      .set(template(OWNER, { isPublic: true })),
-  );
-});
-
-test("W3 the owner cannot rename their template", async () => {
-  await seedTemplate("w3", OWNER);
-  await assertFails(ownerDb().doc(`${COLLECTION}/w3`).update({ name: "Fest" }));
-});
-
-test("W4 the owner cannot rewrite their template keeping ownerId", async () => {
-  await seedTemplate("w4", OWNER);
-  await assertFails(
-    ownerDb()
-      .doc(`${COLLECTION}/w4`)
-      .set(template(OWNER, { name: "Ny" })),
-  );
-});
-
-test("W5 a guest cannot create a private template as themselves", async () => {
-  await assertFails(guestDb().doc(`${COLLECTION}/w5-new`).set(template(GUEST)));
-});
-
-test("W6 a guest cannot rename their private template", async () => {
-  await seedTemplate("w6", GUEST);
-  await assertFails(guestDb().doc(`${COLLECTION}/w6`).update({ name: "Fest" }));
-});
-
-test("R1 the owner can read their private template", async () => {
-  await seedTemplate("r1", OWNER);
-  await assertSucceeds(ownerDb().doc(`${COLLECTION}/r1`).get());
-});
-
-test("R2 another user can read a public template", async () => {
-  await seedTemplate("r2", OWNER, { isPublic: true });
-  await assertSucceeds(strangerDb().doc(`${COLLECTION}/r2`).get());
-});
-
-test("R3 another user cannot read a private template", async () => {
-  await seedTemplate("r3", OWNER);
-  await assertFails(strangerDb().doc(`${COLLECTION}/r3`).get());
-});
-
-test("R4 the owner can list their templates by ownerId", async () => {
-  await seedTemplate("r4", OWNER);
-  await assertSucceeds(
     ownerDb().collection(COLLECTION).where("ownerId", "==", OWNER).get(),
   );
 });
 
-test("D1 the owner can delete their template", async () => {
-  await seedTemplate("d1", OWNER);
-  await assertSucceeds(ownerDb().doc(`${COLLECTION}/d1`).delete());
+test("T6 the owner cannot edit their template", async () => {
+  await seedTemplate("t6", OWNER);
+  await assertFails(ownerDb().doc(`${COLLECTION}/t6`).update({ name: "Fest" }));
 });
 
-test("D2 another user cannot delete the template", async () => {
-  await seedTemplate("d2", OWNER);
-  await assertFails(strangerDb().doc(`${COLLECTION}/d2`).delete());
+test("T7 the owner cannot move the template to another uid", async () => {
+  await seedTemplate("t7", OWNER);
+  await assertFails(ownerDb().doc(`${COLLECTION}/t7`).update({ ownerId: VICTIM }));
 });
 
-test("D3 a guest can delete their private template", async () => {
-  await seedTemplate("d3", GUEST);
-  await assertSucceeds(guestDb().doc(`${COLLECTION}/d3`).delete());
+test("T8 the owner cannot delete their template", async () => {
+  await seedTemplate("t8", OWNER);
+  await assertFails(ownerDb().doc(`${COLLECTION}/t8`).delete());
+});
+
+test("T9 a guest cannot delete their template", async () => {
+  await seedTemplate("t9", GUEST);
+  await assertFails(guestDb().doc(`${COLLECTION}/t9`).delete());
 });
 
 async function run(): Promise<void> {

@@ -465,7 +465,7 @@
       "id": "svc-household",
       "label": "HouseholdService — hushållsallergenunion (+ roster för närvaroval)",
       "context": "service",
-      "path": "lib/services/household_service.dart, lib/services/family/household_roster_service.dart, lib/repositories/firebase/firebase_household_allergen_share_repository.dart"
+      "path": "lib/services/household_service.dart, lib/services/family/household_roster_service.dart, lib/repositories/firebase/firebase_household_allergen_share_repository.dart, lib/models/household_allergen_share.dart"
     },
     {
       "id": "svc-social-share",
@@ -559,7 +559,7 @@
     },
     {
       "id": "v-recipe-sharing-status",
-      "label": "Delningsstatus på receptet (återkalla person/grupp · sluta dela)",
+      "label": "Delat med på receptet, hopfälld rad (återkalla person/grupp · sluta dela)",
       "context": "view",
       "path": "lib/views/recipe_detail/recipe_detail_sharing_status.dart"
     },
@@ -1422,8 +1422,20 @@
       "path": "lib/viewmodels/shopping/shopping_dietary_hints_controller.dart, lib/widgets/shopping/shopping_dietary_hints_scope.dart, lib/services/shopping/shopping_dietary_hints.dart"
     },
     {
+      "id": "v-min-familj",
+      "label": "Min familj (hushållsdelning av allergier, barn-/gästprofiler)",
+      "context": "view",
+      "path": "lib/views/family/min_familj_view.dart, lib/views/settings/widgets/household_allergen_sharing_tile.dart"
+    },
+    {
+      "id": "vm-meal-eater-allergen-reader",
+      "label": "MealEaterAllergenReader — allergier per person i Vilka äter?",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/meal_eater_allergen_reader.dart"
+    },
+    {
       "id": "vm-household-shopping-choices",
-      "label": "HouseholdShoppingChoices — hushållets val för korgen (v2-samtycke)",
+      "label": "HouseholdShoppingChoices — hushållets val för korgen (v2/v3-samtycke, namn bara under v3)",
       "context": "viewmodel",
       "path": "lib/viewmodels/shopping/household_shopping_choices.dart"
     },
@@ -4136,7 +4148,7 @@
     {
       "id": "flow-auth-6",
       "label": "samtycke (GDPR)",
-      "description": "Visning och uppdatering av samtycke för analys, marknadsföring, sociala funktioner och pushnotiser enligt GDPR artikel 7.",
+      "description": "Visning och uppdatering av samtycke för analys, marknadsföring, sociala funktioner och pushnotiser enligt GDPR artikel 7. Raden \"Allergier i hushållet\" öppnar Min familj (Routes.settingsFamily), där hushållsdelning av allergier och barnens allergisamtycke slås av och på; de ingår inte i samtyckesposten och \"Återkalla alla\" rör dem inte.",
       "features": [
         "AUTH-12"
       ],
@@ -4195,6 +4207,13 @@
           "to": "ds-users",
           "payload": "skriver samtyckesdokumentet (auditloggat)",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-consent",
+          "to": "v-min-familj",
+          "payload": "raden \"Allergier i hushållet\" → Navigator.pushNamed(Routes.settingsFamily)",
+          "transport": "navigation",
           "verified": true
         }
       ],
@@ -5408,6 +5427,20 @@
         },
         {
           "from": "v-eaters-sheet",
+          "to": "vm-meal-eater-allergen-reader",
+          "payload": "sourcesFor(roster): allergier per person; en annan vuxens delning läses bara under v3 (HouseholdAllergenShare.namedConsentVersions) och visas då med namn, v1/v2 ger ingen källa",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-meal-eater-allergen-reader",
+          "to": "svc-household",
+          "payload": "getByHousehold(householdId) via HouseholdLinks.allergenShares()",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-eaters-sheet",
           "to": "vm-weekly-plan",
           "payload": "setSlotPresence/setDayPresence(count:) → WeeklyMenuPlanService.withEaters (eaterCounts per pass)",
           "transport": "method call",
@@ -5946,7 +5979,7 @@
     {
       "id": "flow-menu-shopping-allergy-reminders",
       "label": "Allergipåminnelser i inköpslistan",
-      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 och barn-/gästprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
+      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 (utan namn) eller v3 (med medlemmens namn) och barn-/gästprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
       "features": [
         "MENU-11",
         "MENU-13"
@@ -5991,8 +6024,22 @@
         {
           "from": "vm-household-shopping-choices",
           "to": "svc-household",
-          "payload": "delade allergier (v2) och barn-/gästprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
+          "payload": "delade allergier (v2 utan namn, v3 med showsMemberName) och barn-/gästprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-household-shopping-choices",
+          "to": "svc-user",
+          "payload": "visningsnamn för medlemmar med v3-delning (ProfileDirectory.getUserProfiles; saknas namnet räknas allergin utan namn och svaret cachas inte)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "ds-users",
+          "payload": "profilbatch (displayName)",
+          "transport": "Firestore read",
           "verified": true
         },
         {

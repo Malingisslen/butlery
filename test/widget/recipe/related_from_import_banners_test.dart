@@ -100,7 +100,7 @@ void main() {
       expect(
         find.text(
           'Pressgurka nämns som tillbehör. Vill du lägga Pressgurka under '
-          'Relaterade recept?',
+          'Liknande recept?',
         ),
         findsOneWidget,
       );
@@ -110,7 +110,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(vm.relatedFromImport.isChosen('p'), isTrue);
       expect(
-        find.text('Pressgurka läggs under Relaterade recept när du sparar.'),
+        find.text('Pressgurka läggs under Liknande recept när du sparar.'),
         findsOneWidget,
       );
 
