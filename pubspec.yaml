@@ -173,7 +173,7 @@ dev_dependencies:
   # Test-only platform interfaces imported directly by unit tests
   # (depend_on_referenced_packages enforcement).
   plugin_platform_interface: ^2.1.8
-  firebase_core_platform_interface: ^8.1.1
+  firebase_core_platform_interface: ^8.2.0
   # Mocked directly to assert tapped links call launchUrl without opening a
   # browser (linkified_text + markdown_body link tests, BUT-1446).
   url_launcher_platform_interface: ^2.3.2
