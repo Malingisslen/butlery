@@ -98,11 +98,13 @@ const coverage: UnitCase[] = [
     },
   },
   {
-    name: "only the three single-document sections have no cap",
+    // household_recipe_share reads the requester's two documents; the index's
+    // recipe ids are bounded by INDEX_RECIPE_CAP.
+    name: "only the single-document sections have no cap",
     fn: async () => {
       assertEqual(
         ALL_CASES.filter((c) => !c.overCap).map((c) => c.section).sort().join(","),
-        "account_deletion_request,guest_quota,mfa_recovery_attempts",
+        "account_deletion_request,guest_quota,household_recipe_share,mfa_recovery_attempts",
         "uncapped sections",
       );
     },
@@ -461,7 +463,7 @@ const indexCases: UnitCase[] = [
           .map(([n]) => n)
           .sort()
           .join(","),
-        "account_deletion_request,guest_quota,legacy_shopping_lists,mfa_recovery_attempts",
+        "account_deletion_request,guest_quota,household_recipe_share,legacy_shopping_lists,mfa_recovery_attempts",
         "sections absent from the shape check",
       );
       const all = overrides();

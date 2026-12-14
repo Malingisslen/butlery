@@ -28,6 +28,7 @@ import {
 import { probeUserSubcollections } from "./residual-probe-user-subcollections";
 import { probeHouseholdWeeks } from "./household-weeks";
 import { probeRecipeGrants } from "../../family/household-recipe-access-store";
+import { probeRecipeShares } from "../../family/household-recipe-share-store";
 import { probeFamilyData } from "./residual-probe-family";
 import {
   probeNotificationEffectiveness,
@@ -105,6 +106,7 @@ export async function probeResidualData(
   residual += await probeRetentionAnalytics(db, uid);
   residual += await probeHouseholdWeeks(db, uid);
   residual += await probeRecipeGrants(db, uid);
+  residual += await probeRecipeShares(db, uid);
   residual += await probeFamilyData(db, uid);
 
   if (

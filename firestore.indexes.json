@@ -607,6 +607,21 @@
       "indexes": []
     },
     {
+      "collectionGroup": "recipe_household_index",
+      "fieldPath": "recipes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "recipe_household_share",
+      "fieldPath": "dirty",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "recipe_household_share",
+      "fieldPath": "readers",
+      "indexes": []
+    },
+    {
       "collectionGroup": "canonical_rating_events",
       "fieldPath": "createdAt",
       "indexes": [

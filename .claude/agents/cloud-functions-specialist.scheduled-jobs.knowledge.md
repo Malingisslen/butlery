@@ -26,6 +26,12 @@
   `maxInstances` only, so a declared timeout is unguarded; assert
   `__endpoint.timeoutSeconds` and that the in-code self-budget is below it, or
   the job joins the siblings whose 8-minute budgets have never been reachable.
+- **A dirty-mark a scheduled pass consumes is lost for good if its WRITER swallows
+  the failure.** The pass only sees marks that landed, so a "never throws" mark step on
+  a `retry: true` trigger must return its failure and the trigger must throw AFTER the
+  main path ran (redelivery re-marks; the main path is idempotent). Only NOT_FOUND
+  (grpc 5 = "not a sharer") is benign. One hot doc taking every mark (a whole-collection
+  retag) is exactly where ABORTED/DEADLINE_EXCEEDED appear (`markRecipeDirty`).
 - **A repair that re-derives a rollup delta must use the nightly job's window
   CONSTANTS and pin each LENGTH at its edge** — a user seen at offset N-1 counts, at
   N does not, per window (`wau7d` 7, `wau28d` 28). A fixture three days apart leaves

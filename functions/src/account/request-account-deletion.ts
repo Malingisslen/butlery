@@ -103,6 +103,7 @@ import { cleanUserFromLearnedAliases } from "./cascade/learned-aliases";
 import { handOverErasedOwnersHouseholdGroups } from "./cascade/group-handover";
 import { scrubIngredientChangeRequestAuthors } from "./cascade/ingredient-change-requests";
 import { eraseUidFromRecipeGrants } from "../family/household-recipe-access-store";
+import { eraseUidFromRecipeShares } from "../family/household-recipe-share-store";
 import { Collections } from "../shared/collections";
 import { reportOnDemandOutcome } from "./erasure-alert-log";
 import { CallerAuth, isGuestCaller } from "../shared/caller-eligibility";
@@ -581,6 +582,14 @@ export async function runAccountDeletionWithDeps(
   // a reader of everyone else's. Ships with its two probe legs.
   await runStep("household_recipe_grants", result, async () => {
     await eraseUidFromRecipeGrants(database, uid, new Date());
+    return true;
+  });
+
+  // Hushållet del 3b: the user stops sharing their recipes (households'
+  // `recipeSharerIds`, their share and index), and stops being a reader of
+  // anyone else's share. Ships with its probe legs.
+  await runStep("household_recipe_shares", result, async () => {
+    await eraseUidFromRecipeShares(database, uid);
     return true;
   });
 

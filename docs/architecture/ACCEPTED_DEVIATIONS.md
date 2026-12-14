@@ -7707,3 +7707,47 @@ Retires "`authType` is not on `isPersonAuth`'s deny list" in the del 3a entry. `
 `unauthenticated` and `unknown`; any other type, `api_key` included, passes with a non-empty
 `authId`, and the grant still needs `authId` to equal the dish's `recipeOwnerId`. Staging run
 48871972539 reported an adult's own signed-in write as `api_key`.
+
+## Shared recipe collections: an adult shares their recipes with the household (BUT-2561 del 3b, 2026-12-14)
+
+`recipe_household_share/{ownerId}` and `recipe_household_index/{ownerId}`, written only by
+`setHouseholdRecipeShare`, `syncPublicRecipe` and `onRecipeDeleted` (the marks),
+`drainAggregations` (every minute), `onHouseholdWritten`, the Monday pass
+`activateHouseholdRecipeAccess` and the erasure; the households' `recipeSharerIds` are
+server-written. The recipe rule's second `allow get` and the index's `allow get` read the
+share's `readerIds`. Plan: `tasks/hushallet-del3-plan.md` (utkast 5 and "Tillägg 14 dec").
+
+- **Delay.** A recipe write marks the recipe on the owner's share; the minute pass writes the
+  row, so an edit reaches the other adults' suggestions up to about a minute later; when the
+  index must be rebuilt and the pass is short of time, the rebuild waits for a later pass. An owner
+  who does not share has no share document: the mark fails with NOT_FOUND and nothing is
+  written or read. A write that leaves the recipe's index row as it was marks nothing.
+- **Cap.** The index holds the most recently updated recipes up to 1000, or fewer when the
+  rows pass about 700 kB, and then says `truncated`. While it is truncated, a new recipe or the
+  removal of one in the index rebuilds the whole index (one read per recipe). A recipe edited outside the
+  row's fields is not re-ordered.
+- **Teens.** Readers of a share are the adult members other than the owner (`isAccountAdult`:
+  the year count, else `isMinor == false`, else not adult). A teen or a member of unknown age
+  never reads a share or its index; they open a dish in the week through its grant, as in del 3a.
+- **Turning off.** Weeks further ahead than the window that only the share let in lose their
+  basis; dishes in weeks already inside the window stay open until each week ends. A failure of
+  that step is logged and not retried. A `share` basis is passed on to a new week only while
+  the owner shares. Dishes already in the week when sharing is turned on get their grant the
+  next time that week is saved.
+- **Other households.** The index stays while the owner shares with another household; only
+  the readers change.
+- **The row.** A row is the recipe's `core` with the keys in `INDEX_ROW_CORE_KEYS` only,
+  including the owner's own rating, favourite flag and last cooked date, which suggestions
+  read; every reader may already get the whole recipe through the share. A recipe in the
+  trash leaves the index and comes back when restored.
+- **A lost trigger.** If `onHouseholdWritten` fails for good, a member who left stays a reader
+  of a share until the Monday pass rechecks it (at most a week). Blocking between members
+  does not stop one reading the other's share.
+- **Consent.** Each choice is an `audit_logs` row (`consent_granted` / `consent_revoked`,
+  `resourceType: household_recipe_share`), one per user and household, holding the latest
+  choice under `userIdHash`, kept under the consent retention and not removed by erasure.
+- **Art. 15.** The owner's export (`exportErasureResidue`, `household_recipe_share`) lists the
+  households they share with and the ids of the recipes in the index, without the readers
+  (other people's uids) and without the rows; a reader's export does not show the shares
+  naming them (BUT-2414's shape). Erasure stops the user sharing, deletes their share and
+  index, and removes them as a reader of every other share.

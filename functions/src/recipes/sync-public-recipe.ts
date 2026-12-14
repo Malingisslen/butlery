@@ -17,6 +17,7 @@ import { logger } from "firebase-functions/logger";
 import { Collections } from "../shared/collections";
 import { ACCOUNT_MATURITY_MS } from "../shared/caller-eligibility";
 import { erasureUnderway } from "../social/hold-shares-on-block";
+import { markHouseholdIndexDirty, MarkResult } from "../family/household-recipe-index-store";
 import {
   PublicImageStore,
   parseDownloadUrl,
@@ -292,6 +293,58 @@ async function prunePublicPhotos(
   if (pending > 0) throw new PublicPhotosPendingError();
 }
 
+/** The two steps a recipe write runs; injectable for tests. */
+export interface RecipeWriteSteps {
+  /** Hushållet del 3b: marks the recipe for its owner's shared index. */
+  markHouseholdIndex: (uid: string, recipeId: string, before: Data | null, after: Data | null) => Promise<MarkResult>;
+  syncPublicCopy: (uid: string, recipeId: string) => Promise<void>;
+}
+
+/** Thrown after the public step so the trigger's retry marks the recipe again. */
+export class HouseholdIndexMarkFailedError extends Error {
+  constructor() {
+    super("household index mark failed");
+    this.name = "HouseholdIndexMarkFailedError";
+  }
+}
+
+/**
+ * The trigger's body. The household index step comes before the returns
+ * below, so a private recipe reaches its owner's shared index. A failed mark
+ * does not stop the public-copy sync; it is thrown afterwards, and both
+ * steps are safe to run again on redelivery.
+ */
+export async function handleRecipeWritten(
+  steps: RecipeWriteSteps,
+  uid: string,
+  recipeId: string,
+  before: Data | null,
+  after: Data | null,
+): Promise<void> {
+  let mark: MarkResult;
+  try {
+    mark = await steps.markHouseholdIndex(uid, recipeId, before, after);
+  } catch {
+    mark = "failed";
+  }
+  await syncPublicStep(steps, uid, recipeId, before, after);
+  if (mark === "failed") throw new HouseholdIndexMarkFailedError();
+}
+
+async function syncPublicStep(
+  steps: RecipeWriteSteps,
+  uid: string,
+  recipeId: string,
+  before: Data | null,
+  after: Data | null,
+): Promise<void> {
+  // Neither side asks for the profile: a copy cannot exist that this write
+  // should change, so the ordinary recipe save costs no reads.
+  if (!wantsProfile(before) && !wantsProfile(after)) return;
+  if (before && after && !copyInputsChanged(before, after)) return;
+  await steps.syncPublicCopy(uid, recipeId);
+}
+
 export const syncPublicRecipe = onDocumentWritten(
   // retry:true: v2 event triggers drop a thrown error otherwise. The handler
   // re-reads current state, so a re-run converges on the same result.
@@ -299,27 +352,30 @@ export const syncPublicRecipe = onDocumentWritten(
   async (event) => {
     const before = event.data?.before?.exists ? (event.data.before.data() as Data) : null;
     const after = event.data?.after?.exists ? (event.data.after.data() as Data) : null;
-    // Neither side asks for the profile: a copy cannot exist that this write
-    // should change, so the ordinary recipe save costs no reads.
-    if (!wantsProfile(before) && !wantsProfile(after)) return;
-    if (before && after && !copyInputsChanged(before, after)) return;
-
     const { uid, recipeId } = event.params;
-    try {
-      const standing = await readOwnerStanding(uid);
-      const result = await reconcilePublicRecipe(getFirestore(), uid, recipeId, standing);
-      logger.info("public_recipe.sync", { event: "public_recipe.sync", recipeId, ...result });
-    } catch (err) {
-      // Code and name only: a Storage error's message names the object path,
-      // which carries the uid.
-      const e = err as { code?: unknown; name?: unknown };
-      logger.error("public_recipe.sync_failed", {
-        event: "public_recipe.sync_failed",
-        recipeId,
-        errCode: typeof e?.code === "string" || typeof e?.code === "number" ? e.code : null,
-        errName: typeof e?.name === "string" ? e.name : null,
-      });
-      throw err;
-    }
+    await handleRecipeWritten({
+      markHouseholdIndex: (owner, recipe, b, a) =>
+        markHouseholdIndexDirty(getFirestore(), owner, recipe, b, a),
+      syncPublicCopy,
+    }, uid, recipeId, before, after);
   },
 );
+
+async function syncPublicCopy(uid: string, recipeId: string): Promise<void> {
+  try {
+    const standing = await readOwnerStanding(uid);
+    const result = await reconcilePublicRecipe(getFirestore(), uid, recipeId, standing);
+    logger.info("public_recipe.sync", { event: "public_recipe.sync", recipeId, ...result });
+  } catch (err) {
+    // Code and name only: a Storage error's message names the object path,
+    // which carries the uid.
+    const e = err as { code?: unknown; name?: unknown };
+    logger.error("public_recipe.sync_failed", {
+      event: "public_recipe.sync_failed",
+      recipeId,
+      errCode: typeof e?.code === "string" || typeof e?.code === "number" ? e.code : null,
+      errName: typeof e?.name === "string" ? e.name : null,
+    });
+    throw err;
+  }
+}

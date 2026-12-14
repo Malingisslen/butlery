@@ -136,6 +136,10 @@ function deletionSource(): string {
   files.push(path.join(FUNCTIONS_SRC, "cleanup/on-user-deleted.ts"));
   // The `household_recipe_grants` cascade step calls this module's eraser.
   files.push(path.join(FUNCTIONS_SRC, "family/household-recipe-access-store.ts"));
+  // The `household_recipe_shares` step calls this module's eraser, which
+  // deletes the share and, through `indexRef`, the index.
+  files.push(path.join(FUNCTIONS_SRC, "family/household-recipe-share-store.ts"));
+  files.push(path.join(FUNCTIONS_SRC, "family/household-recipe-index-store.ts"));
   return files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
 }
 

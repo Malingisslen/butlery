@@ -660,6 +660,18 @@
       "path": "Firestore"
     },
     {
+      "id": "cf-household-recipe-share",
+      "label": "setHouseholdRecipeShare · indexpasset i drainAggregations — delade receptsamlingar i hushållet",
+      "context": "cloud-function",
+      "path": "functions/src/family/set-household-recipe-share.ts, functions/src/scheduled/maintenance-dispatchers.ts, functions/src/family/household-recipe-share-store.ts, functions/src/family/household-recipe-index-store.ts"
+    },
+    {
+      "id": "ds-recipe-household-share",
+      "label": "recipe_household_share/{owner} · recipe_household_index/{owner}",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
       "id": "ds-family-ratings",
       "label": "family_ratings",
       "context": "datastore",
@@ -3728,6 +3740,13 @@
         },
         {
           "from": "cf-request-deletion",
+          "to": "ds-recipe-household-share",
+          "payload": "kaskadsteget household_recipe_shares: användarens delning och index raderas, uid tas bort som läsare i andras delningar och ur hushållens recipeSharerIds; slutkontrollen kontrollerar alla fyra",
+          "transport": "Admin SDK delete + write",
+          "verified": true
+        },
+        {
+          "from": "cf-request-deletion",
           "to": "ds-auth",
           "payload": "admin.auth().deleteUser(uid) — allra sista steget, efter all städning",
           "transport": "Admin SDK",
@@ -5535,8 +5554,36 @@
         {
           "from": "cf-household-week-written",
           "to": "ds-recipe-household-access",
-          "payload": "skriver household_recipe_grants/{recept} under ägarens recipe_household_access",
+          "payload": "skriver household_recipe_grants/{recept} under ägarens recipe_household_access; en rätt ur en delad samling (ägaren står i hushållets recipeSharerIds) får grunden share, som bara ärvs till nya veckor medan ägaren delar",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "cf-household-recipe-share",
+          "to": "ds-recipe-household-share",
+          "payload": "setHouseholdRecipeShare (App Check, hastighetsgräns; bara en vuxen medlem kan slå på): slår på eller av delningen per hushåll i en transaktion — delningsdokumentet med hushållets andra vuxna som läsare, hushållets recipeSharerIds och en samtyckesrad i audit_logs; påslag bygger indexet med upp till 1000 recept, avslag tar bort behörighetsveckor med enbart grunden share som ligger mer än åtta veckor fram",
+          "transport": "Callable + Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "cf-sync-public-recipe",
+          "to": "ds-recipe-household-share",
+          "payload": "syncPublicRecipe markerar receptet som ändrat (dirty) i ägarens delningsdokument innan något annat steg, när receptets indexrad ändrats, utan förläsning; finns ingen delning skrivs ingenting",
+          "transport": "Firestore update",
+          "verified": true
+        },
+        {
+          "from": "cf-household-recipe-share",
+          "to": "ds-recipe-household-share",
+          "payload": "drainAggregations (varje minut) kör indexpasset refreshDirtyIndexes: uppdaterar de markerade raderna i recipe_household_index, eller bygger om hela indexet när en radvis uppdatering inte räcker; en ombyggnad som passet inte har tid för väntar till ett senare pass",
+          "transport": "Scheduled function + Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "cf-household-week-written",
+          "to": "ds-recipe-household-share",
+          "payload": "måndagsfunktionen activateHouseholdRecipeAccess stämmer också av delningarnas läsare mot hushållens vuxna medlemmar; onHouseholdWritten gör samma sak när ett hushåll ändrar medlemmar eller raderas",
+          "transport": "Firestore transaction",
           "verified": true
         }
       ],
@@ -8467,6 +8514,13 @@
           "to": "ds-recipe-household-access",
           "payload": "tar bort receptets hushållsbehörighet (household_recipe_grants/{recept}), utom när receptet ligger kvar i papperskorgen eller har återställts",
           "transport": "Firestore delete",
+          "verified": true
+        },
+        {
+          "from": "cf-cleanup-recipe-storage",
+          "to": "ds-recipe-household-share",
+          "payload": "markerar receptet som ändrat i ägarens delningsdokument, även när receptet ligger i papperskorgen, så att minutpasset tar bort raden ur indexet",
+          "transport": "Firestore update",
           "verified": true
         },
         {

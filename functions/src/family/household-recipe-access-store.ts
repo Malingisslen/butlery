@@ -30,6 +30,8 @@ import {
   pairKey,
   pruneEnded,
   readByHousehold,
+  sharerIdsOf,
+  withoutPendingShareWeeks,
   withoutReader,
 } from "./household-recipe-access";
 
@@ -106,6 +108,7 @@ export async function syncWeekGrants(
     const [weekSnap, householdSnap] = await tx.getAll(weekRef, householdRef);
     const livePairs = weekSnap.exists ? dishPairsOf(weekSnap.data()?.entries) : new Map();
     const members = householdSnap.exists ? memberIdsOf(householdSnap.data()) : [];
+    const sharers = new Set(householdSnap.exists ? sharerIdsOf(householdSnap.data()) : []);
     const all = new Map([...beforePairs, ...afterPairs, ...livePairs]);
     if (all.size === 0) return { pairs: 0, written: 0 };
     // Above the cap only dishes that stay in the week are skipped, so a dish
@@ -133,6 +136,7 @@ export async function syncWeekGrants(
         members,
         inLiveWeek: livePairs.has(key),
         addedByOwner,
+        ownerShares: sharers.has(p.ownerId),
       }, nowMs);
       const doc = grantDocument(p.ownerId, p.recipeId, next, currentMonday);
       if (writeGrant(tx, refs[i], stored, doc)) written++;
@@ -272,6 +276,30 @@ export function syncHouseholdMembers(
     (stored, ownerId) => applyMembers(stored, ownerId, householdId, members, nowMs),
     now,
     "syncHouseholdMembers",
+  );
+}
+
+/**
+ * Del 3b: [ownerId] stopped sharing with [householdId]. Their recipes' weeks
+ * there that only the share let in and that give no readers yet are dropped;
+ * weeks already giving readers keep them until they end. Other owners' weeks
+ * are not changed.
+ */
+export function dropPendingShareGrants(
+  db: Firestore,
+  ownerId: string,
+  householdId: string,
+  now: Date,
+): Promise<{ scanned: number; written: number }> {
+  const currentMonday = mondayOf(currentWeekKey(now));
+  return recomputeEach(
+    db,
+    grantGroup(db).where("householdIds", "array-contains", householdId),
+    (stored, owner) => owner === ownerId
+      ? withoutPendingShareWeeks(stored, householdId, currentMonday)
+      : stored,
+    now,
+    "dropPendingShareGrants",
   );
 }
 

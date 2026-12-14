@@ -257,6 +257,9 @@ export { onHouseholdWritten } from "./family/on-household-written";
 // come within eight weeks and checks readers against each household.
 export { onHouseholdWeekWritten } from "./family/on-household-week-written";
 export { activateHouseholdRecipeAccess } from "./family/activate-household-recipe-access";
+// Hushållet del 3b: an adult shares their recipe collection with a household;
+// `drainAggregations` keeps the shared index in step with their edits.
+export { setHouseholdRecipeShare } from "./family/set-household-recipe-share";
 
 // BUT-1629: the only path by which a minor can become searchable. The rules
 // hard-deny (BUT-1626) blocks every CLIENT write of isSearchable:true for a
