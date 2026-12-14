@@ -2218,6 +2218,29 @@
     "äppelmust": {
       "food": 659,
       "gPerDl": 100
+    },
+    "apelsinsaft": {
+      "food": 641,
+      "gPerDl": 100,
+      "units": {
+        "st": 70
+      }
+    },
+    "agavesirap": {
+      "food": 1894,
+      "gPerDl": 140
+    },
+    "skorpsmulor": {
+      "food": 1603,
+      "gPerDl": 50
+    },
+    "öl": {
+      "food": 1902,
+      "gPerDl": 100
+    },
+    "fisksås": {
+      "food": 6675,
+      "gPerDl": 120
     }
   },
   "aliases": {
@@ -2625,7 +2648,11 @@
     "böcklingar": "böckling",
     "hela hasselnötskärnor": "hasselnötter",
     "matpäron": "päron",
-    "vispad grädde": "vispgrädde"
+    "vispad grädde": "vispgrädde",
+    "lantvetemjöl": "vetemjöl",
+    "thaibasilika": "basilika",
+    "cheddarost": "herrgårdsost",
+    "pressad apelsinsaft": "apelsinsaft"
   },
   "negligible": [
     "anis",
