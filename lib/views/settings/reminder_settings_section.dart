@@ -14,69 +14,45 @@ import 'package:butlery/widgets/notifications/reminder_labels.dart';
 
 /// "Påminnelser" in notification settings: the planning reminder's switch,
 /// weekday and time. Draws nothing on web, with the Remote Config switch off,
-/// or when no account is signed in. [viewModel] and [phoneBlocksNotifications]
-/// are seams for tests.
+/// or when no account is signed in. [phoneBlocked] is the page's own reading
+/// of the phone's notification setting: the page already warns about it, so
+/// the section only greys its switch and adds no second notice. [viewModel] is
+/// a seam for tests.
 class ReminderSettingsSection extends StatefulWidget {
   const ReminderSettingsSection({
     super.key,
     this.viewModel,
-    this.phoneBlocksNotifications,
+    this.phoneBlocked = false,
   });
 
   final ReminderSettingsViewModel? viewModel;
-  final Future<bool> Function()? phoneBlocksNotifications;
+  final bool phoneBlocked;
 
   @override
   State<ReminderSettingsSection> createState() =>
       _ReminderSettingsSectionState();
 }
 
-class _ReminderSettingsSectionState extends State<ReminderSettingsSection>
-    with WidgetsBindingObserver {
+class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
   late final ReminderSettingsViewModel? _vm =
       widget.viewModel ?? ReminderSettingsViewModel.tryFromLocator();
-  bool _blocked = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _vm?.addListener(_onChanged);
-    if (_vm?.available ?? false) {
-      unawaited(_vm!.load());
-      unawaited(_checkBlocked());
-    }
+    if (_vm?.available ?? false) unawaited(_vm!.load());
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _vm?.removeListener(_onChanged);
     if (widget.viewModel == null) _vm?.dispose();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Back from the phone's settings: read the answer again.
-    if (state == AppLifecycleState.resumed) unawaited(_checkBlocked());
-  }
-
   void _onChanged() {
     if (mounted) setState(() {});
-  }
-
-  Future<void> _checkBlocked() async {
-    var blocked = false;
-    try {
-      blocked =
-          await (widget.phoneBlocksNotifications ??
-              ServiceLocator.get<NotificationPermissionService>()
-                  .blockedInSystem)();
-    } catch (_) {
-      // Unknown counts as not blocked: the switch is never hidden on a guess.
-    }
-    if (mounted && blocked != _blocked) setState(() => _blocked = blocked);
   }
 
   Future<void> _openPhoneSettings() async {
@@ -124,11 +100,14 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection>
     }
     final l10n = context.l10n;
     final settings = vm.settings;
-    final blocked = _blocked || vm.permissionRefused;
+    final phoneBlocked = widget.phoneBlocked;
+    // The page's row covers a blocked phone; the section's own notice is only
+    // for a refused prompt the page cannot see.
+    final refused = vm.permissionRefused && !phoneBlocked;
     return ButleryListSection(
       title: l10n.reminderSectionTitle,
       rows: [
-        if (blocked) ...[
+        if (refused) ...[
           ButleryListRow.note(label: l10n.reminderSystemOffRow),
           ButleryListRow(
             label: l10n.permOpenSettings,
@@ -139,9 +118,10 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection>
             label: l10n.reminderPlanWeekRow,
             subtitle: l10n.reminderPlanWeekSubtitle,
             checked: settings.planningEnabled,
+            enabled: !phoneBlocked,
             onChanged: (on) => unawaited(vm.setEnabled(on)),
           ),
-        if (settings.planningEnabled && !blocked) ...[
+        if (settings.planningEnabled && !refused && !phoneBlocked) ...[
           ButleryListRow(
             label: l10n.reminderDayRow,
             value: ReminderLabels.weekday(context, settings.weekday),

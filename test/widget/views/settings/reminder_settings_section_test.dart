@@ -44,7 +44,7 @@ void main() {
         child: SingleChildScrollView(
           child: ReminderSettingsSection(
             viewModel: using ?? vm,
-            phoneBlocksNotifications: () async => blocked,
+            phoneBlocked: blocked,
           ),
         ),
       ),
@@ -128,14 +128,72 @@ void main() {
     expect(find.text(_sv.permOpenSettings), findsOneWidget);
   });
 
-  testWidgets('notifications blocked in the phone replace the switch', (
+  testWidgets('phone blocked (page warns): switch unusable, no second notice', (
     tester,
   ) async {
     await pump(tester, blocked: true);
 
-    expect(find.byType(Switch), findsNothing);
+    final sw = tester.widget<Switch>(find.byType(Switch));
+    expect(sw.onChanged, isNull);
+    expect(find.text(_sv.reminderSystemOffRow), findsNothing);
+    expect(find.text(_sv.permOpenSettings), findsNothing);
+  });
+
+  testWidgets('a refusal with the page not blocked keeps its own notice', (
+    tester,
+  ) async {
+    service.grantsPermission = false;
+    await pump(tester);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
     expect(find.text(_sv.reminderSystemOffRow), findsOneWidget);
     expect(find.text(_sv.permOpenSettings), findsOneWidget);
+  });
+
+  testWidgets('a refusal already shown goes away once the page blocks', (
+    tester,
+  ) async {
+    service.grantsPermission = false;
+    await pump(tester);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(vm.permissionRefused, isTrue);
+    expect(find.text(_sv.reminderSystemOffRow), findsOneWidget);
+
+    await pump(tester, blocked: true);
+
+    expect(vm.permissionRefused, isTrue);
+    expect(find.text(_sv.reminderSystemOffRow), findsNothing);
+    expect(find.text(_sv.permOpenSettings), findsNothing);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+  });
+
+  testWidgets('day and time hide while the phone blocks, show otherwise', (
+    tester,
+  ) async {
+    service = FakeLocalReminderService(
+      initial: const ReminderSettings(planningEnabled: true),
+    );
+    final on = build();
+    addTearDown(on.dispose);
+
+    await pump(tester, using: on);
+    expect(find.text(_sv.reminderDayRow), findsOneWidget);
+    expect(find.text(_sv.reminderTimeRow), findsOneWidget);
+
+    await pump(tester, using: on, blocked: true);
+    expect(find.text(_sv.reminderDayRow), findsNothing);
+    expect(find.text(_sv.reminderTimeRow), findsNothing);
+  });
+
+  testWidgets('neither blocked nor refused: the normal switch', (tester) async {
+    await pump(tester);
+
+    final sw = tester.widget<Switch>(find.byType(Switch));
+    expect(sw.onChanged, isNotNull);
+    expect(find.text(_sv.reminderSystemOffRow), findsNothing);
+    expect(find.text(_sv.permOpenSettings), findsNothing);
   });
 
   testWidgets('turning it off saves and hides day and time', (tester) async {
