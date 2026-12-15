@@ -254,6 +254,8 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onTapMeal: (d, s) => _onTapMeal(context, vm, d, s),
             onTapBox: (d, s) => _openLunchbox(context, vm, d, s),
             onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
+            readOnly: readOnly,
+            onTapRecipe: (id) => _navigateToRecipe(context, id),
           )
         else
           CalendarWeekTable(

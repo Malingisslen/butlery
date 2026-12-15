@@ -371,6 +371,8 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     MenuViewModel viewModel,
     WeeklyMenuPlanViewModel planVm,
   ) {
+    // Watched: the household learns the week is its own after this builds.
+    final teen = context.watch<HouseholdWeekViewModel?>()?.isTeen ?? false;
     final ownWeekWithDishes =
         widget.realtimeMenuId == null &&
         planVm.hasEntries &&
@@ -390,11 +392,10 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
           ),
         ),
         onClear: _clearMenu,
-        canSaveWeek:
-            ownWeekWithDishes &&
-            !(context.read<HouseholdWeekViewModel?>()?.isTeen ?? false),
+        canSaveWeek: ownWeekWithDishes && !teen,
         onSaveWeek: () => showSaveWeekTemplateDialog(context, planVm),
         canShareImage: ownWeekWithDishes,
+        readOnly: teen,
         onShareImage: () =>
             unawaited(showVeckomenyShareImageSheet(context, planVm)),
       ),

@@ -6,6 +6,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/viewmodels/menu/household_put_back.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
@@ -72,6 +73,9 @@ class WeekConflictManager {
   /// The newest copy someone else saved while one of mine was unsent.
   WeeklyMenuPlan? _held;
 
+  /// The listener's copy of the revision on screen, with its author stamps.
+  WeeklyMenuPlan? _stamped;
+
   /// Revisions older than the one on screen, mine included: a copy carrying
   /// one is an echo or a step back, never taken over.
   final _Recent _past = _Recent();
@@ -84,6 +88,9 @@ class WeekConflictManager {
 
   /// Those of them refused because a save made first touched a cleared meal.
   final _Recent _refusedUndos = _Recent();
+
+  /// The dishes of refused Ångra not yet taken by [takeRefusedUndo].
+  final List<WeeklyMenuPlanEntry> _refusedEntries = [];
 
   /// Revisions this week menu saved, for telling its own merge from
   /// someone else's save when the listener brings it back.
@@ -102,7 +109,10 @@ class WeekConflictManager {
   Stream<HouseholdWeekChange> get householdChanges => _changes.stream;
 
   /// The week menu shows the week of [weekStart].
-  void showWeek(DateTime weekStart) => _live?.show(weekStart);
+  void showWeek(DateTime weekStart) {
+    _refusedEntries.clear();
+    _live?.show(weekStart);
+  }
 
   /// Saves [plan], the revision on screen, as [WeeklyMenuPlanService
   /// .saveRevision] does. A refusal as a conflict is thrown for the caller
@@ -200,16 +210,15 @@ class WeekConflictManager {
     }
   }
 
-  /// Ångra after "Rensa veckan" on a household week: [cleared] laid back on
-  /// [current], or null when a dish or box now stands at a meal one of them
-  /// stood at. Only a change at those meals refuses it; any other change
-  /// made since stays.
-  static WeeklyMenuPlan? restoreOnTop(
-    WeeklyMenuPlan current,
-    List<WeeklyMenuPlanEntry> cleared,
-  ) {
-    if (cleared.any((e) => current.isOccupied(e.day, e.slot))) return null;
-    return current.copyWith(entries: [...current.entries, ...cleared]);
+  /// Notes [entries] as an Ångra that could not be done.
+  void refuseUndo(List<WeeklyMenuPlanEntry> entries) =>
+      _refusedEntries.addAll(entries);
+
+  /// The dishes of the Ångra refused since the last call, then forgotten.
+  List<WeeklyMenuPlanEntry> takeRefusedUndo() {
+    final taken = List<WeeklyMenuPlanEntry>.of(_refusedEntries);
+    _refusedEntries.clear();
+    return taken;
   }
 
   void dispose() {
@@ -270,10 +279,12 @@ class WeekConflictManager {
     for (var attempt = 1; ; attempt++) {
       final onScreen = !_host.isDisposed() && identical(_host.shown(), m);
       final shownMine = m;
-      if (undo != null && restoreOnTop(t, undo.entries) == null) {
+      if (undo != null &&
+          HouseholdPutBack.restoreOnTop(t, undo.entries) == null) {
         // Their save put something at a cleared meal: the Ångra goes, and
         // is never merged over what they put there.
         undo.by.forEach(_refusedUndos.add);
+        refuseUndo(undo.entries);
         final laidBack = {for (final e in undo.entries) e.id};
         m = m.copyWith(
           entries: [...m.entries.where((e) => !laidBack.contains(e.id))],
@@ -358,12 +369,30 @@ class WeekConflictManager {
     if (_host.isDisposed()) return;
     final shown = _host.shown();
     if (shown == null || remote.id != shown.id) return;
-    if (remote.revId == shown.revId || _past.contains(remote.revId)) return;
+    if (remote.revId == shown.revId) {
+      _stamped = remote;
+      if (_unsent.isEmpty) _takeStamps();
+      return;
+    }
+    if (_past.contains(remote.revId)) return;
     if (_unsent.isNotEmpty && _unsent.first.id == remote.id) {
       _held = remote;
       return;
     }
     _takeOver(shown, remote);
+  }
+
+  /// My own save is shown without the stamps the repository wrote at it.
+  void _takeStamps() {
+    final stored = _stamped, shown = _host.shown();
+    _stamped = null;
+    if (stored == null ||
+        shown == null ||
+        stored.revId != shown.revId ||
+        !HouseholdWeekMerge.sameContent(shown, stored)) {
+      return;
+    }
+    _host.show(stored);
   }
 
   /// [remote] replaces [shown]. With the same content only its revision
@@ -403,6 +432,7 @@ class WeekConflictManager {
       if (_unsent.isEmpty) _pinnedBase = null;
     }
     if (_unsent.isNotEmpty) return;
+    _takeStamps();
     final held = _held;
     _held = null;
     if (held != null) _onServerWeek(held);

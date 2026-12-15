@@ -16,7 +16,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../design_states/hosts/menu_hosts.dart' show veckomenyPartialHost;
+import '../design_states/hosts/menu_hosts.dart'
+    show veckomenyPartialHost, veckomenyTeenHost;
 import '../design_states/hosts/recipe_hosts.dart' show fullRecipeDetailHost;
 import '../design_states/hosts/shopping_hosts.dart' show pantryWithItemsHost;
 import '../design_states/state_harness.dart';
@@ -24,6 +25,7 @@ import '../design_states/state_host.dart';
 import '../design_states/state_hosts.dart';
 import '../design_states/state_runner.dart';
 import 'golden_hosts.dart';
+import 'household_week_golden_hosts.dart';
 import 'linux_golden_helper.dart';
 
 /// One key screen: the U01 row it is, or its own host, how long to let it
@@ -80,7 +82,44 @@ final _screens = <_KeyScreen>[
     textScale: 2.0,
   ),
   _KeyScreen('mina_recept_200', host: minaReceptHost, textScale: 2.0),
+  // The household week (BUT-2561 del 2c): another member's change on a dish,
+  // the one line for a bigger save, the week for an account that cannot edit
+  // it as calendar and as list, and the dialog for a change that did not
+  // come along; each also at 200 % text.
+  ..._householdScreens,
 ];
+
+final _householdScreens = <_KeyScreen>[
+  for (final scale in [1.0, 2.0]) ...[
+    _KeyScreen(
+      'hushall_andrad_av${_suffix(scale)}',
+      host: householdWeekHost(HouseholdGolden.changedDish),
+      textScale: scale,
+    ),
+    _KeyScreen(
+      'hushall_hel_andring${_suffix(scale)}',
+      host: householdWeekHost(HouseholdGolden.bulkChange),
+      textScale: scale,
+    ),
+    _KeyScreen(
+      'hushall_tonaring_kalender${_suffix(scale)}',
+      host: veckomenyTeenHost('kalender'),
+      textScale: scale,
+    ),
+    _KeyScreen(
+      'hushall_tonaring_lista${_suffix(scale)}',
+      host: veckomenyTeenHost('lista'),
+      textScale: scale,
+    ),
+    _KeyScreen(
+      'hushall_kom_inte_med${_suffix(scale)}',
+      host: householdWeekHost(HouseholdGolden.lostDialog),
+      textScale: scale,
+    ),
+  ],
+];
+
+String _suffix(double scale) => scale == 1.0 ? '' : '_200';
 
 void main() {
   refuseUpdateOffLinux();
@@ -92,7 +131,7 @@ void main() {
   });
 
   test('every key screen names a harness row or a host', () {
-    expect(_screens, hasLength(17));
+    expect(_screens, hasLength(27));
     for (final s in _screens) {
       expect(s.row != null || s.host != null, isTrue, reason: s.name);
       if (s.row != null) expect(rows, contains(s.row), reason: s.name);

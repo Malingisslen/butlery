@@ -137,6 +137,7 @@ Future<HouseholdWeekRig> pumpHouseholdCalendar(
   WidgetTester tester,
   WeeklyMenuPlan plan, {
   bool adult = true,
+  bool asList = false,
 }) async {
   final service = HouseholdWeekService();
   addTearDown(service.writes.close);
@@ -180,10 +181,13 @@ Future<HouseholdWeekRig> pumpHouseholdCalendar(
             value: household,
           ),
         ],
-        child: const Scaffold(
+        child: Scaffold(
           body: SingleChildScrollView(
             child: Column(
-              children: [HouseholdWeekLine(), CalendarWeeklyMenuWidget()],
+              children: [
+                HouseholdWeekLine(),
+                CalendarWeeklyMenuWidget(asList: asList),
+              ],
             ),
           ),
         ),
@@ -271,14 +275,18 @@ void stubWeekEdits(HouseholdWeekService service) {
       ],
     );
   });
-  // Laying a dish back is read through the call, not through a new week.
   when(
     () => service.restoreEntry(
       plan: any(named: 'plan'),
       entry: any(named: 'entry'),
       lunchboxes: any(named: 'lunchboxes'),
     ),
-  ).thenAnswer((i) => i.namedArguments[#plan] as WeeklyMenuPlan);
+  ).thenAnswer((i) {
+    final plan = i.namedArguments[#plan] as WeeklyMenuPlan;
+    final entry = i.namedArguments[#entry] as WeeklyMenuPlanEntry;
+    if (plan.entries.any((e) => e.id == entry.id)) return plan;
+    return plan.copyWith(entries: [...plan.entries, entry]);
+  });
   when(() => service.clearWeek(any())).thenAnswer(
     (i) => (i.positionalArguments.first as WeeklyMenuPlan).copyWith(
       entries: const [],
@@ -296,9 +304,10 @@ void stubWeekEdits(HouseholdWeekService service) {
 Future<WeeklyMenuPlanViewModel> pumpMealActions(
   WidgetTester tester,
   HouseholdWeekService service,
-  WeeklyMenuPlan plan,
-) async {
-  final recipes = MockRecipes();
+  WeeklyMenuPlan plan, {
+  MockRecipes? recipeService,
+}) async {
+  final recipes = recipeService ?? MockRecipes();
   when(() => recipes.stateStream).thenAnswer((_) => const Stream.empty());
   when(() => recipes.getRecipeById(any())).thenReturn(null);
   when(() => recipes.recipes).thenReturn(const []);

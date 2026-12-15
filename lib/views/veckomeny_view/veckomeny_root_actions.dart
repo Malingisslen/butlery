@@ -21,6 +21,7 @@ List<Widget> buildVeckomenyRootActions(
   required bool canSaveWeek,
   required VoidCallback onSaveWeek,
   required bool canShareImage,
+  bool readOnly = false,
   required VoidCallback onShareImage,
 }) {
   return [
@@ -46,7 +47,8 @@ List<Widget> buildVeckomenyRootActions(
       },
       choices: [
         // Rules shape the user's own week, never the shared one on screen.
-        if (!isLiveMenu)
+        // A teen's household week is read-only: the rules refuse both.
+        if (!isLiveMenu && !readOnly)
           ButleryMenuChoice<_RootAction>(
             value: _RootAction.fixedDays,
             icon: ButleryIcons.refreshCw,
@@ -74,7 +76,7 @@ List<Widget> buildVeckomenyRootActions(
             subtitle: context.l10n.menuShareAsImageHint,
           ),
         // A clear would empty the menu for everyone it is shared with.
-        if (viewModel.hasMenu && !isLiveMenu)
+        if (viewModel.hasMenu && !isLiveMenu && !readOnly)
           ButleryMenuChoice<_RootAction>(
             value: _RootAction.clear,
             icon: ButleryIcons.x,

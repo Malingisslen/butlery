@@ -22,6 +22,8 @@ class WeekMealList extends StatefulWidget {
     required this.onTapMeal,
     required this.onTapOvrigt,
     this.onTapBox,
+    this.readOnly = false,
+    this.onTapRecipe,
   });
 
   final WeeklyMenuPlanViewModel vm;
@@ -30,6 +32,11 @@ class WeekMealList extends StatefulWidget {
   final SlotTapCallback onTapMeal;
   final void Function(DayOfWeek day) onTapOvrigt;
   final SlotTapCallback? onTapBox;
+
+  /// A teen's household week: no move, no add, no actions; a dish opens its
+  /// recipe through [onTapRecipe] when this device can read it.
+  final bool readOnly;
+  final ValueChanged<String>? onTapRecipe;
 
   @override
   State<WeekMealList> createState() => _WeekMealListState();
@@ -56,7 +63,7 @@ class _WeekMealListState extends State<WeekMealList> {
 
   void _onReorder(int from, int to) {
     final entry = _entryAt(DayOfWeek.values[from]);
-    if (entry == null || to == from) return;
+    if (widget.readOnly || entry == null || to == from) return;
     widget.vm.moveEntry(
       entryId: entry.id,
       toDay: DayOfWeek.values[to],
@@ -112,9 +119,13 @@ class _WeekMealListState extends State<WeekMealList> {
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ),
-                title: title ?? _addLabel(context, _slot),
+                title:
+                    title ??
+                    (widget.readOnly
+                        ? context.l10n.weeklyMenuTeenEmptySlot
+                        : _addLabel(context, _slot)),
                 emphasised: entry != null,
-                trailing: entry == null
+                trailing: entry == null || widget.readOnly
                     ? null
                     : ReorderableDragStartListener(
                         index: i,
@@ -132,17 +143,29 @@ class _WeekMealListState extends State<WeekMealList> {
                           ),
                         ),
                       ),
-                onTap: () {
-                  if (_slot == MealSlot.ovrigt) {
-                    widget.onTapOvrigt(day);
-                  } else if (entry != null) {
-                    widget.onTapMeal(day, _slot);
-                  } else if (box != null) {
-                    widget.onTapBox?.call(day, _slot);
-                  } else {
-                    widget.onTapEmptySlot(day, _slot);
-                  }
-                },
+                // A read-only empty meal is no button.
+                onTap: widget.readOnly && entry == null
+                    ? null
+                    : () {
+                        if (widget.readOnly) {
+                          // As the read-only calendar: a recipe this device
+                          // can read, or one whose owner shared it, and
+                          // nothing else.
+                          if (widget.vm.resolveForNavigation(entry!.recipeId) !=
+                                  null ||
+                              (entry.recipeOwnerId?.isNotEmpty ?? false)) {
+                            widget.onTapRecipe?.call(entry.recipeId);
+                          }
+                        } else if (_slot == MealSlot.ovrigt) {
+                          widget.onTapOvrigt(day);
+                        } else if (entry != null) {
+                          widget.onTapMeal(day, _slot);
+                        } else if (box != null) {
+                          widget.onTapBox?.call(day, _slot);
+                        } else {
+                          widget.onTapEmptySlot(day, _slot);
+                        }
+                      },
               ),
             );
           },
