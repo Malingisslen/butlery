@@ -217,7 +217,7 @@ class _NotificationPreferencesViewState
                         _buildCategoryFootnote(),
                         _buildDigestSection(),
                         _buildQuietHoursSection(),
-                        const ReminderSettingsSection(),
+                        ReminderSettingsSection(phoneBlocked: _systemOff),
                       ],
                     ),
                   ),
