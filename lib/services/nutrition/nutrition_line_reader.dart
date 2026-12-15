@@ -22,11 +22,38 @@ class NutritionLineReader {
   NutritionLineReader._();
 
   static final _needsReading = RegExp(
-    r'\s\+\s|\seller\s|\bknippa\b|\(|:|\sà\s|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b',
+    r'\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\sà\s|\d\s*[–-]\s*\d|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b',
     caseSensitive: false,
   );
   static final _optional = RegExp(
     r'(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b',
+    caseSensitive: false,
+  );
+  static final _alternativeTail = RegExp(r'^eller\s', caseSensitive: false);
+  static final _wrapped = RegExp(r'^\(([^()]*)\)$');
+  static final _containerLead = RegExp(
+    r'^(?:[\d½¼¾.,/]+\s+)?(?:[\wåäö]+\s+)?(burk|burkar|paket|pkt|påse|påsar|förp\w*)(?=\s|$)',
+    caseSensitive: false,
+  );
+  // ", 2 dl socker": a second ingredient after a comma, told from a note
+  // like ", 8 stora" by its unit or by a name that is not a size or a time.
+  static final _commaAmount = RegExp(
+    r'(?<!\d),\s*(?=[\d½¼¾][\d½¼¾.,/ ]*\s*(?:(?:dl|msk|tsk|krm|st|g|kg|ml|cl|l|klyft\w*)\s+[a-zåäö]|(?!(?:stora|små|medelstora|större|mindre|ca|cirka|timmar|timme|minuter|min|dagar|dygn)(?:\s|$))[a-zåäö]{3,}))',
+    caseSensitive: false,
+  );
+  static final _range = RegExp(
+    r'^([\d½¼¾][\d½¼¾.,/ ]*?)\s*[–-]\s*([\d½¼¾][\d½¼¾.,/]*)(?=\s|$)',
+  );
+  static const _containers = {
+    'burk',
+    'burkar',
+    'paket',
+    'pkt',
+    'påse',
+    'påsar',
+  };
+  static final _grossAfterComma = RegExp(
+    r',\s*(?:ca\.?\s*)?([\d½¼¾.,]+)\s*(g|kg)\b.*$',
     caseSensitive: false,
   );
   static final _label = RegExp(r'^[^:\d(]{2,40}:\s*(?=\S)');
@@ -80,8 +107,15 @@ class NutritionLineReader {
         NutritionReadLine([entry]),
       ];
     }
-    final optional = _optional.hasMatch(s);
+    final wrapped = _wrapped.firstMatch(s);
+    if (wrapped != null) s = wrapped.group(1)!.trim();
+    final noNumber = !RegExp(r'\d').hasMatch(s);
+    final optional =
+        _optional.hasMatch(s) ||
+        _alternativeTail.hasMatch(s) ||
+        noNumber && wrapped != null;
     s = s.replaceFirst(_label, '');
+    if (!_containerLead.hasMatch(s)) s = s.replaceAll(_commaAmount, ' + ');
     final lines = <NutritionReadLine>[];
     String? pendingAmountUnit;
     final parts = s.split(_plus);
@@ -134,6 +168,7 @@ class NutritionLineReader {
 
   static RecipeIngredient _deriveOne(String text) {
     var t = text.trim().replaceFirst(_approx, '');
+    t = t.replaceFirstMapped(_range, _midpoint);
 
     final citrus = _citrus.firstMatch(t);
     if (citrus != null) {
@@ -185,14 +220,58 @@ class NutritionLineReader {
         );
       }
     }
+    final gross = _containerGross(t, derived);
+    if (gross != null) return gross;
     final clove = RegExp(
-      r'^vitlöksklyft(a|or)\b',
+      r'^(?:[\wåäö]+\s+)?vitlöksklyft(a|or)(?=\s|$)',
       caseSensitive: false,
     ).firstMatch(derived.name);
     if (clove != null && derived.unit == null && derived.amount != null) {
       return _make('vitlök', text, derived.amount!, 'klyfta');
     }
     return derived;
+  }
+
+  // "1 burk tomater (400 g)": the weight the recipe gives for one container
+  // replaces the container, which the food table cannot weigh.
+  static RecipeIngredient? _containerGross(String t, RecipeIngredient derived) {
+    final unit = derived.unit?.toLowerCase();
+    if (derived.amount != 1 || unit == null || !_containers.contains(unit)) {
+      return null;
+    }
+    final paren = _trailingParen.firstMatch(t);
+    final comma = _grossAfterComma.firstMatch(t);
+    final grams = paren != null
+        ? _number(paren.group(1)!)
+        : comma == null
+        ? null
+        : _number(comma.group(1)!);
+    final measure = (paren ?? comma)?.group(2);
+    if (grams == null || measure == null) return null;
+    final name = StructuredIngredientDeriver.derive(
+      t.replaceFirst(_trailingParen, '').replaceFirst(_grossAfterComma, ''),
+    ).name.trim();
+    return _make(name, t, grams, measure.toLowerCase());
+  }
+
+  static String _midpoint(Match m) {
+    double? total(String text) {
+      var sum = 0.0;
+      for (final token in text.trim().split(RegExp(r'\s+'))) {
+        final n = _number(token);
+        if (n == null) return null;
+        sum += n;
+      }
+      return sum;
+    }
+
+    final lo = total(m.group(1)!);
+    final hi = total(m.group(2)!);
+    if (lo == null || hi == null) return m.group(0)!;
+    final mid = (lo + hi) / 2;
+    return mid == mid.roundToDouble()
+        ? mid.round().toString()
+        : mid.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
   }
 
   static RecipeIngredient _make(
