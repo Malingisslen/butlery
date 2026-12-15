@@ -105,6 +105,14 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
   bool get hasVisibleHints =>
       _hintsByItem.keys.any((itemId) => hintsFor(itemId).isNotEmpty);
 
+  /// Reads the household's choices again for [rows], also when the rows are
+  /// the same as last time: a share may have been withdrawn since.
+  Future<void> refresh(List<HintRow> rows) {
+    HouseholdShoppingChoices.forget();
+    _lastSignature = null;
+    return update(rows);
+  }
+
   /// Recomputes for [rows] when they or the signed-in account changed.
   Future<void> update(List<HintRow> rows) async {
     final uid = _currentUserId();
