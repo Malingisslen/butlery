@@ -187,4 +187,47 @@ void main() {
     expect(find.byKey(WeekNavHeader.labelKey), findsOneWidget);
     expect(find.byKey(WeekNavHeader.actionsRowKey), findsNothing);
   });
+
+  // A read-only week that is not the current one offers only "Till i dag".
+  // The button grows with the text size, so at a text size where a fixed
+  // estimate of its width says the label fits beside it, it does not, and the
+  // button moves to its own row instead of overflowing the label row.
+  testWidgets('"Till i dag" alone moves to a second row when it would not fit '
+      'beside the label', (tester) async {
+    tester.view.physicalSize = const Size(368, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.lightTheme,
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(368, 800),
+            textScaler: TextScaler.linear(1.6),
+          ),
+          child: Scaffold(
+            body: Column(
+              children: [
+                WeekNavHeader(
+                  title: _title,
+                  range: _range,
+                  onPrev: () {},
+                  onNext: () {},
+                  onToday: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(WeekNavHeader.todayKey), findsOneWidget);
+    expect(find.byKey(WeekNavHeader.actionsRowKey), findsOneWidget);
+  });
 }

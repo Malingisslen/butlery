@@ -36,6 +36,7 @@ import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/viewmodels/menu/leftover_lunch_fill.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
+import 'package:butlery/viewmodels/menu/household_put_back.dart';
 import 'package:butlery/viewmodels/menu/week_conflict_manager.dart';
 export 'package:butlery/viewmodels/menu/week_conflict_manager.dart'
     show WeekConflict, HouseholdMerge, HouseholdWeekChange;
@@ -1400,7 +1401,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// call. No-op if no snapshot exists (undo window expired or never set).
   /// On a household week the entries go back on top of the week as it is
   /// now, and nothing is restored when a meal a cleared dish stood at has
-  /// been filled since (`WeekConflictManager.restoreOnTop`). False then.
+  /// been filled since (`HouseholdPutBack.restoreOnTop`). False then.
   Future<bool> undoClearWeek() async {
     final snapshot = _preClearEntries;
     final overflowSnapshot = _preClearOverflow;
@@ -1408,8 +1409,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (snapshot == null || current == null) return false;
     final back = current.householdId == null
         ? _service.restoreWeek(current, snapshot)
-        : WeekConflictManager.restoreOnTop(current, snapshot);
-    if (back == null) return false;
+        : HouseholdPutBack.restoreOnTop(current, snapshot);
+    if (back == null) {
+      if (current.householdId != null) _conflicts.refuseUndo(snapshot);
+      return false;
+    }
     final previousOverflow = _tray;
     return _executeWrite(
       () async {
@@ -1447,6 +1451,66 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         }
       },
       errorPrefix: AppLocale.current.weeklyMenuUndoClearFailed,
+    );
+  }
+
+  /// The dishes of the Ångra that was refused on a household week, once.
+  List<WeeklyMenuPlanEntry> takeRefusedUndo() => _conflicts.takeRefusedUndo();
+
+  /// "Lägg tillbaka" after a refused Ångra on week [weekId]: [entries] go on
+  /// the week as it is now, as one new change ([HouseholdPutBack.onTop]). A
+  /// dish with no free meal goes to the tray. False when it did not happen.
+  Future<bool> putBack(
+    List<WeeklyMenuPlanEntry> entries, {
+    required String weekId,
+  }) async {
+    final current = _plan;
+    final put = _putBackOf(entries);
+    if (current == null || current.id != weekId || put == null) return false;
+    if (!_changes(put, current)) return false;
+    final t = _tray;
+    final noChange = identical(put.plan, current);
+    return _executeWrite(() async {
+      if (isDisposed) return;
+      _setTray(t.withAdded(put.recipes, put.pending));
+      if (put.pending.isNotEmpty) _watchPendingTray();
+      notifyListeners();
+      if (noChange) return;
+      try {
+        await _publishThenSave(_followed(current, put.plan), current);
+      } catch (_) {
+        if (!isDisposed) _setTray(t);
+        rethrow;
+      }
+    }, errorPrefix: AppLocale.current.weeklyMenuSaveFailed);
+  }
+
+  /// Whether [putBack] of [entries] would change the week or the tray now.
+  bool canPutBack(List<WeeklyMenuPlanEntry> entries) {
+    final put = _putBackOf(entries);
+    return put != null && _changes(put, _plan!);
+  }
+
+  PutBack? _putBackOf(List<WeeklyMenuPlanEntry> entries) {
+    final current = _plan;
+    if (current == null || current.householdId == null) return null;
+    final t = _tray;
+    return HouseholdPutBack.onTop(
+      current,
+      entries,
+      inTray: {for (final r in t.recipes) r.id, ...t.unresolvedIds},
+      recipeFor: _recipeService.getRecipeById,
+    );
+  }
+
+  static bool _changes(PutBack put, WeeklyMenuPlan from) =>
+      !identical(put.plan, from) ||
+      put.recipes.isNotEmpty ||
+      put.pending.isNotEmpty;
+
+  void _watchPendingTray() {
+    _pendingTraySub ??= _recipeService.stateStream.listen(
+      (_) => unawaited(_resolvePendingTray()),
     );
   }
 
@@ -1735,9 +1799,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (_overflow.isNotEmpty || _tray.unresolvedIds.isNotEmpty) return false;
     _setTray(discarded._tray);
     if (discarded._tray.unresolvedIds.isNotEmpty) {
-      _pendingTraySub ??= _recipeService.stateStream.listen(
-        (_) => unawaited(_resolvePendingTray()),
-      );
+      _watchPendingTray();
     }
     notifyListeners();
     return true;
@@ -1772,9 +1834,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       unresolvedIds: List.unmodifiable(sorted.pending),
     );
     if (sorted.pending.isNotEmpty) {
-      _pendingTraySub ??= _recipeService.stateStream.listen(
-        (_) => unawaited(_resolvePendingTray()),
-      );
+      _watchPendingTray();
     }
     _reportUnsafe(sorted.unsafe);
     notifyListeners();
@@ -2071,4 +2131,16 @@ class _OverflowTray {
     lineage: lineage,
     placing: placing,
   );
+
+  /// Dishes put back that had no free meal; [waiting] are ids whose recipe
+  /// this device cannot read yet.
+  _OverflowTray withAdded(List<Recipe> added, List<String> waiting) =>
+      _OverflowTray(
+        recipes: List.unmodifiable([...recipes, ...added]),
+        mealTypes: mealTypes,
+        reason: reason,
+        total: total + added.length,
+        unresolvedIds: List.unmodifiable([...unresolvedIds, ...waiting]),
+        lineage: lineage,
+      );
 }

@@ -15,6 +15,7 @@ import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart
 import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/viewmodels/menu/household_put_back.dart';
 import 'package:butlery/viewmodels/menu/week_conflict_manager.dart';
 
 import '../../repositories/fake_week_plan_watcher.dart';
@@ -177,7 +178,7 @@ class ConflictScreen {
   /// Ångra after "Rensa veckan" as the week menu makes it: [cleared] laid
   /// back on the week shown. False when it does not stand.
   Future<bool> undo(List<WeeklyMenuPlanEntry> cleared) async {
-    final back = WeekConflictManager.restoreOnTop(plan!, cleared);
+    final back = HouseholdPutBack.restoreOnTop(plan!, cleared);
     if (back == null) return false;
     final next = back.nextRevision();
     plan = next;

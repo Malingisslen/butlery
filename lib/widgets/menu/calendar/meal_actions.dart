@@ -185,14 +185,15 @@ Future<void> _applyReplacement(
   SnackBarUtils.showUndo(
     context,
     context.l10n.weeklyMealReplacedUndo(title, recipe.title),
-    onUndo: () => undoOrOffer(
-      context,
-      vm,
-      asLeft: (plan) => plan.entries.any(
-        (e) => e.id == entry.id && e.recipeId == recipe.id,
-      ),
-      apply: () => unawaited(
-        vm.replaceEntryRecipe(
+    onUndo: () => unawaited(
+      undoOrOffer(
+        context,
+        vm,
+        old: entry,
+        asLeft: (plan) => plan.entries.any(
+          (e) => e.id == entry.id && e.recipeId == recipe.id,
+        ),
+        apply: () => vm.replaceEntryRecipe(
           entryId: entry.id,
           recipeId: entry.recipeId,
           recipeTitle: entry.recipeTitle,
@@ -215,11 +216,14 @@ Future<void> _removeDish(
   SnackBarUtils.showUndo(
     context,
     context.l10n.weeklyMealRemovedUndo(title),
-    onUndo: () => undoOrOffer(
-      context,
-      vm,
-      asLeft: (plan) => plan.entries.every((e) => e.id != entry.id),
-      apply: () => unawaited(vm.restoreEntry(entry, lunchboxes: boxes)),
+    onUndo: () => unawaited(
+      undoOrOffer(
+        context,
+        vm,
+        old: entry,
+        asLeft: (plan) => plan.entries.every((e) => e.id != entry.id),
+        apply: () => vm.restoreEntry(entry, lunchboxes: boxes),
+      ),
     ),
   );
 }
@@ -280,5 +284,5 @@ Future<void> _undoClear(
   // calendar with an error state over a week that is fine.
   if (restored || vm.error != null || !context.mounted) return;
   if (vm.plan?.householdId == null) return;
-  SnackBarUtils.showInfo(context, context.l10n.menuUndoWeekChanged);
+  offerPutBack(context, vm, vm.takeRefusedUndo());
 }

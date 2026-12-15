@@ -42,14 +42,19 @@ Future<void> moveDishWithUndo(
             mealName(context, toSlot),
           )
         : l10n.weeklyMealSwappedUndo(title, other),
-    onUndo: () => undoOrOffer(
-      context,
-      vm,
-      asLeft: (plan) => plan.entries.any(
-        (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
-      ),
-      apply: () => unawaited(
-        vm.moveEntry(entryId: entry.id, toDay: entry.day, toSlot: entry.slot),
+    onUndo: () => unawaited(
+      undoOrOffer(
+        context,
+        vm,
+        old: entry,
+        asLeft: (plan) => plan.entries.any(
+          (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
+        ),
+        apply: () => vm.moveEntry(
+          entryId: entry.id,
+          toDay: entry.day,
+          toSlot: entry.slot,
+        ),
       ),
     ),
   );

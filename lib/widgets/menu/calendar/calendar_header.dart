@@ -176,10 +176,21 @@ class WeekNavHeader extends StatelessWidget {
             widthOf(title, titleStyle),
             widthOf(range, rangeStyle),
           );
+          // The text button grows with the text size, so its width is
+          // measured; the constant is the least it is counted as.
+          final todayExtra = onToday == null
+              ? 0.0
+              : math.max(
+                  _kTodayExtraWidth,
+                  widthOf(context.l10n.weeklyMenuToTodayAction, titleStyle) +
+                      2 * AppDimensions.space16 +
+                      _kLabelSlack -
+                      _kNavIconWidth,
+                );
           final roomInline =
               constraints.maxWidth -
               (2 + actions.length) * _kNavIconWidth -
-              (onToday != null ? _kTodayExtraWidth : 0);
+              todayExtra;
           final inline = roomInline >= labelWidth + _kLabelSlack;
 
           final label = Column(

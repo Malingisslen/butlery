@@ -116,6 +116,7 @@ Widget _veckomeny(
   String mode, {
   Future<WeeklyMenuPlanRead> Function()? week,
   bool libraryLoading = false,
+  bool teen = false,
 }) {
   final recipes = MockUnifiedRecipeService()
     ..setRecipeState(recipes: _library(), isInitialized: !libraryLoading);
@@ -166,6 +167,9 @@ Widget _veckomeny(
   ).thenAnswer((_) async {});
   TestServiceLocator.registerMock<PersistenceService>(persistence);
   final wishes = FakeMenuWishProfile();
+  if (teen) {
+    wishes.profile = wishes.profile.copyWith(isMinor: true);
+  }
   TestServiceLocator.registerMock<OwnProfileReader>(wishes);
   TestServiceLocator.registerMock<OwnProfileEditor>(wishes);
   return const VeckomenyView();
@@ -250,6 +254,31 @@ WeeklyMenuPlanEntry _swapped(
   recipeTitle: title,
   previousRecipeId: 'gone-${day.name}',
   previousRecipeTitle: 'Fiskgratäng',
+);
+
+/// A household week read by an account that cannot edit it: the real view,
+/// the week a household's (so the top line says only adults change it), the
+/// Kalender/Lista toggle on and nothing that writes.
+StateHost veckomenyTeenHost(String mode) => StateHost(
+  build: (ctx) async => _veckomeny(
+    mode,
+    teen: true,
+    week: () async {
+      final plan = _fullWeek();
+      return WeeklyMenuPlanRead(
+        plan: WeeklyMenuPlan(
+          id: plan.id,
+          userId: plan.userId,
+          weekStartDate: plan.weekStartDate,
+          entries: plan.entries,
+          createdAt: plan.createdAt,
+          updatedAt: plan.updatedAt,
+          householdId: 'hh1',
+        ),
+        readFailed: false,
+      );
+    },
+  ),
 );
 
 final menuHosts = <String, StateHost>{

@@ -12,7 +12,9 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../test_support/base_unit_test.dart';
@@ -219,6 +221,59 @@ void main() {
         expect(find.byType(BottomSheet), findsNothing);
         await dragFromTo(tester, find.text('Frukt'), find.text('Soppa'));
         expectNoMoveEntry(teen);
+        await hhLeave(tester);
+      });
+    });
+  });
+
+  group('the list for an account that cannot edit', () {
+    final plan = hhWeek([hhDish('a', DayOfWeek.mon, 'Pannkakor')]);
+    Finder dragHandle() => find.byIcon(ButleryIcons.drag);
+
+    testWidgets('has no drag handle and no add row, an adult\'s has both', (
+      tester,
+    ) async {
+      await withClock(Clock.fixed(hhNow), () async {
+        await pumpHouseholdCalendar(tester, plan, asList: true);
+        expect(dragHandle(), findsOneWidget);
+        expect(find.text('Lägg till middag'), findsWidgets);
+        await hhLeave(tester);
+
+        await pumpHouseholdCalendar(tester, plan, adult: false, asList: true);
+        expect(find.byType(WeekMealList), findsOneWidget);
+        expect(find.text('Pannkakor'), findsOneWidget);
+        expect(dragHandle(), findsNothing);
+        expect(find.text('Lägg till middag'), findsNothing);
+        expect(find.text('Inga rätter ännu'), findsWidgets);
+        await hhLeave(tester);
+      });
+    });
+
+    testWidgets('an empty meal opens nothing, a dish opens only a recipe '
+        'this device can read', (tester) async {
+      await withClock(Clock.fixed(hhNow), () async {
+        final rig = await pumpHouseholdCalendar(
+          tester,
+          plan,
+          adult: false,
+          asList: true,
+        );
+
+        await tester.tap(find.text('Inga rätter ännu').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Pannkakor'));
+        await tester.pumpAndSettle();
+        expect(rig.opened, isEmpty);
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(find.byType(Dialog), findsNothing);
+
+        when(
+          () => rig.recipes.getRecipeById('r-a'),
+        ).thenReturn(RecipeFactory.build(id: 'r-a', title: 'Pannkakor'));
+        await tester.tap(find.text('Pannkakor'));
+        await tester.pumpAndSettle();
+        expect(rig.opened.map((r) => r.name), [Routes.recipeDetail]);
+        expect(find.text('Byt rätt'), findsNothing);
         await hhLeave(tester);
       });
     });

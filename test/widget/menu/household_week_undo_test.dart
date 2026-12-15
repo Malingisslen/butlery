@@ -134,14 +134,33 @@ void main() {
       });
     });
 
-    testWidgets('does not lay it back over someone else\'s change, and '
-        '"Lägg tillbaka" does it as a new change', (tester) async {
+    testWidgets('does not lay it back over someone else\'s change', (
+      tester,
+    ) async {
       await withClock(Clock.fixed(hhNow), () async {
-        await pumpActions(tester, hhWeek([pancakes]));
+        final recipes = MockRecipes();
+        final vm = await pumpMealActions(
+          tester,
+          service,
+          hhWeek([pancakes]),
+          recipeService: recipes,
+        );
+        when(
+          () => recipes.getRecipeById('r-a'),
+        ).thenReturn(RecipeFactory.build(id: 'r-a', title: 'Pannkakor'));
         await choose(tester, 'Ta bort');
         await otherSaves(
           tester,
-          hhWeek([hhDish('a', DayOfWeek.mon, 'Gryta', by: 'erik')]),
+          hhWeek([
+            WeeklyMenuPlanEntry(
+              id: 'a',
+              day: DayOfWeek.mon,
+              slot: MealSlot.middag,
+              recipeId: 'r-gryta',
+              recipeTitle: 'Gryta',
+              changed: ChangeStamp(by: 'erik', at: hhNow),
+            ),
+          ]),
         );
 
         await tapText(tester, 'Ångra');
@@ -151,7 +170,9 @@ void main() {
 
         await tapText(tester, 'Lägg tillbaka');
 
-        verifyLaidBack(1);
+        // Their dish stands; mine waits in the tray.
+        expect(vm.plan!.entries.single.recipeTitle, 'Gryta');
+        expect(vm.overflow.map((r) => r.id), ['r-a']);
       });
     });
 
@@ -203,9 +224,9 @@ void main() {
     });
 
     testWidgets('does not move it back once someone else moved it, and '
-        '"Lägg tillbaka" does it as a new change', (tester) async {
+        '"Lägg tillbaka" leaves their move alone', (tester) async {
       await withClock(Clock.fixed(hhNow), () async {
-        await pumpActions(tester, hhWeek([pancakes]));
+        final vm = await pumpActions(tester, hhWeek([pancakes]));
         await moveToThursdayLunch(tester);
         await otherSaves(
           tester,
@@ -224,10 +245,13 @@ void main() {
 
         verifyMovedBack(0);
         expect(find.text(_refused), findsOneWidget);
+        // Nothing is left to put back, so the notice has no button.
+        expect(find.text('Lägg tillbaka'), findsNothing);
 
-        await tapText(tester, 'Lägg tillbaka');
-
-        verifyMovedBack(1);
+        // Their move of the dish stands, and nothing goes to the tray.
+        final there = vm.plan!.entries.single;
+        expect((there.day, there.slot), (DayOfWeek.fri, MealSlot.lunch));
+        expect(vm.overflow, isEmpty);
       });
     });
   });
@@ -263,10 +287,11 @@ void main() {
       });
     });
 
-    testWidgets('does not swap back once someone else changed the dish, '
-        'and "Lägg tillbaka" does it as a new change', (tester) async {
+    testWidgets('does not swap back once someone else changed the dish', (
+      tester,
+    ) async {
       await withClock(Clock.fixed(hhNow), () async {
-        await pumpActions(tester, hhWeek([pancakes]));
+        final vm = await pumpActions(tester, hhWeek([pancakes]));
         await replaceWithPasta(tester);
         await otherSaves(
           tester,
@@ -289,7 +314,9 @@ void main() {
 
         await tapText(tester, 'Lägg tillbaka');
 
-        verifySwappedBack(1);
+        // Their swap stands; the old dish is never written over it.
+        expect(vm.plan!.entries.single.recipeTitle, 'Gryta');
+        verifySwappedBack(0);
       });
     });
   });
@@ -314,6 +341,39 @@ void main() {
         await tapText(tester, 'Ångra');
 
         expect(find.text(_refused), findsOneWidget);
+        expect(vm.error, isNull);
+      });
+    });
+
+    testWidgets('"Lägg tillbaka" lays free meals back and sends the dish of '
+        'a filled meal to the tray', (tester) async {
+      await withClock(Clock.fixed(hhNow), () async {
+        final recipes = MockRecipes();
+        final soup = hhDish('b', DayOfWeek.tue, 'Soppa');
+        final vm = await pumpMealActions(
+          tester,
+          service,
+          hhWeek([pancakes, soup]),
+          recipeService: recipes,
+        );
+        when(
+          () => recipes.getRecipeById('r-a'),
+        ).thenReturn(RecipeFactory.build(id: 'r-a', title: 'Pannkakor'));
+        await clearHouseholdWeek(tester);
+        await otherSaves(
+          tester,
+          hhWeek([hhDish('x', DayOfWeek.mon, 'Gryta', by: 'erik')]),
+        );
+        await tapText(tester, 'Ångra');
+        expect(find.text(_refused), findsOneWidget);
+
+        await tapText(tester, 'Lägg tillbaka');
+
+        expect(
+          vm.plan!.entries.map((e) => e.recipeTitle).toList()..sort(),
+          ['Gryta', 'Soppa'],
+        );
+        expect(vm.overflow.map((r) => r.id), ['r-a']);
         expect(vm.error, isNull);
       });
     });

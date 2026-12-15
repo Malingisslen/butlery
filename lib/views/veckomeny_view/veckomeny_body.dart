@@ -161,7 +161,9 @@ class VeckomenyBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = realtimeMenuId == null ? _wishTop(context) : null;
+    // The wish box plans the week, which a teen cannot.
+    final teen = context.watch<HouseholdWeekViewModel?>()?.isTeen ?? false;
+    final top = realtimeMenuId == null && !teen ? _wishTop(context) : null;
     if (top == null) return _week(context);
     if (!wishOpen) {
       return Column(
@@ -233,7 +235,7 @@ class VeckomenyBody extends StatelessWidget {
                   // A new generation would overwrite the menu for everyone;
                   // an account that cannot edit the household week plans
                   // nothing.
-                  if (realtimeMenuId == null && !teen)
+                  if (realtimeMenuId == null)
                     Padding(
                       padding: AppDimensions.responsiveContentPadding(
                         context,
@@ -296,11 +298,12 @@ class VeckomenyBody extends StatelessWidget {
                               children: [
                                 CalendarWeeklyMenuWidget(
                                   onRefinePrompt: promptFocusNode.requestFocus,
-                                  asList:
-                                      viewMode == VeckomenyViewMode.lista &&
-                                      !teen,
+                                  asList: viewMode == VeckomenyViewMode.lista,
                                 ),
-                                if ((weekState == WeekFillState.partial ||
+                                // A new plan would rewrite the week for
+                                // everyone; a teen cannot edit it.
+                                if (!teen &&
+                                    (weekState == WeekFillState.partial ||
                                         weekState == WeekFillState.full) &&
                                     !context
                                         .watch<WeeklyMenuPlanViewModel>()

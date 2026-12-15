@@ -12,7 +12,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
-import 'package:butlery/viewmodels/menu/week_conflict_manager.dart';
+import 'package:butlery/viewmodels/menu/household_put_back.dart';
 
 import '../../services/menu/household_week_merge_fixtures.dart';
 import 'week_conflict_manager_harness.dart';
@@ -184,15 +184,72 @@ void main() {
 
     test('comes back on top of what others added at other meals', () {
       final now = mergeWeek([tuesday]);
-      final restored = WeekConflictManager.restoreOnTop(now, [soup, lunch]);
+      final restored = HouseholdPutBack.restoreOnTop(now, [soup, lunch]);
       expect(dishesOf(restored), dishesOf(mergeWeek([tuesday, soup, lunch])));
+    });
+
+    test('"Lägg tillbaka" never adds a dish id the week already holds', () {
+      final snack = mergeDish('o', DayOfWeek.mon, MealSlot.ovrigt, 'r-o');
+      final put = HouseholdPutBack.onTop(
+        mergeWeek([snack]),
+        [snack, snack],
+        inTray: {},
+        recipeFor: (_) => null,
+      );
+      expect(dishesOf(put.plan), dishesOf(mergeWeek([snack])));
+      expect(put.pending, isEmpty);
+
+      final twice = HouseholdPutBack.onTop(
+        mergeWeek(const []),
+        [snack, snack],
+        inTray: {},
+        recipeFor: (_) => null,
+      );
+      expect(twice.plan.entries.where((e) => e.id == 'o'), hasLength(1));
+    });
+
+    test('"Lägg tillbaka" lays an övrigt dish beside what stands there', () {
+      final theirs = mergeDish('x', DayOfWeek.mon, MealSlot.ovrigt, 'r-x');
+      final mine = mergeDish('o', DayOfWeek.mon, MealSlot.ovrigt, 'r-o');
+      final put = HouseholdPutBack.onTop(
+        mergeWeek([theirs]),
+        [mine],
+        inTray: {},
+        recipeFor: (_) => null,
+      );
+      expect(dishesOf(put.plan), dishesOf(mergeWeek([theirs, mine])));
+      expect(put.pending, isEmpty);
+    });
+
+    test('"Lägg tillbaka" sends a recipe to the tray once', () {
+      final theirs = mergeDish('x', DayOfWeek.mon, MealSlot.middag, 'r-x');
+      final them2 = mergeDish('y', DayOfWeek.tue, MealSlot.middag, 'r-y');
+      final mine = mergeDish('a', DayOfWeek.mon, MealSlot.middag, 'r-a');
+      final mine2 = mergeDish('b', DayOfWeek.tue, MealSlot.middag, 'r-a');
+      final week = mergeWeek([theirs, them2]);
+      final put = HouseholdPutBack.onTop(
+        week,
+        [mine, mine2],
+        inTray: {},
+        recipeFor: (_) => null,
+      );
+      expect(put.plan, same(week));
+      expect(put.pending, ['r-a']);
+
+      final already = HouseholdPutBack.onTop(
+        week,
+        [mine],
+        inTray: {'r-a'},
+        recipeFor: (_) => null,
+      );
+      expect(already.pending, isEmpty);
     });
 
     test('is refused when a dish now stands at a cleared meal', () {
       final now = mergeWeek([
         mergeDish('x', DayOfWeek.mon, MealSlot.middag, 'r-x'),
       ]);
-      expect(WeekConflictManager.restoreOnTop(now, [soup, lunch]), isNull);
+      expect(HouseholdPutBack.restoreOnTop(now, [soup, lunch]), isNull);
     });
 
     group('when someone else saved first', () {
