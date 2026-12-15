@@ -391,6 +391,8 @@ public.
 ## 7. Linked artifacts
 
 - Parent DPIA: [`family-rating-dpia.md`](family-rating-dpia.md)
+- Later addendum, recipes in the household week and shared recipes:
+  [`dpia-household-recipe-sharing.md`](dpia-household-recipe-sharing.md)
 - Decision record: [`../org/adr/ADR-0005-household-allergen-sharing.md`](../org/adr/ADR-0005-household-allergen-sharing.md)
 - Age floor: [`../org/adr/ADR-0001-minimum-age-floor.md`](../org/adr/ADR-0001-minimum-age-floor.md)
 - Consent precedent: [`../org/adr/ADR-0003-household-diner-profiles.md`](../org/adr/ADR-0003-household-diner-profiles.md)
