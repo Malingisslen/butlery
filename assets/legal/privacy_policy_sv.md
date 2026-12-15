@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 14 december 2026
-**Version:** 1.50
+**Senast uppdaterad:** 15 december 2026
+**Version:** 1.51
 
 ---
 
@@ -115,6 +115,10 @@ Vi använder dina personuppgifter för följande ändamål:
 **Recept du visar på din profil:** Om du väljer ”Visa på min profil” på ett recept, eller slår på ”Nya recept är publika”, kan alla som är inloggade i Butlery och öppnar din profil se receptet. Gäster och den du har blockerat ser det inte. Det som syns är titel, beskrivning, portioner, tider, ingredienser, steg, receptets bilder, källa och källans författare. Ditt betyg, dina anteckningar och taggar, hur ofta du har lagat receptet och vilka du delar det med syns inte. Bilderna visas som egna kopior, som slutar fungera när du slutar visa receptet. Vi sparar valet och tidpunkten då du senast ändrade det på receptet, och det som visas på profilen ingår i din dataexport. Slutar du visa receptet, raderar det eller raderar kontot tas det bort från profilen inom någon minut. Den som har sett receptet kan ha sparat en egen kopia med ”Skapa kopia”. Den kopian är deras och tas inte bort, men den bär inte ditt namn, ditt användar-id eller dina bilder. Samarbetsrecept visas aldrig på profilen, och den som är under 18 år kan inte visa recept där. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: den sker för att du ber om den.
 
 **Om mig på din profil:** Det du skriver i ”Om mig” kan alla som är inloggade i Butlery se när de öppnar din profil, även den du har blockerat. Skriv inte in uppgifter om hälsa eller om andra personer. Den som är under 18 år kan inte skriva något där. Du kan ändra eller tömma texten när du vill. Texten ingår i din dataexport och raderas när du raderar kontot. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**.
+
+**Recept i hushållets veckomeny:** Ligger ett av dina recept i hushållets gemensamma veckomeny, för att du själv lade in det eller för att en annan vuxen lade in det från dina delade recept (se nästa stycke), kan alla andra i hushållet, även de under 18 år, öppna och läsa receptet men inte ändra det. Appen visar receptet som en läskopia, utan ditt betyg, hur ofta du lagat det, vilka du delar det med, kommentarer och matbilder. Själva receptet hämtas ändå i sin helhet till deras telefon, med dina egna taggar, ditt betyg, hur ofta och när du senast lagade det, om det är en favorit och vilka du delar det med. Kommentarer och matbilder hämtas inte. Det gäller rätter i veckor från förra veckan till åtta veckor fram. En rätt längre fram går att öppna när veckan är högst åtta veckor bort, och möjligheten slutar dagen efter att veckan har tagit slut. Vi sparar vilket recept det gäller, i vilka veckor rätten ligger och vilka i hushållet som får läsa det och hur länge. Uppgiften tas bort när rätten tas bort ur veckan, när du raderar receptet, när du lämnar hushållet eller raderar kontot, och annars automatiskt ungefär en vecka efter att den sista veckan har tagit slut. En receptbild som någon redan har öppnat kan gå att visa igen med samma länk. Dina recept i hushållets veckor ingår i dataexporten, men inte vilka som får läsa dem. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: du lägger själv in rätten i hushållets vecka.
+
+**Dela dina recept med hushållet:** Är du vuxen kan du välja att dela dina recept med hushållet. Då kan veckomenyns förslag för de andra vuxna i ditt hushåll ta med dina recept, och en rätt de lägger in går att öppna som ovan. Barn och ungdomar under 18 år kan inte dela och får inte förslag från andras recept. Vi sparar en lista över upp till 1 000 av dina senast ändrade recept, som de andra vuxna i alla hushåll du är med i kan läsa: titel, ingredienser, måltid, tid, bildlänkar, allergi- och kostmärkningar, ditt betyg och antalet betyg, familjens betyg, om receptet är en favorit och när du senast lagade det. Beskrivning och steg finns inte med i listan, men medan du delar kan de vuxna också öppna vart och ett av dina recept på samma sätt som rätterna i veckan ovan. Listan uppdateras ungefär en minut efter att du ändrat ett recept. Stänger du av delningen tas listan bort när du inte delar med något hushåll längre. Rätter som redan ligger i en vecka går att öppna tills den veckan har tagit slut. Listan tas också bort när du lämnar ditt sista delade hushåll eller raderar kontot. I dataexporten ingår vilka hushåll du delar med och vilka recept som finns på listan, men inte vilka som kan läsa den. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: du väljer själv att dela.
 
 ### 5.2 Valfria funktioner (kräver samtycke)
 
@@ -312,6 +316,8 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Sparade önskemål i veckomenyn | Tills du tar bort dem eller raderar kontot | Fullgörande av avtal |
 | Hushållets gemensamma veckomeny (rätter, vem som äter och vem som är borta) | Två år efter veckan, då den raderas automatiskt kort därefter, eller när hushållet tas bort | Fullgörande av avtal |
 | Vem i hushållet som senast ändrade en rätt eller veckan och när (enligt telefonens klocka), synligt för hushållet och ingen bevisning för vem som gjort vad | För en rätt: tills någon sparar veckan när uppgiften är mer än två dagar gammal, och appen visar den högst till dagen efter. För veckan: så länge veckan finns. Raderas när personen lämnar hushållet eller raderar kontot | Fullgörande av avtal |
+| Vilka i hushållet som får öppna ett recept i hushållets veckomeny, och till när | Tills rätten tas bort ur veckan, receptet raderas, du lämnar hushållet eller raderar kontot, annars ungefär en vecka efter att den sista veckan har tagit slut | Fullgörande av avtal |
+| Listan över recept du delar med hushållet | Tills du stänger av delningen, lämnar ditt sista delade hushåll eller raderar kontot | Fullgörande av avtal |
 | Matlådor i kyl och frys | Tills du tar bort dem eller raderar kontot; en tom låda efter 30 dagar | Fullgörande av avtal |
 | Recept du visar på din profil (det andra ser, med egna bildkopior) | Tills du slutar visa receptet, raderar det eller raderar kontot | Fullgörande av avtal |
 | Kortlänkar när du delar eller bjuder in med en länk (ditt användar-id, länkadressen och när den skapades) | 14 dagar efter att länken skapades, eller tills du raderar kontot | Fullgörande av avtal |
@@ -459,7 +465,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 14 december 2026
+**Senaste ändring:** 15 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---

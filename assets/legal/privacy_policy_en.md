@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 14, 2026
-**Version:** 1.50
+**Last updated:** December 15, 2026
+**Version:** 1.51
 
 ---
 
@@ -115,6 +115,10 @@ We use your personal data for the following purposes:
 **Recipes you show on your profile:** If you choose "Show on my profile" on a recipe, or turn on "New recipes are public", everyone signed in to Butlery who opens your profile can see the recipe. Guests and people you have blocked cannot. What shows is the title, description, servings, times, ingredients, steps, the recipe's photos, the source and the source's author. Your rating, your notes and tags, how often you have cooked the recipe and who you share it with do not show. The photos are shown as separate copies, which stop working when you stop showing the recipe. We store the choice and when you last changed it on the recipe, and what is shown on your profile is included in your data export. If you stop showing the recipe, delete it or delete your account, it is removed from your profile within a minute or so. Someone who has seen the recipe may have saved their own copy with "Create copy". That copy is theirs and is not removed, but it does not carry your name, your user id or your photos. Collaborative recipes are never shown on the profile, and people under 18 cannot show recipes there. The processing is based on **performance of a contract (Art. 6.1 b)**: it happens because you ask for it.
 
 **About me on your profile:** What you write in "About me" can be seen by everyone signed in to Butlery who opens your profile, including people you have blocked. Do not include information about health or about other people. People under 18 cannot write anything there. You can change or clear the text at any time. The text is included in your data export and is deleted when you delete your account. The processing is based on **performance of a contract (Art. 6.1 b)**.
+
+**Recipes in the household's weekly menu:** When one of your recipes is in the household's shared weekly menu, because you put it there or another adult added it from your shared recipes (see the next paragraph), everyone else in the household, including those under 18, can open and read the recipe but not change it. The app shows the recipe as a read-only copy, without your rating, how often you cooked it, who you share it with, comments and food photos. The recipe is still fetched whole to their phone, with your own tags, your rating, how often and when you last cooked it, whether it is a favourite and who you share it with. Comments and food photos are not fetched. This applies to dishes in weeks from last week to eight weeks ahead. A dish further ahead can be opened once its week is at most eight weeks away, and access ends the day after the week is over. We store which recipe it is, which weeks the dish is in, and who in the household may read it and until when. This is removed when the dish is taken out of the week, when you delete the recipe, leave the household or delete your account, and otherwise automatically about a week after the last week is over. A recipe photo someone has already opened may still be viewable through the same link. Your recipes in household weeks are included in your data export, but not who may read them. The legal basis is **performance of a contract (Art. 6(1)(b))**: you put the dish in the household's week yourself.
+
+**Sharing your recipes with the household:** If you are an adult you can choose to share your recipes with your household. The weekly-menu suggestions for the other adults in your household can then include your recipes, and a dish they add can be opened as above. Children and teenagers under 18 cannot share and do not get suggestions from other people's recipes. We store a list of up to 1,000 of your most recently changed recipes, which the other adults in every household you are in can read: title, ingredients, meal, time, image links, allergy and diet labels, your rating and the number of ratings, the family rating, whether the recipe is a favourite and when you last cooked it. The description and steps are not on the list, but while you share, those adults can also open any of your recipes in the same way as the dishes in the week above. The list is updated about a minute after you change a recipe. If you turn sharing off, the list is removed once you no longer share with any household. Dishes already in a week can be opened until that week is over. The list is also removed when you leave your last shared household or delete your account. Your data export shows which households you share with and which recipes are on the list, but not who can read it. The legal basis is **performance of a contract (Art. 6(1)(b))**: you choose to share.
 
 ### 5.2 Optional features (require consent)
 
@@ -311,6 +315,8 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Saved weekly-menu wishes | Until you remove them or delete the account | Performance of contract |
 | The household's shared weekly menu (dishes, who eats and who is away) | Two years after the week, when it is deleted automatically shortly after, or when the household is deleted | Performance of contract |
 | Who in the household last changed a dish or the week, and when (by the phone's clock), visible to the household and no proof of who did what | For a dish: until someone saves the week after it is more than two days old, and the app shows it until the day after at most. For the week: as long as the week exists. Deleted when the person leaves the household or deletes the account | Performance of contract |
+| Who in the household may open a recipe in the household's weekly menu, and until when | Until the dish is taken out of the week, the recipe is deleted, you leave the household or delete your account, otherwise about a week after the last week is over | Performance of contract |
+| The list of recipes you share with the household | Until you turn sharing off, leave your last shared household or delete your account | Performance of contract |
 | Meal boxes in the fridge and freezer | Until you remove them or delete the account; an empty box after 30 days | Performance of contract |
 | Recipes you show on your profile (what others see, with separate photo copies) | Until you stop showing the recipe, delete it or delete your account | Performance of contract |
 | Short links when you share or invite with a link (your user id, the link address and when it was created) | 14 days after the link was created, or until you delete the account | Performance of contract |
@@ -458,7 +464,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 14, 2026
+**Last change:** December 15, 2026
 **Version history:** Available upon request
 
 ---

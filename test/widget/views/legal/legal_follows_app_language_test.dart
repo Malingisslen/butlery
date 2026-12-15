@@ -70,6 +70,18 @@ void main() {
               child: entry.value.view,
             ),
           );
+          // A large asset is decoded off the fake clock, so give it real
+          // time before settling.
+          for (
+            var i = 0;
+            i < 50 && find.byType(MarkdownBody).evaluate().isEmpty;
+            i++
+          ) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)),
+            );
+            await tester.pump();
+          }
           await tester.pumpAndSettle();
 
           final expected = appLocale == 'sv' ? entry.value.sv : entry.value.en;
