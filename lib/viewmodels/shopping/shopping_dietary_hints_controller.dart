@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/di/household_links_from_locator.dart';
@@ -86,6 +87,8 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
   final Map<String, Set<String>?> _propertiesByName = {};
   Map<String, List<ShoppingDietaryHint>> _hintsByItem = const {};
   List<HintRow> _rows = const [];
+  static const Duration minRefreshGap = Duration(minutes: 2);
+  DateTime? _choicesReadAt;
   String? _lastSignature;
   bool _running = false;
   bool _again = false;
@@ -106,8 +109,13 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
       _hintsByItem.keys.any((itemId) => hintsFor(itemId).isNotEmpty);
 
   /// Reads the household's choices again for [rows], also when the rows are
-  /// the same as last time: a share may have been withdrawn since.
+  /// the same as last time: a share may have been withdrawn since. Skipped when
+  /// they were read less than [minRefreshGap] ago.
   Future<void> refresh(List<HintRow> rows) {
+    final readAt = _choicesReadAt;
+    if (readAt != null && clock.now().difference(readAt) < minRefreshGap) {
+      return Future.value();
+    }
     HouseholdShoppingChoices.forget();
     _lastSignature = null;
     return update(rows);
@@ -150,6 +158,7 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
     // Asked again on every recompute: the household part is cached for ten
     // minutes, and the viewer's own settings may have merged since.
     final choices = await _loadChoices();
+    _choicesReadAt = clock.now();
     if (_stale(uid)) return;
     if (choices.isEmpty) return _publish(const {});
 
