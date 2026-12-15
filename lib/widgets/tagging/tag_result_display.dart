@@ -96,7 +96,7 @@ class TagResultDisplay extends StatelessWidget {
   /// once.
   final bool showDisclaimer;
 
-  /// A key this answers for is shown as "Fritt med …" with its reason in
+  /// A key this answers for is shown as "Blir … om du väljer …" with its reason in
   /// place of its badge (BUT-2483). Null shows every key by its status.
   final ChoiceDisplayOf? choiceOf;
 

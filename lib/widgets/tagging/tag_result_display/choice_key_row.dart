@@ -8,7 +8,7 @@ import 'package:butlery/models/tagging/choice_display.dart';
 import 'package:butlery/widgets/tagging/choice_text.dart';
 
 /// One allergen or diet the recipe is free of only with the picked
-/// alternatives: its name, "Fritt med margarin", and why (BUT-2483).
+/// alternatives: its name, "Blir glutenfritt om du väljer margarin", and why (BUT-2483).
 class ChoiceKeyRow extends StatelessWidget {
   final ChoiceKeyKind kind;
   final String keyName;
@@ -39,7 +39,7 @@ class ChoiceKeyRow extends StatelessWidget {
     };
     final detail = choice.checkPackage ? l10n.choiceWhyCheckPackage(why) : why;
     final label = _capitalised(name);
-    final verdict = choiceFreeWith(l10n, choice.picks);
+    final verdict = choiceBecomes(l10n, [keyName], choice.picks);
 
     return Semantics(
       container: true,

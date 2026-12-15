@@ -37145,11 +37145,23 @@ abstract class AppLocalizations {
   /// **'Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.'**
   String get householdRecipeOwnerNoteUnnamed;
 
-  /// BUT-2483: an allergen or diet the recipe is free of only with the picked alternatives, on the recipe page and a filtered recipe tile. choices is one name or a list from choiceListAnd.
+  /// BUT-2483: an allergen or diet the recipe is free of only with the picked alternatives, on the recipe page and a filtered recipe tile. adjective is the neuter form from choiceAdjective (one, or several joined by choiceListAnd), choices one name or a list from choiceListAnd.
   ///
   /// In sv, this message translates to:
-  /// **'Fritt med {choices}'**
-  String choiceFreeWith(String choices);
+  /// **'Blir {adjective} om du väljer {choices}'**
+  String choiceBecomes(String adjective, String choices);
+
+  /// BUT-2483: the adjective choiceBecomes uses for an allergen or diet key. key is the ASCII id from choiceAdjectiveId in choice_text.dart; other is never shown (an unmapped key shows choiceNeutral instead).
+  ///
+  /// In sv, this message translates to:
+  /// **'{key, select, gluten{glutenfritt} milk{mjölkfritt} egg{äggfritt} fish{fiskfritt} crustacean{kräftdjursfritt} mollusc{blötdjursfritt} treeNut{trädnötsfritt} peanut{jordnötsfritt} soy{sojafritt} sesame{sesamfritt} celery{sellerifritt} mustard{senapsfritt} lupin{lupinfritt} sulphites{sulfitfritt} lactose{laktosfritt} alcohol{alkoholfritt} meat{köttfritt} pork{fläskfritt} beef{nötköttsfritt} shellfish{skaldjursfritt} nuts{nötfritt} vegetarian{vegetariskt} vegan{veganskt} pescetarian{pescetarianskt} pregnancySafe{graviditetssäkert} childFriendly{barnvänligt} halal{halalanpassat} kosher{kosheranpassat} aip{aip-vänligt} other{}}'**
+  String choiceAdjective(String key);
+
+  /// BUT-2483: fallback for choiceBecomes when a key has no adjective, so no claim is made about what the recipe becomes. choices is one name or a list from choiceListAnd.
+  ///
+  /// In sv, this message translates to:
+  /// **'Väljer du {choices} går det bra'**
+  String choiceNeutral(String choices);
 
   /// BUT-2483: joins the last item of a list of alternatives or recipe lines to the rest (margarin och havredryck). first may itself be a comma-separated list.
   ///
@@ -37163,13 +37175,13 @@ abstract class AppLocalizations {
   /// **'”{line}”'**
   String choiceQuotedLine(String line);
 
-  /// BUT-2483: recipe page, under an allergen shown as choiceFreeWith. lines are quoted recipe lines (choiceQuotedLine), choices the picked alternatives, allergen the allergen name.
+  /// BUT-2483: recipe page, under an allergen shown as choiceBecomes. lines are quoted recipe lines (choiceQuotedLine), choices the picked alternatives, allergen the allergen name.
   ///
   /// In sv, this message translates to:
   /// **'Receptet säger {lines}. Appen väljer {choices} när någon hemma undviker {allergen}.'**
   String choiceWhyAllergen(String lines, String choices, String allergen);
 
-  /// BUT-2483: recipe page, under a diet shown as choiceFreeWith. diet is the diet's name (vegansk).
+  /// BUT-2483: recipe page, under a diet shown as choiceBecomes. diet is the diet's name (vegansk).
   ///
   /// In sv, this message translates to:
   /// **'Receptet säger {lines}. Appen väljer {choices} så att rätten blir {diet}.'**
@@ -37187,7 +37199,7 @@ abstract class AppLocalizations {
   /// **'Valt för veckan: {choice}'**
   String choiceChosenForWeek(String choice);
 
-  /// BUT-2483: screen-reader label for an allergen or diet row shown as free with a choice. name is the allergen or diet, verdict is choiceFreeWith, detail the explanation under it.
+  /// BUT-2483: screen-reader label for an allergen or diet row shown as free with a choice. name is the allergen or diet, verdict is choiceBecomes, detail the explanation under it.
   ///
   /// In sv, this message translates to:
   /// **'{name}: {verdict}. {detail}'**

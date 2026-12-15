@@ -24614,8 +24614,53 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the owner can change the recipe. You can cook from it while it\'s in the week.';
 
   @override
-  String choiceFreeWith(String choices) {
-    return 'Free with $choices';
+  String choiceBecomes(String adjective, String choices) {
+    return 'Becomes $adjective if you choose $choices';
+  }
+
+  @override
+  String choiceAdjective(String key) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'gluten-free',
+        'milk': 'dairy-free',
+        'egg': 'egg-free',
+        'fish': 'fish-free',
+        'crustacean': 'crustacean-free',
+        'mollusc': 'mollusc-free',
+        'treeNut': 'tree-nut-free',
+        'peanut': 'peanut-free',
+        'soy': 'soy-free',
+        'sesame': 'sesame-free',
+        'celery': 'celery-free',
+        'mustard': 'mustard-free',
+        'lupin': 'lupin-free',
+        'sulphites': 'sulphite-free',
+        'lactose': 'lactose-free',
+        'alcohol': 'alcohol-free',
+        'meat': 'meat-free',
+        'pork': 'pork-free',
+        'beef': 'beef-free',
+        'shellfish': 'shellfish-free',
+        'nuts': 'nut-free',
+        'vegetarian': 'vegetarian',
+        'vegan': 'vegan',
+        'pescetarian': 'pescatarian',
+        'pregnancySafe': 'pregnancy-safe',
+        'childFriendly': 'child-friendly',
+        'halal': 'halal-adapted',
+        'kosher': 'kosher-adapted',
+        'aip': 'AIP-friendly',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choiceNeutral(String choices) {
+    return 'If you choose $choices, it works out';
   }
 
   @override

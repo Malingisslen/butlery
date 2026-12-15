@@ -28,7 +28,7 @@ import 'package:butlery/widgets/tagging/tag_result_display/choice_key_row.dart';
 /// The same test as the ingredient-row hint on the page: the shared verdict,
 /// so a manual "ok" hides an allergen here as it does everywhere else.
 ///
-/// A key in [freeWithChoice] is one the page shows as "Fritt med …" (BUT-2483),
+/// A key in [freeWithChoice] is one the page shows as "Blir … om du väljer …" (BUT-2483),
 /// so it is not named as contained.
 List<String> containedTrackedAllergens(
   Recipe recipe,
@@ -41,7 +41,7 @@ List<String> containedTrackedAllergens(
       key,
 ];
 
-/// The viewer's tracked allergens the page shows as "Fritt med …": these stay
+/// The viewer's tracked allergens the page shows as "Blir … om du väljer …": these stay
 /// visible in the head, since the recipe does contain them unless the choice
 /// is made.
 List<String> choiceTrackedAllergens(

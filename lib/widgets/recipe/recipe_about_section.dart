@@ -105,7 +105,7 @@ class RecipeAboutSection extends StatefulWidget {
 
   final bool isTaggingDegraded;
 
-  /// What the page reads as "Fritt med …" (BUT-2483); null shows every key by
+  /// What the page reads as "Blir … om du väljer …" (BUT-2483); null shows every key by
   /// its status.
   final RecipeChoiceReading? choices;
 

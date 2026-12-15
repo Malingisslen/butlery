@@ -255,7 +255,7 @@ void main() {
         tester.view.physicalSize = const Size(320, 1600);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
-        const note = 'Fritt med margarin och havregrädde';
+        const note = 'Blir mjölkfritt om du väljer margarin och havregrädde';
 
         await tester.pumpWidget(
           createLocalizedTestApp(

@@ -181,7 +181,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     }
   }
 
-  /// "Fritt med val" for the tracked keys (BUT-2483), read once per build
+  /// The free-with-a-choice reading for the tracked keys (BUT-2483), read once per build
   /// for every ingredient row.
   RecipeChoiceReading? _choices;
 
@@ -702,7 +702,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     final tracked = userAllergenPrefs;
     if (tracked == null || tracked.isEmpty) return null;
     final recipe = viewModel.recipe;
-    // The page says "Fritt med …" for these; a row must not say otherwise.
+    // The page says "Blir … om du väljer …" for these; a row must not say otherwise.
     final freeWithChoice = _choices?.allergensFreeWithChoice ?? const {};
 
     // Normalize both sides to ASCII for case-insensitive Swedish matching

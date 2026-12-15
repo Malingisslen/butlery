@@ -9,7 +9,7 @@ import 'package:butlery/services/tagging/allergen_verdict.dart';
 ///
 /// [freeWithChoice] is its own answer, never a kind of [free]: the dish is
 /// free only when cooked with the picked alternatives, so whatever shows it
-/// has to say which ("Fritt med margarin").
+/// has to say which ("Blir mjölkfritt om du väljer margarin").
 enum ChoiceVerdict { contains, unknown, free, freeWithChoice }
 
 /// One key's answer for a household.

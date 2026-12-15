@@ -166,7 +166,11 @@ class MinaReceptRecipeCard extends StatelessWidget {
           : null,
       pooledStats: viewModel.pooledStats[recipe.id],
       choiceNote: switch (viewModel.choicePicksFor(recipe.id)) {
-        final picks? => choiceFreeWith(context.l10n, picks),
+        final picks? => choiceBecomes(
+          context.l10n,
+          viewModel.choiceKeysFor(recipe.id) ?? const [],
+          picks,
+        ),
         null => null,
       },
       onTap: viewModel.isSelectionMode

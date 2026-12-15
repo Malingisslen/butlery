@@ -8102,3 +8102,11 @@ share's `readerIds`. Plan: `tasks/hushallet-del3-plan.md` (utkast 5 and "Tilläg
   dish the household pool handed out this session, by owner and id
   (`HouseholdRecipePoolService.handedOut`, `SharedHouseholdPool.withoutShared`); every other
   dish is kept, also one not in the person's recipes. Default taken (2026-12-14).
+
+## SUPERSEDES "Fritt med {val}" in the BUT-2483 D4–D5 lines (Malin 2026-12-15)
+
+The row reads "Blir {adjective} om du väljer {val}" (en "Becomes {adjective} if you choose
+{val}"), the adjective from the row's allergen or diet key (`choiceAdjectiveIds`,
+`choiceBecomes`); on a recipe-list tile with several keys the adjectives are joined
+("Blir glutenfritt och mjölkfritt om du väljer …"). A key with no adjective reads "Väljer du
+{val} går det bra", with no claim about what the recipe becomes.

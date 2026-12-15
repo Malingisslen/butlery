@@ -24412,8 +24412,53 @@ class AppLocalizationsSv extends AppLocalizations {
       'Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.';
 
   @override
-  String choiceFreeWith(String choices) {
-    return 'Fritt med $choices';
+  String choiceBecomes(String adjective, String choices) {
+    return 'Blir $adjective om du väljer $choices';
+  }
+
+  @override
+  String choiceAdjective(String key) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'glutenfritt',
+        'milk': 'mjölkfritt',
+        'egg': 'äggfritt',
+        'fish': 'fiskfritt',
+        'crustacean': 'kräftdjursfritt',
+        'mollusc': 'blötdjursfritt',
+        'treeNut': 'trädnötsfritt',
+        'peanut': 'jordnötsfritt',
+        'soy': 'sojafritt',
+        'sesame': 'sesamfritt',
+        'celery': 'sellerifritt',
+        'mustard': 'senapsfritt',
+        'lupin': 'lupinfritt',
+        'sulphites': 'sulfitfritt',
+        'lactose': 'laktosfritt',
+        'alcohol': 'alkoholfritt',
+        'meat': 'köttfritt',
+        'pork': 'fläskfritt',
+        'beef': 'nötköttsfritt',
+        'shellfish': 'skaldjursfritt',
+        'nuts': 'nötfritt',
+        'vegetarian': 'vegetariskt',
+        'vegan': 'veganskt',
+        'pescetarian': 'pescetarianskt',
+        'pregnancySafe': 'graviditetssäkert',
+        'childFriendly': 'barnvänligt',
+        'halal': 'halalanpassat',
+        'kosher': 'kosheranpassat',
+        'aip': 'aip-vänligt',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choiceNeutral(String choices) {
+    return 'Väljer du $choices går det bra';
   }
 
   @override
