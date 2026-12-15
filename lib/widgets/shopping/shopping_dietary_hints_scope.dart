@@ -7,6 +7,7 @@ import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/shopping/shopping_dietary_hints_controller.dart';
+import 'package:butlery/widgets/common/layout/main_tab_shown.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hint_box.dart';
 
 /// Owns the allergy reminders for one shopping list on screen (BUT-2494):
@@ -60,11 +61,23 @@ class _ShoppingDietaryHintsScopeState extends State<ShoppingDietaryHintsScope> {
     }
   }
 
-  void _onSource() {
-    _controller.update([
-      for (final item in widget.rows())
-        if (!item.bought) (id: item.id, name: item.name),
-    ]);
+  bool _wasActive = true;
+
+  List<HintRow> _openRows() => [
+    for (final item in widget.rows())
+      if (!item.bought) (id: item.id, name: item.name),
+  ];
+
+  void _onSource() => _controller.update(_openRows());
+
+  // The shell keeps the tab built, so its coming back is when the shares are
+  // read again.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = MainTabShown.of(context);
+    if (active && !_wasActive) _controller.refresh(_openRows());
+    _wasActive = active;
   }
 
   @override
