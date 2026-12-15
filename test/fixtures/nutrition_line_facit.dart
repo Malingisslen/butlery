@@ -39,6 +39,7 @@ const _c = NutritionLineStatus.counted;
 const _skip = NutritionLineStatus.skipped;
 const _noMatch = NutritionLineStatus.noMatch;
 const _noAmount = NutritionLineStatus.noAmount;
+const _est = NutritionLineStatus.estimated;
 
 /// Food ids are Livsmedelsverket's; grams worked out by hand from the unit
 /// weights in `naring_matchning.json` (msk = 15 ml, tsk = 5 ml, krm = 1 ml).
@@ -89,6 +90,65 @@ const List<LineCase> nutritionLineFacit = [
     [ExpectedLine(_c, foodId: 123, grams: 206)],
     structured: StructuredLine(2, 'dl', 'mjölk'),
   ),
+  // A container the recipe weighs: its stated weight is the amount.
+  LineCase('1 burk tomater (400 g)', [
+    ExpectedLine(_c, foodId: 364, grams: 400),
+  ]),
+  LineCase('1 burk krossad ananas, ca 400 g helst inlagd i juice', [
+    ExpectedLine(_c, foodId: 550, grams: 400),
+  ]),
+  // Two containers with one weight is ambiguous, so it is not guessed.
+  LineCase('2 burkar tomater (400 g)', [
+    ExpectedLine(_noAmount, foodId: 364),
+  ]),
+  // The food is what comes before "i", not the liquid it sits in.
+  LineCase('1 burk musslor i vatten (225 g)', [ExpectedLine(_noMatch)]),
+  // Rows keyed on the whole name keep winning over the split at "i" / "på".
+  LineCase('200 g kikärtor på burk', [
+    ExpectedLine(_c, foodId: 3815, grams: 200),
+  ]),
+  LineCase('100 g tonfisk i olja', [
+    ExpectedLine(_c, foodId: 1275, grams: 100),
+  ]),
+  // A range counts its midpoint.
+  LineCase('1 1/2–2 dl vispgrädde', [
+    ExpectedLine(_c, foodId: 1715, grams: 175),
+  ]),
+  LineCase('2 ½–3 dl siktat dinkelmjöl (150 g)', [
+    ExpectedLine(_c, foodId: 6494, grams: 151.25),
+  ]),
+  // A decimal comma is a number, not a second ingredient.
+  LineCase('1,5 dl mjölk', [ExpectedLine(_c, foodId: 123, grams: 154.5)]),
+  LineCase(
+    '1,5 dl mjölk',
+    [ExpectedLine(_c, foodId: 123, grams: 154.5)],
+    structured: StructuredLine(1.5, 'dl', 'mjölk'),
+  ),
+  LineCase('0,5 tsk salt', [ExpectedLine(_c, foodId: 1975, grams: 3)]),
+  // A comma before a new amount starts a new ingredient; a note does not.
+  LineCase('3 ägg, 2 dl socker', [
+    ExpectedLine(_c, foodId: 1225, grams: 165),
+    ExpectedLine(_c, foodId: 1892, grams: 170),
+  ]),
+  LineCase('2 dl mjölk, 1,5 dl grädde', [
+    ExpectedLine(_c, foodId: 123, grams: 206),
+    ExpectedLine(_c, foodId: 1715, grams: 150),
+  ]),
+  LineCase('500 g mjöl, 2 timmar', [
+    ExpectedLine(_c, foodId: 1941, grams: 500),
+  ]),
+  // Marked by the recipe itself as left out or as the other choice.
+  LineCase('(riven ost)', [ExpectedLine(_skip, optional: true)]),
+  LineCase('eller 100 g skalade räkor', [ExpectedLine(_skip, optional: true)]),
+  LineCase('(2 pressade vitlöksklyftor)', [
+    ExpectedLine(_c, foodId: 371, grams: 10),
+  ]),
+  // Frying fat with no amount gets the approved usual amount.
+  LineCase('solrosolja till stekning', [
+    ExpectedLine(_est, foodId: 40, grams: 13.5),
+  ]),
+  // Serving words do not take a line out of the figure.
+  LineCase('citronklyftor', [ExpectedLine(_noAmount, foodId: 559)]),
   LineCase('rivet skal av 1 lime', [ExpectedLine(_skip)]),
   LineCase('2 vitlöksklyftor', [ExpectedLine(_c, foodId: 371, grams: 10)]),
   // "Eller" counts the first alternative that can be counted.
@@ -131,6 +191,24 @@ const List<LineCase> nutritionLineFacit = [
     '150 g sidfläsk eller bacon',
     [ExpectedLine(_c, foodId: 1003, grams: 150)],
     structured: StructuredLine(150, 'g', 'sidfläsk eller bacon'),
+  ),
+  LineCase(
+    'eller 100 g skalade räkor',
+    [ExpectedLine(_skip, optional: true)],
+    structured: StructuredLine(100, 'g', 'eller skalade räkor'),
+  ),
+  LineCase(
+    '2-3 dl mjölk',
+    [ExpectedLine(_c, foodId: 123, grams: 257.5)],
+    structured: StructuredLine(2, 'dl', '-3 dl mjölk'),
+  ),
+  LineCase(
+    '3 ägg, 2 dl socker',
+    [
+      ExpectedLine(_c, foodId: 1225, grams: 165),
+      ExpectedLine(_c, foodId: 1892, grams: 170),
+    ],
+    structured: StructuredLine(3, 'st', 'ägg, 2 dl socker'),
   ),
   LineCase(
     '1½ msk potatismjöl + 2 msk vatten',

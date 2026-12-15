@@ -381,18 +381,25 @@ class NutritionCalculator {
   /// normalised ("hackad gul lök" → "gul lök"), each also with leading words
   /// dropped ("färsk koriander" → "koriander").
   List<String> _candidates(String name) {
-    final key = NutritionKey.lookupKey(name);
+    // "musslor i vatten": the food is what comes before "i" or "på". The whole
+    // name is still tried first as written, since "tonfisk i olja" and
+    // "kikärtor på burk" have rows of their own.
+    final whole = NutritionKey.lookupKey(name);
+    final key = NutritionKey.lookupKey(name.split(_liquidOrContainer).first);
     if (key.isEmpty) return const [];
     final normalized = NutritionKey.lookupKey(
       IngredientNormalizer.normalize(key).normalized,
     );
     return [
+      if (whole.isNotEmpty && whole != key) whole,
       for (final candidate in {key, normalized})
         if (candidate.isNotEmpty)
           for (final words in [candidate.split(' ')])
             for (var i = 0; i < words.length; i++) words.sublist(i).join(' '),
     ];
   }
+
+  static final _liquidOrContainer = RegExp(r'\s+(?:i|på)\s+');
 
   static T? _firstOrNull<T>(Iterable<T?> values) {
     for (final v in values) {
