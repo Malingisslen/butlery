@@ -44,6 +44,7 @@ class NutritionStrip extends StatelessWidget {
       label: '$line, $basis',
       button: true,
       excludeSemantics: true,
+      onTap: onTap,
       child: PressFill(
         surface: PressSurface.base,
         child: InkWell(

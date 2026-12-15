@@ -182,6 +182,19 @@ void main() {
       expect(find.textContaining('kcal'), findsOneWidget);
     });
 
+    testWidgets('the strip with figures is a button a screen reader can '
+        'activate', (tester) async {
+      final handle = tester.ensureSemantics();
+      current = _reliable;
+      await pumpSection(tester);
+
+      final node = tester.getSemantics(
+        find.byKey(const ValueKey('nutrition-strip')),
+      );
+      expect(node, matchesSemantics(hasTapAction: true, isButton: true));
+      handle.dispose();
+    });
+
     testWidgets('is a full-width button at least 48 dp tall that opens the '
         'table', (tester) async {
       final handle = tester.ensureSemantics();
