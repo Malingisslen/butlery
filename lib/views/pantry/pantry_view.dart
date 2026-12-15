@@ -251,10 +251,15 @@ class _PantrySections extends StatelessWidget {
       ),
       children: [
         ?header,
-        ButleryListRow(
-          key: const ValueKey('pantry-show-recipes'),
-          label: l10n.pantryShowRecipes,
-          onTap: () => showPantryRecipesSheet(context, vm.items),
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppDimensions.layoutMarginOf(context),
+          ),
+          child: ButleryListRow(
+            key: const ValueKey('pantry-show-recipes'),
+            label: l10n.pantryShowRecipes,
+            onTap: () => showPantryRecipesSheet(context, vm.items),
+          ),
         ),
         if (expiring.isNotEmpty)
           _PantrySection(
