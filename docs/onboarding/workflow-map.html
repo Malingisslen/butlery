@@ -5422,7 +5422,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "vm-week-conflicts",
-          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid",
+          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger)",
           "transport": "method call",
           "verified": true
         },
@@ -5541,7 +5541,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-household-week",
-          "payload": "BUT-2561 del 2c: en vecka med householdId visar toppraden ”Hushållets vecka · namn” och ”Ändrad av {namn} i dag/i går” under annans rätt (en rad överst när en sparning ändrat tre rätter eller fler); ett konto som inte är vuxet får vyn utan ändringsknappar. Namnen kommer ur samma rosterläsning som kalendern gör, 0 extra läsningar",
+          "payload": "BUT-2561 del 2c: en vecka med householdId visar toppraden ”Hushållets vecka · namn” och ”Ändrad av {namn} i dag/i går” under annans rätt (en rad överst när en sparning ändrat tre rätter eller fler); ett konto som inte är vuxet får vyn utan ändringsknappar: Kalender/Lista finns kvar, men inte önskemålsraden, ”Börja planera om”, Fasta dagar, Rensa veckan, Spara veckan eller dra-handtagen, och en tom rad i Lista säger ”Inga rätter ännu”. Namnen kommer ur samma rosterläsning som kalendern gör, 0 extra läsningar",
           "transport": "provider (HouseholdWeekViewModel)",
           "verified": true
         },
@@ -5555,7 +5555,7 @@
         {
           "from": "vm-week-conflicts",
           "to": "v-veckomeny",
-          "payload": "householdMerges/householdChanges: en lyckad sammanslagning är en lugn rad, bara ”Din ändring kom inte med” är en ruta, och den som förlorar samma rätt får en rad; Ångra efter byt/ta bort/flytta kör bara om rätten är som åtgärden lämnade den, annars ”Lägg tillbaka”; Rensa veckan frågar först i hushållets vecka",
+          "payload": "householdMerges/householdChanges: en lyckad sammanslagning är en lugn rad, bara ”Din ändring kom inte med” är en ruta, och den som förlorar samma rätt får en rad; Ångra efter byt/ta bort/flytta kör bara om rätten är som åtgärden lämnade den, annars ”Lägg tillbaka”, som bara visas när den ändrar veckan (canPutBack); Rensa veckan frågar först i hushållets vecka",
           "transport": "stream (HouseholdWeekNotices)",
           "verified": true
         },

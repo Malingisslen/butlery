@@ -120,7 +120,7 @@ class VeckomenyBody extends StatelessWidget {
                   // A new generation would overwrite the menu for everyone;
                   // an account that cannot edit the household week plans
                   // nothing.
-                  if (realtimeMenuId == null && !teen)
+                  if (realtimeMenuId == null)
                     Padding(
                       padding: AppDimensions.responsiveContentPadding(
                         context,
@@ -133,71 +133,74 @@ class VeckomenyBody extends StatelessWidget {
                             mode: viewMode,
                             onSelect: (mode) => unawaited(onSetViewMode(mode)),
                           ),
-                          VeckomenyPromptRow(
-                            controller: promptController,
-                            focusNode: promptFocusNode,
-                            isGenerating: viewModel.isGenerating,
-                            // A planned week asks its question in the field
-                            // alone; the label and button come back once
-                            // there is text or no week yet.
-                            compact:
-                                viewMode == VeckomenyViewMode.kalender &&
-                                context
-                                    .watch<WeeklyMenuPlanViewModel>()
-                                    .hasEntries &&
-                                promptController.text.isEmpty,
-                            onClear: () {
-                              promptController.clear();
-                              onPromptChanged();
-                            },
-                            onChanged: onPromptChanged,
-                            // Voice prompt (kb-whisper plan): transcript lands
-                            // EDITABLE here — the user reviews before generating.
-                            voiceButton: VoicePromptButton(
-                              enabled: !viewModel.isGenerating,
-                              onTranscript: (text) {
-                                promptController.text = text;
-                                promptController.selection =
-                                    TextSelection.collapsed(
-                                      offset: text.length,
-                                    );
-                                promptFocusNode.requestFocus();
+                          // The prompt plans the week, which a teen cannot.
+                          if (!teen) ...[
+                            VeckomenyPromptRow(
+                              controller: promptController,
+                              focusNode: promptFocusNode,
+                              isGenerating: viewModel.isGenerating,
+                              // A planned week asks its question in the field
+                              // alone; the label and button come back once
+                              // there is text or no week yet.
+                              compact:
+                                  viewMode == VeckomenyViewMode.kalender &&
+                                  context
+                                      .watch<WeeklyMenuPlanViewModel>()
+                                      .hasEntries &&
+                                  promptController.text.isEmpty,
+                              onClear: () {
+                                promptController.clear();
                                 onPromptChanged();
                               },
+                              onChanged: onPromptChanged,
+                              // Voice prompt (kb-whisper plan): transcript lands
+                              // EDITABLE here — the user reviews before generating.
+                              voiceButton: VoicePromptButton(
+                                enabled: !viewModel.isGenerating,
+                                onTranscript: (text) {
+                                  promptController.text = text;
+                                  promptController.selection =
+                                      TextSelection.collapsed(
+                                        offset: text.length,
+                                      );
+                                  promptFocusNode.requestFocus();
+                                  onPromptChanged();
+                                },
+                              ),
                             ),
-                          ),
-                          if (!viewModel.hasMenu &&
-                              !viewModel.isGenerating &&
-                              (weekState == WeekFillState.empty ||
-                                  weekState == WeekFillState.partial)) ...[
-                            // Shown with text in the field too, so the chip
-                            // that made the fill stays visible as selected.
-                            if (wishes case final wishes?)
-                              ListenableBuilder(
-                                listenable: wishes,
-                                builder: (context, _) => VeckomenyQuickPicks(
+                            if (!viewModel.hasMenu &&
+                                !viewModel.isGenerating &&
+                                (weekState == WeekFillState.empty ||
+                                    weekState == WeekFillState.partial)) ...[
+                              // Shown with text in the field too, so the chip
+                              // that made the fill stays visible as selected.
+                              if (wishes case final wishes?)
+                                ListenableBuilder(
+                                  listenable: wishes,
+                                  builder: (context, _) => VeckomenyQuickPicks(
+                                    activeSourceId: activeWishSourceId,
+                                    onPick: onPickWish,
+                                    lastWish: wishes.lastWish,
+                                    savedWishes: wishes.wishes,
+                                    onOpenAll: onOpenAllWishes,
+                                    dinnerDays: wishes.dinnerDays,
+                                    dinnerCount: openDinners,
+                                  ),
+                                )
+                              else
+                                VeckomenyQuickPicks(
                                   activeSourceId: activeWishSourceId,
                                   onPick: onPickWish,
-                                  lastWish: wishes.lastWish,
-                                  savedWishes: wishes.wishes,
-                                  onOpenAll: onOpenAllWishes,
-                                  dinnerDays: wishes.dinnerDays,
                                   dinnerCount: openDinners,
                                 ),
-                              )
-                            else
-                              VeckomenyQuickPicks(
-                                activeSourceId: activeWishSourceId,
-                                onPick: onPickWish,
-                                dinnerCount: openDinners,
-                              ),
-                            if (weekState == WeekFillState.empty) ...[
-                              ButleryListRow(
-                                label: context.l10n.menuSavedWeeksRow,
-                                leading: ButleryIcons.folder,
-                                onTap: onOpenSavedWeeks,
-                              ),
-                              const RecurringRulesEntryBand(),
+                              if (weekState == WeekFillState.empty) ...[
+                                ButleryListRow(
+                                  label: context.l10n.menuSavedWeeksRow,
+                                  leading: ButleryIcons.folder,
+                                  onTap: onOpenSavedWeeks,
+                                ),
+                                const RecurringRulesEntryBand(),
+                              ],
                             ],
                           ],
                         ],
@@ -241,11 +244,12 @@ class VeckomenyBody extends StatelessWidget {
                               children: [
                                 CalendarWeeklyMenuWidget(
                                   onRefinePrompt: promptFocusNode.requestFocus,
-                                  asList:
-                                      viewMode == VeckomenyViewMode.lista &&
-                                      !teen,
+                                  asList: viewMode == VeckomenyViewMode.lista,
                                 ),
-                                if ((weekState == WeekFillState.partial ||
+                                // A new plan would rewrite the week for
+                                // everyone; a teen cannot edit it.
+                                if (!teen &&
+                                    (weekState == WeekFillState.partial ||
                                         weekState == WeekFillState.full) &&
                                     !context
                                         .watch<WeeklyMenuPlanViewModel>()

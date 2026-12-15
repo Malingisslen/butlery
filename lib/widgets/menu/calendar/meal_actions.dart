@@ -119,14 +119,15 @@ Future<void> _replaceDish(
   SnackBarUtils.showUndo(
     context,
     context.l10n.weeklyMealReplacedUndo(title, recipe.title),
-    onUndo: () => _undoOrOffer(
-      context,
-      vm,
-      asLeft: (plan) => plan.entries.any(
-        (e) => e.id == entry.id && e.recipeId == recipe.id,
-      ),
-      apply: () => unawaited(
-        vm.replaceEntryRecipe(
+    onUndo: () => unawaited(
+      _undoOrOffer(
+        context,
+        vm,
+        old: entry,
+        asLeft: (plan) => plan.entries.any(
+          (e) => e.id == entry.id && e.recipeId == recipe.id,
+        ),
+        apply: () => vm.replaceEntryRecipe(
           entryId: entry.id,
           recipeId: entry.recipeId,
           recipeTitle: entry.recipeTitle,
@@ -139,28 +140,48 @@ Future<void> _replaceDish(
 
 /// Ångra on a household week runs only while the dish is as my action left it
 /// (BUT-2561): someone else may have changed it since, and the old dish would
-/// then silently replace their change. Otherwise a neutral notice offers
-/// "Lägg tillbaka", which lays the old dish on as a new change. A personal
-/// week runs [apply] as before.
-void _undoOrOffer(
+/// then silently replace their change. Otherwise, and when the Ångra itself
+/// is refused, [offerPutBack] lays the old dish [old] on as a new change that
+/// never writes over anyone's. A personal week runs [apply] as before.
+Future<void> _undoOrOffer(
   BuildContext context,
   WeeklyMenuPlanViewModel vm, {
+  required WeeklyMenuPlanEntry old,
   required bool Function(WeeklyMenuPlan plan) asLeft,
-  required VoidCallback apply,
-}) {
+  required Future<bool> Function() apply,
+}) async {
   final plan = vm.plan;
-  if (plan == null || plan.householdId == null || asLeft(plan)) {
-    apply();
+  if (plan == null || plan.householdId == null) {
+    await apply();
     return;
   }
-  if (!context.mounted) return;
+  if (asLeft(plan)) {
+    if (await apply() || vm.error != null) return;
+  }
+  if (context.mounted) offerPutBack(context, vm, [old]);
+}
+
+/// "Veckan hade ändrats, så Ångra gick inte." with "Lägg tillbaka", which
+/// lays [entries] on the week as it is now ([WeeklyMenuPlanViewModel.putBack]).
+void offerPutBack(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  List<WeeklyMenuPlanEntry> entries,
+) {
+  final plan = vm.plan;
+  if (plan == null) return;
   final l10n = context.l10n;
+  // With nothing left to put back the notice stands alone, not as a dead
+  // button.
+  final changes = vm.canPutBack(entries);
   SnackBarUtils.showInfo(
     context,
     l10n.menuUndoWeekChanged,
     duration: kUndoWindow,
-    actionLabel: l10n.menuUndoPutBack,
-    onAction: apply,
+    actionLabel: changes ? l10n.menuUndoPutBack : null,
+    onAction: changes
+        ? () => unawaited(vm.putBack(entries, weekId: plan.id))
+        : null,
   );
 }
 
@@ -176,11 +197,14 @@ Future<void> _removeDish(
   SnackBarUtils.showUndo(
     context,
     context.l10n.weeklyMealRemovedUndo(title),
-    onUndo: () => _undoOrOffer(
-      context,
-      vm,
-      asLeft: (plan) => plan.entries.every((e) => e.id != entry.id),
-      apply: () => unawaited(vm.restoreEntry(entry, lunchboxes: boxes)),
+    onUndo: () => unawaited(
+      _undoOrOffer(
+        context,
+        vm,
+        old: entry,
+        asLeft: (plan) => plan.entries.every((e) => e.id != entry.id),
+        apply: () => vm.restoreEntry(entry, lunchboxes: boxes),
+      ),
     ),
   );
 }
@@ -211,14 +235,19 @@ Future<void> _moveDish(
       toDay.displayLabel,
       mealName(context, toSlot),
     ),
-    onUndo: () => _undoOrOffer(
-      context,
-      vm,
-      asLeft: (plan) => plan.entries.any(
-        (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
-      ),
-      apply: () => unawaited(
-        vm.moveEntry(entryId: entry.id, toDay: entry.day, toSlot: entry.slot),
+    onUndo: () => unawaited(
+      _undoOrOffer(
+        context,
+        vm,
+        old: entry,
+        asLeft: (plan) => plan.entries.any(
+          (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
+        ),
+        apply: () => vm.moveEntry(
+          entryId: entry.id,
+          toDay: entry.day,
+          toSlot: entry.slot,
+        ),
       ),
     ),
   );
@@ -258,5 +287,5 @@ Future<void> _undoClear(
   // calendar with an error state over a week that is fine.
   if (restored || vm.error != null || !context.mounted) return;
   if (vm.plan?.householdId == null) return;
-  SnackBarUtils.showInfo(context, context.l10n.menuUndoWeekChanged);
+  offerPutBack(context, vm, vm.takeRefusedUndo());
 }

@@ -20,6 +20,7 @@ import 'package:butlery/services/unified/types/service_states.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
+import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../repositories/fake_week_plan_watcher.dart';
 import '../../services/menu/household_week_merge_fixtures.dart';
@@ -194,6 +195,11 @@ void main() {
 
       expect(viewModel.plan, same(theirs));
       expect(viewModel.error, isNull);
+      expect(viewModel.takeRefusedUndo().map(showDish), [
+        showDish(soup),
+        showDish(lunch),
+      ]);
+      expect(viewModel.takeRefusedUndo(), isEmpty);
       verify(
         () => service.saveRevision(any(), previous: any(named: 'previous')),
       ).called(1);
@@ -210,6 +216,73 @@ void main() {
 
       expect(viewModel.plan, same(theirs));
       expect(saved, isEmpty);
+      expect(viewModel.takeRefusedUndo().map(showDish), [
+        showDish(soup),
+        showDish(lunch),
+      ]);
+    });
+  });
+
+  group('putBack', () {
+    final gryta = mergeDish('x', DayOfWeek.mon, MealSlot.middag, 'r-x');
+
+    test('lays free meals back and sends an occupied one to the tray, '
+        'never over their dish', () async {
+      when(
+        () => recipes.getRecipeById('r1'),
+      ).thenReturn(RecipeFactory.build(id: 'r1', title: 'Soppa'));
+      await viewModel.clearWeek();
+      final theirs = theySave([gryta]);
+      saved.clear();
+      expect(await viewModel.undoClearWeek(), isFalse);
+
+      final ok = await viewModel.putBack(
+        viewModel.takeRefusedUndo(),
+        weekId: theirs.id,
+      );
+
+      expect(ok, isTrue);
+      expect(saved, hasLength(1));
+      expect(saved.single, same(viewModel.plan));
+      expect(
+        viewModel.plan!.entries.map(showDish).toList()..sort(),
+        [showDish(gryta), showDish(lunch)]..sort(),
+      );
+      expect(viewModel.overflow.map((r) => r.id), ['r1']);
+    });
+
+    test(
+      'a dish whose recipe is not on this device is not shown in the tray',
+      () async {
+        await viewModel.clearWeek();
+        final theirs = theySave([gryta]);
+        expect(await viewModel.undoClearWeek(), isFalse);
+
+        await viewModel.putBack([soup], weekId: theirs.id);
+
+        expect(viewModel.overflow, isEmpty);
+        expect(viewModel.plan!.entries.map(showDish), [showDish(gryta)]);
+      },
+    );
+
+    test('leaves a dish someone moved elsewhere where they put it', () async {
+      await viewModel.clearWeek();
+      final moved = mergeDish('a', DayOfWeek.fri, MealSlot.middag, 'r1');
+      final theirs = theySave([moved]);
+      saved.clear();
+
+      await viewModel.putBack([soup], weekId: theirs.id);
+
+      expect(saved, isEmpty);
+      expect(viewModel.plan!.entries.map(showDish), [showDish(moved)]);
+      expect(viewModel.overflow, isEmpty);
+    });
+
+    test('does nothing when another week is meant', () async {
+      expect(await viewModel.putBack([soup], weekId: 'other'), isFalse);
+      verifyNever(
+        () => service.saveRevision(any(), previous: any(named: 'previous')),
+      );
     });
   });
 }
