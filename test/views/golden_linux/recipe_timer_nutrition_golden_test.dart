@@ -64,6 +64,12 @@ const _flour = NutritionFood(
   per100g: NutrientValues(kcal: 340),
 );
 
+const _saffron = NutritionFood(
+  id: 2,
+  name: 'Saffran',
+  per100g: NutrientValues(kcal: 310),
+);
+
 NutritionSummary _summary({int? portions = 4}) => NutritionSummary(
   total: const NutrientValues(
     kcal: 840,
@@ -87,7 +93,9 @@ NutritionSummary _summary({int? portions = 4}) => NutritionSummary(
     NutritionLine(
       name: 'Saffran',
       storageKey: 'saffran',
-      status: NutritionLineStatus.noMatch,
+      food: _saffron,
+      grams: 1,
+      status: NutritionLineStatus.counted,
     ),
   ],
 );
