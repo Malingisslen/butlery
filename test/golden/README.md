@@ -59,8 +59,7 @@ counts, substrings — not implementation details.
 | `LlmTier` | Inline plaintext (`text`) + canned `ExtractedRecipe` (`mockResponse`) | `_GoldenMockLlmService` replaces `LlmService.structureRecipe` |
 
 The LLM mock seam is at the **service level**, not the HTTP/Cloud Functions
-level — the `httpsCallable` envelope and `LlmException.fromFirebase` are covered
-separately by `test/unit/services/llm/llm_service_test.dart`. This suite locks the
+level. This suite locks the
 **tier-level** contract: given a known LLM response, does `LlmTier` validate,
 normalize, and shape it into the right `ParsedRecipe`?
 
