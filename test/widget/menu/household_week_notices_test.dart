@@ -106,6 +106,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(merged), findsNothing);
+      // The change is already gone: nothing to cancel, so no second button.
+      expect(find.text('Avbryt'), findsNothing);
 
       await tester.tap(find.text('Okej'));
       await tester.pumpAndSettle();

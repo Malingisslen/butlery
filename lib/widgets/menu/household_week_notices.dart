@@ -8,7 +8,7 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
 import 'package:butlery/viewmodels/menu/week_conflict_types.dart';
-import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 
 /// What another member's save, replacing the week on screen, says to me.
@@ -135,11 +135,14 @@ class _HouseholdWeekNoticesState extends State<HouseholdWeekNotices> {
           e.recipeTitle,
         ),
     ];
-    return ConfirmationDialogs.showConfirmationDialog(
-      context,
-      title: l10n.householdWeekLostTitle,
-      message: lines.join('\n'),
-      confirmText: l10n.householdWeekChangedOk,
+    // Nothing to choose: the change is already gone, so one button only.
+    return showButleryDialog<void>(
+      context: context,
+      builder: (_) => ButleryDialog.notice(
+        title: l10n.householdWeekLostTitle,
+        message: lines.join('\n'),
+        closeLabel: l10n.householdWeekChangedOk,
+      ),
     );
   }
 
