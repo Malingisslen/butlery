@@ -583,8 +583,8 @@ is dated 2026-08-12, and `FamilyExportManager.exportHouseholdAllergenShares` shi
    written (Kort 3, option A). The residual risks R10–R12 and the granularity
    risk (R11, V10 b) are accepted.
 
-- **Decision 7 reviewed & agreed:** ☐ Malin Gisslén (controller)
-- **Date:** 2026-12-12
+- **Decision 7 reviewed & agreed:** ☑ Malin Gisslén (controller)
+- **Date:** 2026-12-15
 
 - **Reviewed & agreed:** ☑ Malin Gisslén (controller)
 - **Date:** 2026-08-12
