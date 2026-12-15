@@ -29,7 +29,7 @@ const {
   grantRef,
 } = require("../family/household-recipe-access-store");
 const { handleHouseholdWritten } = require("../family/on-household-written");
-const { startHouseholdWeekWithDeps } = require("../family/start-household-week");
+const { startHouseholdWeekWithDeps, currentWeekKey } = require("../family/start-household-week");
 const { weekUntilMs } = require("../family/household-recipe-access");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -224,8 +224,11 @@ async function leaverAndJoiner(): Promise<void> {
 
 async function householdWrittenSyncsJoiners(): Promise<void> {
   const hid = uid("h-hw");
+  // handleHouseholdWritten reads the real clock, so the week must be the real
+  // current one: a fixed week ends and stops giving readers.
+  const now = new Date();
   await household(hid, [ERIK, ANNA]);
-  await write(hid, WEEK, undefined, [dish("e1", "r-hw", ERIK)], PERSON);
+  await write(hid, currentWeekKey(now), undefined, [dish("e1", "r-hw", ERIK)], PERSON, now);
   await db.doc(`households/${hid}`).set({ memberUserIds: [ERIK, ANNA, TEEN] });
   await handleHouseholdWritten(db, hid, { memberUserIds: [ERIK, ANNA] },
     { memberUserIds: [ERIK, ANNA, TEEN] });
