@@ -1,0 +1,94 @@
+# Read-only: counts documents in `shopping_list_templates` in the production
+# project with a Firestore aggregation count query, once as a top-level
+# collection and once as a collection group (any depth). Writes nothing and
+# prints counts only, never document contents or a token.
+#
+# Uses the deploy service account behind the `production` environment, so it
+# needs the same manual approval as a deploy. That account must be allowed to
+# read Firestore (roles/datastore.viewer or broader); without it the call is a
+# 403 and the step says so.
+name: Count shopping_list_templates (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  count:
+    name: Count documents
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    timeout-minutes: 10
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # Short-lived token, no stored key.
+      - name: Authenticate to Google Cloud (WIF)
+        id: wif
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13 — BUT-790 SHA-pin
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Guard — project matches the environment
+        env:
+          WIF_PROJECT_ID: ${{ steps.wif.outputs.project_id }}
+        run: |
+          # The environment's variable, the `.firebaserc` production alias and
+          # the WIF token must all name the same project before anything runs.
+          [ -n "$FIREBASE_PROJECT_ID" ] || { echo "::error::vars.FIREBASE_PROJECT_ID is empty for the production environment." >&2; exit 1; }
+          [ "$FIREBASE_PROJECT_ID" = "$(jq -r '.projects.production // empty' .firebaserc)" ] \
+            || { echo "::error::vars.FIREBASE_PROJECT_ID ($FIREBASE_PROJECT_ID) is not the production alias in .firebaserc." >&2; exit 1; }
+          [ "$WIF_PROJECT_ID" = "$FIREBASE_PROJECT_ID" ] \
+            || { echo "::error::The WIF token belongs to '$WIF_PROJECT_ID', not '$FIREBASE_PROJECT_ID'." >&2; exit 1; }
+          echo "GOOGLE_CLOUD_PROJECT=$FIREBASE_PROJECT_ID" >> "$GITHUB_ENV"
+
+      - name: Count shopping_list_templates
+        run: |
+          set -euo pipefail
+          TOKEN=$(gcloud auth print-access-token)
+          echo "::add-mask::$TOKEN"
+          URL="https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents:runAggregationQuery"
+
+          count() {
+            # $1 = true|false for allDescendants
+            local body status
+            body=$(jq -nc --argjson d "$1" '{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:"shopping_list_templates",allDescendants:$d}]},aggregations:[{alias:"n",count:{}}]}}')
+            status=$(curl -sS -o "$RUNNER_TEMP/resp.json" -w '%{http_code}' -X POST "$URL" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+              --data "$body")
+            if [ "$status" != "200" ]; then
+              echo "::error::runAggregationQuery (allDescendants=$1) returned HTTP $status." >&2
+              if [ "$status" = "403" ]; then
+                echo "::error::403: the deploy service account probably lacks Firestore read permission (e.g. roles/datastore.viewer) on the project." >&2
+              fi
+              jq -c '.error // .' "$RUNNER_TEMP/resp.json" >&2 || head -c 1000 "$RUNNER_TEMP/resp.json" >&2
+              exit 1
+            fi
+            # The response is a JSON array; the first element carries the result.
+            jq -er '.[0].result.aggregateFields.n.integerValue' "$RUNNER_TEMP/resp.json"
+          }
+
+          top=$(count false)
+          group=$(count true)
+          {
+            echo "### shopping_list_templates document counts"
+            echo ""
+            echo "| Query | Count |"
+            echo "| --- | --- |"
+            echo "| Top-level collection | $top |"
+            echo "| Collection group | $group |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
