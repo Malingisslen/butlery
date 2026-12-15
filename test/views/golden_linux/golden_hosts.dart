@@ -67,18 +67,28 @@ final StateHost syncQueueHost = StateHost(
 /// (recipes, week plan, pantry, search, persistence) and the view models are
 /// the real ones. FriendsViewModel and the shared-content coordinator are the
 /// shared mocks.
-///
-/// No friend group is registered and there is no cooking-session module, so
-/// the presence bar and "X lagar just nu" stay hidden, as for a user without
-/// a household: both read live streams that a fixed picture cannot hold.
 final StateHost minaReceptHost = minaReceptHostWith();
 
-/// [minaReceptHost], optionally with a never-cooked recipe, which fills the
-/// discovery shelf above the cards, and optionally in list mode.
+/// [minaReceptHost] in multi-select with three recipes ticked, so the box
+/// from the bottom (MinaReceptSelectionBox) shows.
+final StateHost minaReceptSelectingHost = minaReceptHostWith(selecting: true);
+
+/// [minaReceptHost] with a never-cooked recipe and a favourite not cooked for
+/// over 90 days, so the discovery shelf shows both its tabs.
+final StateHost minaReceptShelfHost = minaReceptHostWith(
+  dormantRecipe: true,
+  forgottenFavorite: true,
+);
+
+/// [minaReceptHost], optionally with a never-cooked recipe or a forgotten
+/// favourite, which fill the discovery shelf (one shelf with tabs, one per
+/// kind) above the cards, and optionally in list mode.
 StateHost minaReceptHostWith({
   bool dormantRecipe = false,
+  bool forgottenFavorite = false,
   bool grid = true,
   bool photos = false,
+  bool selecting = false,
 }) => StateHost(
   build: (ctx) async {
     if (photos) {
@@ -86,7 +96,11 @@ StateHost minaReceptHostWith({
     }
     final recipeService = MockUnifiedRecipeService()
       ..setRecipeState(
-        recipes: _library(dormantRecipe: dormantRecipe, photos: photos),
+        recipes: _library(
+          dormantRecipe: dormantRecipe,
+          forgottenFavorite: forgottenFavorite,
+          photos: photos,
+        ),
         isInitialized: true,
         currentUserId: _me,
         currentUserDisplayName: 'Malin',
@@ -108,13 +122,20 @@ StateHost minaReceptHostWith({
 
     // The real view model over the fakes above. A factory, because the view
     // disposes the one it takes.
-    TestServiceLocator.registerFactory<RecipeListViewModel>(
-      () => RecipeListViewModel(
+    TestServiceLocator.registerFactory<RecipeListViewModel>(() {
+      final viewModel = RecipeListViewModel(
         recipeService: recipeService,
         searchService: search,
         tagEditingService: TagEditingService(overridesLog: () => null),
-      ),
-    );
+      );
+      if (selecting) {
+        viewModel
+          ..enterSelectionMode('r1')
+          ..toggleSelection('r2')
+          ..toggleSelection('r3');
+      }
+      return viewModel;
+    });
 
     TestServiceLocator.registerMock<PersistenceService>(
       _ViewModePersistence(grid: grid),
@@ -258,8 +279,13 @@ class _FixturePhotos extends Fake implements BaseCacheManager {
 /// Dates are relative to [goldenNow], never to the real clock. Every recipe
 /// was cooked within the last 60 days, so neither discovery shelf (never
 /// cooked for 60 days, favourites not cooked for 90) has anything to show,
-/// unless [dormantRecipe] adds one never cooked.
-List<Recipe> _library({bool dormantRecipe = false, bool photos = false}) {
+/// unless [dormantRecipe] adds one never cooked or [forgottenFavorite] a
+/// favourite last cooked 100 days ago.
+List<Recipe> _library({
+  bool dormantRecipe = false,
+  bool forgottenFavorite = false,
+  bool photos = false,
+}) {
   Recipe recipe(
     String id,
     String title,
@@ -311,6 +337,8 @@ List<Recipe> _library({bool dormantRecipe = false, bool photos = false}) {
     ),
     recipe('r4', 'Rårakor med lingon', 25, 3.5, 30),
     if (dormantRecipe) recipe('r5', 'Kålpudding', 90, 0, null),
+    if (forgottenFavorite)
+      recipe('r6', 'Fisksoppa med saffran', 50, 4.5, 100, favourite: true),
   ];
 }
 

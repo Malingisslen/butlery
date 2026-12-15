@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
@@ -20,12 +21,14 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart'
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 
 const double _kNavIconWidth = 48;
+
+/// A text button is wider than the icon button the estimate counts it as.
+const double _kTodayExtraWidth = 48;
 
 enum _WeekAction { select, copy, clear }
 
@@ -65,6 +68,9 @@ class WeekNavHeader extends StatelessWidget {
   /// multi-select mode. Shown when there are entries to select+move.
   final VoidCallback? onSelectMode;
 
+  /// Shown only when the visible week is not the current one.
+  final VoidCallback? onToday;
+
   const WeekNavHeader({
     super.key,
     required this.title,
@@ -74,10 +80,14 @@ class WeekNavHeader extends StatelessWidget {
     this.onClearWeek,
     this.onCopyWeek,
     this.onSelectMode,
+    this.onToday,
   });
 
   /// Key of the week label.
   static const Key labelKey = ValueKey('week-nav-label');
+
+  /// Key of the "Till i dag" button.
+  static const Key todayKey = ValueKey('week-nav-today');
 
   /// Key of the week's overflow menu.
   static const Key weekActionsKey = ValueKey('week-nav-more');
@@ -98,6 +108,12 @@ class WeekNavHeader extends StatelessWidget {
     // What is done seldom shares one overflow menu, as in the root bar, so
     // the label keeps its room.
     final actions = <Widget>[
+      if (onToday != null)
+        ButleryTextButton(
+          key: todayKey,
+          label: context.l10n.weeklyMenuToTodayAction,
+          onPressed: onToday,
+        ),
       if (onSelectMode != null || onCopyWeek != null || onClearWeek != null)
         ButleryMenu<_WeekAction>(
           key: weekActionsKey,
@@ -160,8 +176,21 @@ class WeekNavHeader extends StatelessWidget {
             widthOf(title, titleStyle),
             widthOf(range, rangeStyle),
           );
+          // The text button grows with the text size, so its width is
+          // measured; the constant is the least it is counted as.
+          final todayExtra = onToday == null
+              ? 0.0
+              : math.max(
+                  _kTodayExtraWidth,
+                  widthOf(context.l10n.weeklyMenuToTodayAction, titleStyle) +
+                      2 * AppDimensions.space16 +
+                      _kLabelSlack -
+                      _kNavIconWidth,
+                );
           final roomInline =
-              constraints.maxWidth - (2 + actions.length) * _kNavIconWidth;
+              constraints.maxWidth -
+              (2 + actions.length) * _kNavIconWidth -
+              todayExtra;
           final inline = roomInline >= labelWidth + _kLabelSlack;
 
           final label = Column(
@@ -279,13 +308,15 @@ class SelectionActionBar extends StatelessWidget {
 /// - says why the rest did not fit and that it stays
 ///   until placed ("ett arbetsförråd, inte en notis");
 /// - names each recipe as written, never re-cased
-/// - offers next week as a choice in the tray, which
-///   makes a snackbar "next week" action unnecessary. The week menu has none;
+/// - shows each recipe as a chip; a tap opens that dish's sheet (Brickan C,
+///   Malin 2026-12-07), where next week is offered per dish;
 /// - comes back quietly after a restart and can be emptied with "Släng
 ///   resten" (Q5-01 = A, produktbeslut 2026-09-24), which the caller follows
 ///   with a 7 s Ångra.
 ///
-/// The chips stay draggable into the week, as before (OverflowPayload).
+/// The chips stay draggable into the week with a long press (OverflowPayload).
+/// Holding a suggestion the user places by hand ([placing]), it says that
+/// a tap on a lit place puts a dish there.
 class OverflowTray extends StatelessWidget {
   final List<Recipe> overflow;
 
@@ -298,11 +329,19 @@ class OverflowTray extends StatelessWidget {
   /// Why the rest did not fit. Null for a tray whose reason is unknown.
   final WeeklyMenuOverflowReason? reason;
 
-  /// "Lägg i vecka N". Null hides it (no reason, or the two-week limit).
-  final VoidCallback? onPlaceInNextWeek;
+  /// The week dish a replacement just put in the tray; the text then says
+  /// that instead of the reason.
+  final String? displacedTitle;
+
+  /// A tap on a chip. Null leaves the chips drag-only.
+  final ValueChanged<Recipe>? onTapDish;
 
   /// "Släng resten" (Q5-01). Null hides it.
   final VoidCallback? onDiscard;
+
+  /// "Jag placerar själv" (Malin 2026-12-07): the calendar lights the free
+  /// places the dishes fit.
+  final bool placing;
 
   const OverflowTray({
     super.key,
@@ -310,12 +349,11 @@ class OverflowTray extends StatelessWidget {
     required this.placedCount,
     required this.totalCount,
     this.reason,
-    this.onPlaceInNextWeek,
+    this.displacedTitle,
+    this.onTapDish,
     this.onDiscard,
+    this.placing = false,
   });
-
-  /// Key of the "Lägg i vecka N" action.
-  static const Key nextWeekKey = ValueKey('overflow-tray-next-week');
 
   /// Key of the "Släng resten" action.
   static const Key discardKey = ValueKey('overflow-tray-discard');
@@ -327,19 +365,20 @@ class OverflowTray extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final why = reason;
-    final offersNext = onPlaceInNextWeek != null && why != null;
-    final nextWeek = why == null
-        ? null
-        : IsoWeekUtils.isoWeekNumber(why.nextWeekStart);
+    final displaced = displacedTitle;
     final message = [
-      if (why != null)
-        l.weeklyMenuOverflowReason(IsoWeekUtils.isoWeekNumber(why.weekStart)),
-      if (why != null && why.pastDaysSkipped) l.weeklyMenuOverflowPastDays,
-      if (why != null && why.allergenBlocked) l.weeklyMenuOverflowAllergen,
-      if (offersNext)
-        l.weeklyMenuOverflowKeepOrNextWeek(nextWeek!)
-      else
-        l.weeklyMenuOverflowKeep,
+      if (displaced != null)
+        l.weeklyMenuOverflowDisplaced(displaced)
+      else ...[
+        if (why != null)
+          l.weeklyMenuOverflowReason(
+            IsoWeekUtils.isoWeekNumber(why.weekStart),
+          ),
+        if (why != null && why.pastDaysSkipped) l.weeklyMenuOverflowPastDays,
+        if (why != null && why.allergenBlocked) l.weeklyMenuOverflowAllergen,
+        placing ? l.weeklyMenuPlaceSelfHint : l.weeklyMenuOverflowKeep,
+      ],
+      if (onTapDish != null) l.weeklyMenuOverflowTapHint,
     ].join(' ');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
@@ -347,24 +386,6 @@ class OverflowTray extends StatelessWidget {
         title: l.weeklyMenuOverflowPlacedCount(placedCount, totalCount),
         message: message,
         actions: [
-          if (offersNext)
-            Semantics(
-              container: true,
-              label: l.weeklyMenuOverflowNextWeekA11y(
-                overflow.length,
-                nextWeek!,
-              ),
-              button: true,
-              onTap: onPlaceInNextWeek,
-              excludeSemantics: true,
-              child: ActionButtons.outlinedButton(
-                context,
-                key: nextWeekKey,
-                label: l.weeklyMenuOverflowNextWeekAction(nextWeek),
-                onPressed: onPlaceInNextWeek,
-              ),
-            ),
-          // The quieter of the two: a text button after the way on.
           // Interpretation: the drawing (#vmbdelvis) has no discard action;
           // the label is the decided "Släng resten".
           if (onDiscard != null)
@@ -379,62 +400,20 @@ class OverflowTray extends StatelessWidget {
           runSpacing: AppDimensions.space4,
           children: [
             for (final recipe in overflow)
-              _OverflowChip(key: chipKey(recipe.id), recipe: recipe),
+              wrapAsDraggable(
+                context: context,
+                payload: OverflowPayload(recipe),
+                child: ButleryActionChip(
+                  key: chipKey(recipe.id),
+                  label: recipe.title,
+                  onPressed: onTapDish == null
+                      ? null
+                      : () => onTapDish!(recipe),
+                ),
+              ),
           ],
         ),
       ),
-    );
-  }
-}
-
-/// One recipe in the tray: its title as written, with a drag handle
-/// (48 px high, 1 px border, 12.5/600).
-///
-/// Colours, both modes from the theme: surface.base (`colorScheme.surface`,
-/// #F5F4ED light, #17251D dark), border.control (`colorScheme.outline`,
-/// #7D897C light, paper 35 % dark), text.primary (`onSurface`) and the handle
-/// in text.secondary (`onSurfaceVariant`). The drawing's dark chip is ink
-/// #24382C; the delivered theme has no surface role for that on
-/// surface.raised, so the chip uses surface.base (interpretation).
-class _OverflowChip extends StatelessWidget {
-  final Recipe recipe;
-
-  const _OverflowChip({super.key, required this.recipe});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final chip = Container(
-      constraints: const BoxConstraints(
-        minHeight: AppDimensions.minTouchTarget,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space8),
-      decoration: BoxDecoration(
-        color: cs.surface,
-        border: Border.all(color: cs.outline),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ButleryIcon(
-            ButleryIcons.drag,
-            size: AppDimensions.iconSizeS,
-            color: cs.onSurfaceVariant,
-          ),
-          const SizedBox(width: AppDimensions.space8),
-          Flexible(
-            child: Text(
-              recipe.title,
-              style: AppTextStyles.labelMedium.copyWith(color: cs.onSurface),
-            ),
-          ),
-        ],
-      ),
-    );
-    return wrapAsDraggable(
-      context: context,
-      payload: OverflowPayload(recipe),
-      child: chip,
     );
   }
 }

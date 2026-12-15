@@ -90,19 +90,19 @@ void main() {
   );
 
   for (final dark in [false, true]) {
-    testWidgets('the bar is ink-toned for a standard band and saffron for a '
-        'warning band in ${dark ? 'dark' : 'light'} mode', (tester) async {
+    testWidgets('a standard band has no bar and a warning band keeps a saffron '
+        'one in ${dark ? 'dark' : 'light'} mode', (tester) async {
       final brightness = dark ? Brightness.dark : Brightness.light;
-      Color barOf(WidgetTester tester) {
-        final box = tester
+      Color? barOf(WidgetTester tester) {
+        final border = tester
             .widgetList<Container>(find.byType(Container))
             .map((c) => c.decoration)
             .whereType<BoxDecoration>()
-            .firstWhere(
-              (d) =>
-                  d.border is Border && (d.border! as Border).left.width == 3,
-            );
-        return (box.border! as Border).left.color;
+            .map((d) => d.border)
+            .whereType<Border>()
+            .where((b) => b.left.width == 3)
+            .firstOrNull;
+        return border?.left.color;
       }
 
       Widget app(SectionBandTone tone) => MaterialApp(
@@ -113,16 +113,10 @@ void main() {
       );
 
       await tester.pumpWidget(app(SectionBandTone.standard));
-      final scheme = Theme.of(
-        tester.element(find.byType(SectionBand)),
-      ).colorScheme;
-      final standard = barOf(tester);
-      expect(standard, scheme.onSurface);
+      expect(barOf(tester), isNull);
 
       await tester.pumpWidget(app(SectionBandTone.warning));
-      final warning = barOf(tester);
-      expect(warning, AppModeColors.actionPrimary(brightness));
-      expect(warning, isNot(standard));
+      expect(barOf(tester), AppModeColors.actionPrimary(brightness));
     });
   }
 
@@ -154,8 +148,7 @@ void main() {
       (w) =>
           w is Container &&
           w.decoration is BoxDecoration &&
-          (w.decoration! as BoxDecoration).border is Border &&
-          ((w.decoration! as BoxDecoration).border! as Border).left.width == 3,
+          (w.decoration! as BoxDecoration).color != null,
     );
 
     testWidgets('the InkWell is at least minTouchTarget tall, the drawn band '

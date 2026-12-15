@@ -69,7 +69,7 @@ void main() {
   group('P5-U25: the partial generation', () {
     for (final (mode, theme, raised) in [
       ('light', AppTheme.lightTheme, const Color(0xFFE6EAD9)),
-      ('dark', AppTheme.darkTheme, const Color(0xFF2F4437)),
+      ('dark', AppTheme.darkTheme, const Color(0xFF1E2E24)),
     ]) {
       testWidgets('says n av m and names what is missing ($mode)', (
         tester,

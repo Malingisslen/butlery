@@ -210,6 +210,30 @@ class StepTimerService extends BaseService {
     _emit(id);
   }
 
+  /// Moves a running or paused timer's end by [delta] (negative shortens),
+  /// clamped to at least one second so a nudge never expires the timer by
+  /// accident; reset is the way to end one. The notification is rescheduled.
+  void adjustTimer(String id, Duration delta) {
+    final timer = _timers[id];
+    if (timer == null) return;
+    const floor = Duration(seconds: 1);
+    if (timer.state == StepTimerState.running) {
+      final next = timer.computeRemaining() + delta;
+      final clamped = next < floor ? floor : next;
+      timer.endAt = clock.now().add(clamped);
+      timer.total = clamped > timer.total ? clamped : timer.total;
+      _scheduleNotification(timer);
+    } else if (timer.state == StepTimerState.paused) {
+      final next = (timer.pausedRemaining ?? Duration.zero) + delta;
+      final clamped = next < floor ? floor : next;
+      timer.pausedRemaining = clamped;
+      timer.total = clamped > timer.total ? clamped : timer.total;
+    } else {
+      return;
+    }
+    _emit(id);
+  }
+
   /// Clears the timer [id] (back to idle) and cancels any pending notification.
   /// Safe from any state. The default timer stays in the map (idle) so the
   /// legacy `remaining` stream keeps emitting zero; named timers are removed
@@ -340,7 +364,7 @@ class _Timer {
 
   final String id;
   final String label;
-  final Duration total;
+  Duration total;
   final void Function() onTick;
 
   /// Absolute expiry instant while running; null while paused/idle.

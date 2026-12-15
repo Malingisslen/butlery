@@ -88,6 +88,10 @@ abstract final class AnalyticsEvents {
   static const recipeFavorited = 'recipe_favorited';
   static const postImportEdit = 'post_import_edit';
 
+  /// A saved page text of a link import was read back for its owner
+  /// (källtext). Carries no recipe id and no text.
+  static const recipeOriginalTextRead = 'recipe_original_text_read';
+
   // --- Fridge and freezer boxes (BUT-2486 part 5) ---
   /// The sheet after "Klart" offered to keep leftovers as boxes.
   static const mealBoxOfferShown = 'meal_box_offer_shown';

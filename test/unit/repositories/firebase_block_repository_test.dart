@@ -245,6 +245,38 @@ void main() {
       });
     });
 
+    group('getBlockedAtByUserId', () {
+      test(
+        'keeps only MY rows with a readable time, keyed by blocked uid',
+        () async {
+          final blocks = fakeFirestore.collection('blocks');
+          final readable = DateTime.utc(2026, 2, 3, 4, 5, 6);
+          await blocks.doc('user-123_target-1').set({
+            'blockerId': 'user-123',
+            'blockedId': 'target-1',
+            'blockedAt': Timestamp.fromDate(readable),
+          });
+          await blocks.doc('user-123_target-2').set({
+            'blockerId': 'user-123',
+            'blockedId': 'target-2',
+            // A map whose `seconds` is not an int makes the date parse throw;
+            // a MISSING blockedAt would not, it defaults to the current time.
+            'blockedAt': {'seconds': 'not-a-number'},
+          });
+          await blocks.doc('someone-else_target-3').set({
+            'blockerId': 'someone-else',
+            'blockedId': 'target-3',
+            'blockedAt': Timestamp.fromDate(DateTime.utc(2026, 1, 1)),
+          });
+
+          final result = await repository.getBlockedAtByUserId();
+
+          expect(result.keys, ['target-1']);
+          expect(result['target-1']!.toUtc(), readable);
+        },
+      );
+    });
+
     // BUT-2022: a second block of somebody already blocked.
     // `set()` on an existing document is evaluated as an UPDATE, and
     // `firestore.rules` makes a block immutable — so that retry comes back

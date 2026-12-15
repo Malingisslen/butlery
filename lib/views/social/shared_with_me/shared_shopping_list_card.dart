@@ -1,6 +1,5 @@
 // lib/views/social/shared_with_me/shared_shopping_list_card.dart
 
-import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -29,13 +28,7 @@ class SharedShoppingListCard {
     return SharedContentRow(
       leading: const SharedKindThumb(icon: ButleryIcons.shoppingCart),
       title: sharedShoppingList.listName,
-      subtitle: l10n.sharedFromNameAgo(
-        storedNameOr(
-          sharedShoppingList.sharedByDisplayName,
-          l10n.displayUnknownUser,
-        ),
-        sharedShoppingList.timeAgoText,
-      ),
+      subtitle: l10n.sharedSharedAgo(sharedShoppingList.timeAgoText),
       message: sharedShoppingList.shareMessage,
       unread: !isRead,
       onOpen: () {

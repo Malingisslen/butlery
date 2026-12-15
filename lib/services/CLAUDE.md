@@ -38,6 +38,18 @@ These services intentionally don't extend `BaseService` because they're pure-com
   memory for the signed-in account, over `lunchbox_days_store.dart`; no Firebase)
 - `lib/services/menu/usual_week.dart` (pure function — lays the usual week over a parsed
   wish; no async, no Firebase)
+- `lib/services/menu/recurring_rule_pins.dart` (pure function — turns saved fixed days into
+  day pins on a parsed prompt; no async, no Firebase)
+- `lib/services/menu/fixed_days/fixed_day_text.dart` (pure function — what may be typed in
+  a fixed day and how it is cleaned; no async, no Firebase)
+- `lib/services/menu/fixed_days/fixed_day_reading.dart` (pure function — reads one fixed
+  day's text into one constraint and writes the label that reads back to it; no async, no
+  Firebase)
+- `lib/services/menu/fixed_days/fixed_day_allergen_check.dart` (pure function — whether a
+  dish meets a fixed day's allergen demand, through the check automatic placement uses; no
+  async, no Firebase)
+- `lib/services/menu/fixed_days/fixed_day_field_reader.dart` (pure function — splits the
+  fixed-days field's free text into days, meal and a text per cell; no async, no Firebase)
 - `lib/services/menu/household_week_merge.dart` (pure function — lays one household week
   save on top of another from the revision both were built on; no async, no Firebase)
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page
@@ -47,6 +59,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `lib/services/import/missing_part_seeder.dart` (pure functions — which page references
   name a part the dish needs or a side dish, and the missing part that goes on the
   imported recipe for each; no async, no Firebase)
+- `lib/services/import/source_text_capture.dart` (pure function — the page text a link
+  import keeps, personal details scrubbed and length capped; no async,
+  no Firebase)
 - `lib/services/recipe/embedded_part_baker.dart` (pure functions — which rows a baked-in
   part brings, how its amounts scale, and the three-way update from a changed original;
   no async, no Firebase)
@@ -92,6 +107,12 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/account/pending_retention_notice_store.dart` (pure local storage —
   `shared_preferences` read/write/clear for the Art. 12(4) notice that must outlive a missed
   dialog; no Firebase, no async service lifecycle)
+- `lib/services/offline/deleted_source_texts_store.dart` (pure local storage — the recipe ids
+  whose page text the owner deleted and the server has not yet confirmed, so a queued write
+  does not write the text again; same category as the purge store)
+- `lib/services/offline/recipe_comment_seen_store.dart` (pure local storage — when the owner
+  last had a recipe's comments open, for the waiting row's unread count; recipe id and
+  timestamp only; same category as the purge store)
 - `lib/services/notifications/reminder_schedule.dart` and
   `lib/services/notifications/local_notification_payload_parser.dart` (pure functions —
   when the planning reminder fires and which week it asks about, and which screen a local

@@ -30,6 +30,7 @@ class _Pantry extends Mock implements PantryService {
 final _sv = AppLocalizationsSv();
 final _cart = find.byKey(const ValueKey('veckomeny-cart'));
 const generateKey = ValueKey('test-veckomeny-generate');
+const wishKey = ValueKey('test-veckomeny-wish-generate');
 
 void main() {
   late VeckomenyFlowHarness h;
@@ -108,46 +109,57 @@ void main() {
       );
       expect(_cart, findsOneWidget);
 
-      // An empty field is a wish too: the button stays as it is.
+      // Writing opens the wish box, whose button takes the footer's place
+      // and says the same.
       await tester.enterText(find.byType(StyledInput), 'pasta');
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.byKey(generateKey), findsOneWidget);
+      expect(find.byKey(generateKey), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(wishKey),
+          matching: find.text(_sv.menuFillRestButton),
+        ),
+        findsOneWidget,
+      );
     },
   );
 
   testWidgetsOnMonday(
-    'the prompt is compact only in Kalender, over dishes, with an empty field',
+    'the closed field is the question as its placeholder, and the opened box '
+    'shows the example hint',
     (tester) async {
       h.seedWeek(3);
       await openOnMonday(tester);
 
-      // Compact: the question is the placeholder, the example hint is gone.
       expect(find.text(_sv.menuPromptHint), findsNothing);
       expect(find.text(_sv.menuPromptQuestion), findsOneWidget);
 
-      // Typed text ends the compact form: the label returns above the field.
+      // Writing opens the box: the question moves to the bar, the field
+      // shows the hint's example once it is empty again.
       await tester.enterText(find.byType(StyledInput), 'pasta');
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text(_sv.menuPromptQuestion), findsOneWidget);
+
+      await tester.enterText(find.byType(StyledInput), '');
+      await tester.pumpAndSettle();
       expect(find.text(_sv.menuPromptHint), findsOneWidget);
 
-      // Emptied again: compact again.
-      await tester.enterText(find.byType(StyledInput), '');
-      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('veckomeny-wish-cancel')));
+      await tester.pumpAndSettle();
       expect(find.text(_sv.menuPromptHint), findsNothing);
       expect(find.text(_sv.menuPromptQuestion), findsOneWidget);
     },
   );
 
   testWidgetsOnMonday(
-    'over the same dishes in Lista the prompt is the full form',
+    'over the same dishes in Lista the field is the same closed field',
     (tester) async {
       h.seedWeek(3);
       await PersistenceService().setVeckomenyViewMode('lista');
       await openOnMonday(tester);
 
-      expect(find.text(_sv.menuPromptHint), findsOneWidget);
+      expect(find.text(_sv.menuPromptHint), findsNothing);
       expect(find.text(_sv.menuPromptQuestion), findsOneWidget);
     },
   );

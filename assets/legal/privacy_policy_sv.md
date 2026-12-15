@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 15 december 2026
-**Version:** 1.48
+**Version:** 1.51
 
 ---
 
@@ -59,7 +59,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 
 ### 3.3 Information från tredje part
 
-- **Importerade recept:** Recept du importerar från externa webbplatser. Anger sidan vem som skrev receptet sparar vi namnet med receptet, så att det syns vem receptet kommer från.
+- **Importerade recept:** Recept du importerar från externa webbplatser. Anger sidan vem som skrev receptet sparar vi namnet med receptet, så att det syns vem receptet kommer från. När du importerar från en länk sparar vi också sidans text, kortad om den är mycket lång, så att du kan jämföra receptet med originalet. E-postadresser, telefonnummer, personnummer och gatuadresser tas bort ur texten först. Texten sparas för sig och ingen annan användare kan läsa den, inte heller de du delar receptet med. Den visas aldrig på din profil och följer inte med när appen delar receptet eller en meny, gör en kopia av receptet eller en säkerhetskopia. Den finns kvar medan receptet ligger i papperskorgen och raderas sedan med receptet. Skulle den raderingen misslyckas raderas texten när du raderar kontot. Den ingår i dataexporten. Du kan ta bort texten själv när du redigerar receptet.
 - **Bilder från andra webbplatser:** Bilden på ett recept du har importerat från en webbplats visas direkt därifrån och kopieras inte till Butlery. När bilden visas, eller när du trycker på ”Öppna originalet”, hämtar din enhet den från webbplatsen, som då ser din IP-adress. Vad webbplatsen gör med den styrs av webbplatsens egen integritetspolicy.
 - **Inloggning med Google eller Apple:** Om du väljer ”Fortsätt med Google” eller ”Fortsätt med Apple” får vi ditt namn, din e-postadress och ditt användar-id hos Google eller Apple. Se avsnitt 6.5.
 - **Gästlistan under testperioden:** Har du bett om att få prova Butlery innan appen är öppen för alla, skriver vi in din e-postadress på en gästlista så att du kan skapa ett konto. Bara vi som administrerar Butlery ser listan, och vi använder adressen bara till det. Den tas bort när du har skapat kontot och bekräftat e-postadressen. En inbjudan du inte använder slutar gälla efter 30 dagar och raderas automatiskt kort därefter. Vill du att vi tar bort den tidigare, skriv till integritet@butlery.se.
@@ -159,9 +159,11 @@ Dessa funktioner använder AI (Google Cloud Vertex AI / Gemini, behandlas inom E
 
 Om du väljer att dela din allergilista med ditt hushåll får hushållets medlemmar – även de som går med senare – se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem. Uppgifter om allergier är hälsouppgifter och behandlas därför med stöd av ditt **uttryckliga samtycke (art. 9.2 a)**. Delningen är avstängd som standard, sker per person och kan återkallas när som helst; listan tas då bort omedelbart. Uppgifterna lämnar aldrig hushållet, delas aldrig med tredje part och ingår inte i något offentligt eller sammanslaget mått.
 
+Har du delat med den nyare samtyckestexten, eller godkänt den i efterhand, visas ditt namn tillsammans med dina allergier, även för medlemmar som är under 18 år. Hushållet ser då i ”Vilka äter?” när en rätt innehåller något du inte tål, och påminnelserna på inköpslistan kan nämna dig. Har du delat med en äldre text visas dina allergier utan ditt namn tills du godkänner den nyare. Den som har eget konto och är 15–17 år kan själv dela.
+
 **Påminnelser på inköpslistan (om samtycket gäller dem):**
 
-Har du delat din allergilista med den samtyckestext som nämner inköpslistan, eller godkänt den texten i efterhand, kan hushållets medlemmar få en påminnelse under en vara på inköpslistan som ofta innehåller något hushållet undviker, till exempel ”Laktos i hushållet, välj laktosfri”. Samma gäller allergier i ett barns eller en gästs matprofil när vårdnadshavaren har godkänt texten för inköpslistan. Ett samtycke som gavs med den äldre texten gäller bara veckomenyn. Påminnelsen räknas fram i den egna telefonen, sparas inte på listan, säger aldrig vems allergin är och visas inte för andra som har tillgång till en delad inköpslista. Vilka påminnelser du har markerat som ”Inte aktuellt” sparas bara i telefonen och tas bort när du loggar ut. En vara kan sakna påminnelse fast den innehåller något hushållet undviker, så läs alltid innehållet.
+Har du delat din allergilista med den samtyckestext som nämner inköpslistan, eller godkänt den texten i efterhand, kan hushållets medlemmar få en påminnelse under en vara på inköpslistan som ofta innehåller något hushållet undviker, till exempel ”Laktos i hushållet, välj laktosfri”. Samma gäller allergier i ett barns eller en gästs matprofil när vårdnadshavaren har godkänt texten för inköpslistan. Ett samtycke som gavs med den äldre texten gäller bara veckomenyn. Påminnelsen räknas fram i den egna telefonen, sparas inte på listan och visas inte för andra som har tillgång till en delad inköpslista. Den kan nämna en hushållsmedlem som har delat med den nyare samtyckestexten, till exempel ”Laktos för Anna, välj laktosfri”. Barns och gästers matprofiler och delningar med en äldre text nämns aldrig med namn. Vilka påminnelser du har markerat som ”Inte aktuellt” sparas bara i telefonen och tas bort när du loggar ut. En vara kan sakna påminnelse fast den innehåller något hushållet undviker, så läs alltid innehållet.
 
 **Ditt namn på rätter i delade menyer (om du har samtyckt):**
 
@@ -362,7 +364,7 @@ Du har följande rättigheter enligt GDPR:
 
 ### 9.3 Rätt till radering (Art. 17 - ”Rätten att bli glömd”)
 - Radera ditt konto och dina uppgifter
-- **Hur:** Mer → Konto & säkerhet → Radera konto permanent
+- **Hur:** Mer → Integritet och data → Radera konto permanent (i äldre appversioner: Mer → Konto & säkerhet)
 - **Obs:** Kontot raderas 7 dagar efter din begäran. Vilka uppgifter som sparas längre, och hur länge, står i avsnitt 8. Under de 7 dagarna kan du logga in och ångra, eller välja att radera direkt. Har du loggat in med Apple ångrar du raderingen genom att logga in med Apple igen. Apple frågar då på nytt om du vill använda Butlery med ditt Apple-konto.
 
 ### 9.4 Rätt till dataportabilitet (Art. 20)
@@ -506,10 +508,10 @@ För att utöva dina GDPR-rättigheter:
 |-----------|-----------------|----------------|
 | **Tillgång** | Se vilka uppgifter vi har | Kontakta integritet@butlery.se |
 | **Rättelse** | Korrigera fel | Inställningar eller kontakta oss |
-| **Radering** | Radera kontot | Mer → Konto & säkerhet → Radera konto permanent |
+| **Radering** | Radera kontot | Mer → Integritet och data → Radera konto permanent |
 | **Portabilitet** | Exportera data | Mer → Integritet och data → Exportera mina data |
 | **Begränsning** | Pausa behandling | Kontakta integritet@butlery.se |
-| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken |
+| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken; för delade allergier Mer → Mitt hushåll → Allergier i hushållet, för ett barns allergiuppgifter Mer → Mitt hushåll → barnets rad |
 | **Invända** | Protestera behandling | Kontakta integritet@butlery.se |
 | **Klaga** | Rapportera till myndighet | Kontakta IMY (imy.se) |
 

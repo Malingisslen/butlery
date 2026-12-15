@@ -117,9 +117,8 @@ String describeQueuedAge(AppLocalizations l10n, QueuedChange change) {
 ///   recipe that exists only on this phone it asks first (Q6-11 = B,
 ///   [QueuedChange.discardAsksFirst]).
 ///
-/// Interpretation: the non-destructive actions are outlined buttons
-/// (ram-kontroll-a / text-kontroll-a in #synkko), and Släng is text in
-/// text-kontroll-b, which is text.danger (#9C3B23 light, #DE9078 dark).
+/// Släng is text in text-kontroll-b, which is text.danger (#9C3B23 light,
+/// #DE9078 dark).
 ///
 /// text.danger is colorScheme.error: #9C3B23 light, #DE9078 dark, the drawn
 /// ram-behallare-d and text-innehall-f (tokens.json semantic).
@@ -202,10 +201,9 @@ class SyncQueueNeedsYouCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: AppDimensions.space4),
-          Wrap(
-            spacing: AppDimensions.space8,
-            runSpacing: AppDimensions.space4,
+          const SizedBox(height: AppDimensions.space8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (trySmaller != null)
                 _action(
@@ -214,6 +212,7 @@ class SyncQueueNeedsYouCard extends StatelessWidget {
                   label: l10n.syncQueueTrySmaller,
                   a11y: l10n.syncQueueTrySmallerA11y(what),
                   onPressed: trySmaller,
+                  primary: true,
                 )
               else
                 _action(
@@ -222,8 +221,10 @@ class SyncQueueNeedsYouCard extends StatelessWidget {
                   label: l10n.syncQueueRetry,
                   a11y: l10n.syncQueueRetryA11y(what),
                   onPressed: onRetry,
+                  primary: true,
                 ),
-              if (saveAsCopy != null)
+              if (saveAsCopy != null) ...[
+                const SizedBox(height: AppDimensions.space8),
                 _action(
                   context,
                   key: copyKey(change),
@@ -231,16 +232,20 @@ class SyncQueueNeedsYouCard extends StatelessWidget {
                   a11y: l10n.syncQueueSaveAsCopyA11y(what),
                   onPressed: saveAsCopy,
                 ),
+              ],
               if (change.canDiscard)
-                Semantics(
-                  label: l10n.syncQueueDiscardA11y(what),
-                  excludeSemantics: true,
-                  button: true,
-                  child: ButleryTextButton(
-                    key: discardKey(change),
-                    tone: ButleryTextButtonTone.danger,
-                    label: l10n.syncQueueDiscard,
-                    onPressed: busy ? null : onDiscard,
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Semantics(
+                    label: l10n.syncQueueDiscardA11y(what),
+                    excludeSemantics: true,
+                    button: true,
+                    child: ButleryTextButton(
+                      key: discardKey(change),
+                      tone: ButleryTextButtonTone.danger,
+                      label: l10n.syncQueueDiscard,
+                      onPressed: busy ? null : onDiscard,
+                    ),
                   ),
                 ),
             ],
@@ -256,6 +261,7 @@ class SyncQueueNeedsYouCard extends StatelessWidget {
     required String label,
     required String a11y,
     required VoidCallback onPressed,
+    bool primary = false,
   }) {
     return Semantics(
       label: a11y,
@@ -263,13 +269,23 @@ class SyncQueueNeedsYouCard extends StatelessWidget {
       button: true,
       // Busy keeps the name and gets the plate line; a second tap is ignored
       // rather than the button going disabled.
-      child: ActionButtons.outlinedButton(
-        context,
-        key: key,
-        label: label,
-        isLoading: busy,
-        onPressed: onPressed,
-      ),
+      child: primary
+          ? ActionButtons.primaryButton(
+              context,
+              key: key,
+              label: label,
+              isLoading: busy,
+              isExpanded: true,
+              onPressed: onPressed,
+            )
+          : ActionButtons.outlinedButton(
+              context,
+              key: key,
+              label: label,
+              isLoading: busy,
+              isExpanded: true,
+              onPressed: onPressed,
+            ),
     );
   }
 }

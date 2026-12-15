@@ -74,9 +74,9 @@ class ImportResult {
        errorCode = null,
        warnings = null;
 
-  ImportResult._copy(ImportResult r, this.metadata)
+  ImportResult._copy(ImportResult r, this.metadata, {Recipe? recipe})
     : isSuccess = r.isSuccess,
-      recipe = r.recipe,
+      recipe = recipe ?? r.recipe,
       errorMessage = r.errorMessage,
       warnings = r.warnings,
       needsAssistance = r.needsAssistance,
@@ -89,6 +89,13 @@ class ImportResult {
   /// The same result with [extra] merged over its metadata.
   ImportResult withMetadata(Map<String, dynamic> extra) =>
       ImportResult._copy(this, {...?metadata, ...extra});
+
+  /// The same result carrying [recipe]. Not for a photo AI result, whose
+  /// [aiRecipes] must start with its recipe.
+  ImportResult withRecipe(Recipe recipe) {
+    assert(aiRecipes == null, 'withRecipe would split recipe from aiRecipes');
+    return ImportResult._copy(this, metadata, recipe: recipe);
+  }
 
   bool get hasWarnings => warnings != null && warnings!.isNotEmpty;
   bool get hasMetadata => metadata != null && metadata!.isNotEmpty;

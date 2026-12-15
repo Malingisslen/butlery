@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:flutter/semantics.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/views/recipe_detail/recipe_source_artefact_sheet.dart';
@@ -17,28 +18,27 @@ import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
-import 'package:butlery/views/recipe_detail/cook_snap_visibility_dialog.dart';
-import 'package:butlery/views/recipe_detail/comment_visibility.dart';
-import 'package:butlery/services/unified/friends/friends_service_roles.dart';
-import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/fork_placement.dart';
 import 'package:butlery/views/recipe_detail/recipe_menu_role.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
+import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
-import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
 import 'package:butlery/widgets/menu/household_recipe_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
+import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
+import 'package:butlery/services/cooking/step_timer_service.dart';
+import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
+import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_tablet_content.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
@@ -46,22 +46,23 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
+import 'package:butlery/widgets/recipe/recipe_waiting_row_host.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/tagging/tagging_widgets.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
-import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/widgets/recipe/cook_snap_gallery.dart';
+import 'package:butlery/widgets/recipe/recipe_fold_section.dart';
 import 'package:butlery/widgets/recipe/heirloom_section.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
 import 'package:butlery/services/cook_snap_service.dart';
@@ -84,8 +85,6 @@ import 'package:butlery/widgets/guest/guest_gate.dart';
 /// BUT-403 identifier scheme for this view (browser a11y tree hooks):
 ///  - `btn-edit-recipe`     → overflow menu → Edit
 ///  - `btn-delete-recipe`   → overflow menu → Delete
-///  - `btn-share-recipe`    → hero bar external share
-///  - `btn-share-friends`   → hero bar friend share
 ///  - `btn-start-cooking`   → hero bar start cooking-mode
 ///  - `btn-mark-cooked`     → "Lagat idag" chip in metadata (handled in
 ///     recipe_detail_metadata.dart)
@@ -97,6 +96,7 @@ enum _MenuAction {
   fork,
   addToMenu,
   generateShoppingList,
+  share,
   reTag,
   editTags,
   profileVisibility,
@@ -282,6 +282,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
 
 class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   late RecipeDetailActions _actions;
+  StepTimerService? _timerService;
   UserService? _userService;
 
   // P5-U26b: this recipe's versions of the owner's that another person's save
@@ -292,9 +293,16 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   // Q4-03: the pantry the add-to-shopping-list button counts against.
   late final RecipePantryWatcher _pantry;
 
+  // Where the waiting row scrolls to, and whether the share request is still
+  // unanswered.
+  final _shareRequestKey = GlobalKey();
+  final _commentsKey = GlobalKey();
+  final _shareRequestOpen = ValueNotifier<bool>(true);
+
   @override
   void initState() {
     super.initState();
+    _timerService = ServiceLocator.tryGet<StepTimerService>();
     _actions = RecipeDetailActions();
     _pantry = RecipePantryWatcher(
       pantryService: ServiceLocator.tryGet<PantryService>(),
@@ -335,8 +343,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   /// pantry is loading or cannot be read it says "Lägg i inköpslistan".
   /// Q6-09 = C (produktbeslut 2026-09-27b): when the pantry covers
   /// everything there is no button; the action bar says "Allt finns
-  /// hemma", and the photo's shopping button (someone else's recipe) is
-  /// left out.
+  /// hemma".
   String _addToListLabel(BuildContext context, Recipe recipe) {
     if (_actions.pantryCoversAll(recipe, _pantry.pantry)) {
       return context.l10n.recipeAllAtHome;
@@ -358,6 +365,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   void dispose() {
     _restorable?.dispose();
     _pantry.dispose();
+    _shareRequestOpen.dispose();
     _userService?.removeListener(_onUserServiceChanged);
     super.dispose();
   }
@@ -419,19 +427,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               );
           if (!context.mounted) return;
           switch (exit) {
-            // "Klart" counts the recipe as cooked and the chip shows the new
-            // count. The per-day debounce stays:
-            // a second Klart the same day leaves the count, and the chip
-            // already says "Lagat idag". Klart never opens the who's-eating
-            // picker, and cooking mode knows no member ids, so none are
-            // passed (Q-P6-E18).
+            // "Klart": who ate, record the cook, pantry, then a snackbar with
+            // Ångra. The per-day debounce stays in the flow.
             case CookingModeExit.finished:
-              if (!widget.publicCopy &&
-                  await viewModel.markAsCooked() &&
-                  context.mounted) {
-                await RecipeManagementHandler.offerCookedPantry(
+              if (!widget.publicCopy) {
+                await CookedFinishFlow.run(
                   context,
-                  viewModel.recipe,
+                  viewModel,
                   _actions.currentPortions,
                 );
               }
@@ -493,18 +495,16 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               RecipeActionBar(
                 isOthersRecipe: isOthersRecipe,
                 onStartCooking: startCooking,
-                onSaveToMyKitchen: () => _handleMenuAction(
-                  context,
-                  _MenuAction.fork,
-                  viewModel,
-                  recipe,
-                ),
                 onAddToShoppingList: () => _actions.showAddToCartConfirmation(
                   context,
                   pantry: _pantry.pantry,
                 ),
                 addToShoppingListLabel: addToListLabel,
                 allAtHome: allAtHome,
+                hasSteps: recipe.instructions.isNotEmpty,
+                onWriteSteps: widget.readOnly
+                    ? null
+                    : () => _actions.editRecipe(context),
               ),
               if (!railNavigation && !inPane)
                 ButleryBottomNavigation(
@@ -514,429 +514,475 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 ),
             ],
           ),
-          body: _withRail(
-            show: railNavigation,
-            items: navItems,
-            onTap: openDestination,
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: LayoutComponents.offlineIndicator(),
-                ),
-                // A conflict on this recipe opens the drawn banner and, from  claim-lint:ok reindented only
-                // it, the two-column choice (own  claim-lint:ok reindented only
-                // recipe, both versions shown, the choice is the decision),
-                // mounted as edit_recipe_view does. Scoped by the recipe's id,
-                // never by position. On a shared recipe whose edit was kept as a
-                // suggestion the banner says so and opens it (P5-U27b); without
-                // a stored suggestion it keeps the choice (PQ-02 = A).
-                SliverToBoxAdapter(
-                  child: ConflictBanner(filterDocId: recipe.id),
-                ),
-                // P5-U27b: suggestions to this recipe, for their 7 days.  claim-lint:ok reindented only
-                // The owner is found from the  claim-lint:ok reindented only
-                // recipe's owner id, never from what the page shows. Collapses
-                // when nothing is kept.
-                if (!widget.publicCopy)
+          body: _withTimerClock(
+            recipe.id,
+            _withRail(
+              show: railNavigation,
+              items: navItems,
+              onTap: openDestination,
+              child: CustomScrollView(
+                slivers: [
                   SliverToBoxAdapter(
-                    child: RecipeSuggestionNotice(
-                      recipeId: recipe.id,
-                      isOwner:
-                          recipe.ownerUid != null &&
-                          recipe.ownerUid ==
-                              ServiceLocator.get<PermissionService>()
-                                  .currentUserId,
-                    ),
+                    child: LayoutComponents.offlineIndicator(),
                   ),
-                // App bar with recipe title and actions
-                // BUT-706: a SliverAppBar, because the hero image collapses
-                // into the bar. One bar on both platforms (B-45).
-                SliverAppBar(
-                  expandedHeight: recipe.imageUrls.isEmpty
-                      ? null
-                      : Breakpoints.isMobile(context)
-                      ? 200.0
-                      : MediaQuery.of(context).size.height * 0.3,
-                  floating: false,
-                  pinned: true,
-                  backgroundColor: cs.surface,
-                  foregroundColor: cs.onSurface,
-                  // UI Redesign: Custom leading widget (back button)
-                  // BUT-2194: the leading slot is 56 dp, so 4 dp padding leaves
-                  // the button its full 48 dp tap target.
-                  leadingWidth: paneLeading
-                      ? _PaneLeadingButton.widthFor(context)
-                      : null,
-                  leading: paneLeading
-                      ? _PaneLeadingButton(controller: paneController)
-                      : Padding(
-                          padding: const EdgeInsets.all(AppDimensions.space4),
-                          child: RecipeHeroButton(
-                            ringVisible: recipe.imageUrls.isNotEmpty,
-                            icon: ButleryIcons.arrowLeft,
-                            onPressed: () => Navigator.pop(context),
-                            tooltip: widget.backTo == null
-                                ? context.l10n.accessibilityBackButton
-                                : context.l10n.commonBackTo(widget.backTo!),
-                          ),
-                        ),
-                  // Mönster 3 · Mediehero: the title
-                  // stands under the hero, never on top of the food.
-                  title: const SizedBox.shrink(),
-                  flexibleSpace: recipe.imageUrls.isEmpty
-                      ? null
-                      : FlexibleSpaceBar(
-                          background: Hero(
-                            tag: ImageConfig.recipeHeroTag(recipe.id),
-                            child: BorrowedImageFrame(
-                              imageUrl: recipe.imageUrls.first,
-                              sourceUrl: recipe.sourceUrl,
-                              child: Semantics(
-                                label: context.l10n.a11yRecipeImageFullscreen,
-                                button: true,
-                                child: GestureDetector(
-                                  onTap: () =>
-                                      RecipeDetailSharedWidgets.showFullscreenImage(
-                                        context,
-                                        recipe.imageUrls,
-                                        0,
-                                      ),
-                                  child: CachedNetworkImage(
-                                    imageUrl: recipe.imageUrls.first,
-                                    cacheKey: FirebaseUrlUtils.stableCacheKey(
-                                      recipe.imageUrls.first,
-                                    ),
-                                    fit: BoxFit.cover,
-                                    memCacheWidth:
-                                        (600 *
-                                                MediaQuery.of(
-                                                  context,
-                                                ).devicePixelRatio)
-                                            .round(),
-                                    // A still plate while the photo loads,
-                                    // never a spinner (U05 test plan).
-                                    placeholder: (context, url) => ColoredBox(
-                                      color: cs.surfaceContainerHighest,
-                                    ),
-                                    errorWidget: (context, url, error) =>
-                                        const RecipeImageFailedPlate(),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                  // UI Redesign: Hero action buttons with cream background.
-                  // BUT-2194: 4 dp above and below in the 56 dp bar leaves each
-                  // button its full 48 dp tap target.
-                  actions: [
-                    // Favorite toggle — owner-only (hidden for a friend's recipe)
-                    if (!widget.readOnly)
-                      Padding(
-                        key: const ValueKey('test-recipe-detail-favorite'),
-                        padding: AppDimensions.paddingVertical4,
-                        child: Semantics(
-                          identifier: 'btn-favorite-recipe',
-                          button: true,
-                          child: RecipeHeroButton(
-                            ringVisible: recipe.imageUrls.isNotEmpty,
-                            icon: recipe.isFavorite
-                                ? ButleryIcons.favourite
-                                : ButleryIcons.favouriteOutline,
-                            onPressed: () async {
-                              await viewModel.toggleFavorite();
-                              if (!context.mounted) return;
-                              // BUT-905: announce the new state to screen readers,
-                              // which the icon swap alone doesn't convey.
-                              SemanticsService.sendAnnouncement(
-                                View.of(context),
-                                viewModel.recipe.isFavorite
-                                    ? context.l10n.a11yRecipeFavorited
-                                    : context.l10n.a11yRecipeUnfavorited,
-                                Directionality.of(context),
-                              );
-                            },
-                            tooltip: recipe.isFavorite
-                                ? context.l10n.favoritesRemove
-                                : context.l10n.favoritesAdd,
-                          ),
-                        ),
-                      ),
-                    // Internal sharing writes the recipe's social data, which a
-                    // public copy does not own.
-                    if (!widget.publicCopy)
-                      Padding(
-                        key: const ValueKey('test-recipe-detail-share-friends'),
-                        padding: AppDimensions.paddingVertical4,
-                        child: Semantics(
-                          identifier: 'btn-share-friends',
-                          button: true,
-                          child: RecipeHeroButton(
-                            ringVisible: recipe.imageUrls.isNotEmpty,
-                            icon: ButleryIcons.users,
-                            onPressed: () =>
-                                _actions.showSocialShareDialog(context),
-                            tooltip: context.l10n.recipeShareWithFriends,
-                          ),
-                        ),
-                      ),
-                    // External sharing
-                    Padding(
-                      key: const ValueKey('test-recipe-detail-share-recipe'),
-                      padding: AppDimensions.paddingVertical4,
-                      child: Semantics(
-                        identifier: 'btn-share-recipe',
-                        button: true,
-                        child: RecipeHeroButton(
-                          ringVisible: recipe.imageUrls.isNotEmpty,
-                          icon: ButleryIcons.share2,
-                          onPressed: () => _actions.shareRecipe(context),
-                          tooltip: context.l10n.recipeShareExternal,
-                        ),
+                  // A conflict on this recipe opens the drawn banner and, from  claim-lint:ok reindented only
+                  // it, the two-column choice (own  claim-lint:ok reindented only
+                  // recipe, both versions shown, the choice is the decision),
+                  // mounted as edit_recipe_view does. Scoped by the recipe's id,
+                  // never by position. On a shared recipe whose edit was kept as a
+                  // suggestion the banner says so and opens it (P5-U27b); without
+                  // a stored suggestion it keeps the choice (PQ-02 = A).
+                  SliverToBoxAdapter(
+                    child: ConflictBanner(filterDocId: recipe.id),
+                  ),
+                  // P5-U27b: suggestions to this recipe, for their 7 days.  claim-lint:ok reindented only
+                  // The owner is found from the  claim-lint:ok reindented only
+                  // recipe's owner id, never from what the page shows. Collapses
+                  // when nothing is kept.
+                  if (!widget.publicCopy)
+                    SliverToBoxAdapter(
+                      child: RecipeSuggestionNotice(
+                        recipeId: recipe.id,
+                        isOwner:
+                            recipe.ownerUid != null &&
+                            recipe.ownerUid ==
+                                ServiceLocator.get<PermissionService>()
+                                    .currentUserId,
                       ),
                     ),
-                    // "Spara till mitt kök" is the saffron action in the
-                    // bar below on someone else's recipe (BUT-972), so the
-                    // shopping list moves up here as a paper-ring button.
-                    // Q6-09 = C (produktbeslut 2026-09-27b): when the pantry
-                    // covers everything there is no button to promise an
-                    // add that adds nothing, so it is left out here too.
-                    if (isOthersRecipe &&
-                        !_actions.pantryCoversAll(recipe, _pantry.pantry))
-                      Padding(
-                        key: const ValueKey('test-recipe-detail-add-to-list'),
-                        padding: AppDimensions.paddingVertical4,
-                        child: RecipeHeroButton(
-                          ringVisible: recipe.imageUrls.isNotEmpty,
-                          icon: ButleryIcons.shoppingCart,
-                          onPressed: () => _actions.showAddToCartConfirmation(
-                            context,
-                            pantry: _pantry.pantry,
-                          ),
-                          tooltip: _addToListLabel(context, recipe),
-                        ),
-                      ),
-                    // More actions menu
-                    Padding(
-                      key: const ValueKey('test-recipe-detail-more'),
-                      padding: const EdgeInsetsDirectional.only(
-                        top: AppDimensions.space4,
-                        bottom: AppDimensions.space4,
-                        end: AppDimensions.space8,
-                      ),
-                      child: RecipeHeroMenuButton<_MenuAction>(
-                        // The SR name must describe the whole menu, not one
-                        // item (WCAG 4.1.2).
-                        tooltip: context.l10n.a11yRecipeMoreActions,
-                        ringVisible: recipe.imageUrls.isNotEmpty,
-                        icon: ButleryIcons.moreVertical,
-                        choices: [
-                          // Edit — owner-only (hidden for a friend's recipe)
-                          if (ownsMenu)
-                            ButleryMenuChoice(
-                              itemKey: const ValueKey(
-                                'test-recipe-detail-edit',
-                              ),
-                              value: _MenuAction.edit,
-                              icon: ButleryIcons.pencil,
-                              label: context.l10n.recipeEdit,
-                            ),
-                          // Q6-08 = A: a member of someone else's shared
-                          // recipe sees "Föreslå ändring" where the owner
-                          // sees Redigera.
-                          if (!widget.readOnly &&
-                              menuRole == RecipeMenuRole.member)
-                            ButleryMenuChoice(
-                              itemKey: const ValueKey(
-                                'test-recipe-detail-suggest-change',
-                              ),
-                              value: _MenuAction.suggestChange,
-                              icon: ButleryIcons.star,
-                              label: context.l10n.recipeSuggestChange,
-                            ),
-                          // Owned/local recipes keep "Create copy" here as a
-                          // secondary action; shared recipes promote it to the
-                          // app-bar instead (BUT-972).
-                          if (showForkInOverflow(
-                            recipe.createdBy,
-                            ServiceLocator.get<PermissionService>()
-                                .currentUserId,
-                          ))
-                            ButleryMenuChoice(
-                              value: _MenuAction.fork,
-                              icon: ButleryIcons.copy,
-                              label: context.l10n.recipeCreateCopy,
-                            ),
-                          // BUT-999: add to weekly menu — opens the
-                          // multi-select day/slot picker.
-                          ButleryMenuChoice(
-                            itemKey: const ValueKey(
-                              'test-recipe-detail-add-to-menu',
-                            ),
-                            value: _MenuAction.addToMenu,
-                            icon: ButleryIcons.calendar,
-                            label: context.l10n.bulkAddToMenu,
-                          ),
-                          ButleryMenuChoice(
-                            value: _MenuAction.generateShoppingList,
-                            icon: ButleryIcons.shoppingCart,
-                            label: context.l10n.recipeCreateShoppingList,
-                          ),
-                          // reTag/editTags/delete — owner-only: each writes
-                          // the recipe.
-                          if (ownsMenu)
-                            ButleryMenuChoice(
-                              value: _MenuAction.reTag,
-                              icon: ButleryIcons.tag,
-                              label: context.l10n.recipeUpdateTags,
-                            ),
-                          if (ownsMenu)
-                            ButleryMenuChoice(
-                              value: _MenuAction.editTags,
-                              icon: ButleryIcons.pencil,
-                              label: context.l10n.recipeEditTags,
-                            ),
-                          if (ownsMenu)
-                            ?profileVisibilityChoice<_MenuAction>(
-                              context,
-                              recipe: recipe,
-                              value: _MenuAction.profileVisibility,
-                            ),
-                          if (ownsMenu)
-                            ButleryMenuChoice(
-                              itemKey: const ValueKey(
-                                'test-recipe-detail-delete',
-                              ),
-                              value: _MenuAction.delete,
-                              icon: ButleryIcons.trash2,
-                              label: context.l10n.recipeDelete,
-                              danger: true,
-                            ),
-                          // Collaboration toggle (owner only)
-                          if (!widget.publicCopy &&
+                  if (!widget.publicCopy &&
+                      recipe.ownerUid != null &&
+                      recipe.ownerUid ==
+                          ServiceLocator.get<PermissionService>().currentUserId)
+                    SliverToBoxAdapter(
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _shareRequestOpen,
+                        builder: (_, open, _) => RecipeWaitingRowHost(
+                          recipeId: recipe.id,
+                          shareRequestPending:
+                              open &&
+                              widget.shareRequest != null &&
                               recipe.createdBy ==
                                   ServiceLocator.get<PermissionService>()
-                                      .currentUserId)
-                            ButleryMenuChoice(
-                              value: _MenuAction.toggleCollaboration,
-                              icon: recipe.isCollaborative
-                                  ? ButleryIcons.x
-                                  : ButleryIcons.usersPlus,
-                              label: recipe.isCollaborative
-                                  ? context.l10n.recipeCollaborationDisable
-                                  : context.l10n.recipeCollaborationEnable,
-                            ),
-                          // BUT-1819: hidden unless the value is a real
-                          // link. Otherwise the menu offers an action that
-                          // can only produce an error — the same dead
-                          // affordance the source ROW just stopped drawing.
-                          if (isSafeExternalUrl(recipe.sourceUrl))
-                            ButleryMenuChoice(
-                              value: _MenuAction.source,
-                              icon: ButleryIcons.link,
-                              label: context.l10n.recipeViewSource,
-                            ),
-                          // BUT-1079: the captured source artefact (OCR text,
-                          // transcript, pasted text) — distinct from the URL
-                          // open above.
-                          if (recipe.core.sourceArtefact != null)
-                            ButleryMenuChoice(
-                              value: _MenuAction.viewSourceArtefact,
-                              icon: ButleryIcons.file,
-                              label: context.l10n.recipeViewCapturedSource,
-                            ),
-                          if (kIsWeb)
-                            ButleryMenuChoice(
-                              value: _MenuAction.printRecipe,
-                              icon: ButleryIcons.file,
-                              label: context.l10n.recipePrint,
-                            ),
-                          // P5-U26b: only the owner's own recipe keeps
-                          // overwritten versions, and the row shows only
-                          // while one is kept.
-                          if (!widget.readOnly &&
-                              (_restorable?.versions.isNotEmpty ?? false))
-                            ButleryMenuChoice(
-                              itemKey: const ValueKey(
-                                'test-recipe-detail-restore-version',
-                              ),
-                              value: _MenuAction.restoreVersion,
-                              icon: ButleryIcons.history,
-                              label: context.l10n.overwrittenRestoreAction,
-                            ),
-                          ButleryMenuChoice(
-                            value: _MenuAction.report,
-                            icon: ButleryIcons.flag,
-                            iconColor: Theme.of(context).colorScheme.error,
-                            label: context.l10n.reportContent,
-                          ),
-                        ],
-                        onSelected: (action) => _handleMenuAction(
-                          context,
-                          action,
-                          viewModel,
-                          recipe,
+                                      .currentUserId,
+                          shareRequestKey: _shareRequestKey,
+                          commentsKey: _commentsKey,
                         ),
                       ),
                     ),
-                  ],
-                ),
-
-                // Share-request banner: shown when the owner opens their own recipe
-                // via a share-request notification (FCM nav helper). Lets them
-                // accept or dismiss the request inline without navigating away.
-                if (widget.shareRequest != null &&
-                    recipe.createdBy ==
-                        ServiceLocator.get<PermissionService>().currentUserId)
-                  SliverToBoxAdapter(
-                    child: _ShareRequestBanner(
-                      shareRequest: widget.shareRequest!,
-                    ),
-                  ),
-
-                if (widget.cookbookName != null && widget.cookbookNote != null)
-                  SliverToBoxAdapter(
-                    child: CookbookNoteBanner(
-                      cookbookName: widget.cookbookName!,
-                      note: widget.cookbookNote!,
-                    ),
-                  ),
-
-                if (widget.householdRecipe)
-                  SliverToBoxAdapter(
-                    child: HouseholdRecipeNotice(
-                      ownerName: widget.householdOwnerName,
-                    ),
-                  ),
-
-                // Recipe content — tablet uses two-column layout, mobile single-column
-                SliverToBoxAdapter(
-                  child:
-                      (inPane ? !paneExpanded : Breakpoints.isMobile(context))
-                      ? _buildMobileContent(
-                          context,
-                          viewModel,
-                          recipe,
-                          bottomPadding,
-                          cs,
+                  // App bar with recipe title and actions
+                  // BUT-706: a SliverAppBar, because the hero image collapses
+                  // into the bar. One bar on both platforms (B-45).
+                  SliverAppBar(
+                    expandedHeight: recipe.imageUrls.isEmpty
+                        ? null
+                        : Breakpoints.isMobile(context)
+                        ? 200.0
+                        : MediaQuery.of(context).size.height * 0.3,
+                    floating: false,
+                    pinned: true,
+                    backgroundColor: cs.surface,
+                    foregroundColor: cs.onSurface,
+                    // UI Redesign: Custom leading widget (back button)
+                    // BUT-2194: the leading slot is 56 dp, so 4 dp padding leaves
+                    // the button its full 48 dp tap target.
+                    leadingWidth: paneLeading
+                        ? _PaneLeadingButton.widthFor(context)
+                        : null,
+                    leading: paneLeading
+                        ? _PaneLeadingButton(controller: paneController)
+                        : Padding(
+                            padding: const EdgeInsets.all(AppDimensions.space4),
+                            child: RecipeHeroButton(
+                              ringVisible: recipe.imageUrls.isNotEmpty,
+                              icon: ButleryIcons.arrowLeft,
+                              onPressed: () => Navigator.pop(context),
+                              tooltip: widget.backTo == null
+                                  ? context.l10n.accessibilityBackButton
+                                  : context.l10n.commonBackTo(widget.backTo!),
+                            ),
+                          ),
+                    // Mönster 3 · Mediehero: the title
+                    // stands under the hero, never on top of the food.
+                    title: const SizedBox.shrink(),
+                    flexibleSpace: recipe.imageUrls.isEmpty
+                        ? null
+                        : FlexibleSpaceBar(
+                            background: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Hero(
+                                  tag: ImageConfig.recipeHeroTag(recipe.id),
+                                  child: BorrowedImageFrame(
+                                    imageUrl: recipe.imageUrls.first,
+                                    sourceUrl: recipe.sourceUrl,
+                                    child: Semantics(
+                                      label: context
+                                          .l10n
+                                          .a11yRecipeImageFullscreen,
+                                      button: true,
+                                      child: GestureDetector(
+                                        onTap: () =>
+                                            RecipeDetailSharedWidgets.showFullscreenImage(
+                                              context,
+                                              recipe.imageUrls,
+                                              0,
+                                            ),
+                                        child: CachedNetworkImage(
+                                          imageUrl: recipe.imageUrls.first,
+                                          cacheKey:
+                                              FirebaseUrlUtils.stableCacheKey(
+                                                recipe.imageUrls.first,
+                                              ),
+                                          fit: BoxFit.cover,
+                                          memCacheWidth:
+                                              (600 *
+                                                      MediaQuery.of(
+                                                        context,
+                                                      ).devicePixelRatio)
+                                                  .round(),
+                                          // A still plate while the photo loads,
+                                          // never a spinner (U05 test plan).
+                                          placeholder: (context, url) =>
+                                              ColoredBox(
+                                                color:
+                                                    cs.surfaceContainerHighest,
+                                              ),
+                                          errorWidget: (context, url, error) =>
+                                              const RecipeImageFailedPlate(),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_canAddPhoto(recipe))
+                                  PositionedDirectional(
+                                    end: AppDimensions.space8,
+                                    bottom: AppDimensions.space8,
+                                    child: RecipeHeroButton(
+                                      icon: ButleryIcons.camera,
+                                      tooltip: context.l10n.recipeAddPhoto,
+                                      onPressed: () =>
+                                          RecipeHeroPhotoFlow.run(context),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                    // UI Redesign: Hero action buttons with cream background.
+                    // BUT-2194: 4 dp above and below in the 56 dp bar leaves each
+                    // button its full 48 dp tap target.
+                    actions: [
+                      // Someone else's recipe: a small dark "Spara" where the
+                      // heart sits (a copy is what you can favourite).
+                      if (isOthersRecipe)
+                        Padding(
+                          padding: AppDimensions.paddingVertical4,
+                          child: Semantics(
+                            identifier: 'btn-save-copy',
+                            button: true,
+                            child: FormButton(
+                              key: const ValueKey(
+                                'test-recipe-detail-save-copy',
+                              ),
+                              label: context.l10n.commonSave,
+                              semanticLabel: context.l10n.recipeSaveToMyKitchen,
+                              minimumSize: const Size(0, 40),
+                              onPressed: () => _handleMenuAction(
+                                context,
+                                _MenuAction.fork,
+                                viewModel,
+                                recipe,
+                              ),
+                            ),
+                          ),
                         )
-                      : ButleryPageBody(
-                          width: PageWidth.wide,
-                          child: RecipeDetailTabletContent(
-                            recipe: recipe,
-                            viewModel: viewModel,
-                            scrollToComments: widget.scrollToComments,
-                            actions: _actions,
-                            canAddPhoto: _canAddPhoto(recipe),
-                            publicCopy: widget.publicCopy,
+                      // Favorite toggle — owner-only (hidden for a friend's recipe)
+                      else if (!widget.readOnly)
+                        Padding(
+                          key: const ValueKey('test-recipe-detail-favorite'),
+                          padding: AppDimensions.paddingVertical4,
+                          child: Semantics(
+                            identifier: 'btn-favorite-recipe',
+                            button: true,
+                            child: RecipeHeroButton(
+                              ringVisible: recipe.imageUrls.isNotEmpty,
+                              icon: recipe.isFavorite
+                                  ? ButleryIcons.favourite
+                                  : ButleryIcons.favouriteOutline,
+                              onPressed: () async {
+                                await viewModel.toggleFavorite();
+                                if (!context.mounted) return;
+                                // BUT-905: announce the new state to screen readers,
+                                // which the icon swap alone doesn't convey.
+                                SemanticsService.sendAnnouncement(
+                                  View.of(context),
+                                  viewModel.recipe.isFavorite
+                                      ? context.l10n.a11yRecipeFavorited
+                                      : context.l10n.a11yRecipeUnfavorited,
+                                  Directionality.of(context),
+                                );
+                              },
+                              tooltip: recipe.isFavorite
+                                  ? context.l10n.favoritesRemove
+                                  : context.l10n.favoritesAdd,
+                            ),
                           ),
                         ),
-                ),
-              ],
+                      // More actions menu
+                      Padding(
+                        key: const ValueKey('test-recipe-detail-more'),
+                        padding: const EdgeInsetsDirectional.only(
+                          top: AppDimensions.space4,
+                          bottom: AppDimensions.space4,
+                          end: AppDimensions.space8,
+                        ),
+                        child: RecipeHeroMenuButton<_MenuAction>(
+                          // The SR name must describe the whole menu, not one
+                          // item (WCAG 4.1.2).
+                          tooltip: context.l10n.a11yRecipeMoreActions,
+                          ringVisible: recipe.imageUrls.isNotEmpty,
+                          icon: ButleryIcons.moreVertical,
+                          choices: [
+                            // Edit — owner-only (hidden for a friend's recipe)
+                            if (ownsMenu)
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-edit',
+                                ),
+                                value: _MenuAction.edit,
+                                icon: ButleryIcons.pencil,
+                                featured: true,
+                                featuredLabel: context.l10n.recipeEdit,
+                                label: context.l10n.recipeEdit,
+                              ),
+                            // Q6-08 = A: a member of someone else's shared
+                            // recipe sees "Föreslå ändring" where the owner
+                            // sees Redigera.
+                            if (!widget.readOnly &&
+                                menuRole == RecipeMenuRole.member)
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-suggest-change',
+                                ),
+                                value: _MenuAction.suggestChange,
+                                icon: ButleryIcons.star,
+                                label: context.l10n.recipeSuggestChange,
+                              ),
+                            // Owned/local recipes keep "Create copy" here as a
+                            // secondary action; shared recipes promote it to the
+                            // app-bar instead (BUT-972).
+                            if (showForkInOverflow(
+                              recipe.createdBy,
+                              ServiceLocator.get<PermissionService>()
+                                  .currentUserId,
+                            ))
+                              ButleryMenuChoice(
+                                value: _MenuAction.fork,
+                                icon: ButleryIcons.copy,
+                                label: context.l10n.recipeCreateCopy,
+                              ),
+                            // BUT-999: add to weekly menu — opens the
+                            // multi-select day/slot picker.
+                            ButleryMenuChoice(
+                              itemKey: const ValueKey(
+                                'test-recipe-detail-add-to-menu',
+                              ),
+                              value: _MenuAction.addToMenu,
+                              icon: ButleryIcons.calendar,
+                              featured: true,
+                              featuredLabel: context.l10n.recipeMenuWeekMenu,
+                              label: context.l10n.bulkAddToMenu,
+                            ),
+                            ButleryMenuChoice(
+                              value: _MenuAction.generateShoppingList,
+                              icon: ButleryIcons.shoppingCart,
+                              featured: true,
+                              featuredLabel:
+                                  context.l10n.recipeMenuShoppingList,
+                              label: context.l10n.recipeCreateShoppingList,
+                            ),
+                            ButleryMenuChoice(
+                              itemKey: const ValueKey(
+                                'test-recipe-detail-share-recipe',
+                              ),
+                              value: _MenuAction.share,
+                              icon: ButleryIcons.share2,
+                              featured: true,
+                              featuredLabel: context.l10n.commonShare,
+                              label: context.l10n.commonShare,
+                            ),
+                            // reTag/editTags/delete — owner-only: each writes
+                            // the recipe.
+                            if (ownsMenu)
+                              ButleryMenuChoice(
+                                value: _MenuAction.reTag,
+                                icon: ButleryIcons.tag,
+                                label: context.l10n.recipeUpdateTags,
+                              ),
+                            if (ownsMenu)
+                              ButleryMenuChoice(
+                                value: _MenuAction.editTags,
+                                icon: ButleryIcons.pencil,
+                                label: context.l10n.recipeEditTags,
+                              ),
+                            if (ownsMenu)
+                              ?profileVisibilityChoice<_MenuAction>(
+                                context,
+                                recipe: recipe,
+                                value: _MenuAction.profileVisibility,
+                              ),
+                            if (ownsMenu)
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-delete',
+                                ),
+                                value: _MenuAction.delete,
+                                icon: ButleryIcons.trash2,
+                                label: context.l10n.recipeDelete,
+                                danger: true,
+                              ),
+                            // Collaboration toggle (owner only)
+                            if (!widget.publicCopy &&
+                                recipe.createdBy ==
+                                    ServiceLocator.get<PermissionService>()
+                                        .currentUserId)
+                              ButleryMenuChoice(
+                                value: _MenuAction.toggleCollaboration,
+                                icon: recipe.isCollaborative
+                                    ? ButleryIcons.x
+                                    : ButleryIcons.usersPlus,
+                                label: recipe.isCollaborative
+                                    ? context.l10n.recipeCollaborationDisable
+                                    : context.l10n.recipeCollaborationEnable,
+                              ),
+                            // BUT-1819: hidden unless the value is a real
+                            // link. Otherwise the menu offers an action that
+                            // can only produce an error — the same dead
+                            // affordance the source ROW just stopped drawing.
+                            if (isSafeExternalUrl(recipe.sourceUrl))
+                              ButleryMenuChoice(
+                                value: _MenuAction.source,
+                                icon: ButleryIcons.link,
+                                label: context.l10n.recipeViewSource,
+                              ),
+                            // BUT-1079: the captured source artefact (OCR text,
+                            // transcript, pasted text) — distinct from the URL
+                            // open above.
+                            if (recipe.core.sourceArtefact != null)
+                              ButleryMenuChoice(
+                                value: _MenuAction.viewSourceArtefact,
+                                icon: ButleryIcons.file,
+                                label: context.l10n.recipeViewCapturedSource,
+                              ),
+                            if (kIsWeb)
+                              ButleryMenuChoice(
+                                value: _MenuAction.printRecipe,
+                                icon: ButleryIcons.file,
+                                label: context.l10n.recipePrint,
+                              ),
+                            // P5-U26b: only the owner's own recipe keeps
+                            // overwritten versions, and the row shows only
+                            // while one is kept.
+                            if (!widget.readOnly &&
+                                (_restorable?.versions.isNotEmpty ?? false))
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-restore-version',
+                                ),
+                                value: _MenuAction.restoreVersion,
+                                icon: ButleryIcons.history,
+                                label: context.l10n.overwrittenRestoreAction,
+                              ),
+                            ButleryMenuChoice(
+                              value: _MenuAction.report,
+                              icon: ButleryIcons.flag,
+                              iconColor: Theme.of(context).colorScheme.error,
+                              label: context.l10n.reportContent,
+                            ),
+                          ],
+                          onSelected: (action) => _handleMenuAction(
+                            context,
+                            action,
+                            viewModel,
+                            recipe,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Share-request banner: shown when the owner opens their own recipe
+                  // via a share-request notification (FCM nav helper). Lets them
+                  // accept or dismiss the request inline without navigating away.
+                  if (widget.shareRequest != null &&
+                      recipe.createdBy ==
+                          ServiceLocator.get<PermissionService>().currentUserId)
+                    SliverToBoxAdapter(
+                      child: _ShareRequestBanner(
+                        key: _shareRequestKey,
+                        shareRequest: widget.shareRequest!,
+                        onResolved: () => _shareRequestOpen.value = false,
+                      ),
+                    ),
+
+                  if (widget.cookbookName != null &&
+                      widget.cookbookNote != null)
+                    SliverToBoxAdapter(
+                      child: CookbookNoteBanner(
+                        cookbookName: widget.cookbookName!,
+                        note: widget.cookbookNote!,
+                      ),
+                    ),
+
+                  if (widget.householdRecipe)
+                    SliverToBoxAdapter(
+                      child: HouseholdRecipeNotice(
+                        ownerName: widget.householdOwnerName,
+                      ),
+                    ),
+
+                  // Recipe content — tablet uses two-column layout, mobile single-column
+                  SliverToBoxAdapter(
+                    child:
+                        (inPane ? !paneExpanded : Breakpoints.isMobile(context))
+                        ? _buildMobileContent(
+                            context,
+                            viewModel,
+                            recipe,
+                            bottomPadding,
+                            cs,
+                          )
+                        : ButleryPageBody(
+                            width: PageWidth.wide,
+                            child: RecipeDetailTabletContent(
+                              recipe: recipe,
+                              viewModel: viewModel,
+                              scrollToComments: widget.scrollToComments,
+                              actions: _actions,
+                              canAddPhoto: _canAddPhoto(recipe),
+                              commentsKey: _commentsKey,
+                              publicCopy: widget.publicCopy,
+                            ),
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
       },
+    );
+  }
+
+  /// The corner clock for the recipe's running step timers.
+  Widget _withTimerClock(String recipeId, Widget child) {
+    final service = _timerService;
+    if (service == null) return child;
+    return RecipeTimerClockHost(
+      recipeId: recipeId,
+      service: service,
+      child: child,
     );
   }
 
@@ -980,75 +1026,52 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   ) {
     return ButleryPageBody(
       width: PageWidth.wide,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          RecipeDetailSharedWidgets.buildTitleSection(
-            context: context,
-            recipe: recipe,
-            viewModel: viewModel,
-            actions: _actions,
-            canAddPhoto: _canAddPhoto(recipe),
-            publicCopy: widget.publicCopy,
-          ),
-          const SizedBox(height: AppDimensions.space16),
-          // BUT-410: render heirloom scan above recipe content so the
-          // "Farmors lapp" leads visually without losing the parsed text.
-          if (recipe.heirloom != null) ...[
-            HeirloomSection(heirloom: recipe.heirloom!),
-            const SizedBox(height: AppDimensions.space16),
-          ],
-          if (recipe.completenessScore < incompleteThreshold)
-            RecipeDetailSharedWidgets.buildCompletenessBanner(
-              context,
-              recipe,
-            ),
-          Selector<UserService, UserAllergenPreferences>(
-            selector: (_, svc) => svc.allergenPreferences,
-            builder: (context, allergenPrefs, _) {
-              return RecipeDetailContent(
-                viewModel: viewModel,
-                scaledIngredients: _actions.scaledIngredients,
-                currentPortions: _actions.currentPortions,
-                onPortionChanged: (portions, ingredients) {
-                  setState(() {
-                    _actions.onPortionChanged(portions, ingredients);
-                  });
-                },
-                onImageTap: (imageUrls, index) =>
-                    RecipeDetailSharedWidgets.showFullscreenImage(
-                      context,
-                      imageUrls,
-                      index,
-                    ),
-                userAllergenPrefs: allergenPrefs.showOnDetail
-                    ? allergenPrefs.trackedAllergens
-                    : null,
-                userDietaryPrefs: allergenPrefs.showOnDetail
-                    ? allergenPrefs.trackedDietary
-                    : null,
-                showCoverage: allergenPrefs.showCoverage,
-              );
-            },
-          ),
-          // Sharing state, cook snaps and comments belong to the owner's
-          // social data, which a public copy never shows.
-          if (!widget.publicCopy) ...[
-            RecipeDetailSharingStatus(
+      child: RecipeAboutScope(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RecipeDetailSharedWidgets.buildTitleSection(
+              context: context,
               recipe: recipe,
-              onSharingChanged: () => setState(() {}),
+              viewModel: viewModel,
+              actions: _actions,
+              canAddPhoto: _canAddPhoto(recipe),
+              publicCopy: widget.publicCopy,
             ),
             const SizedBox(height: AppDimensions.space16),
-            _buildCookSnapGallery(recipe),
-            const SizedBox(height: AppDimensions.space16),
-            RecipeDetailComments(
+            // BUT-410: render heirloom scan above recipe content so the
+            // "Farmors lapp" leads visually without losing the parsed text.
+            if (recipe.heirloom != null) ...[
+              HeirloomSection(heirloom: recipe.heirloom!),
+              const SizedBox(height: AppDimensions.space16),
+            ],
+            ...RecipeDetailSharedWidgets.buildBodyBlock(
+              context: context,
               recipe: recipe,
-              initiallyExpanded: widget.scrollToComments,
-              onCommentPosted: () => setState(() {}),
+              viewModel: viewModel,
+              actions: _actions,
+              onChanged: () => setState(() {}),
             ),
+            // Sharing state, cook snaps and comments belong to the owner's
+            // social data, which a public copy never shows.
+            if (!widget.publicCopy) ...[
+              RecipeDetailSharingStatus(
+                recipe: recipe,
+                onSharingChanged: () => setState(() {}),
+              ),
+              const SizedBox(height: AppDimensions.space16),
+              _buildCookSnapGallery(recipe),
+              const SizedBox(height: AppDimensions.space16),
+              RecipeDetailComments(
+                key: _commentsKey,
+                recipe: recipe,
+                initiallyExpanded: widget.scrollToComments,
+                onCommentPosted: () => setState(() {}),
+              ),
+            ],
+            SizedBox(height: bottomPadding + AppDimensions.space32),
           ],
-          SizedBox(height: bottomPadding + AppDimensions.space32),
-        ],
+        ),
       ),
     );
   }
@@ -1064,20 +1087,32 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
       ),
       child: Consumer<CookSnapViewModel>(
         builder: (context, vm, _) {
-          return CookSnapGallery(
-            snaps: vm.snaps,
-            isLoading: vm.isLoading,
-            isUploading: vm.isUploading,
-            currentUserId: currentUserId,
-            error: vm.error,
-            onRetry: vm.retryLoad,
-            onAdd: () => _showAddSnapSheet(context, vm, recipe),
-            onDelete: (snapId) => _deleteCookSnapWithUndo(snapId, vm),
-            onReport: (snap) => ReportContentDialog.show(
-              context: context,
-              contentType: ContentType.cookSnap,
-              contentId: snap.id,
-              contentOwnerId: snap.userId,
+          return RecipeFoldSection(
+            title: context.l10n.cookSnapSectionTitle,
+            rowPadding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space16,
+            ),
+            summary: vm.isLoading || vm.error != null
+                ? null
+                : vm.snaps.isEmpty
+                ? context.l10n.cookSnapEmptyTitle
+                : context.l10n.cookSnapFoldSummary(vm.snaps.length),
+            child: CookSnapGallery(
+              showTitle: false,
+              snaps: vm.snaps,
+              isLoading: vm.isLoading,
+              isUploading: vm.isUploading,
+              currentUserId: currentUserId,
+              error: vm.error,
+              onRetry: vm.retryLoad,
+              onAdd: () => _showAddSnapSheet(context, vm, recipe),
+              onDelete: (snapId) => _deleteCookSnapWithUndo(snapId, vm),
+              onReport: (snap) => ReportContentDialog.show(
+                context: context,
+                contentType: ContentType.cookSnap,
+                contentId: snap.id,
+                contentOwnerId: snap.userId,
+              ),
             ),
           );
         },
@@ -1103,68 +1138,17 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     final source = await ImagePickerDialogs.showImageSourceDialog(context);
     if (source == null || !mounted) return;
 
-    // BUT-901: a cook snap inherits the recipe's visibility. Disclose who will
-    // see it before uploading — but only when there IS an audience beyond the
-    // author (public or shared recipes). Private recipes add no friction.
-    final audience = cookSnapAudience(
-      recipe,
-      ServiceLocator.get<PermissionService>().currentUserId.orEmpty(),
-      _friendDisplayNames(),
-    );
-    // BUT-1214: the disclosure doubles as the per-snap override choice —
-    // share with the recipe's audience (default) or keep the photo
-    // author-only. Private recipes skip the dialog; the audience is already
-    // just the author, so an override is meaningless there.
-    var visibility = CookSnapVisibility.sameAsRecipe;
-    if (audience.scope != CookSnapVisibilityScope.private) {
-      if (!context.mounted) return;
-      final choice = await _confirmSnapVisibility(context, audience);
-      if (choice == null || !mounted) return;
-      visibility = choice;
-    }
+    // BUT-901/BUT-1214: disclose who sees the photo and offer the per-snap
+    // override; a private recipe skips the dialog.
+    if (!context.mounted) return;
+    final choice = await askCookSnapVisibility(context, recipe);
+    if (choice == null || !mounted) return;
+    final visibility = choice.visibility;
 
     final outcome = await vm.addSnap(source: source, visibility: visibility);
     if (outcome == CookSnapAddOutcome.queuedOffline && context.mounted) {
       SnackBarUtils.showInfo(context, context.l10n.cookSnapQueuedOffline);
     }
-  }
-
-  Map<String, String> _friendDisplayNames() {
-    final names = <String, String>{};
-    try {
-      for (final f in ServiceLocator.get<FriendsReader>().friendsList) {
-        names[f.uid] = f.displayName;
-      }
-    } catch (_) {
-      // Friends unavailable — the disclosure falls back to a count.
-    }
-    return names;
-  }
-
-  /// BUT-901: confirmation that discloses the cook snap's audience (it inherits
-  /// the parent recipe's visibility) before upload. BUT-1214: also offers the
-  /// per-snap override — "Samma som receptet" (default) or "Bara jag". Returns
-  /// the chosen visibility, or null if cancelled.
-  Future<CookSnapVisibility?> _confirmSnapVisibility(
-    BuildContext context,
-    ({CookSnapVisibilityScope scope, List<String> resolvedNames, int total})
-    audience,
-  ) {
-    final String message;
-    if (audience.scope == CookSnapVisibilityScope.public) {
-      message = context.l10n.cookSnapVisibilityPublic;
-    } else {
-      // Shared: never under-state — formatCommentAudience discloses the true
-      // total (unresolved members counted), falling back to a count-only label.
-      final formatted = formatCommentAudience(
-        audience.resolvedNames,
-        audience.total,
-        countLabel: context.l10n.recipeCommentVisiblePeople,
-      );
-      message = context.l10n.cookSnapVisibleTo(formatted.orEmpty());
-    }
-
-    return showCookSnapVisibilityDialog(context, message: message);
   }
 
   /// BUT-937: confirm dialog, then a snackbar undo. The snap stays visible
@@ -1227,6 +1211,14 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         await _actions.addToMenu(context);
       case _MenuAction.generateShoppingList:
         await _actions.generateShoppingListFromRecipe(context);
+      case _MenuAction.share:
+        await showRecipeShareSheet(
+          context,
+          onFriends: widget.publicCopy
+              ? null
+              : () => _actions.showSocialShareDialog(context),
+          onExternal: () => _actions.shareRecipe(context),
+        );
       case _MenuAction.reTag:
         assert(!widget.readOnly, 'reTag must be unreachable in readOnly mode');
         await _actions.retagRecipe(context);
@@ -1377,9 +1369,14 @@ class _PaneLeadingButton extends StatelessWidget {
 /// Banner shown when the recipe owner opens their own recipe in response to a
 /// share-request notification. Lets them accept (share) or dismiss inline.
 class _ShareRequestBanner extends StatefulWidget {
-  const _ShareRequestBanner({required this.shareRequest});
+  const _ShareRequestBanner({
+    super.key,
+    required this.shareRequest,
+    required this.onResolved,
+  });
 
   final SocialRequest shareRequest;
+  final VoidCallback onResolved;
 
   @override
   State<_ShareRequestBanner> createState() => _ShareRequestBannerState();
@@ -1416,7 +1413,10 @@ class _ShareRequestBannerState extends State<_ShareRequestBanner> {
               label: context.l10n.recipeShareRequestShareAction(name),
             ),
             ButleryCloseButton(
-              onPressed: () => setState(() => _dismissed = true),
+              onPressed: () {
+                setState(() => _dismissed = true);
+                widget.onResolved();
+              },
               semanticLabel: context.l10n.commonClose,
             ),
           ],
@@ -1437,6 +1437,7 @@ class _ShareRequestBannerState extends State<_ShareRequestBanner> {
         context.l10n.recipeShareRequestShared(name),
       );
       setState(() => _dismissed = true);
+      widget.onResolved();
     } else {
       SnackBarUtils.showFailure(
         context,

@@ -46,6 +46,20 @@ class RecipeOperationResult {
   bool get hasWarnings => warnings != null && warnings!.isNotEmpty;
 }
 
+/// How a personal recipe update ended, for a caller that must clean up
+/// after a refusal (an uploaded photo) and may only do so when nothing that
+/// could reference it was written.
+enum RecipeUpdateOutcome {
+  saved,
+
+  /// Refused before the cache, the queue or Firebase was touched.
+  refusedBeforeWrite,
+
+  /// Refused after a write had begun; the recipe may be in the cache, the
+  /// queue or Firebase. Any doubt lands here.
+  mayHaveWritten,
+}
+
 /// Import strategy types for recipe import operations
 enum ImportSourceType {
   archive,

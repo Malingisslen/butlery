@@ -3,6 +3,7 @@
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/operations/social_menu_operations.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -31,6 +32,7 @@ class MenuSocialManager {
     required String menuName,
     String? shareMessage,
     String? originalMenuId,
+    List<WeekTemplateEntry> weekEntries = const [],
   }) async {
     try {
       final shareSuccess = await _socialMenuOps.shareMenuWithFriends(
@@ -39,6 +41,7 @@ class MenuSocialManager {
         message: shareMessage?.trim(),
         customTitle: menuName,
         originalMenuId: originalMenuId,
+        weekEntries: weekEntries,
       );
 
       if (shareSuccess) {
@@ -159,7 +162,7 @@ class MenuSocialManager {
         return null;
       }
 
-      // getSharedMenuData already parses 'menu' into Recipe objects.
+      // getSharedMenuData already parses the dishes into Recipe objects.
       final menu =
           (sharedData['menu'] as Map<String, List<Recipe>>?) ??
           <String, List<Recipe>>{};

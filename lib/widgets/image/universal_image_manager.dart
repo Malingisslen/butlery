@@ -41,6 +41,7 @@ class UniversalImageManager extends StatefulWidget {
   final VoidCallback? onRetryAllFailed;
   final VoidCallback? onCancelAllActive;
   final VoidCallback? onClearAllFailed;
+  final void Function(int from, int to)? onReorder;
   // Dish name for screen-reader image content description (BUT-551).
   final String? semanticsLabel;
 
@@ -72,6 +73,7 @@ class UniversalImageManager extends StatefulWidget {
     this.onRetryAllFailed,
     this.onCancelAllActive,
     this.onClearAllFailed,
+    this.onReorder,
     this.semanticsLabel,
   });
 
@@ -188,6 +190,7 @@ class UniversalImageManager extends StatefulWidget {
     VoidCallback? onRetryAllFailed,
     VoidCallback? onCancelAllActive,
     VoidCallback? onClearAllFailed,
+    void Function(int from, int to)? onReorder,
     // Legacy API compatibility
     String? userId,
     Function(String)? onAddImage,
@@ -263,6 +266,7 @@ class UniversalImageManager extends StatefulWidget {
       onRetryAllFailed: onRetryAllFailed,
       onCancelAllActive: onCancelAllActive,
       onClearAllFailed: onClearAllFailed,
+      onReorder: onReorder,
     );
   }
 
@@ -520,6 +524,7 @@ class _UniversalImageManagerState extends State<UniversalImageManager> {
       onRetryAllFailed: widget.onRetryAllFailed,
       onCancelAllActive: widget.onCancelAllActive,
       onClearAllFailed: widget.onClearAllFailed,
+      onReorder: widget.onReorder,
     );
   }
 

@@ -2,16 +2,21 @@
 /// rows, and a move only through a row's handle.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
+import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
+
+import '../../infrastructure/factories/recipe_factory.dart';
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
@@ -41,6 +46,9 @@ void main() {
       final s = i.positionalArguments[1] as MealSlot;
       return entries.where((e) => e.day == d && e.slot == s).toList();
     });
+    when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
+    when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
+    when(() => vm.isRecentlyPlaced(any())).thenReturn(false);
     when(() => vm.boxAt(any(), any())).thenReturn(null);
     when(() => vm.boxTitle(any(), any())).thenReturn(null);
     when(() => vm.entryTitle(any())).thenAnswer(
@@ -55,7 +63,13 @@ void main() {
     ).thenAnswer((_) async => true);
   });
 
-  Widget host() => MaterialApp(
+  Widget host({
+    DateTime? weekStart,
+    List<HouseholdRosterMember> roster = const [],
+    Map<DayOfWeek, Map<MealSlot, int>> eaterCounts = const {},
+    Map<DayOfWeek, Map<MealSlot, List<String>>> presence = const {},
+    Map<BoxSlot, Lunchbox> boxes = const {},
+  }) => MaterialApp(
     locale: const Locale('sv'),
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -67,8 +81,11 @@ void main() {
           plan: WeeklyMenuPlan(
             id: 'u1_2026-W16',
             userId: 'u1',
-            weekStartDate: DateTime.utc(2026, 4, 13),
+            weekStartDate: weekStart ?? DateTime.utc(2026, 4, 13),
             entries: entries,
+            eaterCounts: eaterCounts,
+            presenceBySlot: presence,
+            lunchboxes: boxes,
             createdAt: DateTime.utc(2026, 4, 13),
             updatedAt: DateTime.utc(2026, 4, 13),
           ),
@@ -76,6 +93,7 @@ void main() {
           onTapMeal: (d, s) => taps.add('meal-${d.name}-${s.name}'),
           onTapOvrigt: (d) => taps.add('ovrigt-${d.name}'),
           onTapBox: (d, s) => taps.add('box-${d.name}-${s.name}'),
+          roster: roster,
         ),
       ),
     ),
@@ -101,6 +119,296 @@ void main() {
     expect(find.text('Pasta'), findsOneWidget);
     expect(find.text('Sallad'), findsNothing);
     expect(find.text('Lägg till middag'), findsNWidgets(5));
+  });
+
+  testWidgets('a row names its weekday with the date of the month', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host());
+
+    expect(find.text('Mån 13'), findsOneWidget);
+    expect(find.text('Sön 19'), findsOneWidget);
+  });
+
+  testWidgets('today carries I DAG on its row, in this week only', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(DateTime(2026, 4, 15, 12)), () async {
+      await tester.pumpWidget(host(weekStart: DateTime(2026, 4, 13)));
+      expect(find.text('I DAG'), findsOneWidget);
+    });
+    await withClock(Clock.fixed(DateTime(2026, 4, 22, 12)), () async {
+      await tester.pumpWidget(host(weekStart: DateTime(2026, 4, 13)));
+      expect(find.text('I DAG'), findsNothing);
+    });
+  });
+
+  testWidgets('a household of two says how many eat; one person does not', (
+    tester,
+  ) async {
+    const me = HouseholdRosterMember(
+      memberId: 'u1',
+      type: HouseholdMemberType.user,
+      displayName: 'Malin',
+      isMinor: false,
+    );
+    const ester = HouseholdRosterMember(
+      memberId: 'd1',
+      type: HouseholdMemberType.profile,
+      displayName: 'Ester',
+      isMinor: true,
+    );
+    await tester.pumpWidget(host(roster: const [me, ester]));
+    expect(find.text('· 2 äter'), findsNWidgets(2));
+
+    await tester.pumpWidget(host(roster: const [me]));
+    expect(find.textContaining('äter'), findsNothing);
+  });
+
+  group('the eaters line', () {
+    const me = HouseholdRosterMember(
+      memberId: 'u1',
+      type: HouseholdMemberType.user,
+      displayName: 'Malin',
+      isMinor: false,
+    );
+    const ester = HouseholdRosterMember(
+      memberId: 'd1',
+      type: HouseholdMemberType.profile,
+      displayName: 'Ester',
+      isMinor: true,
+    );
+
+    testWidgets('a guest count wins over the household', (tester) async {
+      await tester.pumpWidget(
+        host(
+          roster: const [me, ester],
+          eaterCounts: {
+            DayOfWeek.mon: {MealSlot.middag: 5},
+          },
+        ),
+      );
+
+      expect(find.text('· 5 äter'), findsOneWidget);
+      expect(find.text('· 2 äter'), findsOneWidget);
+    });
+
+    testWidgets('someone marked away is left out of the count', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          roster: const [me, ester],
+          presence: {
+            DayOfWeek.wed: {
+              MealSlot.middag: ['u1'],
+            },
+          },
+        ),
+      );
+
+      expect(find.text('· 1 äter'), findsOneWidget);
+      expect(find.text('· 2 äter'), findsOneWidget);
+    });
+
+    testWidgets('lunchboxes made from the dinner are counted beside it', (
+      tester,
+    ) async {
+      const boxes = {
+        (day: DayOfWeek.tue, slot: MealSlot.lunch): Lunchbox(
+          source: LunchboxSource.leftovers,
+          fromDay: DayOfWeek.mon,
+          portions: 3,
+        ),
+      };
+      await tester.pumpWidget(
+        host(roster: const [me, ester], boxes: boxes),
+      );
+      expect(find.text('· 2 + 3 lådor'), findsOneWidget);
+
+      await tester.pumpWidget(host(roster: const [me], boxes: boxes));
+      expect(find.text('· 3 lådor'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a freshly placed dish is marked ny under its name', (
+    tester,
+  ) async {
+    when(() => vm.isRecentlyPlaced(entries.first.id)).thenReturn(true);
+    await tester.pumpWidget(host());
+
+    expect(find.text('· ny'), findsOneWidget);
+  });
+
+  testWidgets('a dish nobody can eat says so, in words and not only by icon', (
+    tester,
+  ) async {
+    when(() => vm.isAllergenUnsafe(entries.first.id)).thenReturn(true);
+    await tester.pumpWidget(host());
+
+    expect(
+      find.text('Innehåller något som någon hemma inte tål'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an unchecked dish is never shown as safe', (tester) async {
+    when(() => vm.isAllergenUnchecked(entries.first.id)).thenReturn(true);
+    await tester.pumpWidget(host());
+
+    expect(find.text('Ej bedömd för allergier'), findsOneWidget);
+  });
+
+  testWidgets('"contains" wins when a dish is both unsafe and unchecked', (
+    tester,
+  ) async {
+    when(() => vm.isAllergenUnsafe(entries.first.id)).thenReturn(true);
+    when(() => vm.isAllergenUnchecked(entries.first.id)).thenReturn(true);
+    await tester.pumpWidget(host());
+
+    expect(find.text('Ej bedömd för allergier'), findsNothing);
+    expect(
+      find.text('Innehåller något som någon hemma inte tål'),
+      findsOneWidget,
+    );
+  });
+
+  group('a swapped dish', () {
+    const swapped = WeeklyMenuPlanEntry(
+      id: 'e-swapped',
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: 'r-pasta',
+      recipeTitle: 'Pasta',
+      previousRecipeId: 'r-tacos',
+      previousRecipeTitle: 'Tacos',
+    );
+    final swapBack = find.byKey(
+      const ValueKey('week-list-swap-back-e-swapped'),
+    );
+
+    setUp(() {
+      entries[0] = swapped;
+      when(
+        () => vm.replaceEntryRecipe(
+          entryId: any(named: 'entryId'),
+          recipeId: any(named: 'recipeId'),
+          recipeTitle: any(named: 'recipeTitle'),
+          recipeImageUrl: any(named: 'recipeImageUrl'),
+        ),
+      ).thenAnswer((_) async => true);
+    });
+
+    List<String> metaLine(WidgetTester tester) {
+      final wrap = find.ancestor(
+        of: find.text('· Bytt från Tacos'),
+        matching: find.byType(Wrap),
+      );
+      return tester
+          .widgetList<Text>(
+            find.descendant(of: wrap.first, matching: find.byType(Text)),
+          )
+          .map((t) => t.data!)
+          .toList();
+    }
+
+    testWidgets('says what it replaced, after the safety line and before ny '
+        'and who eats', (tester) async {
+      when(() => vm.isAllergenUnsafe(swapped.id)).thenReturn(true);
+      when(() => vm.isRecentlyPlaced(swapped.id)).thenReturn(true);
+      const me = HouseholdRosterMember(
+        memberId: 'u1',
+        type: HouseholdMemberType.user,
+        displayName: 'Malin',
+        isMinor: false,
+      );
+      const ester = HouseholdRosterMember(
+        memberId: 'd1',
+        type: HouseholdMemberType.profile,
+        displayName: 'Ester',
+        isMinor: true,
+      );
+      await tester.pumpWidget(host(roster: const [me, ester]));
+
+      expect(metaLine(tester), [
+        'Innehåller något som någon hemma inte tål',
+        '· Bytt från Tacos',
+        '· ny',
+        '· 2 äter',
+      ]);
+    });
+
+    testWidgets('names the old dish by its current title when it is loaded', (
+      tester,
+    ) async {
+      when(
+        () => vm.resolveForNavigation('r-tacos'),
+      ).thenReturn(RecipeFactory.build(id: 'r-tacos', title: 'Fredagstacos'));
+      await tester.pumpWidget(host());
+
+      expect(find.text('· Bytt från Fredagstacos'), findsOneWidget);
+    });
+
+    testWidgets('offers no Byt tillbaka while the old recipe is not loaded, '
+        'since the swap back needs it for the allergen check', (tester) async {
+      await tester.pumpWidget(host());
+
+      expect(find.text('· Bytt från Tacos'), findsOneWidget);
+      expect(swapBack, findsNothing);
+    });
+
+    testWidgets('Byt tillbaka is a named 48 px button before the handle that '
+        'swaps back, and Ångra swaps again', (tester) async {
+      when(
+        () => vm.resolveForNavigation('r-tacos'),
+      ).thenReturn(RecipeFactory.build(id: 'r-tacos', title: 'Tacos'));
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(host());
+
+        expect(
+          find.bySemanticsLabel(RegExp('Byt tillbaka till Tacos')),
+          findsOneWidget,
+        );
+        final size = tester.getSize(swapBack);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+        final drag = find.descendant(
+          of: find.byKey(const ValueKey('week-list-mon')),
+          matching: find.byType(ReorderableDragStartListener),
+        );
+        expect(
+          tester.getCenter(swapBack).dx,
+          lessThan(tester.getCenter(drag).dx),
+        );
+
+        await tester.tap(swapBack);
+        await tester.pumpAndSettle();
+
+        verify(
+          () => vm.replaceEntryRecipe(
+            entryId: swapped.id,
+            recipeId: 'r-tacos',
+            recipeTitle: 'Tacos',
+          ),
+        ).called(1);
+        expect(find.textContaining('Pasta bytt mot Tacos'), findsOneWidget);
+
+        await tester.tap(find.text('Ångra'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => vm.replaceEntryRecipe(
+            entryId: swapped.id,
+            recipeId: 'r-pasta',
+            recipeTitle: 'Pasta',
+            recipeImageUrl: null,
+          ),
+        ).called(1);
+      } finally {
+        handle.dispose();
+      }
+    });
   });
 
   testWidgets('a button switches the meal and keeps seven rows', (

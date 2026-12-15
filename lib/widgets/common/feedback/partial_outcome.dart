@@ -3,7 +3,7 @@
 /// It names what went, what did not and why, and the failed
 /// ones stay where the user can try again.
 ///
-/// - surface `surface.raised` (tokens.json: #E6EAD9 light, #2F4437 dark),
+/// - surface `surface.raised`,
 ///   read as `ColorScheme.surfaceContainerHighest`, which carries that token
 ///   in both schemes;
 /// - a 3 px edge on the leading side only, read as `ColorScheme.secondary`

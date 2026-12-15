@@ -1,4 +1,4 @@
-/// Megagenomgång A23: a greyed Spara says why.
+/// Megagenomgång A23: an unfinished recipe says why after a tap on Spara.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +24,7 @@ void main() {
     };
     for (final entry in expected.entries) {
       await tester.pumpWidget(
-        createLocalizedTestApp(child: SaveBlockedHint(blocker: entry.key)),
+        createLocalizedTestApp(child: SaveBlockedHint(blockers: [entry.key])),
       );
 
       expect(find.text(entry.value), findsOneWidget, reason: '${entry.key}');

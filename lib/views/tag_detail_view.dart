@@ -163,13 +163,18 @@ class _TagDetailViewContentState extends State<_TagDetailViewContent> {
           onAddRule: () => TagDetailActions.addRule(context, tag),
         ),
         const SizedBox(height: AppDimensions.space16),
-        ActionButtons.outlinedButton(
-          context,
-          label: l10n.tagDetailRunRulesAll,
-          isExpanded: true,
-          onPressed: () => TagDetailActions.applyRulesToRecipes(context),
-        ),
-        const SizedBox(height: AppDimensions.space24),
+        if (tag.rules.any((r) => r.isEnabled)) ...[
+          ActionButtons.outlinedButton(
+            context,
+            label: l10n.tagDetailRunTagRules(
+              tag.name,
+              TagDetailActions.genitive(tag.name),
+            ),
+            isExpanded: true,
+            onPressed: () => TagDetailActions.applyTagRules(context, tag),
+          ),
+          const SizedBox(height: AppDimensions.space24),
+        ],
         TagDetailRecipesSection(
           tagId: tag.id,
           recipeCount: viewModel.getUsageCount(tag.name),

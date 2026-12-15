@@ -19,6 +19,7 @@ import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/voice/tts_service.dart';
 import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/views/cooking_mode/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
 
 import '../infrastructure/factories/recipe_factory.dart';
@@ -79,6 +80,7 @@ void main() {
   late StepTimerService timers;
 
   setUp(() {
+    CookingStepMemory.reset();
     final getIt = GetIt.instance;
     if (getIt.isRegistered<PersistenceService>()) {
       getIt.unregister<PersistenceService>();

@@ -23,12 +23,17 @@ class ButleryPage extends StatelessWidget {
     this.secondaryLine,
     this.secondaryLineIsLive = true,
     this.titleStyle,
+    this.titleAction,
+    this.titleActionLabel,
+    this.progress,
     this.actions = const [],
     this.leading,
     this.trailing,
     this.width = PageWidth.text,
     this.floatingActionButton,
+    this.floatingActionButtonLocation,
     this.bottomNavigationBar,
+    this.onInk = false,
     super.key,
   }) : backTo = null,
        showTabBar = false,
@@ -54,11 +59,16 @@ class ButleryPage extends StatelessWidget {
     this.trailing,
     this.width = PageWidth.text,
     this.floatingActionButton,
+    this.floatingActionButtonLocation,
     this.bottomNavigationBar,
     this.showTabBar = true,
     this.ruleUnderBar = true,
     super.key,
-  }) : _pattern = ButleryTopBarPattern.undersida;
+  }) : titleAction = null,
+       titleActionLabel = null,
+       progress = null,
+       onInk = false,
+       _pattern = ButleryTopBarPattern.undersida;
 
   final String title;
 
@@ -77,6 +87,12 @@ class ButleryPage extends StatelessWidget {
   /// Laid over the bar's title role, as the selection count does with
   /// tabular figures.
   final TextStyle? titleStyle;
+
+  /// Titeln som väljare, och en tunn mätstapel under sekundärraden. Se
+  /// [ButleryTopBar.titleAction] och [ButleryTopBar.progress]; bara rotnivån.
+  final VoidCallback? titleAction;
+  final String? titleActionLabel;
+  final double? progress;
   final List<Widget> actions;
 
   /// Replaces the back arrow, as the close button of a selection mode does.
@@ -86,8 +102,15 @@ class ButleryPage extends StatelessWidget {
   final Widget? trailing;
   final PageWidth width;
   final Widget? floatingActionButton;
+
+  /// Where [floatingActionButton] sits; the template's default when null.
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
   final Widget? bottomNavigationBar;
   final bool showTabBar;
+
+  /// The root bar on the ink surface (the dark plate of Meny), text and
+  /// actions in their on-ink colours.
+  final bool onInk;
 
   /// The saffron dash and hairline under the bar (drawn by the bar); false where the page puts its own
   /// rule lower, as Mitt hushåll does under its intro text.
@@ -96,15 +119,21 @@ class ButleryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final bar = switch (_pattern) {
       ButleryTopBarPattern.rot => ButleryTopBar.rot(
         title: title,
         secondaryLine: secondaryLine,
         secondaryLineIsLive: secondaryLineIsLive,
         titleStyle: titleStyle,
+        titleAction: titleAction,
+        titleActionLabel: titleActionLabel,
+        progress: progress,
         actions: actions,
         leading: leading,
         trailing: trailing,
+        backgroundColor: onInk ? cs.primary : null,
+        foregroundColor: onInk ? cs.onPrimary : null,
       ),
       ButleryTopBarPattern.undersida => ButleryTopBar.undersida(
         title: title,
@@ -121,6 +150,7 @@ class ButleryPage extends StatelessWidget {
     return Scaffold(
       appBar: bar,
       floatingActionButton: floatingActionButton,
+      floatingActionButtonLocation: floatingActionButtonLocation,
       bottomNavigationBar:
           bottomNavigationBar ??
           (showTabBar ? LayoutScaffolds.detailBottomNav(context) : null),

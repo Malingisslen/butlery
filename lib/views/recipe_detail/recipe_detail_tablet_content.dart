@@ -1,33 +1,30 @@
 // lib/views/recipe_detail/recipe_detail_tablet_content.dart
 //
-// Two-column tablet layout for recipe detail. Reuses all existing sub-widgets
-// from the mobile layout — only the spatial arrangement changes.
+// Wide-screen layout for recipe detail: the head on top, ingredients and steps
+// side by side, the social rows below. Reuses the mobile sub-widgets; only the
+// spatial arrangement changes.
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/services/user_service.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/widgets/recipe/heirloom_section.dart';
+import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 
-/// Two-column tablet layout for recipe detail content (below the SliverAppBar).
-///
-/// Left column: title, metadata, allergen badges, description, sharing, comments.
-/// Right column: completeness banner, recipe content (tags, images, ingredients, instructions).
+/// Wide layout for recipe detail content (below the SliverAppBar): title and
+/// metadata, then ingredients and instructions in two columns, Om receptet,
+/// sharing and comments.
 class RecipeDetailTabletContent extends StatefulWidget {
   final Recipe recipe;
   final RecipeDetailViewModel viewModel;
   final bool scrollToComments;
   final RecipeDetailActions actions;
   final bool canAddPhoto;
+  final GlobalKey? commentsKey;
 
   /// A public copy: nothing that reads or writes the owner's social data.
   final bool publicCopy;
@@ -39,6 +36,7 @@ class RecipeDetailTabletContent extends StatefulWidget {
     required this.scrollToComments,
     required this.actions,
     this.canAddPhoto = false,
+    this.commentsKey,
     this.publicCopy = false,
   });
 
@@ -55,104 +53,50 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
     final recipe = widget.viewModel.recipe;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Left column: metadata + social (~40%)
-        Expanded(
-          flex: 4,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(
-              bottom: bottomPadding + AppDimensions.space32,
+    return RecipeAboutScope(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomPadding + AppDimensions.space32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RecipeDetailSharedWidgets.buildTitleSection(
+              context: context,
+              recipe: recipe,
+              viewModel: widget.viewModel,
+              actions: _actions,
+              canAddPhoto: widget.canAddPhoto,
+              publicCopy: widget.publicCopy,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RecipeDetailSharedWidgets.buildTitleSection(
-                  context: context,
-                  recipe: recipe,
-                  viewModel: widget.viewModel,
-                  actions: _actions,
-                  canAddPhoto: widget.canAddPhoto,
-                  publicCopy: widget.publicCopy,
-                ),
-                const SizedBox(height: AppDimensions.space16),
-                // BUT-410: heirloom scan sits in the narrower left column so
-                // the parsed text has room to breathe on the right.
-                if (recipe.heirloom != null) ...[
-                  HeirloomSection(
-                    heirloom: recipe.heirloom!,
-                    maxHeight: 420,
-                  ),
-                  const SizedBox(height: AppDimensions.space16),
-                ],
-                if (!widget.publicCopy) ...[
-                  RecipeDetailSharingStatus(
-                    recipe: recipe,
-                    onSharingChanged: () => setState(() {}),
-                  ),
-                  const SizedBox(height: AppDimensions.space16),
-                  RecipeDetailComments(
-                    recipe: recipe,
-                    initiallyExpanded: widget.scrollToComments,
-                    onCommentPosted: () => setState(() {}),
-                  ),
-                ],
-              ],
+            const SizedBox(height: AppDimensions.space16),
+            if (recipe.heirloom != null) ...[
+              HeirloomSection(heirloom: recipe.heirloom!, maxHeight: 420),
+              const SizedBox(height: AppDimensions.space16),
+            ],
+            ...RecipeDetailSharedWidgets.buildBodyBlock(
+              context: context,
+              recipe: recipe,
+              viewModel: widget.viewModel,
+              actions: _actions,
+              onChanged: () => setState(() {}),
+              tabbed: false,
             ),
-          ),
+            if (!widget.publicCopy) ...[
+              const SizedBox(height: AppDimensions.space16),
+              RecipeDetailSharingStatus(
+                recipe: recipe,
+                onSharingChanged: () => setState(() {}),
+              ),
+              const SizedBox(height: AppDimensions.space16),
+              RecipeDetailComments(
+                key: widget.commentsKey,
+                recipe: recipe,
+                initiallyExpanded: widget.scrollToComments,
+                onCommentPosted: () => setState(() {}),
+              ),
+            ],
+          ],
         ),
-
-        const SizedBox(width: AppDimensions.space16),
-
-        // Right column: recipe content (~60%)
-        Expanded(
-          flex: 6,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(
-              bottom: bottomPadding + AppDimensions.space32,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (recipe.completenessScore < incompleteThreshold)
-                  RecipeDetailSharedWidgets.buildCompletenessBanner(
-                    context,
-                    recipe,
-                  ),
-                Selector<UserService, UserAllergenPreferences>(
-                  selector: (_, svc) => svc.allergenPreferences,
-                  builder: (context, allergenPrefs, _) {
-                    return RecipeDetailContent(
-                      viewModel: widget.viewModel,
-                      scaledIngredients: _actions.scaledIngredients,
-                      currentPortions: _actions.currentPortions,
-                      onPortionChanged: (portions, ingredients) {
-                        setState(() {
-                          _actions.onPortionChanged(portions, ingredients);
-                        });
-                      },
-                      onImageTap: (imageUrls, index) =>
-                          RecipeDetailSharedWidgets.showFullscreenImage(
-                            context,
-                            imageUrls,
-                            index,
-                          ),
-                      userAllergenPrefs: allergenPrefs.showOnDetail
-                          ? allergenPrefs.trackedAllergens
-                          : null,
-                      userDietaryPrefs: allergenPrefs.showOnDetail
-                          ? allergenPrefs.trackedDietary
-                          : null,
-                      showCoverage: allergenPrefs.showCoverage,
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

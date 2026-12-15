@@ -1,10 +1,10 @@
 // lib/widgets/common/list/section_band.dart
 //
 // The one heading that opens a group of rows in the shopping lists and the
-// pantry: a bar on the
-// left, the title in capitals, a count at the right and, when the group
-// folds, a chevron. A view names the group and what to count; it never draws
-// its own bar, plate or chevron.
+// pantry: the title in capitals on a plate, a count at the right and, when
+// the group folds, a chevron. No bar on the left (Malin 2026-12-07, 2b);
+// only a warning band keeps its saffron bar. A view names the group and what
+// to count; it never draws its own bar, plate or chevron.
 library;
 
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -19,7 +19,7 @@ import 'package:butlery/widgets/common/section_heading.dart';
 
 /// What the band says about its group.
 enum SectionBandTone {
-  /// An ink bar and ink title: a group like any other.
+  /// An ink title, no bar: a group like any other.
   standard,
 
   /// A saffron bar and warning-coloured title: the group needs looking at
@@ -62,9 +62,6 @@ class SectionBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final warning = tone == SectionBandTone.warning;
-    final barColor = warning
-        ? AppModeColors.actionPrimary(cs.brightness)
-        : cs.onSurface;
     final countColor = warning
         ? AppModeColors.textWarning(cs.brightness)
         : cs.onSurfaceVariant;
@@ -80,9 +77,14 @@ class SectionBand extends StatelessWidget {
                   ? context.modeColors.surfaceTintWarning
                   : cs.surfaceContainerHighest)
             : null,
-        border: Border(
-          left: BorderSide(color: barColor, width: _barWidth),
-        ),
+        border: warning
+            ? Border(
+                left: BorderSide(
+                  color: AppModeColors.actionPrimary(cs.brightness),
+                  width: _barWidth,
+                ),
+              )
+            : null,
       ),
       padding: const EdgeInsetsDirectional.only(
         start: AppDimensions.space12,

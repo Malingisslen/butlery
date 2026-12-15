@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/di/household_links_from_locator.dart';
@@ -9,6 +10,9 @@ import 'package:butlery/services/shopping/shopping_dietary_hints.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/shopping/household_shopping_choices.dart';
+
+export 'package:butlery/services/shopping/shopping_dietary_hints.dart'
+    show HouseholdChoices;
 
 /// One shopping row as the reminder sees it: an id to key dismissals on and
 /// the name the shopper typed.
@@ -24,7 +28,7 @@ typedef HintRow = ({String id, String name});
 /// looked up at all.
 class ShoppingDietaryHintsController extends ChangeNotifier {
   ShoppingDietaryHintsController({
-    required Future<Set<String>> Function() loadChoices,
+    required Future<HouseholdChoices> Function() loadChoices,
     required Future<List<Set<String>?>> Function(List<String> names) lookup,
     required String? Function() currentUserId,
     DismissedDietaryHintsStore store = const DismissedDietaryHintsStore(),
@@ -35,11 +39,16 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
 
   factory ShoppingDietaryHintsController.fromLocator() {
     final users = ServiceLocator.tryGet<OwnProfileReader>();
+    final directory = ServiceLocator.tryGet<ProfileDirectory>();
     final permissions = ServiceLocator.tryGet<PermissionService>();
     final ingredients = ServiceLocator.tryGet<IngredientLookupService>();
+    // A share withdrawn by a member must stop naming them the next time the
+    // list is opened, so an answer cached by an earlier open is not reused.
+    HouseholdShoppingChoices.forget();
     final choices = HouseholdShoppingChoices(
       links: householdLinksFromLocator(),
       ownProfile: () => users?.currentUserProfile,
+      profiles: directory?.getUserProfiles,
     );
     return ShoppingDietaryHintsController(
       loadChoices: choices.load,
@@ -68,7 +77,7 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
     ];
   }
 
-  final Future<Set<String>> Function() _loadChoices;
+  final Future<HouseholdChoices> Function() _loadChoices;
   final Future<List<Set<String>?>> Function(List<String> names) _lookup;
   final String? Function() _currentUserId;
   final DismissedDietaryHintsStore _store;
@@ -78,6 +87,8 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
   final Map<String, Set<String>?> _propertiesByName = {};
   Map<String, List<ShoppingDietaryHint>> _hintsByItem = const {};
   List<HintRow> _rows = const [];
+  static const Duration minRefreshGap = Duration(minutes: 2);
+  DateTime? _choicesReadAt;
   String? _lastSignature;
   bool _running = false;
   bool _again = false;
@@ -96,6 +107,19 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
   /// carries its "Läs alltid innehållet" line (ADR-0044).
   bool get hasVisibleHints =>
       _hintsByItem.keys.any((itemId) => hintsFor(itemId).isNotEmpty);
+
+  /// Reads the household's choices again for [rows], also when the rows are
+  /// the same as last time: a share may have been withdrawn since. Skipped when
+  /// they were read less than [minRefreshGap] ago.
+  Future<void> refresh(List<HintRow> rows) {
+    final readAt = _choicesReadAt;
+    if (readAt != null && clock.now().difference(readAt) < minRefreshGap) {
+      return Future.value();
+    }
+    HouseholdShoppingChoices.forget();
+    _lastSignature = null;
+    return update(rows);
+  }
 
   /// Recomputes for [rows] when they or the signed-in account changed.
   Future<void> update(List<HintRow> rows) async {
@@ -134,6 +158,7 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
     // Asked again on every recompute: the household part is cached for ten
     // minutes, and the viewer's own settings may have merged since.
     final choices = await _loadChoices();
+    _choicesReadAt = clock.now();
     if (_stale(uid)) return;
     if (choices.isEmpty) return _publish(const {});
 

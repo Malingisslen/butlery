@@ -41,7 +41,9 @@ import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
@@ -167,8 +169,18 @@ void main() {
     await ViewTestHelpers.teardownViewTestEnvironment();
   });
 
+  final pushedRoutes = <RouteSettings>[];
+
   Widget localize(Widget home, {ThemeData? theme}) {
+    pushedRoutes.clear();
     return MaterialApp(
+      onGenerateRoute: (settings) {
+        pushedRoutes.add(settings);
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const SizedBox(),
+        );
+      },
       locale: const Locale('sv', 'SE'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
@@ -456,8 +468,12 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(heroLabels(tester, theme.brightness), ['Börja laga']);
         expect(
-          find.widgetWithText(FilledButton, 'Lägg i inköpslistan'),
+          find.byKey(const ValueKey('test-recipe-detail-add-to-list')),
           findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('test-recipe-detail-save-copy')),
+          findsNothing,
         );
         expect(find.byType(FloatingActionButton), findsNothing);
         // Icon buttons stand in paper rings on the photo.
@@ -469,8 +485,8 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsNothing);
       });
 
-      testWidgets("a friend's recipe: Spara till mitt kök is the one "
-          'saffron action ($mode)', (tester) async {
+      testWidgets("a friend's recipe: Börja laga is the one saffron action "
+          'and Spara sits at the top ($mode)', (tester) async {
         await pumpView(
           tester,
           RecipeDetailView(recipe: friendRecipe, readOnly: true),
@@ -478,54 +494,54 @@ void main() {
         );
 
         expect(tester.takeException(), isNull);
-        expect(heroLabels(tester, theme.brightness), ['Spara till mitt kök']);
+        expect(heroLabels(tester, theme.brightness), ['Börja laga']);
+        final save = find.byKey(const ValueKey('test-recipe-detail-save-copy'));
+        expect(save, findsOneWidget);
         expect(
-          find.widgetWithText(FilledButton, 'Börja laga'),
+          find.descendant(of: save, matching: find.text('Spara')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(SliverAppBar),
+            matching: find.byKey(
+              const ValueKey('test-recipe-detail-save-copy'),
+            ),
+          ),
+          findsOneWidget,
+          reason: 'Spara sits in the top bar, where the heart sits on your own',
+        );
+        expect(
+          find.byKey(const ValueKey('test-recipe-detail-add-to-list')),
           findsOneWidget,
         );
       });
     }
 
-    // Q4-02 = A (produktbeslut 2026-09-24): on a friend's recipe "Börja
-    // laga" is the ink button. Dark: no fill, a 1.5 px paper outline, as
-    // the own recipe's ink button ('Receptdetalj — mörkt läge'), since ink
-    // on #17251D does not read as a button. The shopping list is a
-    // paper-ring button on the photo.
-    testWidgets("a friend's recipe: Börja laga is ink in light mode", (
+    testWidgets("a friend's recipe: Spara opens the copy as a template", (
       tester,
     ) async {
       await pumpView(
         tester,
         RecipeDetailView(recipe: friendRecipe, readOnly: true),
       );
-      final material = tester.widget<Material>(
-        find.descendant(
-          of: find.byKey(const ValueKey('test-recipe-detail-start-cooking')),
-          matching: find.byType(Material),
-        ),
-      );
-      expect(material.color, AppTheme.lightTheme.colorScheme.primary);
-      expect(find.byTooltip('Lägg i inköpslistan'), findsOneWidget);
-    });
 
-    testWidgets("a friend's recipe: Börja laga is a paper outline in dark "
-        'mode', (tester) async {
-      await pumpView(
-        tester,
-        RecipeDetailView(recipe: friendRecipe, readOnly: true),
-        theme: AppTheme.darkTheme,
+      await tester.tap(
+        find.byKey(const ValueKey('test-recipe-detail-save-copy')),
       );
-      final paper = AppTheme.darkTheme.colorScheme.onSurface;
-      final material = tester.widget<Material>(
-        find.descendant(
-          of: find.byKey(const ValueKey('test-recipe-detail-start-cooking')),
-          matching: find.byType(Material),
-        ),
+      await tester.pump();
+
+      expect(pushedRoutes.map((r) => r.name), contains(Routes.manualEntry));
+      final args =
+          pushedRoutes
+                  .firstWhere((r) => r.name == Routes.manualEntry)
+                  .arguments!
+              as Map<String, dynamic>;
+      expect(args['isTemplate'], isTrue);
+      expect(
+        (args['initialRecipe'] as Recipe).title,
+        contains(friendRecipe.title),
       );
-      expect(material.color, Colors.transparent);
-      final shape = material.shape! as OutlinedBorder;
-      expect(shape.side.color, paper);
-      expect(shape.side.width, 1.5);
     });
 
     // A line that states no amount is only "maybe at home" against the
@@ -544,6 +560,7 @@ void main() {
     testWidgets('the shopping-list action counts against the pantry', (
       tester,
     ) async {
+      final semantics = tester.ensureSemantics();
       final pantry = _MockPantryService();
       final auth = _MockAuthRepository();
       when(() => auth.currentUserId).thenReturn(_testUserId);
@@ -571,9 +588,10 @@ void main() {
       await tester.pump();
 
       expect(
-        find.widgetWithText(FilledButton, 'Lägg 2 varor i inköpslistan'),
-        findsOneWidget,
+        find.bySemanticsLabel('Lägg 2 varor i inköpslistan'),
+        findsOne,
       );
+      semantics.dispose();
     });
 
     // Q6-09 = C (produktbeslut 2026-09-27b): when the pantry covers every
@@ -625,102 +643,45 @@ void main() {
           const ValueKey('test-recipe-detail-all-at-home'),
         );
         expect(note, findsOneWidget);
-        expect(tester.widget<Text>(note).data, 'Allt finns hemma');
-        // text.secondary in both modes (tokens.json:62-65).
-        expect(
-          tester.widget<Text>(note).style?.color,
-          theme.colorScheme.onSurfaceVariant,
-        );
+        expect(find.bySemanticsLabel('Allt finns hemma'), findsOne);
         expect(
           find.byKey(const ValueKey('test-recipe-detail-add-to-list')),
           findsNothing,
         );
         expect(
-          find.ancestor(of: note, matching: find.byType(ButtonStyleButton)),
-          findsNothing,
-        );
-        expect(
-          tester.getSemantics(note).flagsCollection.isButton,
-          isFalse,
-          reason: 'not focusable as a button',
+          tester.widget<ButleryCartFab>(note).onPressed,
+          isNull,
+          reason: 'inert: a button here would promise to add nothing',
         );
         semantics.dispose();
       });
     }
 
-    testWidgets("Q6-09: on a friend's recipe the photo's shopping button is "
-        'left out', (tester) async {
-      pantryCovering([('mjöl', 'dl'), ('mjölk', 'dl'), ('ägg', '')]);
-      await pumpView(
+    for (final (mode, theme) in [
+      ('light', AppTheme.lightTheme),
+      ('dark', AppTheme.darkTheme),
+    ]) {
+      testWidgets('the cart button is the dark action fill ($mode)', (
         tester,
-        RecipeDetailView(
-          recipe: statedAmounts(
-            id: 'recipe-stated-friend',
-            createdBy: _friendUserId,
-          ),
-          readOnly: true,
-        ),
-      );
-      await tester.pump();
-      expect(
-        find.byKey(const ValueKey('test-recipe-detail-add-to-list')),
-        findsNothing,
-        reason: 'no live button named as a status',
-      );
-      expect(find.byTooltip('Allt finns hemma'), findsNothing);
-      expect(find.byTooltip('Lägg i inköpslistan'), findsNothing);
-    });
-
-    testWidgets('the shopping-list action is ink in light mode', (
-      tester,
-    ) async {
-      await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
-      final button = tester.widget<FilledButton>(
-        find.descendant(
-          of: find.byKey(const ValueKey('test-recipe-detail-add-to-list')),
-          matching: find.byType(FilledButton),
-        ),
-      );
-      expect(button.style, isNull, reason: 'the theme ink fill');
-      final material = tester.widget<Material>(
-        find.descendant(
-          of: find.byKey(const ValueKey('test-recipe-detail-add-to-list')),
-          matching: find.byType(Material),
-        ),
-      );
-      expect(material.color, AppTheme.lightTheme.colorScheme.primary);
-    });
-
-    testWidgets('the shopping-list action is a paper outline in dark mode', (
-      tester,
-    ) async {
-      await pumpView(
-        tester,
-        RecipeDetailView(recipe: ownedRecipe),
-        theme: AppTheme.darkTheme,
-      );
-      final paper = AppTheme.darkTheme.colorScheme.onSurface;
-      expect(paper, const Color(0xFFF5F4ED));
-      final material = tester.widget<Material>(
-        find.descendant(
-          of: find.byKey(const ValueKey('test-recipe-detail-add-to-list')),
-          matching: find.byType(Material),
-        ),
-      );
-      expect(material.color, Colors.transparent);
-      final shape = material.shape! as OutlinedBorder;
-      expect(shape.side.color, paper);
-      expect(shape.side.width, 1.5);
-      final label = tester.widget<DefaultTextStyle>(
-        find
-            .ancestor(
-              of: find.text('Lägg i inköpslistan'),
-              matching: find.byType(DefaultTextStyle),
-            )
-            .first,
-      );
-      expect(label.style.color, paper);
-    });
+      ) async {
+        await pumpView(
+          tester,
+          RecipeDetailView(recipe: ownedRecipe),
+          theme: theme,
+        );
+        final material = tester.widget<Material>(
+          find
+              .descendant(
+                of: find.byKey(
+                  const ValueKey('test-recipe-detail-add-to-list'),
+                ),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(material.color, AppModeColors.actionFill(theme.brightness));
+      });
+    }
 
     testWidgets('the title stands under the hero, never on the image', (
       tester,
@@ -853,15 +814,27 @@ void main() {
     testWidgets('hides the owner\'s sharing, which the reader cannot use', (
       tester,
     ) async {
-      const share = ValueKey('test-recipe-detail-share-friends');
-      await pumpView(
-        tester,
+      Future<AppLocalizations> openShare(Widget view) async {
+        await pumpView(tester, view);
+        await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('test-recipe-detail-share-recipe')),
+        );
+        await tester.pumpAndSettle();
+        return AppLocalizations.of(
+          tester.element(find.byType(RecipeDetailView)),
+        );
+      }
+
+      var l10n = await openShare(
         RecipeDetailView(recipe: friendRecipe, readOnly: true),
       );
-      expect(find.byKey(share), findsOneWidget);
+      expect(find.text(l10n.recipeShareWithFriends), findsOneWidget);
+      Navigator.of(tester.element(find.byType(RecipeDetailView))).pop();
+      await tester.pumpAndSettle();
 
-      await pumpView(
-        tester,
+      l10n = await openShare(
         RecipeDetailView(
           recipe: friendRecipe,
           readOnly: true,
@@ -870,7 +843,8 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(find.byKey(share), findsNothing);
+      expect(find.text(l10n.recipeShareExternal), findsOneWidget);
+      expect(find.text(l10n.recipeShareWithFriends), findsNothing);
     });
   });
 }

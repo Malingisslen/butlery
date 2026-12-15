@@ -15,13 +15,13 @@
 | Auth & Onboarding (AUTH) | 14 | 12 | 1 | 1 |
 | Recipe Management (REC) | 17 | 2 | 12 | 3 |
 | Recipe Import (IMP) | 12 | 6 | 6 | 0 |
-| Menu & Shopping (MENU) | 17 | 14 | 3 | 0 |
+| Menu & Shopping (MENU) | 15 | 13 | 2 | 0 |
 | Social (SOC) | 20 | 14 | 3 | 3 |
 | Groups & Messaging (GRP) | 12 | 7 | 4 | 1 |
 | Cooking, Pantry & Search (COOK) | 14 | 11 | 3 | 0 |
 | Settings, Legal & Admin (SET) | 14 | 8 | 3 | 3 |
 | Engine & Background (ENG) | 26 | 16 | 8 | 2 |
-| **Total** | **146** | **90** | **43** | **13** |
+| **Total** | **144** | **89** | **42** | **13** |
 
 > _Partial refresh 2026-07-14:_ the AUTH and IMP rows above were re-verified against the current test suite (AUTH-11, AUTH-14 now Verified; IMP-06 now Partial — see the Tier-1 list below). The other rows still reflect the 2026-06-21 audit and have not been re-run wholesale.
 
@@ -40,7 +40,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **IMP-06 — Receive-share** and **IMP-07 — Instagram/TikTok extraction.** Handler decision-logic is covered by `incoming_share_handler_test.dart` (BUT-941); extraction by `social_media_extractor_test.dart`, `extraction_manager_test.dart`, `platform_detector_test.dart`, `content_detector_service_test.dart`. IMP-06 remains **Partial** (no device-level share-intent E2E).
 
 **Tier 2 — user-facing flows with logic tested but no UI test:**
-- **REC-07 Quick capture, REC-08 Add-recipe hub, REC-09/REC-10 create & edit forms** — form submission, swipe gestures, and hub navigation untested at the screen layer.
+- **REC-08 Add-recipe hub, REC-09/REC-10 create & edit forms** — form submission, swipe gestures, and hub navigation untested at the screen layer.
 - **AUTH-05 Email-verification gate** — the gate UI is untested.
 - **SOC-06 / SOC-07 profile screens** and **SOC-18 report dialog** — untested at the view level.
 - **GRP-06 Create group conversation** — viewmodel has no test.
@@ -86,7 +86,6 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 | REC-04 | Favorite toggle | Partial |
 | REC-05 | Swipe-to-edit / swipe-to-delete | Partial |
 | REC-06 | Bulk selection + bulk actions | Partial |
-| REC-07 | Quick capture (title only) | Untested |
 | REC-08 | Add-recipe hub | Untested |
 | REC-09 | Manual recipe entry (create) | Partial |
 | REC-10 | Edit recipe | Partial |
@@ -127,9 +126,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 | MENU-09 | Conflict resolution + diff/recovery | Verified |
 | MENU-10 | Share / import a menu | Verified |
 | MENU-11 | Unified shopping list management | Verified |
-| MENU-12 | Create shared shopping list | Verified |
 | MENU-13 | Collaborative shopping view | Verified |
-| MENU-14 | Browse shared shopping lists | Partial |
 | MENU-15 | Share an existing shopping list | Verified |
 | MENU-16 | Voice menu prompt (Tala in veckomenyn) | Verified |
 | MENU-17 | Who's eating today (per-meal presence) | Partial |
@@ -397,18 +394,10 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Edge cases:** Disabled at 0 selected. `selectedRecipes` skips ids that went missing mid-delete.
 - **Test coverage:** Partial — `recipe_selection_manager_test.dart`, `recipe_delete_manager_test.dart`, bulk-tag/undo in `recipe_list_viewmodel_test.dart`. Selection AppBar UI untested.
 
-#### REC-07: Quick capture (title + meal type only)
-- **Entry:** `/quickCapture` — "Snabbspara" button on the add-recipe hub.
-- **User story:** As a busy cook, I want to instantly save just a recipe name (and meal type) so that I capture an idea without filling a full form.
-- **Expected behavior:** Autofocused title field + meal-type chips (default "Middag"). Saves a personal recipe with empty ingredients/instructions. On success: pops + success snackbar with "Redigera" action.
-- **Edge cases:** Save-in-progress disables button; failure shows error snackbar.
-- **Validation:** Title required + non-empty.
-- **Test coverage:** **Untested** — no test for `quick_capture_view.dart` or its VM.
-
 #### REC-08: Add-recipe hub
 - **Entry:** `/laggTill` ("Lägg till" tab).
 - **User story:** As a home cook, I want a single screen offering all the ways to add a recipe so that I can pick the right entry point.
-- **Expected behavior:** "Snabbspara" + a 2×2 grid: Importera länk → smart import, Skriv manuellt, Från bild → photo import, Från arkiv → archive import. Responsive; a11y identifiers on all buttons.
+- **Expected behavior:** Four cards: Länk eller text → smart import, Skriv manuellt, Från bild → photo import, Tala in recept → voice import; a collapsed "Fler sätt" holds Butlerys recept → archive import and Från fil → file import. A11y identifiers on all buttons.
 - **Test coverage:** **Untested** — no widget test for `lagg_till_recept_view.dart`.
 
 #### REC-09: Manual recipe entry (create)
@@ -622,12 +611,12 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Validation:** Prompt non-empty; allergen/dietary filtering optional (household-aggregated when enabled).
 - **Test coverage:** Verified — `menu_generator_test.dart`, `weekly_menu_plan_viewmodel_test.dart`, `menu_service_test.dart`, `menu_constraint_parser_test.dart`. *(LLM only in MenuService; distribution deterministic.)*
 
-#### MENU-02: Manual menu placement mode
-- **Entry:** From the generate flow → placement screen.
-- **User story:** As a planner who wants control, I want to hand-place each generated recipe onto specific days so that the week matches my preferences before anything is saved.
-- **Expected behavior:** Generated recipes become a placeable tray; tap-to-select then tap-a-cell to place (auto-advances). "Placera resten automatiskt" distributes the rest. All in-memory; `confirm()` does one batched save; backing out discards.
-- **Edge cases:** Blocks placing into an occupied single slot; ÄNDRA-after-auto starts from an empty week + disables week nav (avoids duplicate menu); DST-safe arithmetic.
-- **Test coverage:** Verified — `menu_placement_viewmodel_test.dart`.
+#### MENU-02: Place a dish yourself from the tray
+- **Entry:** The tray of chips above the week calendar (dishes that did not fit the week), then a chip's sheet.
+- **User story:** As a planner who wants control, I want to place a left-over dish on a day of my choosing so that the week matches my preferences.
+- **Expected behavior:** Each tray chip opens a sheet: replace a dish in the week, put it in week N, or throw it away. "Placera själv" lights the free cells and a tap on one places the dish. The receipt after an automatic placement carries Ångra, which takes the whole placement back.
+- **Edge cases:** A tray replace sets no "Bytt från" mark; Ångra of a tray replace puts the dish back in the tray even when the tray changed meanwhile.
+- **Test coverage:** Verified — `weekly_menu_place_self_test.dart`, `weekly_menu_tray_dish_test.dart`, `tray_dish_sheet_test.dart`.
 
 #### MENU-03: Edit weekly menu calendar (assign/move/remove/clear/undo)
 - **Entry:** `/veckomeny` cells, drag-and-drop, "Rensa veckan".
@@ -694,26 +683,12 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Validation:** Permission checks; pantry pref read/written via `currentUserProfile` (data-source rule).
 - **Test coverage:** Verified — `unified_shopping_viewmodel_test.dart`, `shopping_item_tiles_test.dart`, `shopping_item_tile_selection_test.dart`, `unified_shopping_service_test.dart`, `pantry_from_shopping_test.dart`.
 
-#### MENU-12: Create a shared (collaborative) shopping list
-- **Entry:** `/create-shared-shopping`.
-- **User story:** As a user, I want to create a named shopping list shared with chosen friends (optionally seeded from a menu) so that we can shop collaboratively.
-- **Expected behavior:** Title + optional description + friend multi-select; creates the collaborative list with only the creator on it, then invites the chosen friends (BUT-2089): a friend joins only by tapping "Gå med" on the invitation card at the top of Inköp, and friends who could not be invited are named. Owners and admins invite more people from the member dialog, which lists their pending invitations with "Ta tillbaka inbjudan". Supports guest-editing and auto-remove-completed flags.
-- **Edge cases:** Requires authenticated profile; title ≤100, description ≤500, ≥1 friend.
-- **Test coverage:** Verified — `create_shared_shopping_list_view_test.dart`, `collaborative_shopping_operations_test.dart`, `list_invitations_section_test.dart`, `shopping_member_management_dialog_test.dart`, `list-invitations.integration.test.ts`.
-
 #### MENU-13: Collaborative shopping list view (claim/assign, split-store, presence)
 - **Entry:** `/collaborative-shopping`.
 - **User story:** As a co-shopper, I want to claim items, see who's shopping live, and split the list so that we divide the shopping without overlap.
 - **Expected behavior:** Live-streams; add item, toggle completion, clear completed, claim/unclaim. View modes: flat, "Min del / {name}s del / Otilldelat", by-store-zone. Real-time presence with heartbeat, leaves on dispose.
 - **Edge cases:** Claim returns claimed / conflict / denied / error; only assignee may unclaim; edits gated on `canEdit`.
 - **Test coverage:** Verified — `collaborative_shopping_viewmodel_test.dart`, `collaborative_shopping_view_test.dart`, `collaborative_shopping_items_test.dart`, `shopping_presence_module_test.dart`, `shopping_permission_manager_test.dart`, `collaborative_shopping_operations_test.dart`.
-
-#### MENU-14: Browse shared shopping lists
-- **Entry:** `/shared-shopping-lists`.
-- **User story:** As a user, I want to see all collaborative shopping lists I participate in so that I can pick one to open.
-- **Expected behavior:** Loads all lists, exposes only the collaborative ones; supports refresh.
-- **Edge cases:** Load errors swallowed; empty when none.
-- **Test coverage:** Partial — no dedicated VM test; card covered by `shopping_list_card_test.dart`, model by `shared_shopping_list_test.dart`.
 
 #### MENU-15: Share an existing shopping list with friends
 - **Entry:** Shopping list share dialog.

@@ -575,7 +575,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final source = ChangeNotifier();
       final controller = ShoppingDietaryHintsController(
-        loadChoices: () async => {'laktos'},
+        loadChoices: () async => const HouseholdChoices.unnamed({'laktos'}),
         lookup: (names) async => [
           for (final _ in names) {'contains-lactose', 'dairy'},
         ],

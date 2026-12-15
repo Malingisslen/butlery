@@ -92,12 +92,11 @@ void main() {
     return pushed;
   }
 
-  String summary(WidgetTester tester, int cooks) {
+  String summary(WidgetTester tester) {
     final l10n = AppLocalizations.of(
       tester.element(find.byType(RecipeDetailMetadata)),
     );
-    return l10n.cookHistoryRecipeSummary(
-      cooks,
+    return l10n.recipeLastCookedMeta(
       DateFormat.MMMd(l10n.localeName).format(lastCooked),
     );
   }
@@ -107,10 +106,10 @@ void main() {
   ) async {
     final pushed = await pump(tester, recipe(cooks: 2, last: lastCooked));
 
-    final text = summary(tester, 2);
-    expect(find.text(text), findsOneWidget);
+    final text = summary(tester);
+    expect(find.textContaining(text), findsOneWidget);
 
-    await tester.tap(find.text(text));
+    await tester.tap(find.textContaining(text));
     await tester.pumpAndSettle();
 
     expect(pushed, contains(Routes.cookHistory));
@@ -119,8 +118,7 @@ void main() {
   testWidgets('a recipe never cooked shows no summary link', (tester) async {
     await pump(tester, recipe(cooks: 0, last: lastCooked));
 
-    expect(find.text(summary(tester, 0)), findsNothing);
-    expect(find.text(summary(tester, 1)), findsNothing);
+    expect(find.textContaining(summary(tester)), findsNothing);
   });
 
   testWidgets('a public copy shows no summary link', (tester) async {
@@ -130,6 +128,6 @@ void main() {
       publicCopy: true,
     );
 
-    expect(find.text(summary(tester, 2)), findsNothing);
+    expect(find.textContaining(summary(tester)), findsNothing);
   });
 }

@@ -13,12 +13,16 @@ import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/messaging/chat_group.dart';
 import 'package:butlery/models/profile_lookup.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/group_weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 import 'package:butlery/services/unified/operations/realtime_group_menu/realtime_group_menu_module.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/menu/group_weekly_menu_viewmodel.dart';
@@ -53,11 +57,36 @@ Recipe _recipe() => Recipe(
   type: RecipeType.personal,
 );
 
+Recipe _tagged(TriState nuts) {
+  final base = _recipe();
+  return Recipe(
+    core: base.core.copyWith(
+      tagResult: TagResult(
+        tags: const {},
+        allergenStatus: {'nötter': nuts},
+        dietaryStatus: const {},
+        coverage: 1.0,
+        generatedAt: DateTime(2026, 4, 1),
+        generatorVersion: kTagGeneratorVersion,
+      ),
+    ),
+    type: base.type,
+  );
+}
+
+RecurringDayRule _adaptedFriday({List<String> need = const ['nötter']}) =>
+    RecurringDayRule(
+      day: DayOfWeek.fri,
+      meal: MealSlot.middag,
+      text: 'Anpassad kost',
+      need: need,
+    );
+
 RecurringDayRule _tacosFriday({bool paused = false}) {
-  final rule = RecurringDayRule.create(
+  final rule = RecurringDayRule(
     day: DayOfWeek.fri,
     meal: MealSlot.middag,
-    food: RecurringFood.tacos,
+    text: 'Tacos',
   );
   return paused ? rule.copyWith(paused: true) : rule;
 }
@@ -210,6 +239,32 @@ void main() {
       },
     );
 
+    test('an övrigt rule marks its place, and only a rule with its allergen '
+        'codes can be picked', () async {
+      stubWeek(_plan());
+      _makeVm();
+      await load();
+      final fika = RecurringDayRule(
+        day: DayOfWeek.sat,
+        meal: MealSlot.ovrigt,
+        text: 'Fika',
+      );
+      final withCodes = RecurringDayRule(
+        day: DayOfWeek.sun,
+        meal: MealSlot.middag,
+        text: 'Fisk, anpassad kost',
+        need: const ['gluten'],
+      );
+      final broken = withCodes.copyWith(need: const []);
+      groupStream.add(_group([fika, withCodes]));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(vm.rules.ruleFor(DayOfWeek.sat, MealSlot.ovrigt), fika);
+      expect(vm.rules.isBlocked(fika), isFalse);
+      expect(vm.rules.isBlocked(withCodes), isFalse);
+      expect(vm.rules.isBlocked(broken), isTrue);
+    });
+
     test('a paused rule marks nothing', () async {
       stubWeek(_plan());
       _makeVm();
@@ -231,6 +286,73 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(vm.isEmptyWeek, isFalse);
+    });
+  });
+
+  group('addDish against a cell allergen demand', () {
+    Future<bool> pick(Recipe recipe, RecurringDayRule rule) async {
+      stubWeek(_plan());
+      _makeVm();
+      await load();
+      groupStream.add(_group([rule]));
+      await Future<void>.delayed(Duration.zero);
+      return vm.addDish(
+        day: DayOfWeek.fri,
+        slot: MealSlot.middag,
+        recipe: recipe,
+      );
+    }
+
+    test('a dish trusted free of every needed key is placed', () async {
+      expect(await pick(_tagged(TriState.free), _adaptedFriday()), isTrue);
+      verify(() => plans.save(any(), userId: _me)).called(1);
+      expect(vm.editNotice, GroupMenuEditProblem.none);
+    });
+
+    test(
+      'a dish that contains the allergen is refused, nothing written',
+      () async {
+        expect(
+          await pick(_tagged(TriState.contains), _adaptedFriday()),
+          isFalse,
+        );
+        expect(vm.editNotice, GroupMenuEditProblem.ruleNotMet);
+        verifyNever(() => plans.save(any(), userId: any(named: 'userId')));
+      },
+    );
+
+    test('an unchecked dish is refused', () async {
+      expect(
+        await pick(_tagged(TriState.unknown), _adaptedFriday()),
+        isFalse,
+      );
+      expect(vm.editNotice, GroupMenuEditProblem.ruleNotMet);
+    });
+
+    test('a recipe with no tag result is refused', () async {
+      expect(await pick(_recipe(), _adaptedFriday()), isFalse);
+      expect(vm.editNotice, GroupMenuEditProblem.ruleNotMet);
+      verifyNever(() => plans.save(any(), userId: any(named: 'userId')));
+    });
+
+    test(
+      'control: the same untagged dish is placed on a cell with no need',
+      () async {
+        expect(await pick(_recipe(), _tacosFriday()), isTrue);
+        expect(vm.editNotice, GroupMenuEditProblem.none);
+      },
+    );
+
+    test('control: a contains dish is placed on a cell with no need', () async {
+      expect(await pick(_tagged(TriState.contains), _tacosFriday()), isTrue);
+    });
+
+    test('a blocked cell (phrase, no codes) takes nothing', () async {
+      expect(
+        await pick(_tagged(TriState.free), _adaptedFriday(need: const [])),
+        isFalse,
+      );
+      expect(vm.editNotice, GroupMenuEditProblem.ruleNotMet);
     });
   });
 
@@ -351,7 +473,7 @@ void main() {
       verifyNever(() => plans.save(any(), userId: any(named: 'userId')));
     });
 
-    test('övrigt takes no fixed-day pick', () async {
+    test('övrigt takes a fixed-day pick like any other place', () async {
       stubWeek(_plan());
       _makeVm();
       await load();
@@ -362,9 +484,9 @@ void main() {
           slot: MealSlot.ovrigt,
           recipe: _recipe(),
         ),
-        isFalse,
+        isTrue,
       );
-      verifyNever(() => plans.save(any(), userId: any(named: 'userId')));
+      verify(() => plans.save(any(), userId: any(named: 'userId'))).called(1);
     });
   });
 }

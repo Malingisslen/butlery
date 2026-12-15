@@ -41,6 +41,7 @@ void main() {
 
     expect(match, isNotNull);
     expect(match!.picks, ['margarin']);
+    expect(match.keys, ['mjölk']);
   });
 
   test('two choice lines name both picks in recipe order', () {
@@ -67,6 +68,7 @@ void main() {
     final match = milk.match(corrected);
     expect(match, isNotNull);
     expect(match!.picks, isEmpty);
+    expect(match.keys, isEmpty);
   });
 
   test('two keys whose alternatives conflict on one line keep it out, '
@@ -86,7 +88,9 @@ void main() {
       diets: {'vegansk'},
     );
 
-    expect(milkAndVegan.match(butterOrMargarine())!.picks, ['margarin']);
+    final match = milkAndVegan.match(butterOrMargarine())!;
+    expect(match.picks, ['margarin']);
+    expect(match.keys, ['mjölk', 'vegansk']);
   });
 
   test('a line edited since it was tagged is no choice', () {

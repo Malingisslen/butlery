@@ -19,7 +19,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/recipe/recipe_query_viewmodel.dart';
@@ -43,13 +45,23 @@ void main() {
         isInitialized: true,
         currentUserId: 'u1',
         recipes: [
+          // Photo yes, time yes, but thin content: incomplete (lowest score).
           RecipeFactory.build(
             id: 'r1',
             title: 'Pannkakor',
             mealType: 'Frukost',
+            instructions: ['Stek'],
+            imageUrls: ['https://example.com/p.jpg'],
           ),
+          // No photo, has time: incomplete.
           RecipeFactory.build(id: 'r2', title: 'Lasagne', mealType: 'Middag'),
-          RecipeFactory.build(id: 'r3', title: 'Soppa', mealType: 'Middag'),
+          // No photo and no time: incomplete.
+          RecipeFactory.build(
+            id: 'r3',
+            title: 'Soppa',
+            mealType: 'Middag',
+            timeMinutes: null,
+          ),
         ],
       );
 
@@ -65,7 +77,25 @@ void main() {
       await GetIt.instance.reset();
     });
 
-    testWidgets('hero banner shows the live total recipe count', (
+    Future<void> pumpView(
+      WidgetTester tester, {
+      Route<dynamic>? Function(RouteSettings)? onGenerateRoute,
+    }) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScaffold: false,
+          onGenerateRoute: onGenerateRoute,
+          child: const CollectionStatsView(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the live total recipe count', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 2400);
@@ -75,20 +105,13 @@ void main() {
 
       await tester.pumpWidget(
         createLocalizedTestApp(
-          wrapInScaffold: false, // view supplies its own Scaffold.
+          wrapInScaffold: false,
           child: const CollectionStatsView(),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Three recipes were registered; the hero banner must surface "3".
-      expect(
-        find.text('3'),
-        findsWidgets,
-        reason:
-            'The total-recipes hero stat must reflect the registered '
-            'recipe set (3), proving the view reads the live service.',
-      );
+      expect(find.text('3'), findsWidgets);
     });
 
     testWidgets('is titled as the Mer row and leads Back to Mer', (
@@ -119,7 +142,7 @@ void main() {
       expect(find.byTooltip('Tillbaka till Mer'), findsOneWidget);
     });
 
-    testWidgets('quality counts are rows with the count as value', (
+    testWidgets('quality is one section, and the dropped sections are gone', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 2400);
@@ -135,16 +158,82 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('RECEPTKVALITET'), findsOneWidget);
-      final photoRow = find.ancestor(
-        of: find.text('Utan foto'),
+      expect(find.text('BEHÖVER KOMPLETTERAS'), findsOneWidget);
+      expect(find.text('RECEPTKVALITET'), findsNothing);
+      expect(find.text('SAMLINGEN'), findsNothing);
+      expect(find.text('MATLAGNINGSAKTIVITET'), findsNothing);
+      final summary = find.ancestor(
+        of: find.text('Utan foto · Utan tid · Ofullständiga'),
         matching: find.byType(ButleryListRow),
       );
-      expect(photoRow, findsOneWidget);
+      expect(summary, findsOneWidget);
       expect(
-        find.descendant(of: photoRow, matching: find.text('3')),
+        find.descendant(of: summary, matching: find.text('2 · 1 · 3')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('lists each incomplete recipe, lowest score first', (
+      tester,
+    ) async {
+      await pumpView(tester);
+
+      final rows = ['r1', 'r3', 'r2'];
+      for (final id in rows) {
+        expect(find.byKey(ValueKey('stats-incomplete-$id')), findsOneWidget);
+      }
+      final ys = [
+        for (final id in rows)
+          tester.getTopLeft(find.byKey(ValueKey('stats-incomplete-$id'))).dy,
+      ];
+      expect(ys, orderedEquals([...ys]..sort()));
+      expect(find.text('Alla recept är kompletta.'), findsNothing);
+    });
+
+    testWidgets('tapping an incomplete recipe opens it in the editor', (
+      tester,
+    ) async {
+      RouteSettings? pushed;
+      await pumpView(
+        tester,
+        onGenerateRoute: (settings) {
+          pushed = settings;
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const Text('editor-stub'),
+          );
+        },
+      );
+
+      await tester.tap(find.byKey(const ValueKey('stats-incomplete-r3')));
+      await tester.pumpAndSettle();
+
+      expect(pushed?.name, Routes.editRecipe);
+      final arg = pushed?.arguments;
+      expect(arg, isA<Recipe>());
+      expect((arg as Recipe).id, 'r3');
+    });
+
+    testWidgets('says all recipes are complete when none need work', (
+      tester,
+    ) async {
+      recipeService.setRecipeState(
+        isInitialized: true,
+        currentUserId: 'u1',
+        recipes: [
+          RecipeFactory.build(
+            id: 'c1',
+            ingredients: ['a', 'b', 'c'],
+            imageUrls: ['https://example.com/c1.jpg'],
+          ),
+        ],
+      );
+
+      await pumpView(tester);
+
+      expect(find.text('Alla recept är kompletta.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('stats-incomplete-c1')), findsNothing);
+      expect(find.text('0 · 0 · 0'), findsOneWidget);
     });
 
     testWidgets('meal-type chart lists the two distinct meal types', (

@@ -18,6 +18,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/services/search/recipe_search_matcher.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialog for selecting recipes for menu categories
 class MenuRecipeSelectionDialog extends StatefulWidget {
@@ -76,7 +77,8 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
               height: MediaQuery.of(context).size.height * 0.6,
               child: _buildContent(context, viewModel),
             ),
-            actions: [
+            actions: stackedDialogActions([
+              const DialogCancelButton(),
               if (widget.onSuggest != null)
                 TextButton.icon(
                   key: const ValueKey('menu-selector-suggest'),
@@ -99,7 +101,6 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
                     onLunchbox();
                   },
                 ),
-              const DialogCancelButton(),
               if (_selectedRecipeIds.isNotEmpty)
                 ActionButtons.primaryButton(
                   context,
@@ -108,7 +109,7 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
                   icon: ButleryIcons.plus,
                   onPressed: () => _addSelectedRecipes(context, viewModel),
                 ),
-            ],
+            ]),
           );
         },
       ),

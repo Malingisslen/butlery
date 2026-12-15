@@ -2,6 +2,8 @@
 /// server's recipe, not the unsaved one.
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -9,6 +11,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/helpers/personal_recipe_crud.dart';
 import 'package:butlery/services/unified/modules/personal_recipe_module.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 
 import '../../../../infrastructure/factories/recipe_factory.dart';
 import '../../../../test_support/base_unit_test.dart';
@@ -40,8 +43,8 @@ void main() {
       notifyListeners: () {},
     );
     when(
-      () => personal.updatePersonalRecipe(any()),
-    ).thenAnswer((_) async => true);
+      () => personal.updatePersonalRecipeOutcome(any()),
+    ).thenAnswer((_) async => RecipeUpdateOutcome.saved);
     when(() => personal.saveRecipeRaw(any())).thenAnswer((_) async {});
   });
 
@@ -69,6 +72,50 @@ void main() {
     await crud.updateRecipe(mine);
 
     expect(recipes.single.title, 'Min version');
+  });
+
+  test('an update that may have written leaves the list as it was, and the '
+      'bool API reports it as not saved', () async {
+    when(
+      () => personal.updatePersonalRecipeOutcome(any()),
+    ).thenAnswer((_) async => RecipeUpdateOutcome.mayHaveWritten);
+
+    expect(
+      await crud.updateRecipeOutcome(mine),
+      RecipeUpdateOutcome.mayHaveWritten,
+    );
+    expect(await crud.updateRecipe(mine), isFalse);
+    expect(recipes.single.title, 'Gammal');
+  });
+
+  test('a refusal after an attempt that threw counts as may have written, '
+      'since the thrown attempt may have written', () async {
+    var calls = 0;
+    when(() => personal.updatePersonalRecipeOutcome(any())).thenAnswer((
+      _,
+    ) async {
+      calls++;
+      if (calls == 1) throw const SocketException('flaky');
+      return RecipeUpdateOutcome.refusedBeforeWrite;
+    });
+
+    expect(
+      await crud.updateRecipeOutcome(mine),
+      RecipeUpdateOutcome.mayHaveWritten,
+    );
+    expect(calls, 2);
+  });
+
+  test('a refusal with no thrown attempt stays refused before write', () async {
+    when(
+      () => personal.updatePersonalRecipeOutcome(any()),
+    ).thenAnswer((_) async => RecipeUpdateOutcome.refusedBeforeWrite);
+
+    expect(
+      await crud.updateRecipeOutcome(mine),
+      RecipeUpdateOutcome.refusedBeforeWrite,
+    );
+    verify(() => personal.updatePersonalRecipeOutcome(any())).called(1);
   });
 
   test('a deleted recipe is scrubbed from the weekly menus', () async {

@@ -131,7 +131,7 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  group('moving through the row menu', () {
+  group('moving through the row actions sheet', () {
     final milk = ShoppingListFactory.buildItem(
       id: 'm1',
       name: 'Mjölk',
@@ -181,7 +181,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.byTooltip('Fler val för Mjölk'));
+      await tester.longPress(find.textContaining('Mjölk').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Flytta till kategori'));
       await tester.pumpAndSettle();
@@ -249,6 +249,61 @@ void main() {
       await tester.pump();
 
       expect(added, 1);
+    });
+
+    testWidgets('"Från en tidigare lista" opens the list picker', (
+      tester,
+    ) async {
+      final vm = _MockVm();
+      when(() => vm.isLoading).thenReturn(false);
+      when(() => vm.hasError).thenReturn(false);
+      when(() => vm.activeList).thenReturn(
+        ShoppingListFactory.build(
+          id: 'list',
+          items: const [],
+          createdAt: DateTime(2026, 10, 5),
+          updatedAt: DateTime(2026, 10, 5),
+        ),
+      );
+      when(() => vm.hasItems).thenReturn(false);
+      when(() => vm.canEditActiveList).thenReturn(true);
+      when(() => vm.lists).thenReturn([
+        ShoppingListFactory.build(
+          id: 'old',
+          name: 'Förra veckan',
+          items: [
+            ShoppingListFactory.buildItem(
+              id: 'o1',
+              name: 'Smör',
+              category: ShoppingCategory.dairy,
+              addedAt: DateTime(2026, 10, 1),
+            ),
+          ],
+          createdAt: DateTime(2026, 10, 1),
+          updatedAt: DateTime(2026, 10, 1),
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: ShoppingListContentWidget(
+            viewModel: vm,
+            onItemTap: (_) {},
+            onEditItem: (_) {},
+            onDeleteItem: (_) {},
+            onCreateList: () {},
+            onAddItem: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('shopping-empty-from-previous-list')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Välj lista'), findsOneWidget);
+      expect(find.byKey(const ValueKey('previous-list-old')), findsOneWidget);
     });
 
     testWidgets('"Från veckomenyn" opens Meny and then asks the week for its '
@@ -330,7 +385,7 @@ void main() {
 
       final source = ChangeNotifier();
       final controller = ShoppingDietaryHintsController(
-        loadChoices: () async => {'laktos'},
+        loadChoices: () async => const HouseholdChoices.unnamed({'laktos'}),
         lookup: (names) async => [for (final _ in names) butterProperties],
         currentUserId: () => 'alice',
       );

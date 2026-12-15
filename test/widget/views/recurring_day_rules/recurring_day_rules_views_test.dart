@@ -1,6 +1,7 @@
-// Intention: "Fasta dagar" lists the saved rules, a rule is added from the
-// editor or the day sheet, paused with its switch and removed by a swipe, all
-// through UserService, in light and dark.
+// Intention: "Fasta dagar" shows the saved rules as a table of days and
+// meals. A sentence in the field fills the cells it names, a tapped cell opens
+// the sheet that edits, pauses or removes it, all through UserService, in
+// light and dark and at 320 and 360 dp with text at 2x.
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,13 +24,15 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recurring_day_rules/recurring_day_rule_store.dart';
 import 'package:butlery/viewmodels/recurring_day_rules_viewmodel.dart';
-import 'package:butlery/views/recurring_day_rules/recurring_day_rule_editor_view.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rule_sheet.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/widgets/menu/fixed_days/fixed_day_cell_sheet.dart';
+import 'package:butlery/widgets/menu/fixed_days/fixed_day_grid.dart';
 
 import '../../../helpers/user_profile_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
@@ -81,11 +84,11 @@ ChatGroup _group(List<RecurringDayRule> rules) => ChatGroup(
 );
 
 RecurringDayRule _rule(
-  DayOfWeek day, {
-  RecurringFood? food,
-  bool quick = false,
+  DayOfWeek day,
+  String text, {
   MealSlot meal = MealSlot.middag,
-}) => RecurringDayRule.create(day: day, meal: meal, food: food, quick: quick);
+  List<String> need = const [],
+}) => RecurringDayRule(day: day, meal: meal, text: text, need: need);
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -101,6 +104,9 @@ void main() {
     GetIt.instance.registerSingleton<UsualWeekDays>(
       UsualWeekDays(currentUserId: () => 'me'),
     );
+    GetIt.instance.registerSingleton<LexiconProvider>(
+      const CodeLexiconProvider(),
+    );
     prod.ServiceLocator.initialize(DIContainer());
   }
 
@@ -113,8 +119,10 @@ void main() {
     WidgetTester tester,
     Widget home, {
     bool dark = false,
+    Size size = const Size(600, 1600),
+    double textScale = 1,
   }) async {
-    tester.view.physicalSize = const Size(600, 1600);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -129,98 +137,368 @@ void main() {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: home,
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  group('the list', () {
+  Finder inputIn(String key) => find.descendant(
+    of: find.byKey(ValueKey(key)),
+    matching: find.byType(TextField),
+  );
+
+  Finder cell(DayOfWeek day, MealSlot meal) => find.byKey(
+    ValueKey('fixed-day-cell-${RecurringDayRule.idFor(day, meal)}'),
+  );
+
+  group('the table', () {
     final seed = [
-      _rule(DayOfWeek.mon, food: RecurringFood.fisk),
-      _rule(DayOfWeek.tue, quick: true),
+      _rule(DayOfWeek.mon, 'fisk'),
+      _rule(DayOfWeek.tue, 'vegetarisk snabb'),
     ];
 
     for (final dark in [false, true]) {
-      testWidgets(
-        'shows each rule with its sort (${dark ? 'dark' : 'light'})',
-        (
-          tester,
-        ) async {
-          await setUpUsers(seed);
-          await pump(tester, const RecurringDayRulesView(), dark: dark);
+      testWidgets('shows each rule in its cell, as the lexicon writes it '
+          '(${dark ? 'dark' : 'light'})', (tester) async {
+        await setUpUsers(seed);
+        await pump(tester, const RecurringDayRulesView(), dark: dark);
 
-          expect(find.text(sv.recurringRulesTitle), findsWidgets);
-          expect(find.text('Måndag · middag'), findsOneWidget);
-          expect(find.text('Fisk'), findsOneWidget);
-          expect(find.text('Tisdag · middag'), findsOneWidget);
-          expect(find.text(sv.recurringRuleQuickLabel), findsOneWidget);
-          expect(find.text(sv.recurringRulesNew), findsOneWidget);
-          expect(tester.takeException(), isNull);
-        },
-      );
+        expect(find.text(sv.recurringRulesTitle), findsWidgets);
+        expect(
+          find.descendant(
+            of: cell(DayOfWeek.mon, MealSlot.middag),
+            matching: find.text('Fisk'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: cell(DayOfWeek.tue, MealSlot.middag),
+            matching: find.text('Vegetariskt, snabbt'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('fixed-day-field')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
     }
 
-    testWidgets('the switch pauses a rule without deleting it', (
-      tester,
-    ) async {
-      await setUpUsers(seed);
+    for (final width in [320.0, 360.0]) {
+      testWidgets('fits $width dp with text at 2x and every cell tappable', (
+        tester,
+      ) async {
+        await setUpUsers([
+          _rule(DayOfWeek.mon, 'vegetarisk snabb'),
+          _rule(DayOfWeek.wed, 'pasta', meal: MealSlot.lunch),
+        ]);
+        await pump(
+          tester,
+          const RecurringDayRulesView(),
+          size: Size(width, 2400),
+          textScale: 2,
+        );
+        await tester.scrollUntilVisible(
+          cell(DayOfWeek.sun, MealSlot.ovrigt),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+
+        expect(tester.takeException(), isNull);
+        final rect = tester.getRect(cell(DayOfWeek.sun, MealSlot.ovrigt));
+        expect(rect.right, lessThanOrEqualTo(width));
+        expect(rect.height, greaterThanOrEqualTo(48));
+      });
+    }
+
+    testWidgets('a paused rule says so in its cell', (tester) async {
+      await setUpUsers([
+        _rule(DayOfWeek.mon, 'fisk').copyWith(paused: true),
+      ]);
       await pump(tester, const RecurringDayRulesView());
 
-      await tester.tap(find.text('Måndag · middag'));
-      await tester.pumpAndSettle();
-
-      expect(users.profile.recurringDayRules, hasLength(2));
-      expect(users.profile.recurringDayRules.first.paused, isTrue);
-      expect(find.text('Måndag · middag'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: cell(DayOfWeek.mon, MealSlot.middag),
+          matching: find.text('Fisk · ${sv.recurringRulePausedShort}'),
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('a swipe deletes the rule and Ångra puts it back', (
+    testWidgets('the cell tells a screen reader the action, not the rule', (
       tester,
     ) async {
-      await setUpUsers(seed);
+      final handle = tester.ensureSemantics();
+      await setUpUsers([_rule(DayOfWeek.mon, 'fisk')]);
       await pump(tester, const RecurringDayRulesView());
 
-      await tester.drag(find.text('Måndag · middag'), const Offset(-500, 0));
+      expect(
+        find.bySemanticsLabel(RegExp('Ändra fast dag måndag middag')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('Lägg till fast dag tisdag middag')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+  });
+
+  group('the field', () {
+    testWidgets('Malins mening fills the cells it names, empties the field '
+        'and Ångra puts the earlier list back', (tester) async {
+      await setUpUsers([_rule(DayOfWeek.sun, 'soppa')]);
+      await pump(tester, const RecurringDayRulesView());
+
+      await tester.enterText(
+        find.byKey(const ValueKey('fixed-day-field')),
+        'fisk på måndagar, tacos på fredagar',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-save')));
       await tester.pumpAndSettle();
 
       expect(users.profile.recurringDayRules.map((r) => r.id), [
-        RecurringDayRule.idFor(DayOfWeek.tue, MealSlot.middag),
+        '1-middag',
+        '5-middag',
+        '7-middag',
       ]);
-      expect(find.text('Måndag · middag'), findsNothing);
-      expect(find.text(sv.recurringRuleDeleted), findsOneWidget);
+      expect(
+        tester.widget<TextField>(inputIn('fixed-day-field')).controller!.text,
+        isEmpty,
+      );
+      expect(find.text(sv.fixedDaysApplied), findsOneWidget);
 
       await tester.tap(find.text(sv.commonUndo));
       await tester.pumpAndSettle();
-      expect(users.profile.recurringDayRules, hasLength(2));
-      expect(find.text('Måndag · middag'), findsOneWidget);
+      expect(users.profile.recurringDayRules.map((r) => r.id), ['7-middag']);
     });
 
-    testWidgets('with no rules it says so and offers Ny fast dag', (
+    testWidgets('a sentence that cannot be checked saves nothing and says '
+        'which word', (tester) async {
+      await setUpUsers(const []);
+      await pump(tester, const RecurringDayRulesView());
+
+      await tester.enterText(
+        find.byKey(const ValueKey('fixed-day-field')),
+        'pistagefritt på fredagar',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-save')));
+      await tester.pumpAndSettle();
+
+      expect(users.profile.recurringDayRules, isEmpty);
+      expect(
+        find.text(sv.fixedDaysErrorAllergen('pistagefritt')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('words that fell away are named after the save', (
       tester,
     ) async {
       await setUpUsers(const []);
       await pump(tester, const RecurringDayRulesView());
 
-      expect(find.text(sv.usualWeekFoodSection.toUpperCase()), findsOneWidget);
-      expect(find.text(sv.recurringRulesEmptyBody), findsOneWidget);
-      expect(find.text(sv.recurringRulesNew), findsOneWidget);
-      expect(find.byType(ButleryListRow), findsNothing);
+      await tester.enterText(
+        find.byKey(const ValueKey('fixed-day-field')),
+        'fisk på måndagar, lax',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-save')));
+      await tester.pumpAndSettle();
+
+      expect(users.profile.recurringDayRules, hasLength(1));
+      expect(find.text(sv.fixedDaysNotUnderstood('lax')), findsOneWidget);
+    });
+
+    testWidgets('Spara is off while the field is empty', (tester) async {
+      await setUpUsers(const []);
+      await pump(tester, const RecurringDayRulesView());
+
+      final button = tester.widget<FilledButton>(
+        find.descendant(
+          of: find.byKey(const ValueKey('fixed-day-save')),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(button.onPressed, isNull);
+    });
+  });
+
+  group('the cell sheet', () {
+    testWidgets('a tapped empty cell saves its text and closes', (
+      tester,
+    ) async {
+      await setUpUsers(const []);
+      await pump(tester, const RecurringDayRulesView());
+
+      await tester.tap(cell(DayOfWeek.thu, MealSlot.middag));
+      await tester.pumpAndSettle();
+      expect(find.text('Fast torsdag · Middag'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('fixed-day-cell-text')),
+        'fisk',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-cell-save')));
+      await tester.pumpAndSettle();
+
+      expect(users.profile.recurringDayRules.single.id, '4-middag');
+      expect(find.text('Fast torsdag · Middag'), findsNothing);
+    });
+
+    testWidgets('a refused text stays in the sheet with the reason', (
+      tester,
+    ) async {
+      await setUpUsers(const []);
+      await pump(tester, const RecurringDayRulesView());
+
+      await tester.tap(cell(DayOfWeek.thu, MealSlot.middag));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('fixed-day-cell-text')),
+        'blorp',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-cell-save')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(sv.fixedDaysErrorNothing('blorp')), findsOneWidget);
+      expect(users.profile.recurringDayRules, isEmpty);
+    });
+
+    testWidgets('pause keeps the rule, Ta bort removes it and Ångra puts it '
+        'back', (tester) async {
+      await setUpUsers([_rule(DayOfWeek.mon, 'fisk')]);
+      await pump(tester, const RecurringDayRulesView());
+
+      await tester.tap(cell(DayOfWeek.mon, MealSlot.middag));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-pause')));
+      await tester.pumpAndSettle();
+      expect(users.profile.recurringDayRules.single.paused, isTrue);
+
+      await tester.tap(cell(DayOfWeek.mon, MealSlot.middag));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-delete')));
+      await tester.pumpAndSettle();
+      expect(users.profile.recurringDayRules, isEmpty);
+      expect(find.text(sv.recurringRuleDeleted), findsOneWidget);
+
+      await tester.tap(find.text(sv.commonUndo));
+      await tester.pumpAndSettle();
+      expect(users.profile.recurringDayRules, hasLength(1));
+    });
+
+    testWidgets('a failed write is said, not swallowed', (tester) async {
+      await setUpUsers(const []);
+      await pump(tester, const RecurringDayRulesView());
+      users.failWrites = true;
+
+      await tester.tap(cell(DayOfWeek.thu, MealSlot.middag));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('fixed-day-cell-text')),
+        'fisk',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-cell-save')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(sv.recurringRuleSaveFailed), findsOneWidget);
+    });
+
+    for (final width in [320.0, 360.0]) {
+      testWidgets('fits $width dp with text at 2x', (tester) async {
+        await setUpUsers([_rule(DayOfWeek.mon, 'fisk')]);
+        await pump(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showFixedDayCellSheet(
+                context,
+                viewModel: RecurringDayRulesViewModel(
+                  reader: users,
+                  editor: users,
+                ),
+                day: DayOfWeek.mon,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+          size: Size(width, 1200),
+          textScale: 2,
+        );
+
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          find.byKey(const ValueKey('fixed-day-cell-save')),
+          findsOneWidget,
+        );
+      });
+    }
+  });
+
+  group('the day sheet', () {
+    testWidgets('names the day, asks the meal with middag chosen and saves', (
+      tester,
+    ) async {
+      await setUpUsers(const []);
+      await pump(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showRecurringDayRuleSheet(context, DayOfWeek.thu),
+            child: const Text('open'),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fast torsdag · Middag'), findsOneWidget);
+      final dinner = tester.widget<FilterChip>(
+        find.descendant(
+          of: find.byKey(const ValueKey('fixed-day-meal-middag')),
+          matching: find.byType(FilterChip),
+        ),
+      );
+      expect(dinner.selected, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('fixed-day-meal-lunch')));
+      await tester.pumpAndSettle();
+      expect(find.text('Fast torsdag · Lunch'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('fixed-day-cell-text')),
+        'soppa',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-cell-save')));
+      await tester.pumpAndSettle();
+
+      expect(users.profile.recurringDayRules.single.id, '4-lunch');
     });
   });
 
   group('the usual week (meny-inkop 3d)', () {
     for (final dark in [false, true]) {
-      testWidgets('sits above the rules, every middag day ticked at first '
+      testWidgets('sits above the field, every middag day ticked at first '
           '(${dark ? 'dark' : 'light'})', (tester) async {
-        await setUpUsers([_rule(DayOfWeek.mon, food: RecurringFood.fisk)]);
+        await setUpUsers([_rule(DayOfWeek.mon, 'fisk')]);
         await pump(tester, const RecurringDayRulesView(), dark: dark);
 
         expect(find.text(sv.usualWeekIntro), findsOneWidget);
-        expect(
-          find.text(sv.usualWeekDinnerTitle.toUpperCase()),
-          findsOneWidget,
-        );
         for (final day in DayOfWeek.values) {
           final chip = tester.widget<ButleryFilterChip>(
             find.byKey(ValueKey('dinner-day-${day.name}')),
@@ -231,16 +509,15 @@ void main() {
           tester
               .getTopLeft(find.text(sv.usualWeekDinnerTitle.toUpperCase()))
               .dy,
-          lessThan(tester.getTopLeft(find.text('Måndag · middag')).dy),
+          lessThan(
+            tester.getTopLeft(find.byKey(const ValueKey('fixed-day-field'))).dy,
+          ),
         );
-        // The meal-box switch is off here, so there is no lunchbox row.
-        expect(find.text(sv.menuLunchboxDaysTitle.toUpperCase()), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
 
     testWidgets('a tapped day is kept for the account', (tester) async {
-      final handle = tester.ensureSemantics();
       await setUpUsers(const []);
       await pump(tester, const RecurringDayRulesView());
 
@@ -248,35 +525,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.getSemantics(find.bySemanticsLabel('fredag')),
-        isSemantics(label: 'fredag', isButton: true, isSelected: false),
-      );
-      handle.dispose();
-      expect(
         await const LunchboxDaysStore().readDinnerDays('me'),
         DayOfWeek.values.toSet()..remove(DayOfWeek.fri),
       );
-    });
-
-    testWidgets('a screen reader hears the whole weekday and whether it is '
-        'chosen', (tester) async {
-      final handle = tester.ensureSemantics();
-      await setUpUsers(const []);
-      await pump(tester, const RecurringDayRulesView());
-
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('måndag')),
-        isSemantics(label: 'måndag', isButton: true, isSelected: true),
-      );
-      handle.dispose();
     });
   });
 
   group('a group\'s rules', () {
     late _MockGroups groups;
     final seed = [
-      _rule(DayOfWeek.fri, food: RecurringFood.tacos),
-      _rule(DayOfWeek.sun, food: RecurringFood.soppa).copyWith(paused: true),
+      _rule(
+        DayOfWeek.fri,
+        'Fisk, anpassad kost',
+        need: const ['nötter'],
+      ),
+      _rule(DayOfWeek.sun, 'soppa').copyWith(paused: true),
     ];
 
     Future<void> setUpGroup(String uid) async {
@@ -306,40 +569,38 @@ void main() {
     setUpAll(() => registerFallbackValue(<RecurringDayRule>[]));
 
     for (final dark in [false, true]) {
-      testWidgets(
-        'a member reads them: no switch, no swipe, no Ny fast dag, paused '
-        'says so (${dark ? 'dark' : 'light'})',
-        (tester) async {
-          await setUpGroup('member');
-          await pump(tester, listFor(), dark: dark);
+      testWidgets('a member reads the table: no plus, no field, no sheet, '
+          'and an allergen shows only "Anpassad kost" '
+          '(${dark ? 'dark' : 'light'})', (tester) async {
+        await setUpGroup('member');
+        await pump(tester, listFor(), dark: dark);
 
-          expect(
-            find.text(sv.recurringRulesGroupTitle('Familjen')),
-            findsWidgets,
-          );
-          expect(find.text('Fredag · middag'), findsOneWidget);
-          expect(find.text('Tacos'), findsOneWidget);
-          expect(
-            find.text('Soppa · ${sv.recurringRulePausedShort}'),
-            findsOneWidget,
-          );
-          expect(find.byType(Switch), findsNothing);
-          expect(find.byType(Dismissible), findsNothing);
-          expect(find.text(sv.recurringRulesNew), findsNothing);
-          expect(find.text(sv.recurringRulesGroupMemberInfo), findsOneWidget);
-          expect(tester.takeException(), isNull);
-        },
-      );
+        expect(
+          find.text(sv.recurringRulesGroupTitle('Familjen')),
+          findsWidgets,
+        );
+        expect(find.text('Fisk, anpassad kost'), findsOneWidget);
+        expect(find.textContaining('nötter'), findsNothing);
+        expect(find.textContaining('Soppa'), findsOneWidget);
+        expect(find.byKey(const ValueKey('fixed-day-field')), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(FixedDayGrid),
+            matching: find.byType(InkWell),
+          ),
+          findsNothing,
+        );
+        expect(find.text(sv.recurringRulesGroupMemberInfo), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
     }
 
-    testWidgets('an admin gets the same list with switches and Ny fast dag', (
-      tester,
-    ) async {
+    testWidgets('an admin gets the field and the cells', (tester) async {
       await setUpGroup('admin');
       await pump(tester, listFor());
 
-      expect(find.byType(Dismissible), findsNWidgets(2));
-      expect(find.text(sv.recurringRulesNew), findsOneWidget);
+      expect(find.byKey(const ValueKey('fixed-day-field')), findsOneWidget);
+      expect(find.text(sv.fixedDaysIntroGroup), findsOneWidget);
       expect(find.text(sv.recurringRulesGroupMemberInfo), findsNothing);
     });
 
@@ -349,7 +610,9 @@ void main() {
       await setUpGroup('admin');
       await pump(tester, listFor());
 
-      await tester.tap(find.text('Fredag · middag'));
+      await tester.tap(cell(DayOfWeek.fri, MealSlot.middag));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fixed-day-pause')));
       await tester.pumpAndSettle();
 
       final captured =
@@ -358,183 +621,65 @@ void main() {
               ).captured.single
               as List<RecurringDayRule>;
       expect(captured.first.paused, isTrue);
+      expect(captured.first.need, ['nötter']);
       expect(users.profile.recurringDayRules, isEmpty);
     });
 
-    testWidgets('a member with no rules is told an admin adds them', (
-      tester,
-    ) async {
-      await setUpGroup('member');
-      await pump(
-        tester,
-        const RecurringDayRulesView(
-          scope: RecurringRuleScope.group(
-            chatGroupId: 'cg1',
-            groupName: 'Familjen',
-          ),
-        ),
-      );
-
-      expect(find.text(sv.recurringRulesGroupEmptyBodyMember), findsOneWidget);
-      expect(find.text(sv.recurringRulesNew), findsNothing);
-    });
-
-    testWidgets('the editor of a group says everyone sees the day', (
+    testWidgets('the sheet shows the picked allergen as a chip, and the '
+        'note about members reading it only once one is chosen', (
       tester,
     ) async {
       await setUpGroup('admin');
-      await pump(
-        tester,
-        const RecurringDayRuleEditorView(
-          scope: RecurringRuleScope.group(
-            chatGroupId: 'cg1',
-            groupName: 'Familjen',
-          ),
-        ),
-      );
+      await pump(tester, listFor());
 
-      expect(find.text(sv.recurringRuleEditorNoteGroup), findsOneWidget);
-      expect(find.text(sv.recurringRuleEditorNote), findsNothing);
-    });
-  });
+      await tester.tap(cell(DayOfWeek.mon, MealSlot.middag));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('fixed-day-need-note')), findsNothing);
 
-  group('the editor', () {
-    testWidgets('saves a new rule for the preselected day', (tester) async {
-      await setUpUsers(const []);
-      await pump(
-        tester,
-        const RecurringDayRuleEditorView(initialDay: DayOfWeek.wed),
-      );
+      await tester.tap(find.byKey(const ValueKey('fixed-day-need-gluten')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('fixed-day-need-note')), findsOneWidget);
+      expect(find.text(sv.fixedDaysGroupNeedNote), findsOneWidget);
 
-      await tester.tap(find.text(sv.recurringRuleFoodLabel('kyckling')));
-      await tester.tap(find.text(sv.recurringRuleQuickLabel));
-      await tester.pump();
-      await tester.tap(find.text(sv.commonSave));
+      await tester.tap(find.byKey(const ValueKey('fixed-day-cell-save')));
       await tester.pumpAndSettle();
 
-      final saved = users.profile.recurringDayRules.single;
-      expect(saved.day, DayOfWeek.wed);
-      expect(saved.meal, MealSlot.middag);
-      expect(saved.food, RecurringFood.kyckling);
-      expect(saved.quick, isTrue);
+      final captured =
+          verify(
+                () => groups.setRecurringDayRules('cg1', captureAny()),
+              ).captured.single
+              as List<RecurringDayRule>;
+      final saved = captured.firstWhere((r) => r.id == '1-middag');
+      expect(saved.need, ['gluten']);
+      expect(saved.text, 'Anpassad kost');
     });
 
-    testWidgets('refuses to save with neither a food nor Snabbt', (
-      tester,
-    ) async {
-      await setUpUsers(const []);
-      await pump(tester, const RecurringDayRuleEditorView());
+    testWidgets('editing a group cell shows its need ticked and the phrase '
+        'out of the text', (tester) async {
+      await setUpGroup('admin');
+      await pump(tester, listFor());
 
-      await tester.tap(find.text(sv.commonSave));
+      await tester.tap(cell(DayOfWeek.fri, MealSlot.middag));
       await tester.pumpAndSettle();
 
-      expect(users.profile.recurringDayRules, isEmpty);
-      expect(find.text(sv.recurringRuleNeedChoice), findsOneWidget);
-    });
-
-    testWidgets('a day and meal with a rule edits that rule', (tester) async {
-      await setUpUsers([_rule(DayOfWeek.fri, food: RecurringFood.tacos)]);
-      await pump(
-        tester,
-        const RecurringDayRuleEditorView(initialDay: DayOfWeek.fri),
+      expect(
+        tester
+            .widget<TextField>(inputIn('fixed-day-cell-text'))
+            .controller!
+            .text,
+        'Fisk',
       );
-
-      await tester.tap(find.text(sv.recurringRuleFoodLabel('soppa')));
-      await tester.pump();
-      await tester.tap(find.text(sv.commonSave));
-      await tester.pumpAndSettle();
-
-      final rules = users.profile.recurringDayRules;
-      expect(rules, hasLength(1));
-      expect(rules.single.food, RecurringFood.soppa);
-    });
-
-    testWidgets('editing a paused rule keeps it paused', (tester) async {
-      await setUpUsers([
-        _rule(DayOfWeek.fri, food: RecurringFood.tacos).copyWith(paused: true),
-      ]);
-      await pump(
-        tester,
-        const RecurringDayRuleEditorView(initialDay: DayOfWeek.fri),
+      expect(
+        tester
+            .widget<FilterChip>(
+              find.descendant(
+                of: find.byKey(const ValueKey('fixed-day-need-nötter')),
+                matching: find.byType(FilterChip),
+              ),
+            )
+            .selected,
+        isTrue,
       );
-
-      await tester.tap(find.text(sv.recurringRuleFoodLabel('soppa')));
-      await tester.pump();
-      await tester.tap(find.text(sv.commonSave));
-      await tester.pumpAndSettle();
-
-      final rule = users.profile.recurringDayRules.single;
-      expect(rule.food, RecurringFood.soppa);
-      expect(rule.paused, isTrue);
-    });
-
-    testWidgets('says so when the save fails', (tester) async {
-      await setUpUsers(const []);
-      users.failWrites = true;
-      await pump(
-        tester,
-        const RecurringDayRuleEditorView(initialDay: DayOfWeek.mon),
-      );
-
-      await tester.tap(find.text(sv.recurringRuleFoodLabel('fisk')));
-      await tester.pump();
-      await tester.tap(find.text(sv.commonSave));
-      await tester.pumpAndSettle();
-
-      expect(find.text(sv.recurringRuleSaveFailed), findsOneWidget);
-    });
-  });
-
-  group('the day sheet', () {
-    testWidgets('names the day and opens the editor on it', (tester) async {
-      await setUpUsers(const []);
-      await pump(
-        tester,
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showRecurringDayRuleSheet(context, DayOfWeek.thu),
-            child: const Text('open'),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      expect(find.text('Torsdag middag'), findsOneWidget);
-
-      await tester.tap(find.text(sv.recurringRuleMakeFixed));
-      await tester.pumpAndSettle();
-      expect(find.byType(RecurringDayRuleEditorView), findsOneWidget);
-      final chip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, sv.recurringRuleDayShort('thu')),
-      );
-      expect(chip.selected, isTrue);
-    });
-  });
-
-  group('the view model', () {
-    test('pausing a rule that is gone from a full list reports a failed save '
-        'instead of throwing, and writes nothing', () async {
-      final full = [
-        for (final day in DayOfWeek.values)
-          for (final meal in [MealSlot.lunch, MealSlot.middag])
-            _rule(day, food: RecurringFood.fisk, meal: meal),
-      ];
-      expect(full, hasLength(RecurringDayRules.maxRules));
-      await setUpUsers(full);
-      final vm = RecurringDayRulesViewModel(reader: users, editor: users);
-      addTearDown(vm.dispose);
-      final missing = _rule(
-        DayOfWeek.mon,
-        food: RecurringFood.fisk,
-        meal: MealSlot.ovrigt,
-      );
-
-      final ok = await vm.setPaused(missing, true);
-
-      expect(ok, isFalse);
-      expect(vm.error, sv.recurringRuleSaveFailed);
-      expect(users.profile.recurringDayRules, full);
     });
   });
 }

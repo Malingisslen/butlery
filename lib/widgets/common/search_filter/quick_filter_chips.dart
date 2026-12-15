@@ -40,6 +40,7 @@ class QuickFilterChips extends StatelessWidget {
     this.showAllOption = true,
     this.allOptionLabel,
     this.trailing,
+    this.leading,
     super.key,
   });
 
@@ -60,6 +61,10 @@ class QuickFilterChips extends StatelessWidget {
 
   /// Optional trailing widget at the end of the chips row (e.g. sort button).
   final Widget? trailing;
+
+  /// Optional widget at the start of the chips row, before "Alla" (e.g.
+  /// the filter and sort controls).
+  final Widget? leading;
 
   /// Default recipe quick filters for the recipe list view.
   static List<QuickFilterOption> getDefaultRecipeFilters(
@@ -119,6 +124,14 @@ class QuickFilterChips extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (leading != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                end: AppDimensions.space8,
+              ),
+              child: leading!,
+            ),
+
           // "Alla" chip (selected when no filters active)
           if (showAllOption)
             _QuickChip(

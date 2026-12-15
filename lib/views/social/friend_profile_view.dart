@@ -3,8 +3,7 @@
 // lib/views/social/friend_profile_view.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/buttons/hero_button.dart';
+import 'package:butlery/widgets/common/buttons/saffron_round_button.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -29,7 +28,6 @@ import 'package:butlery/views/social/shared_with_me/shared_recipes_by_friend_vie
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/views/social/friend_profile/friend_profile_menu.dart';
-import 'package:butlery/widgets/common/buttons/button_row.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Friend profile view displaying stats, messaging, and sharing options.
@@ -137,6 +135,15 @@ class _FriendProfileViewState extends State<FriendProfileView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ProfileHeader(
+                    action: SaffronRoundButton(
+                      key: const ValueKey('friendProfile.sendMessage'),
+                      icon: ButleryIcons.messageSquare,
+                      semanticLabel: l10n.socialSendMessage,
+                      busy: _isStartingConversation,
+                      onPressed: _isStartingConversation
+                          ? null
+                          : () => _startConversation(context),
+                    ),
                     displayName: friend.displayName,
                     avatarUrl: friend.avatarUrl,
                     subline: friend.memberSinceText,
@@ -159,33 +166,15 @@ class _FriendProfileViewState extends State<FriendProfileView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: AppDimensions.space16),
-                        ButtonRow(
-                          children: [
-                            // Opening the chat keeps the name and draws
-                            // the plate line.
-                            HeroButton(
-                              key: const ValueKey(
-                                'friendProfile.sendMessage',
-                              ),
-                              label: l10n.socialSendMessage,
-                              busy: _isStartingConversation,
-                              onPressed: _isStartingConversation
-                                  ? null
-                                  : () => _startConversation(context),
-                              expand: true,
-                            ),
-                            ActionButtons.outlinedButton(
-                              context,
-                              label: l10n.friendProfileShareRecipe,
-                              onPressed: () => _showRecipeSelection(context),
-                              isExpanded: true,
-                            ),
-                          ],
-                        ),
                         ButleryListSection(
                           title: l10n.friendProfileBetweenYou,
                           rows: [
+                            ButleryListRow(
+                              label: l10n.friendProfileShareRecipeRowOf(
+                                friend.displayName,
+                              ),
+                              onTap: () => _showRecipeSelection(context),
+                            ),
                             ButleryListRow(
                               label: l10n.friendProfileSharedWithYouRow(
                                 friend.displayName,

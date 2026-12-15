@@ -349,6 +349,11 @@ class RecipeListViewModel extends BaseViewModel {
   List<String>? choicePicksFor(String recipeId) => _choicePicks[recipeId];
   Map<String, List<String>> _choicePicks = const {};
 
+  /// The allergen and diet keys [choicePicksFor] is the way to, for the same
+  /// recipe; the tile names them ("Blir mjölkfritt om du väljer margarin").
+  List<String>? choiceKeysFor(String recipeId) => _choiceKeys[recipeId];
+  Map<String, List<String>> _choiceKeys = const {};
+
   /// Whether the "Laga med vad jag har" (cook with what I have) pantry
   /// filter is active.
   bool get pantryOnly => _pantryOnly;
@@ -997,6 +1002,7 @@ class RecipeListViewModel extends BaseViewModel {
     }
 
     _choicePicks = const {};
+    _choiceKeys = const {};
     if (_activeAllergenFilters.isNotEmpty || _activeDietaryFilters.isNotEmpty) {
       filtered = _applyAllergenAndDietFilters(filtered);
     }
@@ -1159,6 +1165,7 @@ class RecipeListViewModel extends BaseViewModel {
       },
     );
     final picks = <String, List<String>>{};
+    final keys = <String, List<String>>{};
 
     final kept = recipes.where((recipe) {
       if (tagValues.isNotEmpty &&
@@ -1173,10 +1180,14 @@ class RecipeListViewModel extends BaseViewModel {
       if (recipe.tagResult == null && _isSeedRecipe(recipe)) return true;
       final match = filter.match(recipe);
       if (match == null) return false;
-      if (match.picks.isNotEmpty) picks[recipe.id] = match.picks;
+      if (match.picks.isNotEmpty) {
+        picks[recipe.id] = match.picks;
+        keys[recipe.id] = match.keys;
+      }
       return true;
     }).toList();
     _choicePicks = picks;
+    _choiceKeys = keys;
     return kept;
   }
 

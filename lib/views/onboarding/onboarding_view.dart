@@ -10,6 +10,7 @@ import 'package:butlery/core/utils/animation_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/services/onboarding/onboarding_hold.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/views/onboarding/onboarding_age_gate_blocked_view.dart';
@@ -213,7 +214,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     _pageController.previousPage(
       duration: AnimationUtils.getDuration(
         context,
-        const Duration(milliseconds: 300),
+        AppMotion.standard,
       ),
       curve: Curves.easeInOut,
     );
@@ -255,7 +256,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     _pageController.nextPage(
       duration: AnimationUtils.getDuration(
         context,
-        const Duration(milliseconds: 300),
+        AppMotion.standard,
       ),
       curve: Curves.easeInOut,
     );

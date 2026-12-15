@@ -228,7 +228,7 @@ void main() {
             expect(
               cs.surface,
               brightness == Brightness.dark
-                  ? const Color(0xFF17251D)
+                  ? const Color(0xFF0E1812)
                   : const Color(0xFFF5F4ED),
             );
             expect(

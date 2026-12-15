@@ -36,7 +36,7 @@ const wishSafetyFacit = <WishCase>[
     'ingen fisk på fredag och pasta på lördag',
     avoid: {'fisk'},
     days: {
-      6: {'pasta'},
+      6: {'pasta-dish'},
     },
   ),
   // Any joiner between a no and a fish: the app asks whether the fish was
@@ -146,7 +146,7 @@ const wishSafetyFacit = <WishCase>[
     'celiaki pasta på fredag',
     avoid: {'gluten'},
     days: {
-      5: {'pasta'},
+      5: {'pasta-dish'},
     },
   ),
 ];

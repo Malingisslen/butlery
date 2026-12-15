@@ -1,9 +1,9 @@
-/// BUT-1185: merge + bulk-delete dialogs for the multi-select flow on the
-/// personal-tags screen.
+/// BUT-1185: the merge sheet and the bulk-delete dialog for the multi-select
+/// flow on the personal-tags screen.
 ///
-/// Kept in a separate file from [PersonalTagDialogs] (already 800+ lines, an
-/// accepted large file) to stay under the 500-line limit. The public API is
-/// re-exposed via thin delegators on [PersonalTagDialogs].
+/// Kept in a separate file from [PersonalTagDialogs] to stay under the
+/// 500-line limit. The public API is re-exposed via thin delegators on
+/// [PersonalTagDialogs].
 library;
 
 import 'package:flutter/material.dart';
@@ -12,20 +12,22 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/models/tagging/personal_tag_bulk_delete_result.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tags/personal_tag_selection_manager.dart';
 
-/// Static helpers for the bulk merge / delete dialogs.
+/// Static helpers for the bulk merge sheet and delete dialog.
 abstract final class PersonalTagBulkDialogs {
-  /// Merge dialog: the user picks ONE selected tag as the "keep" target; every
+  /// Merge sheet: the user picks ONE selected tag as the "keep" target; every
   /// other selected tag is merged into it (recipes retagged, source deleted).
-  static Future<void> showMergeDialog(
+  /// A choice, so a sheet (regel 72).
+  static Future<void> showMergeSheet(
     BuildContext context,
     List<PersonalTag> selectedTags,
   ) async {
@@ -33,105 +35,43 @@ abstract final class PersonalTagBulkDialogs {
 
     final viewModel = context.read<PersonalTagViewModel>();
     final selection = context.read<PersonalTagSelectionManager>();
-    // Default the keep-target to the first selected tag.
-    String targetId = selectedTags.first.id;
 
-    await showButleryDialog<void>(
+    await showButlerySheet<void>(
       context: context,
-      builder: (dialogContext) {
-        bool isLoading = false;
-        return StatefulBuilder(
-          builder: (context, setState) {
-            final targetTag = selectedTags.firstWhere((t) => t.id == targetId);
-            return ButleryDialog(
-              title: context.l10n.personalTagMergeTitle,
-              scrollable: false,
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.personalTagMergeMessage(
-                      selectedTags.length,
-                      targetTag.name,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space8),
-                  Text(context.l10n.personalTagMergeKeepLabel),
-                  const SizedBox(height: AppDimensions.space4),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: RadioGroup<String>(
-                        groupValue: targetId,
-                        onChanged: (v) {
-                          if (isLoading) return;
-                          setState(() => targetId = v ?? targetId);
-                        },
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // The tag is chosen by id.
-                            for (final tag in selectedTags)
-                              ButleryRadioRow<String>(
-                                key: ValueKey('merge-keep-${tag.id}'),
-                                value: tag.id,
-                                title: tag.name,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                DialogCancelButton(enabled: !isLoading),
-                ButleryDialogPrimary(
-                  label: context.l10n.personalTagMergeConfirm,
-                  busy: isLoading,
-                  onPressed: () async {
-                    setState(() => isLoading = true);
-                    // BUT-1188: the N-into-1 merge loop lives in the VM
-                    // (mergeTagsInto) so it's unit-testable; the success
-                    // metric is tags-merged, not a recipe count (the old
-                    // per-merge sum over-reported recipes carrying two
-                    // merged tags).
-                    final sources = selectedTags
-                        .where((t) => t.id != targetId)
-                        .map((t) => t.id)
-                        .toList();
-                    try {
-                      final merged = await viewModel.mergeTagsInto(
-                        targetId,
-                        sources,
-                      );
-                      await viewModel.loadTagStatistics();
+      builder: (sheetContext) => _MergeSheet(
+        selectedTags: selectedTags,
+        onMerge: (targetId) async {
+          // BUT-1188: the N-into-1 merge loop lives in the VM
+          // (mergeTagsInto) so it's unit-testable; the success
+          // metric is tags-merged, not a recipe count (the old
+          // per-merge sum over-reported recipes carrying two
+          // merged tags).
+          final sources = selectedTags
+              .where((t) => t.id != targetId)
+              .map((t) => t.id)
+              .toList();
+          try {
+            final merged = await viewModel.mergeTagsInto(targetId, sources);
+            await viewModel.loadTagStatistics();
 
-                      if (!dialogContext.mounted) return;
-                      Navigator.pop(dialogContext);
-                      selection.exitSelection();
+            if (!sheetContext.mounted) return;
+            Navigator.pop(sheetContext);
+            selection.exitSelection();
 
-                      if (!context.mounted) return;
-                      SnackBarUtils.showSuccess(
-                        context,
-                        context.l10n.personalTagMergeSuccessCount(
-                          merged,
-                        ),
-                      );
-                    } catch (e) {
-                      if (!dialogContext.mounted) return;
-                      Navigator.pop(dialogContext);
-
-                      if (!context.mounted) return;
-                      SnackBarUtils.showUserFriendlyError(context, e);
-                    }
-                  },
-                ),
-              ],
+            if (!context.mounted) return;
+            SnackBarUtils.showSuccess(
+              context,
+              context.l10n.personalTagMergeSuccessCount(merged),
             );
-          },
-        );
-      },
+          } catch (e) {
+            if (!sheetContext.mounted) return;
+            Navigator.pop(sheetContext);
+
+            if (!context.mounted) return;
+            SnackBarUtils.showUserFriendlyError(context, e);
+          }
+        },
+      ),
     );
   }
 
@@ -188,5 +128,96 @@ abstract final class PersonalTagBulkDialogs {
         preserved: context.l10n.selectionFailedKept,
       );
     }
+  }
+}
+
+class _MergeSheet extends StatefulWidget {
+  const _MergeSheet({required this.selectedTags, required this.onMerge});
+
+  final List<PersonalTag> selectedTags;
+
+  /// Merges into the kept tag and closes the sheet.
+  final Future<void> Function(String targetId) onMerge;
+
+  @override
+  State<_MergeSheet> createState() => _MergeSheetState();
+}
+
+class _MergeSheetState extends State<_MergeSheet> {
+  // The first selected tag is kept unless the user picks another.
+  late String _targetId = widget.selectedTags.first.id;
+  bool _busy = false;
+
+  Future<void> _merge() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await widget.onMerge(_targetId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final tags = widget.selectedTags;
+    final target = tags.firstWhere((t) => t.id == _targetId);
+    return PopScope(
+      canPop: !_busy,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ButlerySheetHeader(
+              title: l10n.personalTagMergeTitle,
+              closeLabel: l10n.commonClose,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimensions.space24,
+                AppDimensions.space8,
+                AppDimensions.space24,
+                AppDimensions.space24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.personalTagMergeMessage(tags.length, target.name)),
+                  const SizedBox(height: AppDimensions.space8),
+                  Text(l10n.personalTagMergeKeepLabel),
+                  const SizedBox(height: AppDimensions.space4),
+                  RadioGroup<String>(
+                    groupValue: _targetId,
+                    onChanged: (v) {
+                      if (_busy || v == null) return;
+                      setState(() => _targetId = v);
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // The tag is chosen by id.
+                        for (final tag in tags)
+                          ButleryRadioRow<String>(
+                            key: ValueKey('merge-keep-${tag.id}'),
+                            value: tag.id,
+                            title: tag.name,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.space16),
+                  ActionButtons.primaryButton(
+                    context,
+                    label: l10n.personalTagMergeConfirm,
+                    isLoading: _busy,
+                    isExpanded: true,
+                    onPressed: _merge,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

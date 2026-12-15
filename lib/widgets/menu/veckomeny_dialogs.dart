@@ -6,6 +6,7 @@ import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart'
     show SavedMenuInfo;
@@ -28,6 +29,7 @@ class VeckomenyDialogs {
     BuildContext context, {
     required MenuViewModel viewModel,
     required List<UserProfile> availableFriends,
+    List<WeekTemplateEntry> weekEntries = const [],
   }) async {
     if (!viewModel.hasMenu) {
       SnackBarUtils.showWarning(context, context.l10n.menuCreateBeforeSave);
@@ -38,6 +40,7 @@ class VeckomenyDialogs {
       context,
       viewModel: viewModel,
       availableFriends: availableFriends,
+      weekEntries: weekEntries,
     );
   }
 

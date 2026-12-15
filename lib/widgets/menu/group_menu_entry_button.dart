@@ -89,9 +89,6 @@ class GroupMenuEntryButton extends StatelessWidget {
           currentUserId: userId,
           chatGroupId: chosen.groupId,
           participantIds: chosen.participantIds,
-          // No `onStartPoll`: a poll is started in the chat, and this route did
-          // not come from one. The empty state then renders its text without a
-          // button rather than offering one that goes nowhere.
         ),
       ),
     );

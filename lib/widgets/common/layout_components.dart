@@ -2,6 +2,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/common/sync/sync_queue_indicator.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart'
     show SavedMenuInfo;
@@ -43,12 +44,14 @@ class LayoutComponents {
     BuildContext context, {
     required MenuViewModel viewModel,
     List<dynamic>? availableFriends,
+    List<WeekTemplateEntry> weekEntries = const [],
   }) {
     return showDialog<void>(
       context: context,
       builder: (context) => SaveMenuDialog(
         viewModel: viewModel,
         availableFriends: availableFriends,
+        weekEntries: weekEntries,
       ),
     );
   }

@@ -59,6 +59,27 @@ void main() {
     await TestServiceLocator.reset();
   });
 
+  group('Ångra puts the picture back where it was', () {
+    test('a removed cover is the cover again after Ångra', () async {
+      const a = 'https://firebase.com/storage/a.jpg';
+      const b = 'https://firebase.com/storage/b.jpg';
+      const c = 'https://firebase.com/storage/c.jpg';
+      imageManager
+        ..addUploadedImageUrl(a)
+        ..addUploadedImageUrl(b)
+        ..addUploadedImageUrl(c);
+
+      await imageManager.removeImageAndCleanup(a);
+      expect(imageManager.imageUrls, [b, c]);
+      imageManager.restoreLastImageDeletion();
+      expect(imageManager.imageUrls, [a, b, c]);
+
+      await imageManager.removeImageAndCleanup(b);
+      imageManager.restoreLastImageDeletion();
+      expect(imageManager.imageUrls, [a, b, c]);
+    });
+  });
+
   group('removeImageAndCleanup defers Storage deletion (BUT-932)', () {
     test('does not call deleteRecipeImage synchronously', () async {
       const url = 'https://firebase.com/storage/img.jpg';

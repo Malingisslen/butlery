@@ -3,7 +3,6 @@
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -16,7 +15,7 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/views/unified_shopping/widgets/dialogs/no_friends_dialog.dart';
 import 'package:butlery/views/unified_shopping/widgets/dialogs/shopping_item_dialogs.dart';
 import 'package:butlery/views/unified_shopping/widgets/dialogs/shopping_list_operations.dart';
-import 'package:butlery/views/unified_shopping/widgets/dialogs/shopping_sharing_status_dialog.dart';
+import 'package:butlery/widgets/shopping/shopping_sharing_sheet.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/widgets/common/share_dialog/share_sheet.dart';
@@ -194,12 +193,15 @@ class ShoppingDialogs {
     if (activeList == null) return;
 
     final Map<String, String> userDisplayNames = {};
-    if (activeList.isCollaborative) {
+    if (!activeList.isCollaborative) {
+      final ownerName = knownStoredName(activeList.ownerDisplayName).orEmpty();
+      if (ownerName.isNotEmpty) {
+        userDisplayNames[activeList.ownerId] = ownerName;
+      }
+    } else {
       // BUT-1705: trimmed at the door. A profile display name of whitespace
       // clears every `isNotEmpty` guard downstream and then renders as a blank
-      // member row, which is the same defect an empty name causes — and this
-      // map is handed on to the member-management dialog too, so filtering it
-      // here fixes both consumers rather than one.
+      // member row, which is the same defect an empty name causes.
       final ownerName = knownStoredName(activeList.ownerDisplayName).orEmpty();
       try {
         final userService = ServiceLocator.get<ProfileDirectory>();
@@ -213,9 +215,6 @@ class ShoppingDialogs {
           final name = knownStoredName(profile.displayName).orEmpty();
           if (name.isNotEmpty) userDisplayNames[profile.uid] = name;
         }
-        // This dialog shows who a list is shared with, not a decision
-        // surface — a name it can't resolve simply falls back to whatever
-        // the member-management dialog already renders for a missing entry.
         // Logged so a persistently unresolved member is traceable (BUT-2027).
         if (result.unavailableIds.isNotEmpty) {
           AppLogger.warning(
@@ -239,12 +238,10 @@ class ShoppingDialogs {
     }
 
     if (context.mounted) {
-      await showButleryDialog<void>(
-        context: context,
-        builder: (context) => ShoppingShareStatusDialog(
-          list: activeList,
-          userDisplayNames: userDisplayNames,
-        ),
+      await showShoppingSharingSheet(
+        context,
+        list: activeList,
+        userDisplayNames: userDisplayNames,
       );
     }
   }

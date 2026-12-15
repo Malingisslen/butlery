@@ -13,7 +13,7 @@ const _pinned = <String, int>{
   'lib/views/messaging/chat_view/chat_input_section.dart': 8,
   'lib/views/mina_recept_view.dart': 7,
   'lib/views/skriv_sjalv_recept_view.dart': 5,
-  'lib/views/social/friends_list/friends_list_cards.dart': 1,
+  'lib/views/social/friends_list/groups_tab.dart': 1,
   'lib/views/social/friends_list/group_invitation_card.dart': 7,
   'lib/views/social/user_profile_edit_view.dart': 6,
   'lib/widgets/common/dialogs/menu_selection_dialog.dart': 7,

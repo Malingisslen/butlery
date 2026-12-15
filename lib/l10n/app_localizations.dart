@@ -152,18 +152,6 @@ abstract class AppLocalizations {
   /// **'Dela'**
   String get commonShare;
 
-  /// No description provided for @commonCopyLink.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kopiera länk'**
-  String get commonCopyLink;
-
-  /// No description provided for @commonLinkCopied.
-  ///
-  /// In sv, this message translates to:
-  /// **'Länk kopierad'**
-  String get commonLinkCopied;
-
   /// No description provided for @commonPaste.
   ///
   /// In sv, this message translates to:
@@ -524,83 +512,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 recept placerat i kalendern} other{{count} recept placerade i kalendern}}'**
   String menuAutoPlacedToast(int count);
 
-  /// BUT-1241: snackbar action that opens the manual placement mode to redo the auto layout.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ändra'**
-  String get menuAutoPlacedChangeAction;
-
   /// BUT-1241: app-bar title of the manual placement mode (lowercase per design language).
   ///
   /// In sv, this message translates to:
   /// **'Placera i veckan'**
   String get menuPlacementTitle;
 
-  /// BUT-1241: progress pill in the placement-mode header.
-  ///
-  /// In sv, this message translates to:
-  /// **'{placed} av {total, plural, =1{1 placerad} other{{total} placerade}}'**
-  String menuPlacementProgress(int placed, int total);
-
-  /// BUT-1241: label above the tray of recipes waiting to be placed.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count} kvar att placera'**
-  String menuPlacementTrayLabel(int count);
-
-  /// BUT-1241: hint banner while a tray recipe is selected.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tryck på en ledig plats för {recipe}. Lunch och middag tar en rätt, övrigt tar flera.'**
-  String menuPlacementHint(String recipe);
-
-  /// BUT-1241: hint banner when no tray recipe is selected.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj en rätt nedan för att placera den. Lunch och middag tar en rätt, övrigt tar flera.'**
-  String get menuPlacementHintSelect;
-
-  /// BUT-1241: tray action that auto-distributes the still-unplaced recipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Slumpa resten'**
-  String get menuPlacementAutoRest;
-
-  /// BUT-1241: warning after auto-rest when some recipes did not fit the week.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept fick inte plats den här veckan} other{{count} recept fick inte plats den här veckan}}'**
-  String menuPlacementOverflow(int count);
-
-  /// BUT-1241: snackbar after the placement session saved.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept placerat i veckomenyn} other{{count} recept placerade i veckomenyn}}'**
-  String menuPlacementSaved(int count);
-
-  /// BUT-1241: badge on calendar cells placed by the latest generation.
-  ///
-  /// In sv, this message translates to:
-  /// **'NY'**
-  String get weeklyMenuNewBadge;
-
   /// BUT-1241: a11y label for an eligible day×slot cell in placement mode.
   ///
   /// In sv, this message translates to:
   /// **'Placera på {day} {slot}'**
   String a11yPlacementCell(String day, String slot);
-
-  /// BUT-1241: a11y label for a tray recipe card in placement mode.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj'**
-  String get a11yPlacementTrayCard;
-
-  /// BUT-1241: a11y label for a session-placed grid cell — tapping un-places the recipe.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ta bort från rutan'**
-  String get a11yPlacementRemoveEntry;
 
   /// BUT-1013: selection-app-bar tooltip for the bulk-add-to-menu action.
   ///
@@ -1237,6 +1159,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Instruktioner'**
   String get recipeInstructions;
+
+  /// No description provided for @recipeAdjustAmount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anpassa mängd'**
+  String get recipeAdjustAmount;
 
   /// No description provided for @recipeCookingTime.
   ///
@@ -2054,6 +1982,42 @@ abstract class AppLocalizations {
   /// **'Mikrofon för kommentarer'**
   String get voiceCommentMicRationaleTitle;
 
+  /// No description provided for @recipeDictateIngredients.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tala in ingredienser'**
+  String get recipeDictateIngredients;
+
+  /// No description provided for @recipeDictateSteps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tala in steg'**
+  String get recipeDictateSteps;
+
+  /// No description provided for @recipeDictateMicRationaleTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mikrofon för receptet'**
+  String get recipeDictateMicRationaleTitle;
+
+  /// No description provided for @recipeDictationAdded.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det du sa är tillagt'**
+  String get recipeDictationAdded;
+
+  /// No description provided for @recipeDictationNothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hörde inget att lägga till'**
+  String get recipeDictationNothing;
+
+  /// No description provided for @recipeDictationFull.
+  ///
+  /// In sv, this message translates to:
+  /// **'Listan är full, så allt du sa fick inte plats'**
+  String get recipeDictationFull;
+
   /// No description provided for @voiceMicRationaleBody.
   ///
   /// In sv, this message translates to:
@@ -2485,6 +2449,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Hittar recept som passar dina preferenser'**
   String get menuGeneratingSubtitle;
+
+  /// Label of the filter control in the library chips row
+  ///
+  /// In sv, this message translates to:
+  /// **'Filter'**
+  String get commonFilter;
 
   /// No description provided for @commonSort.
   ///
@@ -2996,10 +2966,10 @@ abstract class AppLocalizations {
   /// **'Dela din allergilista'**
   String get householdAllergenShareConfirmTitle;
 
-  /// BUT-1693: the Art. 9(2)(a) consent copy, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there
+  /// BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there
   ///
   /// In sv, this message translates to:
-  /// **'Hushållet får se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem och inköpslistan kan påminna om varor som ofta innehåller dem. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser listan, även den som går med senare.\n\nListan visas som en gemensam lista för hela hushållet. Ingen ser vilken allergi som är vems, inte heller i påminnelserna, som bara visas för hushållets medlemmar och aldrig för andra på en delad inköpslista.\n\nKostval räknas som ett krav när menyn planeras: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
+  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
   String get householdAllergenShareConfirmBody;
 
   /// BUT-1693: confirm button on the consent dialog
@@ -3025,6 +2995,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Det gick inte att ändra delningen just nu. Försök igen.'**
   String get householdAllergenShareFailed;
+
+  /// samtycke-namn: approving the new consent text removed the old share but the new one could not be saved, so the member is not sharing at all; the switch shows off
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att godkänna den nya texten. Din lista delas inte just nu – slå på delningen igen för att försöka på nytt.'**
+  String get householdAllergenShareRenewFailed;
 
   /// Common action: turn a setting off
   ///
@@ -3139,12 +3115,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{enabled} av {total} {total, plural, =1{regel} other{regler}} på'**
   String personalTagRuleCountActive(int enabled, int total);
-
-  /// No description provided for @personalTagNoUsage.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ingen användning'**
-  String get personalTagNoUsage;
 
   /// No description provided for @personalTagEnableAllRules.
   ///
@@ -3869,13 +3839,13 @@ abstract class AppLocalizations {
   /// No description provided for @ruleMatchModeAllShort.
   ///
   /// In sv, this message translates to:
-  /// **'Alla (AND)'**
+  /// **'Alla villkor'**
   String get ruleMatchModeAllShort;
 
   /// No description provided for @ruleMatchModeAnyShort.
   ///
   /// In sv, this message translates to:
-  /// **'Något (OR)'**
+  /// **'Något villkor'**
   String get ruleMatchModeAnyShort;
 
   /// No description provided for @ruleConditionsLabel.
@@ -5957,7 +5927,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentRevokeAllMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst.'**
+  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier i hushållet påverkas inte – dem ändrar du under Mitt hushåll.'**
   String get consentRevokeAllMessage;
 
   /// No description provided for @consentRevokeAll.
@@ -5969,8 +5939,20 @@ abstract class AppLocalizations {
   /// No description provided for @consentAllRevoked.
   ///
   /// In sv, this message translates to:
-  /// **'Alla valfria samtycken har återkallats'**
+  /// **'Valen på den här sidan har återkallats'**
   String get consentAllRevoked;
+
+  /// samtycke-namn: row on Samtycken that leads to Mitt hushåll, where household allergen sharing and children's allergy consent are switched
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier i hushållet'**
+  String get consentHouseholdAllergiesTitle;
+
+  /// samtycke-namn: subtitle of the Samtycken row pointing to Mitt hushåll
+  ///
+  /// In sv, this message translates to:
+  /// **'Delning av dina allergier och barns allergiuppgifter slås på och av under Mitt hushåll.'**
+  String get consentHouseholdAllergiesSubtitle;
 
   /// No description provided for @consentRenewalTitle.
   ///
@@ -6110,11 +6092,17 @@ abstract class AppLocalizations {
   /// **'Behörighet krävs'**
   String get imagePermissionRequired;
 
-  /// No description provided for @imagePrimary.
+  /// No description provided for @imageCover.
   ///
   /// In sv, this message translates to:
-  /// **'Primär'**
-  String get imagePrimary;
+  /// **'Omslag'**
+  String get imageCover;
+
+  /// No description provided for @imageReorderHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en liten bild för att göra den till omslag. Håll och dra för att ändra ordning.'**
+  String get imageReorderHint;
 
   /// No description provided for @imageSelectExistingFromGallery.
   ///
@@ -6307,18 +6295,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Steg 3: Granska och redigera'**
   String get importStep3ReviewEdit;
-
-  /// No description provided for @importParseQualityWarning.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet tolkades med {quality}% konfidens. Granska fälten nedan.'**
-  String importParseQualityWarning(int quality);
-
-  /// No description provided for @importFieldsNeedReviewPrefix.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kontrollera'**
-  String get importFieldsNeedReviewPrefix;
 
   /// No description provided for @menuCardMoreRecipes.
   ///
@@ -6656,6 +6632,78 @@ abstract class AppLocalizations {
   /// **'Skapar …'**
   String get importStepCreating;
 
+  /// Title of the form when an imported recipe is reviewed
+  ///
+  /// In sv, this message translates to:
+  /// **'Granska importerat recept'**
+  String get importReviewTitle;
+
+  /// Before the source site in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'Från'**
+  String get importReviewFrom;
+
+  /// Ingredient count in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 ingrediens} other{{count} ingredienser}}'**
+  String importReviewIngredientCount(int count);
+
+  /// Step count in the review summary
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 steg} other{{count} steg}}'**
+  String importReviewStepCount(int count);
+
+  /// Fields the import was unsure about
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 fält att kontrollera} other{{count} fält att kontrollera}}'**
+  String importReviewFieldsToCheck(int count);
+
+  /// After the count of fields to check
+  ///
+  /// In sv, this message translates to:
+  /// **'märkta nedan.'**
+  String get importReviewMarkedBelow;
+
+  /// Link under Spara that throws the imported draft away
+  ///
+  /// In sv, this message translates to:
+  /// **'Kasta importen'**
+  String get importReviewDiscard;
+
+  /// Granska importerat recept, Original tab
+  ///
+  /// In sv, this message translates to:
+  /// **'Recept'**
+  String get importTabRecipe;
+
+  /// Granska importerat recept, Original tab
+  ///
+  /// In sv, this message translates to:
+  /// **'Original'**
+  String get importTabOriginal;
+
+  /// Granska importerat recept, Original tab
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som är markerat är det vi är osäkra på.'**
+  String get importOriginalCaption;
+
+  /// Under the fetching phase once the page has been fetched
+  ///
+  /// In sv, this message translates to:
+  /// **'Sidan är hämtad'**
+  String get importPhaseFetchedHint;
+
+  /// Under the analysing phase while it runs
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi letar efter ingredienser, steg och portioner'**
+  String get importPhaseAnalyzingHint;
+
   /// No description provided for @importStepFetching.
   ///
   /// In sv, this message translates to:
@@ -6937,6 +6985,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Gruppnamn uppdaterat'**
   String get messagingGroupNameUpdated;
+
+  /// No description provided for @chatGroupFixedDaysBothFields.
+  ///
+  /// In sv, this message translates to:
+  /// **'Den här versionen av appen kan inte spara fasta dagar. Uppdatera appen och försök igen.'**
+  String get chatGroupFixedDaysBothFields;
 
   /// No description provided for @messagingGroupNoLongerExists.
   ///
@@ -7988,17 +8042,29 @@ abstract class AppLocalizations {
   /// **'Kopian av receptet är sparad.'**
   String get recipeCopySaved;
 
-  /// No description provided for @recipeFromArchive.
-  ///
-  /// In sv, this message translates to:
-  /// **'Från arkiv'**
-  String get recipeFromArchive;
-
   /// No description provided for @recipeFromFile.
   ///
   /// In sv, this message translates to:
   /// **'Från fil'**
   String get recipeFromFile;
+
+  /// No description provided for @addSheetButlerysRecipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Butlerys recept'**
+  String get addSheetButlerysRecipes;
+
+  /// No description provided for @addSheetMoreWays.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler sätt'**
+  String get addSheetMoreWays;
+
+  /// No description provided for @addSheetLinkOrText.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länk eller text'**
+  String get addSheetLinkOrText;
 
   /// No description provided for @recipeFromImage.
   ///
@@ -8011,12 +8077,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Importerat från delning'**
   String get recipeImportedFromShare;
-
-  /// No description provided for @recipeImportLink.
-  ///
-  /// In sv, this message translates to:
-  /// **'Importera länk'**
-  String get recipeImportLink;
 
   /// No description provided for @recipeIngredient.
   ///
@@ -8095,6 +8155,54 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Valfritt: länk till originalreceptet'**
   String get recipeSourceUrlHint;
+
+  /// No description provided for @sourceTextSavedLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparad text från sidan'**
+  String get sourceTextSavedLabel;
+
+  /// No description provided for @sourceTextDeleteSemantic.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort sparad text från sidan'**
+  String get sourceTextDeleteSemantic;
+
+  /// No description provided for @sourceTextDeleteConfirmTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort texten från sidan?'**
+  String get sourceTextDeleteConfirmTitle;
+
+  /// No description provided for @sourceTextDeleteConfirmBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet ändras inte.'**
+  String get sourceTextDeleteConfirmBody;
+
+  /// No description provided for @sourceTextDeleteConfirmAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort texten'**
+  String get sourceTextDeleteConfirmAction;
+
+  /// No description provided for @sourceTextDeleted.
+  ///
+  /// In sv, this message translates to:
+  /// **'Texten från sidan är borttagen'**
+  String get sourceTextDeleted;
+
+  /// No description provided for @sourceTextDeleteFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ta bort texten från sidan'**
+  String get sourceTextDeleteFailed;
+
+  /// No description provided for @sourceTextDeleteFailedPreserved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Texten finns kvar.'**
+  String get sourceTextDeleteFailedPreserved;
 
   /// No description provided for @recipeSwipeHintText.
   ///
@@ -8849,12 +8957,6 @@ abstract class AppLocalizations {
   /// Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk.
   ///
   /// In sv, this message translates to:
-  /// **'Hämtar delade inköpslistor …'**
-  String get loadingSharedShoppingLists;
-
-  /// Laddningstext: tallrikslinje + text som säger vad som hämtas. P4-U18: laddningstexten är obligatorisk.
-  ///
-  /// In sv, this message translates to:
   /// **'Hämtar flödet …'**
   String get loadingFeed;
 
@@ -9176,11 +9278,17 @@ abstract class AppLocalizations {
   /// **'Ny användare'**
   String get profileNewUser;
 
-  /// No description provided for @profilePrivacySettings.
+  /// No description provided for @profileGroupWhoFindsYou.
   ///
   /// In sv, this message translates to:
-  /// **'Integritet'**
-  String get profilePrivacySettings;
+  /// **'Vem hittar dig'**
+  String get profileGroupWhoFindsYou;
+
+  /// No description provided for @profileGroupWhatFriendsSee.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vänner ser'**
+  String get profileGroupWhatFriendsSee;
 
   /// No description provided for @profileResetChanges.
   ///
@@ -9289,6 +9397,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte markera som lagat'**
   String get recipeCouldNotMarkAsCooked;
+
+  /// No description provided for @recipeCookUndoFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ångra lagningen'**
+  String get recipeCookUndoFailed;
 
   /// No description provided for @recipeCouldNotOpenEditor.
   ///
@@ -9674,12 +9788,6 @@ abstract class AppLocalizations {
   /// **'din inköpslista'**
   String get shoppingYourList;
 
-  /// No description provided for @shoppingSharedLists.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delade inköpslistor'**
-  String get shoppingSharedLists;
-
   /// No description provided for @sharedLoadingContent.
   ///
   /// In sv, this message translates to:
@@ -10058,29 +10166,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 vara} other{{count} varor}}'**
   String shoppingItemCount(int count);
 
-  /// No description provided for @socialLoadingFriends.
-  ///
-  /// In sv, this message translates to:
-  /// **'Laddar vänner …'**
-  String get socialLoadingFriends;
-
   /// No description provided for @socialNoFriendsYet.
   ///
   /// In sv, this message translates to:
   /// **'Inga vänner än'**
   String get socialNoFriendsYet;
-
-  /// No description provided for @socialSearchForNewFriends.
-  ///
-  /// In sv, this message translates to:
-  /// **'Sök efter nya vänner'**
-  String get socialSearchForNewFriends;
-
-  /// No description provided for @socialSearchForNewFriendsDescription.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skriv ett namn eller användarnamn i sökfältet ovan för att hitta nya vänner.'**
-  String get socialSearchForNewFriendsDescription;
 
   /// No description provided for @socialSearchingUsers.
   ///
@@ -10135,12 +10225,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dela recept, se vad dina vänner lagar och planera menyer ihop.'**
   String get friendsEmptySubtitle;
-
-  /// Secondary CTA on the Friends-tab empty state — jumps to the Find Friends search tab
-  ///
-  /// In sv, this message translates to:
-  /// **'Hitta vänner med användarnamn'**
-  String get friendsEmptyFindByUsername;
 
   /// No description provided for @socialInviteSubject.
   ///
@@ -10357,12 +10441,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa mer'**
   String get commonShowMore;
-
-  /// No description provided for @commonType.
-  ///
-  /// In sv, this message translates to:
-  /// **'Typ'**
-  String get commonType;
 
   /// No description provided for @commonUnknownError.
   ///
@@ -10736,29 +10814,11 @@ abstract class AppLocalizations {
   /// **'Receptet ”{title}” har importerats'**
   String sharedRecipeImported(String title);
 
-  /// No description provided for @shoppingAdminOwner.
-  ///
-  /// In sv, this message translates to:
-  /// **'Admin/Ägare'**
-  String get shoppingAdminOwner;
-
-  /// No description provided for @shoppingAdminOwnerDescription.
-  ///
-  /// In sv, this message translates to:
-  /// **'Full åtkomst och hantering'**
-  String get shoppingAdminOwnerDescription;
-
   /// No description provided for @shoppingAllFriendsAreMembers.
   ///
   /// In sv, this message translates to:
   /// **'Alla vänner är redan medlemmar'**
   String get shoppingAllFriendsAreMembers;
-
-  /// No description provided for @shoppingBy.
-  ///
-  /// In sv, this message translates to:
-  /// **'Av'**
-  String get shoppingBy;
 
   /// No description provided for @shoppingCategoryHint.
   ///
@@ -10820,53 +10880,17 @@ abstract class AppLocalizations {
   /// **'Namn på ny inköpslista …'**
   String get shoppingCreateNewListHint;
 
-  /// No description provided for @shoppingCreator.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapare'**
-  String get shoppingCreator;
-
   /// No description provided for @shoppingDeleteList.
   ///
   /// In sv, this message translates to:
   /// **'Radera listan'**
   String get shoppingDeleteList;
 
-  /// No description provided for @shoppingDescriptionHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägg till en beskrivning …'**
-  String get shoppingDescriptionHint;
-
-  /// No description provided for @shoppingDescriptionOptional.
-  ///
-  /// In sv, this message translates to:
-  /// **'Beskrivning (valfritt)'**
-  String get shoppingDescriptionOptional;
-
   /// No description provided for @shoppingItemNameHint.
   ///
   /// In sv, this message translates to:
   /// **'Varunamn …'**
   String get shoppingItemNameHint;
-
-  /// No description provided for @shoppingJustNow.
-  ///
-  /// In sv, this message translates to:
-  /// **'Just nu'**
-  String get shoppingJustNow;
-
-  /// No description provided for @shoppingListInfo.
-  ///
-  /// In sv, this message translates to:
-  /// **'Listinformation'**
-  String get shoppingListInfo;
-
-  /// No description provided for @shoppingManageSharing.
-  ///
-  /// In sv, this message translates to:
-  /// **'Hantera delning'**
-  String get shoppingManageSharing;
 
   /// No description provided for @shoppingNewNameHint.
   ///
@@ -10952,18 +10976,6 @@ abstract class AppLocalizations {
   /// **'Mall'**
   String get shoppingPermissionTemplate;
 
-  /// No description provided for @shoppingPermissionUnspecified.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ospecificerad'**
-  String get shoppingPermissionUnspecified;
-
-  /// No description provided for @shoppingPermissionUnspecifiedDescription.
-  ///
-  /// In sv, this message translates to:
-  /// **'Behörighet ej specificerad'**
-  String get shoppingPermissionUnspecifiedDescription;
-
   /// No description provided for @shoppingPermissionView.
   ///
   /// In sv, this message translates to:
@@ -10994,12 +11006,6 @@ abstract class AppLocalizations {
   /// **'Köpta varor borttagna'**
   String get shoppingPurchasedCleared;
 
-  /// No description provided for @shoppingRecentActivity.
-  ///
-  /// In sv, this message translates to:
-  /// **'Senaste aktivitet'**
-  String get shoppingRecentActivity;
-
   /// No description provided for @shoppingRemoveMember.
   ///
   /// In sv, this message translates to:
@@ -11017,12 +11023,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Delad lista'**
   String get shoppingSharedList;
-
-  /// No description provided for @shoppingSharedListTitleHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Namn på delad lista …'**
-  String get shoppingSharedListTitleHint;
 
   /// No description provided for @shoppingShareExternally.
   ///
@@ -11077,6 +11077,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Spara ordning'**
   String get shoppingSaveOrder;
+
+  /// No description provided for @shoppingCategoryOrderHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra i handtaget. Varorna sorteras så här när du handlar.'**
+  String get shoppingCategoryOrderHint;
+
+  /// Explains the category order sheet when the list has a store.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra i handtaget. Varorna sorteras så här när du handlar i {store}.'**
+  String shoppingCategoryOrderHintStore(String store);
 
   /// No description provided for @shoppingStoreChipNone.
   ///
@@ -11186,18 +11198,6 @@ abstract class AppLocalizations {
   /// **'Okänd användare'**
   String get shoppingUnknownUser;
 
-  /// No description provided for @shoppingWhen.
-  ///
-  /// In sv, this message translates to:
-  /// **'När'**
-  String get shoppingWhen;
-
-  /// No description provided for @shoppingYourPermission.
-  ///
-  /// In sv, this message translates to:
-  /// **'Din behörighet'**
-  String get shoppingYourPermission;
-
   /// Heading over the bought/checked-off section of the shopping list, with the item count.
   ///
   /// In sv, this message translates to:
@@ -11240,23 +11240,11 @@ abstract class AppLocalizations {
   /// **'Kunde inte uppdatera {name}'**
   String shoppingCouldNotUpdateItem(String name);
 
-  /// No description provided for @shoppingCurrentMembers.
-  ///
-  /// In sv, this message translates to:
-  /// **'Nuvarande medlemmar ({count})'**
-  String shoppingCurrentMembers(int count);
-
   /// No description provided for @shoppingCurrentName.
   ///
   /// In sv, this message translates to:
   /// **'Nuvarande namn: {name}'**
   String shoppingCurrentName(String name);
-
-  /// No description provided for @shoppingDaysAgo.
-  ///
-  /// In sv, this message translates to:
-  /// **'{days, plural, =1{1 dag} other{{days} dagar}} sedan'**
-  String shoppingDaysAgo(int days);
 
   /// No description provided for @shoppingDeleteListConfirm.
   ///
@@ -11281,12 +11269,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Varan kunde inte uppdateras. Försök igen.'**
   String shoppingErrorUpdating(String error);
-
-  /// No description provided for @shoppingHoursAgo.
-  ///
-  /// In sv, this message translates to:
-  /// **'{hours, plural, =1{1 timme} other{{hours} timmar}} sedan'**
-  String shoppingHoursAgo(int hours);
 
   /// No description provided for @shoppingItemAdded.
   ///
@@ -11318,17 +11300,17 @@ abstract class AppLocalizations {
   /// **'{name} har tagits bort'**
   String shoppingMemberRemoved(String name);
 
-  /// No description provided for @shoppingMembersCount.
+  /// No description provided for @shoppingSharingSheetTitle.
   ///
   /// In sv, this message translates to:
-  /// **'{count, plural, =0{Inga medlemmar} =1{1 medlem} other{{count} medlemmar}}'**
-  String shoppingMembersCount(int count);
+  /// **'Delning · {count, plural, =1{1 medlem} other{{count} medlemmar}}'**
+  String shoppingSharingSheetTitle(int count);
 
-  /// No description provided for @shoppingMinutesAgo.
+  /// No description provided for @shoppingRemoveFromList.
   ///
   /// In sv, this message translates to:
-  /// **'{minutes, plural, =1{1 minut} other{{minutes} minuter}} sedan'**
-  String shoppingMinutesAgo(int minutes);
+  /// **'Ta bort från listan'**
+  String get shoppingRemoveFromList;
 
   /// No description provided for @shoppingPermissionUpdated.
   ///
@@ -12901,6 +12883,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Avblockera'**
   String get blockedUsersUnblock;
+
+  /// The line under a blocked person: when the block was made.
+  ///
+  /// In sv, this message translates to:
+  /// **'Blockerad {date}'**
+  String blockedUsersBlockedOn(String date);
 
   /// No description provided for @blockedUsersTitle.
   ///
@@ -15241,24 +15229,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Inga mottagare hittades'**
   String get errorNoRecipientsFound;
-
-  /// No description provided for @errorFormIncomplete.
-  ///
-  /// In sv, this message translates to:
-  /// **'Formuläret är inte komplett'**
-  String get errorFormIncomplete;
-
-  /// No description provided for @errorMustCreateProfileFirst.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du måste skapa en profil först'**
-  String get errorMustCreateProfileFirst;
-
-  /// No description provided for @errorTitleRequiredNotEmpty.
-  ///
-  /// In sv, this message translates to:
-  /// **'Titel krävs och får inte vara tom'**
-  String get errorTitleRequiredNotEmpty;
 
   /// No description provided for @errorDescriptionTooLong.
   ///
@@ -18031,12 +18001,6 @@ abstract class AppLocalizations {
   /// **'Kunde inte läsa behörigheterna'**
   String get recipeFormPermissionsError;
 
-  /// No description provided for @createSharedListError.
-  ///
-  /// In sv, this message translates to:
-  /// **'Den delade listan kunde inte skapas. Försök igen.'**
-  String createSharedListError(String error);
-
   /// No description provided for @userStatusOnline.
   ///
   /// In sv, this message translates to:
@@ -18403,12 +18367,6 @@ abstract class AppLocalizations {
   /// **'Inga vänner valda'**
   String get selectionNoFriendsSelected;
 
-  /// No description provided for @selectionFriendsSelected.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vän vald} other{{count} vänner valda}}'**
-  String selectionFriendsSelected(int count);
-
   /// No description provided for @selectionNoRecipesSelected.
   ///
   /// In sv, this message translates to:
@@ -18420,18 +18378,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{1 recept valt} other{{count} recept valda}}'**
   String selectionRecipesSelected(int count);
-
-  /// No description provided for @buttonCreating.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapar …'**
-  String get buttonCreating;
-
-  /// No description provided for @buttonCreateAndShare.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapa och dela'**
-  String get buttonCreateAndShare;
 
   /// No description provided for @labelNoCategories.
   ///
@@ -18856,12 +18802,6 @@ abstract class AppLocalizations {
   /// **'Avaktivera samarbete'**
   String get recipeCollaborationDisable;
 
-  /// No description provided for @recipeSharingStatus.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delningsstatus'**
-  String get recipeSharingStatus;
-
   /// No description provided for @recipeSharingStopAll.
   ///
   /// In sv, this message translates to:
@@ -18928,65 +18868,11 @@ abstract class AppLocalizations {
   /// **'Grupper'**
   String get recipeSharingGroups;
 
-  /// No description provided for @shoppingTemplates.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpsmallar'**
-  String get shoppingTemplates;
-
-  /// No description provided for @shoppingTemplateBrowse.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa mallar'**
-  String get shoppingTemplateBrowse;
-
-  /// No description provided for @shoppingTemplateEmpty.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inga sparade mallar'**
-  String get shoppingTemplateEmpty;
-
-  /// No description provided for @shoppingTemplateEmptyDescription.
-  ///
-  /// In sv, this message translates to:
-  /// **'Spara en inköpslista som mall för snabb återskapning'**
-  String get shoppingTemplateEmptyDescription;
-
-  /// No description provided for @shoppingTemplateUse.
-  ///
-  /// In sv, this message translates to:
-  /// **'Använd mall'**
-  String get shoppingTemplateUse;
-
-  /// No description provided for @shoppingTemplateDelete.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ta bort mall'**
-  String get shoppingTemplateDelete;
-
-  /// No description provided for @shoppingTemplateDeleted.
-  ///
-  /// In sv, this message translates to:
-  /// **'Mall borttagen'**
-  String get shoppingTemplateDeleted;
-
-  /// No description provided for @shoppingTemplateCreated.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lista skapad från mall'**
-  String get shoppingTemplateCreated;
-
-  /// No description provided for @shoppingTemplateItemCount.
+  /// No description provided for @shoppingPreviousListItemCount.
   ///
   /// In sv, this message translates to:
   /// **'{count, plural, =1{1 vara} other{{count} varor}}'**
-  String shoppingTemplateItemCount(int count);
-
-  /// No description provided for @shoppingTemplateUsedCount.
-  ///
-  /// In sv, this message translates to:
-  /// **'Använd {count, plural, =1{1 gång} other{{count} gånger}}'**
-  String shoppingTemplateUsedCount(int count);
+  String shoppingPreviousListItemCount(int count);
 
   /// No description provided for @labelButleryUser.
   ///
@@ -20195,17 +20081,17 @@ abstract class AppLocalizations {
   /// **'Fler åtgärder'**
   String get bulkMoreActions;
 
-  /// No description provided for @bulkDelete.
+  /// No description provided for @bulkTagAction.
   ///
   /// In sv, this message translates to:
-  /// **'Radera valda'**
-  String get bulkDelete;
+  /// **'Tagga'**
+  String get bulkTagAction;
 
-  /// No description provided for @bulkShare.
+  /// No description provided for @bulkDeleteCount.
   ///
   /// In sv, this message translates to:
-  /// **'Dela valda'**
-  String get bulkShare;
+  /// **'Radera {count} recept'**
+  String bulkDeleteCount(int count);
 
   /// No description provided for @bulkShareFriendsLoadFailed.
   ///
@@ -20218,12 +20104,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Recepten är fortfarande valda.'**
   String get bulkShareSelectionKept;
-
-  /// No description provided for @bulkTag.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tagga valda'**
-  String get bulkTag;
 
   /// No description provided for @bulkTagDialogTitle.
   ///
@@ -20741,12 +20621,6 @@ abstract class AppLocalizations {
   /// **'Skicka meddelande'**
   String get tooltipSendMessage;
 
-  /// No description provided for @tooltipAttachImage.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bifoga bild'**
-  String get tooltipAttachImage;
-
   /// No description provided for @tooltipAttachFile.
   ///
   /// In sv, this message translates to:
@@ -20764,12 +20638,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vald bild'**
   String get tooltipSelectedImage;
-
-  /// No description provided for @statsRecipeCollection.
-  ///
-  /// In sv, this message translates to:
-  /// **'Samlingen'**
-  String get statsRecipeCollection;
 
   /// No description provided for @statsTotalRecipes.
   ///
@@ -20795,24 +20663,6 @@ abstract class AppLocalizations {
   /// **'med bild'**
   String get statsWithImages;
 
-  /// No description provided for @statsPersonalRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Egna recept'**
-  String get statsPersonalRecipes;
-
-  /// No description provided for @statsCollaborativeRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delade recept'**
-  String get statsCollaborativeRecipes;
-
-  /// No description provided for @statsHighRated.
-  ///
-  /// In sv, this message translates to:
-  /// **'Högt betygsatta'**
-  String get statsHighRated;
-
   /// No description provided for @statsMealTypes.
   ///
   /// In sv, this message translates to:
@@ -20824,18 +20674,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vanligaste taggarna'**
   String get statsPopularTags;
-
-  /// No description provided for @statsCookingActivity.
-  ///
-  /// In sv, this message translates to:
-  /// **'Matlagningsaktivitet'**
-  String get statsCookingActivity;
-
-  /// No description provided for @statsTotalCooks.
-  ///
-  /// In sv, this message translates to:
-  /// **'Totalt antal gånger lagat'**
-  String get statsTotalCooks;
 
   /// No description provided for @statsNoMealTypes.
   ///
@@ -20854,18 +20692,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Räknat på {count} recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.'**
   String statsCountedNote(int count);
-
-  /// No description provided for @statsDistinctMealTypes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Måltidstyper'**
-  String get statsDistinctMealTypes;
-
-  /// No description provided for @statsDistinctTags.
-  ///
-  /// In sv, this message translates to:
-  /// **'Taggar'**
-  String get statsDistinctTags;
 
   /// No description provided for @importPendingRetryPrompt.
   ///
@@ -20902,6 +20728,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Glömda favoriter'**
   String get seasonalForgottenFavorites;
+
+  /// No description provided for @seasonalShelfTab.
+  ///
+  /// In sv, this message translates to:
+  /// **'I säsong'**
+  String get seasonalShelfTab;
 
   /// No description provided for @seasonalHeroTitle.
   ///
@@ -21016,36 +20848,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Steg {step}: {instruction}'**
   String cookingModeStepAnnounce(int step, String instruction);
-
-  /// No description provided for @quickCaptureSave.
-  ///
-  /// In sv, this message translates to:
-  /// **'Spara'**
-  String get quickCaptureSave;
-
-  /// No description provided for @quickCaptureSaved.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet är sparat.'**
-  String get quickCaptureSaved;
-
-  /// No description provided for @quickCaptureEditAction.
-  ///
-  /// In sv, this message translates to:
-  /// **'Redigera'**
-  String get quickCaptureEditAction;
-
-  /// No description provided for @quickCaptureTitleHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vad heter rätten?'**
-  String get quickCaptureTitleHint;
-
-  /// No description provided for @quickCaptureHelp.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet sparas som ett kort utan detaljer – du kan importera ingredienser och steg när du vill.'**
-  String get quickCaptureHelp;
 
   /// No description provided for @a11ySwipeEditAction.
   ///
@@ -21293,11 +21095,11 @@ abstract class AppLocalizations {
   /// **'Dela profil'**
   String get publicProfileShareButton;
 
-  /// No description provided for @statsCompleteness.
+  /// No description provided for @statsNeedsCompletion.
   ///
   /// In sv, this message translates to:
-  /// **'Receptkvalitet'**
-  String get statsCompleteness;
+  /// **'Behöver kompletteras'**
+  String get statsNeedsCompletion;
 
   /// No description provided for @statsWithoutPhoto.
   ///
@@ -21359,11 +21161,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 oläst} other{{count} olästa}}'**
   String notificationsUnreadCount(int count);
 
-  /// Note under the notification inbox list
+  /// Heading above notifications from before today
   ///
   /// In sv, this message translates to:
-  /// **'Tjugo i taget, äldre hämtas när du rullar. Långtryck för att välja flera.'**
-  String get notificationsNote;
+  /// **'Tidigare'**
+  String get notificationsEarlier;
+
+  /// Label on the red area shown when a notification row is swiped away
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort'**
+  String get notificationsSwipeRemove;
 
   /// No description provided for @notificationsDismissed.
   ///
@@ -21406,6 +21214,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lagade detta ({count})'**
   String cookSnapSectionTitleCount(int count);
+
+  /// No description provided for @recipeSharedWithTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delat med'**
+  String get recipeSharedWithTitle;
+
+  /// No description provided for @recipeSharedWithSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 mottagare} other{{count} mottagare}}'**
+  String recipeSharedWithSummary(int count);
+
+  /// No description provided for @cookSnapFoldSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 inlägg} other{{count} inlägg}}'**
+  String cookSnapFoldSummary(int count);
 
   /// No description provided for @cookSnapAddTooltip.
   ///
@@ -21737,6 +21563,30 @@ abstract class AppLocalizations {
   /// **'Vecka {weekNum}'**
   String weeklyMenuWeekTitle(int weekNum);
 
+  /// No description provided for @weeklyMenuThisWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Denna vecka'**
+  String get weeklyMenuThisWeekLabel;
+
+  /// No description provided for @weeklyMenuNextWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka'**
+  String get weeklyMenuNextWeekLabel;
+
+  /// No description provided for @weeklyMenuLastWeekLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckan'**
+  String get weeklyMenuLastWeekLabel;
+
+  /// No description provided for @weeklyMenuToTodayAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till i dag'**
+  String get weeklyMenuToTodayAction;
+
   /// No description provided for @weeklyMenuWeekRange.
   ///
   /// In sv, this message translates to:
@@ -21856,6 +21706,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Går ut snart'**
   String get pantrySectionExpiring;
+
+  /// No description provided for @pantryShowRecipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa recept'**
+  String get pantryShowRecipes;
+
+  /// No description provided for @pantryRecipesTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Recept med det du har'**
+  String get pantryRecipesTitle;
+
+  /// No description provided for @pantryRecipesEmpty.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga av dina recept använder något du har hemma ännu.'**
+  String get pantryRecipesEmpty;
+
+  /// No description provided for @pantryRecipeHaveAll.
+  ///
+  /// In sv, this message translates to:
+  /// **'Allt finns hemma'**
+  String get pantryRecipeHaveAll;
+
+  /// Subtitle of a recipe in the pantry's recipe list: how many ingredients are still missing.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 vara saknas} other{{count} varor saknas}}'**
+  String pantryRecipeMissing(int count);
 
   /// No description provided for @pantrySectionFridge.
   ///
@@ -22241,6 +22121,36 @@ abstract class AppLocalizations {
   /// **'Starta timer'**
   String get startTimer;
 
+  /// Shown when the user starts a step timer by tapping the time in a recipe step.
+  ///
+  /// In sv, this message translates to:
+  /// **'Timern går. Telefonen säger till när den är klar.'**
+  String get timerStartedToast;
+
+  /// The step timer chip text when the time is up.
+  ///
+  /// In sv, this message translates to:
+  /// **'Klart'**
+  String get timerChipDone;
+
+  /// The step timer chip text while paused; the clock is the time left, like 4:32.
+  ///
+  /// In sv, this message translates to:
+  /// **'Pausad {clock}'**
+  String timerChipPaused(String clock);
+
+  /// Small label next to the running time in the corner clock; the number is the step.
+  ///
+  /// In sv, this message translates to:
+  /// **'Steg {number}'**
+  String timerPillStep(int number);
+
+  /// Screen-reader action for the corner clock that shows a running step timer.
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna timern'**
+  String get a11yOpenRecipeTimer;
+
   /// BUT-406: snackbar/label shown when the step timer hits zero.
   ///
   /// In sv, this message translates to:
@@ -22312,6 +22222,42 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Återställ'**
   String get resetTimer;
+
+  /// Spår E: timer sheet nudge up.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till en minut'**
+  String get timerAddMinute;
+
+  /// Spår E: timer sheet nudge down.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dra av en minut'**
+  String get timerSubtractMinute;
+
+  /// Spår E: cancel button on the active timers strip.
+  ///
+  /// In sv, this message translates to:
+  /// **'Avbryt timern'**
+  String get timerCancel;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Liten'**
+  String get cookingTextSizeSmall;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mellan'**
+  String get cookingTextSizeMedium;
+
+  /// Spår E: cooking text size menu option.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stor'**
+  String get cookingTextSizeLarge;
 
   /// BUT-406: hint under the timer showing the instruction phrase the duration was parsed from.
   ///
@@ -22420,6 +22366,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Online just nu'**
   String get familyPresenceTitle;
+
+  /// Hem: title of the sheet the household row opens, and its a11y hint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållet just nu'**
+  String get hushallNuTitle;
+
+  /// Hem household row: the cooking line with 'just now' appended. line is e.g. Sam lagar Köttbullar.
+  ///
+  /// In sv, this message translates to:
+  /// **'{line} just nu'**
+  String hushallNuRowCooking(String line);
 
   /// Overflow chip label when more members are online than the bar can show (e.g. '+3').
   ///
@@ -22654,6 +22612,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Profilen tas bort från sök och vänlistor. Användaren kan fortfarande logga in men visas som en platshållare för andra. Du kan ångra det senare.'**
   String get moderatorHideConfirmBody;
+
+  /// Help area row that opens an email to the contact address
+  ///
+  /// In sv, this message translates to:
+  /// **'Kontakta oss'**
+  String get contactUsLabel;
+
+  /// Shown when the email app cannot be opened from Kontakta oss
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte öppna e-postappen. Skicka manuellt till info@butlery.se.'**
+  String get contactEmailLaunchFailed;
 
   /// BUT-556: settings tile label that opens the appeal mailto.
   ///
@@ -22936,12 +22906,6 @@ abstract class AppLocalizations {
   /// **'Skickad förfrågan, tryck för att markera'**
   String get a11yFriendRequestSent;
 
-  /// Semantics label for a feed filter chip in the friends activity feed.
-  ///
-  /// In sv, this message translates to:
-  /// **'Filtrera flödet'**
-  String get a11yFeedFilter;
-
   /// Semantics label for the recipe preview tile inside an activity feed event card.
   ///
   /// In sv, this message translates to:
@@ -22990,12 +22954,6 @@ abstract class AppLocalizations {
   /// **'Visa eller dölj kontroller'**
   String get a11yToggleFullscreenChrome;
 
-  /// Semantics label for the comments-section toggle. Expanded/collapsed state is announced separately via Semantics(toggled:).
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa eller dölj'**
-  String get a11yCommentsToggle;
-
   /// Semantics label for tapping an ingredient row to open its substitution sheet.
   ///
   /// In sv, this message translates to:
@@ -23007,6 +22965,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Markera som klart eller oavslutat'**
   String get a11yToggleStepDone;
+
+  /// Semantics label for tapping an ingredient row to tick it off or on.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bocka av eller på'**
+  String get a11yToggleIngredientDone;
 
   /// Semantics label for the close icon next to the user's own recipe rating.
   ///
@@ -23037,12 +23001,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{tooltip}'**
   String a11yHeroButton(String tooltip);
-
-  /// Semantics label for the close icon on the recipe import parse-quality warning banner.
-  ///
-  /// In sv, this message translates to:
-  /// **'Stäng varning om importkvalitet'**
-  String get a11yDismissParseQualityWarning;
 
   /// Semantics value on the filter toggle button while filters are applied; read after the button name.
   ///
@@ -23125,7 +23083,7 @@ abstract class AppLocalizations {
   /// BUT-1057: heading for the related-recipes section in recipe detail and edit form.
   ///
   /// In sv, this message translates to:
-  /// **'Relaterade recept'**
+  /// **'Liknande recept'**
   String get recipeRelatedSectionTitle;
 
   /// BUT-1057: heading for the reverse-link section showing recipes that link to this one.
@@ -23143,7 +23101,7 @@ abstract class AppLocalizations {
   /// BUT-1057: title of the dialog for selecting recipes to link.
   ///
   /// In sv, this message translates to:
-  /// **'Välj relaterade recept'**
+  /// **'Välj liknande recept'**
   String get recipeRelatedPickerTitle;
 
   /// BUT-1057: snackbar shown after a successful link operation.
@@ -23295,6 +23253,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Valfritt'**
   String get familyOptionalBadge;
+
+  /// Summary under a folded section of the guest form: its badge and how many options are chosen.
+  ///
+  /// In sv, this message translates to:
+  /// **'{badge} · {count, plural, =0{inget valt} =1{1 val} other{{count} val}}'**
+  String familyFoldedSummary(String badge, int count);
 
   /// No description provided for @familyAllergenHealthNote.
   ///
@@ -23758,6 +23722,18 @@ abstract class AppLocalizations {
   /// **'Starta en omröstning'**
   String get groupMenuEmptyAction;
 
+  /// Button under the group week table; starts a dish poll in the group chat (same flow as the chat poll button).
+  ///
+  /// In sv, this message translates to:
+  /// **'Föreslå en rätt i chatten'**
+  String get groupMenuSuggestAction;
+
+  /// Snackbar after a poll was started from the group week view.
+  ///
+  /// In sv, this message translates to:
+  /// **'Omröstningen finns nu i chatten.'**
+  String get groupMenuPollSent;
+
   /// BUT-1971: shown when the group weekly-menu read is refused. The rule that refuses tests membership in THAT WEEK'S plan document (its `memberPermissions`), not membership in the group chat — someone who joined the chat after the week's plan was created is a group member and is still denied. Do not word this as leaving or not being in the group.
   ///
   /// In sv, this message translates to:
@@ -24160,17 +24136,17 @@ abstract class AppLocalizations {
   /// **'Inköp'**
   String get shoppingRootTitle;
 
-  /// The line under the shopping root bar's title (P4-U10).
+  /// The line under the open list's name in the shopping root bar.
   ///
   /// In sv, this message translates to:
-  /// **'{listName} · {done} av {total, plural, =1{1 klar} other{{total} klara}}'**
-  String shoppingRootLine(String listName, int done, int total);
+  /// **'{done} av {total, plural, =1{1 klar} other{{total} klara}}'**
+  String shoppingRootLineShort(int done, int total);
 
-  /// The line under the root bar's title when the list is empty.
+  /// The line under the open list's name when the list is empty.
   ///
   /// In sv, this message translates to:
-  /// **'{listName} · inga varor'**
-  String shoppingRootLineEmpty(String listName);
+  /// **'inga varor'**
+  String get shoppingRootLineEmptyShort;
 
   /// An empty shopping list's title.
   ///
@@ -24190,11 +24166,59 @@ abstract class AppLocalizations {
   /// **'Från veckomenyn'**
   String get shoppingFromWeekMenu;
 
-  /// What the plate line says while shopping templates load (P4-U10).
+  /// The empty shopping list's action that adds a recipe's ingredients.
   ///
   /// In sv, this message translates to:
-  /// **'Hämtar mallarna …'**
-  String get shoppingLoadingTemplates;
+  /// **'Från ett recept'**
+  String get shoppingFromRecipe;
+
+  /// Title of the sheet that picks a recipe for an empty shopping list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj recept'**
+  String get shoppingFromRecipeTitle;
+
+  /// Shown in the recipe sheet when the user has no recipes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inga recept ännu.'**
+  String get shoppingFromRecipeEmpty;
+
+  /// The empty shopping list's action that copies another list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från en tidigare lista'**
+  String get shoppingFromPreviousList;
+
+  /// Title of the sheet that picks an earlier list to copy.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj lista'**
+  String get shoppingFromPreviousListTitle;
+
+  /// Shown in the list sheet when there is nothing to copy from.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inga andra listor med varor.'**
+  String get shoppingFromPreviousListEmpty;
+
+  /// Under the category field while it holds the app's own suggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'föreslagen'**
+  String get shoppingCategorySuggested;
+
+  /// Link in the add-item sheet that opens the note field.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till anteckning'**
+  String get shoppingAddNote;
+
+  /// The empty shopping list's action that opens the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv en vara'**
+  String get shoppingEmptyWriteItem;
 
   /// What an import says while it fetches and parses (P4-U08).
   ///
@@ -24472,6 +24496,66 @@ abstract class AppLocalizations {
   /// **'Dina ingredienser ligger kvar.'**
   String get ingredientSearchSelectionKept;
 
+  /// Brickan C: the overflow tray's last sentence; each dish is a chip that opens a sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en rätt för att se vad du kan göra med den.'**
+  String get weeklyMenuOverflowTapHint;
+
+  /// Jag placerar själv (Malin 2026-12-07): the tray text while the suggestion is placed by hand; the free places its dishes fit are lit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck på en ruta som lyser för att lägga en rätt där.'**
+  String get weeklyMenuPlaceSelfHint;
+
+  /// Jag placerar själv: the allergen-safe pool could not be read, so no dish went into the tray and the suggestion stays in Lista.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att kontrollera rätterna mot hushållets allergier. Försök igen.'**
+  String get weeklyMenuPlaceSelfUnchecked;
+
+  /// Brickan C: the tray's text right after a tray dish replaced a week dish, which went to the tray.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} fick lämna veckan och ligger kvar här.'**
+  String weeklyMenuOverflowDisplaced(String dish);
+
+  /// Brickan C: section heading in a tray dish's sheet, over the week dishes it can replace.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ersätt en rätt i veckan'**
+  String get weeklyMenuTraySheetReplaceHeading;
+
+  /// Brickan C: one week dish the tray dish can replace: short weekday and dish name.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {dish}'**
+  String weeklyMenuTraySheetReplaceRow(String day, String dish);
+
+  /// Brickan C: takes this one dish out of the tray; 7 s Ångra follows.
+  ///
+  /// In sv, this message translates to:
+  /// **'Släng'**
+  String get weeklyMenuTraySheetDrop;
+
+  /// Brickan C: undo snackbar after one tray dish was discarded.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} slängdes ur brickan'**
+  String weeklyMenuTrayDishDropped(String dish);
+
+  /// Brickan C: receipt after one tray dish was placed in the next week.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} lades i vecka {week}'**
+  String weeklyMenuTrayDishMovedToNextWeek(String dish, int week);
+
+  /// Brickan C: the next week had no free place this dish may go to (full, or not for whoever is home).
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} fick ingen plats i vecka {week} och ligger kvar i brickan.'**
+  String weeklyMenuTrayDishNoRoom(String dish, int week);
+
   /// P5-U23: overflow tray title, counted in dishes.
   ///
   /// In sv, this message translates to:
@@ -24490,12 +24574,6 @@ abstract class AppLocalizations {
   /// **'Dagar som redan har passerat fylls aldrig.'**
   String get weeklyMenuOverflowPastDays;
 
-  /// P5-U23: the tray is a working store, not a notice.
-  ///
-  /// In sv, this message translates to:
-  /// **'De ligger kvar här tills du placerar dem eller lägger dem i vecka {week}.'**
-  String weeklyMenuOverflowKeepOrNextWeek(int week);
-
   /// P5-U23: as weeklyMenuOverflowKeepOrNextWeek, when no further week is offered (two-week limit).
   ///
   /// In sv, this message translates to:
@@ -24507,18 +24585,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lägg i vecka {week}'**
   String weeklyMenuOverflowNextWeekAction(int week);
-
-  /// P5-U23: accessible name of the next-week choice.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{Lägg den i vecka {week}} other{Lägg de {count} i vecka {week}}}'**
-  String weeklyMenuOverflowNextWeekA11y(int count, int week);
-
-  /// P5-U23: receipt after the tray's next-week choice.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 rätt lades i vecka {week}} other{{count} rätter lades i vecka {week}}}'**
-  String weeklyMenuOverflowMovedToNextWeek(int count, int week);
 
   /// P5-U23: screen-reader value of the placement order number in a cell.
   ///
@@ -24543,24 +24609,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{found} av {requested}, {missing} saknas'**
   String menuPartialMissing(int found, int requested, int missing);
-
-  /// BUT-2483: the row under a dish in the week calendar when the app picked a free alternative on a recipe line (smör eller margarin).
-  ///
-  /// In sv, this message translates to:
-  /// **'{chosen} i stället för {original}'**
-  String weeklyMenuChoiceNote(String chosen, String original);
-
-  /// BUT-2483: snackbar after the person took a chosen alternative back, with Ångra.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tillbaka till {original}'**
-  String weeklyMenuChoiceSwitchedBack(String original);
-
-  /// BUT-2483: screen-reader action on the choice row under a dish.
-  ///
-  /// In sv, this message translates to:
-  /// **'Byt tillbaka till {original}'**
-  String a11yWeeklyMenuChoiceSwitchBack(String original);
 
   /// No description provided for @weeklyMenuSaveFailed.
   ///
@@ -25132,6 +25180,24 @@ abstract class AppLocalizations {
   /// **'Listan har redan varor från veckan. De uppdateras, men det du har ändrat eller bockat av rörs inte och dina egna varor finns kvar. Listan följer sedan med när du ändrar veckan.'**
   String get shoppingMergeUpdateBody;
 
+  /// Meny till lista B: the row at the top of the merge sheet naming the list the rows go to; the list name follows it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till i'**
+  String get shoppingMergeTargetLabel;
+
+  /// Meny till lista B: the week's list in the merge sheet's list row and picker when it does not exist yet and the merge creates it.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} (ny)'**
+  String shoppingMergeTargetNewList(String name);
+
+  /// Meny till lista B: the title of the sheet that picks which list the week's rows go to.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj lista'**
+  String get shoppingMergeTargetPickerTitle;
+
   /// Kärnflöde 8B: receipt with Ångra after a sync that changed or took off rows already on the list.
   ///
   /// In sv, this message translates to:
@@ -25696,6 +25762,30 @@ abstract class AppLocalizations {
   /// **'Slå på tvåstegsverifiering'**
   String get mfaTurnOn;
 
+  /// No description provided for @mfaStepDownloadApp.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ladda ned en autentiseringsapp'**
+  String get mfaStepDownloadApp;
+
+  /// No description provided for @mfaStepAddKey.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till nyckeln i appen'**
+  String get mfaStepAddKey;
+
+  /// No description provided for @mfaStepEnterCode.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv in koden'**
+  String get mfaStepEnterCode;
+
+  /// No description provided for @mfaStepSaveBackupCodes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara reservkoderna'**
+  String get mfaStepSaveBackupCodes;
+
   /// No description provided for @mfaSetupTitle.
   ///
   /// In sv, this message translates to:
@@ -25966,30 +26056,6 @@ abstract class AppLocalizations {
   /// **'Öppna systeminställningarna'**
   String get a11yOpenSystemSettings;
 
-  /// No description provided for @cookingExitConfirmTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Avsluta matlagningen?'**
-  String get cookingExitConfirmTitle;
-
-  /// No description provided for @cookingExitConfirmBody.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du är på steg {step} av {total}. Receptet räknas inte som lagat förrän du trycker Klart.'**
-  String cookingExitConfirmBody(int step, int total);
-
-  /// No description provided for @cookingExitConfirmStay.
-  ///
-  /// In sv, this message translates to:
-  /// **'Fortsätt laga'**
-  String get cookingExitConfirmStay;
-
-  /// No description provided for @cookingExitConfirmLeave.
-  ///
-  /// In sv, this message translates to:
-  /// **'Avsluta matlagningen'**
-  String get cookingExitConfirmLeave;
-
   /// No description provided for @cookingDone.
   ///
   /// In sv, this message translates to:
@@ -26169,6 +26235,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Se förslaget'**
   String get recipeSuggestionSee;
+
+  /// The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 sak väntar på dig} other{{count} saker väntar på dig}}'**
+  String recipeWaitingRow(int count);
+
+  /// Semantics label for the row that lists what waits for the recipe's owner. The count is read from the visible text.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa vad som väntar'**
+  String get a11yRecipeWaitingRowOpen;
 
   /// P5-U27b: owner's notice in recipe detail; name = who suggested it.
   ///
@@ -26433,18 +26511,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Notiser'**
   String get moreNotifications;
-
-  /// P6-T6 (PQ-17): the hero choice in the plus sheet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Snabbspara'**
-  String get addSheetQuickSaveTitle;
-
-  /// P6-T6 (PQ-17): under Snabbspara in the plus sheet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bara namn och måltid – importera detaljer senare'**
-  String get addSheetQuickSaveSubtitle;
 
   /// P6-T6 (PQ-17, P4-U19): the queue view title and its Mer row.
   ///
@@ -26824,10 +26890,16 @@ abstract class AppLocalizations {
   /// **'Förslaget kunde inte skickas.'**
   String get recipeSuggestionSendFailed;
 
-  /// Q6-08 = A: line at the top of the editor in suggestion mode; the fields a suggestion carries (RecipeSuggestionService.contentFields). Images, tags, rating, source and related recipes are not shown in this mode.
+  /// Del 27 = B: heading of the note at the top of the editor in suggestion mode.
   ///
   /// In sv, this message translates to:
-  /// **'Ett förslag gäller receptets text: titel, beskrivning, måltid, portioner, tid, ingredienser och steg.'**
+  /// **'Du föreslår en ändring'**
+  String get recipeSuggestionBannerTitle;
+
+  /// Del 27 = B: body of the suggestion-mode note; says why images, tags, rating, source and related recipes are missing (a suggestion carries only RecipeSuggestionService.contentFields).
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren väljer om den tas in. Bilder, taggar, betyg och källa kan bara ägaren ändra.'**
   String get recipeSuggestionCoversText;
 
   /// Q6-12 = B (produktbeslut 2026-09-27b): confirmation after a member's edit replaced their suggestion that was still waiting for the owner.
@@ -27307,12 +27379,6 @@ abstract class AppLocalizations {
   /// P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces.
   ///
   /// In sv, this message translates to:
-  /// **'Kunde inte ladda delade inköpslistor'**
-  String get sharedShoppingListsLoadFailed;
-
-  /// P7-C2: the viewmodel's failure text, shown whole as the error (base_viewmodel.dart executeAsync; error_contract_test Q-E7). The Swedish text is unchanged from the literal it replaces.
-  ///
-  /// In sv, this message translates to:
   /// **'Kunde inte ladda flödet'**
   String get activityFeedLoadFailed;
 
@@ -27387,12 +27453,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Inbjudningslänken kunde inte delas.'**
   String get socialInviteLinkShareFailed;
-
-  /// P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08).
-  ///
-  /// In sv, this message translates to:
-  /// **'Inbjudningslänken kunde inte kopieras.'**
-  String get socialInviteLinkCopyFailed;
 
   /// P7-C3: part one of the error contract (content-style-guide.md:87-97), what did not happen, instead of the causeless errorGeneric (:95). The retry action is the button beside it.
   ///
@@ -27946,6 +28006,24 @@ abstract class AppLocalizations {
   /// **'Innehåller något som någon hemma inte tål'**
   String get menuAllergenUnsafeAtMeal;
 
+  /// BUT-2490: tooltip and screen-reader label of the calendar warning on a dish that does not clear the allergen demand of the fixed day on its place
+  ///
+  /// In sv, this message translates to:
+  /// **'Uppfyller inte allergikravet för den här dagen'**
+  String get menuFixedDayAllergenBroken;
+
+  /// BUT-2490: calendar legend entry for the fixed-day allergen warning
+  ///
+  /// In sv, this message translates to:
+  /// **'uppfyller inte dagens krav'**
+  String get weeklyMenuLegendFixedDay;
+
+  /// BUT-2490: shown when a dish picked for a group's fixed-day cell is not a trusted match for the cell's allergen demand; never names the allergen
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten är inte kontrollerad för rutans anpassade kost. Välj en annan rätt.'**
+  String get groupMenuRuleNotMet;
+
   /// BUT-2362: chip on a dish in the generated menu list that not everyone in the household can eat
   ///
   /// In sv, this message translates to:
@@ -28048,6 +28126,48 @@ abstract class AppLocalizations {
   /// **'Din profil'**
   String get moreProfileFallbackName;
 
+  /// Mer del 2: hint in the search field at the top of Mer
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök i Mer och inställningar'**
+  String get moreSearchHint;
+
+  /// Mer del 2: shown under the Mer search field when nothing matches
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i Mer eller inställningarna matchar ”{query}”.'**
+  String moreSearchNoResults(String query);
+
+  /// Mer del 2: value on the Samtycken row, how many of the five optional consents are on
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} av 5 på'**
+  String settingsConsentsCount(int count);
+
+  /// Mer del 2: value on the Notisinställningar row when notifications are allowed
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get settingsNotificationsOn;
+
+  /// Mer del 2: value on the Notisinställningar row when notifications are off
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get settingsNotificationsOff;
+
+  /// Mer del 2: hint in the search field on Vanliga frågor
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök i frågorna'**
+  String get faqSearchHint;
+
+  /// Mer del 2: shown on Vanliga frågor when the search matches no question
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga frågor matchar sökningen.'**
+  String get faqSearchNoResults;
+
   /// Mer, omtänkt (2026-10-10): the band at the top of Mer while changes wait to sync
   ///
   /// In sv, this message translates to:
@@ -28132,11 +28252,35 @@ abstract class AppLocalizations {
   /// **'Lösenord'**
   String get settingsAccountPassword;
 
+  /// Mer del 5b: value of the Lösenord row when the account signs in with a password
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns'**
+  String get settingsAccountPasswordSet;
+
+  /// Mer del 5b: value of the Lösenord row when the account has no password (Google or Apple only)
+  ///
+  /// In sv, this message translates to:
+  /// **'Saknas'**
+  String get settingsAccountPasswordNotSet;
+
   /// Mer, omtänkt (2026-10-10): row on Konto & säkerhet
   ///
   /// In sv, this message translates to:
   /// **'Tvåstegsverifiering'**
   String get settingsAccountTwoStep;
+
+  /// Mer del 1: value on the Tvåstegsverifiering row when an authenticator app is enrolled
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get settingsAccountTwoStepOn;
+
+  /// Mer del 1: value on the Tvåstegsverifiering row when no second factor is enrolled
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get settingsAccountTwoStepOff;
 
   /// BUT-2481: section heading on Konto & säkerhet
   ///
@@ -28294,11 +28438,23 @@ abstract class AppLocalizations {
   /// **'Regler och rapporter'**
   String get settingsRulesSection;
 
-  /// Mer, omtänkt (2026-10-10): subtitle of the Mina rapporter row
+  /// Mer del 5b: the page with Mina rapporter and Beslut as two tabs, and its row under Hjälp & om
   ///
   /// In sv, this message translates to:
-  /// **'Det du har rapporterat och hur det gick'**
-  String get settingsMyReportsSubtitle;
+  /// **'Mina ärenden'**
+  String get myCasesTitle;
+
+  /// Mer del 5b: the tab on Mina ärenden with decisions about the user's own content
+  ///
+  /// In sv, this message translates to:
+  /// **'Beslut'**
+  String get myCasesTabDecisions;
+
+  /// Mer del 5b: subtitle of the Mina ärenden row under Hjälp & om
+  ///
+  /// In sv, this message translates to:
+  /// **'Det du rapporterat och beslut om det du delat'**
+  String get settingsMyCasesSubtitle;
 
   /// Mer, omtänkt (2026-10-10): label of the static version row on Hjälp & om
   ///
@@ -28318,41 +28474,11 @@ abstract class AppLocalizations {
   /// **'Vänförfrågningar'**
   String get socialFriendRequestsTitle;
 
-  /// Mer, omtänkt del 4 (2026-10-11): spoken meaning of the count on the Vänförfrågningar row
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 väntande förfrågan} other{{count} väntande förfrågningar}}'**
-  String socialPendingRequestsCount(int count);
-
-  /// Mer, omtänkt del 4 (2026-10-11): hint in the Hitta vänner sheet search field
-  ///
-  /// In sv, this message translates to:
-  /// **'Namn eller e-postadress'**
-  String get socialSearchNameOrEmailHint;
-
   /// Mer, omtänkt del 4 (2026-10-11): row in the Hitta vänner sheet that shares the invitation link
   ///
   /// In sv, this message translates to:
   /// **'Dela din profillänk'**
   String get socialShareProfileLink;
-
-  /// Mer, omtänkt del 4 (2026-10-11): name of the pencil action in the Meddelanden top bar and title of its sheet
-  ///
-  /// In sv, this message translates to:
-  /// **'Nytt meddelande'**
-  String get messagesNewMessage;
-
-  /// Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that starts a direct conversation
-  ///
-  /// In sv, this message translates to:
-  /// **'Till en vän'**
-  String get messagesToFriend;
-
-  /// Mer, omtänkt del 4 (2026-10-11): row in the Nytt meddelande sheet that opens group creation
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny gruppkonversation'**
-  String get messagesNewGroup;
 
   /// Mer, omtänkt del 4 (2026-10-11): hint of the search field on the Meddelanden page
   ///
@@ -28408,12 +28534,6 @@ abstract class AppLocalizations {
   /// **'Lämna gruppen'**
   String get groupLeaveTheGroup;
 
-  /// Mer, omtänkt del 4 (2026-10-11): secondary button on the friend profile
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela ett recept'**
-  String get friendProfileShareRecipe;
-
   /// Mer, omtänkt del 4 (2026-10-11): row on the friend profile
   ///
   /// In sv, this message translates to:
@@ -28425,30 +28545,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ta bort som vän'**
   String get friendProfileRemoveFriend;
-
-  /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing the household's account holders
-  ///
-  /// In sv, this message translates to:
-  /// **'Hushållets konton'**
-  String get familyAccountsSection;
-
-  /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll listing family members without an account
-  ///
-  /// In sv, this message translates to:
-  /// **'Matgäster'**
-  String get familyProfilesSection;
-
-  /// Size of the household accounts list
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 konto} other{{count} konton}}'**
-  String familyAccountsCount(int count);
-
-  /// Size of the family member profiles list
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 profil} other{{count} profiler}}'**
-  String familyProfilesCount(int count);
 
   /// Mer, omtänkt del 2 (2026-10-11): row at the end of Familjeprofiler that opens the new-member form
   ///
@@ -28462,10 +28558,22 @@ abstract class AppLocalizations {
   /// **'Du'**
   String get familyYou;
 
+  /// Mitt hushåll D (Malin 2026-12-07): the one list of accounts and guests on Familj & hushåll
+  ///
+  /// In sv, this message translates to:
+  /// **'Personer i hushållet'**
+  String get familyPeopleSection;
+
+  /// Subtitle of the household allergy row: how many of the allergy switches are on.
+  ///
+  /// In sv, this message translates to:
+  /// **'{on} av {total} på'**
+  String familyAllergiesCount(int on, int total);
+
   /// Mer, omtänkt del 2 (2026-10-11): section on Familj & hushåll holding the default portions
   ///
   /// In sv, this message translates to:
-  /// **'Måltider'**
+  /// **'Menyn'**
   String get familyMealsSection;
 
   /// Mer, omtänkt del 2 (2026-10-11): row on Familj & hushåll and title of its sheet: how many portions recipes open with
@@ -28551,6 +28659,60 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Specialkost'**
   String get allergenSectionDietary;
+
+  /// Third text tab on the allergens page: the display toggles, notes, retag and reset
+  ///
+  /// In sv, this message translates to:
+  /// **'Visning'**
+  String get allergenTabDisplay;
+
+  /// Bold lead of the summary on top of the allergens page, followed by the chosen allergens
+  ///
+  /// In sv, this message translates to:
+  /// **'Du ser status för:'**
+  String get allergenSummaryAllergens;
+
+  /// Bold lead of the summary's second sentence, followed by the chosen diets
+  ///
+  /// In sv, this message translates to:
+  /// **'Kost:'**
+  String get allergenSummaryDietary;
+
+  /// Written in the allergens page summary when nothing of that kind is chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'inga'**
+  String get allergenSummaryNone;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Mjölk och ägg'**
+  String get allergenGroupMilkEgg;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Nötter och frön'**
+  String get allergenGroupNutsSeeds;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Fisk och skaldjur'**
+  String get allergenGroupFishShellfish;
+
+  /// Allergen group heading on the allergens page (gluten, soja, selleri, senap, sulfiter)
+  ///
+  /// In sv, this message translates to:
+  /// **'Övrigt'**
+  String get allergenGroupOther;
+
+  /// Allergen group heading on the allergens page
+  ///
+  /// In sv, this message translates to:
+  /// **'Kött och alkohol'**
+  String get allergenGroupMeatAlcohol;
 
   /// Toggle label: show the coverage indicator
   ///
@@ -28642,6 +28804,18 @@ abstract class AppLocalizations {
   /// **'Återställ receptet'**
   String get trashRestoreRecipe;
 
+  /// Button on a trash row restoring that recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Återställ'**
+  String get trashRestoreButton;
+
+  /// Screen-reader name of the restore button on one trash row
+  ///
+  /// In sv, this message translates to:
+  /// **'Återställ {title}'**
+  String trashRestoreRowLabel(String title);
+
   /// Menu row restoring every recipe in the trash
   ///
   /// In sv, this message translates to:
@@ -28696,11 +28870,23 @@ abstract class AppLocalizations {
   /// **'Grupp'**
   String get tagDetailGroupLabel;
 
-  /// Secondary button on the tag page that applies the rules to existing recipes
+  /// Button on the tag page that runs only this tag's rules over saved recipes; nameGenitive is the tag name with the Swedish genitive s
   ///
   /// In sv, this message translates to:
-  /// **'Kör reglerna nu'**
-  String get tagDetailRunRulesAll;
+  /// **'Kör {nameGenitive} regler'**
+  String tagDetailRunTagRules(String name, String nameGenitive);
+
+  /// Snackbar after a rule is saved, offering to tag the saved recipes it matches
+  ///
+  /// In sv, this message translates to:
+  /// **'Regeln sparad. {count, plural, =1{1 sparat recept passar} other{{count} sparade recept passar}}.'**
+  String tagDetailRuleSavedMatches(int count);
+
+  /// Action on the snackbar after a rule is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Tagga nu'**
+  String get tagDetailTagNow;
 
   /// Row in the menu of the tag page
   ///
@@ -29338,29 +29524,16 @@ abstract class AppLocalizations {
   /// **'Salt'**
   String get nutritionSalt;
 
-  /// BUT-643 nutrition values.
+  /// The thin nutrition line under the recipe title: kcal, protein, carbohydrates and fat, as numbers already formatted.
   ///
   /// In sv, this message translates to:
-  /// **'kcal'**
-  String get nutritionStripKcal;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'protein'**
-  String get nutritionStripProtein;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'kolhydr.'**
-  String get nutritionStripCarbs;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'fett'**
-  String get nutritionStripFat;
+  /// **'{kcal} kcal · {protein} g protein · {carbs} g kolhydr. · {fat} g fett'**
+  String nutritionStripLine(
+    String kcal,
+    String protein,
+    String carbs,
+    String fat,
+  );
 
   /// BUT-643 nutrition values.
   ///
@@ -29385,18 +29558,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{value} gram'**
   String a11yNutritionSpokenGrams(String value);
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'Energi {value} kilokalorier {basis}'**
-  String a11yNutritionStripKcal(String value, String basis);
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} {value} gram {basis}'**
-  String a11yNutritionStripGrams(String name, String value, String basis);
 
   /// BUT-643 nutrition values.
   ///
@@ -30099,18 +30260,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Bilden kunde inte hämtas.'**
   String get moderatorAppealImagesFailed;
-
-  /// BUT-2353: title of the owner decision list and the row that opens it
-  ///
-  /// In sv, this message translates to:
-  /// **'Beslut om mitt innehåll'**
-  String get myContentDecisionsTitle;
-
-  /// BUT-2353: subtitle of the Beslut om mitt innehåll row
-  ///
-  /// In sv, this message translates to:
-  /// **'Beslut om det du har delat'**
-  String get settingsMyContentDecisionsSubtitle;
 
   /// BUT-2353: empty state of the owner decision list
   ///
@@ -31084,6 +31233,12 @@ abstract class AppLocalizations {
   /// **'Villkor för att appen finns'**
   String get consentTermsHeading;
 
+  /// Mer del 1: one line under the folded Villkor för att appen finns heading, naming the two consents it holds
+  ///
+  /// In sv, this message translates to:
+  /// **'Nödvändig drift och databehandling'**
+  String get consentTermsSummary;
+
   /// Spår 6, v60: title of the locked consent for essential services
   ///
   /// In sv, this message translates to:
@@ -32020,11 +32175,47 @@ abstract class AppLocalizations {
   /// **'{total, plural, =1{regel på} other{regler på}}'**
   String tagDetailStatRules(int total);
 
-  /// Skiss spår 9 (v84): heading over the unused tags shown as pills
+  /// Live counter under the conditions of the rule sheet
   ///
   /// In sv, this message translates to:
-  /// **'Oanvända ({count})'**
-  String personalTagUnusedHeading(int count);
+  /// **'{count, plural, =1{1 recept matchar} other{{count} recept matchar}}'**
+  String ruleMatchCount(int count);
+
+  /// Subtitle of a tag row for a tag without rules
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga regler'**
+  String get personalTagNoRules;
+
+  /// Hint of the search box on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök tagg'**
+  String get personalTagSearchHint;
+
+  /// Sort control on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Sortera: {sort}'**
+  String personalTagSortLabel(String sort);
+
+  /// Empty result of the search on the personal tags page
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga taggar matchar sökningen'**
+  String get personalTagNoSearchMatch;
+
+  /// Row on the personal tags page and title of the page it opens
+  ///
+  /// In sv, this message translates to:
+  /// **'Oanvända'**
+  String get personalTagUnusedTitle;
+
+  /// Subtitle of the unused-tags row
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 tagg utan recept} other{{count} taggar utan recept}}'**
+  String personalTagUnusedRowSubtitle(int count);
 
   /// Skiss spår 9 (v84): red link at the end of the unused-tags heading
   ///
@@ -32103,60 +32294,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Hämta receptet'**
   String get importFetchRecipe;
-
-  /// No description provided for @shoppingNewSharedListTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny delad lista'**
-  String get shoppingNewSharedListTitle;
-
-  /// No description provided for @shoppingSharedListNameLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'Listans namn'**
-  String get shoppingSharedListNameLabel;
-
-  /// No description provided for @shoppingShareWithHeading.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela med'**
-  String get shoppingShareWithHeading;
-
-  /// No description provided for @shoppingPermissionHeading.
-  ///
-  /// In sv, this message translates to:
-  /// **'Behörighet'**
-  String get shoppingPermissionHeading;
-
-  /// No description provided for @shoppingPermissionCanEdit.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kan redigera'**
-  String get shoppingPermissionCanEdit;
-
-  /// No description provided for @shoppingPermissionReadOnlyTab.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bara läsning'**
-  String get shoppingPermissionReadOnlyTab;
-
-  /// No description provided for @shoppingPermissionCanEditHelp.
-  ///
-  /// In sv, this message translates to:
-  /// **'Alla kan lägga till och bocka av varor i realtid.'**
-  String get shoppingPermissionCanEditHelp;
-
-  /// No description provided for @shoppingPermissionViewOnlyHelp.
-  ///
-  /// In sv, this message translates to:
-  /// **'De du delar med kan se listan men inte ändra den.'**
-  String get shoppingPermissionViewOnlyHelp;
-
-  /// No description provided for @shoppingNoFriendsToShareWith.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har inga vänner att dela med än.'**
-  String get shoppingNoFriendsToShareWith;
 
   /// No description provided for @importMoreFilters.
   ///
@@ -32415,12 +32552,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Delade receptet ”{recipeTitle}”'**
   String chatSharedRecipeLine(String recipeTitle);
-
-  /// Replaces the English contextAction in unified_shopping_view.dart.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapa lista från mall'**
-  String get shoppingCreateFromTemplate;
 
   /// Replaces errorCouldNotLoad with a hardcoded Swedish noun in notification_preferences_view.dart.
   ///
@@ -34626,6 +34757,12 @@ abstract class AppLocalizations {
   /// **'Spara'**
   String get cookDetailsSave;
 
+  /// No description provided for @cookDetailsAddPhoto.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till foto'**
+  String get cookDetailsAddPhoto;
+
   /// No description provided for @cookDetailsSkip.
   ///
   /// In sv, this message translates to:
@@ -34698,6 +34835,18 @@ abstract class AppLocalizations {
   /// **'Visa fler'**
   String get cookHistoryLoadMore;
 
+  /// No description provided for @cookHistoryCookAgain.
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga igen'**
+  String get cookHistoryCookAgain;
+
+  /// Screen-reader name of the Laga igen button on one row of Lagade recept
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga {title} igen'**
+  String cookHistoryCookAgainFor(String title);
+
   /// No description provided for @cookHistoryLoadError.
   ///
   /// In sv, this message translates to:
@@ -34709,6 +34858,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Försök igen'**
   String get cookHistoryRetry;
+
+  /// Short label under the icon of the week-menu button in the recipe menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckomeny'**
+  String get recipeMenuWeekMenu;
+
+  /// Short label under the icon of the shopping-list button in the recipe menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslista'**
+  String get recipeMenuShoppingList;
+
+  /// Grey meta line under the fact pills on a recipe: when it was last cooked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Senast lagad {date}'**
+  String recipeLastCookedMeta(String date);
 
   /// No description provided for @cookHistoryRecipeSummary.
   ///
@@ -35028,11 +35195,11 @@ abstract class AppLocalizations {
   /// **'Det gick inte att ångra'**
   String get weekTemplateUndoFailed;
 
-  /// BUT-2490: a saved weekly rule found no recipe this week. day is a DayOfWeek name.
+  /// BUT-2490: a saved weekly rule found no recipe this week. day is a DayOfWeek name, meal a MealSlot name, label the rule's saved text.
   ///
   /// In sv, this message translates to:
-  /// **'Inget {food} hittades för {day, select, mon{måndag} tue{tisdag} wed{onsdag} thu{torsdag} fri{fredag} sat{lördag} sun{söndag} other{dagen}}'**
-  String recurringRuleUnmatched(String food, String day);
+  /// **'Fast {day, select, mon{måndag} tue{tisdag} wed{onsdag} thu{torsdag} fri{fredag} sat{lördag} sun{söndag} other{dag}} {meal, select, lunch{lunch} middag{middag} ovrigt{övrigt} other{måltid}} blev inte av: {label}'**
+  String recurringRuleUnmatched(String day, String meal, String label);
 
   /// No description provided for @recurringRuleUnmatchedSeveral.
   ///
@@ -35040,47 +35207,11 @@ abstract class AppLocalizations {
   /// **'Några fasta dagar fick inget recept den här veckan'**
   String get recurringRuleUnmatchedSeveral;
 
-  /// BUT-2490: the noun for a saved rule's food, read inside recurringRuleUnmatched.
-  ///
-  /// In sv, this message translates to:
-  /// **'{food, select, fisk{fiskrecept} tacos{tacorecept} vegetariskt{vegetariskt recept} pasta{pastarecept} soppa{sopprecept} kyckling{kycklingrecept} other{recept}}'**
-  String recurringRuleFoodNoun(String food);
-
-  /// No description provided for @recurringRuleQuickNoun.
-  ///
-  /// In sv, this message translates to:
-  /// **'snabbt {noun}'**
-  String recurringRuleQuickNoun(String noun);
-
   /// No description provided for @recurringRulesTitle.
   ///
   /// In sv, this message translates to:
   /// **'Fasta dagar'**
   String get recurringRulesTitle;
-
-  /// No description provided for @recurringRulesNew.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny fast dag'**
-  String get recurringRulesNew;
-
-  /// No description provided for @recurringRulesHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Pausa en regel med brytaren. Ta bort genom att svepa raden.'**
-  String get recurringRulesHint;
-
-  /// No description provided for @recurringRulesEmptyTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inga fasta dagar än'**
-  String get recurringRulesEmptyTitle;
-
-  /// No description provided for @recurringRulesEmptyBody.
-  ///
-  /// In sv, this message translates to:
-  /// **'En fast dag väljer varje vecka ett matchande recept ur dina egna, till exempel fisk på måndagar.'**
-  String get recurringRulesEmptyBody;
 
   /// No description provided for @recurringRulesBandCount.
   ///
@@ -35099,78 +35230,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{day, select, mon{Mån} tue{Tis} wed{Ons} thu{Tors} fri{Fre} sat{Lör} sun{Sön} other{-}}'**
   String recurringRuleDayShort(String day);
-
-  /// No description provided for @recurringRuleMealLunch.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lunch'**
-  String get recurringRuleMealLunch;
-
-  /// No description provided for @recurringRuleMealDinner.
-  ///
-  /// In sv, this message translates to:
-  /// **'Middag'**
-  String get recurringRuleMealDinner;
-
-  /// BUT-2490: chip label for a rule's food; food is a RecurringFood name.
-  ///
-  /// In sv, this message translates to:
-  /// **'{food, select, fisk{Fisk} tacos{Tacos} vegetariskt{Vegetariskt} pasta{Pasta} soppa{Soppa} kyckling{Kyckling} other{Recept}}'**
-  String recurringRuleFoodLabel(String food);
-
-  /// No description provided for @recurringRuleQuickLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'Snabbt (under 30 min)'**
-  String get recurringRuleQuickLabel;
-
-  /// No description provided for @recurringRuleQuickShort.
-  ///
-  /// In sv, this message translates to:
-  /// **'Snabbt'**
-  String get recurringRuleQuickShort;
-
-  /// No description provided for @recurringRuleAnyEvening.
-  ///
-  /// In sv, this message translates to:
-  /// **'Spelar ingen roll'**
-  String get recurringRuleAnyEvening;
-
-  /// No description provided for @recurringRuleSectionDay.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dag'**
-  String get recurringRuleSectionDay;
-
-  /// No description provided for @recurringRuleSectionMeal.
-  ///
-  /// In sv, this message translates to:
-  /// **'Måltid'**
-  String get recurringRuleSectionMeal;
-
-  /// No description provided for @recurringRuleSectionFood.
-  ///
-  /// In sv, this message translates to:
-  /// **'Sorts mat'**
-  String get recurringRuleSectionFood;
-
-  /// No description provided for @recurringRuleSectionEvening.
-  ///
-  /// In sv, this message translates to:
-  /// **'Typ av kväll'**
-  String get recurringRuleSectionEvening;
-
-  /// No description provided for @recurringRuleEditorNote.
-  ///
-  /// In sv, this message translates to:
-  /// **'Appen väljer ett matchande recept ur dina recept varje vecka. Hittas inget hoppas dagen över och du får veta det.'**
-  String get recurringRuleEditorNote;
-
-  /// No description provided for @recurringRuleNeedChoice.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj en sorts mat eller Snabbt'**
-  String get recurringRuleNeedChoice;
 
   /// No description provided for @recurringRuleSaveFailed.
   ///
@@ -35195,12 +35254,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Gör fast varje vecka'**
   String get recurringRuleMakeFixed;
-
-  /// No description provided for @recurringRuleSheetTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'{day} middag'**
-  String recurringRuleSheetTitle(String day);
 
   /// No description provided for @recurringRuleMarkLabel.
   ///
@@ -35238,29 +35291,11 @@ abstract class AppLocalizations {
   /// **'Gruppens regler'**
   String get recurringRulesGroupSection;
 
-  /// No description provided for @recurringRulesGroupEmptyBodyAdmin.
-  ///
-  /// In sv, this message translates to:
-  /// **'En fast dag visas för alla i gruppens veckomeny, till exempel tacos på fredagar.'**
-  String get recurringRulesGroupEmptyBodyAdmin;
-
-  /// No description provided for @recurringRulesGroupEmptyBodyMember.
-  ///
-  /// In sv, this message translates to:
-  /// **'Gruppens admin kan lägga till fasta dagar.'**
-  String get recurringRulesGroupEmptyBodyMember;
-
   /// No description provided for @recurringRulesGroupMemberInfo.
   ///
   /// In sv, this message translates to:
   /// **'Gruppens fasta dagar. Bara admin ändrar dem.'**
   String get recurringRulesGroupMemberInfo;
-
-  /// No description provided for @recurringRuleEditorNoteGroup.
-  ///
-  /// In sv, this message translates to:
-  /// **'Alla i gruppen ser den här dagen i veckomenyn. Den som får ändra veckomenyn väljer rätten.'**
-  String get recurringRuleEditorNoteGroup;
 
   /// No description provided for @recurringRulePausedShort.
   ///
@@ -35268,17 +35303,167 @@ abstract class AppLocalizations {
   /// **'pausad'**
   String get recurringRulePausedShort;
 
-  /// BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. Never names a person.
+  /// No description provided for @fixedDaysIntro.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv det du vill ha varje vecka, som i veckans önskemål.'**
+  String get fixedDaysIntro;
+
+  /// No description provided for @fixedDaysIntroGroup.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv det gruppen ska ha varje vecka. Alla i gruppen ser det i veckomenyn.'**
+  String get fixedDaysIntroGroup;
+
+  /// No description provided for @fixedDaysFieldLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vill du ha fast?'**
+  String get fixedDaysFieldLabel;
+
+  /// No description provided for @fixedDaysFieldHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'fisk på måndagar, tacos på fredagar'**
+  String get fixedDaysFieldHint;
+
+  /// No description provided for @fixedDaysApplied.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fasta dagar sparade'**
+  String get fixedDaysApplied;
+
+  /// Shown under the field when part of the text was left out; words are the left-out words.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förstod inte: {words}'**
+  String fixedDaysNotUnderstood(String words);
+
+  /// Meal name for a column or a sheet; meal is a MealSlot name.
+  ///
+  /// In sv, this message translates to:
+  /// **'{meal, select, lunch{Lunch} middag{Middag} other{Övrigt}}'**
+  String fixedDaysMeal(String meal);
+
+  /// Title of the cell sheet; day is lower-case, meal is the capitalised meal name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fast {day} · {meal}'**
+  String fixedDaysSheetTitle(String day, String meal);
+
+  /// No description provided for @fixedDaysCellTextLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad ska det vara?'**
+  String get fixedDaysCellTextLabel;
+
+  /// No description provided for @fixedDaysPause.
+  ///
+  /// In sv, this message translates to:
+  /// **'Pausa'**
+  String get fixedDaysPause;
+
+  /// No description provided for @fixedDaysResume.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sätt på igen'**
+  String get fixedDaysResume;
+
+  /// No description provided for @fixedDaysCustomDiet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anpassad kost'**
+  String get fixedDaysCustomDiet;
+
+  /// No description provided for @fixedDaysGroupNeedNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kravet sparas i gruppen och kan läsas av alla medlemmar, även barn. Appen visar bara ”Anpassad kost”.'**
+  String get fixedDaysGroupNeedNote;
+
+  /// No description provided for @fixedDaysErrorAllergen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi kan inte kontrollera ”{word}” här. Skriv ”utan” och allergenet, till exempel ”utan sesam”.'**
+  String fixedDaysErrorAllergen(String word);
+
+  /// No description provided for @fixedDaysErrorDay.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv inte dagen i texten (”{text}”). Dagen väljer du i tabellen.'**
+  String fixedDaysErrorDay(String text);
+
+  /// No description provided for @fixedDaysErrorCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'”{text}” nämner ett antal. En fast dag gäller en maträtt.'**
+  String fixedDaysErrorCount(String text);
+
+  /// No description provided for @fixedDaysErrorMeal.
+  ///
+  /// In sv, this message translates to:
+  /// **'”{text}” nämner en annan måltid än rutans.'**
+  String fixedDaysErrorMeal(String text);
+
+  /// No description provided for @fixedDaysErrorNothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi förstod inte ”{text}”. Skriv till exempel fisk, vegetariskt eller snabbt.'**
+  String fixedDaysErrorNothing(String text);
+
+  /// No description provided for @fixedDaysErrorNoDay.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade ingen dag i ”{text}”. Skriv till exempel ”fisk på måndagar”.'**
+  String fixedDaysErrorNoDay(String text);
+
+  /// Screen-reader action on a filled cell in the fixed-days table; the visible text names the rule.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra fast dag {day} {meal}'**
+  String a11yFixedDayCellEdit(String day, String meal);
+
+  /// Screen-reader action on an empty cell in the fixed-days table.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till fast dag {day} {meal}'**
+  String a11yFixedDayCellAdd(String day, String meal);
+
+  /// BUT-2494: reminder under a shopping row when the household avoids lactose and the item often contains it. The unnamed form; see the Named keys.
   ///
   /// In sv, this message translates to:
   /// **'Laktos i hushållet, välj laktosfri'**
   String get shoppingHintChooseLactoseFree;
 
-  /// BUT-2494: reminder under a shopping row when the household avoids gluten and the item often contains it. Never names a person.
+  /// BUT-2494: reminder under a shopping row when the household avoids gluten and the item often contains it. The unnamed form; see the Named keys.
   ///
   /// In sv, this message translates to:
   /// **'Gluten i hushållet, välj glutenfri'**
   String get shoppingHintChooseGlutenFree;
+
+  /// samtycke-namn: the lactose reminder naming household members who shared under consent v3. names is one to three names joined with partialOutcomeListAnd, possibly ending in shoppingHintOthersInHousehold.
+  ///
+  /// In sv, this message translates to:
+  /// **'Laktos för {names}, välj laktosfri'**
+  String shoppingHintChooseLactoseFreeNamed(String names);
+
+  /// samtycke-namn: the gluten reminder naming household members who shared under consent v3; names as in shoppingHintChooseLactoseFreeNamed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Gluten för {names}, välj glutenfri'**
+  String shoppingHintChooseGlutenFreeNamed(String names);
+
+  /// samtycke-namn: the check-the-label reminder naming household members who shared under consent v3. allergen is the lower-case allergen name; names as in shoppingHintChooseLactoseFreeNamed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller ofta {allergen}, som {names} undviker – kolla innehållet'**
+  String shoppingHintCheckContentsNamed(String allergen, String names);
+
+  /// samtycke-namn: last item in a named reminder's list of names when someone who may not be named (the viewer, a child, an older share) has the same choice
+  ///
+  /// In sv, this message translates to:
+  /// **'fler i hushållet'**
+  String get shoppingHintOthersInHousehold;
 
   /// BUT-2494: reminder for an allergy with no free variant to pick (nuts, milk protein, fish). allergen is the lower-case allergen name.
   ///
@@ -35298,13 +35483,13 @@ abstract class AppLocalizations {
   /// **'Påminnelsen dold för {item}'**
   String shoppingHintDismissed(String item);
 
-  /// BUT-2494: shown on the sharing row for a member who shared under the v1 consent text, which covered the weekly menu only
+  /// samtycke-namn: shown on the sharing row for a member who shared under the v1 or v2 consent text, which do not show their name. Neutral and optional: the old consent keeps counting
   ///
   /// In sv, this message translates to:
-  /// **'Godkänn den nya texten så räknas dina val även på inköpslistan'**
+  /// **'Ny text: hushållet ser vems allergierna är. Tills du godkänner delar du som förut, utan namn.'**
   String get householdAllergenShareRenewSubtitle;
 
-  /// BUT-2494: button opening the v2 consent dialog for a member who shared under v1
+  /// BUT-2494, samtycke-namn: button opening the current consent dialog for a member who shared under an older text
   ///
   /// In sv, this message translates to:
   /// **'Läs och godkänn'**
@@ -35916,12 +36101,6 @@ abstract class AppLocalizations {
   /// **'Fylls först ur kyl och frys, sedan med extra portioner av en middag. I önskemålet kan du skriva till exempel ”ingen matlåda på torsdag” eller ”ingen middag på fredag”.'**
   String get usualWeekLunchboxHint;
 
-  /// meny-inkop 3d: heading over the saved fixed days (kind of food per weekday) in the own "Fasta dagar".
-  ///
-  /// In sv, this message translates to:
-  /// **'Sorts mat'**
-  String get usualWeekFoodSection;
-
   /// BUT-2486 part 6: snackbar after a suggestion that also placed fridge or freezer boxes.
   ///
   /// In sv, this message translates to:
@@ -35975,108 +36154,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}. Dagarna som varit står kvar.'**
   String menuReplanDoneKeptPast(int count);
-
-  /// BUT-2561 del 2c: top row of a household week; names is the household's members, comma separated.
-  ///
-  /// In sv, this message translates to:
-  /// **'Hushållets vecka · {names}'**
-  String householdWeekLine(String names);
-
-  /// BUT-2561 del 2c: top row of a household week for an account that is not an adult (Malin's wording).
-  ///
-  /// In sv, this message translates to:
-  /// **'Hushållets vecka · bara vuxna ändrar'**
-  String get householdWeekLineTeen;
-
-  /// BUT-2561 del 2c: an empty meal on the household week for an account that cannot edit.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inga rätter ännu'**
-  String get weeklyMenuTeenEmptySlot;
-
-  /// BUT-2561 del 2c: line under a dish another member changed today.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ändrad av {name} i dag'**
-  String weeklyMenuChangedByToday(String name);
-
-  /// BUT-2561 del 2c: line under a dish another member changed yesterday.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ändrad av {name} i går'**
-  String weeklyMenuChangedByYesterday(String name);
-
-  /// BUT-2561 del 2c: one week-level line when one save by another member changed three dishes or more, today.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} ändrade veckan i dag'**
-  String householdWeekBulkChangedToday(String name);
-
-  /// BUT-2561 del 2c: the same line for yesterday.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} ändrade veckan i går'**
-  String householdWeekBulkChangedYesterday(String name);
-
-  /// BUT-2561 del 2c: quiet notice when another member's save replaced the week on screen.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} ändrade veckan nyss'**
-  String householdWeekChangedTitle(String name);
-
-  /// BUT-2561 del 2c: the same notice when no name is known.
-  ///
-  /// In sv, this message translates to:
-  /// **'Veckan ändrades nyss'**
-  String get householdWeekChangedTitleNoName;
-
-  /// BUT-2561 del 2c: quiet notice after my save was laid on top of another member's.
-  ///
-  /// In sv, this message translates to:
-  /// **'Båda era ändringar finns kvar.'**
-  String get householdWeekMergedSnack;
-
-  /// BUT-2561 del 2c: notice for the member whose change to the same dish was replaced by a later save.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} ändrade samma rätt efter dig'**
-  String householdWeekSameDishLost(String name);
-
-  /// BUT-2561 del 2c: the same notice when no name is known.
-  ///
-  /// In sv, this message translates to:
-  /// **'Någon ändrade samma rätt efter dig'**
-  String get householdWeekSameDishLostNoName;
-
-  /// BUT-2561 del 2c: dialog title when my change to a household week could not be kept.
-  ///
-  /// In sv, this message translates to:
-  /// **'Din ändring kom inte med'**
-  String get householdWeekLostTitle;
-
-  /// BUT-2561 del 2c: one line per change that did not come along.
-  ///
-  /// In sv, this message translates to:
-  /// **'{day} {meal}: {dish}. Gör om den om du vill.'**
-  String householdWeekLostBody(String day, String meal, String dish);
-
-  /// BUT-2561 del 2c: button that closes the dialog above.
-  ///
-  /// In sv, this message translates to:
-  /// **'Okej'**
-  String get householdWeekChangedOk;
-
-  /// BUT-2561 del 2c: action on the notice that Ångra did not run because the week had changed; lays the old week back on top as a new change.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägg tillbaka'**
-  String get menuUndoPutBack;
-
-  /// BUT-2561 del 2c: confirm before clearing a household week.
-  ///
-  /// In sv, this message translates to:
-  /// **'Rensa hela veckan för hushållet?'**
-  String get householdClearWeekConfirm;
 
   /// BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved.
   ///
@@ -36210,12 +36287,6 @@ abstract class AppLocalizations {
   /// **'Lådan kan bara ligga efter {day}, då rätten lagas.'**
   String boxMoveBlocked(String day);
 
-  /// Meal actions sheet: pick another dish for the same day and meal
-  ///
-  /// In sv, this message translates to:
-  /// **'Byt rätt'**
-  String get weeklyMealActionsReplace;
-
   /// Meal actions sheet: take the dish off the week, with Ångra
   ///
   /// In sv, this message translates to:
@@ -36233,6 +36304,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{dish} borttagen'**
   String weeklyMealRemovedUndo(String dish);
+
+  /// Week list, under a dish: the dish it replaced with Byt rätt
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytt från {dish}'**
+  String weeklyMenuSwappedFrom(String dish);
+
+  /// Calendar legend entry for the swapped-dish mark: a dish that replaced another with Byt rätt
+  ///
+  /// In sv, this message translates to:
+  /// **'bytt rätt'**
+  String get weeklyMenuLegendSwapped;
+
+  /// Week list: name of the button that puts back the dish this one replaced
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tillbaka till {dish}'**
+  String a11yWeeklyMenuSwapBack(String dish);
 
   /// Meny-rutan del 1: words of the wish the parser did not understand, comma separated, shown under Inga recept matchar.
   ///
@@ -36297,7 +36386,7 @@ abstract class AppLocalizations {
   /// Hint at the bottom of the 'add part from recipe' sheet in the recipe editor.
   ///
   /// In sv, this message translates to:
-  /// **'Vill du bara visa ett tillbehör bredvid rätten? Använd Relaterade recept längre ned.'**
+  /// **'Vill du bara visa ett tillbehör bredvid rätten? Använd Liknande recept längre ned.'**
   String get recipePartPickRelatedHint;
 
   /// Subtitle of a recipe in the 'add part from recipe' list.
@@ -36597,7 +36686,7 @@ abstract class AppLocalizations {
   /// Band in the recipe editor after an import: a side the import named matches one own recipe.
   ///
   /// In sv, this message translates to:
-  /// **'{name} nämns som tillbehör. Vill du lägga {recipe} under Relaterade recept?'**
+  /// **'{name} nämns som tillbehör. Vill du lägga {recipe} under Liknande recept?'**
   String relatedFromImportBand(String name, String recipe);
 
   /// Button on the related-from-import band: link the recipe once the dish is saved.
@@ -36609,7 +36698,7 @@ abstract class AppLocalizations {
   /// Band after tapping: the link is written on save.
   ///
   /// In sv, this message translates to:
-  /// **'{recipe} läggs under Relaterade recept när du sparar.'**
+  /// **'{recipe} läggs under Liknande recept när du sparar.'**
   String relatedFromImportChosen(String recipe);
 
   /// Button on the related-from-import band: do not link after all.
@@ -36702,6 +36791,330 @@ abstract class AppLocalizations {
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
 
+  /// Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment.
+  ///
+  /// In sv, this message translates to:
+  /// **'Om receptet'**
+  String get recipeAboutTitle;
+
+  /// Spår B 3c: the red row under the recipe page's fact row, naming the viewer's tracked allergens the recipe contains, comma-separated.
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {allergens}'**
+  String recipeAllergenRowContains(String allergens);
+
+  /// Spår B 3c: screen-reader action on the allergen row. Opens Om receptet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa allergenbedömningen'**
+  String get a11yRecipeAllergenRowOpen;
+
+  /// Spår B 3c: screen-reader action on the Om receptet heading; the visible heading names the section and Semantics(expanded:) announces the state.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa eller dölj'**
+  String get a11yRecipeAboutToggle;
+
+  /// Dish sheet subtitle: day and meal
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal}'**
+  String weeklyMealSheetSubtitle(String day, String meal);
+
+  /// Dish sheet subtitle with the number of eaters
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} · {meal} · {count} äter'**
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count);
+
+  /// Dish sheet: heading over the suggested swaps
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt mot'**
+  String get weeklyMealSheetSwapHeading;
+
+  /// Dish sheet: opens the full recipe picker to swap the dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök bland alla recept'**
+  String get weeklyMealSheetSearchAll;
+
+  /// Dish sheet: cooking time on a suggestion
+  ///
+  /// In sv, this message translates to:
+  /// **'{minutes} min'**
+  String weeklyMealSheetMinutes(int minutes);
+
+  /// Empty place sheet title
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till i {meal}'**
+  String weeklyMealEmptyTitle(String meal);
+
+  /// Empty place sheet: wish field hint
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vill du ha? Till exempel något snabbt med fisk'**
+  String get weeklyMealEmptyWish;
+
+  /// Empty place sheet: shown when the wish matched no recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i dina recept matchade önskemålet. Här är andra förslag.'**
+  String get weeklyMealEmptyWishMissed;
+
+  /// Empty place sheet: lunchbox row on a lunch place
+  ///
+  /// In sv, this message translates to:
+  /// **'Matlåda från kylen eller frysen'**
+  String get weeklyMealEmptyLunchbox;
+
+  /// Snackbar after a dish was placed on an empty place, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} lades på {day}, {meal}'**
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal);
+
+  /// Snackbar after a dish was moved onto an occupied place and the two swapped, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} och {other} bytte plats'**
+  String weeklyMealSwappedUndo(String dish, String other);
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden kunde inte sparas. Kontrollera uppkopplingen och försök igen.'**
+  String get recipeHeroPhotoFailed;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Ska bilden också bli en lagningsbild?'**
+  String get recipePhotoAlsoSnapTitle;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Då visas den under Lagade detta, bredvid de andras bilder.'**
+  String get recipePhotoAlsoSnapBody;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, lägg till'**
+  String get recipePhotoAlsoSnapYes;
+
+  /// Recipe photo camera flow
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej, bara receptbild'**
+  String get recipePhotoAlsoSnapNo;
+
+  /// Vilka äter sheet: one line under the person chips for a ticked person whose allergy the dish contains
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten innehåller {allergens}, som {name} inte tål. Ta bort {name} eller byt rätt.'**
+  String menuEatersConflict(String allergens, String name);
+
+  /// Vilka äter sheet: shown only when every ticked person was checked against a checked dish and none conflicts
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i rätten krockar med någons allergi.'**
+  String get menuEatersNoConflict;
+
+  /// Vilka äter sheet: a ticked person whose allergies the app cannot read
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi vet inte vad {name} tål.'**
+  String menuEatersUnknownPerson(String name);
+
+  /// Vilka äter sheet: the dish could not be checked for an allergen a ticked person avoids
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätten är inte kontrollerad för allt som {name} undviker.'**
+  String menuEatersUncheckedDish(String name);
+
+  /// Meny: scrim over the week while the wish box is open; a tap closes the box. Names the action, the visible text carries nothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng önskemålsrutan'**
+  String get a11yMenuWishBoxClose;
+
+  /// No description provided for @groupNewGroup.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny grupp'**
+  String get groupNewGroup;
+
+  /// No description provided for @socialSearchFriendsOrFindNewHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök bland vänner eller hitta nya'**
+  String get socialSearchFriendsOrFindNewHint;
+
+  /// No description provided for @socialFindNewPeople.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hitta nya'**
+  String get socialFindNewPeople;
+
+  /// No description provided for @socialRequestsSectionCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förfrågningar · {count}'**
+  String socialRequestsSectionCount(int count);
+
+  /// No description provided for @socialSentRequestsLink.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skickade förfrågningar ({count})'**
+  String socialSentRequestsLink(int count);
+
+  /// No description provided for @friendProfileShareRecipeRowOf.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela ett recept med {name}'**
+  String friendProfileShareRecipeRowOf(String name);
+
+  /// Lead of the red suggestion row under an ingredient the household cannot eat; the safe substitute follows in bold
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {allergen}. Byt till'**
+  String ingredientSuggestionLead(String allergen);
+
+  /// No description provided for @a11yApplySubstitution.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt ut ingrediensen'**
+  String get a11yApplySubstitution;
+
+  /// No description provided for @ingredientSwapFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingrediensen gick inte att byta'**
+  String get ingredientSwapFailed;
+
+  /// BUT-2483: the row under a dish in the week calendar when the app picked a free alternative on a recipe line (smör eller margarin).
+  ///
+  /// In sv, this message translates to:
+  /// **'{chosen} i stället för {original}'**
+  String weeklyMenuChoiceNote(String chosen, String original);
+
+  /// BUT-2483: snackbar after the person took a chosen alternative back, with Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillbaka till {original}'**
+  String weeklyMenuChoiceSwitchedBack(String original);
+
+  /// BUT-2483: screen-reader action on the choice row under a dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tillbaka till {original}'**
+  String a11yWeeklyMenuChoiceSwitchBack(String original);
+
+  /// BUT-2561 del 2c: top row of a household week; names is the household's members, comma separated.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets vecka · {names}'**
+  String householdWeekLine(String names);
+
+  /// BUT-2561 del 2c: top row of a household week for an account that is not an adult (Malin's wording).
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets vecka · bara vuxna ändrar'**
+  String get householdWeekLineTeen;
+
+  /// BUT-2561 del 2c: an empty meal on the household week for an account that cannot edit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga rätter ännu'**
+  String get weeklyMenuTeenEmptySlot;
+
+  /// BUT-2561 del 2c: line under a dish another member changed today.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändrad av {name} i dag'**
+  String weeklyMenuChangedByToday(String name);
+
+  /// BUT-2561 del 2c: line under a dish another member changed yesterday.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändrad av {name} i går'**
+  String weeklyMenuChangedByYesterday(String name);
+
+  /// BUT-2561 del 2c: one week-level line when one save by another member changed three dishes or more, today.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} ändrade veckan i dag'**
+  String householdWeekBulkChangedToday(String name);
+
+  /// BUT-2561 del 2c: the same line for yesterday.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} ändrade veckan i går'**
+  String householdWeekBulkChangedYesterday(String name);
+
+  /// BUT-2561 del 2c: quiet notice when another member's save replaced the week on screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} ändrade veckan nyss'**
+  String householdWeekChangedTitle(String name);
+
+  /// BUT-2561 del 2c: the same notice when no name is known.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan ändrades nyss'**
+  String get householdWeekChangedTitleNoName;
+
+  /// BUT-2561 del 2c: quiet notice after my save was laid on top of another member's.
+  ///
+  /// In sv, this message translates to:
+  /// **'Båda era ändringar finns kvar.'**
+  String get householdWeekMergedSnack;
+
+  /// BUT-2561 del 2c: notice for the member whose change to the same dish was replaced by a later save.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} ändrade samma rätt efter dig'**
+  String householdWeekSameDishLost(String name);
+
+  /// BUT-2561 del 2c: the same notice when no name is known.
+  ///
+  /// In sv, this message translates to:
+  /// **'Någon ändrade samma rätt efter dig'**
+  String get householdWeekSameDishLostNoName;
+
+  /// BUT-2561 del 2c: dialog title when my change to a household week could not be kept.
+  ///
+  /// In sv, this message translates to:
+  /// **'Din ändring kom inte med'**
+  String get householdWeekLostTitle;
+
+  /// BUT-2561 del 2c: one line per change that did not come along.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} {meal}: {dish}. Gör om den om du vill.'**
+  String householdWeekLostBody(String day, String meal, String dish);
+
+  /// BUT-2561 del 2c: button that closes the dialog above.
+  ///
+  /// In sv, this message translates to:
+  /// **'Okej'**
+  String get householdWeekChangedOk;
+
+  /// BUT-2561 del 2c: action on the notice that Ångra did not run because the week had changed; lays the old week back on top as a new change.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg tillbaka'**
+  String get menuUndoPutBack;
+
+  /// BUT-2561 del 2c: confirm before clearing a household week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rensa hela veckan för hushållet?'**
+  String get householdClearWeekConfirm;
+
   /// Del 3a: snackbar while a household member's recipe is fetched
   ///
   /// In sv, this message translates to:
@@ -36732,11 +37145,23 @@ abstract class AppLocalizations {
   /// **'Bara ägaren kan ändra receptet. Du kan laga efter det så länge det ligger i veckan.'**
   String get householdRecipeOwnerNoteUnnamed;
 
-  /// BUT-2483: an allergen or diet the recipe is free of only with the picked alternatives, on the recipe page and a filtered recipe tile. choices is one name or a list from choiceListAnd.
+  /// BUT-2483: an allergen or diet the recipe is free of only with the picked alternatives, on the recipe page and a filtered recipe tile. adjective is the neuter form from choiceAdjective (one, or several joined by choiceListAnd), choices one name or a list from choiceListAnd.
   ///
   /// In sv, this message translates to:
-  /// **'Fritt med {choices}'**
-  String choiceFreeWith(String choices);
+  /// **'Blir {adjective} om du väljer {choices}'**
+  String choiceBecomes(String adjective, String choices);
+
+  /// BUT-2483: the adjective choiceBecomes uses for an allergen or diet key. key is the ASCII id from choiceAdjectiveId in choice_text.dart; other is never shown (an unmapped key shows choiceNeutral instead).
+  ///
+  /// In sv, this message translates to:
+  /// **'{key, select, gluten{glutenfritt} milk{mjölkfritt} egg{äggfritt} fish{fiskfritt} crustacean{kräftdjursfritt} mollusc{blötdjursfritt} treeNut{trädnötsfritt} peanut{jordnötsfritt} soy{sojafritt} sesame{sesamfritt} celery{sellerifritt} mustard{senapsfritt} lupin{lupinfritt} sulphites{sulfitfritt} lactose{laktosfritt} alcohol{alkoholfritt} meat{köttfritt} pork{fläskfritt} beef{nötköttsfritt} shellfish{skaldjursfritt} nuts{nötfritt} vegetarian{vegetariskt} vegan{veganskt} pescetarian{pescetarianskt} pregnancySafe{graviditetssäkert} childFriendly{barnvänligt} halal{halalanpassat} kosher{kosheranpassat} aip{aip-vänligt} other{}}'**
+  String choiceAdjective(String key);
+
+  /// BUT-2483: fallback for choiceBecomes when a key has no adjective, so no claim is made about what the recipe becomes. choices is one name or a list from choiceListAnd.
+  ///
+  /// In sv, this message translates to:
+  /// **'Väljer du {choices} går det bra'**
+  String choiceNeutral(String choices);
 
   /// BUT-2483: joins the last item of a list of alternatives or recipe lines to the rest (margarin och havredryck). first may itself be a comma-separated list.
   ///
@@ -36750,13 +37175,13 @@ abstract class AppLocalizations {
   /// **'”{line}”'**
   String choiceQuotedLine(String line);
 
-  /// BUT-2483: recipe page, under an allergen shown as choiceFreeWith. lines are quoted recipe lines (choiceQuotedLine), choices the picked alternatives, allergen the allergen name.
+  /// BUT-2483: recipe page, under an allergen shown as choiceBecomes. lines are quoted recipe lines (choiceQuotedLine), choices the picked alternatives, allergen the allergen name.
   ///
   /// In sv, this message translates to:
   /// **'Receptet säger {lines}. Appen väljer {choices} när någon hemma undviker {allergen}.'**
   String choiceWhyAllergen(String lines, String choices, String allergen);
 
-  /// BUT-2483: recipe page, under a diet shown as choiceFreeWith. diet is the diet's name (vegansk).
+  /// BUT-2483: recipe page, under a diet shown as choiceBecomes. diet is the diet's name (vegansk).
   ///
   /// In sv, this message translates to:
   /// **'Receptet säger {lines}. Appen väljer {choices} så att rätten blir {diet}.'**
@@ -36774,7 +37199,7 @@ abstract class AppLocalizations {
   /// **'Valt för veckan: {choice}'**
   String choiceChosenForWeek(String choice);
 
-  /// BUT-2483: screen-reader label for an allergen or diet row shown as free with a choice. name is the allergen or diet, verdict is choiceFreeWith, detail the explanation under it.
+  /// BUT-2483: screen-reader label for an allergen or diet row shown as free with a choice. name is the allergen or diet, verdict is choiceBecomes, detail the explanation under it.
   ///
   /// In sv, this message translates to:
   /// **'{name}: {verdict}. {detail}'**

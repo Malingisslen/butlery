@@ -162,6 +162,44 @@ void main() {
     expect(r.slotRequests.single.subRequests.single.requiredTags, {'fisk'});
   });
 
+  test(
+    'a short wish with "snabbt" or "något" reads fish and the time limit',
+    () {
+      for (final wish in [
+        'något snabbt med fisk',
+        'fisk, snabbt',
+        'snabbt med fisk',
+      ]) {
+        final subs = MenuConstraintParser.parse(
+          wish,
+          lex,
+        ).slotRequests.expand((s) => s.subRequests).toList();
+        expect(
+          subs.any((c) => c.requiredTags.contains('fisk')),
+          isTrue,
+          reason: wish,
+        );
+        expect(subs.any((c) => c.maxTimeMinutes == 30), isTrue, reason: wish);
+      }
+    },
+  );
+
+  test('"snabbt" beside a no or a negation does not read fish as a dish', () {
+    for (final wish in [
+      'snabbt utan fisk',
+      'inget snabbt med fisk',
+    ]) {
+      final r = MenuConstraintParser.parse(wish, lex);
+      final required = [
+        ...r.dayPins.map((p) => p.constraint.requiredTags),
+        ...r.slotRequests
+            .expand((s) => s.subRequests)
+            .map((c) => c.requiredTags),
+      ];
+      expect(required.any((t) => t.contains('fisk')), isFalse, reason: wish);
+    }
+  });
+
   test('no refusal the review found asks for fish', () {
     for (final wish in [
       'fisk på tisdag, anafylaxi mot fisk',

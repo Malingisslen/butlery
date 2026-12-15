@@ -98,7 +98,7 @@ void main() {
         isLoading: false,
       ),
     );
-    await choose(tester, 'Byt rätt');
+    await choose(tester, 'Sök bland alla recept');
     await tapText(tester, 'Pasta');
     await tapText(tester, 'Lägg till (1)');
   }

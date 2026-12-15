@@ -333,18 +333,10 @@ void main() {
       expect(actions, hasLength(2));
     });
 
-    Future<void> openKebab(WidgetTester tester) async {
+    Future<void> pumpBox(WidgetTester tester) async {
       await tester.pumpWidget(
-        _app(
-          Builder(
-            builder: (context) => Scaffold(
-              appBar: buildMinaReceptSelectionAppBar(context, viewModel),
-            ),
-          ),
-        ),
+        _app(buildMinaReceptSelectionBoxScaffold(viewModel)),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-more')));
       await tester.pumpAndSettle();
     }
 
@@ -356,7 +348,7 @@ void main() {
       when(() => viewModel.libraryTotal).thenReturn(120);
       when(() => viewModel.allSelected).thenReturn(false);
 
-      await openKebab(tester);
+      await pumpBox(tester);
 
       expect(find.text('Markera alla 120'), findsOneWidget);
     });
@@ -371,7 +363,7 @@ void main() {
       when(() => viewModel.allSelected).thenReturn(false);
       when(() => viewModel.selectAll()).thenReturn(null);
 
-      await openKebab(tester);
+      await pumpBox(tester);
       await tester.tap(find.text('Markera alla 2'));
       await tester.pumpAndSettle();
 
@@ -390,7 +382,7 @@ void main() {
       when(() => viewModel.allSelected).thenReturn(true);
       when(() => viewModel.deselectAll()).thenReturn(null);
 
-      await openKebab(tester);
+      await pumpBox(tester);
       await tester.tap(find.text('Avmarkera alla'));
       await tester.pumpAndSettle();
 
@@ -398,7 +390,7 @@ void main() {
       verifyNever(() => viewModel.clearSelection());
     });
 
-    testWidgets('at zero the kebab keeps disabled names readable, no fade', (
+    testWidgets('at zero the box keeps disabled names readable, no fade', (
       tester,
     ) async {
       final stubbed = [_recipe('r1'), _recipe('r2')];
@@ -407,18 +399,27 @@ void main() {
       when(() => viewModel.libraryTotal).thenReturn(stubbed.length);
       when(() => viewModel.allSelected).thenReturn(false);
 
-      await openKebab(tester);
+      await pumpBox(tester);
 
-      final export = tester.widget<Text>(find.text('Exportera valda'));
-      expect(
-        export.style?.color,
-        AppModeColors.textDisabled(Brightness.light),
-      );
-      final delete = tester.widget<Text>(find.text('Radera valda'));
-      expect(
-        delete.style?.color,
-        AppModeColors.textDisabled(Brightness.light),
-      );
+      for (final key in [
+        'mina-recept-bulk-export',
+        'mina-recept-bulk-delete',
+      ]) {
+        final button = find.byKey(ValueKey(key));
+        final label = tester.widget<RichText>(
+          find.descendant(of: button, matching: find.byType(RichText)).first,
+        );
+        expect(
+          label.text.style?.color,
+          AppModeColors.textSecondaryOnRaised(Brightness.light),
+          reason: key,
+        );
+        expect(
+          find.ancestor(of: button, matching: find.byType(Opacity)),
+          findsNothing,
+          reason: key,
+        );
+      }
     });
   });
 

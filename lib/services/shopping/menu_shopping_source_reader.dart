@@ -1,0 +1,143 @@
+// lib/services/shopping/menu_shopping_source_reader.dart
+
+import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
+import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
+import 'package:butlery/services/shopping/menu_shopping_links.dart';
+import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/menu_week_placements.dart';
+import 'package:butlery/services/shopping/week_list_reconciler.dart';
+
+/// The read half of `MenuShoppingListGenerator`: what the week menu asks to
+/// buy, and what the pantry already holds. Writes nothing.
+class MenuShoppingSourceReader {
+  MenuShoppingSourceReader(this._links, {required this.logName});
+
+  final MenuShoppingLinks _links;
+
+  /// The generator's service name, so warnings read as before the split.
+  final String logName;
+
+  /// How long a pantry read may take before the merge goes on without it.
+  static const Duration pantryReadTimeout = Duration(seconds: 10);
+
+  /// The week's placements. Throws when the week could not be read; an empty
+  /// source means there is nothing to generate.
+  Future<MenuShoppingSource> readWeek(DateTime date) async {
+    final menuService = _links.menuPlans();
+    final recipeService = _links.recipes();
+
+    // BUT-1962: `getWeek` answers a failed read with an empty plan, which
+    // would read as "your week has no meals" for a week we never read.
+    final read = await menuService.readWeek(date);
+    if (read.readFailed) {
+      throw StateError(
+        'Refusing to generate a shopping list: the week could not be read',
+      );
+    }
+    final plan = read.plan;
+    if (plan.entries.isEmpty && plan.lunchboxes.isEmpty) {
+      return MenuShoppingSource(
+        week: date,
+        placements: const [],
+        recipeCount: 0,
+      );
+    }
+
+    // BUT-1613: resolve each DISTINCT recipe once (no repeat lookups), but
+    // scale + aggregate PER PLACEMENT. The same recipe planned at two
+    // (day, slot) cells contributes its ingredients twice — each scaled to
+    // that meal's present count.
+    final distinctIds = {
+      ...plan.entries.map((e) => e.recipeId),
+      ...LunchboxShoppingPortions.recipeIdsOf(plan),
+    };
+    final recipeById = <String, Recipe>{};
+    for (final id in distinctIds) {
+      final resolved = recipeService.getRecipeById(id);
+      if (resolved != null) recipeById[id] = resolved;
+    }
+    // BUT-2561: a household week holds other members' dishes, which are
+    // not in the person's own recipes; the dish names its owner.
+    final tried = <String>{};
+    for (final entry in plan.entries) {
+      final owner = entry.recipeOwnerId;
+      if (owner == null || recipeById.containsKey(entry.recipeId)) continue;
+      if (!tried.add(entry.recipeId)) continue;
+      try {
+        final fetched = await recipeService.fetchFriendRecipe(
+          ownerId: owner,
+          recipeId: entry.recipeId,
+        );
+        if (fetched != null) recipeById[entry.recipeId] = fetched;
+      } catch (e) {
+        AppLogger.warning(
+          '$logName: a household dish could not be read '
+          '(${e.runtimeType}) — left out of the list',
+        );
+      }
+    }
+    final unresolved = distinctIds.length - recipeById.length;
+    if (unresolved > 0) {
+      AppLogger.warning(
+        '$logName: $unresolved of ${distinctIds.length} menu recipes '
+        'could not be resolved — list generated from the rest',
+      );
+    }
+
+    final boxes = LunchboxShoppingPortions.of(plan, (id) => recipeById[id]);
+    final week = MenuWeekPlacements.of(plan, recipeById, boxes);
+    return MenuShoppingSource(
+      week: date,
+      placements: week.placements,
+      slots: week.slots,
+      choices: week.choices,
+      recipeCount: recipeById.length,
+      unresolvedRecipes: unresolved,
+      scaledMeals: week.scaledMeals,
+      lunchboxPortions: boxes.portions,
+    );
+  }
+
+  /// The generated menu in list mode (not yet placed in a week): each dish
+  /// once, at its authored amounts. Its rows land in the list of the week
+  /// [week] falls in.
+  static MenuShoppingSource sourceForMenu(
+    Map<String, List<Recipe>> menu,
+    DateTime week,
+  ) {
+    final placements = <ScaledRecipe>[
+      for (final recipes in menu.values)
+        for (final recipe in recipes) (recipe: recipe, factor: 1.0),
+    ];
+    return MenuShoppingSource(
+      week: week,
+      placements: List.unmodifiable(placements),
+      recipeCount: placements.map((p) => p.recipe.id).toSet().length,
+      origin: ShoppingRowOrigin.menu,
+    );
+  }
+
+  /// Reads the signed-in user's pantry. A failed or slow read gives
+  /// [MenuShoppingPantry.unavailable]: the list is then made without pantry
+  /// deduction, and the sheet says so with a way to try again
+  Future<MenuShoppingPantry> readPantry() async {
+    try {
+      final userId = _links.auth().currentUserId;
+      if (userId == null) return const MenuShoppingPantry.read([]);
+      final items = await _links
+          .pantry()
+          .watchAll(userId)
+          .first
+          .timeout(pantryReadTimeout);
+      return MenuShoppingPantry.read(List.unmodifiable(items));
+    } catch (e) {
+      AppLogger.warning(
+        '$logName: the pantry could not be read — the list is made '
+        'without pantry deduction ($e)',
+      );
+      return const MenuShoppingPantry.unavailable();
+    }
+  }
+}

@@ -28,10 +28,13 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
+import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -209,11 +212,16 @@ void main() {
     expect(camera.left, greaterThanOrEqualTo(nutrition.right));
     expect(camera.center.dy, closeTo(nutrition.center.dy, 1));
 
+    // The chip opens the photo source sheet (cover photo flow), not the editor.
     expect(pushedRoute, isNull);
     await tester.ensureVisible(find.byType(RecipeAddPhotoIconButton));
     await tester.tap(find.byType(RecipeAddPhotoIconButton));
-    await tester.pump();
-    expect(pushedRoute, Routes.editRecipe);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(AppLocalizationsSv().commonTakePhoto),
+      findsOneWidget,
+    );
+    expect(pushedRoute, isNull);
   });
 
   testWidgets('an owner copy shows the Min kopia label under the title', (
@@ -361,8 +369,11 @@ void main() {
     await pump(tester, original, savedAs: edited);
     expect(find.textContaining('mjöl', skipOffstage: false), findsWidgets);
 
-    await tester.ensureVisible(find.byType(RecipeAddPhotoIconButton));
-    await tester.tap(find.byType(RecipeAddPhotoIconButton));
+    await tester.tap(
+      find.byTooltip(AppLocalizationsSv().a11yRecipeMoreActions),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('test-recipe-detail-edit')));
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -385,9 +396,36 @@ void main() {
     ) async {
       expect(untagged.tagResult, isNull);
       await pump(tester, untagged);
+      // Spår B 3c: the head of the page carries only a red "Innehåller"
+      // line (Malin 2026-12-11), so it says nothing here.
+      expect(find.byType(RecipeAllergenRow), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RecipeAllergenRow),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
+      expect(find.text(sv.allergenUncheckedLabel), findsNothing);
+      // It is said in the collapsed Om receptet section, under the fact row.
+      await Scrollable.ensureVisible(
+        tester.element(find.text(sv.recipeAboutTitle)),
+        alignment: 0.3,
+      );
+      await tester.pump();
+      await tester.tap(find.text(sv.recipeAboutTitle));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text(sv.allergenUncheckedLabel), findsOneWidget);
+      final mark = find.byType(AllergenUncheckedMark);
+      expect(mark, findsOneWidget);
       expect(find.text(sv.allergenUncheckedDetail), findsOneWidget);
+      expect(
+        tester.getRect(mark).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
+        ),
+      );
     });
 
     testWidgets('says nothing when the user hides allergens on detail', (
@@ -397,8 +435,25 @@ void main() {
         UserAllergenPreferences.defaults.copyWith(showOnDetail: false),
       );
       await pump(tester, untagged);
+      // The section still holds the factory's description; open it so the
+      // absence below is measured where the assessment would be.
+      await Scrollable.ensureVisible(
+        tester.element(find.text(sv.recipeAboutTitle)),
+        alignment: 0.3,
+      );
+      await tester.pump();
+      await tester.tap(find.text(sv.recipeAboutTitle));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Otaggad'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RecipeAllergenRow),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
       expect(find.text(sv.allergenUncheckedLabel), findsNothing);
       expect(find.text(sv.allergenUncheckedDetail), findsNothing);
     });
@@ -419,6 +474,16 @@ void main() {
     expect(cookSnaps.watchCount, 1);
 
     failing.addError(StateError('offline'));
+    await tester.pump();
+    final fold = find.text(AppLocalizationsSv().cookSnapSectionTitle);
+    await tester.ensureVisible(fold);
+    expect(
+      find.text(AppLocalizationsSv().cookSnapEmptyTitle),
+      findsNothing,
+      reason: 'a failed load must not claim that nobody has cooked it',
+    );
+    await tester.pump();
+    await tester.tap(fold);
     await tester.pump();
     final retry = find.text(AppLocalizationsSv().commonRetry);
     await tester.ensureVisible(retry);

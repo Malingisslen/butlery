@@ -57,6 +57,10 @@ class CookSnapService extends BaseService {
   /// Offline, the photos are queued on the device instead and the snap is
   /// created once they are all up ([CookSnapAddResult.queued]).
   ///
+  /// [pickedFile] is for a caller that already has the photo, so the user is
+  /// not asked to pick it a second time: the picker is not opened, the snap
+  /// holds that one photo, and [source] and [allowMultiple] are not read.
+  ///
   /// Returns null if the user cancelled or an error occurred.
   Future<CookSnapAddResult?> addCookSnap({
     required String recipeId,
@@ -66,6 +70,7 @@ class CookSnapService extends BaseService {
     String? caption,
     bool allowMultiple = false,
     CookSnapVisibility visibility = CookSnapVisibility.sameAsRecipe,
+    File? pickedFile,
   }) async {
     return executeServiceOperation<CookSnapAddResult?>(
       () async {
@@ -100,15 +105,21 @@ class CookSnapService extends BaseService {
 
         // Pick image(s). BUT-949: album pick is gallery-only; the camera
         // path is inherently single-shot.
-        final imagePicker = _links.imagePicker();
         final files = <File>[];
-        if (allowMultiple && source == ImageSource.gallery) {
-          files.addAll(
-            await imagePicker.pickMultipleImages(maxImages: CookSnap.maxPhotos),
-          );
+        if (pickedFile != null) {
+          files.add(pickedFile);
         } else {
-          final file = await imagePicker.pickImage(source);
-          if (file != null) files.add(file);
+          final imagePicker = _links.imagePicker();
+          if (allowMultiple && source == ImageSource.gallery) {
+            files.addAll(
+              await imagePicker.pickMultipleImages(
+                maxImages: CookSnap.maxPhotos,
+              ),
+            );
+          } else {
+            final file = await imagePicker.pickImage(source);
+            if (file != null) files.add(file);
+          }
         }
         if (files.isEmpty) return null;
 

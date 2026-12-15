@@ -298,9 +298,10 @@ void main() {
         expect(find.text(_emptySubtitle), findsOneWidget);
         // No conversation rows are rendered in the empty state.
         expect(find.byType(ConversationListItem), findsNothing);
-        expect(find.text(_newConversation), findsNothing);
+        // The one place to start: the row at the top, also when empty.
+        expect(find.text(_newConversation), findsOneWidget);
         expect(find.byType(FloatingActionButton), findsNothing);
-        expect(find.byTooltip('Nytt meddelande'), findsOneWidget);
+        expect(find.byTooltip('Nytt meddelande'), findsNothing);
       },
     );
 
@@ -659,20 +660,15 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('one pencil action opens the Nytt meddelande sheet', (
+    testWidgets('a Ny konversation row heads the list and there is no pencil', (
       tester,
     ) async {
       await populate(tester);
 
       expect(find.byType(FloatingActionButton), findsNothing);
-      expect(find.byTooltip('Nytt meddelande'), findsOneWidget);
-      expect(find.byTooltip('Ny konversation'), findsNothing);
-
-      await tester.tap(find.byTooltip('Nytt meddelande'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Till en vän'), findsOneWidget);
-      expect(find.text('Ny gruppkonversation'), findsOneWidget);
+      expect(find.byTooltip('Nytt meddelande'), findsNothing);
+      expect(find.byKey(const ValueKey('conversations-new')), findsOneWidget);
+      expect(find.text('Ny konversation'), findsOneWidget);
     });
 
     testWidgets('pinned and the rest sit under overline sections', (
@@ -746,19 +742,16 @@ void main() {
     );
 
     testWidgets(
-      'Till en vän opens the new-conversation dialog, not group creation',
-      (
-        tester,
-      ) async {
+      'the Ny konversation row opens the new-conversation dialog, not group '
+      'creation',
+      (tester) async {
         registerDestinationServices();
         await pumpView(tester);
         await tester.pump();
         conversationsController.add([direct()]);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byTooltip('Nytt meddelande'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Till en vän'));
+        await tester.tap(find.byKey(const ValueKey('conversations-new')));
         await tester.pumpAndSettle();
 
         expect(find.byType(NewConversationDialog), findsOneWidget);
@@ -766,18 +759,16 @@ void main() {
       },
     );
 
-    testWidgets('Ny gruppkonversation pushes group creation, not the dialog', (
-      tester,
-    ) async {
+    testWidgets('the dialog still leads on to group creation', (tester) async {
       registerDestinationServices();
       await pumpView(tester);
       await tester.pump();
       conversationsController.add([direct()]);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Nytt meddelande'));
+      await tester.tap(find.byKey(const ValueKey('conversations-new')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ny gruppkonversation'));
+      await tester.tap(find.text('Skapa gruppkonversation'));
       await tester.pumpAndSettle();
 
       expect(find.byType(CreateGroupConversationView), findsOneWidget);

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
-import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -85,8 +84,17 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-bool _ticked(WidgetTester tester, int row) =>
-    tester.widget<ButleryCheckbox>(find.byType(ButleryCheckbox).at(row)).value;
+bool _ticked(WidgetTester tester, String name) => tester
+    .widget<Semantics>(
+      find.ancestor(
+        of: find.text(name),
+        matching: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.toggled != null,
+        ),
+      ),
+    )
+    .properties
+    .toggled!;
 
 void main() {
   testWidgets('the count starts at the ticked number and follows ticks', (
@@ -117,7 +125,7 @@ void main() {
   testWidgets('the last ticked person cannot be unticked', (tester) async {
     await _open(tester, presentIds: const ['a']);
     await _tap(tester, find.text('Malin'));
-    expect(_ticked(tester, 0), isTrue);
+    expect(_ticked(tester, 'Malin'), isTrue);
     expect(_count(tester), '1');
   });
 

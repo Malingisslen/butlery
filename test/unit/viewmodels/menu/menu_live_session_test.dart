@@ -543,10 +543,10 @@ void main() {
           lastActiveAt: DateTime(2026),
           settingsMerged: true,
           recurringDayRules: [
-            RecurringDayRule.create(
+            RecurringDayRule(
               day: DayOfWeek.mon,
               meal: MealSlot.middag,
-              food: RecurringFood.fisk,
+              text: 'Fisk',
             ),
           ],
         ),

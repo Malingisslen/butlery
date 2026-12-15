@@ -135,6 +135,7 @@ void main() {
         'created_at',
         'admin_ids',
         'you_were_added_by',
+        'fixed_days',
         'recurring_day_rules',
       });
 

@@ -11,12 +11,15 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/input/field_error_line.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/input/styled_input_borders.dart';
+
+part 'butlery_menu_featured.dart';
 
 /// One choice in a [ButleryMenu].
 class ButleryMenuChoice<T> {
@@ -33,11 +36,21 @@ class ButleryMenuChoice<T> {
     this.trailingIcon,
     this.iconColor,
     this.subtitle,
+    this.featured = false,
+    this.featuredLabel,
   });
 
   final T value;
   final String label;
   final IconData? icon;
+
+  /// Drawn as a large button in the row on top of the menu, with the icon over
+  /// the label, instead of as a list row. A menu keeps these to a few.
+  final bool featured;
+
+  /// The short words under the icon of a [featured] button; [label] stays
+  /// the name a screen reader gives.
+  final String? featuredLabel;
 
   /// Drawn in text.danger: the choice removes something.
   final bool danger;
@@ -104,6 +117,18 @@ class ButleryMenu<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    assert(
+      choices
+          .where((c) => c.featured)
+          .every(
+            (c) =>
+                c.enabled &&
+                !c.danger &&
+                !c.dividerBefore &&
+                c.subtitle == null,
+          ),
+      'a featured choice is a plain enabled button',
+    );
     return PressFill(
       surface: PressSurface.base,
       child: PopupMenuButton<T>(
@@ -115,7 +140,9 @@ class ButleryMenu<T> extends StatelessWidget {
             (child == null ? ButleryIcon(icon, color: iconColor) : null),
         onSelected: onSelected,
         itemBuilder: (context) => [
-          for (final c in choices) ...[
+          if (choices.any((c) => c.featured))
+            _FeaturedRow<T>(choices: choices.where((c) => c.featured).toList()),
+          for (final c in choices.where((c) => !c.featured)) ...[
             if (c.dividerBefore) const PopupMenuDivider(),
             ButleryMenuItem<T>(
               key: c.itemKey,

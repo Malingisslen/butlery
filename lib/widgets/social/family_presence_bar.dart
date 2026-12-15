@@ -33,8 +33,14 @@ class FamilyPresenceBar extends StatefulWidget {
     this.onlineUserIdsStream,
     this.memberProfiles,
     this.isOffline,
+    this.builder,
     super.key,
   });
+
+  /// Draws the online members in place of the default avatar row. Called
+  /// even with nobody online, so the caller decides whether to hide.
+  final Widget Function(BuildContext context, List<UserProfile> online)?
+  builder;
 
   /// When provided, the bar is scoped to the members of this group only.
   /// When null, the bar is a union across every [FriendCategory] the current
@@ -120,9 +126,13 @@ class _FamilyPresenceBarState extends State<FamilyPresenceBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (_resolved.isEmpty) return const SizedBox.shrink();
+    final custom = widget.builder;
     final stream = _onlineIdsStream;
-    if (stream == null) return const SizedBox.shrink();
+    if (_resolved.isEmpty || stream == null) {
+      return custom == null
+          ? const SizedBox.shrink()
+          : custom(context, const <UserProfile>[]);
+    }
 
     return StreamBuilder<Set<String>>(
       stream: stream,
@@ -132,6 +142,7 @@ class _FamilyPresenceBarState extends State<FamilyPresenceBar> {
         final online = _resolved
             .where((p) => onlineIds.contains(p.uid))
             .toList(growable: false);
+        if (custom != null) return custom(context, online);
         if (online.isEmpty) return const SizedBox.shrink();
         return _PresenceRow(members: online, groupId: widget.groupId);
       },
@@ -245,8 +256,7 @@ class _PresenceRow extends StatelessWidget {
 /// the bottom-right edge.
 ///
 /// Long-press opens the ping compose sheet for the member — only enabled
-/// when a [groupId] is in scope (the presence bar in `mina_recept` /
-/// `veckomeny` is group-ambiguous, so long-press is a no-op there).
+/// when a [groupId] is in scope.
 class _PresenceAvatar extends StatelessWidget {
   const _PresenceAvatar({required this.profile, this.groupId});
 

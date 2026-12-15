@@ -238,6 +238,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Linssoppa').last);
       await tester.pumpAndSettle();
+      final open = find.text('Visa receptet');
+      if (open.evaluate().isNotEmpty) {
+        await tester.tap(open);
+        await tester.pumpAndSettle();
+      }
     }
 
     testWidgets('a cache miss reads the owner\'s recipe and opens it '

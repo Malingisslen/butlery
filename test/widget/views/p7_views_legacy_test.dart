@@ -29,6 +29,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
+import 'package:butlery/models/tagging/personal_tag_rule.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/theme/app_colors.dart';
@@ -37,13 +38,13 @@ import 'package:butlery/theme/app_specific_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
-import 'package:butlery/views/mina_recept/selection_app_bar.dart';
 import 'package:butlery/views/personal_tags/personal_tag_dialogs.dart';
 import 'package:butlery/views/tag_detail_view.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_content.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
 import '../../infrastructure/builders/recipe_builder.dart';
+import '../../infrastructure/helpers/mina_recept_selection_bar.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../test_support/base_unit_test.dart';
 import 'recipe/fake_personal_tag_viewmodel.dart';
@@ -71,6 +72,7 @@ class _ApplyingVm extends FakePersonalTagViewModel {
 
   @override
   Future<BatchApplyResult> applyRulesToExistingRecipes({
+    String? onlyTagId,
     void Function(int completed, int total)? onProgress,
   }) => run.future;
 }
@@ -137,18 +139,10 @@ void main() {
 
       await tester.pumpWidget(
         _app(
-          Builder(
-            builder: (context) => Scaffold(
-              appBar: AppBar(
-                actions: buildMinaReceptSelectionActions(context, viewModel),
-              ),
-            ),
-          ),
+          buildMinaReceptSelectionBoxScaffold(viewModel),
         ),
       );
-      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(_sv.bulkExport));
+      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-export')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(_sv.bulkExportCopyClipboard));
       await tester.pumpAndSettle();
@@ -160,7 +154,7 @@ void main() {
       expect(find.text(_sv.commonClose), findsOneWidget);
     });
 
-    testWidgets('a refused tag name is an alert in the dialog, never OK', (
+    testWidgets('a refused tag name is an alert in the sheet, never OK', (
       tester,
     ) async {
       final vm = _TagDialogVm(validation: _sv.tagAlreadyExists);
@@ -172,7 +166,7 @@ void main() {
               builder: (context) => Scaffold(
                 body: TextButton(
                   onPressed: () =>
-                      PersonalTagDialogs.showCreateTagDialog(context),
+                      PersonalTagDialogs.showCreateTagSheet(context),
                   child: const Text('öppna'),
                 ),
               ),
@@ -188,7 +182,7 @@ void main() {
 
       expect(find.text(_sv.tagAlreadyExists), findsOneWidget);
       expect(_alertNode(), findsOneWidget);
-      expect(find.text(_sv.commonCancel), findsOneWidget);
+      expect(find.byTooltip(_sv.commonClose), findsOneWidget);
       expect(find.text('OK'), findsNothing);
     });
   });
@@ -266,7 +260,7 @@ void main() {
               builder: (context) => Scaffold(
                 body: TextButton(
                   onPressed: () =>
-                      PersonalTagDialogs.showCreateTagDialog(context),
+                      PersonalTagDialogs.showCreateTagSheet(context),
                   child: const Text('öppna'),
                 ),
               ),
@@ -293,7 +287,22 @@ void main() {
     ) async {
       final getIt = GetIt.instance;
       final vm = _ApplyingVm();
-      final tag = PersonalTag.create(name: 'Vardagsmat');
+      // The run button is only offered to a tag that has a rule to run.
+      final tag = PersonalTag.create(name: 'Vardagsmat').copyWith(
+        rules: [
+          PersonalTagRule.create(
+            tagId: 'x',
+            name: 'Pasta',
+            conditions: const [
+              RuleCondition(
+                type: ConditionType.ingredient,
+                operator: ConditionOperator.contains,
+                value: 'pasta',
+              ),
+            ],
+          ),
+        ],
+      );
       vm.setState(tags: [tag]);
       final offline = MockOfflineService();
       when(() => offline.isOnline).thenReturn(true);
@@ -328,7 +337,9 @@ void main() {
 
       await tester.pumpWidget(_app(TagDetailView(tagId: tag.id)));
       await tester.pump();
-      await tester.tap(find.text(_sv.tagDetailRunRulesAll));
+      await tester.tap(
+        find.text(_sv.tagDetailRunTagRules(tag.name, '${tag.name}s')),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -378,8 +389,6 @@ void main() {
       'lib/views/onboarding/onboarding_view.dart',
       'lib/views/recipe_detail/handlers/recipe_personal_tag_handler.dart',
       'lib/views/importera_fran_arkiv_view.dart',
-      'lib/views/menu_placement/placement_widgets.dart',
-      'lib/views/menu_placement/placement_tray_card.dart',
       'lib/views/cooking_mode_view.dart',
     ];
     final opacityState = RegExp(r'Opacity\(\s*(?://[^\n]*\n\s*)*opacity:\s*\w');
@@ -449,16 +458,5 @@ void main() {
         expect(ratio(text, cs.surface), greaterThanOrEqualTo(3.0));
       });
     }
-
-    test('surface.disabled never sits under a recipe title', () {
-      final code = _code('lib/views/menu_placement/placement_widgets.dart');
-      for (final name in ['_PlacedDish']) {
-        final start = code.indexOf('class $name');
-        expect(start, isNot(-1), reason: name);
-        final end = code.indexOf('\nclass ', start + 1);
-        final body = code.substring(start, end == -1 ? code.length : end);
-        expect(body, isNot(contains('surfaceDisabled')), reason: name);
-      }
-    });
   });
 }

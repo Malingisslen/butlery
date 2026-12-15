@@ -78,6 +78,20 @@ void main() {
       expect(vm.hasError, isFalse);
     });
 
+    test('hasLoaded turns true only when a read has answered', () async {
+      expect(vm.hasLoaded, isFalse);
+
+      when(
+        () => service.getMyReports(),
+      ).thenThrow(Exception('firestore offline'));
+      await vm.load();
+      expect(vm.hasLoaded, isFalse);
+
+      when(() => service.getMyReports()).thenAnswer((_) async => []);
+      await vm.load();
+      expect(vm.hasLoaded, isTrue);
+    });
+
     test('load() surfaces error state when service throws', () async {
       when(
         () => service.getMyReports(),

@@ -21,6 +21,7 @@ class UnderlineTabs<T> extends StatelessWidget {
     required this.labelOf,
     required this.selected,
     required this.onChanged,
+    this.activeBarColor,
     super.key,
   });
 
@@ -28,6 +29,9 @@ class UnderlineTabs<T> extends StatelessWidget {
   final String Function(T value) labelOf;
   final T selected;
   final ValueChanged<T> onChanged;
+
+  /// The bar under the chosen tab; ink when null. Meny draws it saffron.
+  final Color? activeBarColor;
 
   static const double _bar = 2.5;
   static const double _tabPadding = AppDimensions.space12 * 2;
@@ -150,7 +154,9 @@ class UnderlineTabs<T> extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: isSelected ? cs.onSurface : Colors.transparent,
+                        color: isSelected
+                            ? (activeBarColor ?? cs.onSurface)
+                            : Colors.transparent,
                         width: _bar,
                       ),
                     ),

@@ -3,7 +3,7 @@
 /// colorScheme.primary is surface.ink #24382C in BOTH schemes
 /// (tools/app-theme-map.json scheme.slots.primary; tokens.json
 /// semantic["surface.ink"]), so ink used as a foreground vanished on the dark
-/// base #17251D (1.27:1). These tests pin a representative set of shared
+/// base #0E1812. These tests pin a representative set of shared
 /// widgets to the mode-aware roles in both modes:
 /// - text and glyphs on the page are text.primary (onSurface): ink on light,
 ///   paper on dark (tokens.json semantic["text.primary"]);
@@ -28,8 +28,8 @@ import 'package:butlery/widgets/import/components/step_progress_indicator.dart';
 
 const _paper = Color(0xFFF5F4ED);
 const _ink = Color(0xFF24382C);
-const _inkDeep = Color(0xFF17251D);
-const _raisedDark = Color(0xFF2F4437);
+const _inkDeep = Color(0xFF0E1812);
+const _raisedDark = Color(0xFF1E2E24);
 
 double _luminance(Color c) => c.computeLuminance();
 
@@ -171,7 +171,7 @@ void main() {
             .toList();
         expect(lines, contains(cs.onSurface));
         // In light text.primary and ink share #24382C; in dark the line is
-        // paper, never the ink that vanished on #17251D.
+        // paper, never the ink that vanished on #0E1812.
         if (isDark) expect(lines, isNot(contains(cs.primary)));
       });
 

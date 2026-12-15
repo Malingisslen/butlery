@@ -12,6 +12,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/validators/form_validators.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/field_text_style.dart';
@@ -24,10 +25,14 @@ class SaveMenuDialog extends StatefulWidget {
   final MenuViewModel viewModel;
   final List<dynamic>? availableFriends;
 
+  /// Where the menu's dishes sit in the week, sent along when it is shared.
+  final List<WeekTemplateEntry> weekEntries;
+
   const SaveMenuDialog({
     super.key,
     required this.viewModel,
     this.availableFriends,
+    this.weekEntries = const [],
   });
 
   @override
@@ -279,6 +284,7 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
         shareWithFriends: _enableSocialSharing,
         selectedFriendIds: _selectedFriendIds,
         shareMessage: _shareMessageController.text,
+        weekEntries: widget.weekEntries,
       );
 
       if (mounted) {

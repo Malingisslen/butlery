@@ -16,6 +16,7 @@ import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
 
 const double _kDragFeedbackWidth = 110;
 
@@ -113,8 +114,11 @@ Widget wrapAsDropTarget({
       HapticFeedback.lightImpact();
       final p = details.data;
       if (p is MovePayload) {
-        await vm.moveEntry(
-          entryId: p.entry.id,
+        await moveDishWithUndo(
+          context,
+          vm,
+          entry: p.entry,
+          title: vm.entryTitle(p.entry),
           toDay: day,
           toSlot: slot,
         );

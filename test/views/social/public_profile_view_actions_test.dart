@@ -17,6 +17,7 @@ import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/views/social/public_profile_view.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
+import '../../infrastructure/helpers/pushed_route_harness.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
@@ -97,6 +98,68 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Spam'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Fler åtgärder also offers Blockera, which asks before blocking',
+    (
+      tester,
+    ) async {
+      await pump(tester);
+
+      await tester.tap(find.byTooltip('Fler åtgärder'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rapportera'), findsOneWidget);
+      await tester.tap(find.text('Blockera'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Lovisa'), findsWidgets);
+      expect(find.text('Avbryt'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a confirmed block leaves the profile, a refused one stays', (
+    tester,
+  ) async {
+    await pumpPushedRoute(
+      tester,
+      builder: (_) => const PublicProfileView(userId: them),
+    );
+    friends.blockSucceeds = false;
+    await tester.tap(find.byTooltip('Fler åtgärder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Blockera'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Blockera').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PublicProfileView), findsOneWidget);
+    expect(pushedRouteHost, findsNothing);
+
+    friends.blockSucceeds = true;
+    await tester.tap(find.byTooltip('Fler åtgärder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Blockera'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Blockera').last);
+    await tester.pumpAndSettle();
+
+    expect(friends.blockedUserIds, equals([them]));
+    expect(pushedRouteHost, findsOneWidget);
+    expect(find.byType(PublicProfileView), findsNothing);
+  });
+
+  testWidgets('someone already blocked is not offered Blockera again', (
+    tester,
+  ) async {
+    friends.setBlockedUsers({them});
+    await pump(tester);
+
+    await tester.tap(find.byTooltip('Fler åtgärder'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rapportera'), findsOneWidget);
+    expect(find.text('Blockera'), findsNothing);
   });
 
   testWidgets('your own profile: neither the button nor the menu', (

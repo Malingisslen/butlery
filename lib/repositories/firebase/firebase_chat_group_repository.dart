@@ -176,7 +176,7 @@ class FirebaseChatGroupRepository
     _requireUserId();
     await _call('setGroupRecurringDayRules', {
       'groupId': groupId,
-      'rules': RecurringDayRules.toFirestoreList(rules),
+      'fixedDays': RecurringDayRules.toFirestoreMap(rules),
     });
   }
 

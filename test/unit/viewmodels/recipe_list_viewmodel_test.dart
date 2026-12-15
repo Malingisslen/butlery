@@ -1622,6 +1622,8 @@ void main() {
         expect(ids(), unorderedEquals(['kaka', 'plain']));
         expect(viewModel.choicePicksFor('kaka'), ['margarin']);
         expect(viewModel.choicePicksFor('plain'), isNull);
+        expect(viewModel.choiceKeysFor('kaka'), ['mjölk']);
+        expect(viewModel.choiceKeysFor('plain'), isNull);
       });
 
       test('a diet filter joins the same set: vegan with dairy-free still '

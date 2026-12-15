@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/widgets/common/badges/unified_badge.dart';
+import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -66,8 +66,36 @@ class SharedContentRow extends StatelessWidget {
   final bool framed;
   final VoidCallback onOpen;
 
-  /// Long-press: reply, hide, stop sharing.
+  /// The ⋯ and the long-press: reply, hide, stop sharing.
   final VoidCallback? onActions;
+
+  /// The row's one control, then the always-visible ⋯ with the actions the
+  /// long-press also opens.
+  Widget? _trailing(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    final Widget? control = saved
+        ? _SavedMark(label: savedLabel ?? l10n.sharedSavedState)
+        : onSave == null
+        ? null
+        : _SaveButton(
+            label: saveLabel ?? l10n.sharedSaveAction,
+            onPressed: saving ? null : onSave,
+          );
+    if (onActions == null) return control;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?control,
+        AppIconButton(
+          icon: ButleryIcons.moreVertical,
+          semanticLabel: l10n.collaborativeMoreActions,
+          color: cs.onSurfaceVariant,
+          onPressed: onActions,
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,18 +107,7 @@ class SharedContentRow extends StatelessWidget {
       subtitle: subtitle,
       meta: meta,
       extraLine: message == null || message!.isEmpty ? null : '”$message”',
-      trailing: saved
-          ? UnifiedBadge.status(
-              label: savedLabel ?? l10n.sharedSavedState,
-              tone: BadgeTone.success,
-              icon: ButleryIcons.check,
-            )
-          : onSave == null
-          ? null
-          : _SaveButton(
-              label: saveLabel ?? l10n.sharedSaveAction,
-              onPressed: saving ? null : onSave,
-            ),
+      trailing: _trailing(context),
       onTap: onOpen,
       onLongPress: onActions,
     );
@@ -138,6 +155,33 @@ class SharedKindThumb extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Already in the user's own: a quiet tick and the word, not a coloured badge.
+class _SavedMark extends StatelessWidget {
+  const _SavedMark({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ButleryIcon(
+          ButleryIcons.check,
+          size: AppDimensions.iconSizeS,
+          color: cs.onSurfaceVariant,
+        ),
+        const SizedBox(width: AppDimensions.space4),
+        Text(
+          label,
+          style: AppTextStyles.captionBase.copyWith(color: cs.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }

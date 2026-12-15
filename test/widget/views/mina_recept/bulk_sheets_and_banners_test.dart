@@ -65,11 +65,7 @@ void main() {
           settings: settings,
           builder: (_) => Scaffold(body: Text('route ${settings.name}')),
         ),
-        child: Builder(
-          builder: (context) => Scaffold(
-            appBar: buildMinaReceptSelectionAppBar(context, vm),
-          ),
-        ),
+        child: buildMinaReceptSelectionBoxScaffold(vm),
       ),
     );
     await tester.pumpAndSettle();
@@ -154,6 +150,55 @@ void main() {
     });
   });
 
+  group('bulk delete', () {
+    setUp(() {
+      when(() => vm.deleteSelected()).thenReturn({'r1'});
+      when(() => vm.undoBulkDelete()).thenReturn(null);
+      when(() => vm.commitDeletes(any())).thenAnswer((_) async {});
+    });
+
+    testWidgets('asks first; Avbryt deletes nothing and keeps the selection', (
+      tester,
+    ) async {
+      await pumpBar(tester);
+      expect(find.text(_sv.bulkDeleteCount(2)), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-delete')));
+      await tester.pumpAndSettle();
+      expect(find.text(_sv.bulkDeleteConfirmTitle(2)), findsOneWidget);
+
+      await tester.tap(find.text(_sv.commonCancel).last);
+      await tester.pumpAndSettle();
+
+      verifyNever(() => vm.deleteSelected());
+      verifyNever(() => vm.clearSelection());
+    });
+
+    testWidgets('confirming deletes, leaves selection mode and offers Ångra', (
+      tester,
+    ) async {
+      await pumpBar(tester);
+      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-delete')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(_sv.bulkDeleteConfirmAction(2)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      verify(() => vm.deleteSelected()).called(1);
+      verify(() => vm.clearSelection()).called(1);
+      expect(find.text(_sv.bulkDeleteSuccess(2)), findsOneWidget);
+
+      await tester.tap(find.text(_sv.commonUndo));
+      await tester.pumpAndSettle();
+      verify(() => vm.undoBulkDelete()).called(1);
+      verifyNever(() => vm.commitDeletes(any()));
+    });
+  });
+
   group('bulk export sheet', () {
     late List<MethodCall> platformCalls;
 
@@ -179,9 +224,7 @@ void main() {
 
     Future<void> openExportSheet(WidgetTester tester) async {
       await pumpBar(tester);
-      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(_sv.bulkExport));
+      await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-export')));
       await tester.pumpAndSettle();
     }
 

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialogs for scheduling an account deletion (BUT-950). Kept apart from
 /// `ProfileDialogs`, which is already past the file-size limit.
@@ -53,12 +54,12 @@ class DeletionScheduleDialogs {
         key: const ValueKey('accountDeletion.scheduled'),
         title: Text(l10n.accountDeletionScheduledTitle),
         content: Text(body),
-        actions: [
+        actions: stackedDialogActions([
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.commonClose),
           ),
-        ],
+        ]),
       ),
     );
   }

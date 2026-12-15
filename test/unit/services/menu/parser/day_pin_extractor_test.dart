@@ -65,7 +65,7 @@ void main() {
     expect(r.dayPins.map((p) => p.weekdayIndex).toSet(), {1, 3});
     expect(
       r.dayPins.map((p) => p.constraint.requiredTags.single).toSet(),
-      {'pasta', 'soppa'},
+      {'pasta-dish', 'soppa'},
     );
     expect(r.trace.notUnderstood, isEmpty);
   });
@@ -145,7 +145,7 @@ void main() {
     expect(afterDay.globalAllergenAvoid, contains('fisk'));
 
     final afterComma = parse('utan nötter, pasta på fredag');
-    expect(afterComma.dayPins.single.constraint.requiredTags, {'pasta'});
+    expect(afterComma.dayPins.single.constraint.requiredTags, {'pasta-dish'});
     expect(afterComma.globalAllergenAvoid, {'nötter'});
   });
 
@@ -180,7 +180,7 @@ void main() {
 
   test('a later dish that is not an allergen is still pinned', () {
     final r = parse('allergisk mot nötter, pasta på fredag');
-    expect(r.dayPins.single.constraint.requiredTags, {'pasta'});
+    expect(r.dayPins.single.constraint.requiredTags, {'pasta-dish'});
     expect(r.globalAllergenAvoid, {'nötter'});
   });
 

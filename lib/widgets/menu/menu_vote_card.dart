@@ -380,7 +380,7 @@ class _OptionRow extends StatelessWidget {
               onTap: onTap,
               // The chosen option is surface.selected with a real 1.5 px
               // text.primary border, never a tint. primaryContainer is
-              // surface.selected (#E6EAD9 / #2F4437) and onSurface
+              // surface.selected and onSurface
               // text.primary (ink / paper) in both schemes.
               child: Ink(
                 decoration: BoxDecoration(

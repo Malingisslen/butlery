@@ -18,10 +18,10 @@ import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 import 'package:butlery/services/moderation/report_outcomes_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
 import 'package:butlery/viewmodels/settings/my_content_decisions_viewmodel.dart';
+import 'package:butlery/viewmodels/settings/my_reports_viewmodel.dart';
 import 'package:butlery/views/settings/appeal_form_view.dart';
 import 'package:butlery/views/settings/decision_detail_view.dart';
-import 'package:butlery/views/settings/my_content_decisions_view.dart';
-import 'package:butlery/widgets/common/butlery_top_bar.dart';
+import 'package:butlery/views/settings/my_cases_view.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
@@ -30,6 +30,9 @@ class _MockReports extends Mock implements ReportService {}
 class _MockOutcomes extends Mock implements ReportOutcomesService {}
 
 class _MockAppeals extends Mock implements ModerationAppealsService {}
+
+/// The owner's decisions: the Beslut tab of Mina ärenden.
+const _beslut = MyCasesView(initialTab: MyCasesTab.decisions);
 
 final _sv = AppLocalizationsSv();
 
@@ -86,6 +89,14 @@ void main() {
       ..registerSingleton<ModerationAppealsService>(appeals)
       ..registerFactory<MyContentDecisionsViewModel>(
         () => MyContentDecisionsViewModel(reportOutcomesService: outcomes),
+      )
+      // Mina ärenden builds both tabs' models; the Beslut tab reads only its
+      // own.
+      ..registerFactory<MyReportsViewModel>(
+        () => MyReportsViewModel(
+          reportService: reports,
+          reportOutcomesService: outcomes,
+        ),
       );
     ServiceLocator.initialize(container);
   });
@@ -348,15 +359,15 @@ void main() {
     });
   });
 
-  group('MyContentDecisionsView', () {
+  group('Mina ärenden, Beslut', () {
     testWidgets('a row names the kind of content and why it was reported, '
         'and opens the owner detail', (tester) async {
       when(() => outcomes.getMyContentDecisions()).thenAnswer(
         (_) async => [_outcome(type: ContentType.recipe, reason: 'copyright')],
       );
-      final pushed = await pumpApp(tester, const MyContentDecisionsView());
+      final pushed = await pumpApp(tester, _beslut);
 
-      expect(find.text(_sv.myContentDecisionsTitle), findsOneWidget);
+      expect(find.text(_sv.myContentDecisionsIntro), findsOneWidget);
       expect(find.text('Ditt recept'), findsOneWidget);
       expect(find.textContaining('Upphovsrättsintrång'), findsOneWidget);
       expect(
@@ -389,7 +400,7 @@ void main() {
           ),
         ],
       );
-      await pumpApp(tester, const MyContentDecisionsView());
+      await pumpApp(tester, _beslut);
 
       expect(
         find.text(_sv.decisionStatusRevised.toUpperCase()),
@@ -407,7 +418,7 @@ void main() {
       when(
         () => outcomes.getMyContentDecisions(),
       ).thenAnswer((_) async => [outcome]);
-      final pushed = await pumpApp(tester, const MyContentDecisionsView());
+      final pushed = await pumpApp(tester, _beslut);
 
       await tester.tap(find.text(_sv.decisionAppealLink));
       await tester.pumpAndSettle();
@@ -431,7 +442,7 @@ void main() {
           ),
         ],
       );
-      await pumpApp(tester, const MyContentDecisionsView());
+      await pumpApp(tester, _beslut);
 
       expect(
         find.text(_sv.decisionStatusAppealed.toUpperCase()),
@@ -456,7 +467,7 @@ void main() {
           ),
         ],
       );
-      await pumpApp(tester, const MyContentDecisionsView());
+      await pumpApp(tester, _beslut);
 
       expect(
         find.textContaining(
@@ -466,25 +477,15 @@ void main() {
       );
     });
 
-    testWidgets('Back names Hjälp & om', (tester) async {
-      when(() => outcomes.getMyContentDecisions()).thenAnswer((_) async => []);
-      await pumpApp(tester, const MyContentDecisionsView());
-
-      expect(
-        tester.widget<ButleryTopBar>(find.byType(ButleryTopBar)).backTo,
-        _sv.settingsHelpTitle,
-      );
-    });
-
     testWidgets('empty state', (tester) async {
       when(() => outcomes.getMyContentDecisions()).thenAnswer((_) async => []);
-      await pumpApp(tester, const MyContentDecisionsView());
+      await pumpApp(tester, _beslut);
       expect(find.text(_sv.myContentDecisionsEmpty), findsOneWidget);
     });
 
     testWidgets('failed state', (tester) async {
       when(() => outcomes.getMyContentDecisions()).thenThrow(Exception('x'));
-      await pumpApp(tester, const MyContentDecisionsView());
+      await pumpApp(tester, _beslut);
       expect(find.text(_sv.myContentDecisionsLoadFailed), findsOneWidget);
     });
   });

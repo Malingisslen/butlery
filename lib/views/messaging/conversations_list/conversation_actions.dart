@@ -19,14 +19,11 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/conversations_viewmodel.dart';
 import 'package:butlery/views/messaging/chat_view/chat_view_facade.dart';
 import 'package:butlery/views/messaging/conversation_group_detail_view.dart';
-import 'package:butlery/views/messaging/create_group_conversation_view.dart';
 import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
 import 'package:butlery/widgets/messaging/new_conversation_dialog.dart';
-
-enum _NewMessageChoice { friend, group }
 
 enum _ConversationAction {
   pin,
@@ -38,46 +35,21 @@ enum _ConversationAction {
   delete,
 }
 
-Future<void> showNewMessageSheet(BuildContext context) async {
-  final l10n = context.l10n;
-  final choice = await showButleryListSheet<_NewMessageChoice>(
-    context,
-    title: l10n.messagesNewMessage,
-    rows: (sheetContext) => [
-      ButleryListRow(
-        label: l10n.messagesToFriend,
-        leading: ButleryIcons.user,
-        onTap: () => Navigator.of(sheetContext).pop(_NewMessageChoice.friend),
-      ),
-      ButleryListRow(
-        label: l10n.messagesNewGroup,
-        leading: ButleryIcons.users,
-        onTap: () => Navigator.of(sheetContext).pop(_NewMessageChoice.group),
-      ),
-    ],
+/// The row at the top of the list: pick a friend, or start a group from the
+/// dialog's own button.
+Future<void> startNewConversation(BuildContext context) {
+  return showButleryDialog<void>(
+    context: context,
+    builder: (dialogContext) => NewConversationDialog(
+      onConversationCreated: (conversationId) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ChatViewFacade(conversationId: conversationId),
+          ),
+        );
+      },
+    ),
   );
-  if (choice == null || !context.mounted) return;
-  switch (choice) {
-    case _NewMessageChoice.friend:
-      await showButleryDialog<void>(
-        context: context,
-        builder: (dialogContext) => NewConversationDialog(
-          onConversationCreated: (conversationId) {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ChatViewFacade(conversationId: conversationId),
-              ),
-            );
-          },
-        ),
-      );
-    case _NewMessageChoice.group:
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const CreateGroupConversationView(),
-        ),
-      );
-  }
 }
 
 Future<void> showConversationActions(

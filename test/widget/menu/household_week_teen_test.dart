@@ -77,7 +77,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(rig.opened, isEmpty);
-        expect(find.text('Byt rätt'), findsNothing);
+        expect(find.text('Sök bland alla recept'), findsNothing);
         expect(find.text('Ta bort'), findsNothing);
         await hhLeave(tester);
       });
@@ -103,7 +103,7 @@ void main() {
         expect(args.recipe?.id, 'r-a');
         // A household week carries no choices (BUT-2483).
         expect(args.weekVariants, isEmpty);
-        expect(find.text('Byt rätt'), findsNothing);
+        expect(find.text('Sök bland alla recept'), findsNothing);
         await hhLeave(tester);
       });
     });
@@ -120,7 +120,7 @@ void main() {
         await tester.tap(find.text('Pannkakor'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Byt rätt'), findsOneWidget);
+        expect(find.text('Sök bland alla recept'), findsOneWidget);
         expect(rig.opened, isEmpty);
         await hhLeave(tester);
       });

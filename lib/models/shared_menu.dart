@@ -313,7 +313,7 @@ class SharedMenu extends BaseSharedContentModel<Map<String, List<Recipe>>>
       if (realtimeMenuId != null) 'realtimeMenuId': realtimeMenuId,
       'schemaVersion': schemaVersion,
       if (templateKind != null) 'templateKind': templateKind,
-      if (templateKind != null)
+      if (templateKind != null || templateEntries.isNotEmpty)
         'templateEntries': templateEntries.map((e) => e.toMap()).toList(),
     };
   }
@@ -502,7 +502,7 @@ class SharedMenu extends BaseSharedContentModel<Map<String, List<Recipe>>>
       if (realtimeMenuId != null) 'realtimeMenuId': realtimeMenuId,
       'schemaVersion': schemaVersion,
       if (templateKind != null) 'templateKind': templateKind,
-      if (templateKind != null)
+      if (templateKind != null || templateEntries.isNotEmpty)
         'templateEntries': templateEntries.map((e) => e.toMap()).toList(),
     };
   }

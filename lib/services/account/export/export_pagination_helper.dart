@@ -366,6 +366,8 @@ class ExportPaginationHelper {
     // BUT-907: the trash keeps 30 days of deleted recipes.
     'user_trash': 200,
     'user_meal_boxes': 200,
+    // Källtext: a page text exists only for a recipe, so the recipes' own cap.
+    'user_recipe_source_texts': 2000,
     'user_public_recipes': 200,
     // The `settings` collection, `preferences` INCLUDED — the query is not
     // filtered, so the section additionally reads that one document by id

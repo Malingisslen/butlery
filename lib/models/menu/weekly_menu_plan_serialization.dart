@@ -36,6 +36,10 @@ Map<String, dynamic> weeklyMenuPlanEntryToMap(
     if (entry.recipeOwnerId != null && entry.recipeOwnerId!.isNotEmpty)
       'recipeOwnerId': entry.recipeOwnerId,
     if (entry.votedInBy.isNotEmpty) 'votedInBy': entry.votedInBy,
+    if (entry.previousRecipeId != null)
+      'previousRecipeId': entry.previousRecipeId,
+    if (entry.previousRecipeTitle != null)
+      'previousRecipeTitle': entry.previousRecipeTitle,
     if (withChangeStamp && changed != null)
       ...changed.toMap(byKey: _changedBy, atKey: _changedAt),
   };
@@ -67,6 +71,14 @@ WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(
       SerializationUtils.safeNullableString(data, 'recipeOwnerId'),
     ),
     votedInBy: SerializationUtils.safeStringList(data, 'votedInBy'),
+    previousRecipeId: SerializationUtils.safeNullableString(
+      data,
+      'previousRecipeId',
+    ),
+    previousRecipeTitle: SerializationUtils.safeNullableString(
+      data,
+      'previousRecipeTitle',
+    ),
     changed: withChangeStamp
         ? ChangeStamp.fromMap(data, byKey: _changedBy, atKey: _changedAt)
         : null,

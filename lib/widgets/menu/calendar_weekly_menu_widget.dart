@@ -29,22 +29,24 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rule_sheet.dart';
-import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/cards/empty_notice_card.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
 import 'package:butlery/widgets/menu/calendar/box_actions.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
+import 'package:butlery/widgets/menu/calendar/empty_cell_flow.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
-import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
 import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
+import 'package:butlery/widgets/menu/calendar/week_nav_title.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_flow.dart';
 import 'package:butlery/widgets/menu/calendar/overflow_actions.dart';
 import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
+import 'package:butlery/widgets/menu/calendar/tray_dish_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/tray_place_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
 import 'package:butlery/widgets/menu/calendar/household_recipe_flow.dart';
@@ -193,6 +195,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     final todayIndex = plan.weekStartDate == IsoWeekUtils.weekStartOf(now)
         ? now.weekday - 1
         : -1;
+    final placing = vm.hasOverflow && vm.isPlacingSelf;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -207,12 +210,13 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
           )
         else
           WeekNavHeader(
-            title: context.l10n.weeklyMenuWeekTitle(
-              IsoWeekUtils.isoWeekNumber(vm.currentWeekStart),
-            ),
+            title: weekNavTitle(context, vm.currentWeekStart, now),
             range: formatWeekRange(context, vm.currentWeekStart),
             onPrev: vm.previousWeek,
             onNext: vm.nextWeek,
+            onToday: isCurrentWeek(vm.currentWeekStart, now)
+                ? null
+                : () => vm.loadWeek(now),
             onClearWeek: !readOnly && (vm.hasEntries || vm.hasOverflow)
                 ? () => clearWeekWithUndo(context, vm)
                 : null,
@@ -224,17 +228,19 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
           ),
         if (bulk != null) HouseholdBulkChangeLine(note: bulk),
         chipsWidget,
-        // P5-U23: the tray counts, gives the reason and offers next week.
+        // P5-U23: the tray counts and gives the reason; Brickan C: a tap on
+        // a dish opens its sheet.
         if (vm.hasOverflow)
           OverflowTray(
             overflow: vm.overflow,
             placedCount: vm.overflowPlacedCount,
             totalCount: vm.overflowTotal,
             reason: vm.overflowReason,
-            onPlaceInNextWeek: vm.canPlaceOverflowInNextWeek
-                ? () => placeOverflowInNextWeekWithReceipt(context, vm)
-                : null,
+            displacedTitle: vm.overflowDisplacedTitle,
+            onTapDish: (recipe) =>
+                showTrayDishActions(context, vm: vm, recipe: recipe),
             onDiscard: () => discardOverflowWithUndo(context, vm),
+            placing: placing,
           ),
         // BUT-1611: "vem är hemma?" overview — only for a household with family,
         // and never while multi-select is active (that owns the header row).
@@ -254,6 +260,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onTapMeal: (d, s) => _onTapMeal(context, vm, d, s),
             onTapBox: (d, s) => _openLunchbox(context, vm, d, s),
             onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
+            roster: _roster,
             readOnly: readOnly,
             onTapRecipe: (id) => _navigateToRecipe(context, id),
           )
@@ -277,6 +284,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onTapLunchbox: (d, slot) => _openLunchbox(context, vm, d, slot),
             onTapDay: (d) => unawaited(showRecurringDayRuleSheet(context, d)),
             ruleDays: _ruleDays,
+            isLit: placing ? vm.isPlaceSelfTarget : null,
             household: household,
           ),
       ],
@@ -307,27 +315,18 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     DayOfWeek day,
     MealSlot slot,
   ) async {
-    final picked = await RecipeSelectionDialogs.showMenuRecipeSelector(
+    // "Jag placerar själv": a lit place takes a dish from the tray.
+    if (vm.hasOverflow && vm.isPlaceSelfTarget(day, slot)) {
+      return showPlaceFromTray(context, vm: vm, day: day, slot: slot);
+    }
+    await showEmptyCellFlow(
       context,
-      categoryName: slot.displayLabel,
-      onLunchbox: slot == MealSlot.lunch
-          ? () => _openLunchbox(context, vm, day, slot)
-          : null,
-      onSuggest: slot.isMulti || vm.plan == null
-          ? null
-          : () async {
-              final dish = await DaySuggestionSheet.show(
-                context,
-                plan: vm.plan!,
-                day: day,
-                slot: slot,
-              );
-              if (dish == null || !context.mounted) return;
-              await _placePicked(context, vm, day, slot, [dish]);
-            },
+      vm: vm,
+      day: day,
+      slot: slot,
+      place: (picked) => _placePicked(context, vm, day, slot, picked),
+      openLunchbox: () => _openLunchbox(context, vm, day, slot),
     );
-    if (picked == null || picked.isEmpty || !context.mounted) return;
-    await _placePicked(context, vm, day, slot, picked);
   }
 
   Future<void> _openLunchbox(
@@ -377,7 +376,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
   }
 
   /// A tap on an Övrigt cell lists its dishes: the cell only has room for the
-  /// first, and this is where a dish is opened or another added.
+  /// first, and this is where a dish is reached or another added.
   Future<void> _onTapOvrigt(
     BuildContext context,
     WeeklyMenuPlanViewModel vm,
@@ -394,8 +393,17 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     );
     if (!context.mounted) return;
     switch (result) {
-      case OvrigtOpenDish(:final entry):
-        await _navigateToRecipe(context, entry.recipeId, entry: entry);
+      case OvrigtPickDish(:final entry):
+        await showEntryActions(
+          context,
+          vm: vm,
+          entry: entry,
+          openPresence: _roster.length > 1
+              ? (d, s) => _onTapPresence(context, vm, d, s)
+              : null,
+          household: _household,
+          openRecipe: (e) => _navigateToRecipe(context, e.recipeId, entry: e),
+        );
       case OvrigtAddDish():
         await _onTapEmptySlot(context, vm, day, MealSlot.ovrigt);
       case null:

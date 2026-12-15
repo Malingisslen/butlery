@@ -20,7 +20,6 @@ class ShoppingTwoPanes extends StatelessWidget {
     required this.bar,
     required this.detail,
     this.floatingActionButton,
-    this.bottomBar,
     super.key,
   });
 
@@ -31,7 +30,6 @@ class ShoppingTwoPanes extends StatelessWidget {
   /// The right side's own, so they stand under the list and not across both
   /// sides.
   final Widget? floatingActionButton;
-  final Widget? bottomBar;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +63,6 @@ class ShoppingTwoPanes extends StatelessWidget {
               floatingActionButtonLocation:
                   FloatingActionButtonLocation.centerFloat,
               floatingActionButton: floatingActionButton,
-              bottomNavigationBar: bottomBar,
             ),
           ),
         ),

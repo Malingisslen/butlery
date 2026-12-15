@@ -94,7 +94,6 @@ final shellHosts = <String, StateHost>{
           context,
           title: sv.householdAllergenShareConfirmTitle,
           message: sv.householdAllergenShareConfirmBody,
-          titleIcon: ButleryIcons.lock,
           primaryActionIcon: ButleryIcons.lock,
           primaryActionText: sv.householdAllergenShareConfirmAction,
         ),

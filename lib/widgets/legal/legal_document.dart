@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/views/legal/markdown_body.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/legal/legal_link_foot.dart';
@@ -60,7 +61,7 @@ class _LegalDocumentState extends State<LegalDocument> {
       target,
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
-          : const Duration(milliseconds: 250),
+          : AppMotion.standard,
     );
   }
 

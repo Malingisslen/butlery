@@ -7,6 +7,9 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 
 const String appealMailAddress = 'overklagande@butlery.se';
+const String contactMailAddress = 'info@butlery.se';
+
+Uri buildContactMailUri() => Uri(scheme: 'mailto', path: contactMailAddress);
 
 /// The prefilled body for appealing one report. Takes only the four values the
 /// mail may carry, so a report's free text, content id and owner id cannot
@@ -25,14 +28,19 @@ Uri buildAppealMailUri({required String subject, required String body}) => Uri(
   queryParameters: {'subject': subject, 'body': body},
 );
 
-/// Opens the mail app on [uri]; a snackbar tells the user if that fails.
-Future<void> launchAppealMail(BuildContext context, Uri uri) async {
+/// Opens the mail app on [uri]; a snackbar tells the user if that fails, with
+/// [failureText] when the failure line must name another address.
+Future<void> launchAppealMail(
+  BuildContext context,
+  Uri uri, {
+  String? failureText,
+}) async {
   try {
     final launched = await launchUrl(uri);
     if (!launched && context.mounted) {
       SnackBarUtils.showFailure(
         context,
-        what: context.l10n.appealEmailLaunchFailed,
+        what: failureText ?? context.l10n.appealEmailLaunchFailed,
       );
     }
   } catch (e) {
@@ -40,7 +48,7 @@ Future<void> launchAppealMail(BuildContext context, Uri uri) async {
     if (context.mounted) {
       SnackBarUtils.showFailure(
         context,
-        what: context.l10n.appealEmailLaunchFailed,
+        what: failureText ?? context.l10n.appealEmailLaunchFailed,
       );
     }
   }

@@ -130,7 +130,6 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
     subcollections: ["items"],
   },
   { name: "unified_shared_shopping_lists" },
-  { name: "shopping_list_templates" },
   { name: "presence" },
   {
     name: "recipePresence",

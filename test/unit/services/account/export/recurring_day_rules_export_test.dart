@@ -1,7 +1,8 @@
-/// BUT-2490: the saved weekly rules live on `users/{uid}/settings/preferences`,
-/// so the Art. 15 bundle's `preferences` section must carry them as stored.
-/// The erasure side needs no new step: the cascade deletes the whole
-/// `settings` collection (functions/src/account/cascade/user-subcollections.ts).
+/// BUT-2490: the fixed days live on `users/{uid}/settings/preferences`, so the
+/// Art. 15 bundle's `preferences` section must carry them as stored, the v1
+/// list too while a document still holds it. The erasure side needs no new
+/// step: the cascade deletes the whole `settings` collection
+/// (functions/src/account/cascade/user-subcollections.ts).
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -30,34 +31,53 @@ class _FakeExports extends Fake implements FirebaseDataExportRepository {
   ];
 }
 
+Future<Map<String, dynamic>> _export(Map<String, dynamic> stored) async {
+  final section = await PreferencesExportManager(
+    dataExportRepository: _FakeExports(stored),
+  ).exportPreferences('u1');
+  expect(section.containsKey('error_code'), isFalse);
+  return section['preferences'] as Map<String, dynamic>;
+}
+
 void main() {
-  test('the preferences section exports the saved weekly rules', () async {
-    final rule = RecurringDayRule.create(
+  test('the preferences section exports the fixed days as stored', () async {
+    const rule = RecurringDayRule(
       day: DayOfWeek.mon,
       meal: MealSlot.middag,
-      food: RecurringFood.fisk,
+      text: 'fisk',
     );
-    final stored = {
+    final preferences = await _export({
       'notificationsEnabled': true,
-      RecurringDayRules.field: RecurringDayRules.toFirestoreList([rule]),
-    };
+      RecurringDayRules.field: RecurringDayRules.toFirestoreMap([rule]),
+    });
 
-    final section = await PreferencesExportManager(
-      dataExportRepository: _FakeExports(stored),
-    ).exportPreferences('u1');
+    expect(preferences[RecurringDayRules.field], {
+      '1-middag': {'text': 'fisk', 'paused': false},
+    });
+  });
 
-    final preferences = section['preferences'] as Map<String, dynamic>;
-    expect(preferences[RecurringDayRules.field], [
+  test('a document holding both shapes exports both', () async {
+    final legacy = [
       {
-        'id': '1-middag',
-        'weekday': 1,
+        'id': '5-middag',
+        'weekday': 5,
         'meal': 'middag',
-        'kind': 'proteinCategory',
-        'value': 'fish',
+        'kind': 'tag',
+        'value': 'taco',
         'quick': false,
         'paused': false,
       },
-    ]);
-    expect(section.containsKey('error_code'), isFalse);
+    ];
+    final preferences = await _export({
+      RecurringDayRules.field: {
+        '1-middag': {'text': 'fisk', 'paused': false},
+      },
+      RecurringDayRules.legacyField: legacy,
+    });
+
+    expect(preferences[RecurringDayRules.field], {
+      '1-middag': {'text': 'fisk', 'paused': false},
+    });
+    expect(preferences[RecurringDayRules.legacyField], legacy);
   });
 }

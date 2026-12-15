@@ -27,6 +27,7 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/views/social/friend_profile_view.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
+import 'package:butlery/widgets/common/buttons/saffron_round_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -199,22 +200,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // "Skicka meddelande" is the one primary action; "Dela ett recept" is the
-    // outlined one next to it.
-    final heroes = find.byType(HeroButton);
-    expect(heroes, findsOneWidget);
-    expect(
-      find.descendant(of: heroes, matching: find.text('Skicka meddelande')),
-      findsOneWidget,
-    );
-    expect(find.text('Dela ett recept'), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.text('Dela ett recept'),
-        matching: find.byType(HeroButton),
-      ),
-      findsNothing,
-    );
+    // "Skicka meddelande" is the one action, a round button on the band; the
+    // recipe share is the first row under MELLAN ER.
+    expect(find.byType(SaffronRoundButton), findsOneWidget);
+    expect(find.bySemanticsLabel('Skicka meddelande'), findsOneWidget);
+    expect(find.byType(HeroButton), findsNothing);
+    expect(find.text('Dela ett recept med Anna Svensson'), findsOneWidget);
 
     expect(find.text('MELLAN ER'), findsOneWidget);
     expect(find.text('Delat med dig av Anna Svensson'), findsOneWidget);
@@ -261,30 +252,34 @@ void main() {
     expect(find.text('Annas publika recept'), findsNothing);
   });
 
-  testWidgets('Skicka meddelande is the saffron primary button', (
-    tester,
-  ) async {
+  testWidgets('Skicka meddelande is a saffron round button', (tester) async {
     await tester.pumpWidget(
       createLocalizedTestApp(child: FriendProfileView(friend: _friend)),
     );
     await tester.pumpAndSettle();
 
-    final hero = find.ancestor(
-      of: find.text('Skicka meddelande'),
-      matching: find.byType(HeroButton),
-    );
-    expect(hero, findsOneWidget);
     final fill = tester
-        .widget<FilledButton>(
-          find.descendant(
-            of: hero,
-            matching: find.byWidgetPredicate((w) => w is FilledButton),
-          ),
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byType(SaffronRoundButton),
+                matching: find.byType(Material),
+              )
+              .first,
         )
-        .style!
-        .backgroundColor!
-        .resolve({});
+        .color;
     expect(fill, AppModeColors.actionPrimary(Brightness.light));
+    final shape = tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byType(SaffronRoundButton),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .shape;
+    expect(shape, isA<CircleBorder>());
   });
 
   testWidgets('Ta bort som vän removes the friend after confirming and leaves '

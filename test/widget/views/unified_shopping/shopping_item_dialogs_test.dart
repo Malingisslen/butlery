@@ -82,6 +82,8 @@ void main() {
 
       await tester.enterText(fieldLabelled('Varunamn'), 'Mjölk');
       await tester.enterText(fieldLabelled('Enhet'), 'liter');
+      await tester.tap(find.byKey(const ValueKey('shopping-add-note')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         fieldLabelled('Anteckning (valfritt)'),
         'Ekologisk',
@@ -224,6 +226,39 @@ void main() {
       expect(savedArgs()[#category], ShoppingCategory.dairy);
     });
 
+    testWidgets('the suggested category is marked, and the mark goes when the '
+        'user types their own', (tester) async {
+      await openAdd(tester);
+      expect(find.text('föreslagen'), findsNothing);
+
+      await tester.enterText(fieldLabelled('Varunamn'), 'Mjölk');
+      await tester.pump();
+      expect(find.text('föreslagen'), findsOneWidget);
+
+      await tester.enterText(fieldLabelled('Kategori'), 'frozen');
+      await tester.pump();
+      expect(find.text('föreslagen'), findsNothing);
+
+      // Their own pick is not overwritten by a later change to the name.
+      await tester.enterText(fieldLabelled('Varunamn'), 'Ost');
+      await tester.pump();
+      expect(textIn(tester, 'Kategori'), 'frozen');
+    });
+
+    testWidgets('the note field stays behind its link until it is asked '
+        'for', (tester) async {
+      await openAdd(tester);
+
+      expect(find.text('Anteckning (valfritt)'), findsNothing);
+      expect(find.text('Lägg till anteckning'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('shopping-add-note')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Anteckning (valfritt)'), findsOneWidget);
+      expect(find.text('Lägg till anteckning'), findsNothing);
+    });
+
     testWidgets('no category at all saves as other', (tester) async {
       await openAdd(tester);
 
@@ -256,6 +291,8 @@ void main() {
       await tester.enterText(fieldLabelled('Varunamn'), '  Mjölk  ');
       await tester.enterText(fieldLabelled('Enhet'), ' liter ');
       await tester.enterText(fieldLabelled('Kategori'), ' frozen ');
+      await tester.tap(find.byKey(const ValueKey('shopping-add-note')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         fieldLabelled('Anteckning (valfritt)'),
         '  Ekologisk ',
@@ -273,6 +310,8 @@ void main() {
       await openAdd(tester);
 
       await tester.enterText(fieldLabelled('Varunamn'), 'Bananer');
+      await tester.tap(find.byKey(const ValueKey('shopping-add-note')));
+      await tester.pumpAndSettle();
       await tester.enterText(fieldLabelled('Anteckning (valfritt)'), '   ');
       await tester.tap(find.text('Lägg till'));
       await tester.pumpAndSettle();
@@ -299,6 +338,10 @@ void main() {
     ) async {
       await openAdd(tester);
 
+      // The note sits behind a link, so the sheet opens with four inputs.
+      expect(find.byType(StyledInput), findsNWidgets(4));
+      await tester.tap(find.byKey(const ValueKey('shopping-add-note')));
+      await tester.pumpAndSettle();
       expect(
         find.byType(StyledInput),
         findsNWidgets(5),
@@ -431,9 +474,12 @@ void main() {
       await openAdd(tester);
 
       await tester.enterText(fieldLabelled('Varunamn'), 'Ost');
-      await tester.tap(find.text('Avbryt'));
+      // The sheet has no Avbryt: dragging it away or tapping outside is the
+      // way out, and saves nothing.
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
+      expect(find.text('Lägg till vara'), findsNothing);
       expect(saves, isEmpty);
       expect(errors, isEmpty);
     });

@@ -1,0 +1,278 @@
+/// Which [RecipeUpdateOutcome] a personal recipe update reports: a caller
+/// deletes an uploaded photo only on `refusedBeforeWrite`, so a refusal that
+/// came after the cache write began must never be reported as one.
+library;
+
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:butlery/core/exceptions/repository_exception.dart';
+import 'package:butlery/core/rate_limiting/rate_limiter.dart';
+import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/services/offline_service.dart';
+import 'package:butlery/services/unified/modules/personal_recipe_module.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
+
+import '../../../../test_support/base_unit_test.dart';
+import '../../../../infrastructure/factories/recipe_factory.dart';
+import '../../../../infrastructure/mocks/production_mocks.dart';
+import '../../../../infrastructure/di/test_service_locator.dart';
+
+class _MockOfflineQueue extends Mock implements OfflineService {}
+
+class _MockResolver extends Mock implements IngredientIdResolver {}
+
+class _WebAdapter extends MockRecipeServiceAdapter {
+  Future<bool> Function(Recipe recipe) answer = (_) async => true;
+
+  @override
+  Future<bool> updateRecipeOnRevision(Recipe recipe) => answer(recipe);
+}
+
+void main() {
+  late FakeJsonCacheHelper cache;
+  late _WebAdapter web;
+  late _MockOfflineQueue queue;
+  late Recipe recipe;
+  String? userId;
+  String? lastError;
+  var queueReady = false;
+  IngredientIdResolver? resolver;
+
+  setUpAll(() async {
+    await BaseUnitTest.setupUnit();
+    registerFallbackValue(RecipeFactory.build());
+    registerFallbackValue(SyncOperation.update);
+  });
+
+  setUp(() async {
+    await TestServiceLocator.initialize();
+    RateLimiter().reset();
+    cache = FakeJsonCacheHelper();
+    web = _WebAdapter();
+    queue = _MockOfflineQueue();
+    when(() => queue.isQueueReady).thenAnswer((_) => queueReady);
+    when(
+      () => queue.queueRecipeWrite(
+        any(),
+        any(),
+        operation: any(named: 'operation'),
+        queueTagging: any(named: 'queueTagging'),
+      ),
+    ).thenAnswer((_) async => 'op');
+    userId = 'user-1';
+    lastError = null;
+    queueReady = false;
+    resolver = null;
+    recipe = RecipeFactory.build(
+      id: 'r1',
+      title: 'Pannkakor',
+      createdBy: 'user-1',
+    );
+  });
+
+  tearDown(() async {
+    RateLimiter().reset();
+    BaseUnitTest.resetMocks();
+    await TestServiceLocator.reset();
+  });
+
+  tearDownAll(() async {
+    await BaseUnitTest.teardownUnit();
+  });
+
+  PersonalRecipeModule module() => PersonalRecipeModule(
+    recipeRepository: MockRecipeRepository(),
+    getCacheHelper: () => cache,
+    getCurrentUserId: () => userId,
+    getCurrentUserDisplayName: () => 'Test',
+    setError: (e) => lastError = e,
+    notifyListeners: () {},
+    getServiceAdapter: () => web,
+    getFeatureFlags: () => null,
+    getRealtimeSync: () => null,
+    getAuditRepository: () => null,
+    getOfflineQueue: () => queue,
+    ingredientIdResolver: resolver,
+    onRevisionConflict: (_, _) async {},
+  );
+
+  Future<bool> cached() async => await cache.loadJson('r1') != null;
+
+  group('saved', () {
+    test('a queued update', () async {
+      queueReady = true;
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.saved,
+      );
+    });
+
+    test('a web update the server accepted', () async {
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.saved,
+      );
+    });
+
+    test('a web update that lost a revision race', () async {
+      web.answer = (_) => Future<bool>.error(
+        RecipeRevisionConflictException(recipe.copyWith(title: 'X')),
+      );
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.saved,
+      );
+    });
+  });
+
+  group('refusedBeforeWrite', () {
+    test('when nobody is signed in', () async {
+      userId = null;
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.refusedBeforeWrite,
+      );
+      expect(await cached(), isFalse);
+    });
+
+    test('for a recipe that is not personal', () async {
+      final shared = Recipe.collaborative(
+        title: 'Delad',
+        description: '',
+        ingredients: const ['a'],
+        instructions: const ['b'],
+        mealType: 'Middag',
+        ownerId: 'user-1',
+        ownerDisplayName: 'Test',
+        memberPermissions: const {},
+      );
+
+      expect(
+        await module().updatePersonalRecipeOutcome(shared),
+        RecipeUpdateOutcome.refusedBeforeWrite,
+      );
+      expect(lastError, isNotNull);
+    });
+
+    test('when the rate limit refuses', () async {
+      final limiter = RateLimiter();
+      while (limiter.checkLimit(RateLimitOperation.updateRecipe).allowed) {}
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.refusedBeforeWrite,
+      );
+      expect(await cached(), isFalse);
+    });
+
+    test('when linking ingredient ids throws', () async {
+      final failing = _MockResolver();
+      when(() => failing.resolve(any())).thenThrow(StateError('registry'));
+      resolver = failing;
+      recipe.core.structuredIngredients = const [
+        RecipeIngredient(amount: 1, name: 'mjölk', raw: '1 mjölk'),
+      ];
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.refusedBeforeWrite,
+      );
+      expect(await cached(), isFalse);
+    });
+  });
+
+  group('mayHaveWritten', () {
+    test('when the queue throws after the cache was written', () async {
+      queueReady = true;
+      when(
+        () => queue.queueRecipeWrite(
+          any(),
+          any(),
+          operation: any(named: 'operation'),
+          queueTagging: any(named: 'queueTagging'),
+        ),
+      ).thenThrow(StateError('disk full'));
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.mayHaveWritten,
+      );
+      expect(await cached(), isTrue);
+    });
+
+    test('when a rate-limit refusal comes from inside the write', () async {
+      queueReady = true;
+      when(
+        () => queue.queueRecipeWrite(
+          any(),
+          any(),
+          operation: any(named: 'operation'),
+          queueTagging: any(named: 'queueTagging'),
+        ),
+      ).thenThrow(
+        RateLimitException(
+          message: 'queue',
+          operation: RateLimitOperation.updateRecipe,
+        ),
+      );
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.mayHaveWritten,
+      );
+    });
+
+    test('when the web sync answers false', () async {
+      web.answer = (_) async => false;
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.mayHaveWritten,
+      );
+    });
+
+    test('when the web sync throws', () async {
+      web.answer = (_) => Future<bool>.error(StateError('offline'));
+
+      expect(
+        await module().updatePersonalRecipeOutcome(recipe),
+        RecipeUpdateOutcome.mayHaveWritten,
+      );
+    });
+
+    test('when the web sync times out, though the write was not '
+        'cancelled', () {
+      fakeAsync((async) {
+        final never = Completer<bool>();
+        web.answer = (_) => never.future;
+        RecipeUpdateOutcome? outcome;
+
+        module().updatePersonalRecipeOutcome(recipe).then((o) => outcome = o);
+        async.elapse(const Duration(seconds: 29));
+        expect(outcome, isNull);
+        async.elapse(const Duration(seconds: 2));
+
+        expect(outcome, RecipeUpdateOutcome.mayHaveWritten);
+      });
+    });
+  });
+
+  test('the bool API is true only for saved', () async {
+    expect(await module().updatePersonalRecipe(recipe), isTrue);
+
+    web.answer = (_) async => false;
+    expect(await module().updatePersonalRecipe(recipe), isFalse);
+
+    userId = null;
+    expect(await module().updatePersonalRecipe(recipe), isFalse);
+  });
+}

@@ -10,7 +10,7 @@ import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// Shopping share operations coordinator.
-/// Orchestrates shopping list sharing via export, import, templates, external sharing, and social collaboration.
+/// Orchestrates shopping list sharing via export, import, external sharing, and social collaboration.
 /// Delegates to specialized modules for each concern.
 
 /// Consolidated shopping export module (simplified)
@@ -57,21 +57,6 @@ class ShoppingExternalShareModule {
   }
 }
 
-/// Consolidated shopping template module (simplified)
-class ShoppingTemplateModule {
-  ShoppingTemplateModule();
-
-  Future<bool> saveAsTemplate({
-    required String listId,
-    required String templateName,
-    String? description,
-  }) async => true;
-  Future<String?> createFromTemplate({
-    required String templateId,
-    String? customName,
-  }) async => 'new-list-id';
-}
-
 /// Consolidated shopping import module (simplified)
 class ShoppingImportModule {
   ShoppingImportModule();
@@ -91,7 +76,6 @@ class ShoppingShareOperations {
   // Focused modules
   late final ShoppingExportModule _exportModule;
   late final ShoppingExternalShareModule _externalShareModule;
-  late final ShoppingTemplateModule _templateModule;
   late final ShoppingImportModule _importModule;
   late final ShoppingSocialShareModule _socialShareModule;
 
@@ -122,7 +106,6 @@ class ShoppingShareOperations {
       permissionService: _permissionService,
       generateShortUrl: _generateShortUrl,
     );
-    _templateModule = ShoppingTemplateModule();
     _importModule = ShoppingImportModule();
     _socialShareModule = ShoppingSocialShareModule(
       firestore: _firestoreRepository.firestore,
@@ -162,26 +145,6 @@ class ShoppingShareOperations {
   /// Create public link for shopping list
   Future<String?> createPublicLink(String listId) =>
       _externalShareModule.createPublicLink(listId);
-
-  /// Save shopping list as template
-  Future<bool> saveAsTemplate({
-    required String listId,
-    required String templateName,
-    String? description,
-  }) => _templateModule.saveAsTemplate(
-    listId: listId,
-    templateName: templateName,
-    description: description,
-  );
-
-  /// Create shopping list from template
-  Future<String?> createFromTemplate({
-    required String templateId,
-    String? customName,
-  }) => _templateModule.createFromTemplate(
-    templateId: templateId,
-    customName: customName,
-  );
 
   /// Import shopping list from text
   Future<String?> importFromText({
@@ -284,9 +247,6 @@ class ShoppingShareOperations {
 
   /// Get external share module for advanced external sharing
   ShoppingExternalShareModule get externalShare => _externalShareModule;
-
-  /// Get template module for advanced template operations
-  ShoppingTemplateModule get template => _templateModule;
 
   /// Get import module for advanced import operations
   ShoppingImportModule get import => _importModule;

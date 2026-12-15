@@ -103,7 +103,6 @@ abstract final class FirestoreCollections {
   static const String groupWeeklyMenuPlans = 'group_weekly_menu_plans';
   static const String menuLexicon = 'menu_lexicon';
 
-  static const String shoppingListTemplates = 'shopping_list_templates';
   static const String categoryOverrides = 'category_overrides';
 
   // ── User subcollections (under users/{userId}/) ──
@@ -164,6 +163,9 @@ abstract final class FirestoreCollections {
   static const String pantry = 'pantry';
   // BUT-2486 part 5: cooked food kept as boxes in the fridge or freezer.
   static const String mealBoxes = 'meal_boxes';
+  // users/{uid}/recipe_source_texts/{recipeId}: the page text a link import
+  // read, readable by the owner only (källtext, Malin 2026-12-09).
+  static const String recipeSourceTexts = 'recipe_source_texts';
   // BUT-781: per-(reporter, contentOwner) brigade-rate-limit sentinel
   // doc id is the contentOwnerId; field is `lastReportAt: serverTimestamp()`.
   static const String userReportThrottle = 'report_throttle';

@@ -1,6 +1,8 @@
 /// Bottom sheet for building or editing a personal tag automation rule.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
@@ -25,10 +27,15 @@ class RuleBuilderSheet extends StatefulWidget {
   final PersonalTag tag;
   final PersonalTagRule? existingRule;
 
+  /// Counts the saved recipes a draft rule would tag, on the device. Null
+  /// result or no callback: no counter is shown.
+  final Future<int?> Function(PersonalTagRule draft)? countMatches;
+
   const RuleBuilderSheet({
     super.key,
     required this.tag,
     this.existingRule,
+    this.countMatches,
   });
 
   @override
@@ -45,6 +52,12 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
   List<int> _conditionIds = [];
   int _nextConditionId = 0;
   bool _isEnabled = true;
+
+  int? _matchCount;
+  Timer? _countTimer;
+
+  /// Tells a late answer for an older draft from the current one.
+  int _countRun = 0;
 
   bool get _isEditing => widget.existingRule != null;
 
@@ -68,12 +81,54 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
       ];
       _conditionIds = [_nextConditionId++];
     }
+    _scheduleCount();
   }
 
   @override
   void dispose() {
+    _countTimer?.cancel();
     _nameController.dispose();
     super.dispose();
+  }
+
+  bool _conditionComplete(RuleCondition c) =>
+      c.type.isNumeric ? c.numericValue != 0 : c.stringValue.trim().isNotEmpty;
+
+  // Typing fires this on every key, and a count walks every saved recipe, so
+  // it waits for a pause.
+  void _scheduleCount() {
+    _countTimer?.cancel();
+    final count = widget.countMatches;
+    if (count == null || !_conditions.every(_conditionComplete)) {
+      _countRun++;
+      if (_matchCount != null) setState(() => _matchCount = null);
+      return;
+    }
+    final run = ++_countRun;
+    _countTimer = Timer(AppDimensions.inputDebounce, () async {
+      final draft = _buildRule(_nameController.text.trim());
+      final result = await count(draft);
+      if (!mounted || run != _countRun) return;
+      setState(() => _matchCount = result);
+    });
+  }
+
+  PersonalTagRule _buildRule(String name) {
+    if (_isEditing) {
+      return widget.existingRule!.copyWith(
+        name: name,
+        conditions: _conditions,
+        matchMode: _matchMode,
+        isEnabled: _isEnabled,
+      );
+    }
+    return PersonalTagRule.create(
+      tagId: widget.tag.id,
+      name: name,
+      conditions: _conditions,
+      matchMode: _matchMode,
+      isEnabled: _isEnabled,
+    );
   }
 
   void _addCondition() {
@@ -87,6 +142,7 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
         ),
       );
     });
+    _scheduleCount();
   }
 
   void _removeCondition(int index) {
@@ -95,6 +151,7 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
         _conditions.removeAt(index);
         _conditionIds.removeAt(index);
       });
+      _scheduleCount();
     }
   }
 
@@ -111,6 +168,7 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
         value: value,
       );
     });
+    _scheduleCount();
   }
 
   void _save() {
@@ -140,25 +198,7 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
       }
     }
 
-    PersonalTagRule rule;
-    if (_isEditing) {
-      rule = widget.existingRule!.copyWith(
-        name: name,
-        conditions: _conditions,
-        matchMode: _matchMode,
-        isEnabled: _isEnabled,
-      );
-    } else {
-      rule = PersonalTagRule.create(
-        tagId: widget.tag.id,
-        name: name,
-        conditions: _conditions,
-        matchMode: _matchMode,
-        isEnabled: _isEnabled,
-      );
-    }
-
-    Navigator.of(context).pop(rule);
+    Navigator.of(context).pop(_buildRule(name));
   }
 
   @override
@@ -185,7 +225,20 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
                   _buildConditionsHeader(),
                   const SizedBox(height: AppDimensions.space8),
                   _buildConditionsList(),
-                  const SizedBox(height: AppDimensions.space24),
+                  if (_matchCount != null)
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: AppDimensions.space8,
+                      ),
+                      child: Text(
+                        context.l10n.ruleMatchCount(_matchCount!),
+                        key: const ValueKey('rule-match-count'),
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: AppDimensions.space16),
                   _buildEnabledSwitch(),
                   const SizedBox(height: AppDimensions.spacingXxl),
                 ],
@@ -254,7 +307,10 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
             (MatchMode.any, context.l10n.ruleMatchModeAnyShort),
           ],
           selected: _matchMode,
-          onChanged: (picked) => setState(() => _matchMode = picked),
+          onChanged: (picked) {
+            setState(() => _matchMode = picked);
+            _scheduleCount();
+          },
         ),
       ],
     );

@@ -5,7 +5,8 @@
  * A deleted trash copy takes its photos with it only when the recipe was not
  * restored and no copy with the same id stands now. The ordering
  * case (delete, restore, delete, then the first trigger arrives late) is the
- * one a recipe-exists check alone gets wrong.
+ * one a recipe-exists check alone gets wrong. The recipe's stored page text
+ * (källtext) goes only where the photos go.
  *
  * Run: npx ts-node src/__tests__/cleanup-trash-storage.test.ts
  */
@@ -174,6 +175,64 @@ async function main(): Promise<void> {
     await handleTrashItemDeleted({ db, bucket }, UID, ID, data);
     check("traversal, other-uid, avatar and export paths are refused",
       bucket.deleted.length === 0, `deleted=${bucket.deleted}`);
+  }
+
+  // ── the stored page text (källtext) ──
+  const TEXT = `users/${UID}/recipe_source_texts/${ID}`;
+  {
+    const db = new FakeDb();
+    db.docs.set(TEXT, { text: "Sidtext" });
+    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]) }, UID, ID, copy(T1));
+    check("deleted: the page text goes", out === "deleted" && !db.docs.has(TEXT),
+      `outcome=${out} text=${db.docs.has(TEXT)}`);
+  }
+  {
+    const db = new FakeDb();
+    db.docs.set(TEXT, { text: "Sidtext" });
+    const data = { ...copy(T1), sourceId: "recipe-9" };
+    db.docs.set(`users/${UID}/recipe_source_texts/recipe-9`, { text: "Annan" });
+    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([]) }, UID, ID, data);
+    check("deleted: the text of the copy's sourceId goes, not the item id's",
+      out === "deleted" && !db.docs.has(`users/${UID}/recipe_source_texts/recipe-9`) &&
+        db.docs.has(TEXT), `outcome=${out}`);
+  }
+  {
+    const db = new FakeDb();
+    db.docs.set(TEXT, { text: "Sidtext" });
+    db.docs.set(`users/${UID}/recipes/${ID}`, { core: {} });
+    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]) }, UID, ID, copy(T1));
+    check("restored: the page text stays", out === "restored" && db.docs.has(TEXT),
+      `outcome=${out}`);
+  }
+  {
+    const db = new FakeDb();
+    db.docs.set(TEXT, { text: "Sidtext" });
+    db.docs.set(`users/${UID}/trash/${ID}`, copy(T2));
+    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]) }, UID, ID, copy(T1));
+    check("superseded: the page text stays", out === "superseded" && db.docs.has(TEXT),
+      `outcome=${out}`);
+  }
+  {
+    class TextDeleteFails extends FakeDb {
+      doc(path: string) {
+        const inner = super.doc(path);
+        if (path !== TEXT) return inner;
+        return { ...inner, delete: async () => { throw new Error("unavailable"); } };
+      }
+    }
+    const db = new TextDeleteFails();
+    db.docs.set(TEXT, { text: "Sidtext" });
+    const bucket = new FakeBucket([PHOTO, THUMB]);
+    let threw = false;
+    let out = "";
+    try {
+      out = await handleTrashItemDeleted({ db, bucket }, UID, ID, copy(T1));
+    } catch {
+      threw = true;
+    }
+    check("a failed page-text delete is logged, not thrown, and the photos still go",
+      !threw && out === "deleted" && bucket.deleted.includes(PHOTO),
+      `threw=${threw} outcome=${out}`);
   }
 
   console.log(`\n${passed}/${passed + failed} passed`);

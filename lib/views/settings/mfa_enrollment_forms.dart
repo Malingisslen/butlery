@@ -8,12 +8,14 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/widgets/common/input/butlery_code_field.dart';
+import 'package:butlery/widgets/common/input/butlery_row_field.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
-/// The first step of enabling two-step verification: what it means, and
-/// the button that starts it.
+/// The first step of enabling two-step verification: what it means, the
+/// steps it takes, and the button that starts it.
 class MfaEnrollStartForm extends StatelessWidget {
   const MfaEnrollStartForm({
     super.key,
@@ -26,18 +28,32 @@ class MfaEnrollStartForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final steps = [
+      l10n.mfaStepDownloadApp,
+      l10n.mfaStepSaveBackupCodes,
+      l10n.mfaStepAddKey,
+      l10n.mfaStepEnterCode,
+    ];
     return StyledCard(
       child: Padding(
         padding: const EdgeInsets.all(AppDimensions.space16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              context.l10n.mfaAppTitle,
+              l10n.mfaAppTitle,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: AppDimensions.space8),
-            Text(context.l10n.mfaAppIntro),
+            Text(l10n.mfaAppIntro),
+            ButleryListSection(
+              key: const ValueKey('mfa.steps'),
+              rows: [
+                for (var i = 0; i < steps.length; i++)
+                  _MfaStepRow(number: i + 1, text: steps[i]),
+              ],
+            ),
             const SizedBox(height: AppDimensions.space16),
             FormButton(
               key: const ValueKey('mfa.turnOn'),
@@ -46,6 +62,35 @@ class MfaEnrollStartForm extends StatelessWidget {
               busy: busy,
               expand: true,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One numbered line of the step overview. Read as one line with its number,
+/// since [ButleryRowNumber] keeps the number out of semantics.
+class _MfaStepRow extends StatelessWidget {
+  const _MfaStepRow({required this.number, required this.text});
+
+  final int number;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$number. $text',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppDimensions.space12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            ButleryRowNumber(number),
+            Expanded(child: Text(text, style: AppTextStyles.bodyMedium)),
           ],
         ),
       ),

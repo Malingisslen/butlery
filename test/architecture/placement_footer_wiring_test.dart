@@ -211,7 +211,7 @@ void main() {
       );
     }
     final closure = publishedClosure();
-    expect(closure, contains('showAutoPlacedToast(placed)'));
+    expect(closure, contains('showAutoPlacedToast(placed, base: base)'));
     expect(closure, contains('showWeekReceipt('));
     expect(
       closure,

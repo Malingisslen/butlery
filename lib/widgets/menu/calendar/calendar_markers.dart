@@ -65,6 +65,32 @@ class CalendarAllergenMark extends StatelessWidget {
   }
 }
 
+/// A dish that does not clear the allergen demand of the fixed day on its
+/// place (BUT-2490). Same icon as [CalendarAllergenMark], its own words.
+class CalendarFixedDayMark extends StatelessWidget {
+  const CalendarFixedDayMark({super.key});
+
+  static const Key markKey = ValueKey('menu-fixed-day-warning');
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.l10n.menuFixedDayAllergenBroken;
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: label,
+        child: ButleryIcon(
+          ButleryIcons.triangleAlert,
+          key: markKey,
+          size: AppDimensions.iconSize14,
+          color: Theme.of(context).colorScheme.error,
+        ),
+      ),
+    );
+  }
+}
+
 /// A lunch that is a lunchbox (BUT-2486).
 class CalendarLunchboxMark extends StatelessWidget {
   const CalendarLunchboxMark({super.key});
@@ -81,6 +107,34 @@ class CalendarLunchboxMark extends StatelessWidget {
         label: label,
         child: ButleryIcon(
           ButleryIcons.clipboard,
+          key: markKey,
+          size: AppDimensions.iconSize14,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// A dish that replaced another with "Byt rätt". The words name the dish it
+/// replaced, as the week list does.
+class CalendarSwappedMark extends StatelessWidget {
+  const CalendarSwappedMark({super.key, required this.from});
+
+  final String from;
+
+  static const Key markKey = ValueKey('calendar-swapped-mark');
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.l10n.weeklyMenuSwappedFrom(from);
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: label,
+        child: ButleryIcon(
+          ButleryIcons.swapHorizontal,
           key: markKey,
           size: AppDimensions.iconSize14,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -183,6 +237,8 @@ class CalendarLegend extends StatelessWidget {
     required this.showPresence,
     this.showLunchbox = false,
     this.showUnjudged = false,
+    this.showFixedDay = false,
+    this.showSwapped = false,
   });
 
   final bool showNew;
@@ -190,6 +246,8 @@ class CalendarLegend extends StatelessWidget {
   final bool showPresence;
   final bool showLunchbox;
   final bool showUnjudged;
+  final bool showFixedDay;
+  final bool showSwapped;
 
   static const Key legendKey = ValueKey('calendar-legend');
 
@@ -199,7 +257,9 @@ class CalendarLegend extends StatelessWidget {
         !showAllergen &&
         !showPresence &&
         !showLunchbox &&
-        !showUnjudged) {
+        !showUnjudged &&
+        !showFixedDay &&
+        !showSwapped) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
@@ -245,6 +305,15 @@ class CalendarLegend extends StatelessWidget {
               ),
               l10n.weeklyMenuLegendAllergen,
             ),
+          if (showFixedDay)
+            entry(
+              ButleryIcon(
+                ButleryIcons.triangleAlert,
+                size: AppDimensions.iconSize14,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              l10n.weeklyMenuLegendFixedDay,
+            ),
           if (showPresence)
             entry(
               ButleryIcon(
@@ -271,6 +340,15 @@ class CalendarLegend extends StatelessWidget {
                 color: color,
               ),
               l10n.lunchboxUnjudgedMark,
+            ),
+          if (showSwapped)
+            entry(
+              ButleryIcon(
+                ButleryIcons.swapHorizontal,
+                size: AppDimensions.iconSize14,
+                color: color,
+              ),
+              l10n.weeklyMenuLegendSwapped,
             ),
         ],
       ),

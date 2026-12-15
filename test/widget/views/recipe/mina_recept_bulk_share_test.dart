@@ -76,11 +76,7 @@ void main() {
 
     await tester.pumpWidget(
       _app(
-        Builder(
-          builder: (context) => Scaffold(
-            appBar: buildMinaReceptSelectionAppBar(context, viewModel),
-          ),
-        ),
+        buildMinaReceptSelectionBoxScaffold(viewModel),
       ),
     );
     await tester.pumpAndSettle();

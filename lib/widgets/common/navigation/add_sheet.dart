@@ -9,7 +9,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/buttons/hero_button.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -56,7 +55,7 @@ Future<void> showButleryAddSheet(BuildContext context) {
   );
 }
 
-/// The sheet's content: the hero "Snabbspara" and the import routes.
+/// The sheet's content: four ways in and a collapsed "Fler sätt".
 class ButleryAddSheet extends StatelessWidget {
   const ButleryAddSheet({
     required this.onChoose,
@@ -70,8 +69,6 @@ class ButleryAddSheet extends StatelessWidget {
   /// Called instead of [onChoose] when a guest with no imports left picks
   /// link or photo import.
   final VoidCallback? onImportLimit;
-
-  static const Key quickSaveKey = ValueKey<String>('test-add-sheet-quick-save');
 
   /// A guest's import starts here: a fresh id for the server to count, and
   /// the limit sheet instead of the view once the three imports are used.
@@ -115,42 +112,11 @@ class ButleryAddSheet extends StatelessWidget {
             child: Text(l10n.addRecipeTitle, style: AppTextStyles.subpageTitle),
           ),
           const SizedBox(height: AppDimensions.space8),
-          // The sheet's one filled hero, with a two-line face.
-          Semantics(
-            identifier: 'btn-quick-save',
-            child: FormButton(
-              key: quickSaveKey,
-              label: l10n.addSheetQuickSaveTitle,
-              onPressed: () => onChoose(Routes.quickCapture),
-              content: Row(
-                children: [
-                  const ButleryIcon(ButleryIcons.zap),
-                  const SizedBox(width: AppDimensions.space8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.addSheetQuickSaveTitle,
-                          style: AppTextStyles.labelLarge,
-                        ),
-                        Text(
-                          l10n.addSheetQuickSaveSubtitle,
-                          style: AppTextStyles.captionBase,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space8),
           Row(
             children: [
               _RouteTile(
                 identifier: 'btn-import-url',
-                label: l10n.recipeImportLink,
+                label: l10n.addSheetLinkOrText,
                 icon: ButleryIcons.link,
                 subtitle: countsAsImport,
                 onTap: () => _chooseImport(Routes.smartImport, isGuest),
@@ -170,42 +136,101 @@ class ButleryAddSheet extends StatelessWidget {
               _RouteTile(
                 identifier: 'btn-photo-import',
                 label: l10n.recipeFromImage,
-                icon: ButleryIcons.image,
+                icon: ButleryIcons.camera,
                 subtitle: countsAsImport,
                 onTap: () => _chooseImport(Routes.photoImport, isGuest),
               ),
               gap,
-              _RouteTile(
-                identifier: 'btn-archive-import',
-                label: l10n.recipeFromArchive,
-                icon: ButleryIcons.archive,
-                onTap: () => onChoose(Routes.importFromArchive),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          // Voice import was reachable from the old
-          // "lägg till" tab, so it stays one tap away here, as a paper tile
-          // like the other import routes.
-          Row(
-            children: [
               _RouteTile(
                 identifier: 'btn-voice-import',
                 label: l10n.recipeVoiceImport,
                 icon: ButleryIcons.mic,
                 onTap: () => onChoose(Routes.voiceImport),
               ),
-              gap,
+            ],
+          ),
+          const SizedBox(height: AppDimensions.space8),
+          _MoreWays(onChoose: onChoose),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Fler sätt": the rarer routes, folded away so the four main cards stay
+/// the whole choice for most people.
+class _MoreWays extends StatefulWidget {
+  const _MoreWays({required this.onChoose});
+
+  final ValueChanged<String> onChoose;
+
+  @override
+  State<_MoreWays> createState() => _MoreWaysState();
+}
+
+class _MoreWaysState extends State<_MoreWays> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          identifier: 'btn-more-ways',
+          button: true,
+          expanded: _open,
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              key: const ValueKey('test-add-sheet-more-ways'),
+              onTap: () => setState(() => _open = !_open),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppDimensions.minTouchTarget,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.addSheetMoreWays,
+                        style: AppTextStyles.bodyBold.copyWith(
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
+                    ButleryIcon(
+                      _open ? ButleryIcons.chevronUp : ButleryIcons.chevronDown,
+                      color: cs.onSurface,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_open) ...[
+          Row(
+            children: [
+              _RouteTile(
+                identifier: 'btn-archive-import',
+                label: l10n.addSheetButlerysRecipes,
+                icon: ButleryIcons.archive,
+                onTap: () => widget.onChoose(Routes.importFromArchive),
+              ),
+              const SizedBox(width: AppDimensions.space8),
               _RouteTile(
                 identifier: 'btn-file-import',
                 label: l10n.recipeFromFile,
                 icon: ButleryIcons.file,
-                onTap: () => onChoose(Routes.fileImport),
+                onTap: () => widget.onChoose(Routes.fileImport),
               ),
             ],
           ),
         ],
-      ),
+      ],
     );
   }
 }

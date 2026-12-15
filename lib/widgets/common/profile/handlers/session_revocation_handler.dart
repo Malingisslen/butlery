@@ -12,6 +12,7 @@ import 'package:butlery/utils/shared_preferences_safe.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// "Logga ut från alla enheter" (BUT-2481): confirm, sign in again with the
 /// provider, ask the server, then this device keeps its own session.
@@ -102,7 +103,7 @@ class SessionRevocationHandler {
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
         content: Text(body),
-        actions: [
+        actions: stackedDialogActions([
           DialogCancelButton(
             onPressed: () => Navigator.pop(dialogContext, false),
           ),
@@ -111,7 +112,7 @@ class SessionRevocationHandler {
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(action),
           ),
-        ],
+        ]),
       ),
     );
     return result ?? false;

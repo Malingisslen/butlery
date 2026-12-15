@@ -21,6 +21,7 @@ import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/layout/heading_actions_row.dart';
+import 'package:butlery/widgets/social/groups/group_members_summary.dart';
 
 /// GroupMembersList - Members list component.
 ///
@@ -77,6 +78,7 @@ class _GroupMembersListView extends StatefulWidget {
 
 class _GroupMembersListViewState extends State<_GroupMembersListView> {
   bool _selectionMode = false;
+  bool _expanded = false;
   final Set<String> _selectedIds = {};
 
   /// The last bulk removal when only some went (P5-U33). Cleared by "Klart",
@@ -110,12 +112,16 @@ class _GroupMembersListViewState extends State<_GroupMembersListView> {
   void _enterSelection(String uid) {
     setState(() {
       _selectionMode = true;
+      _expanded = true;
       _selectedIds.add(uid);
     });
   }
 
   void _startSelection() {
-    setState(() => _selectionMode = true);
+    setState(() {
+      _selectionMode = true;
+      _expanded = true;
+    });
   }
 
   /// Taking the last tick off leaves selection mode.
@@ -189,6 +195,9 @@ class _GroupMembersListViewState extends State<_GroupMembersListView> {
     final pendingInvitations = widget.pendingInvitations;
 
     final cs = Theme.of(context).colorScheme;
+    // The members fold to a row of faces; selecting or a partial outcome
+    // needs the rows themselves.
+    final showMembers = _expanded || _selectionMode || _partial != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -229,27 +238,40 @@ class _GroupMembersListViewState extends State<_GroupMembersListView> {
           ],
         ),
 
-        if (members.isNotEmpty || pendingInvitations.isNotEmpty) ...[
+        if (members.isNotEmpty)
+          GroupMembersSummary(
+            members: members,
+            expanded: showMembers,
+            onTap: () {
+              // Folding ends a selection and closes a partial outcome.
+              if (showMembers) _cancelSelection();
+              setState(() => _expanded = !showMembers);
+            },
+          ),
+
+        if ((showMembers && members.isNotEmpty) ||
+            pendingInvitations.isNotEmpty) ...[
           if (_selectionMode) _buildSelectionBar(context),
           ButleryListSection(
             rows: [
-              for (final member in members)
-                KeyedSubtree(
-                  key: ValueKey(member.uid),
-                  child: GroupMemberCard.build(
-                    context,
-                    member,
-                    widget.group,
-                    widget.onMemberRemoved,
-                    isSelectionMode: _selectionMode,
-                    isSelected: _selectedIds.contains(member.uid),
-                    onSelectionToggle: () => _toggle(member.uid),
-                    onEnterSelection: () => _enterSelection(member.uid),
-                    removalFailure: _selectedIds.contains(member.uid)
-                        ? _partial?.reasons[member.uid]
-                        : null,
+              if (showMembers)
+                for (final member in members)
+                  KeyedSubtree(
+                    key: ValueKey(member.uid),
+                    child: GroupMemberCard.build(
+                      context,
+                      member,
+                      widget.group,
+                      widget.onMemberRemoved,
+                      isSelectionMode: _selectionMode,
+                      isSelected: _selectedIds.contains(member.uid),
+                      onSelectionToggle: () => _toggle(member.uid),
+                      onEnterSelection: () => _enterSelection(member.uid),
+                      removalFailure: _selectedIds.contains(member.uid)
+                          ? _partial?.reasons[member.uid]
+                          : null,
+                    ),
                   ),
-                ),
               // The invited sit at the end of the same list, marked "Inbjuden".
               for (final invitation in pendingInvitations)
                 KeyedSubtree(

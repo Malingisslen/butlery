@@ -67,6 +67,10 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
   final List<String> _pendingStorageDeletes = [];
   final Map<String, ImageUploadStatus> _lastDeletedStatus = {};
 
+  /// Where each undoable removal sat, so undo returns the picture to its
+  /// place and a removed cover is the cover again.
+  final Map<String, int> _lastDeletedIndex = {};
+
   String? _temporaryRecipeId; // Temporary ID for immediate uploads
 
   bool _isUploadingImage = false;
@@ -630,6 +634,9 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
         // in-place and `keys.last` would still point at the FIRST entry.
         _lastDeletedStatus.remove(pathOrUrl);
         _lastDeletedStatus[pathOrUrl] = imageStatus;
+        _lastDeletedIndex[pathOrUrl] = _imageStates.keys.toList().indexOf(
+          pathOrUrl,
+        );
       }
 
       // Remove from in-memory state for immediate UI feedback.
@@ -670,7 +677,15 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
     final lastKey = _lastDeletedStatus.keys.last;
     final restored = _lastDeletedStatus.remove(lastKey)!;
 
-    _imageStates[lastKey] = restored;
+    final index = _lastDeletedIndex.remove(lastKey) ?? _imageStates.length;
+    final keys = _imageStates.keys.toList()
+      ..insert(index.clamp(0, _imageStates.length), lastKey);
+    final before = Map<String, ImageUploadStatus>.of(_imageStates);
+    _imageStates
+      ..clear()
+      ..addEntries([
+        for (final key in keys) MapEntry(key, before[key] ?? restored),
+      ]);
     if (restored.url != null) {
       _pendingStorageDeletes.remove(restored.url);
     }
@@ -688,11 +703,13 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
   Future<void> commitPendingStorageDeletes() async {
     if (_pendingStorageDeletes.isEmpty) {
       _lastDeletedStatus.clear();
+      _lastDeletedIndex.clear();
       return;
     }
     final toDelete = List<String>.from(_pendingStorageDeletes);
     _pendingStorageDeletes.clear();
     _lastDeletedStatus.clear();
+    _lastDeletedIndex.clear();
 
     for (final url in toDelete) {
       try {

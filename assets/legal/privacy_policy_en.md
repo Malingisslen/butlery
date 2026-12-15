@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 15, 2026
-**Version:** 1.48
+**Version:** 1.51
 
 ---
 
@@ -59,7 +59,7 @@ We collect the following types of personal data when you use Butlery:
 
 ### 3.3 Information from third parties
 
-- **Imported recipes:** Recipes you import from external websites. If the page names who wrote the recipe, we save that name with the recipe so it shows where the recipe comes from.
+- **Imported recipes:** Recipes you import from external websites. If the page names who wrote the recipe, we save that name with the recipe so it shows where the recipe comes from. When you import from a link, we also save the page's text, shortened if it is very long, so that you can compare the recipe with the original. Email addresses, phone numbers, personal identity numbers and street addresses are removed from the text first. The text is stored separately and other users cannot read it, not even the people you share the recipe with. It is never shown on your profile and does not come along when the app shares the recipe or a menu, makes a copy of the recipe or a backup. It stays while the recipe is in the trash and is then deleted with the recipe. Should that deletion fail, the text is deleted when you delete your account. It is included in the data export. You can delete the text yourself when you edit the recipe.
 - **Images from other websites:** The image on a recipe you imported from a website is shown directly from that website and is not copied to Butlery. When the image is shown, or when you tap “Open original”, your device fetches it from the website, which then sees your IP address. What the website does with it is governed by its own privacy policy.
 - **Sign-in with Google or Apple:** If you choose "Continue with Google" or "Continue with Apple", we receive your name, your email address and your user ID at Google or Apple. See section 6.5.
 - **The guest list during the test period:** If you have asked to try Butlery before the app is open to everyone, we put your email address on a guest list so that you can create an account. Only those of us who run Butlery can see the list, and we use the address for nothing else. It is removed once you have created the account and confirmed the email address. An invitation you do not use stops being valid after 30 days and is deleted automatically shortly after. If you want us to remove it sooner, write to integritet@butlery.se.
@@ -159,9 +159,11 @@ These features use AI (Google Cloud Vertex AI / Gemini, processed within the EU 
 
 If you choose to share your allergy list with your household, its members — including anyone who joins later — can see the allergies and dietary choices you have entered, so the weekly menu can be planned around them. Allergy information is health data and is therefore processed on the basis of your **explicit consent (Art. 9(2)(a))**. Sharing is off by default, is per person, and can be withdrawn at any time, upon which the list is deleted immediately. The data never leaves your household, is never shared with third parties, and is not part of any public or aggregated figure.
 
+If you shared with the newer consent text, or approved it later, your name is shown with your allergies, also to members under 18. The household then sees in “Who’s eating?” when a dish contains something you can’t eat, and the shopping list reminders can name you. If you shared with an earlier text, your allergies are shown without your name until you approve the newer one. Account holders aged 15–17 can share for themselves.
+
 **Reminders on the shopping list (if the consent covers them):**
 
-If you shared your allergy list with the consent text that names the shopping list, or approved that text later, household members can see a reminder under an item on the shopping list that often contains something the household avoids, for example “Lactose in the household, choose lactose-free”. The same applies to allergies in a child's or guest's diner profile once the guardian has approved the text for the shopping list. A consent given with the earlier text covers the weekly menu only. The reminder is worked out on each person's own phone, is not stored on the list, never says whose allergy it is and is not shown to others who have access to a shared shopping list. Which reminders you have marked “Not relevant” is kept only on your phone and removed when you sign out. An item can lack a reminder even though it contains something the household avoids, so always read the contents.
+If you shared your allergy list with the consent text that names the shopping list, or approved that text later, household members can see a reminder under an item on the shopping list that often contains something the household avoids, for example “Lactose in the household, choose lactose-free”. The same applies to allergies in a child's or guest's diner profile once the guardian has approved the text for the shopping list. A consent given with the earlier text covers the weekly menu only. The reminder is worked out on each person's own phone, is not stored on the list and is not shown to others who have access to a shared shopping list. It can name a household member who shared with the newer consent text, for example “Lactose for Anna, choose lactose-free”. Children's and guests' diner profiles and shares made with an earlier text are never named. Which reminders you have marked “Not relevant” is kept only on your phone and removed when you sign out. An item can lack a reminder even though it contains something the household avoids, so always read the contents.
 
 **Your name on dishes in shared menus (if you have consented):**
 
@@ -361,7 +363,7 @@ You have the following rights under GDPR:
 
 ### 9.3 Right to erasure (Art. 17 - "Right to be forgotten")
 - Delete your account and your data
-- **How:** More > Account & security > Delete account permanently
+- **How:** More > Privacy and data > Delete account permanently (in older app versions: More > Account & security)
 - **Note:** The account is deleted 7 days after your request. Which data is kept longer, and for how long, is set out in section 8. During those 7 days you can sign in and cancel, or choose to delete immediately. If you signed in with Apple, you cancel the deletion by signing in with Apple again. Apple will then ask again whether you want to use Butlery with your Apple account.
 
 ### 9.4 Right to data portability (Art. 20)
@@ -505,10 +507,10 @@ To exercise your GDPR rights:
 |-------|---------------|--------------|
 | **Access** | See what data we have | Contact integritet@butlery.se |
 | **Rectification** | Correct errors | Settings or contact us |
-| **Erasure** | Delete the account | More > Account & security > Delete account permanently |
+| **Erasure** | Delete the account | More > Privacy and data > Delete account permanently |
 | **Portability** | Export data | More > Privacy and data > Export my data |
 | **Restriction** | Pause processing | Contact integritet@butlery.se |
-| **Withdraw consent** | Take back approval | More > Privacy and data > Consents |
+| **Withdraw consent** | Take back approval | More > Privacy and data > Consents; for shared allergies More > My household > Allergies in the household, for a child's allergy details More > My household > the child's row |
 | **Object** | Protest processing | Contact integritet@butlery.se |
 | **Complain** | Report to authority | Contact IMY (imy.se) |
 

@@ -205,9 +205,9 @@
     },
     {
       "id": "v-recurring-day-rules",
-      "label": "Fasta dagar (lista + redigerare)",
+      "label": "Fasta dagar (fält + tabell + cellark)",
       "context": "view",
-      "path": "lib/views/recurring_day_rules/recurring_day_rules_view.dart, lib/views/recurring_day_rules/recurring_day_rule_editor_view.dart, lib/views/recurring_day_rules/recurring_day_rule_sheet.dart, lib/widgets/menu/recurring_rules_entry_band.dart, lib/widgets/menu/usual_week_section.dart"
+      "path": "lib/views/recurring_day_rules/recurring_day_rules_view.dart, lib/views/recurring_day_rules/recurring_day_rule_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_field.dart, lib/widgets/menu/fixed_days/fixed_day_grid.dart, lib/widgets/menu/fixed_days/fixed_day_cell_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_label.dart, lib/widgets/menu/recurring_rules_entry_band.dart, lib/widgets/menu/usual_week_section.dart"
     },
     {
       "id": "v-lunchbox-sheet",
@@ -252,6 +252,12 @@
       "path": "lib/views/recipe_detail_view.dart"
     },
     {
+      "id": "v-recipe-hero-photo",
+      "label": "Kameraknappen på receptbilden (RecipeHeroPhotoFlow)",
+      "context": "view",
+      "path": "lib/widgets/recipe/recipe_hero_photo_flow.dart"
+    },
+    {
       "id": "v-who-eating",
       "label": "Vilka äter i dag-arket",
       "context": "view",
@@ -279,7 +285,7 @@
       "id": "v-settings",
       "label": "Mer och dess områden (Konto & säkerhet, Integritet & data, Appinställningar, Hjälp & om)",
       "context": "view",
-      "path": "lib/views/more/more_view.dart, lib/views/more/*_area_view.dart, lib/views/more/app_settings_view.dart"
+      "path": "lib/views/more/more_view.dart, lib/widgets/more/more_search.dart, lib/views/more/*_area_view.dart, lib/views/more/app_settings_view.dart"
     },
     {
       "id": "vm-smart-import",
@@ -333,7 +339,7 @@
       "id": "vm-weekly-plan",
       "label": "WeeklyMenuPlanViewModel (valda alternativ: byt tillbaka, Ångra)",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart"
+      "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart, lib/viewmodels/menu/fixed_day_allergen_marks.dart"
     },
     {
       "id": "vm-household-week",
@@ -423,7 +429,7 @@
       "id": "vm-recurring-day-rules",
       "label": "RecurringDayRulesViewModel",
       "context": "viewmodel",
-      "path": "lib/viewmodels/recurring_day_rules_viewmodel.dart, lib/viewmodels/recurring_day_rules/recurring_day_rule_store.dart"
+      "path": "lib/viewmodels/recurring_day_rules_viewmodel.dart, lib/viewmodels/recurring_day_rules/recurring_day_rule_store.dart, lib/viewmodels/recurring_day_rules/fixed_day_apply.dart"
     },
     {
       "id": "v-menu-wishes",
@@ -439,9 +445,9 @@
     },
     {
       "id": "svc-recurring-rule-pins",
-      "label": "Fasta dagar — regel till pin (RecurringDayRule + RecurringRulePins)",
+      "label": "Fasta dagar — text till pin (RecurringDayRule + FixedDayReader + RecurringRulePins)",
       "context": "service",
-      "path": "lib/models/menu/recurring_day_rule.dart, lib/services/menu/recurring_rule_pins.dart, lib/services/menu/day_pin_placement.dart"
+      "path": "lib/models/menu/recurring_day_rule.dart, lib/services/menu/recurring_rule_pins.dart, lib/services/menu/fixed_days/fixed_day_text.dart, lib/services/menu/fixed_days/fixed_day_reading.dart, lib/services/menu/fixed_days/fixed_day_allergen_check.dart, lib/services/menu/fixed_days/fixed_day_field_reader.dart, lib/services/menu/day_pin_placement.dart"
     },
     {
       "id": "svc-usual-week",
@@ -471,7 +477,7 @@
       "id": "svc-household",
       "label": "HouseholdService — hushållsallergenunion (+ roster för närvaroval)",
       "context": "service",
-      "path": "lib/services/household_service.dart, lib/services/family/household_roster_service.dart, lib/repositories/firebase/firebase_household_allergen_share_repository.dart"
+      "path": "lib/services/household_service.dart, lib/services/family/household_roster_service.dart, lib/repositories/firebase/firebase_household_allergen_share_repository.dart, lib/models/household_allergen_share.dart"
     },
     {
       "id": "svc-social-share",
@@ -565,7 +571,7 @@
     },
     {
       "id": "v-recipe-sharing-status",
-      "label": "Delningsstatus på receptet (återkalla person/grupp · sluta dela)",
+      "label": "Delat med på receptet, hopfälld rad (återkalla person/grupp · sluta dela)",
       "context": "view",
       "path": "lib/views/recipe_detail/recipe_detail_sharing_status.dart"
     },
@@ -793,15 +799,15 @@
     },
     {
       "id": "v-account-password",
-      "label": "Lösenord (Konto & säkerhet)",
+      "label": "Lösenord (ark på Konto & säkerhet)",
       "context": "view",
-      "path": "lib/views/more/account_password_view.dart"
+      "path": "lib/views/more/account_password_sheet.dart"
     },
     {
       "id": "v-account-email",
-      "label": "E-postadress (Konto & säkerhet)",
+      "label": "E-postadress (ark på Konto & säkerhet)",
       "context": "view",
-      "path": "lib/views/more/account_email_view.dart"
+      "path": "lib/views/more/account_email_sheet.dart"
     },
     {
       "id": "vm-account-security",
@@ -880,12 +886,6 @@
       "label": "Lägg till recept-ark (plusknappen)",
       "context": "view",
       "path": "lib/widgets/common/navigation/add_sheet.dart"
-    },
-    {
-      "id": "v-quick-capture",
-      "label": "Snabbspara (titel + måltidstyp)",
-      "context": "view",
-      "path": "lib/views/quick_capture_view.dart"
     },
     {
       "id": "v-edit-recipe",
@@ -1254,16 +1254,16 @@
       "path": "firestore.rules"
     },
     {
-      "id": "vm-menu-placement",
-      "label": "Manuell placerings-VM",
+      "id": "vm-weekly-plan-tray",
+      "label": "Brickan i veckomeny-VM:en (placera själv, släng, ersätt)",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/menu_placement_viewmodel.dart"
+      "path": "lib/viewmodels/menu/weekly_menu_plan_place_self.dart, lib/viewmodels/menu/weekly_menu_plan_tray_dishes.dart"
     },
     {
-      "id": "v-menu-placement",
-      "label": "Placera i veckan (manuellt läge)",
+      "id": "v-menu-overflow-tray",
+      "label": "Brickan över kalendern och dess ark (Jag placerar själv)",
       "context": "view",
-      "path": "lib/views/menu_placement_view.dart"
+      "path": "lib/widgets/menu/calendar/calendar_header.dart, lib/widgets/menu/calendar/tray_place_sheet.dart, lib/widgets/menu/calendar/tray_dish_sheet.dart, lib/views/veckomeny_view/veckomeny_placement_flow.dart"
     },
     {
       "id": "v-menu-day-suggestions",
@@ -1299,7 +1299,7 @@
       "id": "svc-menu-shopping-generator",
       "label": "Inköpslista från veckomeny",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/shopping_origin_parts.dart"
+      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart"
     },
     {
       "id": "svc-menu-shopping-aggregator",
@@ -1446,8 +1446,20 @@
       "path": "lib/viewmodels/shopping/shopping_dietary_hints_controller.dart, lib/widgets/shopping/shopping_dietary_hints_scope.dart, lib/services/shopping/shopping_dietary_hints.dart"
     },
     {
+      "id": "v-min-familj",
+      "label": "Min familj (hushållsdelning av allergier, barn-/gästprofiler)",
+      "context": "view",
+      "path": "lib/views/family/min_familj_view.dart, lib/views/settings/widgets/household_allergen_sharing_tile.dart"
+    },
+    {
+      "id": "vm-meal-eater-allergen-reader",
+      "label": "MealEaterAllergenReader — allergier per person i Vilka äter?",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/meal_eater_allergen_reader.dart"
+    },
+    {
       "id": "vm-household-shopping-choices",
-      "label": "HouseholdShoppingChoices — hushållets val för korgen (v2-samtycke)",
+      "label": "HouseholdShoppingChoices — hushållets val för korgen (v2/v3-samtycke, namn bara under v3)",
       "context": "viewmodel",
       "path": "lib/viewmodels/shopping/household_shopping_choices.dart"
     },
@@ -1456,18 +1468,6 @@
       "label": "Avfärdade påminnelser (per konto, på enheten)",
       "context": "service",
       "path": "lib/services/shopping/dismissed_dietary_hints_store.dart"
-    },
-    {
-      "id": "v-create-shared-shopping-list",
-      "label": "Skapa delad inköpslista",
-      "context": "view",
-      "path": "lib/views/social/create_shared_shopping_list_view.dart"
-    },
-    {
-      "id": "vm-create-shared-list",
-      "label": "Skapa delad lista-VM",
-      "context": "viewmodel",
-      "path": "lib/viewmodels/create_shared_list_viewmodel.dart"
     },
     {
       "id": "v-collaborative-shopping",
@@ -1500,18 +1500,6 @@
       "path": "shoppingPresence"
     },
     {
-      "id": "v-shared-shopping-lists",
-      "label": "Delade inköpslistor-vy",
-      "context": "view",
-      "path": "lib/views/social/shared_shopping_lists_view.dart"
-    },
-    {
-      "id": "vm-shared-shopping-lists",
-      "label": "Delade inköpslistor-VM",
-      "context": "viewmodel",
-      "path": "lib/viewmodels/shared_shopping_lists_viewmodel.dart"
-    },
-    {
       "id": "vm-shopping-share",
       "label": "Dela inköpslista-VM",
       "context": "viewmodel",
@@ -1525,7 +1513,7 @@
     },
     {
       "id": "v-friends-list",
-      "label": "Vänner — flikvy (vänner · förfrågningar · sök · grupper)",
+      "label": "Vänner — flikvy (vänner med sök och förfrågningar · grupper · flöde)",
       "context": "view",
       "path": "lib/views/social/friends_list_view.dart, lib/views/social/friends_list/*.dart"
     },
@@ -1549,9 +1537,9 @@
     },
     {
       "id": "v-my-reports",
-      "label": "Mina rapporter",
+      "label": "Mina ärenden (flikarna Mina rapporter och Beslut)",
       "context": "view",
-      "path": "lib/views/settings/my_reports_view.dart"
+      "path": "lib/views/settings/my_cases_view.dart, lib/views/settings/my_cases_decisions_tab.dart"
     },
     {
       "id": "v-moderator-review",
@@ -2199,7 +2187,7 @@
       "id": "v-notification-prefs",
       "label": "Notisinställningar",
       "context": "view",
-      "path": "lib/views/settings/notification_preferences_view.dart"
+      "path": "lib/views/settings/notification_preferences_view.dart, lib/widgets/settings/quiet_hours_sheet.dart"
     },
     {
       "id": "v-collection-stats",
@@ -2691,7 +2679,7 @@
       "id": "v-group-weekly-menu",
       "label": "Gruppens veckomeny",
       "context": "view",
-      "path": "lib/views/group_weekly_menu_view.dart, lib/widgets/menu/group_weekly_menu_widget.dart, lib/widgets/menu/group_fixed_day_widgets.dart"
+      "path": "lib/views/group_weekly_menu_view.dart, lib/widgets/menu/group_weekly_menu_widget.dart, lib/widgets/menu/group_fixed_day_widgets.dart, lib/widgets/menu/group_menu_poll_starter.dart, lib/widgets/messaging/poll_sender.dart"
     },
     {
       "id": "vm-group-weekly-menu",
@@ -2740,6 +2728,24 @@
       "label": "Arket efter Klart (matlådor + skafferiavdrag)",
       "context": "view",
       "path": "lib/views/pantry/cooked_pantry_flow.dart, lib/widgets/pantry/meal_boxes/cooked_leftovers_sheet.dart"
+    },
+    {
+      "id": "v-cooked-finish-flow",
+      "label": "Klart-flödet (Vilka åt? → registrera → skafferi → Ångra)",
+      "context": "view",
+      "path": "lib/views/recipe_detail/handlers/cooked_finish_flow.dart"
+    },
+    {
+      "id": "vm-cook-record",
+      "label": "Kokregistrering (CookRecordManager)",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/recipe_detail/cook_record_manager.dart"
+    },
+    {
+      "id": "v-cooking-step-memory",
+      "label": "Stegminne (senaste steg per recept, bara under appsessionen)",
+      "context": "view",
+      "path": "lib/views/cooking_mode/cooking_step_memory.dart"
     },
     {
       "id": "vm-meal-boxes",
@@ -3132,12 +3138,12 @@
     {
       "id": "flow2-fixed-days",
       "label": "spara fasta dagar (veckomenyns regler, egna och gruppens)",
-      "description": "BUT-2490: ”Fasta dagar” är sparade veckoregler (t.ex. fisk på fredagar) som veckomenyns generering lägger in som fastnålade dagar. Listan nås från bandet överst i veckomenyn (RecurringRulesEntryBand) och redigeraren öppnas från listan; båda delar RecurringDayRulesViewModel. Reglerna lagras som fältet recurringDayRules i users/{uid}/settings/preferences och skrivs med ett eget set(merge) — aldrig med en hel profilsparning, eftersom skrivningen ersätter hela listan. UserSettingsWriter vägrar skriva om inställningarna inte lästs in (settingsMerged), så en standardlista aldrig raderar användarens regler (BUT-1663). Misslyckas sparningen returneras false, profilen behåller sina regler och skärmen säger att det inte sparades. Regelgränsen (RecurringDayRules.maxRules) prövas i ViewModel före skrivning. Gruppens fasta dagar (BUT-2490, bakom enable_group_recurring_rules) ligger som recurringDayRules på chat_groups/{id}: gruppens veckomeny läser dokumentet via ChatGroupWatch (en läsning, ingen om konversationen saknar groupId), visar bandet, dagmarkeringen och ”Fast dag: Tacos” i en tom lunch- eller middagsruta, och skriver ingenting själv. Bara gruppens admin sparar regler: RecurringDayRulesViewModel vägrar skriva när GroupRuleStore.canEdit är falskt och anropar annars callablen setGroupRecurringDayRules, som är den riktiga grinden. Den som får ändra veckan trycker på en fast dag, väljer en rätt ur sina egna recept och GroupWeeklyMenuPlanService.addEntry (proposedBy null, spårhandling ’added’) lägger den på dagen; saknas veckan byggs den med readOrBuildWeek och alla i konversationen som redigerare, byggaren som admin.",
+      "description": "BUT-2490: ”Fasta dagar” är sparade veckoregler (t.ex. fisk på fredagar) som veckomenyns generering lägger in som fastnålade dagar. Skärmen nås från bandet överst i veckomenyn (RecurringRulesEntryBand) och består av ett fritextfält, en tabell dag × måltid och ett cellark; cellarket öppnas också från ”Gör fast varje vecka” i kalendern, och alla delar RecurringDayRulesViewModel. En fast dag är den text personen skrev; den läses till ett krav på telefonen vid varje generering (FixedDayReader via RecurringRulePins). Reglerna lagras som kartan fixedDays i users/{uid}/settings/preferences och skrivs med ett eget set(merge) — aldrig med en hel profilsparning, eftersom skrivningen ersätter hela listan. UserSettingsWriter vägrar skriva om inställningarna inte lästs in (settingsMerged), så en standardlista aldrig raderar användarens regler (BUT-1663). Misslyckas sparningen returneras false, profilen behåller sina regler och skärmen säger att det inte sparades. Regelgränsen (RecurringDayRules.maxRules) prövas i ViewModel före skrivning. Gruppens fasta dagar (BUT-2490, bakom enable_group_recurring_rules) ligger som recurringDayRules på chat_groups/{id}: gruppens veckomeny läser dokumentet via ChatGroupWatch (en läsning, ingen om konversationen saknar groupId), visar bandet, dagmarkeringen och ”Fast dag: Tacos” i en tom lunch- eller middagsruta, och skriver ingenting själv. Bara gruppens admin sparar regler: RecurringDayRulesViewModel vägrar skriva när GroupRuleStore.canEdit är falskt och anropar annars callablen setGroupRecurringDayRules, som är den riktiga grinden. Den som får ändra veckan trycker på en fast dag, väljer en rätt ur sina egna recept och GroupWeeklyMenuPlanService.addEntry (proposedBy null, spårhandling ’added’) lägger den på dagen; saknas veckan byggs den med readOrBuildWeek och alla i konversationen som redigerare, byggaren som admin. Allergenkravet i en fast dag prövas också vid val och visning: bara allergendelen av regeln läses (FixedDayAllergenCheck, samma mått som automatisk placering: varje nyckel betrodd fri, ett recept utan taggning räknas som inte fritt). I gruppen nekas ett recept som inte klarar rutans krav innan något sparas (GroupWeekRules.refuses → GroupMenuEditProblem.ruleNotMet). På den egna kalendern märks en rätt som bryter kravet med en varningstriangel och en rad i teckenförklaringen, men den blockeras aldrig (WeeklyMenuPlanViewModel.isFixedDayBroken via FixedDayAllergenMarks, CalendarFixedDayMark).",
       "steps": [
         {
           "from": "v-veckomeny",
           "to": "v-recurring-day-rules",
-          "payload": "band överst i veckomenyn med antal regler → Navigator.push av RecurringDayRulesView (lista), därifrån redigerare/ark för en dag + måltid",
+          "payload": "band överst i veckomenyn med antal regler → Navigator.push av RecurringDayRulesView: fritextfält, tabell dag × måltid och ett cellark per ruta (även ”Gör fast varje vecka” på en dag i kalendern)",
           "transport": "navigation",
           "verified": true
         },
@@ -3151,7 +3157,7 @@
         {
           "from": "v-recurring-day-rules",
           "to": "vm-recurring-day-rules",
-          "payload": "save(rule) / setPaused(rule, paused) / delete(rule) — upsert/remove på den lagrade listan; en raderad rad döljs direkt medan skrivningen pågår",
+          "payload": "applyField(text) / saveCell(dag, måltid, text) / setPaused / deleteCell — texten läses av FixedDayFieldReader och FixedDayReader (ren kod, ingen AI) och upsert/remove sker på den lagrade listan; en refuserad mening sparar ingenting; restore(lista) skriver och är ångra",
           "transport": "method call",
           "verified": true
         },
@@ -3172,15 +3178,22 @@
         {
           "from": "repo-user",
           "to": "ds-users",
-          "payload": "users/{uid}/settings/preferences: fältet recurringDayRules (set med merge, köas offline via awaitOrLeaveQueued)",
+          "payload": "users/{uid}/settings/preferences: fältet fixedDays (karta, högst 21 rutor; set med mergeFields som i samma skrivning tar bort den gamla listan recurringDayRules; köas offline via awaitOrLeaveQueued)",
           "transport": "Firestore write",
           "verified": true
         },
         {
           "from": "svc-user",
           "to": "vm-recurring-day-rules",
-          "payload": "true efter lyckad skrivning; den inlästa profilen uppdateras (copyWith recurringDayRules) och lyssnare notifieras, så listan och bandets antal ritas om. false vid fel",
+          "payload": "true efter lyckad skrivning; den inlästa profilen uppdateras (copyWith recurringDayRules, fältet fixedDays i dokumentet) och lyssnare notifieras, så listan och bandets antal ritas om. false vid fel",
           "transport": "in-memory return",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "vm-weekly-plan",
+          "payload": "UIModule matar WeeklyMenuPlanViewModel med fixedDayRules (currentUserProfile.recurringDayRules) och fixedDayLexicon (LexiconProvider.load); FixedDayAllergenMarks läser lexikonet en gång, och isFixedDayBroken(entryId) säger om rättens allergenkrav för dagens aktiva regel inte klaras; kalendern ritar CalendarFixedDayMark, aldrig spärr",
+          "transport": "method call",
           "verified": true
         },
         {
@@ -3200,14 +3213,14 @@
         {
           "from": "repo-chat-group",
           "to": "cf-set-group-recurring-day-rules",
-          "payload": "callable setGroupRecurringDayRules {groupId, rules}: admin i lagrad adminIds, varje rad valideras och byggs om innan den skrivs",
+          "payload": "callable setGroupRecurringDayRules {groupId, fixedDays}: admin i lagrad adminIds, varje ruta valideras (checkFixedDays) och byggs om innan den skrivs; en äldre app med rules sparas fortfarande i det gamla fältet",
           "transport": "callable",
           "verified": true
         },
         {
           "from": "cf-set-group-recurring-day-rules",
           "to": "ds-chat-groups",
-          "payload": "chat_groups/{id}.recurringDayRules (bara det fältet, ingen updatedAt)",
+          "payload": "chat_groups/{id}.fixedDays (och tar bort recurringDayRules; ingen updatedAt)",
           "transport": "Firestore write",
           "verified": true
         },
@@ -3221,14 +3234,14 @@
         {
           "from": "ds-chat-groups",
           "to": "vm-group-weekly-menu",
-          "payload": "ChatGroupWatch.watchGroup(chatGroupId): en läsning vid öppning och en per senare skrivning; GroupWeekRules ger ruleFor(dag, måltid), ruleDays och isGroupAdmin",
+          "payload": "ChatGroupWatch.watchGroup(chatGroupId): en läsning vid öppning och en per senare skrivning; GroupWeekRules ger ruleFor(dag, måltid), ruleDays, isGroupAdmin och accepts/refuses (allergenkravet)",
           "transport": "Firestore stream",
           "verified": true
         },
         {
           "from": "v-group-weekly-menu",
           "to": "vm-group-weekly-menu",
-          "payload": "tryck på en tom fast dag (bara den som får ändra veckan, eller vem som helst för en vecka ingen planerat) → receptväljaren → addDish(day, slot, recipe)",
+          "payload": "tryck på en tom fast dag (bara den som får ändra veckan, eller vem som helst för en vecka ingen planerat) → receptväljaren → addDish(day, slot, recipe); ett recept som inte klarar rutans allergenkrav (rules.refuses) sparas inte och noticen ”ruleNotMet” visas",
           "transport": "method call",
           "verified": true
         },
@@ -3605,6 +3618,13 @@
         },
         {
           "from": "v-cook-history",
+          "to": "v-cooking-mode",
+          "payload": "“Laga igen” på en rad öppnar matlagningsläget för receptet (receptet finns i den laddade samlingen; raden för ett borttaget recept saknar knappen)",
+          "transport": "Navigator push",
+          "verified": true
+        },
+        {
+          "from": "v-cook-history",
           "to": "vm-cook-history",
           "payload": "load/loadMore — 30 händelser per sida, filter alla/favoriter/senaste månaden",
           "transport": "method call",
@@ -3721,7 +3741,7 @@
         {
           "from": "v-settings",
           "to": "vm-profile",
-          "payload": "radera-kontot-panelen",
+          "payload": "Mer → Integritet och data → Radera konto permanent (sist på sidan; gäst tar gästvägen i samma handler) → radera-kontot-panelen",
           "transport": "onTap (AuthActionHandler)",
           "verified": true
         },
@@ -4108,6 +4128,20 @@
       ],
       "steps": [
         {
+          "from": "v-settings",
+          "to": "v-account-password",
+          "payload": "Konto & säkerhet → raden Lösenord (värde Finns/Saknas) öppnar arket; utan lösenord öppnar raden i stället arket Inloggningssätt",
+          "transport": "showButlerySheet",
+          "verified": true
+        },
+        {
+          "from": "v-settings",
+          "to": "v-account-email",
+          "payload": "Konto & säkerhet → raden E-postadress (värde: adressen) öppnar arket",
+          "transport": "showButlerySheet",
+          "verified": true
+        },
+        {
           "from": "v-account-password",
           "to": "vm-account-security",
           "payload": "changePassword(currentPassword, newPassword, confirmPassword)",
@@ -4183,7 +4217,7 @@
     {
       "id": "flow-auth-6",
       "label": "samtycke (GDPR)",
-      "description": "Visning och uppdatering av samtycke för analys, marknadsföring, sociala funktioner och pushnotiser enligt GDPR artikel 7.",
+      "description": "Visning och uppdatering av samtycke för analys, marknadsföring, sociala funktioner och pushnotiser enligt GDPR artikel 7. Raden \"Allergier i hushållet\" öppnar Min familj (Routes.settingsFamily), där hushållsdelning av allergier och barnens allergisamtycke slås av och på; de ingår inte i samtyckesposten och \"Återkalla alla\" rör dem inte.",
       "features": [
         "AUTH-12"
       ],
@@ -4242,6 +4276,13 @@
           "to": "ds-users",
           "payload": "skriver samtyckesdokumentet (auditloggat)",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-consent",
+          "to": "v-min-familj",
+          "payload": "raden \"Allergier i hushållet\" → Navigator.pushNamed(Routes.settingsFamily)",
+          "transport": "navigation",
           "verified": true
         }
       ],
@@ -4398,28 +4439,13 @@
     {
       "id": "flow-rec-3",
       "label": "skapa & redigera recept",
-      "description": "Snabbspara sparar bara titel + måltidstyp direkt, utan taggning. Manuellt skrivet och redigerat recept går genom samma RecipeFormCoordinator-motor, som kör deterministisk auto-taggning OCH användarens taggregler innan Firestore-skrivningen. Måltidstypen är FRITEXT och flera skrivare är oense om vokabulären; sedan BUT-1845 bygger formulärens listor via RecipeFormState.mealTypeOptions, som lägger till receptets faktiska värde först i stället för att krascha på build.",
+      "description": "Manuellt skrivet och redigerat recept går genom samma RecipeFormCoordinator-motor, som kör deterministisk auto-taggning OCH användarens taggregler innan Firestore-skrivningen. Måltidstypen är FRITEXT och flera skrivare är oense om vokabulären; sedan BUT-1845 bygger formulärens listor via RecipeFormState.mealTypeOptions, som lägger till receptets faktiska värde först i stället för att krascha på build.",
       "features": [
-        "REC-07",
         "REC-08",
         "REC-09",
         "REC-10"
       ],
       "steps": [
-        {
-          "from": "v-add-recipe-hub",
-          "to": "v-quick-capture",
-          "payload": "“Snabbspara”-knapp",
-          "transport": "navigation (pushNamed)",
-          "verified": true
-        },
-        {
-          "from": "v-quick-capture",
-          "to": "svc-unified-recipe",
-          "payload": "personal.addUnifiedRecipe(recipe) — endast titel + måltidstyp, tom ingrediens/instruktionslista",
-          "transport": "method call",
-          "verified": true
-        },
         {
           "from": "v-add-recipe-hub",
           "to": "v-recipe-form",
@@ -4617,7 +4643,7 @@
         {
           "from": "v-tag-detail",
           "to": "vm-personal-tag",
-          "payload": "regelbyggarblad → createRule(tagId, rule) (fält/operator/värde)",
+          "payload": "regelbyggarblad (träffräknare mot redan laddade recept, lokalt) → createRule(tagId, rule) (fält/operator/värde); Tagga nu kör bara taggens egna regler",
           "transport": "method call",
           "verified": true
         },
@@ -5320,7 +5346,7 @@
     {
       "id": "flow-menu-1",
       "label": "Redigera veckomenyn",
-      "description": "Byter ut ett recept mot ett poängsatt alternativ, placerar det genererade förslaget manuellt i kalendern, lägger till/drar/tar bort recept i celler, flyttar flera markerade i klump och kopierar hela veckan till nästa. BUT-1611: närvaro (”vem är hemma”) sätts nu PER PASS — lunch och middag var för sig — direkt i kalendern (ansikten + portionsantal på varje cell, plus en hopfällbar medlem×dag-veckoöversikt); tryck på en planerad rätt öppnar ett val-ark (meal_actions.dart: Visa receptet, Vilka äter? för hushåll med flera, Byt rätt (replaceEntryRecipe, en sparning, behåller id, dag och måltid), Flytta till annan dag eller måltid, Ta bort (removeEntry) — alla tre med Ångra (flytt tillbaka, byt tillbaka, restoreEntry, som också ställer tillbaka resterlådorna från den borttagna middagen där deras måltid är ledig eller lådan bara fått en annan middag); varje skrivning ger true bara när veckan verkligen ändrats), och Vilka äter? öppnar Vilka äter-arket (eaters_sheet.dart, openEatersForMeal → showEatersSheet; det gamla närvaroläget i who_is_eating_sheet är borta) där man sätter hur många som äter (1–20, sparas som eaterCounts per pass på veckodokumentet) och vilka hushållsmedlemmar; att öppna menyn skapar aldrig ett hushåll. setSlotPresence/setDayPresence(count:) sparar via WeeklyMenuPlanService.withEaters (”Hela dagen” sätter båda passen) och copyWeek bär närvaron och antalet vidare. Närvaron styr DISPLAY, portioner, vem-åt-loggen och — sedan BUT-1625 — var en rätt som någon hemma ogillar placeras och hur tungt den vägs vid generering; allergifiltret scope:ar den avsiktligt INTE (accepted-deviation BUT-1611 → BUT-1625); en diskret notis visas om närvaron ändras efter att menyn genererats. BUT-1939: kalendern och den manuella placeringen skiljer nu på \"veckan är tom\" och \"veckan gick inte att LÄSA\" — en misslyckad läsning publicerar ingen plan alls och visar \"Kunde inte läsa in veckan — försök igen\". BUT-1961 (2026-08-27) mjukar upp den vägran: en vecka som enheten har hämtat någon gång tidigare får planeras igen, eftersom ett cachat \"veckan är tom\" accepteras när serverläsningen misslyckas. En vecka enheten aldrig sett vägrar fortfarande. Skyddet mot att den tomma planen skriver över en sparad vecka ligger i firestore.rules (ett ändrat createdAt nekas) och är sedan samma dag pinnat av W2/G1 i functions/src/__tests__/weekly-menu-plans-rules.test.ts. BUT-2486 (matlådor): en lunchplats kan vara en MATLÅDA i stället för en rätt — rester från gårdagens middag (följer middagen live), lagardag eller ett förslag, med antal lådor och vilka som tar en. Lådan sparas på veckodokumentet (lunchboxes per dag) och är dagens lunch: tjänstevakterna (addEntry, moveEntry, placering på flera mål, copyWeek, mallapplicering, genereringens fastnålning och kronologiska fyllning, manuell placering) lägger aldrig en lunchrätt på en låddag. Kalendern märker lådan säker, osäker eller ”ej bedömd” (lunchboxVerdict) mot de som tar den. Matlåda till middag och övrigt (2026-11-30): veckans lunchboxes nycklas per dag och måltid (bar veckodag = lunch, <dag>_middag, <dag>_ovrigt); moveBox flyttar en låda till valfri måltid och byter plats med en låda eller rätt där; allergikollen gäller måltidens eget filter plus de som tar lådan; uttag ur kyl och frys summeras per låda och datum. Steg 3c (2026-11-30): en låda av veckans middag följer middagen när den flyttas, tas bort eller byts (LunchboxFollow, i vymodellen runt addEntry/moveEntry/removeEntry/bulkMoveEntries), får annars närmaste middag märkt meal-prep högst tre dagar före eller middagen dagen före, och flyttas själv mellan luncher med moveLunchbox; förslaget fyller valda matlådedagar som kyl och frys inte täcker med rester (LeftoverLunchFill). BUT-2550 (2026-12-06): kalendern skiljer en rätt som innehåller en spårad allergen (varningen) från en rätt som stoppas bara för att en ingrediens inte är bedömd (”Ej bedömd för allergier”, isAllergenUnchecked), i rättens cell, Övrigt-cellen och teckenförklaringen.",
+      "description": "Byter ut ett recept mot ett poängsatt alternativ, placerar det genererade förslaget manuellt i kalendern, lägger till/drar/tar bort recept i celler, flyttar flera markerade i klump och kopierar hela veckan till nästa. BUT-1611: närvaro (”vem är hemma”) sätts nu PER PASS — lunch och middag var för sig — direkt i kalendern (ansikten + portionsantal på varje cell, plus en hopfällbar medlem×dag-veckoöversikt); tryck på en planerad rätt öppnar ett val-ark (meal_actions.dart: Visa receptet, Vilka äter? för hushåll med flera, Byt rätt (replaceEntryRecipe, en sparning, behåller id, dag och måltid), Flytta till annan dag eller måltid, Ta bort (removeEntry) — alla tre med Ångra (flytt tillbaka, byt tillbaka, restoreEntry, som också ställer tillbaka resterlådorna från den borttagna middagen där deras måltid är ledig eller lådan bara fått en annan middag); varje skrivning ger true bara när veckan verkligen ändrats), och Vilka äter? öppnar Vilka äter-arket (eaters_sheet.dart, openEatersForMeal → showEatersSheet; det gamla närvaroläget i who_is_eating_sheet är borta) där man sätter hur många som äter (1–20, sparas som eaterCounts per pass på veckodokumentet) och vilka hushållsmedlemmar; att öppna menyn skapar aldrig ett hushåll. Med en rätt på passet visar arket per ikryssad person om rätten krockar med deras allergi (meal_eater_allergens.dart; barn och den inloggade läses, andra vuxna är okända tills nytt samtycke finns, aldrig 'inget krockar' för en okänd). setSlotPresence/setDayPresence(count:) sparar via WeeklyMenuPlanService.withEaters (”Hela dagen” sätter båda passen) och copyWeek bär närvaron och antalet vidare. Närvaron styr DISPLAY, portioner, vem-åt-loggen och — sedan BUT-1625 — var en rätt som någon hemma ogillar placeras och hur tungt den vägs vid generering; allergifiltret scope:ar den avsiktligt INTE (accepted-deviation BUT-1611 → BUT-1625); en diskret notis visas om närvaron ändras efter att menyn genererats. BUT-1939: kalendern och den manuella placeringen skiljer nu på \"veckan är tom\" och \"veckan gick inte att LÄSA\" — en misslyckad läsning publicerar ingen plan alls och visar \"Kunde inte läsa in veckan — försök igen\". BUT-1961 (2026-08-27) mjukar upp den vägran: en vecka som enheten har hämtat någon gång tidigare får planeras igen, eftersom ett cachat \"veckan är tom\" accepteras när serverläsningen misslyckas. En vecka enheten aldrig sett vägrar fortfarande. Skyddet mot att den tomma planen skriver över en sparad vecka ligger i firestore.rules (ett ändrat createdAt nekas) och är sedan samma dag pinnat av W2/G1 i functions/src/__tests__/weekly-menu-plans-rules.test.ts. BUT-2486 (matlådor): en lunchplats kan vara en MATLÅDA i stället för en rätt — rester från gårdagens middag (följer middagen live), lagardag eller ett förslag, med antal lådor och vilka som tar en. Lådan sparas på veckodokumentet (lunchboxes per dag) och är dagens lunch: tjänstevakterna (addEntry, moveEntry, placering på flera mål, copyWeek, mallapplicering, genereringens fastnålning och kronologiska fyllning, manuell placering) lägger aldrig en lunchrätt på en låddag. Kalendern märker lådan säker, osäker eller ”ej bedömd” (lunchboxVerdict) mot de som tar den. Matlåda till middag och övrigt (2026-11-30): veckans lunchboxes nycklas per dag och måltid (bar veckodag = lunch, <dag>_middag, <dag>_ovrigt); moveBox flyttar en låda till valfri måltid och byter plats med en låda eller rätt där; allergikollen gäller måltidens eget filter plus de som tar lådan; uttag ur kyl och frys summeras per låda och datum. Steg 3c (2026-11-30): en låda av veckans middag följer middagen när den flyttas, tas bort eller byts (LunchboxFollow, i vymodellen runt addEntry/moveEntry/removeEntry/bulkMoveEntries), får annars närmaste middag märkt meal-prep högst tre dagar före eller middagen dagen före, och flyttas själv mellan luncher med moveLunchbox; förslaget fyller valda matlådedagar som kyl och frys inte täcker med rester (LeftoverLunchFill). BUT-2550 (2026-12-06): kalendern skiljer en rätt som innehåller en spårad allergen (varningen) från en rätt som stoppas bara för att en ingrediens inte är bedömd (”Ej bedömd för allergier”, isAllergenUnchecked), i rättens cell, Övrigt-cellen och teckenförklaringen.",
       "features": [
         "MENU-02",
         "MENU-03",
@@ -5372,22 +5398,29 @@
         },
         {
           "from": "v-veckomeny",
-          "to": "v-menu-placement",
-          "payload": "öppna manuell placeringsvy för det genererade förslaget",
-          "transport": "navigation (Navigator.push)",
-          "verified": true
-        },
-        {
-          "from": "v-menu-placement",
-          "to": "vm-menu-placement",
-          "payload": "placera valt recept på (dag, pass) / ångra placering / placera resten automatiskt; ”placera resten automatiskt” håller middagar på den vanliga veckans middagsdagar (dinnerDays)",
+          "to": "vm-weekly-plan-tray",
+          "payload": "\"Jag placerar själv\": trayForPlacingSelf lägger det genererade förslagets rätter i brickan (bara de som klarar hushållets allergensäkra pool); inget skrivs till veckan förrän en rätt placeras",
           "transport": "method call",
           "verified": true
         },
         {
-          "from": "vm-menu-placement",
+          "from": "v-veckomeny",
+          "to": "v-menu-overflow-tray",
+          "payload": "brickan ritas över kalendern och tänder lediga platser; tryck på en ledig plats öppnar placera-arket, tryck på en bricka-rätt öppnar rättens ark (ersätt en rätt i veckan, till nästa vecka, släng)",
+          "transport": "bottenark",
+          "verified": true
+        },
+        {
+          "from": "v-menu-overflow-tray",
+          "to": "vm-weekly-plan-tray",
+          "payload": "placera vald rätt på (dag, pass) via assignFromOverflow / ersätt en rätt / släng med Ångra (dropTrayDish, undoDropTrayDish)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "confirm(): ett enda batchat sparande för hela placeringssessionen; varje rätt som lagts på i sessionen får sitt valda alternativ för ”eller”-rader (t.ex. margarin i stället för smör) mot allergenomfånget som lästes med veckan; med per-måltidsvalet av lästes inget omfång och ingen rätt får något val",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring",
           "transport": "method call",
           "verified": true
         },
@@ -5459,6 +5492,20 @@
           "to": "v-eaters-sheet",
           "payload": "tryck på en måltid i kalendern → openEatersForMeal (openRecipe får nu hela rätten, så receptsidan öppnas med dess val): antal som äter (1–20) och vilka medlemmar; fler än ikryssade = gäster, då vidgas allergikontrollen till hela hushållet",
           "transport": "bottenark",
+          "verified": true
+        },
+        {
+          "from": "v-eaters-sheet",
+          "to": "vm-meal-eater-allergen-reader",
+          "payload": "sourcesFor(roster): allergier per person; en annan vuxens delning läses bara under v3 (HouseholdAllergenShare.namedConsentVersions) och visas då med namn, v1/v2 ger ingen källa",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-meal-eater-allergen-reader",
+          "to": "svc-household",
+          "payload": "getByHousehold(householdId) via HouseholdLinks.allergenShares()",
+          "transport": "method call",
           "verified": true
         },
         {
@@ -5866,7 +5913,7 @@
         {
           "from": "svc-social-menu-operations",
           "to": "ds-shared-content",
-          "payload": "skapa delad-meny-dokument i shared_content (contentType 'menu') + ett mottagningskvitto per vän. BUT-1775: mottagarlistan skrivs nu även som sharedToUserIds — utan den är den delade menyn både oläsbar och oexporterbar för mottagarna — och sharedByDisplayName/standardtiteln bygger på profilnamnet, inte Auth-kontots namn. Delningsdokumentet, kvittona och stämplarna shared_content och received_menu skrivs i EN batch.",
+          "payload": "skapa delad-meny-dokument i shared_content (contentType 'menu', SharedMenu-form: menuSnapshot + templateEntries med dag och måltid per rätt, en medlemsrad per vän skrivs efter commit) + ett mottagningskvitto per vän. BUT-1775: mottagarlistan skrivs nu även som sharedToUserIds — utan den är den delade menyn både oläsbar och oexporterbar för mottagarna — och sharedByDisplayName/standardtiteln bygger på profilnamnet, inte Auth-kontots namn. Delningsdokumentet, kvittona och stämplarna shared_content och received_menu skrivs i EN batch.",
           "transport": "Firestore write",
           "verified": true
         },
@@ -5925,12 +5972,10 @@
     {
       "id": "flow-menu-5",
       "label": "Inköpslistor",
-      "description": "Enhetlig hantering av inköpslistor: skapa en delad lista, handla tillsammans i realtid (ta/lämna varor, närvaroindikator för vem som handlar just nu), bläddra bland delade listor, och dela en redan befintlig lista med fler vänner. BUT-1665 (2026-07-26): samtidiga ändringar på en delad lista slår inte längre ut varandra — varje enskild varuändring skrivs transaktionellt mot serverns version av listan i stället för mot klientens cache, så två personer som bockar av var sin vara i butiken båda får sina bockar kvar. BUT-1696/BUT-1697 (2026-07-26): när en avbockning ändå misslyckas visas numera VARFÖR — nekad behörighet, borttagen lista eller tappad anslutning — i stället för att bocken bara hoppar tillbaka tyst. Samma gäller \"Bocka ur alla\".",
+      "description": "Enhetlig hantering av inköpslistor: handla tillsammans i realtid (ta/lämna varor, närvaroindikator för vem som handlar just nu), och dela en redan befintlig lista med fler vänner. BUT-1665 (2026-07-26): samtidiga ändringar på en delad lista slår inte längre ut varandra — varje enskild varuändring skrivs transaktionellt mot serverns version av listan i stället för mot klientens cache, så två personer som bockar av var sin vara i butiken båda får sina bockar kvar. BUT-1696/BUT-1697 (2026-07-26): när en avbockning ändå misslyckas visas numera VARFÖR — nekad behörighet, borttagen lista eller tappad anslutning — i stället för att bocken bara hoppar tillbaka tyst. Samma gäller \"Bocka ur alla\".",
       "features": [
         "MENU-11",
-        "MENU-12",
         "MENU-13",
-        "MENU-14",
         "MENU-15"
       ],
       "steps": [
@@ -5951,7 +5996,7 @@
         {
           "from": "svc-unified-shopping",
           "to": "repo-shopping",
-          "payload": "createPersonalList/updateList/deleteList för egna listor. BUT-1665 (2026-07-26): en enskild varuändring på en DELAD lista går inte längre den vägen — den går via mutateCollaborativeList, som läser om det LIVE-dokumentet inne i en Firestore-transaktion och applicerar ändringen där. Tidigare byggdes hela items-arrayen om från klientens cache och skrevs över, vilket tyst raderade det en annan hushållsmedlem hunnit bocka av. Rättigheterna prövas mot serverns dokument (owner/admin/edit — en view-only-medlem nekas) och en icke-ägare kan inte skriva om ownerId/memberPermissions. Offline finns en medvetet svagare reservväg: efter 8 s utan serversvar appliceras ändringen på cachen och skrivningen köas till återanslutning, vilket återinför den gamla risken att tappa en samtidig ändring — men bara offline, där ingen säkrare skrivning finns. BUT-1726 (2026-07-30): lägga till/ta bort/ändra behörighet för en medlem eller lämna listan går VARKEN via update() eller mutateCollaborativeList, utan via en egen updateCollaborativeListMembership(updated, base) — tidigare skrev den vanliga update()-vägen ingen åtkomstkontroll alls (kunde inte skilja en avsiktlig ACL-ändring från en gammal medlemskarta som bara följde med en omdöpning), så dialogen sa \"klart\" medan servern inte hade ändrat något. Anropas från ListMemberOperations (removeMember/updateMemberPermission, nått via shopping_member_management_dialog.dart) → unified_shopping_service.updateSharedListMembership → shopping_list_management_module.updateListMembership. Refuserar skrivningen om serverns dokument gått om [base] sedan klienten läste det. BUT-1718 (2026-09-12): att LÄMNA en lista går genom samma metod men med intent: MembershipWriteIntent.selfRemoval, som byter ut requireEditRights + requireNoPrivilegeEscalation mot requireSelfRemovalOnly — de två nekar annars precis den skrivningen, den första innan en view-only-medlem ens når medlemslogiken. Argumentet är obligatoriskt, inte defaultat. Vägen in är shopping_leave_list_action.dart från delningsdialogen (shopping_sharing_status_dialog.dart) → collaborative.leaveList → unified_shopping_service.leaveSharedList → shopping_list_management_module.leaveList, som också tar bort listan lokalt och nollar aktiv lista: läsregeln nekar dokumentet i samma sekund skrivningen landar.",
+          "payload": "createPersonalList/updateList/deleteList för egna listor. BUT-1665 (2026-07-26): en enskild varuändring på en DELAD lista går inte längre den vägen — den går via mutateCollaborativeList, som läser om det LIVE-dokumentet inne i en Firestore-transaktion och applicerar ändringen där. Tidigare byggdes hela items-arrayen om från klientens cache och skrevs över, vilket tyst raderade det en annan hushållsmedlem hunnit bocka av. Rättigheterna prövas mot serverns dokument (owner/admin/edit — en view-only-medlem nekas) och en icke-ägare kan inte skriva om ownerId/memberPermissions. Offline finns en medvetet svagare reservväg: efter 8 s utan serversvar appliceras ändringen på cachen och skrivningen köas till återanslutning, vilket återinför den gamla risken att tappa en samtidig ändring — men bara offline, där ingen säkrare skrivning finns. BUT-1726 (2026-07-30): lägga till/ta bort/ändra behörighet för en medlem eller lämna listan går VARKEN via update() eller mutateCollaborativeList, utan via en egen updateCollaborativeListMembership(updated, base) — tidigare skrev den vanliga update()-vägen ingen åtkomstkontroll alls (kunde inte skilja en avsiktlig ACL-ändring från en gammal medlemskarta som bara följde med en omdöpning), så dialogen sa \"klart\" medan servern inte hade ändrat något. Anropas från ListMemberOperations (removeMember/updateMemberPermission, nått via shopping_sharing_sheet.dart) → unified_shopping_service.updateSharedListMembership → shopping_list_management_module.updateListMembership. Refuserar skrivningen om serverns dokument gått om [base] sedan klienten läste det. BUT-1718 (2026-09-12): att LÄMNA en lista går genom samma metod men med intent: MembershipWriteIntent.selfRemoval, som byter ut requireEditRights + requireNoPrivilegeEscalation mot requireSelfRemovalOnly — de två nekar annars precis den skrivningen, den första innan en view-only-medlem ens når medlemslogiken. Argumentet är obligatoriskt, inte defaultat. Vägen in är shopping_leave_list_action.dart från delningsdialogen (shopping_sharing_sheet.dart) → collaborative.leaveList → unified_shopping_service.leaveSharedList → shopping_list_management_module.leaveList, som också tar bort listan lokalt och nollar aktiv lista: läsregeln nekar dokumentet i samma sekund skrivningen landar.",
           "transport": "method call",
           "verified": true
         },
@@ -5960,41 +6005,6 @@
           "to": "ds-shopping-lists",
           "payload": "skriv listdokument",
           "transport": "Firestore write",
-          "verified": true
-        },
-        {
-          "from": "v-shopping-list",
-          "to": "v-create-shared-shopping-list",
-          "payload": "\"Ny lista\"-flödet: skapa en delad lista med valda vänner (ev. från en meny)",
-          "transport": "navigation",
-          "verified": true
-        },
-        {
-          "from": "v-create-shared-shopping-list",
-          "to": "vm-create-shared-list",
-          "payload": "createSharedList(titel, beskrivning, valda vänner)",
-          "transport": "method call",
-          "verified": true
-        },
-        {
-          "from": "vm-create-shared-list",
-          "to": "svc-unified-shopping",
-          "payload": "skapa listan och dela den direkt med de valda vännerna",
-          "transport": "method call",
-          "verified": true
-        },
-        {
-          "from": "v-shared-shopping-lists",
-          "to": "vm-shared-shopping-lists",
-          "payload": "bläddra bland listor jag delar och listor delade med mig",
-          "transport": "method call",
-          "verified": true
-        },
-        {
-          "from": "v-shared-shopping-lists",
-          "to": "v-collaborative-shopping",
-          "payload": "öppna en delad lista",
-          "transport": "navigation",
           "verified": true
         },
         {
@@ -6073,7 +6083,7 @@
     {
       "id": "flow-menu-shopping-allergy-reminders",
       "label": "Allergipåminnelser i inköpslistan",
-      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 och barn-/gästprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
+      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 (utan namn) eller v3 (med medlemmens namn) och barn-/gästprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
       "features": [
         "MENU-11",
         "MENU-13"
@@ -6118,8 +6128,22 @@
         {
           "from": "vm-household-shopping-choices",
           "to": "svc-household",
-          "payload": "delade allergier (v2) och barn-/gästprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
+          "payload": "delade allergier (v2 utan namn, v3 med showsMemberName) och barn-/gästprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-household-shopping-choices",
+          "to": "svc-user",
+          "payload": "visningsnamn för medlemmar med v3-delning (ProfileDirectory.getUserProfiles; saknas namnet räknas allergin utan namn och svaret cachas inte)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "ds-users",
+          "payload": "profilbatch (displayName)",
+          "transport": "Firestore read",
           "verified": true
         },
         {
@@ -6685,7 +6709,7 @@
     {
       "id": "flow-soc-4",
       "label": "cook-snaps",
-      "description": "Fota det man lagat och koppla till receptet (album upp till maxPhotos), synligt för vänner enligt visibility-inställning. Uppladdningen går genom en byte-nivå modereringskedja i Storage innan filen är läsbar.",
+      "description": "Fota det man lagat och koppla till receptet (album upp till maxPhotos), synligt för vänner enligt visibility-inställning. Uppladdningen går genom en byte-nivå modereringskedja i Storage innan filen är läsbar. Kameraknappen på receptbilden byter först receptets omslag och frågar sedan om samma bild också ska bli en cook-snap; den bilden är redan vald, så väljaren öppnas inte igen.",
       "features": [
         "SOC-16",
         "ENG-22"
@@ -6780,6 +6804,34 @@
           "to": "ds-cook-snaps",
           "payload": "friends-gated query: egna snaps (utan filter) + vänners snaps (visibility ≠ onlyMe), chunkad över whereIn-gränsen",
           "transport": "Firestore query",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "v-recipe-hero-photo",
+          "payload": "kameraknappen på receptbilden (visas när användaren får lägga till foto) → RecipeHeroPhotoFlow.run: källarket (kamera/galleri) → vald bild",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-hero-photo",
+          "to": "svc-storage",
+          "payload": "uploadRecipeImage(file, recipeId) — bilden blir receptets omslag",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-hero-photo",
+          "to": "svc-unified-recipe",
+          "payload": "updateRecipeContent(recipeId, imageUrls: [nya, ...gamla]) — nya bilden först; misslyckas något steg visas felmeddelande och flödet stannar",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-hero-photo",
+          "to": "svc-cook-snap",
+          "payload": "dialog “Ska bilden också bli en cook-snap?” → synlighetsval → addCookSnap(recipeId, …, visibility, pickedFile) — pickedFile hoppar över bildväljaren; resten av kedjan som ovan (moderering, repo, aktivitetsflöde, avisering)",
+          "transport": "method call",
           "verified": true
         }
       ],
@@ -6886,7 +6938,7 @@
         {
           "from": "v-my-reports",
           "to": "vm-my-reports",
-          "payload": "load() → getMyReports()",
+          "payload": "load() → getMyReports(), första gången fliken Mina rapporter visas",
           "transport": "method call",
           "verified": true
         },
@@ -7601,6 +7653,22 @@
         },
         {
           "from": "v-cooking-mode",
+          "to": "v-cooking-step-memory",
+          "payload": "recall(recipeId) vid öppning (återvänder till senaste steget), remember(recipeId, steg) vid stegbyte, clear vid Klart; bara i minnet — en omstart börjar på steg ett",
+          "transport": "in-memory",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "v-recipe-form",
+          "payload": "eget recept utan steg (instructions tomt, ej readOnly): RecipeActionBar visar \"Skriv stegen\" i stället för \"Börja laga\" och öppnar receptredigeraren (_actions.editRecipe)",
+          "transport": "navigator-push",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "v-cooking-mode",
           "to": "vm-cooking-mode",
           "payload": "init/onEnter",
           "transport": "constructor+method-call",
@@ -7652,6 +7720,14 @@
           "to": "w-active-timers-strip",
           "payload": "timers stream (StepTimerEntry list)",
           "transport": "stream",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "w-active-timers-strip",
+          "to": "svc-step-timer",
+          "payload": "pauseTimer / resumeTimer / resetTimer(step-N) from a chip",
+          "transport": "service-call",
           "verified": true,
           "status": "live"
         },
@@ -7933,7 +8009,7 @@
         {
           "from": "v-allergen-prefs",
           "to": "vm-allergen-prefs",
-          "payload": "toggla allergen/kost, visningsval (kort/detalj/täckning)",
+          "payload": "toggla allergen (grupperade, fliken Allergener)/kost (fliken Specialkost), visningsval (fliken Visning: detalj/täckning/okänd status); sammanfattningen ovanför flikarna läser samma valda nycklar",
           "transport": "ChangeNotifierProvider",
           "verified": true
         },
@@ -7947,21 +8023,21 @@
         {
           "from": "v-allergen-prefs",
           "to": "svc-tagging",
-          "payload": "'Uppdatera alla recept'-knapp → retagUserRecipes(forceRetag:true) — hela kedjan beskrivs under automatisk omtaggning",
+          "payload": "'Uppdatera märkningen på alla recept'-knapp under fliken Visning → retagUserRecipes(forceRetag:true) — hela kedjan beskrivs under automatisk omtaggning",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "v-settings",
           "to": "v-notification-prefs",
-          "payload": "navigering till notisinställningar",
+          "payload": "navigering till notisinställningar — raden i Appinställningar visar På/Av från getPreferences().enabled och läser om värdet när sidan stängs",
           "transport": "Navigator.pushNamed(Routes.settingsNotifications)",
           "verified": true
         },
         {
           "from": "v-notification-prefs",
           "to": "svc-notification",
-          "payload": "getPreferences/updatePreferences (master-toggle, kategori, sammanfattnings-frekvens, tysta timmar). Sammanfattnings-frekvensen är sedan 2026-08-14 en sluten uppräkning (DigestFrequency: never/weekly) med en total parsning — ett sparat 'daily' från den borttagna dagliga varianten läses som weekly, vilket är exakt vad servern redan skickar. BUT-1783 (2026-08-13) tog bort reglagen för ljud och vibration: inget läste värdet — ljud och vibration ägs av Androids notiskanal och iOS systeminställningar, och pushen sätter sitt eget ljud — så växlarna sparade ett val som aldrig kunde få effekt.",
+          "payload": "getPreferences/updatePreferences (master-toggle, kategori, sammanfattnings-frekvens, tysta timmar — en rad som öppnar ett blad, quiet_hours_sheet, där från/till och av/på sätts). Sammanfattnings-frekvensen är sedan 2026-08-14 en sluten uppräkning (DigestFrequency: never/weekly) med en total parsning — ett sparat 'daily' från den borttagna dagliga varianten läses som weekly, vilket är exakt vad servern redan skickar. BUT-1783 (2026-08-13) tog bort reglagen för ljud och vibration: inget läste värdet — ljud och vibration ägs av Androids notiskanal och iOS systeminställningar, och pushen sätter sitt eget ljud — så växlarna sparade ett val som aldrig kunde få effekt.",
           "transport": "method call",
           "verified": true
         },
@@ -8315,7 +8391,7 @@
         {
           "from": "v-settings",
           "to": "v-faq",
-          "payload": "navigering till FAQ — statiskt Q&A-innehåll direkt i lokaliserade strängar, inget bakomliggande anrop",
+          "payload": "navigering till FAQ — statiskt Q&A-innehåll direkt i lokaliserade strängar, inget bakomliggande anrop; en sökruta filtrerar frågor och svar lokalt i vyn",
           "transport": "Navigator.pushNamed(Routes.faq)",
           "verified": true
         }
@@ -8729,10 +8805,101 @@
           "verified": true
         },
         {
+          "from": "v-cooking-mode",
+          "to": "v-recipe-detail",
+          "payload": "Klart på sista steget → pop(CookingModeExit.finished); stegminnet för receptet rensas först",
+          "transport": "Navigator pop",
+          "verified": true
+        },
+        {
           "from": "v-recipe-detail",
-          "to": "v-cooked-leftovers",
-          "payload": "Klart (och efter betygsskärmen): offerCookedPantry → CookedPantryFlow.offer(recept, portioner)",
+          "to": "v-cooked-finish-flow",
+          "payload": "CookingModeExit.finished (inte för publicCopy) → CookedFinishFlow.run(vymodell, portioner); bekräftelsedialogen vid avslut i matlagningsläget finns inte längre",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-cooked-finish-flow",
+          "to": "v-who-eating",
+          "payload": "arket “Vilka åt?” (fel vid laddning eller stängt ark ger ändå en registrering, aldrig hela hushållet)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-cooked-finish-flow",
+          "to": "vm-recipe-detail",
+          "payload": "markAsCooked(attendeeMemberIds) — redan lagat idag ger bara ett info-meddelande",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-detail",
+          "to": "vm-cook-record",
+          "payload": "CookRecordManager.markAsCooked — håller Ångra-token och visar receptet direkt utan att vänta på strömmen",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-cook-record",
+          "to": "svc-recipe-cooking",
+          "payload": "markAsCooked(recipeId, attendeeMemberIds, previousLastCookedAt) → CookUndoToken (dagsvakt mot dubbeltryck)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-recipe-cooking",
+          "to": "repo-cook-event",
+          "payload": "logCookEvent — händelse + cookCount/lastCookedAt i en batch",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-cook-event",
+          "to": "ds-cook-events",
+          "payload": "recipe_cook_events-dokument",
+          "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-cooked-finish-flow",
+          "to": "v-cooked-leftovers",
+          "payload": "efter registreringen: offerCookedPantry → CookedPantryFlow.offer(recept, portioner)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-cooked-finish-flow",
+          "to": "vm-recipe-detail",
+          "payload": "sist, efter skafferiarket (en route rensar snackbars): snackbar “Ångra”; offline visas synk-notisen utan Ångra. Ångra → undoMarkAsCooked (dubbeltryck ignoreras)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-detail",
+          "to": "vm-cook-record",
+          "payload": "undo — tar tillbaka bara kokregistreringen (inte familjebetyg, detaljer eller skafferiavdrag)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-cook-record",
+          "to": "svc-recipe-cooking",
+          "payload": "undoCooked(token) — lyfter dagsvakten för just den händelsen",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-recipe-cooking",
+          "to": "repo-cook-event",
+          "payload": "undoCookEvent(eventId, recipeId, previousLastCookedAt)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-cook-event",
+          "to": "ds-cook-events",
+          "payload": "batch: radera händelsen + cookCount −1 (och återställ lastCookedAt när det fortfarande är denna kokning); reglerna kräver undoneCookEventId",
+          "transport": "Firestore write",
           "verified": true
         },
         {

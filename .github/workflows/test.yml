@@ -32,7 +32,7 @@ on:
   pull_request:
     # A draft gets no CI; marking it ready for review starts the run.
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [ main, develop ]
+    branches: [ main, redesign/hela-appen, develop ]
   schedule:
     # 04:00 UTC — off-peak, and clear of e2e (02:00), adoption (03:00)
     # and golden-llm (03:17) so the cross-OS leg does not contend for

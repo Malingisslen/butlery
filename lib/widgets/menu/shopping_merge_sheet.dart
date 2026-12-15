@@ -16,28 +16,45 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 
 part 'shopping_merge_sheet_parts.dart';
+part 'shopping_merge_target_row.dart';
 
-/// Opens the merge sheet and returns the merge the user confirmed, or null
-/// when it was cancelled. Nothing is written here.
-Future<MenuShoppingMergePreview?> showShoppingMergeSheet(
+/// What the user confirmed in the merge sheet.
+@immutable
+class ShoppingMergeChoice {
+  const ShoppingMergeChoice({required this.merge, this.targetListId});
+
+  final MenuShoppingMergePreview merge;
+
+  /// The list picked in the sheet, or null for the week's list.
+  final String? targetListId;
+}
+
+/// Opens the merge sheet and returns what the user confirmed, or null when
+/// it was cancelled. Nothing is written here.
+Future<ShoppingMergeChoice?> showShoppingMergeSheet(
   BuildContext context, {
   required MenuShoppingSource source,
   required MenuShoppingPantry pantry,
   required Future<MenuShoppingPantry> Function() retryPantry,
   bool updatesList = false,
+  MenuShoppingListTargets? targets,
 }) {
-  return showButlerySheet<MenuShoppingMergePreview>(
+  return showButlerySheet<ShoppingMergeChoice>(
     context: context,
     builder: (_) => ShoppingMergeSheet(
       source: source,
       pantry: pantry,
       retryPantry: retryPantry,
       updatesList: updatesList,
+      targets: targets,
     ),
   );
 }
@@ -58,6 +75,7 @@ class ShoppingMergeSheet extends StatefulWidget {
     required this.pantry,
     required this.retryPantry,
     this.updatesList = false,
+    this.targets,
   });
 
   final MenuShoppingSource source;
@@ -68,6 +86,10 @@ class ShoppingMergeSheet extends StatefulWidget {
   /// (MenuShoppingListGenerator.weekListHasRowsFrom), so confirming updates
   /// them.
   final bool updatesList;
+
+  /// The lists the rows can go to. The "Lägg till i" row shows only when
+  /// there is another list than the week's to pick.
+  final MenuShoppingListTargets? targets;
 
   static const Key detailsToggleKey = ValueKey<String>(
     'shopping-merge-details',
@@ -89,6 +111,12 @@ class ShoppingMergeSheet extends StatefulWidget {
     'shopping-merge-updates-list',
   );
 
+  static const Key targetKey = ValueKey<String>('shopping-merge-target');
+
+  /// One list in the list picker; null is the week's list.
+  static Key targetOptionKey(String? listId) =>
+      ValueKey<String>('shopping-merge-target-option-${listId ?? 'week'}');
+
   /// The row of one switch.
   static Key switchKey(ShoppingMergeSwitch which) =>
       ValueKey<String>('shopping-merge-switch-${which.name}');
@@ -106,6 +134,9 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
   late MenuShoppingPantry _pantry = widget.pantry;
   var _detailsOpen = false;
   var _retrying = false;
+
+  /// The list picked in the sheet; null is the week's list.
+  String? _targetId;
 
   Future<void> _retryPantry() async {
     setState(() => _retrying = true);
@@ -126,9 +157,12 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
       _pantry,
       _options,
     );
+    final targets = widget.targets;
+    // Another list only gets the rows added; only the week's list is synced.
+    final updatesList = widget.updatesList && _targetId == null;
     // An update with nothing left to buy still takes the rows off.
-    final canConfirm = merge.itemCount > 0 || widget.updatesList;
-    final confirmLabel = widget.updatesList
+    final canConfirm = merge.itemCount > 0 || updatesList;
+    final confirmLabel = updatesList
         ? l.shoppingMergeUpdate
         : l.shoppingMergeAdd(merge.itemCount);
 
@@ -152,7 +186,16 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
               ),
             ),
           ),
-          const SizedBox(height: AppDimensions.space4),
+          if (targets != null && targets.others.isNotEmpty) ...[
+            const SizedBox(height: AppDimensions.space8),
+            _TargetRow(
+              targets: targets,
+              targetId: _targetId,
+              onPicked: (id) => setState(() => _targetId = id),
+            ),
+            const SizedBox(height: AppDimensions.space8),
+          ] else
+            const SizedBox(height: AppDimensions.space4),
           _Summary(merge: merge),
           if (widget.source.scaledMeals > 0) ...[
             const SizedBox(height: AppDimensions.space8),
@@ -236,7 +279,7 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
               ),
             ),
           ],
-          if (widget.updatesList) ...[
+          if (updatesList) ...[
             const SizedBox(height: AppDimensions.space12),
             Text(
               l.shoppingMergeUpdateBody,
@@ -267,7 +310,12 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
                   label: confirmLabel,
                   expand: true,
                   onPressed: canConfirm
-                      ? () => Navigator.of(context).pop(merge)
+                      ? () => Navigator.of(context).pop(
+                          ShoppingMergeChoice(
+                            merge: merge,
+                            targetListId: _targetId,
+                          ),
+                        )
                       : null,
                 ),
               ),

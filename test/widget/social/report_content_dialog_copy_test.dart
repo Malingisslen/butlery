@@ -150,6 +150,8 @@ void main() {
     await open(tester, ContentType.recipe);
     expect(find.text('Krävs när du väljer Annat.'), findsNothing);
 
+    await tester.ensureVisible(find.text(l10n.reportReasonOther));
+
     await tester.tap(find.text(l10n.reportReasonOther));
     await tester.pumpAndSettle();
 
@@ -255,6 +257,8 @@ void main() {
   testWidgets('Annat cannot be sent without a description', (tester) async {
     await open(tester, ContentType.recipe);
 
+    await tester.ensureVisible(find.text(l10n.reportReasonOther));
+
     await tester.tap(find.text(l10n.reportReasonOther));
     await tester.pumpAndSettle();
 
@@ -297,6 +301,8 @@ void main() {
     ) async {
       answer(() async => true);
       await open(tester, ContentType.recipe);
+
+      await tester.ensureVisible(find.text(l10n.reportReasonOther));
 
       await tester.tap(find.text(l10n.reportReasonOther));
       await tester.pumpAndSettle();

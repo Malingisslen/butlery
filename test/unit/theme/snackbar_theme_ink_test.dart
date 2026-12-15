@@ -65,7 +65,7 @@ void main() {
         final side = (t.shape! as RoundedRectangleBorder).side;
         if (mode == 'dark') {
           expect(side.color, AppColorsDark.creamDarker);
-          expect(side.color, const Color(0x2EF5F4ED));
+          expect(side.color, const Color(0xFF2B3E32));
           expect(side.width, 1);
         } else {
           expect(side, BorderSide.none);

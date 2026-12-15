@@ -205,6 +205,11 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
   }
 
   bool _savedForLater = false;
+
+  /// Bumped by every start and every cancel, so an answer that arrives for an
+  /// older run is dropped instead of showing up after "Avbryt".
+  int _importRun = 0;
+
   bool get hasPendingImport => _hasPendingImport;
 
   bool get isOnline => _connectivity?.isConnectedToInternet ?? true;
@@ -356,6 +361,9 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
       return failResult;
     }
 
+    final run = ++_importRun;
+    bool cancelled() => run != _importRun;
+
     _progressTracker.start();
     try {
       // Initial phase — real transitions driven by ImportManager onProgress
@@ -369,19 +377,26 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
           ImportManager.recipeBlocks(input).length > 1) {
         _setPhase(ImportPhase.analyzing);
         final batch = await _importManager.autoParseMulti(input);
+        if (cancelled()) return _cancelledResult();
         await _clearPendingImportUrl();
+        if (cancelled()) return _cancelledResult();
         return await _handleBatchResult(batch);
       }
 
       // Execute import via ImportManager with real phase callbacks
       final result = await _importManager.autoImport(
         input,
-        onProgress: _progressTracker.onProgress,
+        onProgress: (step) {
+          if (!cancelled()) _progressTracker.onProgress(step);
+        },
       );
 
+      if (cancelled()) return _cancelledResult();
       await _clearPendingImportUrl();
+      if (cancelled()) return _cancelledResult();
       return await _handleImportResult(result);
     } catch (e) {
+      if (cancelled()) return _cancelledResult();
       if (_isNetworkError('$e')) {
         await _savePendingImportUrl(_input.trim());
       }
@@ -390,9 +405,21 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
       AppLogger.error('Smart import failed', e);
       return _fail(AppLocale.current.importErrorNotImported);
     } finally {
-      _progressTracker.stop();
+      if (!cancelled()) _progressTracker.stop();
     }
   }
+
+  /// Stops waiting for the running import. The text stays in the field and
+  /// whatever the server answers later is thrown away.
+  void cancelImport() {
+    if (isDisposed || !isImporting) return;
+    _importRun++;
+    _progressTracker.stop();
+    _lastResult = null;
+    _setPhase(ImportPhase.idle);
+  }
+
+  SmartImportResult _cancelledResult() => const ImportFailed('');
 
   /// Handle import result from ImportManager.
   Future<SmartImportResult> _handleImportResult(

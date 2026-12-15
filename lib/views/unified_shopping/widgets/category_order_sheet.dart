@@ -20,9 +20,12 @@ class CategoryOrderSheet extends StatefulWidget {
   final Future<void> Function(List<String>) onSave;
   final Future<void> Function()? onReset;
 
+  final String? storeName;
+
   const CategoryOrderSheet({
     super.key,
     this.title,
+    this.storeName,
     required this.currentOrder,
     required this.onSave,
     this.onReset,
@@ -31,6 +34,7 @@ class CategoryOrderSheet extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     String? title,
+    String? storeName,
     required List<String> currentOrder,
     required Future<void> Function(List<String>) onSave,
     Future<void> Function()? onReset,
@@ -39,6 +43,7 @@ class CategoryOrderSheet extends StatefulWidget {
       context: context,
       builder: (_) => CategoryOrderSheet(
         title: title,
+        storeName: storeName,
         currentOrder: currentOrder,
         onSave: onSave,
         onReset: onReset,
@@ -93,6 +98,11 @@ class _CategoryOrderSheetState extends State<CategoryOrderSheet> {
               ),
               child: ButlerySheetHeader(
                 title: widget.title ?? context.l10n.shoppingCategoryOrderTitle,
+                subtitle: widget.storeName == null
+                    ? context.l10n.shoppingCategoryOrderHint
+                    : context.l10n.shoppingCategoryOrderHintStore(
+                        widget.storeName!,
+                      ),
                 trailing: widget.onReset == null
                     ? null
                     : ButleryTextButton(

@@ -23,7 +23,6 @@ import 'package:butlery/core/errors/message_send_error_mapper.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/theme/app_motion.dart';
 
@@ -284,6 +283,8 @@ class _ChatInputSectionState extends State<ChatInputSection> {
     }
     if (type == 'photo') {
       _handleImagePick();
+    } else if (type == 'poll') {
+      _handlePollCreate();
     } else {
       widget.onAttachment(type);
     }
@@ -327,6 +328,15 @@ class _ChatInputSectionState extends State<ChatInputSection> {
               'photo',
             ),
           ),
+          if (widget.onPollCreate != null)
+            Expanded(
+              child: _buildAttachmentOption(
+                context,
+                ButleryIcons.vote,
+                context.l10n.tooltipCreatePoll,
+                'poll',
+              ),
+            ),
         ],
       ),
     );
@@ -395,29 +405,13 @@ class _ChatInputSectionState extends State<ChatInputSection> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    // Image button
-                    AppIconButton(
-                      onPressed: _handleImagePick,
-                      icon: ButleryIcons.image,
-                      color: context.modeColors.success,
-                      semanticLabel: context.l10n.tooltipAttachImage,
-                    ),
-
-                    // Poll button
-                    if (widget.onPollCreate != null)
-                      AppIconButton(
-                        onPressed: _handlePollCreate,
-                        icon: ButleryIcons.vote,
-                        color: cs.onSurfaceVariant,
-                        semanticLabel: context.l10n.tooltipCreatePoll,
-                      ),
-
-                    // Attachment button
+                    // One plus: everything that can be attached sits in the
+                    // panel it opens.
                     AppIconButton(
                       onPressed: _toggleAttachments,
                       icon: _state.showAttachments
                           ? ButleryIcons.x
-                          : ButleryIcons.paperclip,
+                          : ButleryIcons.plus,
                       color: _state.showAttachments
                           ? cs.onSurface
                           : cs.onSurfaceVariant,

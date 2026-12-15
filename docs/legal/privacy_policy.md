@@ -33,6 +33,8 @@ Allergen and dietary preference data may be treated as health-adjacent data unde
 
 If you choose to share your allergy list with your household, its members — including anyone who joins later — can see the allergies and dietary choices you have entered, so the weekly menu can be planned around them. Allergy information is health data and is therefore processed on the basis of your **explicit consent (Art. 9(2)(a))**. Sharing is off by default, is per person, and can be withdrawn at any time, upon which the list is deleted immediately. The data never leaves your household, is never shared with third parties, and is not part of any public or aggregated figure.
 
+If you shared with the newer consent text, or approved it later, your name is shown with your allergies, also to members under 18. The household then sees in “Who’s eating?” when a dish contains something you can’t eat, and the shopping list reminders can name you. If you shared with an earlier text, your allergies are shown without your name until you approve the newer one. Account holders aged 15–17 can share for themselves.
+
 ## 4. Legal basis (GDPR Article 6)
 
 | Processing | Legal basis |
@@ -101,7 +103,7 @@ You have the right to:
 
 - **Access** your data (Article 15) — in-app data export under Account → Privacy & Data.
 - **Rectify** inaccuracies (Article 16) — edit any field in-app, or contact us.
-- **Erase** your data (Article 17) — in-app account deletion under Account Security. Exception: evidence in an ongoing content review is kept until the review closes, at most 180 days (Article 17(3)(e), see section 6), and a report you made that is still being handled is kept without your identifier, at most 180 days (Article 17(3)(b), see section 6). You are told if this applies to you, and you may complain to IMY or seek a judicial remedy.
+- **Erase** your data (Article 17) — in-app account deletion under More → Privacy and data. Exception: evidence in an ongoing content review is kept until the review closes, at most 180 days (Article 17(3)(e), see section 6), and a report you made that is still being handled is kept without your identifier, at most 180 days (Article 17(3)(b), see section 6). You are told if this applies to you, and you may complain to IMY or seek a judicial remedy.
 - **Restrict** processing (Article 18) — contact us.
 - **Data portability** (Article 20) — JSON export available in-app.
 - **Object** to processing (Article 21) — contact us.

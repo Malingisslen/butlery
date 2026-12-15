@@ -1,6 +1,6 @@
 /// "Skapa ny grupp" in a tag's move sheet creates the group and moves the tag.
-/// A move that fails keeps the dialog open, and the retry must find the group
-/// the first attempt created instead of creating a second one.
+/// A move that fails keeps the name sheet open, and the retry must find the
+/// group the first attempt created instead of creating a second one.
 library;
 
 import 'package:flutter/material.dart';
@@ -48,7 +48,7 @@ void main() {
   final sv = AppLocalizationsSv();
   final tag = PersonalTag.create(name: 'Snabbt');
 
-  Future<void> openNameDialog(
+  Future<void> openNameSheet(
     WidgetTester tester,
     _GroupingViewModel vm,
   ) async {
@@ -77,7 +77,7 @@ void main() {
     await tester.enterText(find.byType(TextField), name);
     await tester.tap(
       find.descendant(
-        of: find.byType(PersonalTagNameDialog),
+        of: find.byType(PersonalTagNameSheet),
         matching: find.text(sv.commonCreate),
       ),
     );
@@ -89,26 +89,26 @@ void main() {
     tester,
   ) async {
     final vm = _GroupingViewModel([true]);
-    await openNameDialog(tester, vm);
+    await openNameSheet(tester, vm);
     await submit(tester, 'Middagar');
 
     expect(vm.createdNames, ['Middagar']);
     expect(vm.moved.single.$1, tag.id);
     expect(vm.moved.single.$2, vm.groups.single.id);
-    expect(find.byType(PersonalTagNameDialog), findsNothing);
+    expect(find.byType(PersonalTagNameSheet), findsNothing);
     expect(
       find.textContaining(sv.personalTagGroupCreatedAndTagMoved),
       findsOneWidget,
     );
   });
 
-  testWidgets('a failed move keeps the dialog, and the retry reuses the group '
+  testWidgets('a failed move keeps the sheet, and the retry reuses the group '
       'the first attempt created', (tester) async {
     final vm = _GroupingViewModel([false, true]);
-    await openNameDialog(tester, vm);
+    await openNameSheet(tester, vm);
 
     await submit(tester, 'Middagar');
-    expect(find.byType(PersonalTagNameDialog), findsOneWidget);
+    expect(find.byType(PersonalTagNameSheet), findsOneWidget);
     expect(find.text(sv.personalTagCouldNotMove), findsOneWidget);
     expect(
       find.textContaining(sv.personalTagGroupCreatedAndTagMoved),
@@ -120,7 +120,7 @@ void main() {
     expect(vm.createdNames, ['Middagar']);
     expect(vm.moved, hasLength(2));
     expect(vm.moved.last.$2, vm.groups.single.id);
-    expect(find.byType(PersonalTagNameDialog), findsNothing);
+    expect(find.byType(PersonalTagNameSheet), findsNothing);
     expect(
       find.textContaining(sv.personalTagGroupCreatedAndTagMoved),
       findsOneWidget,

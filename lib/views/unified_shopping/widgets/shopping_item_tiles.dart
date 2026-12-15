@@ -1,17 +1,20 @@
 // lib/views/unified_shopping/widgets/shopping_item_tiles.dart
 //
-// The personal list's rows: ShoppingRow with the item's actions in its menu.
+// The personal list's rows: ShoppingRow with the item's actions behind a
+// long-press sheet and a swipe.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/viewmodels/shopping/shopping_selection_manager.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
+import 'package:butlery/widgets/shopping/shopping_item_actions_sheet.dart';
 import 'package:butlery/widgets/shopping/shopping_origins_sheet.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
 import 'package:butlery/widgets/shopping/shopping_row_extras.dart';
@@ -88,7 +91,7 @@ class ShoppingItemTiles {
 }
 
 /// One item of the personal list: the shared row, with the item's own
-/// actions behind its menu and the long-press that starts a selection.
+/// actions behind a long-press sheet and a swipe (right edits, left deletes).
 class ShoppingItemTile extends StatelessWidget {
   const ShoppingItemTile({
     super.key,
@@ -119,10 +122,9 @@ class ShoppingItemTile extends StatelessWidget {
     final selection = context.watch<ShoppingSelectionManager?>();
     final selectionMode = selection?.isSelectionMode ?? false;
     final selected = selection?.isSelected(item.id) ?? false;
-    final l10n = context.l10n;
     final extras = ShoppingRowExtras.of(context, item);
 
-    return ShoppingRow(
+    final row = ShoppingRow(
       extras: extras,
       onShowDetails: extras == null
           ? null
@@ -140,50 +142,99 @@ class ShoppingItemTile extends StatelessWidget {
       tapKey: visualIndex != null
           ? ValueKey('test-shopping-item-$visualIndex')
           : null,
-      // BUT-948: in selection mode tap toggles selection; otherwise tap
-      // checks the item off and long-press enters selection.
+      // BUT-948 exception: long-press opens the item's actions; selecting
+      // several is Välj in the top bar. In selection mode tap toggles
+      // selection, otherwise it checks the item off.
       onTap: selectionMode
           ? () => selection!.toggleSelection(item.id)
           : () => onItemTap(item),
-      onLongPress: (selection == null || selectionMode)
+      onLongPress: selectionMode ? null : () => _openActions(context, extras),
+      trailing: selectionMode || item.priority <= 3
           ? null
-          : () => selection.enterSelectionMode(item.id),
-      trailing: selectionMode
-          ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (item.priority > 3) _PriorityDot(priority: item.priority),
-                ShoppingRowMenu(
-                  itemName: item.name,
-                  actions: [
-                    if (extras != null)
-                      ShoppingRowAction(
-                        label: l10n.shoppingShowOrigins,
-                        icon: ButleryIcons.list,
-                        onSelected: () =>
-                            showShoppingOriginsSheet(context, item),
-                      ),
-                    ShoppingRowAction(
-                      label: l10n.commonEdit,
-                      icon: ButleryIcons.pencil,
-                      onSelected: () => onEditItem(item),
-                    ),
-                    if (onMoveToCategory != null && !isCompleted)
-                      ShoppingRowAction(
-                        label: l10n.shoppingMoveToCategory,
-                        icon: ButleryIcons.move,
-                        onSelected: onMoveToCategory!,
-                      ),
-                    ShoppingRowAction(
-                      label: l10n.commonDelete,
-                      icon: ButleryIcons.trash2,
-                      onSelected: () => onDeleteItem(item),
-                    ),
-                  ],
-                ),
-              ],
+          : _PriorityDot(priority: item.priority),
+    );
+    return Dismissible(
+      key: ValueKey('shopping-swipe-${item.id}'),
+      direction: selectionMode
+          ? DismissDirection.none
+          : DismissDirection.horizontal,
+      // The row never leaves the tree here: the callbacks change the list and
+      // the list rebuilds without it, so a swipe only triggers the action.
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          onEditItem(item);
+        } else {
+          onDeleteItem(item);
+        }
+        return false;
+      },
+      background: const _SwipeBackground(
+        alignment: AlignmentDirectional.centerStart,
+        icon: ButleryIcons.pencil,
+        edit: true,
+      ),
+      secondaryBackground: const _SwipeBackground(
+        alignment: AlignmentDirectional.centerEnd,
+        icon: ButleryIcons.trash2,
+        edit: false,
+      ),
+      child: selectionMode
+          ? row
+          : Semantics(
+              customSemanticsActions: {
+                CustomSemanticsAction(
+                  label: context.l10n.a11yShoppingItemMoreOptions(item.name),
+                ): () =>
+                    _openActions(context, extras),
+              },
+              child: row,
             ),
+    );
+  }
+
+  Future<void> _openActions(
+    BuildContext context,
+    ShoppingRowExtras? extras,
+  ) async {
+    final action = await showShoppingItemActionsSheet(
+      context,
+      itemName: item.name,
+      canMove: onMoveToCategory != null && !isCompleted,
+      hasOrigins: extras != null,
+    );
+    if (action == null || !context.mounted) return;
+    switch (action) {
+      case ShoppingItemAction.showOrigins:
+        await showShoppingOriginsSheet(context, item);
+      case ShoppingItemAction.edit:
+        onEditItem(item);
+      case ShoppingItemAction.move:
+        onMoveToCategory?.call();
+      case ShoppingItemAction.delete:
+        onDeleteItem(item);
+    }
+  }
+}
+
+class _SwipeBackground extends StatelessWidget {
+  const _SwipeBackground({
+    required this.alignment,
+    required this.icon,
+    required this.edit,
+  });
+
+  final AlignmentGeometry alignment;
+  final IconData icon;
+  final bool edit;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      color: edit ? cs.primary : cs.error,
+      alignment: alignment,
+      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space24),
+      child: ButleryIcon(icon, color: edit ? cs.onPrimary : cs.onError),
     );
   }
 }

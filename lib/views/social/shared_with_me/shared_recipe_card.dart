@@ -22,6 +22,7 @@ class SharedRecipeCard {
     SharedContentCoordinatorViewModel viewModel,
     SharedRecipe sharedRecipe, {
     bool byFriend = false,
+    bool? framed,
   }) {
     final l10n = context.l10n;
     final recipes = viewModel.recipeViewModel;
@@ -51,7 +52,7 @@ class SharedRecipeCard {
       unread: !isRead,
       saved: saved,
       saving: recipes.isOperating,
-      framed: byFriend,
+      framed: framed ?? byFriend,
       onSave: () =>
           SharedContentActions.importRecipe(context, viewModel, sharedRecipe),
       onOpen: () async {

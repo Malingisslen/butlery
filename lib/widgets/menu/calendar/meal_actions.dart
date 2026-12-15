@@ -4,24 +4,27 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/core/utils/undo_window.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/day_suggestion_picker.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
+import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
+import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
-
-enum _MealAction { recipe, whoEats, replace, move, remove }
 
 /// The rows for the dish at [day] / [slot]. Does nothing when the meal holds
 /// no dish any more.
@@ -32,11 +35,34 @@ Future<void> showMealActions(
   required MealSlot slot,
   required ValueChanged<WeeklyMenuPlanEntry> openRecipe,
   PresenceTapCallback? openPresence,
+  @visibleForTesting Future<List<Recipe>> Function()? swapSuggestions,
   HouseholdWeekViewModel? household,
 }) async {
   final at = vm.entriesAt(day, slot);
   if (at.isEmpty) return;
-  final entry = at.first;
+  return showEntryActions(
+    context,
+    vm: vm,
+    entry: at.first,
+    openRecipe: openRecipe,
+    openPresence: openPresence,
+    swapSuggestions: swapSuggestions,
+    household: household,
+  );
+}
+
+/// The same rows for one named dish, which an Övrigt place needs because it
+/// holds several.
+Future<void> showEntryActions(
+  BuildContext context, {
+  required WeeklyMenuPlanViewModel vm,
+  required WeeklyMenuPlanEntry entry,
+  required ValueChanged<WeeklyMenuPlanEntry> openRecipe,
+  PresenceTapCallback? openPresence,
+  @visibleForTesting Future<List<Recipe>> Function()? swapSuggestions,
+  HouseholdWeekViewModel? household,
+}) async {
+  final (day, slot) = (entry.day, entry.slot);
   final title = vm.entryTitle(entry);
   final l10n = context.l10n;
   household?.markEntrySeen(entry);
@@ -46,54 +72,68 @@ Future<void> showMealActions(
       household?.active != true ||
       vm.resolveForNavigation(entry.recipeId) != null ||
       (entry.recipeOwnerId?.isNotEmpty ?? false);
-  final action = await showButlerySheet<_MealAction>(
+  final eaters = vm.eaterCountFor(day, slot);
+  final dayLabel = day.displayLabel;
+  final meal = mealName(context, slot);
+  final result = await showButlerySheet<DishSheetResult>(
     context: context,
-    builder: (_) => ChoiceSheet<_MealAction>(
+    builder: (_) => DishSheet(
       title: title,
-      choices: [
-        if (canOpen)
-          SheetChoice(
-            _MealAction.recipe,
-            l10n.weeklyMealActionsOpenRecipe,
-            ButleryIcons.utensils,
-          ),
-        if (openPresence != null)
-          SheetChoice(
-            _MealAction.whoEats,
-            l10n.weeklyMealActionsWhoEats,
-            ButleryIcons.users,
-          ),
-        SheetChoice(
-          _MealAction.replace,
-          l10n.weeklyMealActionsReplace,
-          ButleryIcons.refreshCw,
-        ),
-        SheetChoice(
-          _MealAction.move,
-          l10n.weeklyMealActionsMove,
-          ButleryIcons.arrowRight,
-        ),
-        SheetChoice(
-          _MealAction.remove,
-          l10n.weeklyMealActionsRemove,
-          ButleryIcons.trash2,
-        ),
-      ],
+      subtitle: eaters == null
+          ? l10n.weeklyMealSheetSubtitle(dayLabel, meal)
+          : l10n.weeklyMealSheetSubtitleEaters(dayLabel, meal, eaters),
+      showRecipe: canOpen,
+      showWhoEats: openPresence != null,
+      loadSuggestions: swapSuggestions ?? () => _swapSuggestions(vm, day, slot),
     ),
   );
-  if (!context.mounted || action == null) return;
-  switch (action) {
-    case _MealAction.recipe:
+  if (!context.mounted || result == null) return;
+  final swapTo = result.swapTo;
+  if (swapTo != null) {
+    await _swapDish(context, vm, entry, title, swapTo);
+    return;
+  }
+  switch (result.action!) {
+    case DishAction.recipe:
       openRecipe(entry);
-    case _MealAction.whoEats:
+    case DishAction.whoEats:
       openPresence?.call(day, slot);
-    case _MealAction.replace:
+    case DishAction.search:
       await _replaceDish(context, vm, entry, title);
-    case _MealAction.move:
+    case DishAction.move:
       await _moveDish(context, vm, entry, title);
-    case _MealAction.remove:
+    case DishAction.remove:
       await _removeDish(context, vm, entry, title);
   }
+}
+
+/// Three dishes from the allergen-safe pool, picked by the same rules as the
+/// empty-cell suggestions.
+Future<List<Recipe>> _swapSuggestions(
+  WeeklyMenuPlanViewModel vm,
+  DayOfWeek day,
+  MealSlot slot,
+) async {
+  final pool = await DaySuggestionSheet.readPool();
+  return DaySuggestionPicker.pick(
+    pool: pool,
+    plan: vm.plan,
+    day: day,
+    slot: slot,
+    now: clock.now(),
+    count: 3,
+  );
+}
+
+Future<void> _swapDish(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+  String title,
+  Recipe recipe,
+) async {
+  if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  await _applyReplacement(context, vm, entry, title, recipe);
 }
 
 Future<void> _replaceDish(
@@ -110,6 +150,32 @@ Future<void> _replaceDish(
   final recipe = picked.first;
   if (recipe.id == entry.recipeId) return;
   if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  await _applyReplacement(context, vm, entry, title, recipe);
+}
+
+/// "Byt tillbaka" from the week list: [entry] gets back the recipe it held
+/// before its last swap, through the same allergen confirmation and Ångra as
+/// any hand swap. Does nothing when that recipe is not loaded.
+Future<void> swapBackWithUndo(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+) async {
+  final id = entry.previousRecipeId;
+  final recipe = id == null ? null : vm.resolveForNavigation(id);
+  if (recipe == null) return;
+  final title = vm.entryTitle(entry);
+  if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  await _applyReplacement(context, vm, entry, title, recipe);
+}
+
+Future<void> _applyReplacement(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+  String title,
+  Recipe recipe,
+) async {
   final replaced = await vm.replaceEntryRecipe(
     entryId: entry.id,
     recipeId: recipe.id,
@@ -120,7 +186,7 @@ Future<void> _replaceDish(
     context,
     context.l10n.weeklyMealReplacedUndo(title, recipe.title),
     onUndo: () => unawaited(
-      _undoOrOffer(
+      undoOrOffer(
         context,
         vm,
         old: entry,
@@ -138,53 +204,6 @@ Future<void> _replaceDish(
   );
 }
 
-/// Ångra on a household week runs only while the dish is as my action left it
-/// (BUT-2561): someone else may have changed it since, and the old dish would
-/// then silently replace their change. Otherwise, and when the Ångra itself
-/// is refused, [offerPutBack] lays the old dish [old] on as a new change that
-/// never writes over anyone's. A personal week runs [apply] as before.
-Future<void> _undoOrOffer(
-  BuildContext context,
-  WeeklyMenuPlanViewModel vm, {
-  required WeeklyMenuPlanEntry old,
-  required bool Function(WeeklyMenuPlan plan) asLeft,
-  required Future<bool> Function() apply,
-}) async {
-  final plan = vm.plan;
-  if (plan == null || plan.householdId == null) {
-    await apply();
-    return;
-  }
-  if (asLeft(plan)) {
-    if (await apply() || vm.error != null) return;
-  }
-  if (context.mounted) offerPutBack(context, vm, [old]);
-}
-
-/// "Veckan hade ändrats, så Ångra gick inte." with "Lägg tillbaka", which
-/// lays [entries] on the week as it is now ([WeeklyMenuPlanViewModel.putBack]).
-void offerPutBack(
-  BuildContext context,
-  WeeklyMenuPlanViewModel vm,
-  List<WeeklyMenuPlanEntry> entries,
-) {
-  final plan = vm.plan;
-  if (plan == null) return;
-  final l10n = context.l10n;
-  // With nothing left to put back the notice stands alone, not as a dead
-  // button.
-  final changes = vm.canPutBack(entries);
-  SnackBarUtils.showInfo(
-    context,
-    l10n.menuUndoWeekChanged,
-    duration: kUndoWindow,
-    actionLabel: changes ? l10n.menuUndoPutBack : null,
-    onAction: changes
-        ? () => unawaited(vm.putBack(entries, weekId: plan.id))
-        : null,
-  );
-}
-
 Future<void> _removeDish(
   BuildContext context,
   WeeklyMenuPlanViewModel vm,
@@ -198,7 +217,7 @@ Future<void> _removeDish(
     context,
     context.l10n.weeklyMealRemovedUndo(title),
     onUndo: () => unawaited(
-      _undoOrOffer(
+      undoOrOffer(
         context,
         vm,
         old: entry,
@@ -221,35 +240,13 @@ Future<void> _moveDish(
         MovePickerSheet(title: title, from: (day: entry.day, slot: entry.slot)),
   );
   if (!context.mounted || target == null) return;
-  final (toDay, toSlot) = (target.day, target.slot);
-  final moved = await vm.moveEntry(
-    entryId: entry.id,
-    toDay: toDay,
-    toSlot: toSlot,
-  );
-  if (!moved || !context.mounted) return;
-  SnackBarUtils.showUndo(
+  await moveDishWithUndo(
     context,
-    context.l10n.weeklyMealMovedUndo(
-      title,
-      toDay.displayLabel,
-      mealName(context, toSlot),
-    ),
-    onUndo: () => unawaited(
-      _undoOrOffer(
-        context,
-        vm,
-        old: entry,
-        asLeft: (plan) => plan.entries.any(
-          (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
-        ),
-        apply: () => vm.moveEntry(
-          entryId: entry.id,
-          toDay: entry.day,
-          toSlot: entry.slot,
-        ),
-      ),
-    ),
+    vm,
+    entry: entry,
+    title: title,
+    toDay: target.day,
+    toSlot: target.slot,
   );
 }
 

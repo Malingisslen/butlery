@@ -376,6 +376,7 @@ void main() {
               fetchedAt: DateTime(2026, 10, 6),
             ),
             tagOverrides: const TagOverrides(addedTags: {'fika'}),
+            sourceText: 'Farmors bullar\n2 dl mjölk',
           ),
           type: RecipeType.personal,
         )..core.heirloom = heirloom;
@@ -401,6 +402,7 @@ void main() {
           expect(saved.core.tagOverrides!.addedTags, {'fika'});
           expect(saved.core.relatedRecipeIds, ['bas-1']);
           expect(saved.core.createdBy, 'test-user-123');
+          expect(saved.core.sourceText, 'Farmors bullar\n2 dl mjölk');
         });
 
         test(
@@ -440,6 +442,7 @@ void main() {
           expect(saved.core.tagOverrides, isNull);
           expect(saved.core.sourceArtefact, isNull);
           expect(saved.core.relatedRecipeIds, isNull);
+          expect(saved.core.sourceText, isNull);
           expect(saved.core.structuredIngredients!.single.section, 'Degen');
         });
       });

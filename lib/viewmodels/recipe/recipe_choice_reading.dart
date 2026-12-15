@@ -62,7 +62,7 @@ class RecipeChoiceReading {
     );
   }
 
-  /// Allergens the page shows as "Fritt med …", so no ingredient row says
+  /// Allergens the page shows as "Blir … om du väljer …", so no ingredient row says
   /// the recipe contains them.
   late final Set<String> allergensFreeWithChoice = {
     for (final e in _verdict.allergens.entries)
@@ -70,7 +70,7 @@ class RecipeChoiceReading {
   };
 
   /// The alternative the week chose on ingredient line [index], when a key
-  /// the page shows as "Fritt med …" rests on it. Null outside a week.
+  /// the page shows as "Blir … om du väljer …" rests on it. Null outside a week.
   LineAlternative? weekPickAt(int index) {
     if (!_fromWeek) return null;
     for (final answer in [

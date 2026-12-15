@@ -8,7 +8,7 @@ name: Test integrity
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [ main, develop ]
+    branches: [ main, redesign/hela-appen, develop ]
 
 permissions:
   contents: read

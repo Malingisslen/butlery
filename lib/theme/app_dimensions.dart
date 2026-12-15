@@ -310,6 +310,10 @@ class AppDimensions {
   /// Snackbar duration (3000ms)
   static const Duration snackbarDuration = Duration(milliseconds: 3000);
 
+  /// How long typing must pause before work that walks every saved recipe
+  /// starts.
+  static const Duration inputDebounce = Duration(milliseconds: 400);
+
   /// Thumbnail height (80px)
   static const double heightThumbnail = 80.0;
 

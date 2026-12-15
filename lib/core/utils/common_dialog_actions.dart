@@ -76,8 +76,8 @@ class CommonDialogActions {
   }
 
   /// A confirmation with a caller-named action. [isDangerous] draws the
-  /// destructive dialog with [icon] on its button; otherwise [icon] sits
-  /// above the title.
+  /// destructive dialog with [icon] on its button; otherwise [icon] sits on the button
+  /// too.
   static Future<bool?> showActionConfirmation({
     required BuildContext context,
     required String title,
@@ -101,9 +101,9 @@ class CommonDialogActions {
       context,
       title: title,
       message: message,
-      titleIcon: icon,
       primaryActionText: confirmText,
       secondaryActionText: cancelText,
+      primaryActionIcon: icon,
     );
   }
 

@@ -84,7 +84,11 @@ class _RecipeNutritionSectionState extends State<RecipeNutritionSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (showStrip) NutritionStrip(viewModel: _vm),
+            if (showStrip)
+              NutritionStrip(
+                viewModel: _vm,
+                onTap: () => showNutritionSheet(context, viewModel: _vm),
+              ),
             Padding(
               padding: const EdgeInsets.only(top: AppDimensions.space8),
               child: Row(

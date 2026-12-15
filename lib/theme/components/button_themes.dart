@@ -95,7 +95,7 @@ Color _filledDisabledForeground(ColorScheme cs) => cs.onSurface;
 /// Foreground of every unfilled button (outlined, text, secondary): the
 /// text.primary role through cs.onSurface, #24382C light and paper #F5F4ED
 /// dark (tokens.json:54-57). It used to be cs.primary, which is surface.ink
-/// #24382C in BOTH schemes and so read 1.27:1 on the dark base #17251D.
+/// #24382C in BOTH schemes.
 /// Light
 /// is unchanged: there cs.onSurface == cs.primary.
 ///
@@ -106,8 +106,7 @@ Color _filledDisabledForeground(ColorScheme cs) => cs.onSurface;
 Color _unfilledForeground(ColorScheme cs) => cs.onSurface;
 
 /// The 1.5 px outline of an unfilled button. Light: ink #24382C, as before.
-/// Dark: overlay.paperWash rgba(245,244,237,0.40),
-/// 3.5:1 on #17251D.
+/// Dark: overlay.paperWash rgba(245,244,237,0.40).
 Color _unfilledOutline(ColorScheme cs) => cs.brightness == Brightness.dark
     ? AppModeColors.paperWash(cs.brightness)
     : cs.onSurface;

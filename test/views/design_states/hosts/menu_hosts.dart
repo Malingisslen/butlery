@@ -182,7 +182,9 @@ Future<void> _describeWeek(WidgetTester tester, HostContext ctx) async {
     find.byType(TextField).first,
     'Vegetariskt i veckan, snabba middagar',
   );
+  // Writing opens the wish box; its button scales in with the floating slot.
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
 }
 
 /// A partly filled week: "Fyll i resten av veckan" beside the cart and the
@@ -190,6 +192,68 @@ Future<void> _describeWeek(WidgetTester tester, HostContext ctx) async {
 /// has no row in the state fixture.
 final veckomenyPartialHost = StateHost(
   build: (ctx) async => _veckomeny('kalender'),
+);
+
+/// A full week where three dishes replaced others with "Byt rätt" (lunch,
+/// middag and Övrigt) beside dishes that did not, so the calendar's swap mark
+/// can be seen. A key-screen host only, so it has no row in the state fixture.
+final veckomenySwappedHost = StateHost(
+  build: (ctx) async => _veckomeny(
+    'kalender',
+    week: () async => WeeklyMenuPlanRead(
+      plan: _week(filled: false).copyWith(
+        entries: [
+          _swapped(DayOfWeek.mon, MealSlot.middag, 'r1', 'Linsgryta med kokos'),
+          _entry(DayOfWeek.mon, MealSlot.lunch, 'r3', 'Krämig svamppasta'),
+          _entry(
+            DayOfWeek.tue,
+            MealSlot.middag,
+            'r2',
+            'Ugnsbakad lax med dill',
+          ),
+          _swapped(DayOfWeek.wed, MealSlot.lunch, 'r3', 'Krämig svamppasta'),
+          _entry(DayOfWeek.thu, MealSlot.middag, 'r3', 'Krämig svamppasta'),
+          _swapped(
+            DayOfWeek.fri,
+            MealSlot.ovrigt,
+            'r2',
+            'Ugnsbakad lax med dill',
+          ),
+          _entry(DayOfWeek.sat, MealSlot.middag, 'r1', 'Linsgryta med kokos'),
+        ],
+      ),
+      readFailed: false,
+    ),
+  ),
+);
+
+WeeklyMenuPlanEntry _entry(
+  DayOfWeek day,
+  MealSlot slot,
+  String id,
+  String title,
+) => WeeklyMenuPlanEntry.create(
+  day: day,
+  slot: slot,
+  recipeId: id,
+  recipeTitle: title,
+);
+
+/// [_entry] that replaced a dish outside the library, so the stored name is
+/// the one the mark reads.
+WeeklyMenuPlanEntry _swapped(
+  DayOfWeek day,
+  MealSlot slot,
+  String id,
+  String title,
+) => WeeklyMenuPlanEntry(
+  id: 'swapped-${day.name}-${slot.name}',
+  day: day,
+  slot: slot,
+  recipeId: id,
+  recipeTitle: title,
+  previousRecipeId: 'gone-${day.name}',
+  previousRecipeTitle: 'Fiskgratäng',
 );
 
 /// A household week read by an account that cannot edit it: the real view,
@@ -251,7 +315,9 @@ final menuHosts = <String, StateHost>{
     build: (ctx) async => _veckomeny('lista', libraryLoading: true),
     reach: (tester, ctx) async {
       await _describeWeek(tester, ctx);
-      final generate = find.byKey(const ValueKey('test-veckomeny-generate'));
+      final generate = find.byKey(
+        const ValueKey('test-veckomeny-wish-generate'),
+      );
       await tester.ensureVisible(generate);
       await tester.tap(
         find.descendant(of: generate, matching: find.byType(InkWell)).first,

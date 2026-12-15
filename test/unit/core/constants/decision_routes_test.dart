@@ -2,6 +2,8 @@
 // must be a valid route behind sign-in and each router case must build its own
 // view. AppRouter.generateRoute needs Firebase for its auth check, so the
 // cases are pinned by reading its source, as shell_routes_test.dart does.
+// Mer del 5b: Mina rapporter and Beslut om mitt innehåll became the two tabs
+// of Mina ärenden; their routes stay, each opening the page on its own tab.
 
 import 'dart:io';
 
@@ -10,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final decisionRoutes = {
+    'myCases': Routes.myCases,
     'myReports': Routes.myReports,
     'myContentDecisions': Routes.myContentDecisions,
     'decisionDetail': Routes.decisionDetail,
@@ -34,12 +37,22 @@ void main() {
     }
 
     test('each decision route builds its own view', () {
-      expect(
-        caseBody('myContentDecisions'),
-        contains('MyContentDecisionsView('),
-      );
       expect(caseBody('decisionDetail'), contains('DecisionDetailView('));
       expect(caseBody('appealForm'), contains('AppealFormView('));
+    });
+
+    test('Mina ärenden opens on Mina rapporter from its own route and the old '
+        'Mina rapporter route, and on Beslut from the old decisions route', () {
+      // The myCases case falls through to myReports.
+      expect(
+        code.replaceAll(RegExp(r'\s+'), ' '),
+        contains('case Routes.myCases: case Routes.myReports:'),
+      );
+      expect(caseBody('myReports'), contains('const MyCasesView()'));
+      expect(
+        caseBody('myContentDecisions'),
+        contains('MyCasesView(initialTab: MyCasesTab.decisions)'),
+      );
     });
   });
 }

@@ -2,7 +2,7 @@
 /// gesture: text selection, tooltips and popup menus.
 ///
 /// Without these the framework draws its own defaults: a cursor in
-/// ColorScheme.primary (ink in both modes, 1.27:1 on the dark base), a grey
+/// ColorScheme.primary (ink in both modes), a grey
 /// tooltip and a Material popup surface.
 library;
 

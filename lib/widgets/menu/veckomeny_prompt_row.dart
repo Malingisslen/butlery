@@ -26,6 +26,7 @@ class VeckomenyPromptRow extends StatelessWidget {
     required this.onChanged,
     this.focusNode,
     this.voiceButton,
+    this.showQuestion = true,
   });
 
   final TextEditingController controller;
@@ -38,6 +39,10 @@ class VeckomenyPromptRow extends StatelessWidget {
   final VoidCallback onChanged;
   final Widget? voiceButton;
 
+  /// False where the question already stands above the field, as in the
+  /// opened wish box.
+  final bool showQuestion;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -47,7 +52,7 @@ class VeckomenyPromptRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!compact) ...[
+        if (!compact && showQuestion) ...[
           Text(
             l10n.menuPromptQuestion,
             style: AppTextStyles.labelLarge.copyWith(color: cs.onSurface),
@@ -55,6 +60,7 @@ class VeckomenyPromptRow extends StatelessWidget {
           const SizedBox(height: AppDimensions.space8),
         ],
         StyledInput(
+          key: const ValueKey('veckomeny-prompt-field'),
           controller: controller,
           focusNode: focusNode,
           enabled: !isGenerating,

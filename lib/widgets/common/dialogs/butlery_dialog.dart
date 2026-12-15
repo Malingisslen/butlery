@@ -1,8 +1,8 @@
 // lib/widgets/common/dialogs/butlery_dialog.dart
 //
 // The shell every hand-built dialog stands in. A view gives the title, the
-// words or a body and the primary action; the shell draws the frame, the
-// Avbryt on the left and the primary on the right, with the plate line while
+// words or a body and the primary action; the shell draws the frame and the
+// buttons stacked full width, the primary on top and Avbryt below, with the plate line while
 // the primary works. A dialog that confirms a deletion keeps using
 // DestructiveConfirmationDialog; this is for the rest.
 library;
@@ -15,6 +15,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/theme/component_themes.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
@@ -34,7 +35,7 @@ Future<T?> showButleryDialog<T>({
   );
 }
 
-/// The primary action on the right of a dialog: a filled button, red when it
+/// The primary action of a dialog, the top button: a filled button, red when it
 /// removes something. While [busy] it keeps its name and gets the plate line.
 class ButleryDialogPrimary extends StatelessWidget {
   const ButleryDialogPrimary({
@@ -87,16 +88,15 @@ class ButleryDialogPrimary extends StatelessWidget {
 }
 
 class ButleryDialog extends StatelessWidget {
-  /// A dialog with the actions the caller lays out, usually built from
-  /// [DialogCancelButton] and [ButleryDialogPrimary].
+  /// A dialog with the actions the caller lists, usually built from
+  /// [DialogCancelButton] and [ButleryDialogPrimary], the primary last;
+  /// the dialog shows them stacked with the last on top.
   const ButleryDialog({
     required this.title,
     required this.actions,
     this.message,
     this.content,
     this.scrollable = true,
-    this.titleIcon,
-    this.actionsOverflowDirection,
     super.key,
   }) : assert(
          message == null || content == null,
@@ -116,8 +116,6 @@ class ButleryDialog extends StatelessWidget {
     bool primaryEnabled = true,
     IconData? primaryIcon,
     this.scrollable = true,
-    this.titleIcon,
-    this.actionsOverflowDirection,
     super.key,
   }) : assert(
          message == null || content == null,
@@ -148,8 +146,6 @@ class ButleryDialog extends StatelessWidget {
     this.content,
     String? closeLabel,
     this.scrollable = true,
-    this.titleIcon,
-    this.actionsOverflowDirection,
     super.key,
   }) : assert(
          message == null || content == null,
@@ -166,14 +162,9 @@ class ButleryDialog extends StatelessWidget {
 
   final String title;
 
-  /// A glyph above the title, as the dialog's mark.
-  final IconData? titleIcon;
   final String? message;
   final Widget? content;
   final List<Widget> actions;
-
-  /// Which way actions stack when they do not fit on one line.
-  final VerticalDirection? actionsOverflowDirection;
 
   /// The body scrolls when it is taller than the screen allows.
   final bool scrollable;
@@ -182,15 +173,13 @@ class ButleryDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       scrollable: scrollable,
-      actionsOverflowDirection: actionsOverflowDirection,
-      icon: titleIcon == null ? null : ButleryIcon(titleIcon!),
       title: Text(title),
       content:
           content ??
           (message == null
               ? null
               : Text(message!, style: AppTextStyles.bodyMedium)),
-      actions: actions,
+      actions: stackedDialogActions(actions),
     );
   }
 }

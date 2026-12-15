@@ -155,6 +155,33 @@ void main() {
         },
       );
 
+      test('a dish in the shared menu carries no page text', () async {
+        final imported = testRecipe.copyWith(
+          sourceText: 'Köttbullar\n500 g köttfärs',
+        );
+        await operations.shareMenuWithFriends(
+          menu: {
+            'Måndag': [imported],
+          },
+          friendUserIds: ['friend-1'],
+          customTitle: 'Med källtext',
+        );
+
+        final doc =
+            (await mockFirestoreRepository.firestore
+                    .collection('shared_content')
+                    .get())
+                .docs
+                .single
+                .data();
+        final dish =
+            ((doc['menuSnapshot'] as Map)['Måndag'] as List).single
+                as Map<String, dynamic>;
+        expect(dish['title'], 'Swedish Meatballs');
+        expect(dish.containsKey('sourceText'), isFalse);
+        expect(doc.containsKey('menu'), isFalse);
+      });
+
       test('stamps originalMenuId only when the menu has a saved id', () async {
         await operations.shareMenuWithFriends(
           menu: testMenu,

@@ -24,21 +24,21 @@ class ImageTileRow extends StatelessWidget {
   const ImageTileRow({
     required this.imageUrls,
     required this.config,
-    required this.primaryIndex,
     required this.isAdding,
     required this.onAdd,
     required this.onRemove,
     required this.onSetPrimary,
     required this.onOpen,
+    this.onReorder,
     this.uploadStatuses,
     this.onRetryUpload,
     this.onCancelUpload,
     super.key,
   });
 
+  /// The first picture is the cover.
   final List<String> imageUrls;
   final ImageConfig config;
-  final int primaryIndex;
 
   /// A picture is being picked or uploaded; the plus tile waits.
   final bool isAdding;
@@ -46,40 +46,120 @@ class ImageTileRow extends StatelessWidget {
   final ValueChanged<int> onRemove;
   final ValueChanged<int> onSetPrimary;
   final ValueChanged<int> onOpen;
+
+  /// Press and hold a tile, drop it on another: `(from, to)`.
+  final void Function(int from, int to)? onReorder;
   final Map<String, ImageUploadStatus>? uploadStatuses;
   final ValueChanged<String>? onRetryUpload;
   final ValueChanged<String>? onCancelUpload;
 
-  static const double _tile = 96;
+  static const double _small = 80;
+  static const double _cover = 176;
+  static const double _empty = 96;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppDimensions.space8,
-      runSpacing: AppDimensions.space8,
+    final canAdd = imageUrls.length < config.maxImages;
+    if (imageUrls.isEmpty) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: _AddTile(
+          size: _empty,
+          isAdding: isAdding,
+          onTap: isAdding ? null : onAdd,
+        ),
+      );
+    }
+    final reorder = onReorder != null && imageUrls.length > 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < imageUrls.length; i++)
-          _ImageTile(
-            key: ValueKey('image-tile-$i'),
-            imageUrl: imageUrls[i],
-            config: config,
-            isPrimary: i == primaryIndex,
-            canRemove: config.showEditControls,
-            status: uploadStatuses?[imageUrls[i]],
-            onTap: () {
-              if (config.enableHapticFeedback) HapticFeedback.lightImpact();
-              i == primaryIndex ? onOpen(i) : onSetPrimary(i);
-            },
-            onRemove: () => onRemove(i),
-            onRetryUpload: onRetryUpload,
-            onCancelUpload: onCancelUpload,
+        _slot(context, 0, width: double.infinity, height: _cover),
+        if (imageUrls.length > 1 || canAdd) ...[
+          const SizedBox(height: AppDimensions.space8),
+          Wrap(
+            spacing: AppDimensions.space8,
+            runSpacing: AppDimensions.space8,
+            children: [
+              for (var i = 1; i < imageUrls.length; i++)
+                _slot(context, i, width: _small, height: _small),
+              if (canAdd)
+                _AddTile(
+                  size: _small,
+                  isAdding: isAdding,
+                  onTap: isAdding ? null : onAdd,
+                ),
+            ],
           ),
-        if (imageUrls.length < config.maxImages)
-          _AddTile(
-            isAdding: isAdding,
-            onTap: isAdding ? null : onAdd,
+        ],
+        if (reorder && config.showEditControls) ...[
+          const SizedBox(height: AppDimensions.space8),
+          Text(
+            context.l10n.imageReorderHint,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
+        ],
       ],
+    );
+  }
+
+  Widget _slot(
+    BuildContext context,
+    int i, {
+    required double width,
+    required double height,
+  }) {
+    final tile = _ImageTile(
+      key: ValueKey('image-tile-$i'),
+      imageUrl: imageUrls[i],
+      config: config,
+      isCover: i == 0,
+      width: width,
+      height: height,
+      canRemove: config.showEditControls,
+      status: uploadStatuses?[imageUrls[i]],
+      onTap: () {
+        if (config.enableHapticFeedback) HapticFeedback.lightImpact();
+        i == 0 ? onOpen(i) : onSetPrimary(i);
+      },
+      onRemove: () => onRemove(i),
+      onRetryUpload: onRetryUpload,
+      onCancelUpload: onCancelUpload,
+    );
+    final reorder = onReorder;
+    if (reorder == null || imageUrls.length < 2 || !config.showEditControls) {
+      return tile;
+    }
+    return DragTarget<int>(
+      onWillAcceptWithDetails: (details) => details.data != i,
+      onAcceptWithDetails: (details) => reorder(details.data, i),
+      builder: (context, candidates, _) => LongPressDraggable<int>(
+        data: i,
+        feedback: Material(
+          color: Colors.transparent,
+          child: Opacity(
+            opacity: 0.85,
+            child: SizedBox(
+              width: _small,
+              height: _small,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  AppDimensions.radiusControl,
+                ),
+                child: ImageComponents.buildAdaptiveImage(
+                  pathOrUrl: imageUrls[i],
+                  config: config,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+        ),
+        childWhenDragging: Opacity(opacity: 0.4, child: tile),
+        child: candidates.isEmpty ? tile : Opacity(opacity: 0.6, child: tile),
+      ),
     );
   }
 }
@@ -88,7 +168,9 @@ class _ImageTile extends StatelessWidget {
   const _ImageTile({
     required this.imageUrl,
     required this.config,
-    required this.isPrimary,
+    required this.isCover,
+    required this.width,
+    required this.height,
     required this.canRemove,
     required this.status,
     required this.onTap,
@@ -100,7 +182,9 @@ class _ImageTile extends StatelessWidget {
 
   final String imageUrl;
   final ImageConfig config;
-  final bool isPrimary;
+  final bool isCover;
+  final double width;
+  final double height;
   final bool canRemove;
   final ImageUploadStatus? status;
   final VoidCallback onTap;
@@ -115,8 +199,8 @@ class _ImageTile extends StatelessWidget {
     final uploading =
         status != null && status!.state != ImageUploadState.completed;
     return SizedBox(
-      width: ImageTileRow._tile,
-      height: ImageTileRow._tile,
+      width: width,
+      height: height,
       child: ClipRRect(
         borderRadius: radius,
         child: ColoredBox(
@@ -125,7 +209,7 @@ class _ImageTile extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               Semantics(
-                label: isPrimary
+                label: isCover
                     ? context.l10n.a11yPrimaryImageTap
                     : context.l10n.a11ySelectAsPrimary,
                 button: true,
@@ -153,7 +237,7 @@ class _ImageTile extends StatelessWidget {
                   onRetryUpload: onRetryUpload,
                   onCancelUpload: onCancelUpload,
                 ),
-              if (isPrimary)
+              if (isCover)
                 Positioned(
                   left: AppDimensions.space4,
                   bottom: AppDimensions.space4,
@@ -180,7 +264,7 @@ class _ImageTile extends StatelessWidget {
                             ),
                             const SizedBox(width: AppDimensions.space4),
                             Text(
-                              context.l10n.imagePrimary.toLowerCase(),
+                              context.l10n.imageCover,
                               style: AppTextStyles.labelSmall.copyWith(
                                 color: cs.onSurface,
                               ),
@@ -227,8 +311,13 @@ class _ImageTile extends StatelessWidget {
 }
 
 class _AddTile extends StatelessWidget {
-  const _AddTile({required this.isAdding, required this.onTap});
+  const _AddTile({
+    required this.size,
+    required this.isAdding,
+    required this.onTap,
+  });
 
+  final double size;
   final bool isAdding;
   final VoidCallback? onTap;
 
@@ -250,8 +339,8 @@ class _AddTile extends StatelessWidget {
           child: ButleryOutlinedBox(
             borderColor: cs.outlineVariant,
             borderRadius: radius,
-            width: ImageTileRow._tile,
-            height: ImageTileRow._tile,
+            width: size,
+            height: size,
             child: Center(
               child: isAdding
                   // The plate line, not a spinner.

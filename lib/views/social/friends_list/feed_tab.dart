@@ -11,7 +11,6 @@ import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/viewmodels/social/activity_feed_viewmodel.dart';
 import 'package:butlery/models/social/activity_event.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
@@ -27,7 +26,7 @@ import 'package:butlery/core/utils/distinct_initials.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/search_filter/quick_filter_chips.dart';
 
 /// Activity feed tab in the friends view.
 class FeedTab {
@@ -168,74 +167,32 @@ class FeedTab {
     BuildContext context,
     ActivityFeedViewModel viewModel,
   ) {
+    final current = viewModel.filter;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
-        vertical: AppDimensions.space8,
-      ),
-      child: Row(
-        children: [
-          _filterChip(
-            context,
-            context.l10n.feedFilterAll,
-            viewModel.filter == null,
-            () => viewModel.setFilter(null),
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+      child: QuickFilterChips(
+        allOptionLabel: context.l10n.feedFilterAll,
+        options: [
+          QuickFilterOption(
+            id: ActivityEventType.cooked.name,
+            label: context.l10n.feedFilterCooked,
           ),
-          const SizedBox(width: AppDimensions.space8),
-          _filterChip(
-            context,
-            context.l10n.feedFilterCooked,
-            viewModel.filter == ActivityEventType.cooked,
-            () => viewModel.setFilter(ActivityEventType.cooked),
-          ),
-          const SizedBox(width: AppDimensions.space8),
-          _filterChip(
-            context,
-            context.l10n.feedFilterShared,
-            viewModel.filter == ActivityEventType.shared,
-            () => viewModel.setFilter(ActivityEventType.shared),
+          QuickFilterOption(
+            id: ActivityEventType.shared.name,
+            label: context.l10n.feedFilterShared,
           ),
         ],
-      ),
-    );
-  }
-
-  static Widget _filterChip(
-    BuildContext context,
-    String label,
-    bool selected,
-    VoidCallback onTap,
-  ) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      label: label,
-      hint: context.l10n.a11yFeedFilter,
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AppDimensions.minTouchTarget,
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-            vertical: AppDimensions.space8,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? cs.primary : Colors.transparent,
-            border: Border.all(
-              color: selected ? cs.primary : Theme.of(context).dividerColor,
-            ),
-          ),
-          child: Text(
-            label,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: selected ? cs.onPrimary : cs.onSurface,
-            ),
-          ),
-        ),
+        selectedIds: {if (current != null) current.name},
+        // One filter at a time: a tap on the chosen chip, or on "Allt", clears it.
+        onFilterToggle: (id) {
+          if (current?.name == id) {
+            viewModel.setFilter(null);
+          } else {
+            viewModel.setFilter(
+              ActivityEventType.values.firstWhere((t) => t.name == id),
+            );
+          }
+        },
       ),
     );
   }
@@ -328,20 +285,18 @@ class FeedTab {
                     color: cs.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: AppDimensions.space8),
-                // Recipe preview
-                _buildRecipePreview(context, event),
-                // CookSnap album — swipeable carousel for multi-photo snaps,
-                // a single image for legacy/single-photo events (BUT-949).
+                // A cooked recipe with photos reads as a post: the album first,
+                // the title under it. A share has no photo and stays a line.
                 if (event.photoUrls.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(
-                      top: AppDimensions.space8,
+                      top: AppDimensions.space12,
                     ),
                     child: CookSnapPhotoCarousel(
                       photoUrls: event.photoUrls,
                     ),
                   ),
+                _buildRecipeTitle(context, event),
               ],
             ),
           ),
@@ -350,49 +305,25 @@ class FeedTab {
     );
   }
 
-  static Widget _buildRecipePreview(BuildContext context, ActivityEvent event) {
-    final cs = Theme.of(context).colorScheme;
+  static Widget _buildRecipeTitle(BuildContext context, ActivityEvent event) {
     return Semantics(
       label: context.l10n.a11yFeedRecipePreview,
       button: true,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => _navigateToRecipe(context, event),
-        child: Container(
-          padding: const EdgeInsets.all(AppDimensions.space8),
-          color: cs.surfaceContainerLow,
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                color: Theme.of(context).dividerColor,
-                alignment: Alignment.center,
-                // text.secondary (onSurfaceVariant), #5B6959 light, #A9B2A0
-                // dark (tokens.json:61-64): greenMuted's values, mode-aware.
-                child: ButleryIcon(
-                  ButleryIcons.utensils,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  size: AppDimensions.iconSizeM,
-                ),
-              ),
-              const SizedBox(
-                width: AppDimensions.space8 + AppDimensions.space4,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      event.recipeTitle,
-                      style: AppTextStyles.bodyBold,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const ButleryChevron(),
-            ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppDimensions.minTouchTarget,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              event.recipeTitle,
+              style: AppTextStyles.bodyBold,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
       ),

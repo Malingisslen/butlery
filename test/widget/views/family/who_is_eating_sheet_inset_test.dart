@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
+import 'package:butlery/widgets/menu/calendar/eater_chip_row.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -15,7 +15,7 @@ const double _feedbackFabRightOffset = 16;
 void main() {
   const surface = Size(420, 900);
 
-  testWidgets('roster checkboxes stay left of the feedback button', (
+  testWidgets('roster chips stay left of the feedback button', (
     tester,
   ) async {
     tester.view.physicalSize = surface;
@@ -57,22 +57,24 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    final checkBoxes = find.byType(ButleryCheckbox);
     expect(
-      checkBoxes.evaluate().length,
-      greaterThanOrEqualTo(2),
+      find.text('Malin'),
+      findsOneWidget,
       reason: 'the sheet must list the roster or the test proves nothing',
     );
+    expect(find.text('Ester'), findsOneWidget);
 
     final feedbackButtonLeft =
         surface.width - _feedbackFabRightOffset - AppDimensions.minTouchTarget;
-    for (final element in checkBoxes.evaluate()) {
-      final rect = tester.getRect(find.byElementPredicate((e) => e == element));
-      expect(
-        rect.right,
-        lessThanOrEqualTo(feedbackButtonLeft),
-        reason: 'a checkbox under the feedback button cannot be tapped',
-      );
-    }
+    // The width the sheet hands the row, not where its chips end: a Wrap is
+    // only as wide as its widest run, so two short chips end far left of the
+    // button whatever the inset.
+    final row = find.byType(EaterChipRow);
+    final box = tester.renderObject<RenderBox>(row);
+    expect(
+      tester.getRect(row).left + box.constraints.maxWidth,
+      lessThanOrEqualTo(feedbackButtonLeft),
+      reason: 'a person chip under the feedback button cannot be tapped',
+    );
   });
 }

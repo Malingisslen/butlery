@@ -19,8 +19,8 @@ import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
-/// BUT-907: the trash for deleted recipes. A row opens a sheet to restore or
-/// delete that recipe.
+/// BUT-907: the trash for deleted recipes. A row restores its recipe from the
+/// button on it, and opens a sheet to restore or delete it for good.
 class TrashView extends StatefulWidget {
   const TrashView({super.key});
 
@@ -124,6 +124,9 @@ class _TrashContent extends StatelessWidget {
                 key: ValueKey(item.id),
                 item: item,
                 onTap: () => _openRecipeSheet(context, vm, item),
+                onRestore: vm.isWorking
+                    ? null
+                    : () => _restoreOne(context, vm, item),
               ),
           ],
         ),
@@ -155,11 +158,19 @@ class _TrashContent extends StatelessWidget {
     if (choice == null || !context.mounted) return;
     switch (choice) {
       case _RecipeChoice.restore:
-        final result = await vm.restoreOne(item.id);
-        if (context.mounted) _announce(context, result);
+        await _restoreOne(context, vm, item);
       case _RecipeChoice.delete:
         await _deleteOne(context, vm, item);
     }
+  }
+
+  Future<void> _restoreOne(
+    BuildContext context,
+    TrashViewModel vm,
+    TrashItem item,
+  ) async {
+    final result = await vm.restoreOne(item.id);
+    if (context.mounted) _announce(context, result);
   }
 
   Future<void> _deleteOne(

@@ -9,7 +9,7 @@ void main() {
   late int resets;
   late int saves;
 
-  Future<void> openSheet(WidgetTester tester) async {
+  Future<void> openSheet(WidgetTester tester, {String? storeName}) async {
     resets = 0;
     saves = 0;
     await tester.pumpWidget(
@@ -23,6 +23,7 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => CategoryOrderSheet.show(
                 context,
+                storeName: storeName,
                 currentOrder: const [],
                 onSave: (_) async => saves++,
                 onReset: () async => resets++,
@@ -57,5 +58,29 @@ void main() {
     expect(saves, 1);
     expect(resets, 0);
     expect(find.text('Spara ordning'), findsNothing);
+  });
+
+  testWidgets('the sheet explains what the order is for, naming the store', (
+    tester,
+  ) async {
+    await openSheet(tester, storeName: 'ICA Maxi');
+
+    expect(
+      find.text(
+        'Dra i handtaget. Varorna sorteras så här när du handlar i ICA Maxi.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('without a store the explanation does not name one', (
+    tester,
+  ) async {
+    await openSheet(tester);
+
+    expect(
+      find.text('Dra i handtaget. Varorna sorteras så här när du handlar.'),
+      findsOneWidget,
+    );
   });
 }

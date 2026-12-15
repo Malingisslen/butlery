@@ -399,6 +399,9 @@ class AnalyticsService extends BaseService {
   Future<void> logRecipeCopied({required String recipeId}) =>
       _recipeTracker.logRecipeCopied(recipeId: recipeId);
 
+  Future<void> logRecipeOriginalTextRead() =>
+      _recipeTracker.logRecipeOriginalTextRead();
+
   Future<void> logRecipeImageUploaded({
     required String recipeId,
     required int imageCount,

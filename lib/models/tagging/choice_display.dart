@@ -1,7 +1,7 @@
 enum ChoiceKeyKind { allergen, diet }
 
 /// An allergen or diet the recipe is free of only when cooked with picked
-/// alternatives ("Fritt med margarin", BUT-2483), as a screen shows it.
+/// alternatives ("Blir mjölkfritt om du väljer margarin", BUT-2483), as a screen shows it.
 class ChoiceDisplay {
   /// The picked alternatives, in recipe order.
   final List<String> picks;

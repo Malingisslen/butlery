@@ -3,7 +3,6 @@ library;
 
 import 'package:clock/clock.dart';
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,7 +11,6 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_launch.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
@@ -152,16 +150,11 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
 
   String? _placedSignature;
 
-  static String _signatureOf(Map<String, List<Recipe>> menu) => [
-    for (final section in menu.entries)
-      '${section.key}:${section.value.map((r) => r.id).join(',')}',
-  ].join('|');
-
   @override
   void markSuggestionPlaced(bool placed) {
     if (!mounted) return;
     final menu = context.read<MenuViewModel>().menu;
-    setState(() => _placedSignature = placed ? _signatureOf(menu) : null);
+    setState(() => _placedSignature = placed ? menuSignature(menu) : null);
   }
 
   MenuWishFill? _activeFill;
@@ -186,6 +179,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   void initState() {
     super.initState();
     _promptController.addListener(_onPromptChanged);
+    _promptFocusNode.addListener(onPromptFocus);
     _loadViewModePreference();
     initShoppingRequest();
     startLaunch();
@@ -224,6 +218,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     disposeWishFlow();
     disposeShoppingRequest();
     _promptController.removeListener(_onPromptChanged);
+    _promptFocusNode.removeListener(onPromptFocus);
     _promptController.dispose();
     _promptFocusNode.dispose();
     super.dispose();
@@ -250,7 +245,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
 
   Future<void> _openSavedWeeks() async {
     final menuVm = context.read<MenuViewModel>();
-    final before = _signatureOf(menuVm.menu);
+    final before = menuSignature(menuVm.menu);
     await showTemplatesAndSavedMenus(
       context,
       viewModel: menuVm,
@@ -263,7 +258,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     // A loaded saved menu is a suggestion: it is drawn in Lista, where it is
     // placed from.
     if (!mounted || !menuVm.hasMenu) return;
-    if (_signatureOf(menuVm.menu) != before) {
+    if (menuSignature(menuVm.menu) != before) {
       lastWeekAction = null;
       await setViewMode(VeckomenyViewMode.lista);
     }
@@ -377,28 +372,38 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         widget.realtimeMenuId == null &&
         planVm.hasEntries &&
         !planVm.selectionMode;
-    return ButleryPage.rot(
-      title: context.l10n.menuWeek,
-      secondaryLine: weekLineFor(context, planVm),
-      actions: buildVeckomenyRootActions(
-        context,
-        viewModel: viewModel,
-        isLiveMenu: widget.realtimeMenuId != null,
-        onSave: () => unawaited(
-          VeckomenyDialogs.showSaveMenuDialog(
-            context,
-            viewModel: viewModel,
-            availableFriends: _friendsService.friends,
-          ),
-        ),
-        onClear: _clearMenu,
-        canSaveWeek: ownWeekWithDishes && !teen,
-        onSaveWeek: () => showSaveWeekTemplateDialog(context, planVm),
-        canShareImage: ownWeekWithDishes,
-        readOnly: teen,
-        onShareImage: () =>
-            unawaited(showVeckomenyShareImageSheet(context, planVm)),
-      ),
+    final page = ButleryPage.rot(
+      onInk: true,
+      title: wishOpen ? context.l10n.menuPromptQuestion : context.l10n.menuWeek,
+      secondaryLine: wishOpen ? null : weekLineFor(context, planVm),
+      actions: wishOpen
+          ? [wishCancelButton(context)]
+          : buildVeckomenyRootActions(
+              context,
+              viewModel: viewModel,
+              isLiveMenu: widget.realtimeMenuId != null,
+              onSave: () => unawaited(
+                VeckomenyDialogs.showSaveMenuDialog(
+                  context,
+                  viewModel: viewModel,
+                  availableFriends: _friendsService.friends,
+                  weekEntries: ownWeekWithDishes
+                      ? weekEntriesForShare(
+                          planVm.plan,
+                          viewModel,
+                          placedSignature: _placedSignature,
+                        )
+                      : const [],
+                ),
+              ),
+              onClear: _clearMenu,
+              canSaveWeek: ownWeekWithDishes && !teen,
+              onSaveWeek: () => showSaveWeekTemplateDialog(context, planVm),
+              canShareImage: ownWeekWithDishes,
+              readOnly: teen,
+              onShareImage: () =>
+                  unawaited(showVeckomenyShareImageSheet(context, planVm)),
+            ),
       width: PageWidth.wide,
       body: VeckomenyBody(
         viewModel: viewModel,
@@ -425,6 +430,10 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         wishes: wishesVm,
         onOpenAllWishes: () => unawaited(openWishesSheet()),
         onOpenSavedWeeks: () => unawaited(_openSavedWeeks()),
+        wishTopKey: wishTopKey,
+        weekKey: weekKey,
+        wishOpen: wishOpen,
+        onWishClose: closeWish,
         onRevealDone: () {
           if (mounted) setState(() => _revealing = false);
         },
@@ -432,6 +441,18 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       // BUT-2275: the footer is the Scaffold's bottom slot, so the shopping
       // button never covers "Jag placerar själv".
       bottomNavigationBar: _buildFooter(context, viewModel),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: wishOpen
+          ? wishButton(context, _weekState(planVm), viewModel.isGenerating)
+          : null,
+    );
+    // Back closes the opened box before it leaves the page.
+    return PopScope(
+      canPop: !wishOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) closeWish();
+      },
+      child: page,
     );
   }
 
@@ -452,7 +473,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   Widget? _buildFooter(BuildContext context, MenuViewModel viewModel) {
     // BUT-2275: the Scaffold lifts the body over the keyboard but not this
     // slot, so the buttons would sit unreachable under it.
-    if (viewModel.isGenerating || MediaQuery.viewInsetsOf(context).bottom > 0) {
+    if (viewModel.isGenerating ||
+        wishOpen ||
+        MediaQuery.viewInsetsOf(context).bottom > 0) {
       return null;
     }
     final planVm = context.watch<WeeklyMenuPlanViewModel>();
@@ -485,12 +508,12 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
           _viewMode == VeckomenyViewMode.lista &&
           viewModel.hasMenu &&
           !viewModel.hasError &&
-          _signatureOf(viewModel.menu) != _placedSignature,
+          menuSignature(viewModel.menu) != _placedSignature,
       // BUT-1987: the placement state lives on the CALENDAR viewmodel, which
       // owns the write.
       isPlacing: planVm.isPlacingGeneratedMenu,
       onPlaceAuto: () => unawaited(onPlaceAutomatically()),
-      onPlaceManual: () => unawaited(openPlacement(redoAuto: false)),
+      onPlaceManual: () => unawaited(placeSelf()),
     );
   }
 }

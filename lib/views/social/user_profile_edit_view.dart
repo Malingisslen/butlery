@@ -22,7 +22,9 @@ import 'package:butlery/core/keyboard/keyboard_submittable_form.dart';
 import 'package:butlery/services/tagging/tag_config_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/recipe/collection_insights_card.dart';
+import 'package:butlery/widgets/social/profile_header.dart';
 import 'package:butlery/views/social/user_profile_edit/identity_sections.dart';
 import 'package:butlery/views/social/user_profile_edit/cooking_identity_section.dart';
 import 'package:butlery/views/social/user_profile_edit/privacy_section.dart';
@@ -269,6 +271,10 @@ class _UserProfileEditViewContentState
     if (viewModel.isLoading && !viewModel.hasProfile) {
       return StateWidget.loading(message: context.l10n.profileLoading);
     }
+    final displayName = viewModel.displayName.isNotEmpty
+        ? viewModel.displayName
+        : context.l10n.profileNewUser;
+    final pendingAvatar = viewModel.pendingAvatarPath;
 
     return KeyboardSubmittableForm(
       formKey: _formKey,
@@ -277,62 +283,89 @@ class _UserProfileEditViewContentState
         _saveProfile();
       },
       child: SingleChildScrollView(
-        padding: ButleryPageBody.margin(
-          context,
-          top: AppDimensions.space16,
-          bottom: AppDimensions.space32,
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ProfileAvatarSection(
-              viewModel: viewModel,
-              onUploadAvatar: _uploadAvatar,
+            ProfileHeader(
+              displayName: displayName,
+              avatarUrl: viewModel.avatarUrl,
+              // A picture picked offline has no URL yet, so it is drawn from
+              // the device.
+              avatar: pendingAvatar == null
+                  ? null
+                  : PendingAvatarPreview(
+                      path: pendingAvatar,
+                      avatarUrl: viewModel.avatarUrl,
+                      displayName: displayName,
+                      tone: AvatarCircleTone.onInk,
+                    ),
+              stats: const [],
             ),
-            const SizedBox(height: AppDimensions.space24),
-            ProfileDisplayNameField(
-              controller: _displayNameController,
-              focusNode: _displayNameFocusNode,
-              viewModel: viewModel,
-              onChanged: (value) {
-                viewModel.updateDisplayName(value);
-                // Clear previous validation errors when user types
-                if (viewModel.displayNameError != null) {
-                  Future.delayed(_errorClearWait, () {
-                    if (mounted && _displayNameController.text == value) {
-                      _checkDisplayNameAvailability();
-                    }
-                  });
-                }
-              },
-            ),
-            const SizedBox(height: AppDimensions.space24),
-            CookingIdentitySection(
-              bioController: _bioController,
-              viewModel: viewModel,
-            ),
-            const SizedBox(height: AppDimensions.space24),
-            PrivacySettingsSection(viewModel: viewModel),
-            const SizedBox(height: AppDimensions.space24),
-            CollectionInsightsCard(
-              recipes: _recipesSnapshot,
-              cuisineDisplayNames: _cuisineDisplayNames,
-            ),
-            const SizedBox(height: AppDimensions.space24),
-            ProfileUnsavedNotice(
-              viewModel: viewModel,
-              onReset: () {
-                viewModel.resetForm();
-                _initializeForm(viewModel, force: true);
-                SnackBarUtils.showSuccess(
-                  context,
-                  context.l10n.profileFormReset,
-                );
-              },
+            Padding(
+              padding: ButleryPageBody.margin(
+                context,
+                top: AppDimensions.space16,
+                bottom: AppDimensions.space32,
+              ),
+              child: _buildFields(viewModel),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildFields(UserProfileViewModel viewModel) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProfileAvatarSection(
+          viewModel: viewModel,
+          onUploadAvatar: _uploadAvatar,
+          controlsOnly: true,
+        ),
+        const SizedBox(height: AppDimensions.space24),
+        ProfileDisplayNameField(
+          controller: _displayNameController,
+          focusNode: _displayNameFocusNode,
+          viewModel: viewModel,
+          onChanged: (value) {
+            viewModel.updateDisplayName(value);
+            // Clear previous validation errors when user types
+            if (viewModel.displayNameError != null) {
+              Future.delayed(_errorClearWait, () {
+                if (mounted && _displayNameController.text == value) {
+                  _checkDisplayNameAvailability();
+                }
+              });
+            }
+          },
+        ),
+        const SizedBox(height: AppDimensions.space24),
+        CookingIdentitySection(
+          bioController: _bioController,
+          viewModel: viewModel,
+        ),
+        const SizedBox(height: AppDimensions.space24),
+        PrivacySettingsSection(viewModel: viewModel),
+        const SizedBox(height: AppDimensions.space24),
+        CollectionInsightsCard(
+          recipes: _recipesSnapshot,
+          cuisineDisplayNames: _cuisineDisplayNames,
+        ),
+        const SizedBox(height: AppDimensions.space24),
+        ProfileUnsavedNotice(
+          viewModel: viewModel,
+          onReset: () {
+            viewModel.resetForm();
+            _initializeForm(viewModel, force: true);
+            SnackBarUtils.showSuccess(
+              context,
+              context.l10n.profileFormReset,
+            );
+          },
+        ),
+      ],
     );
   }
 }

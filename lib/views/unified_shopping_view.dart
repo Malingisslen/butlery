@@ -15,7 +15,7 @@ import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/selection_bulk_bar.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 
@@ -31,12 +31,11 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/share_service.dart';
 
 // Focused shopping components implementing facade pattern
-import 'package:butlery/widgets/shopping/shopping_template_browser.dart';
 import 'package:butlery/views/unified_shopping/widgets/order_suggestion_banner.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_app_bar.dart';
 import 'package:butlery/views/unified_shopping/widgets/list_invitations_section.dart';
 import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_notices.dart';
-import 'package:butlery/views/unified_shopping/widgets/shopping_list_header.dart';
+import 'package:butlery/views/unified_shopping/widgets/list_picker_sheet.dart';
 import 'package:butlery/views/unified_shopping/widgets/week_list_follow_notice_bar.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_content.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_lists_pane.dart';
@@ -157,12 +156,11 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     final String? countLine = !isShoppingTab || activeList == null
         ? null
         : itemCount == 0
-        ? context.l10n.shoppingRootLineEmpty(activeList.name)
-        : context.l10n.shoppingRootLine(
-            activeList.name,
-            boughtCount,
-            itemCount,
-          );
+        ? context.l10n.shoppingRootLineEmptyShort
+        : context.l10n.shoppingRootLineShort(boughtCount, itemCount);
+    // "Listan är rubriken" (Malin 2026-12-07): the open list's name is the
+    // bar's title and opens the lists; the count line and bar sit under it.
+    final listIsTitle = isShoppingTab && !selecting && activeList != null;
 
     final titleStyle = selecting ? ButleryTopBar.selectionCountStyle : null;
     final Widget? leading = selecting
@@ -173,8 +171,21 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
                 : _pantrySelection.clearSelection,
           )
         : null;
+    // Välj B (Malin 2026-12-07): one bar on top while selecting, with the
+    // cancel cross, the count and the delete; no bar at the bottom. The pantry
+    // keeps its own bulk bar.
     final actions = selecting
-        ? const <Widget>[]
+        ? <Widget>[
+            if (inSelection)
+              AppIconButton(
+                key: const ValueKey('shopping-selection-delete'),
+                icon: ButleryIcons.trash2,
+                semanticLabel: context.l10n.commonDelete,
+                onPressed: selection.selectedCount >= 1
+                    ? () => _deleteSelectedShopping(selection)
+                    : null,
+              ),
+          ]
         : [
             if (ButlerySelectButton.shownFor(selectableRows))
               ButlerySelectButton(
@@ -194,7 +205,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
                 _showShoppingShareDialog,
                 _shareListExternally,
                 () => _showSharingStatus(viewModel),
-                onBrowseTemplates: _showTemplateBrowser,
                 onSortCategories: () => _showCategoryOrderSheet(viewModel),
                 onUncheckAll: () => _uncheckAllItems(viewModel),
                 onRestoreItems: () =>
@@ -219,28 +229,24 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     final fab = isShoppingTab && !inSelection && viewModel.hasItems
         ? ShoppingAppBar.buildFloatingActionButton(context, _showAddItemDialog)
         : null;
-    final bulkBar = inSelection
-        ? SelectionBulkBar(
-            count: selection.selectedCount,
-            label: context.l10n.bulkSelectedCount(selection.selectedCount),
-            onClose: selection.clearSelection,
-            onDelete: () => _deleteSelectedShopping(selection),
-          )
-        : null;
 
     if (!twoPanes) {
       return ButleryPage.rot(
         title: selecting
             ? context.l10n.bulkSelectedCount(selectedCount)
+            : listIsTitle
+            ? activeList.name
             : context.l10n.shoppingRootTitle,
         titleStyle: titleStyle,
+        titleAction: listIsTitle ? () => _showListPicker(viewModel) : null,
+        titleActionLabel: listIsTitle ? context.l10n.shoppingSelectList : null,
+        progress: listIsTitle && itemCount > 0 ? boughtCount / itemCount : null,
         secondaryLine: countLine,
         secondaryLineIsLive: !selecting,
         leading: leading,
         actions: actions,
         width: PageWidth.wide,
         floatingActionButton: fab,
-        bottomNavigationBar: bulkBar,
         body: Column(
           children: [
             _buildTabBar(context),
@@ -265,7 +271,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
         leading: leading,
         actions: actions,
         floatingActionButton: fab,
-        bottomBar: bulkBar,
       ),
     );
   }
@@ -337,11 +342,9 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     required Widget? leading,
     required List<Widget> actions,
     required Widget? floatingActionButton,
-    required Widget? bottomBar,
   }) {
     return ShoppingTwoPanes(
       floatingActionButton: floatingActionButton,
-      bottomBar: bottomBar,
       lists: ShoppingListsPane(
         viewModel: viewModel,
         bar: ButleryTopBar.rot(
@@ -390,11 +393,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
           WeekListFollowNoticeBar(
             listId: _currentTabIndex == 0 ? viewModel.activeList?.id : null,
             canUndo: viewModel.isOnline,
-          ),
-          ShoppingListHeader.build(
-            context,
-            viewModel,
-            showListPicker: !useDetailPane(MediaQuery.sizeOf(context)),
           ),
           ShoppingStoreBar(viewModel: viewModel),
           OrderSuggestionBanner(viewModel: viewModel),
@@ -620,6 +618,18 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     await ShoppingDialogs.showSharingStatus(context, viewModel);
   }
 
+  Future<void> _showListPicker(UnifiedShoppingViewModel viewModel) {
+    return ShoppingListPickerSheet.show(
+      context,
+      viewModel,
+      onCreateList: _showCreateListDialog,
+      onPicked: (listId) {
+        _selection.clearSelection();
+        viewModel.setActiveList(listId);
+      },
+    );
+  }
+
   /// Advanced shopping list creation dialog with validation and collaborative setup coordination.
   /// Presents list creation dialog enabling comprehensive shopping list creation,
   /// validation, and collaborative setup through dialog management and ViewModel
@@ -634,29 +644,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
       _viewModel,
       _showSuccessSnackBar,
       _showErrorSnackBar,
-    );
-  }
-
-  Future<void> _showTemplateBrowser() async {
-    await showShoppingTemplateBrowser(
-      context,
-      onTemplateSelected: (templateId) async {
-        final successMsg = context.l10n.shoppingTemplateCreated;
-        try {
-          await _viewModel.createListFromTemplate(templateId);
-          if (mounted) {
-            _showSuccessSnackBar(successMsg);
-          }
-        } catch (e) {
-          if (mounted) {
-            SnackBarUtils.showUserFriendlyError(
-              context,
-              e,
-              contextAction: context.l10n.shoppingCreateFromTemplate,
-            );
-          }
-        }
-      },
     );
   }
 
@@ -804,6 +791,7 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
       title: viewModel.activeStore == null
           ? null
           : context.l10n.shoppingStoreOrderTitle(viewModel.activeStore!.name),
+      storeName: viewModel.activeStore?.name,
       currentOrder: viewModel.categoryOrder,
       onSave: (order) async {
         await viewModel.saveCategoryOrder(order);

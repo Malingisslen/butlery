@@ -1,5 +1,7 @@
 /// BUT-2486 part 6: what the week menu tells the user right after a suggested
-/// week was placed, with and without fridge and freezer boxes.
+/// week was placed, with and without fridge and freezer boxes. Ändra efter
+/// förslaget = A (Malin 2026-12-07): the receipt's way back is Ångra, which
+/// takes the whole placement back.
 ///
 /// Pinned at the mixin the view uses, `VeckomenyPlacementFlow.showAutoPlacedToast`,
 /// with a mocked calendar view model that answers how many boxes were placed
@@ -15,6 +17,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_placement_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
@@ -23,6 +26,8 @@ import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 
 class _MockPlanVm extends Mock implements WeeklyMenuPlanViewModel {}
+
+class _FakeRewind extends Fake implements WeekRewind {}
 
 class _Host extends StatefulWidget {
   const _Host();
@@ -57,26 +62,61 @@ class _HostState extends State<_Host>
 
   @override
   Widget build(BuildContext context) => TextButton(
-    onPressed: () => showAutoPlacedToast(_placed),
+    onPressed: () => showAutoPlacedToast(_placed, base: _base),
     child: const Text('visa'),
   );
 }
 
 int _placed = 0;
+WeeklyMenuPlan? _base;
+
+final _before = WeeklyMenuPlan(
+  id: 'week-1',
+  userId: 'u-1',
+  weekStartDate: DateTime(2026, 12, 7),
+  entries: const [],
+  createdAt: DateTime(2026, 12, 7),
+  updatedAt: DateTime(2026, 12, 7),
+);
+
+/// The week the suggestion published: three dinners on the week above.
+final _published = _before
+    .copyWith(
+      entries: [
+        for (final day in [DayOfWeek.mon, DayOfWeek.tue, DayOfWeek.wed])
+          WeeklyMenuPlanEntry(
+            id: 'e-${day.name}',
+            day: day,
+            slot: MealSlot.middag,
+            recipeId: 'r-${day.name}',
+            recipeTitle: 'Middag ${day.name}',
+          ),
+      ],
+    )
+    .nextRevision();
 
 final _sv = AppLocalizationsSv();
 
 void main() {
   late _MockPlanVm vm;
 
+  setUpAll(() => registerFallbackValue(_FakeRewind()));
+
   setUp(() {
     vm = _MockPlanVm();
     when(() => vm.lastStockLunchCount).thenReturn(0);
     when(() => vm.lastStockLunchReadFailed).thenReturn(false);
+    when(() => vm.plan).thenReturn(_published);
+    when(() => vm.rewindWeek(any())).thenAnswer((_) async => true);
   });
 
-  Future<void> announce(WidgetTester tester, {required int placed}) async {
+  Future<void> announce(
+    WidgetTester tester, {
+    required int placed,
+    WeeklyMenuPlan? base,
+  }) async {
     _placed = placed;
+    _base = base;
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: ChangeNotifierProvider<WeeklyMenuPlanViewModel>.value(
@@ -144,5 +184,59 @@ void main() {
     ).hideCurrentSnackBar();
     await tester.pumpAndSettle();
     expect(text(_sv.menuStockLunchesUnreadable), findsOneWidget);
+  });
+
+  group('Ångra after the automatic placement', () {
+    testWidgets('the receipt carries Ångra and no Ändra', (tester) async {
+      await announce(tester, placed: 3, base: _before);
+
+      expect(text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
+      expect(text(_sv.commonUndo), findsOneWidget);
+      expect(text('Ändra'), findsNothing);
+    });
+
+    testWidgets('Ångra brings back the week as it was before the suggestion', (
+      tester,
+    ) async {
+      await announce(tester, placed: 3, base: _before);
+
+      // The snackbar slides in before its action takes a tap.
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.tap(text(_sv.commonUndo));
+      await tester.pump();
+
+      final rewind =
+          verify(() => vm.rewindWeek(captureAny())).captured.single
+              as WeekRewind;
+      expect(rewind.before, same(_before));
+      expect(rewind.publishedRevId, _published.revId);
+      expect(rewind.armedOn(_published), isTrue);
+    });
+
+    testWidgets('a week changed since the receipt is left alone, and the '
+        'user is told', (tester) async {
+      await announce(tester, placed: 3, base: _before);
+      // An edit in the calendar made a newer revision of the same week.
+      when(() => vm.plan).thenReturn(_published.nextRevision());
+
+      // The snackbar slides in before its action takes a tap.
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.tap(text(_sv.commonUndo));
+      await tester.pump();
+
+      // The receipt leaves first; the notice is next in the queue.
+      await tester.pump(const Duration(seconds: 1));
+      verifyNever(() => vm.rewindWeek(any()));
+      expect(text(_sv.menuUndoWeekChanged), findsOneWidget);
+    });
+
+    testWidgets('without the week it was built on there is no Ångra', (
+      tester,
+    ) async {
+      await announce(tester, placed: 3);
+
+      expect(text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
+      expect(text(_sv.commonUndo), findsNothing);
+    });
   });
 }

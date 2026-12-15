@@ -91,9 +91,7 @@ class ChatGroup {
       createdBy: SerializationUtils.safeString(data, 'createdBy'),
       createdAt: SerializationUtils.safeRequiredDateTime(data, 'createdAt'),
       updatedAt: SerializationUtils.safeRequiredDateTime(data, 'updatedAt'),
-      recurringDayRules: RecurringDayRules.fromFirestoreList(
-        data[RecurringDayRules.field],
-      ),
+      recurringDayRules: RecurringDayRules.fromDocument(data),
     );
   }
 

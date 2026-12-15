@@ -1,3 +1,18 @@
+# Aktiv plan (2026-12-12): Receptsidan skiva 4, PR 2 timers A+C
+
+Se `tasks/spar-b-skiva4-2-plan.md`.
+
+# Aktiv plan (2026-12-12): Receptsidan skiva 4, PR 1b (spår B)
+
+Se `tasks/spar-b-skiva4-1b-plan.md`: röd förslagsrad med färdigt byte, ny bytesmodul. Skiva 4 i stort: `tasks/spar-b-skiva4-plan.md`.
+
+# Tidigare: Receptsidan skiva 4 (spår B)
+
+Se `tasks/spar-b-skiva4-plan.md` (tråd "Bygg skiva 4 av receptsidan"). Beslut 2026-12-12: se Open questions i planen.
+
+# Aktiv plan (2026-12-09): Spår B receptsidan
+
+Se `tasks/spar-b-recept-plan.md` (spår B, tråd "Bygg receptsidan").
 # Aktiv plan (2026-12-14): Hushållet del 3b (BUT-2561, delade samlingar)
 
 Se `tasks/hushallet-del3-plan.md` (kopia av /mnt/project-files/hushallet/del3-plan.md, utkast 5, panel klar 9 dec). Malin 14 dec: bygg klart del 3 och slå sedan på flaggan (kort: efter del 3).

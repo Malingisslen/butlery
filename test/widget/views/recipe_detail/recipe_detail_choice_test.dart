@@ -255,25 +255,32 @@ void main() {
   });
 
   group('the allergen section', () {
-    testWidgets('from a week with margarine stored: "Fritt med margarin", the '
-        'approved reason and "Läs förpackningen."', (tester) async {
-      final recipe = butterOrMargarine();
-      await _pumpPage(
-        tester,
-        recipe,
-        variants: [_chose(recipe, 'margarin')],
-      );
+    testWidgets(
+      'from a week with margarine stored: "Blir mjölkfritt om du väljer '
+      'margarin", the '
+      'approved reason and "Läs förpackningen."',
+      (tester) async {
+        final recipe = butterOrMargarine();
+        await _pumpPage(
+          tester,
+          recipe,
+          variants: [_chose(recipe, 'margarin')],
+        );
 
-      expect(find.text('Fritt med margarin'), findsOneWidget);
-      expect(
-        find.text(
-          'Receptet säger ”smör eller margarin”. Appen väljer margarin när '
-          'någon hemma undviker mjölk. Läs förpackningen.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Innehåller mjölk'), findsNothing);
-    });
+        expect(
+          find.text('Blir mjölkfritt om du väljer margarin'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            'Receptet säger ”smör eller margarin”. Appen väljer margarin när '
+            'någon hemma undviker mjölk. Läs förpackningen.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Innehåller mjölk'), findsNothing);
+      },
+    );
 
     testWidgets('"Använd smör" on the week brings "Innehåller mjölk" back, '
         'with no choice line', (tester) async {
@@ -281,7 +288,7 @@ void main() {
       await _pumpPage(tester, recipe, variants: [_chose(recipe, 'smör')]);
 
       expect(find.text('Innehåller mjölk'), findsOneWidget);
-      expect(find.textContaining('Fritt med'), findsNothing);
+      expect(find.textContaining('Blir mjölkfritt'), findsNothing);
       expect(find.textContaining('förpackningen'), findsNothing);
     });
 
@@ -290,7 +297,7 @@ void main() {
       await _pumpPage(tester, butterOrMargarine(), variants: const []);
 
       expect(find.text('Innehåller mjölk'), findsOneWidget);
-      expect(find.textContaining('Fritt med'), findsNothing);
+      expect(find.textContaining('Blir mjölkfritt'), findsNothing);
     });
 
     testWidgets("outside a week the recipe's own choice line is read", (
@@ -298,7 +305,10 @@ void main() {
     ) async {
       await _pumpPage(tester, butterOrMargarine(), variants: null);
 
-      expect(find.text('Fritt med margarin'), findsOneWidget);
+      expect(
+        find.text('Blir mjölkfritt om du väljer margarin'),
+        findsOneWidget,
+      );
       expect(find.text('Innehåller mjölk'), findsNothing);
     });
 
@@ -310,13 +320,16 @@ void main() {
         tracked: const {},
       );
 
-      expect(find.textContaining('Fritt med'), findsNothing);
+      expect(find.textContaining('Blir mjölkfritt'), findsNothing);
     });
 
     testWidgets('two picks are named together', (tester) async {
       await _pumpPage(tester, butterAndCream(), variants: null);
 
-      expect(find.text('Fritt med margarin och havregrädde'), findsOneWidget);
+      expect(
+        find.text('Blir mjölkfritt om du väljer margarin och havregrädde'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the row reads as one sentence to a screen reader', (
@@ -327,7 +340,7 @@ void main() {
 
       expect(
         find.bySemanticsLabel(
-          'Mjölk: Fritt med margarin. Receptet säger ”smör eller margarin”. '
+          'Mjölk: Blir mjölkfritt om du väljer margarin. Receptet säger ”smör eller margarin”. '
           'Appen väljer margarin när någon hemma undviker mjölk. '
           'Läs förpackningen.',
         ),
@@ -389,7 +402,9 @@ void main() {
 
   group('beside the week', () {
     testWidgets('the page follows its dish: "Använd smör" on the week turns '
-        '"Fritt med margarin" into "Innehåller mjölk"', (tester) async {
+        '"Blir mjölkfritt om du väljer margarin" into "Innehåller mjölk"', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -419,7 +434,10 @@ void main() {
       pane.open(WeekRecipeRoute.settings(recipe, entry: margarine), key: 'k');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('Fritt med margarin'), findsOneWidget);
+      expect(
+        find.text('Blir mjölkfritt om du väljer margarin'),
+        findsOneWidget,
+      );
 
       final butter = _dish(recipe, [_chose(recipe, 'smör')]);
       WeekRecipeRoute.refreshPane(pane, _week([butter]));
@@ -427,7 +445,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.text('Innehåller mjölk'), findsOneWidget);
-      expect(find.textContaining('Fritt med'), findsNothing);
+      expect(find.textContaining('Blir mjölkfritt'), findsNothing);
       expect(pane.isSelected('k'), isTrue);
     });
   });

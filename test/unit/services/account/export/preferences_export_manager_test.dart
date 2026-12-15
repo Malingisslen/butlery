@@ -146,6 +146,7 @@ class _FakeAccountSubsRepository extends Fake
     this.overwrittenVersions = const [],
     this.trash = const [],
     this.mealBoxes = const [],
+    this.recipeSourceTexts = const [],
     this.publicRecipes = const [],
     this.settings = const [],
     this.failing = const <String>{},
@@ -156,6 +157,7 @@ class _FakeAccountSubsRepository extends Fake
   final List<Map<String, dynamic>> overwrittenVersions;
   final List<Map<String, dynamic>> trash;
   final List<Map<String, dynamic>> mealBoxes;
+  final List<Map<String, dynamic>> recipeSourceTexts;
   final List<Map<String, dynamic>> publicRecipes;
   final List<Map<String, dynamic>> settings;
 
@@ -216,6 +218,13 @@ class _FakeAccountSubsRepository extends Fake
     String userId, {
     int maxDocuments = 200,
   }) async => _page('meal_boxes', mealBoxes, maxDocuments);
+
+  @override
+  Future<List<Map<String, dynamic>>> exportRecipeSourceTexts(
+    String userId, {
+    int maxDocuments = 2000,
+    int pageSize = 100,
+  }) async => _page('recipe_source_texts', recipeSourceTexts, maxDocuments);
 
   @override
   Future<List<Map<String, dynamic>>> exportPublicRecipes(
@@ -1283,6 +1292,53 @@ void main() {
       expect(result.containsKey('error_code'), isFalse);
       expect(result.containsKey('meal_boxes_truncated'), isFalse);
     });
+
+    test('the stored page texts are exported in the section', () async {
+      final manager = PreferencesExportManager(
+        dataExportRepository: _FakeAccountSubsRepository(
+          recipeSourceTexts: [
+            {
+              'id': 'recipe-1',
+              'data': <String, dynamic>{'text': 'Laxpudding\n600 g potatis'},
+            },
+          ],
+        ),
+      );
+
+      final result = await manager.exportAccountSubcollections('user-uid');
+
+      final rows = result['recipe_source_texts'] as List;
+      expect((rows.single as Map)['id'], 'recipe-1');
+      expect(
+        ((rows.single as Map)['data'] as Map)['text'],
+        'Laxpudding\n600 g potatis',
+      );
+      expect(result.containsKey('error_code'), isFalse);
+      expect(result.containsKey('recipe_source_texts_truncated'), isFalse);
+    });
+
+    test(
+      'a failed recipe_source_texts read does not take the other legs down',
+      () async {
+        final manager = PreferencesExportManager(
+          dataExportRepository: _FakeAccountSubsRepository(
+            trash: [
+              {'id': 'recipe-1', 'data': <String, dynamic>{}},
+            ],
+            failing: const {'recipe_source_texts'},
+          ),
+        );
+
+        final result = await manager.exportAccountSubcollections('user-uid');
+
+        expect(result.containsKey('recipe_source_texts'), isFalse);
+        expect(
+          result['recipe_source_texts_error_code'],
+          'recipe_source_texts-export-failed',
+        );
+        expect(((result['trash'] as List).single as Map)['id'], 'recipe-1');
+      },
+    );
 
     test(
       'a failed meal_boxes read does not take the other legs down',

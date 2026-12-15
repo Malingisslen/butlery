@@ -38,6 +38,8 @@ enum ExportResourceType {
   userTrash('users/{uid}/trash'),
   // BUT-2486 part 5: fridge and freezer boxes.
   userMealBoxes('users/{uid}/meal_boxes'),
+  // Källtext: the owner-only page text of each link-imported recipe.
+  userRecipeSourceTexts('users/{uid}/recipe_source_texts'),
   // Steg 10E: the profile copies of recipes the user chose to show.
   userPublicRecipes('users/{uid}/public_recipes'),
   userNotifications('user_notifications'),
@@ -85,9 +87,7 @@ enum ExportResourceType {
   // BUT-2413: the user's own chat poll votes, read by collection group.
   pollVotes('poll_votes'),
   // BUT-2082: titles of the recipes the user commented on or rated.
-  recipeTitles('users/{owner}/recipes title'),
-  // BUT-2354: the user's shopping-list templates (Art. 15 ⊇ Art. 17).
-  shoppingListTemplates('shopping_list_templates');
+  recipeTitles('users/{owner}/recipes title');
 
   const ExportResourceType(this.tag);
   final String tag;
@@ -488,8 +488,9 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
   /// document under `firestore.rules`. Other members' `memberAddedBy` entries
   /// are NOT kept — who invited someone else is third-party behaviour.
   ///
-  /// `recurring_day_rules` is the group's fixed days (BUT-2490), passed
-  /// through the app's parser.
+  /// `fixed_days` is the group's fixed days (BUT-2490), passed through the
+  /// app's parser; `recurring_day_rules` is the older list while one is
+  /// still stored, translated to the same shape.
   ///
   /// `memberIds array-contains` is equality-shaped, so the automatic
   /// single-field index serves it; no composite entry is needed.
@@ -515,8 +516,13 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
         'created_at': data['createdAt'],
         'admin_ids': data['adminIds'],
         'you_were_added_by': addedBy is Map ? addedBy[userId] : null,
-        'recurring_day_rules': RecurringDayRules.toFirestoreList(
-          RecurringDayRules.fromFirestoreList(data[RecurringDayRules.field]),
+        'fixed_days': RecurringDayRules.toFirestoreMap(
+          RecurringDayRules.fromFirestoreMap(data[RecurringDayRules.field]),
+        ),
+        'recurring_day_rules': RecurringDayRules.toFirestoreMap(
+          RecurringDayRules.fromLegacyList(
+            data[RecurringDayRules.legacyField],
+          ),
         ),
       };
     }).toList();
@@ -790,6 +796,42 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
     ExportResourceType.userMealBoxes,
     limit: maxDocuments,
   );
+
+  /// `users/{uid}/recipe_source_texts` — the page text of each recipe the
+  /// user imported from a link, readable by the user only (källtext).
+  /// Exported because the deletion cascade erases it (Art. 15 ⊇ Art. 17).
+  /// A row can hold a long text, so it is read [pageSize] rows at a time,
+  /// up to [maxDocuments].
+  Future<List<Map<String, dynamic>>> exportRecipeSourceTexts(
+    String userId, {
+    int maxDocuments = 2000,
+    int pageSize = 100,
+  }) async {
+    await _guardSelfExport(userId, ExportResourceType.userRecipeSourceTexts);
+    final texts = firestore
+        .collection(FirestoreCollections.users)
+        .doc(userId)
+        .collection(FirestoreCollections.recipeSourceTexts)
+        .orderBy(FieldPath.documentId);
+    final rows = <Map<String, dynamic>>[];
+    DocumentSnapshot<Map<String, dynamic>>? last;
+    while (rows.length < maxDocuments) {
+      final left = maxDocuments - rows.length;
+      final size = left < pageSize ? left : pageSize;
+      // The cursor before the limit: fake_cloud_firestore applies them in
+      // call order, Firestore in either.
+      final snapshot =
+          await (last == null ? texts : texts.startAfterDocument(last))
+              .limit(size)
+              .get();
+      rows.addAll(
+        snapshot.docs.map((doc) => {'id': doc.id, 'data': doc.data()}),
+      );
+      if (snapshot.docs.length < size) break;
+      last = snapshot.docs.last;
+    }
+    return rows;
+  }
 
   /// `users/{uid}/public_recipes` — what other signed-in users see on the
   /// profile, one row per recipe shown there, with `syncedAt` saying since
@@ -1223,20 +1265,6 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
         )
         .toList();
   }
-
-  /// BUT-2354: `shopping_list_templates` where `ownerId == userId`, public
-  /// and private alike.
-  Future<List<Map<String, dynamic>>> exportShoppingListTemplates(
-    String userId, {
-    int maxDocuments = 500,
-  }) => _queryList(
-    firestore
-        .collection(FirestoreCollections.shoppingListTemplates)
-        .where('ownerId', isEqualTo: userId),
-    userId,
-    ExportResourceType.shoppingListTemplates,
-    limit: maxDocuments,
-  );
 
   // ── BUT-1732: shared shopping lists (Art. 15 ⊇ erased) ──
 

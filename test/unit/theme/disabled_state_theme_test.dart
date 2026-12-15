@@ -59,7 +59,7 @@ void main() {
       name: 'dark',
       theme: AppTheme.darkTheme,
       surfaceDisabled: const Color(0xFF4A5C50),
-      surfaceRaised: const Color(0xFF2F4437),
+      surfaceRaised: const Color(0xFF1E2E24),
       textSecondary: const Color(0xFFA9B2A0),
       textSecondaryOnRaised: const Color(0xFFA9B2A0),
       textDisabled: const Color(0xFF93A48D),
@@ -137,7 +137,7 @@ void main() {
       test('the disabled branch leaves the enabled outline and ring alone', () {
         final style = t.outlinedButtonTheme.style!;
         final rest = style.side!.resolve({})!;
-        // Ink in light; paper 40 % in dark, where ink read 1.27:1
+        // Ink in light; paper 40 % in dark
         // (P5-DARK-THEME, --ram-kontroll-a).
         expect(
           rest.color,

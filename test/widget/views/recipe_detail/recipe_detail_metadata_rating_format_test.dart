@@ -110,9 +110,10 @@ void main() {
     );
   });
 
-  // P4-T6: the time and portion glyphs are text.primary (onSurface), paper
-  // on the dark page; cs.primary is ink in both schemes (tokens.json:54-57).
-  testWidgets('dark mode: the metadata glyphs are paper, not ink', (
+  // P4-T6: the portion glyph is text.primary (onSurface), paper on the dark
+  // page; cs.primary is ink in both schemes. The time sits on the grey meta
+  // line, onSurfaceVariant, which must stay readable on the dark page.
+  testWidgets('dark mode: the pill glyph is paper and the meta line is grey', (
     tester,
   ) async {
     final vm = RecipeDetailViewModel(recipe: recipe);
@@ -141,21 +142,12 @@ void main() {
     await tester.pump();
 
     final paper = AppTheme.darkTheme.colorScheme.onSurface;
-    final clock = tester.widget<Icon>(find.byIcon(ButleryIcons.clock));
-    expect(clock.color, paper);
-    final time = tester.widget<Text>(
-      find
-          .descendant(
-            of: find
-                .ancestor(
-                  of: find.byIcon(ButleryIcons.clock),
-                  matching: find.byType(Row),
-                )
-                .first,
-            matching: find.byType(Text),
-          )
-          .first,
+    final portions = tester.widget<Icon>(find.byIcon(ButleryIcons.user));
+    expect(portions.color, paper);
+    final time = tester.widget<Text>(find.text('30 min'));
+    expect(
+      time.style?.color,
+      AppTheme.darkTheme.colorScheme.onSurfaceVariant,
     );
-    expect(time.style?.color, paper);
   });
 }

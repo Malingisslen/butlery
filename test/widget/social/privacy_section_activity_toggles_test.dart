@@ -170,6 +170,10 @@ void main() {
       // Precondition: the type is on by default.
       expect(vm.isActivityEventTypeEnabled(ActivityEventType.cooked), isTrue);
 
+      // The row can sit below the fold now that the switches are in two groups.
+      await tester.ensureVisible(_rowFinder('När jag lagar ett recept'));
+      await tester.pump();
+
       // Tap the row (tapping anywhere on it toggles it).
       await tester.tap(_rowFinder('När jag lagar ett recept'));
       await tester.pump();

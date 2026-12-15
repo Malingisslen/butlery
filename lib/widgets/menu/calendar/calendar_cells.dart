@@ -25,6 +25,7 @@ import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_week_grid.dart';
+import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 
 export 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart'
     show PresenceTapCallback, RecipeNavCallback, SlotTapCallback;
@@ -44,11 +45,16 @@ class CalendarWeekTable extends StatelessWidget {
     required this.onTapLunchbox,
     this.onTapDay,
     this.ruleDays = const {},
+    this.isLit,
     this.household,
   });
 
   final WeeklyMenuPlanViewModel vm;
   final WeeklyMenuPlan plan;
+
+  /// "Jag placerar själv": whether a free place is lit because a tray dish
+  /// fits there. Null lights nothing.
+  final bool Function(DayOfWeek day, MealSlot slot)? isLit;
 
   /// Set on a household week: change lines and the view an account that
   /// cannot edit gets. Null leaves every cell as a personal week draws it.
@@ -101,6 +107,7 @@ class CalendarWeekTable extends StatelessWidget {
         onTapPresence: onTapPresence,
         onTapMeal: onTapMeal,
         onTapLunchbox: onTapLunchbox,
+        isLit: isLit,
         household: household,
       ).cell(context, slot),
       footer: CalendarLegend(
@@ -118,6 +125,8 @@ class CalendarWeekTable extends StatelessWidget {
         // legend entry stay off.
         showPresence: false,
         showLunchbox: boxVerdicts.isNotEmpty,
+        showFixedDay: entries.any((e) => vm.isFixedDayBroken(e.id)),
+        showSwapped: entries.any((e) => previousTitleOf(vm, e) != null),
         showUnjudged:
             entries.any((e) => vm.isAllergenUnchecked(e.id)) ||
             boxVerdicts.contains(LunchboxVerdict.unjudged),
@@ -140,6 +149,7 @@ class _DayCells {
     required this.onTapPresence,
     this.onTapMeal,
     required this.onTapLunchbox,
+    this.isLit,
     this.household,
   });
 
@@ -163,6 +173,7 @@ class _DayCells {
   final WeeklyMenuPlanViewModel vm;
   final WeeklyMenuPlan plan;
   final DayOfWeek day;
+  final bool Function(DayOfWeek day, MealSlot slot)? isLit;
   final bool family;
   final List<HouseholdRosterMember> roster;
   final SlotTapCallback onTapEmptySlot;
@@ -271,6 +282,7 @@ class _DayCells {
           day: day,
           slot: slot,
           onTap: onTapEmptySlot,
+          lit: isLit?.call(day, slot) ?? false,
           // Presence can be set before a dish exists, but a tap on the plus
           // adds a dish, so who is home is a long press here.
           onLongPress: family && !vm.selectionMode
@@ -308,8 +320,10 @@ class _DayCells {
         marks: CalendarCellMarks(
           isNew: vm.isRecentlyPlaced(entry.id),
           allergenUnsafe: vm.isAllergenUnsafe(entry.id),
+          fixedDayBroken: vm.isFixedDayBroken(entry.id),
           unjudged: vm.isAllergenUnchecked(entry.id),
           placementOrder: order,
+          swappedFrom: previousTitleOf(vm, entry),
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry
@@ -403,6 +417,7 @@ class _DayCells {
           day: day,
           slot: MealSlot.ovrigt,
           onTap: onTapEmptySlot,
+          lit: isLit?.call(day, MealSlot.ovrigt) ?? false,
         ),
       );
     }
@@ -424,8 +439,13 @@ class _DayCells {
         marks: CalendarCellMarks(
           isNew: entries.any((e) => vm.isRecentlyPlaced(e.id)),
           allergenUnsafe: entries.any((e) => vm.isAllergenUnsafe(e.id)),
+          fixedDayBroken: entries.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: entries.any((e) => vm.isAllergenUnchecked(e.id)),
           placementOrder: order,
+          swappedFrom: entries
+              .map((e) => previousTitleOf(vm, e))
+              .nonNulls
+              .firstOrNull,
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry

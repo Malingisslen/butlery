@@ -6,7 +6,6 @@ import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -90,15 +89,6 @@ class RemoveMemberDialog extends BaseActionDialog<bool> {
       ],
     );
   }
-
-  @override
-  Widget? get dialogIcon => Builder(
-    builder: (context) => ButleryIcon(
-      ButleryIcons.userMinus,
-      color: context.modeColors.warning,
-      size: AppDimensions.iconSizeXxl,
-    ),
-  );
 
   @override
   String dialogTitleText(BuildContext context) =>

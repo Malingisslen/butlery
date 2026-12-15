@@ -9,7 +9,11 @@ class ChoiceFilterMatch {
   /// empty when it is plainly free of every key.
   final List<String> picks;
 
-  const ChoiceFilterMatch(this.picks);
+  /// The allergen and diet keys that are free only with [picks], in the
+  /// order the filter holds them; empty when the recipe is plainly free.
+  final List<String> keys;
+
+  const ChoiceFilterMatch(this.picks, {this.keys = const []});
 }
 
 /// The recipe list's allergen and status-diet filters as ONE set (BUT-2483):
@@ -56,6 +60,15 @@ class RecipeChoiceFilter {
     };
     if (picks.isEmpty) return null;
     final lines = picks.keys.toList()..sort();
-    return ChoiceFilterMatch({for (final i in lines) picks[i]!}.toList());
+    return ChoiceFilterMatch(
+      {for (final i in lines) picks[i]!}.toList(),
+      keys: [
+        for (final e in [
+          ...verdict.allergens.entries,
+          ...verdict.diets.entries,
+        ])
+          if (e.value.verdict == ChoiceVerdict.freeWithChoice) e.key,
+      ],
+    );
   }
 }

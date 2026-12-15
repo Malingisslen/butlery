@@ -6,7 +6,6 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/move_target_sheet.dart';
@@ -20,29 +19,6 @@ void discardOverflowWithUndo(BuildContext context, WeeklyMenuPlanViewModel vm) {
     context,
     context.l10n.weeklyMenuOverflowDiscarded(discarded.count),
     onUndo: () => vm.undoDiscardOverflow(discarded),
-  );
-}
-
-/// P5-U23: "Lägg i vecka N" in the tray. The receipt names the week; a
-/// refusal is already on screen as the calendar's error state.
-Future<void> placeOverflowInNextWeekWithReceipt(
-  BuildContext context,
-  WeeklyMenuPlanViewModel vm,
-) async {
-  final week = vm.overflowReason?.nextWeekStart;
-  final moved = await vm.placeOverflowInNextWeek();
-  // Nothing fitted there either: no receipt ("0 rätter" is never a
-  // success); the tray now says that week had no free places and offers
-  // no further week.
-  if (!context.mounted || moved == null || moved == 0 || week == null) {
-    return;
-  }
-  SnackBarUtils.showSuccess(
-    context,
-    context.l10n.weeklyMenuOverflowMovedToNextWeek(
-      moved,
-      IsoWeekUtils.isoWeekNumber(week),
-    ),
   );
 }
 

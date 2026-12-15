@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -72,6 +73,13 @@ Future<TriState> _shownVegetarian(
       ),
     ),
   );
+  // Spår B 3c: the diet badges sit in the collapsed Om receptet section.
+  final about = find.text(AppLocalizationsSv().recipeAboutTitle);
+  await Scrollable.ensureVisible(tester.element(about), alignment: 0.3);
+  await tester.pump();
+  await tester.tap(about);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
   final badge = tester.widget<DietaryStatusBadge>(
     find.byWidgetPredicate(
       (w) => w is DietaryStatusBadge && w.diet == 'vegetarian',

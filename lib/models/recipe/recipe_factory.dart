@@ -297,6 +297,7 @@ class RecipeFactory {
         sourceAuthor: core.sourceAuthor,
         relatedRecipeIds: foreign ? null : core.relatedRecipeIds,
         sourceArtefact: foreign ? null : core.sourceArtefact,
+        sourceText: foreign ? null : core.sourceText,
         instructionSections: core.instructionSections,
         // A part's status always travels, so a missing part stays missing;
         // its link to someone else's recipe does not.

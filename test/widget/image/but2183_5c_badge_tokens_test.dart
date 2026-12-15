@@ -88,7 +88,7 @@ void main() {
         expect(tester.widget<Text>(counter).style?.color, cs.primary);
       });
 
-      testWidgets('edit tiles: the primary tile says "primär" in ink on '
+      testWidgets('edit tiles: the cover tile says "Omslag" in ink on '
           'paper, and the add tile ends the row on border.subtle', (
         tester,
       ) async {
@@ -109,12 +109,12 @@ void main() {
           ),
         );
 
-        final primary = find.text('primär');
-        expect(primary, findsOneWidget);
-        expect(tester.widget<Text>(primary).style?.color, cs.onSurface);
+        final cover = find.text('Omslag');
+        expect(cover, findsOneWidget);
+        expect(tester.widget<Text>(cover).style?.color, cs.onSurface);
         final marker = tester
             .widgetList<DecoratedBox>(
-              find.ancestor(of: primary, matching: find.byType(DecoratedBox)),
+              find.ancestor(of: cover, matching: find.byType(DecoratedBox)),
             )
             .map((d) => d.decoration)
             .whereType<BoxDecoration>()

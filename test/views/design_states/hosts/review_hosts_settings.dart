@@ -8,22 +8,18 @@ import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/models/social/moderation_outcome.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
-import 'package:butlery/services/auth/auth_mfa_service.dart';
-import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 import 'package:butlery/services/moderation/report_outcomes_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/settings/my_content_decisions_viewmodel.dart';
-import 'package:butlery/views/more/account_email_view.dart';
-import 'package:butlery/views/more/account_password_view.dart';
+import 'package:butlery/viewmodels/settings/my_reports_viewmodel.dart';
 import 'package:butlery/views/settings/allergen_preferences_view.dart';
 import 'package:butlery/views/settings/appeal_form_view.dart';
 import 'package:butlery/views/settings/decision_detail_view.dart';
-import 'package:butlery/views/settings/my_content_decisions_view.dart';
+import 'package:butlery/views/settings/my_cases_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
-import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../state_host.dart';
 
@@ -32,8 +28,6 @@ class _MockReports extends Mock implements ReportService {}
 class _MockOutcomes extends Mock implements ReportOutcomesService {}
 
 class _MockAppeals extends Mock implements ModerationAppealsService {}
-
-class _MockMfa extends Mock implements AuthMfaService {}
 
 ModerationOutcome _outcome({
   String id = 'r1',
@@ -63,22 +57,13 @@ void _decisionServices(List<ModerationOutcome> decisions) {
   TestServiceLocator.registerFactory<MyContentDecisionsViewModel>(
     () => MyContentDecisionsViewModel(reportOutcomesService: outcomes),
   );
-}
-
-void _security() {
-  final auth = MockAuthService()
-    ..setAuthState(
-      currentUser: MockFactory.createMockUser(
-        uid: 'u1',
-        email: 'malin@exempel.se',
-      ),
-      isAuthenticated: true,
-    );
-  TestServiceLocator.registerMock<AuthService>(auth);
-  final mfa = _MockMfa();
-  when(mfa.getEnrolledFactors).thenAnswer((_) async => []);
-  when(mfa.hasMfaEnabled).thenAnswer((_) async => false);
-  TestServiceLocator.registerMock<AuthMfaService>(mfa);
+  // Mina ärenden builds both tabs' models and reads only the open tab's.
+  TestServiceLocator.registerFactory<MyReportsViewModel>(
+    () => MyReportsViewModel(
+      reportService: reports,
+      reportOutcomesService: outcomes,
+    ),
+  );
 }
 
 final reviewSettingsHosts = <String, StateHost>{
@@ -121,7 +106,8 @@ final reviewSettingsHosts = <String, StateHost>{
       );
     },
   ),
-  'MyContentDecisionsView': StateHost(
+  // The Beslut tab of Mina ärenden; the Mina rapporter tab is 'MyCasesView'.
+  'MyDecisionsTab': StateHost(
     build: (ctx) async {
       _decisionServices([
         _outcome(),
@@ -136,19 +122,7 @@ final reviewSettingsHosts = <String, StateHost>{
           ),
         ),
       ]);
-      return const MyContentDecisionsView();
-    },
-  ),
-  'AccountEmailView': StateHost(
-    build: (ctx) async {
-      _security();
-      return const AccountEmailView();
-    },
-  ),
-  'AccountPasswordView': StateHost(
-    build: (ctx) async {
-      _security();
-      return const AccountPasswordView();
+      return const MyCasesView(initialTab: MyCasesTab.decisions);
     },
   ),
 };

@@ -459,22 +459,21 @@ void main() {
     });
   });
 
-  group('CookingModeViewModel - Font Scale Cycling', () {
+  group('CookingModeViewModel - Font Scale', () {
     test(
-      'should cycle through font scale options: 1.0 -> 1.25 -> 1.5 -> 1.0',
+      'setFontScaleIndex picks Liten/Mellan/Stor and ignores a bad index',
       () {
         final vm = CookingModeViewModel(recipe: testRecipe);
 
         expect(vm.fontScale, 1.0);
-
-        vm.cycleFontScale();
+        vm.setFontScaleIndex(1);
         expect(vm.fontScale, 1.25);
-
-        vm.cycleFontScale();
+        vm.setFontScaleIndex(2);
         expect(vm.fontScale, 1.5);
-
-        vm.cycleFontScale();
-        expect(vm.fontScale, 1.0); // wraps around
+        vm.setFontScaleIndex(7);
+        expect(vm.fontScale, 1.5);
+        vm.setFontScaleIndex(0);
+        expect(vm.fontScale, 1.0);
 
         vm.dispose();
       },
@@ -483,7 +482,7 @@ void main() {
     test('should persist font scale index to PersistenceService', () {
       final vm = CookingModeViewModel(recipe: testRecipe);
 
-      vm.cycleFontScale(); // 1.0 -> 1.25 (index 1)
+      vm.setFontScaleIndex(1);
 
       verify(
         () => mockPersistence.setInt('butlery_cooking_font_scale', 1),
@@ -497,7 +496,7 @@ void main() {
       int notifyCount = 0;
       vm.addListener(() => notifyCount++);
 
-      vm.cycleFontScale();
+      vm.setFontScaleIndex(1);
 
       expect(notifyCount, greaterThanOrEqualTo(1));
 
@@ -1306,37 +1305,43 @@ void main() {
     });
   });
 
-  // P6-U04 (flow 04): leaving asks once more than one step is done
-  // (Q-P6-E05), and the last step is where
-  // "Klart" goes.
+  // P6-U04 (flow 04): the last step is where "Klart" goes.
   group('CookingModeViewModel - flow 04 steps', () {
     test('maxVisitedIndex follows the furthest step, not the current', () {
       final vm = CookingModeViewModel(recipe: testRecipe);
       addTearDown(vm.dispose);
 
       expect(vm.maxVisitedIndex, 0);
-      expect(vm.needsExitConfirmation, isFalse);
 
       vm.nextStep();
       expect(vm.maxVisitedIndex, 1);
-      expect(
-        vm.needsExitConfirmation,
-        isFalse,
-        reason: 'one step done is not "more than one"',
-      );
-
       vm.nextStep();
       expect(vm.maxVisitedIndex, 2);
-      expect(vm.needsExitConfirmation, isTrue);
 
       vm.previousStep();
       vm.previousStep();
       expect(vm.currentStepIndex, 0);
-      expect(
-        vm.needsExitConfirmation,
-        isTrue,
-        reason: 'going back does not undo the steps already done',
-      );
+      expect(vm.maxVisitedIndex, 2);
+    });
+
+    test('initialStepIndex opens on that step and counts it as visited', () {
+      final vm = CookingModeViewModel(recipe: testRecipe, initialStepIndex: 2);
+      addTearDown(vm.dispose);
+
+      expect(vm.currentStepIndex, 2);
+      expect(vm.maxVisitedIndex, 2);
+      expect(vm.isOnLastStep, isTrue);
+    });
+
+    test('initialStepIndex outside the steps opens on the first step', () {
+      for (final bad in [-1, 99]) {
+        final vm = CookingModeViewModel(
+          recipe: testRecipe,
+          initialStepIndex: bad,
+        );
+        addTearDown(vm.dispose);
+        expect(vm.currentStepIndex, 0, reason: 'initialStepIndex $bad');
+      }
     });
 
     test('goToStep counts as a visit', () {
@@ -1367,7 +1372,6 @@ void main() {
       addTearDown(empty.dispose);
       expect(empty.hasSteps, isFalse);
       expect(empty.isOnLastStep, isFalse);
-      expect(empty.needsExitConfirmation, isFalse);
     });
   });
 }

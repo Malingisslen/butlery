@@ -8,7 +8,7 @@ import 'package:butlery/models/profile_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:cloud_firestore/cloud_firestore.dart'
-    show DocumentReference, Timestamp;
+    show DocumentReference, FieldValue, Timestamp;
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/repositories/firebase/firebase_user_repository.dart';
@@ -1719,26 +1719,30 @@ void main() {
         );
       });
 
-      // BUT-2490: the saved weekly rules share the settings sub-doc.
-      test('setRecurringDayRules stores the list in the settings doc only, '
-          'keeps its sibling field, and survives a fetch', () async {
+      // BUT-2490: the fixed days share the settings sub-doc. The write is a
+      // `mergeFields` set that also deletes the v1 list; FakeFirebaseFirestore
+      // ignores `mergeFields` and clears the document, so keeping the sibling
+      // fields and removing the v1 list are measured against the emulator in
+      // functions/src/__tests__/age-gate-rules.test.ts, not here.
+      test('setRecurringDayRules stores the map in the settings doc only '
+          'and survives a fetch', () async {
         await _seedUserProfile(
           fakeFirestore,
           userId,
           _createUserProfile(userId).toFirestore(),
         );
-        await settingsRef(userId).set({'hasSeenActivityFeedHint': true});
-        final rule = RecurringDayRule.create(
+        const rule = RecurringDayRule(
           day: DayOfWeek.tue,
           meal: MealSlot.middag,
-          quick: true,
+          text: 'Snabbt',
         );
 
         await repository.setRecurringDayRules(userId, [rule]);
 
         final settings = (await settingsRef(userId).get()).data()!;
-        expect(settings[RecurringDayRules.field], [rule.toFirestore()]);
-        expect(settings['hasSeenActivityFeedHint'], isTrue);
+        expect(settings[RecurringDayRules.field], {
+          '2-middag': {'text': 'Snabbt', 'paused': false},
+        });
         final publicDoc = await fakeFirestore
             .collection('public_profiles')
             .doc(userId)
@@ -1752,11 +1756,79 @@ void main() {
           [rule],
         );
 
+        // An empty map is stored, so the v1 list is not read again.
         await repository.setRecurringDayRules(userId, const []);
+        final cleared = (await settingsRef(userId).get()).data()!;
+        expect(cleared[RecurringDayRules.field], isEmpty);
         expect(
           (await repository.fetchProfile(userId))!.recurringDayRules,
           isEmpty,
         );
+      });
+
+      test('the fixed-days write replaces only its own cells and deletes the '
+          'v1 list', () {
+        const rule = RecurringDayRule(
+          day: DayOfWeek.mon,
+          meal: MealSlot.lunch,
+          text: 'Soppa',
+        );
+        final write = FirebaseUserRepository.fixedDaysSettingsWrite([rule]);
+
+        expect(write.keys.toSet(), {'fixedDays', 'recurringDayRules'});
+        expect(write['fixedDays'], {
+          '1-lunch': {'text': 'Soppa', 'paused': false},
+        });
+        expect(write['recurringDayRules'], isA<FieldValue>());
+        expect(
+          FirebaseUserRepository.fixedDaysWriteOptions.mergeFields!.map(
+            (f) => f.components.join('.'),
+          ),
+          ['fixedDays', 'recurringDayRules'],
+        );
+        expect(FirebaseUserRepository.fixedDaysWriteOptions.merge, isNull);
+      });
+
+      test('fetchProfile reads a settings doc that holds only the v1 list, and '
+          'fixedDays wins when both exist', () async {
+        await _seedUserProfile(
+          fakeFirestore,
+          userId,
+          _createUserProfile(userId).toFirestore(),
+        );
+        await settingsRef(userId).set({
+          'recurringDayRules': [
+            {
+              'id': '5-middag',
+              'weekday': 5,
+              'meal': 'middag',
+              'kind': 'tag',
+              'value': 'taco',
+              'quick': false,
+              'paused': false,
+            },
+          ],
+        });
+
+        final v1 = (await repository.fetchProfile(userId))!.recurringDayRules;
+        expect(v1.map((r) => '${r.id}:${r.text}'), ['5-middag:Tacos']);
+
+        await settingsRef(userId).set({
+          'recurringDayRules': [
+            {
+              'id': '5-middag',
+              'weekday': 5,
+              'meal': 'middag',
+              'kind': 'tag',
+              'value': 'taco',
+            },
+          ],
+          'fixedDays': {
+            '2-lunch': {'text': 'Soppa', 'paused': false},
+          },
+        });
+        final both = (await repository.fetchProfile(userId))!.recurringDayRules;
+        expect(both.map((r) => r.id), ['2-lunch']);
       });
 
       // BUT-2529: the saved wishes and the last wish share the settings sub-doc.

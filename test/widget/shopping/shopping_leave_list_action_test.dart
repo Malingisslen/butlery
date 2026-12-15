@@ -21,7 +21,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/unified/operations/collaborative_shopping_operations.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
-import 'package:butlery/views/unified_shopping/widgets/dialogs/shopping_leave_list_action.dart';
+import 'package:butlery/widgets/shopping/shopping_leave_list_action.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/mocks/production_mocks.dart';

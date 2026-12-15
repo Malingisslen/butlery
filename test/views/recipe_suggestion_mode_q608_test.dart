@@ -259,6 +259,7 @@ void main() {
     // Tall enough that the whole (lazy) form is built.
     await openEditor(tester, recipeOwnedBy(_owner), height: 6000);
 
+    expect(find.text(l10n.recipeSuggestionBannerTitle), findsOneWidget);
     expect(find.text(l10n.recipeSuggestionCoversText), findsOneWidget);
     expect(find.byType(UniversalImageManager), findsNothing);
     expect(find.byType(PersonalTagSelector), findsNothing);
@@ -270,6 +271,7 @@ void main() {
   testWidgets('my own recipe keeps its photo and tag controls', (tester) async {
     await openEditor(tester, recipeOwnedBy(_me), height: 6000);
 
+    expect(find.text(l10n.recipeSuggestionBannerTitle), findsNothing);
     expect(find.text(l10n.recipeSuggestionCoversText), findsNothing);
     expect(find.byType(UniversalImageManager), findsOneWidget);
     expect(find.byType(PersonalTagSelector), findsOneWidget);

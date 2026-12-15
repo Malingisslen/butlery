@@ -92,7 +92,11 @@ class TagResultDisplay extends StatelessWidget {
   /// Removes the user's override for one allergen. Null hides the button.
   final ValueChanged<String>? onResetAllergenOverride;
 
-  /// A key this answers for is shown as "Fritt med …" with its reason in
+  /// False where the page shows [AllergenDisclaimer] itself, so it is read
+  /// once.
+  final bool showDisclaimer;
+
+  /// A key this answers for is shown as "Blir … om du väljer …" with its reason in
   /// place of its badge (BUT-2483). Null shows every key by its status.
   final ChoiceDisplayOf? choiceOf;
 
@@ -110,6 +114,7 @@ class TagResultDisplay extends StatelessWidget {
     required this.dietaryStatusOf,
     this.tagOverrides,
     this.onResetAllergenOverride,
+    this.showDisclaimer = true,
     this.choiceOf,
   });
 
@@ -167,11 +172,13 @@ class TagResultDisplay extends StatelessWidget {
           ),
         ],
 
-        const SizedBox(height: AppDimensions.space12),
-        const Padding(
-          padding: EdgeInsets.only(top: AppDimensions.space4),
-          child: AllergenDisclaimer(),
-        ),
+        if (showDisclaimer) ...[
+          const SizedBox(height: AppDimensions.space12),
+          const Padding(
+            padding: EdgeInsets.only(top: AppDimensions.space4),
+            child: AllergenDisclaimer(),
+          ),
+        ],
       ],
     );
   }

@@ -59,6 +59,29 @@ void main() {
     },
   );
 
+  testWidgets('the minute buttons move a running timer by a minute', (
+    tester,
+  ) async {
+    final service = StepTimerService();
+
+    await tester.pumpWidget(
+      harness(service, initialDuration: const Duration(minutes: 3)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('timer-plus-minute')));
+    await tester.pump();
+    expect(find.text('04:00'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('timer-minus-minute')));
+    await tester.tap(find.byKey(const ValueKey('timer-minus-minute')));
+    await tester.pump();
+    expect(find.text('02:00'), findsOneWidget);
+
+    service.reset();
+    await service.dispose();
+  });
+
   testWidgets(
     'the digits are the stat role with tabular figures (R7-3 = C)',
     (tester) async {
@@ -350,4 +373,32 @@ void main() {
       },
     );
   }
+
+  testWidgets('plus and minus one minute move the running timer', (
+    tester,
+  ) async {
+    final service = StepTimerService();
+    await tester.pumpWidget(
+      harness(service, initialDuration: const Duration(minutes: 5)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Lägg till en minut'));
+    await tester.pump();
+    expect(
+      service.currentRemainingFor(StepTimerService.defaultTimerId).inSeconds,
+      closeTo(360, 1),
+    );
+
+    await tester.tap(find.text('Dra av en minut'));
+    await tester.tap(find.text('Dra av en minut'));
+    await tester.pump();
+    expect(
+      service.currentRemainingFor(StepTimerService.defaultTimerId).inSeconds,
+      closeTo(240, 1),
+    );
+
+    service.reset();
+    await service.dispose();
+  });
 }

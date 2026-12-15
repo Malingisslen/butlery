@@ -39,7 +39,6 @@ import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
-import 'package:butlery/viewmodels/create_shared_list_viewmodel.dart';
 import 'package:butlery/viewmodels/realtime_menu_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
@@ -50,7 +49,6 @@ import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/viewmodels/settings/my_content_decisions_viewmodel.dart';
 import 'package:butlery/viewmodels/settings/my_reports_viewmodel.dart';
-import 'package:butlery/viewmodels/shared_shopping_lists_viewmodel.dart';
 import 'package:butlery/viewmodels/social/activity_feed_viewmodel.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/viewmodels/ingredient_search_viewmodel.dart';
@@ -64,6 +62,7 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
@@ -131,9 +130,7 @@ class UIModule implements DIModule {
 
     // Shopping ViewModels
     UnifiedShoppingViewModel,
-    CreateSharedListViewModel,
     ShoppingShareViewModel,
-    SharedShoppingListsViewModel,
 
     // Pantry ViewModel
     PantryViewModel,
@@ -296,6 +293,11 @@ class UIModule implements DIModule {
           ),
           allergenScopeOn: () =>
               MealAllergenScope.isOn(container<UserService>()),
+          // BUT-2490: a dish on a fixed day it does not suit is marked.
+          fixedDayRules: () =>
+              container<UserService>().currentUserProfile?.recurringDayRules ??
+              const [],
+          fixedDayLexicon: () => container<LexiconProvider>().load(),
         ),
       );
       // Unified Shopping ViewModel - Zero dependencies
@@ -303,22 +305,11 @@ class UIModule implements DIModule {
         () => UnifiedShoppingViewModel(),
       );
 
-      // Create Shared List ViewModel
-      container.registerFactory<CreateSharedListViewModel>(
-        () => CreateSharedListViewModel(),
-      );
-
       // Shopping Share ViewModel - only requires shopping and friends services
       container.registerFactory<ShoppingShareViewModel>(
         () => ShoppingShareViewModel(
           shoppingService: container<UnifiedShoppingService>(),
           friendsService: container<UnifiedFriendsService>(),
-        ),
-      );
-      // Shared Shopping Lists ViewModel
-      container.registerFactory<SharedShoppingListsViewModel>(
-        () => SharedShoppingListsViewModel(
-          shoppingService: container<UnifiedShoppingService>(),
         ),
       );
 

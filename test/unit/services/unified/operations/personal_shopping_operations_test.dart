@@ -1659,8 +1659,8 @@ Updated: 2026-10-02
       });
     });
 
-    group('Template Operations', () {
-      test('should create list from template', () async {
+    group('Create list with items and export list data', () {
+      test('should create list with a given set of items', () async {
         // Arrange
         final templateItems = [
           UnifiedShoppingItem(
@@ -1696,7 +1696,6 @@ Updated: 2026-10-02
           ),
         ).thenAnswer((_) async => 'template-list-id');
 
-        // Act - Simulate creating from template
         final result = await operations.createList(
           'Veckohandling från mall',
           items: templateItems,
@@ -1721,7 +1720,7 @@ Updated: 2026-10-02
         ); // All items start unchecked
       });
 
-      test('should save current list as template', () {
+      test('should export the current list as data', () {
         // Arrange
         final currentItems = [
           UnifiedShoppingItem(
@@ -1747,7 +1746,6 @@ Updated: 2026-10-02
           activeListId: 'test-list-1',
         );
 
-        // Act - Export as template (without bought status)
         final templateData = operations.exportListAsData('test-list-1');
 
         // Assert
@@ -1758,7 +1756,6 @@ Updated: 2026-10-02
         final exportedItems = templateData['list']['items'] as List;
         expect(exportedItems.length, equals(2));
 
-        // Template export includes bought status as-is
         expect(exportedItems[0]['bought'], isTrue); // First item was bought
         expect(
           exportedItems[1]['bought'],
@@ -1766,7 +1763,7 @@ Updated: 2026-10-02
         ); // Second item wasn't bought
       });
 
-      test('should apply template to existing list', () async {
+      test('should merge imported items into an existing list', () async {
         // Arrange
         final templateItems = [
           UnifiedShoppingItem(

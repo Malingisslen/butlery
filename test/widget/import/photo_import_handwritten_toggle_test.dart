@@ -10,6 +10,7 @@
 
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -45,7 +46,10 @@ class _FakePhotoImportViewModel extends ChangeNotifier
   @override
   Future<void> askAiToRead() async {}
 
-  _FakePhotoImportViewModel({this.canToggleHandwritten = true});
+  _FakePhotoImportViewModel({
+    this.canToggleHandwritten = true,
+    this.hasImage = true,
+  });
 
   bool _isHandwritten = false;
 
@@ -76,7 +80,7 @@ class _FakePhotoImportViewModel extends ChangeNotifier
   Future<void> pickImageFromCamera() async => picks++;
 
   @override
-  bool get hasImage => false;
+  final bool hasImage;
 
   @override
   bool get hasOcrResult => false;
@@ -118,7 +122,35 @@ class _FakePhotoImportViewModel extends ChangeNotifier
   String get ocrText => '';
 
   @override
-  Uint8List? get imageBytes => null;
+  Uint8List? get imageBytes => hasImage
+      ? base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        )
+      : null;
+
+  @override
+  List<Uint8List> get pageImages => hasImage ? [imageBytes!] : const [];
+
+  @override
+  bool get hasMultiplePages => false;
+
+  @override
+  bool get canAddPage => false;
+
+  @override
+  bool get hasHeirloomContent => false;
+
+  @override
+  bool get isHeirloom => false;
+
+  @override
+  String get heirloomWriterName => '';
+
+  @override
+  int? get heirloomYear => null;
+
+  @override
+  String get heirloomNote => '';
 
   // Post-frame draft-restore check: no draft in this scenario.
   @override
@@ -164,6 +196,10 @@ void main() {
     }
   });
 
+  /// With a picture staged the heirloom switch follows; the handwritten one
+  /// is the first.
+  Finder handwrittenSwitch() => find.byType(Switch).first;
+
   Future<AppLocalizations> pumpView(WidgetTester tester) async {
     late AppLocalizations l10n;
     await tester.pumpWidget(
@@ -189,10 +225,21 @@ void main() {
 
     expect(find.text(l10n.importHandwrittenToggle), findsOneWidget);
     final switchWidget = tester.widget<Switch>(
-      find.byType(Switch),
+      handwrittenSwitch(),
     );
     expect(switchWidget.value, isFalse);
     expect(fakeVm.isHandwritten, isFalse);
+  });
+
+  testWidgets('before a picture is chosen the start offers only the two ways '
+      'to pick, no handwritten switch', (tester) async {
+    registerFake(_FakePhotoImportViewModel(hasImage: false));
+    final l10n = await pumpView(tester);
+
+    expect(find.text(l10n.importPhotoCameraButton), findsOneWidget);
+    expect(find.text(l10n.importPhotoLibraryButton), findsOneWidget);
+    expect(find.text(l10n.importHandwrittenToggle), findsNothing);
+    expect(find.byType(Switch), findsNothing);
   });
 
   // BUT-2182: the page itself carries the offline banner. The design-state
@@ -211,7 +258,9 @@ void main() {
     registerFake(fakeVm);
     await pumpView(tester);
 
-    await tester.tap(find.byType(Switch));
+    await tester.ensureVisible(handwrittenSwitch());
+    await tester.pump();
+    await tester.tap(handwrittenSwitch());
     await tester.pump();
 
     expect(
@@ -220,7 +269,7 @@ void main() {
       reason: 'tapping the toggle must flow through to setHandwritten',
     );
     final switchWidget = tester.widget<Switch>(
-      find.byType(Switch),
+      handwrittenSwitch(),
     );
     expect(switchWidget.value, isTrue);
   });
@@ -236,7 +285,7 @@ void main() {
     await pumpView(tester);
 
     final switchWidget = tester.widget<Switch>(
-      find.byType(Switch),
+      handwrittenSwitch(),
     );
     expect(
       switchWidget.onChanged,

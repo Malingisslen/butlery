@@ -18,7 +18,6 @@ import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/account/consent_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/profile/handlers/gdpr_consent_handler.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -173,7 +172,10 @@ class _ConsentRenewalDialogState extends State<ConsentRenewalDialog> {
           label: l10n.consentRenewalChooseMyself,
           onPressed: _saving
               ? null
-              : () => GdprConsentHandler.handleManageConsent(context),
+              : () => GdprConsentHandler.handleManageConsent(
+                  context,
+                  startWithTermsOpen: true,
+                ),
         ),
         // A dialog's primary is ink: saffron is the one hero of a view, and
         // the dialog sits above it. Busy keeps the name and draws the plate
@@ -193,7 +195,6 @@ class _ConsentRenewalDialogState extends State<ConsentRenewalDialog> {
   Widget _buildGeneral(BuildContext context) {
     final l10n = context.l10n;
     return ButleryDialog(
-      titleIcon: ButleryIcons.shield,
       title: l10n.consentRenewalTitle,
       message: l10n.consentRenewalDescription,
       actions: [
@@ -204,7 +205,10 @@ class _ConsentRenewalDialogState extends State<ConsentRenewalDialog> {
         ButleryDialogPrimary(
           label: l10n.consentRenewalReview,
           // Handler pops the dialog itself, then pushes ConsentManagementView.
-          onPressed: () => GdprConsentHandler.handleManageConsent(context),
+          onPressed: () => GdprConsentHandler.handleManageConsent(
+            context,
+            startWithTermsOpen: true,
+          ),
         ),
       ],
     );

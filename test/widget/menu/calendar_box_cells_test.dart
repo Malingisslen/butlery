@@ -102,6 +102,7 @@ void main() {
     when(() => vm.isSelected(any())).thenReturn(false);
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
     when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
+    when(() => vm.isFixedDayBroken(any())).thenReturn(false);
     when(() => vm.placementOrderOf(any())).thenReturn(null);
     when(() => vm.boxVerdict(any(), any())).thenReturn(null);
     when(() => vm.boxTitle(any(), any())).thenAnswer((_) => 'Lasagne');

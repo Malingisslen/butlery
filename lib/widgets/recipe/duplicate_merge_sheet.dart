@@ -56,6 +56,7 @@ class DuplicateMergeResult {
       imageUrls: newRecipe.imageUrls,
       sourceUrl: newRecipe.sourceUrl,
       sourceAuthor: newRecipe.sourceAuthor,
+      sourceText: newRecipe.sourceText,
     );
   }
 
@@ -84,10 +85,13 @@ class DuplicateMergeResult {
           ? newRecipe.imageUrls
           : existingRecipe.imageUrls,
       sourceUrl: newRecipe.sourceUrl ?? existingRecipe.sourceUrl,
-      // The author travels with whichever source won.
+      // The author and page text travel with whichever source won.
       sourceAuthor: newRecipe.sourceUrl != null
           ? newRecipe.sourceAuthor
           : existingRecipe.sourceAuthor,
+      sourceText: newRecipe.sourceUrl != null
+          ? newRecipe.sourceText
+          : existingRecipe.sourceText,
     );
   }
 

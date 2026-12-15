@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
+import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
@@ -22,7 +23,6 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -62,8 +62,12 @@ Widget _app(Widget child) {
   );
 }
 
-final _summary = find.ancestor(
-  of: find.byType(ButleryChevron),
+final _summary = find.descendant(
+  of: find.byWidgetPredicate(
+    (w) =>
+        w is ButleryFactButton &&
+        w.semanticLabel == AppLocalizationsSv().recipeRatingSheetTitle,
+  ),
   matching: find.byType(ButleryTapTarget),
 );
 
@@ -346,18 +350,25 @@ void main() {
       expect(more, findsOneWidget);
       expect(announcedLines(tester, more), contains(sv.commonMoreCount(1)));
 
+      final ingredient = find.bySemanticsLabel(RegExp('^Bocka av'));
+      expect(ingredient, findsOneWidget);
+      expect(announcedLines(tester, ingredient), contains('köttfärs'));
+
       final substitutions = find.bySemanticsLabel(RegExp('^Visa substitut'));
       expect(substitutions, findsOneWidget);
-      expect(announcedLines(tester, substitutions), contains('köttfärs'));
 
-      final step = find.bySemanticsLabel(RegExp('^Markera som klart'));
-      expect(step, findsOneWidget);
-      expect(announcedLines(tester, step), contains('Stek.'));
-
-      for (final row in [more, substitutions, step]) {
+      for (final row in [more, ingredient, substitutions]) {
         expectNothingAnnouncedTwice(tester, row);
         expectActivatable(tester, row);
       }
+
+      await tester.tap(find.text('Instruktioner'));
+      await tester.pumpAndSettle();
+      final step = find.bySemanticsLabel(RegExp('^Markera som klart'));
+      expect(step, findsOneWidget);
+      expect(announcedLines(tester, step), contains('Stek.'));
+      expectNothingAnnouncedTwice(tester, step);
+      expectActivatable(tester, step);
       handle.dispose();
     });
   });

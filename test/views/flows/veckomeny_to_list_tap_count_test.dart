@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
@@ -63,10 +64,11 @@ class _Surfaces extends NavigatorObserver {
 final _sv = AppLocalizationsSv();
 const _householdId = 'hh-flow';
 const _generateKey = ValueKey('test-veckomeny-generate');
+const _wishGenerateKey = ValueKey('test-veckomeny-wish-generate');
 final _wishPrompt = _sv.menuWishSavePrompt;
 final _quickWeek = _sv.menuQuickFastTitle;
 const _surfacesOnPath = [
-  'ModalBottomSheetRoute<MenuShoppingMergePreview>',
+  'ModalBottomSheetRoute<ShoppingMergeChoice>',
   Routes.shoppingList,
 ];
 
@@ -128,7 +130,7 @@ class _Counted {
     typed++;
     steps.add('type:$label');
     await tester.enterText(finder, text);
-    await tester.pump();
+    await tester.pumpAndSettle();
   }
 
   void report(String path, {required int weekReads, required int pantryReads}) {
@@ -210,8 +212,13 @@ void main() {
     return _Counted(tester, surfaces);
   }
 
+  // The wish box has to be open to reach a chip, so the field's tap is one
+  // of the counted ones.
+  Future<void> openBox(_Counted c) =>
+      c.tap('Vad vill du ha för meny?', find.byType(TextField).first);
+
   Finder generateButton() => find.descendant(
-    of: find.byKey(_generateKey),
+    of: find.byKey(_wishGenerateKey),
     matching: find.text(_sv.menuGenerate),
   );
 
@@ -259,18 +266,19 @@ void main() {
     expect(pantry.watches, 1, reason: 'pantry reads');
   }
 
-  testWidgets('A ready-made wish from Lista: 4 taps, week saved', (
+  testWidgets('A ready-made wish from Lista: 5 taps, week saved', (
     tester,
   ) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       await shopFromSavedWeek(c);
       verifyEnd(c);
       reportWith(c, 'A-lista-quick-wish');
       expectSavedOnce();
-      expect(c.taps, 4);
+      expect(c.taps, 5);
       expect(c.typed, 0);
     });
   });
@@ -296,20 +304,21 @@ void main() {
     });
   });
 
-  testWidgets('D the default tab is Kalender: 4 taps, week saved', (
+  testWidgets('D the default tab is Kalender: 5 taps, week saved', (
     tester,
   ) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester);
-      expect(find.text(_quickWeek), findsOneWidget);
+      expect(find.text(_quickWeek), findsNothing, reason: 'in the opened box');
       expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       await shopFromSavedWeek(c);
       verifyEnd(c);
       reportWith(c, 'D-default-kalender');
       expectSavedOnce();
-      expect(c.taps, 4);
+      expect(c.taps, 5);
       expect(c.typed, 0);
     });
   });
@@ -317,9 +326,10 @@ void main() {
   testWidgets('D2 starting in Kalender mode', (tester) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'kalender');
-      expect(find.text(_quickWeek), findsOneWidget);
+      expect(find.text(_quickWeek), findsNothing, reason: 'in the opened box');
       expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
       expect(find.byKey(_generateKey), findsOneWidget);
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
@@ -335,8 +345,62 @@ void main() {
       reportWith(c, 'D2-kalender-mode');
       expect(h.repository.fetches, 4, reason: 'week reads');
       expect(pantry.watches, 1, reason: 'pantry reads');
-      expect(c.taps, 4);
+      expect(c.taps, 5);
       expect(c.typed, 0);
+    });
+  });
+
+  // Meny till lista B (Malin 2026-12-07): with another list, "Lägg till i"
+  // picks where the rows go, and the merge writes only there.
+  testWidgets('E picking another list in the sheet sends the week there', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(flowMonday), () async {
+      final coop = UnifiedShoppingList(
+        id: 'coop',
+        name: 'Coop',
+        ownerId: flowUserId,
+        ownerDisplayName: 'Test',
+      );
+      shopping.setShoppingState(lists: [coop], personalLists: [coop]);
+      final c = await open(tester, mode: 'kalender');
+      await openBox(c);
+      await c.tap('Snabb vecka', find.text(_quickWeek));
+      await c.tap('Föreslå veckomeny', generateButton());
+      await c.tap(
+        'Till inköpslista',
+        find.byKey(const ValueKey('veckomeny-cart')),
+      );
+      final row = find.byKey(ShoppingMergeSheet.targetKey);
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text(
+            _sv.shoppingMergeTargetNewList(
+              _sv.menuGeneratedShoppingListName(
+                IsoWeekUtils.isoWeekNumber(flowMonday),
+              ),
+            ),
+          ),
+        ),
+        findsOneWidget,
+        reason: 'the default is the week list the merge would create',
+      );
+      await c.tap('Lägg till i', row);
+      await c.tap(
+        'Coop',
+        find.byKey(ShoppingMergeSheet.targetOptionKey('coop')),
+      );
+      await confirmMerge(c);
+      await tester.pumpAndSettle();
+
+      expect(observer.pushedNames, contains(Routes.shoppingList));
+      expect(writes.map((l) => l.id), ['coop']);
+      expect(writes.single.generatedForWeek, isNull);
+      verifyNever(
+        () => shopping.createPersonalList(any(), items: any(named: 'items')),
+      );
+      verify(() => shopping.setActiveList('coop')).called(1);
     });
   });
 
@@ -379,6 +443,7 @@ void main() {
     testWidgets('D the default tab, in a household week', (tester) async {
       await withClock(Clock.fixed(flowMonday), () async {
         final c = await open(tester);
+        await openBox(c);
         await c.tap('Snabb vecka', find.text(_quickWeek));
         await c.tap('Föreslå veckomeny', generateButton());
         await shopFromSavedWeek(c);
@@ -426,6 +491,7 @@ void main() {
     ) async {
       await withClock(Clock.fixed(flowMonday), () async {
         final c = await open(tester);
+        await openBox(c);
         await c.tap('Snabb vecka', find.text(_quickWeek));
         await c.tap('Föreslå veckomeny', generateButton());
         await shopFromSavedWeek(c);
@@ -456,6 +522,7 @@ void main() {
   testWidgets('merge sheet defaults: all three switches on', (tester) async {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'lista');
+      await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
       await c.tap(

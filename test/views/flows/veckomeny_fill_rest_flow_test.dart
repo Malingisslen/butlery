@@ -17,7 +17,6 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
-import 'package:butlery/widgets/common/buttons/hero_button.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -62,12 +61,7 @@ void main() {
   }
 
   Future<void> tapMain(WidgetTester tester) async {
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(_generateKey),
-        matching: find.byType(HeroButton),
-      ),
-    );
+    await tester.tap(h.generateButton);
     await tester.pumpAndSettle();
   }
 
@@ -159,7 +153,7 @@ void main() {
       h.seedWeek(3);
       await open(tester);
       await tester.enterText(find.byType(TextField).first, '2 vegetariska');
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       await tapMain(tester);
 
@@ -170,6 +164,7 @@ void main() {
         'days left', (tester) async {
       h.seedWeek(3);
       await open(tester);
+      await h.openWish(tester);
 
       await h.tapChip(tester, find.text('Snabb vecka'));
       await tester.pumpAndSettle();

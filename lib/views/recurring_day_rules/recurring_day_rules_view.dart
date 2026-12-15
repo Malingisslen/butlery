@@ -9,37 +9,18 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/models/menu/recurring_day_rule.dart';
-import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/recurring_day_rules/fixed_day_apply.dart';
 import 'package:butlery/viewmodels/recurring_day_rules/recurring_day_rule_store.dart';
 import 'package:butlery/viewmodels/recurring_day_rules_viewmodel.dart';
-import 'package:butlery/views/recurring_day_rules/recurring_day_rule_editor_view.dart';
-import 'package:butlery/widgets/common/buttons/hero_button.dart';
-import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
-import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/menu/fixed_days/fixed_day_cell_sheet.dart';
+import 'package:butlery/widgets/menu/fixed_days/fixed_day_field.dart';
+import 'package:butlery/widgets/menu/fixed_days/fixed_day_grid.dart';
 import 'package:butlery/widgets/menu/usual_week_section.dart';
-
-/// The row title "Måndag · middag"; shared by the list and the editor.
-String recurringRuleTitle(BuildContext context, RecurringDayRule rule) =>
-    '${context.l10n.recurringRuleDayLong(rule.day.name)}'
-    ' · ${rule.meal.displayLabel}';
-
-/// "Fisk", "Snabbt (under 30 min)" or "Fisk · snabbt".
-String recurringRuleSubtitle(BuildContext context, RecurringDayRule rule) {
-  final l = context.l10n;
-  final food = rule.food;
-  if (food == null) return l.recurringRuleQuickLabel;
-  final name = l.recurringRuleFoodLabel(food.name);
-  return rule.quick
-      ? '$name · ${l.recurringRuleQuickShort.toLowerCase()}'
-      : name;
-}
 
 class RecurringDayRulesView extends StatefulWidget {
   const RecurringDayRulesView({
@@ -60,7 +41,10 @@ class _RecurringDayRulesViewState extends State<RecurringDayRulesView> {
   @override
   void initState() {
     super.initState();
-    _vm = RecurringDayRulesViewModel(store: widget.scope.createStore());
+    _vm = RecurringDayRulesViewModel(
+      store: widget.scope.createStore(),
+      group: widget.scope.isGroup,
+    );
   }
 
   @override
@@ -83,159 +67,79 @@ class _RecurringDayRulesContent extends StatelessWidget {
 
   final RecurringRuleScope scope;
 
-  // The editor shares this list's model: a group's rules are read live, and an
-  // editor with its own empty copy would save over them.
-  void _openEditor(
+  void _saved(
     BuildContext context,
-    RecurringDayRulesViewModel vm, {
-    DayOfWeek? day,
-  }) {
-    unawaited(
-      Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => RecurringDayRuleEditorView(
-            initialDay: day,
-            scope: scope,
-            viewModel: vm,
-          ),
-        ),
-      ),
+    RecurringDayRulesViewModel vm,
+    FixedDayApply r,
+  ) {
+    if (!context.mounted) return;
+    SnackBarUtils.showUndo(
+      context,
+      context.l10n.fixedDaysApplied,
+      onUndo: () => unawaited(_undo(context, vm, r)),
     );
   }
 
-  Future<void> _delete(
+  Future<void> _undo(
     BuildContext context,
     RecurringDayRulesViewModel vm,
-    RecurringDayRule rule,
+    FixedDayApply r,
   ) async {
-    final ok = await vm.delete(rule);
-    if (!context.mounted) return;
-    if (!ok) {
+    if (!await vm.restore(r.before) && context.mounted) {
       SnackBarUtils.showFailure(context, what: vm.error!);
-      return;
     }
-    SnackBarUtils.showUndo(
-      context,
-      context.l10n.recurringRuleDeleted,
-      onUndo: () => unawaited(vm.save(rule)),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<RecurringDayRulesViewModel>();
     final l = context.l10n;
-    final rules = vm.rules;
     final canEdit = vm.canEdit;
     final group = scope.isGroup;
     return ButleryPage.undersida(
       title: group
           ? l.recurringRulesGroupTitle(scope.groupName.orEmpty())
           : l.recurringRulesTitle,
-      // The own "Fasta dagar" always shows the usual week first, rules or
-      // not (meny-inkop 3d); a group's has no suggestion to steer.
-      body: rules.isEmpty && group
-          ? StateWidget.empty(
-              title: l.recurringRulesEmptyTitle,
-              subtitle: canEdit
-                  ? l.recurringRulesGroupEmptyBodyAdmin
-                  : l.recurringRulesGroupEmptyBodyMember,
-              actionLabel: canEdit ? l.recurringRulesNew : null,
-              onAction: canEdit ? () => _openEditor(context, vm) : null,
-            )
-          : ListView(
-              padding: ButleryPageBody.margin(
-                context,
-                bottom: AppDimensions.space24,
-              ),
-              children: [
-                if (!group) ...[
-                  const UsualWeekSection(),
-                  const SizedBox(height: AppDimensions.space16),
-                ],
-                if (rules.isNotEmpty)
-                  ButleryListSection(
-                    title: group
-                        ? l.recurringRulesGroupSection
-                        : l.usualWeekFoodSection,
-                    rows: [
-                      for (final rule in rules)
-                        canEdit
-                            ? _editableRow(context, vm, rule)
-                            : _readOnlyRow(context, rule),
-                    ],
-                  )
-                else ...[
-                  SectionHeading(l.usualWeekFoodSection),
-                  Text(
-                    l.recurringRulesEmptyBody,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-                const SizedBox(height: AppDimensions.space16),
-                if (canEdit) ...[
-                  FormButton(
-                    label: l.recurringRulesNew,
-                    expand: true,
-                    onPressed: () => _openEditor(context, vm),
-                  ),
-                  if (rules.isNotEmpty) ...[
-                    const SizedBox(height: AppDimensions.space12),
-                    Text(
-                      l.recurringRulesHint,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ] else
-                  _MemberInfo(text: l.recurringRulesGroupMemberInfo),
-              ],
-            ),
-    );
-  }
-
-  // A member reads the rules: no switch, no swipe, and a paused rule says so.
-  Widget _readOnlyRow(BuildContext context, RecurringDayRule rule) {
-    final subtitle = recurringRuleSubtitle(context, rule);
-    return ButleryListRow.info(
-      key: ValueKey('recurring-rule-${rule.id}'),
-      label: recurringRuleTitle(context, rule),
-      value: rule.isActive
-          ? subtitle
-          : '$subtitle · ${context.l10n.recurringRulePausedShort}',
-    );
-  }
-
-  Widget _editableRow(
-    BuildContext context,
-    RecurringDayRulesViewModel vm,
-    RecurringDayRule rule,
-  ) {
-    final l = context.l10n;
-    return Dismissible(
-      key: ValueKey('recurring-rule-${rule.id}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: Theme.of(context).colorScheme.errorContainer,
-        alignment: AlignmentDirectional.centerEnd,
-        padding: const EdgeInsetsDirectional.only(end: AppDimensions.space16),
-        child: Text(
-          l.commonDelete,
-          style: AppTextStyles.bodyBold.copyWith(
-            color: Theme.of(context).colorScheme.onErrorContainer,
-          ),
+      body: ListView(
+        padding: ButleryPageBody.margin(
+          context,
+          bottom: AppDimensions.space24,
         ),
-      ),
-      onDismissed: (_) => unawaited(_delete(context, vm, rule)),
-      child: ButleryListRow.toggle(
-        label: recurringRuleTitle(context, rule),
-        subtitle: recurringRuleSubtitle(context, rule),
-        checked: rule.isActive,
-        onChanged: (active) async {
-          final ok = await vm.setPaused(rule, !active);
-          if (!ok && context.mounted) {
-            SnackBarUtils.showFailure(context, what: vm.error!);
-          }
-        },
+        children: [
+          // The own "Fasta dagar" always shows the usual week first (meny-inkop
+          // 3d); a group's has no suggestion to steer.
+          if (!group) ...[
+            const UsualWeekSection(),
+            const SizedBox(height: AppDimensions.space16),
+          ],
+          if (canEdit) ...[
+            FixedDayField(
+              group: group,
+              onApply: vm.applyField,
+              onSaved: (r) => _saved(context, vm, r),
+            ),
+            const SizedBox(height: AppDimensions.space16),
+          ],
+          if (group) SectionHeading(l.recurringRulesGroupSection),
+          FixedDayGrid(
+            rules: vm.rules,
+            lexicon: vm.lexicon,
+            onTapCell: canEdit
+                ? (day, meal) => unawaited(
+                    showFixedDayCellSheet(
+                      context,
+                      viewModel: vm,
+                      day: day,
+                      meal: meal,
+                    ),
+                  )
+                : null,
+          ),
+          if (!canEdit) ...[
+            const SizedBox(height: AppDimensions.space16),
+            _MemberInfo(text: l.recurringRulesGroupMemberInfo),
+          ],
+        ],
       ),
     );
   }

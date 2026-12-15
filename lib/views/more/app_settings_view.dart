@@ -13,6 +13,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/providers/locale_provider.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/theme_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/views/more/more_area_scaffold.dart';
@@ -31,6 +32,10 @@ class _AppSettingsViewState extends State<AppSettingsView> {
   late final LocaleProvider _localeProvider;
   late final ThemeService _themeService;
 
+  /// Null until read, and when the read fails, so the row shows no value
+  /// rather than a guess.
+  bool? _notificationsOn;
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +43,23 @@ class _AppSettingsViewState extends State<AppSettingsView> {
     _themeService = ServiceLocator.get<ThemeService>();
     _localeProvider.addListener(_onChanged);
     _themeService.addListener(_onChanged);
+    _readNotifications();
+  }
+
+  /// The preference manager caches the document, so this is the read the
+  /// notification page makes next, not an extra one.
+  Future<void> _readNotifications() async {
+    final service = ServiceLocator.tryGet<NotificationService>();
+    if (service == null) return;
+    try {
+      final prefs = await service.getPreferences();
+      if (mounted) setState(() => _notificationsOn = prefs.enabled);
+    } catch (_) {}
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.pushNamed(context, Routes.settingsNotifications);
+    if (mounted) await _readNotifications();
   }
 
   @override
@@ -129,8 +151,12 @@ class _AppSettingsViewState extends State<AppSettingsView> {
           rows: [
             ButleryListRow(
               label: l10n.settingsNotificationSettings,
-              onTap: () =>
-                  Navigator.pushNamed(context, Routes.settingsNotifications),
+              value: switch (_notificationsOn) {
+                true => l10n.settingsNotificationsOn,
+                false => l10n.settingsNotificationsOff,
+                null => null,
+              },
+              onTap: _openNotifications,
             ),
           ],
         ),

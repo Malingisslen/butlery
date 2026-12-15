@@ -258,6 +258,7 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
     return _recipeSnapshot.copyWith(
       sourceUrl: attributionText,
       personalTagIds: [],
+      sourceText: null,
       // The sender's part keeps its status, not the link to their recipe.
       embeddedParts: _recipeSnapshot.core.embeddedParts
           ?.map((p) => p.withoutSourceLink())

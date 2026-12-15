@@ -9,6 +9,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/messaging/chat_group.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/viewmodels/recurring_day_rules/recurring_day_rule_store.dart';
 import 'package:butlery/viewmodels/recurring_day_rules_viewmodel.dart';
 
@@ -28,10 +29,16 @@ ChatGroup _group({List<RecurringDayRule> rules = const []}) => ChatGroup(
   recurringDayRules: rules,
 );
 
-RecurringDayRule _tacos() => RecurringDayRule.create(
+RecurringDayRule _tacos() => const RecurringDayRule(
   day: DayOfWeek.fri,
   meal: MealSlot.middag,
-  food: RecurringFood.tacos,
+  text: 'tacos',
+);
+
+RecurringDayRule _soup() => const RecurringDayRule(
+  day: DayOfWeek.sun,
+  meal: MealSlot.middag,
+  text: 'soppa',
 );
 
 void main() {
@@ -58,7 +65,10 @@ void main() {
       repository: repo,
       currentUserId: () => uid,
     );
-    final vm = RecurringDayRulesViewModel(store: store);
+    final vm = RecurringDayRulesViewModel(
+      store: store,
+      lexiconProvider: const CodeLexiconProvider(),
+    );
     addTearDown(vm.dispose);
     return vm;
   }
@@ -69,14 +79,11 @@ void main() {
 
       expect(vm.canEdit, isFalse);
       expect(vm.rules, [_tacos()]);
-      final soup = RecurringDayRule.create(
-        day: DayOfWeek.sun,
-        meal: MealSlot.middag,
-        food: RecurringFood.soppa,
-      );
-      expect(await vm.save(soup), isFalse);
+      final result = await vm.saveCell(DayOfWeek.sun, MealSlot.middag, 'soppa');
+      expect(result.saved, isFalse);
+      expect((await vm.applyField('soppa på söndagar')).saved, isFalse);
       expect(await vm.setPaused(_tacos(), true), isFalse);
-      expect(await vm.delete(_tacos()), isFalse);
+      expect(await vm.deleteCell(_tacos()), isFalse);
 
       verifyNever(() => repo.setRecurringDayRules(any(), any()));
     });
@@ -85,14 +92,13 @@ void main() {
       'an admin saves through the callable, over the stored rules',
       () async {
         final vm = vmFor('admin');
-        final soup = RecurringDayRule.create(
-          day: DayOfWeek.sun,
-          meal: MealSlot.middag,
-          food: RecurringFood.soppa,
-        );
+        final soup = _soup();
 
         expect(vm.canEdit, isTrue);
-        expect(await vm.save(soup), isTrue);
+        expect(
+          (await vm.saveCell(DayOfWeek.sun, MealSlot.middag, 'soppa')).saved,
+          isTrue,
+        );
 
         verify(
           () => repo.setRecurringDayRules('cg1', [_tacos(), soup]),
@@ -107,7 +113,7 @@ void main() {
       ).thenThrow(Exception('offline'));
       final vm = vmFor('admin');
 
-      expect(await vm.delete(_tacos()), isFalse);
+      expect(await vm.deleteCell(_tacos()), isFalse);
       expect(vm.error, isNotNull);
       expect(vm.rules, [_tacos()]);
     });

@@ -7,7 +7,6 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
 /// Progress dialog for batch retagging all user recipes.
@@ -73,7 +72,6 @@ class _RetagProgressDialogState extends State<RetagProgressDialog> {
   @override
   Widget build(BuildContext context) {
     return ButleryDialog(
-      titleIcon: ButleryIcons.refreshCw,
       title: context.l10n.retagRetaggingRecipes,
       content: Column(
         mainAxisSize: MainAxisSize.min,

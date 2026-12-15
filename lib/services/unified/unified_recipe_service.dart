@@ -742,6 +742,44 @@ class UnifiedRecipeService
     }
   }
 
+  /// The stored page text of the signed-in user's own recipe [recipeId], or
+  /// null when there is none ([RecipeRepository.readSourceText]).
+  Future<String?> readSourceText(String recipeId) async {
+    final text = await _getRecipeRepository().readSourceText(recipeId);
+    if (text != null && text.isNotEmpty) {
+      // Measurement must never cost the owner the text they asked for.
+      unawaited(
+        Future.sync(_analyticsService.logRecipeOriginalTextRead).catchError(
+          (Object e) => AppLogger.warning(
+            'recipe_original_text_read not logged: ${e.runtimeType}',
+          ),
+        ),
+      );
+    }
+    return text;
+  }
+
+  /// Deletes the stored page text of the signed-in user's own recipe
+  /// [recipeId]; false when the delete failed
+  /// ([RecipeRepository.deleteSourceText]).
+  ///
+  /// The device's copy loses the text first, so a write of the recipe still
+  /// waiting in the queue does not write it back after the delete.
+  Future<bool> deleteSourceText(String recipeId) async {
+    final userId = currentUserId;
+    final queue = _tryGetOfflineService();
+    if (userId != null && queue != null && queue.isInitialized) {
+      try {
+        await queue.userStorage.clearQueuedSourceText(recipeId, userId);
+      } catch (e) {
+        AppLogger.warning(
+          'Queued page text not cleared for $recipeId: ${e.runtimeType}',
+        );
+      }
+    }
+    return _getRecipeRepository().deleteSourceText(recipeId);
+  }
+
   Future<String?> createPersonalRecipe({
     required String title,
     String description = '',
@@ -873,11 +911,42 @@ class UnifiedRecipeService
     double? rating,
     List<String>? personalTagIds,
     String? sourceUrl,
-  }) async => _utilityOps.updateRecipeContent(
+  }) async =>
+      await updateRecipeContentOutcome(
+        recipeId: recipeId,
+        title: title,
+        description: description,
+        ingredients: ingredients,
+        instructions: instructions,
+        imageUrls: imageUrls,
+        mealType: mealType,
+        portions: portions,
+        timeMinutes: timeMinutes,
+        rating: rating,
+        personalTagIds: personalTagIds,
+        sourceUrl: sourceUrl,
+      ) ==
+      RecipeUpdateOutcome.saved;
+
+  @override
+  Future<RecipeUpdateOutcome> updateRecipeContentOutcome({
+    required String recipeId,
+    String? title,
+    String? description,
+    List<String>? ingredients,
+    List<String>? instructions,
+    List<String>? imageUrls,
+    String? mealType,
+    int? portions,
+    int? timeMinutes,
+    double? rating,
+    List<String>? personalTagIds,
+    String? sourceUrl,
+  }) async => _utilityOps.updateRecipeContentOutcome(
     recipeId: recipeId,
     currentUserId: currentUserId,
     currentUserDisplayName: currentUserDisplayName,
-    updateRecipe: updateRecipe,
+    updateRecipe: _personalCrud.updateRecipeOutcome,
     title: title,
     description: description,
     ingredients: ingredients,

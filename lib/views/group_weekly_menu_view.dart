@@ -5,6 +5,8 @@
 /// arrows at the bottom.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +17,7 @@ import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
 import 'package:butlery/services/unified/operations/realtime_group_menu/realtime_group_menu_module.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/group_weekly_menu_viewmodel.dart';
+import 'package:butlery/widgets/menu/group_menu_poll_starter.dart';
 import 'package:butlery/widgets/menu/group_weekly_menu_widget.dart';
 
 class GroupWeeklyMenuView extends StatelessWidget {
@@ -31,8 +34,8 @@ class GroupWeeklyMenuView extends StatelessWidget {
   /// first dish builds it.
   final List<String> participantIds;
 
-  /// Invoked by the empty state's call to action. The screen does not know how
-  /// to start a poll — that lives in the chat it was opened from.
+  /// Overrides what the suggest button and the plus cells do; by default they
+  /// start a poll in the group's chat, from either entry.
   final VoidCallback? onStartPoll;
 
   const GroupWeeklyMenuView({
@@ -72,7 +75,15 @@ class GroupWeeklyMenuView extends StatelessWidget {
       child: GroupWeeklyMenuWidget(
         groupName: groupName,
         chatGroupId: chatGroupId,
-        onStartPoll: onStartPoll,
+        onStartPoll:
+            onStartPoll ??
+            () => unawaited(
+              startGroupMenuPoll(
+                context,
+                conversationId: groupId,
+                creatorId: currentUserId,
+              ),
+            ),
       ),
     );
   }

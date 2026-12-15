@@ -222,10 +222,21 @@ async function leaverAndJoiner(): Promise<void> {
   assert(g === undefined, "an owner who leaves takes their recipes out of the household");
 }
 
+function isoWeekKey(d: Date): string {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = Date.UTC(t.getUTCFullYear(), 0, 1);
+  const week = Math.ceil(((t.getTime() - yearStart) / DAY + 1) / 7);
+  return `${t.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
 async function householdWrittenSyncsJoiners(): Promise<void> {
   const hid = uid("h-hw");
+  // The trigger reads the wall clock, so the week must be the current one.
+  const today = new Date();
   await household(hid, [ERIK, ANNA]);
-  await write(hid, WEEK, undefined, [dish("e1", "r-hw", ERIK)], PERSON);
+  await write(hid, isoWeekKey(today), undefined, [dish("e1", "r-hw", ERIK)], PERSON, today);
   await db.doc(`households/${hid}`).set({ memberUserIds: [ERIK, ANNA, TEEN] });
   await handleHouseholdWritten(db, hid, { memberUserIds: [ERIK, ANNA] },
     { memberUserIds: [ERIK, ANNA, TEEN] });

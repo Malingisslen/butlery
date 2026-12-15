@@ -26,6 +26,12 @@ class ChatGroupErrorMapper {
   /// never "why".
   static String map(Object error, {required String genericFallback}) {
     if (error is FirebaseFunctionsException) {
+      final details = error.details;
+      // The callable refuses a request that sends both the fixed-days map and
+      // the older list; only an app out of step with the server does that.
+      if (details is Map && details['reason'] == 'both fixedDays and rules') {
+        return AppLocale.current.chatGroupFixedDaysBothFields;
+      }
       switch (error.code) {
         case 'permission-denied':
           final details = error.details;

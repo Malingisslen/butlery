@@ -210,12 +210,17 @@ class DayPin {
   /// The rule's id when [fromRule].
   final String? ruleId;
 
+  /// A rule pin whose saved text reads as an allergy this version cannot
+  /// check. Generation skips it and placement leaves the slot empty.
+  final bool holdsSlot;
+
   const DayPin({
     required this.weekdayIndex,
     required this.mealType,
     required this.constraint,
     this.fromRule = false,
     this.ruleId,
+    this.holdsSlot = false,
   });
 }
 

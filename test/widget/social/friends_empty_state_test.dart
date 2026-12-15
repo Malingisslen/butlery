@@ -30,7 +30,9 @@ Widget _friends({
     subtitle: context.l10n.friendsEmptySubtitle,
     actionLabel: context.l10n.socialInviteFriends,
     onAction: onInvite,
-    secondaryActionLabel: context.l10n.friendsEmptyFindByUsername,
+    // The Vänner tab no longer offers this action; the widget's secondary
+    // action is what these tests exercise, so the label is a test literal.
+    secondaryActionLabel: 'Hitta vänner med användarnamn',
     onSecondaryAction: onFindByUsername,
   ),
 );

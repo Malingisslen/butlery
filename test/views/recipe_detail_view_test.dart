@@ -22,6 +22,8 @@
 ///   UnifiedFriendsService (default).
 library;
 
+import 'dart:io';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -31,6 +33,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/cook_snap.dart';
+import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_comment.dart';
@@ -73,6 +76,9 @@ import 'helpers/view_test_helpers.dart';
 class _FakeCookSnapService extends Fake implements CookSnapService {
   int addCalls = 0;
 
+  /// What the gallery loads.
+  List<CookSnap> snaps = const <CookSnap>[];
+
   /// What the next add answers with; null keeps the default created snap.
   CookSnapAddResult? nextResult;
   String? lastRecipeId;
@@ -81,7 +87,7 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
 
   @override
   Stream<List<CookSnap>> watchCookSnaps(String recipeId, {int limit = 20}) =>
-      Stream.value(const <CookSnap>[]);
+      Stream.value(snaps);
 
   @override
   Future<CookSnapAddResult?> addCookSnap({
@@ -90,6 +96,7 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
     required String recipeName,
     required ImageSource source,
     String? caption,
+    File? pickedFile,
     CookSnapVisibility visibility = CookSnapVisibility.sameAsRecipe,
     bool allowMultiple = false,
   }) async {
@@ -273,8 +280,6 @@ void main() {
 
       final expected = {
         'test-recipe-detail-favorite': l10n.favoritesAdd,
-        'test-recipe-detail-share-friends': l10n.recipeShareWithFriends,
-        'test-recipe-detail-share-recipe': l10n.recipeShareExternal,
       };
       for (final entry in expected.entries) {
         final button = find.descendant(
@@ -294,6 +299,81 @@ void main() {
         );
       }
       handle.dispose();
+    });
+
+    testWidgets('the menu opens as a box with Redigera, Veckomeny, Inköpslista '
+        'and Dela on top, and Dela offers both ways to share', (tester) async {
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.recipeMenuWeekMenu), findsOneWidget);
+      expect(find.text(l10n.recipeMenuShoppingList), findsOneWidget);
+      final share = find.byKey(
+        const ValueKey('test-recipe-detail-share-recipe'),
+      );
+      expect(share, findsOneWidget);
+
+      await tester.tap(share);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.recipeShareWithFriends), findsOneWidget);
+      expect(find.text(l10n.recipeShareExternal), findsOneWidget);
+    });
+
+    testWidgets('a featured menu button is announced once and can be '
+        'activated', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+
+      final share = find.descendant(
+        of: find.byKey(const ValueKey('test-recipe-detail-share-recipe')),
+        matching: find.byType(InkWell),
+      );
+      expect(announcedLines(tester, share), [l10n.commonShare]);
+      expectNothingAnnouncedTwice(tester, share);
+      expectActivatable(tester, share);
+      handle.dispose();
+    });
+
+    testWidgets('at double text size the four featured buttons still fit the '
+        'menu without clipping', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final word = find.text(l10n.recipeMenuShoppingList);
+      expect(word, findsOneWidget);
+      final cell = find.ancestor(
+        of: word,
+        matching: find.byType(ButleryTapTarget),
+      );
+      final text = tester.widget<Text>(word);
+      final natural = TextPainter(
+        text: TextSpan(text: l10n.recipeMenuShoppingList, style: text.style),
+        textDirection: TextDirection.ltr,
+        textScaler: const TextScaler.linear(2.0),
+      )..layout();
+      final cellRect = tester.getRect(cell.first);
+      expect(
+        natural.width,
+        greaterThan(cellRect.width),
+        reason: 'premise: at 2x the word is wider than its cell',
+      );
+      final drawn = tester.getRect(word);
+      expect(drawn.left, greaterThanOrEqualTo(cellRect.left - 0.5));
+      expect(drawn.right, lessThanOrEqualTo(cellRect.right + 0.5));
     });
   });
 
@@ -366,6 +446,37 @@ void main() {
     });
   });
 
+  group('RecipeDetailView — the folded Lagade detta row', () {
+    testWidgets('says how many posts it holds without opening', (tester) async {
+      cookSnapService.snaps = [
+        for (final id in ['a', 'b'])
+          CookSnap(
+            id: id,
+            recipeId: recipe.id,
+            userId: 'u_$id',
+            userDisplayName: 'Anna',
+            photoUrls: const ['https://example.com/x.jpg'],
+          ),
+      ];
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+      final row = find.text(l10n.cookSnapFoldSummary(2));
+      await tester.ensureVisible(row);
+      expect(row, findsOneWidget);
+      expect(find.byTooltip(l10n.cookSnapAddTooltip), findsNothing);
+    });
+
+    testWidgets('says nobody has cooked it yet when there are no posts', (
+      tester,
+    ) async {
+      await pumpDetailView(tester);
+      final l10n = l10nOf(tester);
+      final row = find.text(l10n.cookSnapEmptyTitle);
+      await tester.ensureVisible(row);
+      expect(row, findsOneWidget);
+    });
+  });
+
   group(
     'RecipeDetailView — cook-snap visibility wiring (BUT-1214/BUT-1231)',
     () {
@@ -375,6 +486,12 @@ void main() {
       /// public/shared recipes, direct upload for private ones).
       Future<void> startAddSnapFlow(WidgetTester tester) async {
         await pumpDetailView(tester);
+
+        final fold = find.text(l10nOf(tester).cookSnapSectionTitle);
+        await tester.ensureVisible(fold);
+        await tester.pump();
+        await tester.tap(fold);
+        await tester.pump();
 
         final addButton = find.byTooltip(
           l10nOf(tester).cookSnapAddTooltip,
@@ -853,12 +970,6 @@ Gör så här:
 
     /// Opens the overflow menu and taps "view source artefact" to surface the
     /// source bottom sheet.
-    ///
-    /// The owner popup menu's Swedish item Rows (addToMenu /
-    /// generateShoppingList) overflow the menu's intrinsic 256px width — a
-    /// pre-existing layout quirk unrelated to the BUT-1205 subject. We swallow
-    /// ONLY those overflow FlutterErrors while the menu is open so they don't
-    /// abort the test; any other exception still surfaces.
     Future<void> openSourceSheet(WidgetTester tester) async {
       final previousOnError = FlutterError.onError;
       FlutterError.onError = (details) {

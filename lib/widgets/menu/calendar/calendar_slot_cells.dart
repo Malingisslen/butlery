@@ -102,6 +102,7 @@ class CalendarEmptyCell extends StatelessWidget {
     required this.slot,
     required this.onTap,
     this.onLongPress,
+    this.lit = false,
   });
 
   final DayOfWeek day;
@@ -109,18 +110,32 @@ class CalendarEmptyCell extends StatelessWidget {
   final SlotTapCallback onTap;
   final VoidCallback? onLongPress;
 
+  /// "Jag placerar själv": a dish in the tray fits here, so a tap places one.
+  /// Drawn with the chosen edge and an ink plus.
+  final bool lit;
+
   @override
   Widget build(BuildContext context) {
     // BUT-403: enum `name` (not displayLabel) keeps the identifier stable
     // across locale changes.
     final identifier = 'menu-slot-${day.name}-${slot.name}';
+    final cs = Theme.of(context).colorScheme;
+    final plus = Center(
+      child: ButleryIcon(
+        ButleryIcons.plus,
+        size: AppDimensions.iconSizeM,
+        color: lit ? cs.onSurface : cs.onSurfaceVariant,
+      ),
+    );
     return Semantics(
       identifier: identifier,
       button: true,
-      label: context.l10n.a11yWeeklyMenuAddDish(
-        slot.displayLabel,
-        day.displayLabel,
-      ),
+      label: lit
+          ? context.l10n.a11yPlacementCell(day.displayLabel, slot.displayLabel)
+          : context.l10n.a11yWeeklyMenuAddDish(
+              slot.displayLabel,
+              day.displayLabel,
+            ),
       excludeSemantics: true,
       onTap: () => onTap(day, slot),
       child: Material(
@@ -132,18 +147,19 @@ class CalendarEmptyCell extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
             onTap: () => onTap(day, slot),
             onLongPress: onLongPress,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: kCalendarCellMinHeight,
-              ),
-              child: Center(
-                child: ButleryIcon(
-                  ButleryIcons.plus,
-                  size: AppDimensions.iconSizeM,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
+            // The chosen frame keeps its fill off so the press stays visible.
+            child: lit
+                ? CalendarCellFrame(
+                    selected: true,
+                    fillWhenSelected: false,
+                    child: plus,
+                  )
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: kCalendarCellMinHeight,
+                    ),
+                    child: plus,
+                  ),
           ),
         ),
       ),
@@ -160,10 +176,19 @@ class CalendarCellMarks {
     this.placementOrder,
     this.lunchbox = false,
     this.unjudged = false,
+    this.fixedDayBroken = false,
+    this.swappedFrom,
   });
 
   final bool isNew;
   final bool allergenUnsafe;
+
+  /// Name of the dish "Byt rätt" replaced; null when none was.
+  final String? swappedFrom;
+
+  /// The dish does not clear the allergen demand of the fixed day on its
+  /// place (BUT-2490).
+  final bool fixedDayBroken;
 
   /// The lunch is a lunchbox (BUT-2486).
   final bool lunchbox;
@@ -179,12 +204,15 @@ class CalendarCellMarks {
   final int? placementOrder;
 
   /// Room the corner takes from the first line of the name. The dot overlays
-  /// the line instead: it is the one mark that does not push the name aside.
+  /// the line instead: it does not push the name aside. The swap mark has a
+  /// line of its own under the name, where no word of the name can reach it,
+  /// so the name keeps its type size in a narrow column.
   /// The widths are approximations of each mark's painted width, not derived
   /// from the text scale.
   double get reservedWidth =>
       (allergenUnsafe ? 18.0 : 0) +
       (unjudged ? 18.0 : 0) +
+      (fixedDayBroken ? 18.0 : 0) +
       (lunchbox ? 18.0 : 0) +
       (presentCount != null ? 28.0 : 0) +
       (placementOrder != null ? 14.0 : 0);
@@ -276,6 +304,7 @@ class CalendarDishCell extends StatelessWidget {
         PlacementOrderNumber(order: marks.placementOrder!),
       if (marks.lunchbox) const CalendarLunchboxMark(),
       if (marks.allergenUnsafe) const CalendarAllergenMark(),
+      if (marks.fixedDayBroken) const CalendarFixedDayMark(),
       if (marks.unjudged) const CalendarUnjudgedMark(),
       if (marks.presentCount != null)
         CalendarPresenceMark(count: marks.presentCount!),
@@ -315,14 +344,29 @@ class CalendarDishCell extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         name,
-                        if (meta case final text?)
-                          Text(
-                            text,
-                            style:
-                                (metaBold
-                                        ? AppTextStyles.labelSmallBold
-                                        : AppTextStyles.labelSmall)
-                                    .copyWith(color: cs.onSurfaceVariant),
+                        if (marks.swappedFrom != null || meta != null)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            spacing: AppDimensions.space4,
+                            children: [
+                              Expanded(
+                                child: meta == null
+                                    ? const SizedBox.shrink()
+                                    : Text(
+                                        meta!,
+                                        style:
+                                            (metaBold
+                                                    ? AppTextStyles
+                                                          .labelSmallBold
+                                                    : AppTextStyles.labelSmall)
+                                                .copyWith(
+                                                  color: cs.onSurfaceVariant,
+                                                ),
+                                      ),
+                              ),
+                              if (marks.swappedFrom case final from?)
+                                CalendarSwappedMark(from: from),
+                            ],
                           ),
                         if (choiceNote case final text?)
                           _ChoiceRow(

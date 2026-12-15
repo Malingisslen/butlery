@@ -1,8 +1,12 @@
+/// One placement of a recipe into a day and slot of a weekly plan.
+library;
+
+import 'package:uuid/uuid.dart';
+
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:uuid/uuid.dart';
 
 /// A single placement of a recipe into a day + slot of the weekly plan.
 ///
@@ -33,6 +37,11 @@ class WeeklyMenuPlanEntry {
   /// [proposedBy]: poll-close only, empty everywhere else.
   final List<String> votedInBy;
 
+  /// The recipe this entry held before its last "Byt rätt", for "Bytt från"
+  /// and "Byt tillbaka", which needs the recipe for its allergen check.
+  final String? previousRecipeId;
+  final String? previousRecipeTitle;
+
   /// On a household week only: who last put, swapped or moved this dish, set
   /// by the household week's save and nowhere else (BUT-2561).
   final ChangeStamp? changed;
@@ -52,6 +61,8 @@ class WeeklyMenuPlanEntry {
     this.proposedBy,
     this.recipeOwnerId,
     this.votedInBy = const [],
+    this.previousRecipeId,
+    this.previousRecipeTitle,
     this.changed,
     this.variants = const [],
   });
@@ -115,10 +126,27 @@ class WeeklyMenuPlanEntry {
       proposedBy: proposedBy ?? this.proposedBy,
       recipeOwnerId: recipeOwnerId ?? this.recipeOwnerId,
       votedInBy: votedInBy ?? this.votedInBy,
+      previousRecipeId: previousRecipeId,
+      previousRecipeTitle: previousRecipeTitle,
       changed: changed,
       variants: variants ?? this.variants,
     );
   }
+
+  /// This entry without "Bytt från", every other field kept.
+  WeeklyMenuPlanEntry withoutSwapMark() => WeeklyMenuPlanEntry(
+    id: id,
+    day: day,
+    slot: slot,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    recipeImageUrl: recipeImageUrl,
+    proposedBy: proposedBy,
+    recipeOwnerId: recipeOwnerId,
+    votedInBy: votedInBy,
+    changed: changed,
+    variants: variants,
+  );
 
   /// This entry with [stamp] as its [changed], null clearing it.
   WeeklyMenuPlanEntry withChanged(ChangeStamp? stamp) => WeeklyMenuPlanEntry(
@@ -131,6 +159,8 @@ class WeeklyMenuPlanEntry {
     proposedBy: proposedBy,
     recipeOwnerId: recipeOwnerId,
     votedInBy: votedInBy,
+    previousRecipeId: previousRecipeId,
+    previousRecipeTitle: previousRecipeTitle,
     changed: stamp,
     variants: variants,
   );

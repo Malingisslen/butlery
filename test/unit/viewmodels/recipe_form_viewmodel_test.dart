@@ -1810,5 +1810,37 @@ void main() {
         expect(vm.unreadIngredientLinesLeft, 0);
       });
     });
+
+    group('Tala in', () {
+      test('ingredients and steps are split by their own rules and each '
+          'lands in its own list, with Ångra', () {
+        var notified = 0;
+        viewModel.addListener(() => notified++);
+
+        final ingredients = viewModel.appendSpokenIngredients(
+          'tre ägg och två dl mjölk',
+        );
+        final steps = viewModel.appendSpokenInstructions(
+          'Vispa ihop. Stek i smör.',
+        );
+
+        expect(viewModel.ingredients.where((l) => l.isNotEmpty), [
+          'tre ägg',
+          'två dl mjölk',
+        ]);
+        expect(viewModel.instructions.where((l) => l.isNotEmpty), [
+          'Vispa ihop.',
+          'Stek i smör.',
+        ]);
+        expect(notified, greaterThan(0));
+
+        viewModel.removeSpokenInstructions(steps);
+        expect(viewModel.instructions.where((l) => l.isNotEmpty), isEmpty);
+        expect(viewModel.ingredients.where((l) => l.isNotEmpty).length, 2);
+
+        viewModel.removeSpokenIngredients(ingredients);
+        expect(viewModel.ingredients.where((l) => l.isNotEmpty), isEmpty);
+      });
+    });
   });
 }

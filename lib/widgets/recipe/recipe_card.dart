@@ -51,7 +51,7 @@ class RecipeCard extends StatelessWidget {
   /// not rated the dish and the pool clears the display floor (n>=5).
   final PooledStats? pooledStats;
 
-  /// One line under the metadata, "Fritt med margarin", when the list's
+  /// One line under the metadata, "Blir mjölkfritt om du väljer margarin", when the list's
   /// allergen or diet filter kept the recipe only with a choice (BUT-2483).
   final String? choiceNote;
 

@@ -75,7 +75,6 @@ void main() {
         expect(operations, isNotNull);
         expect(operations.export, isNotNull);
         expect(operations.externalShare, isNotNull);
-        expect(operations.template, isNotNull);
         expect(operations.import, isNotNull);
         expect(operations.socialShare, isNotNull);
       });
@@ -134,26 +133,6 @@ void main() {
         final result = await operations.createPublicLink('list-123');
         expect(result, isA<String>());
         expect(result, contains('list-123'));
-      });
-    });
-
-    group('Template Operations', () {
-      test('should save list as template', () async {
-        final result = await operations.saveAsTemplate(
-          listId: 'list-123',
-          templateName: 'Weekly Shopping',
-          description: 'My weekly shopping template',
-        );
-        expect(result, isTrue);
-      });
-
-      test('should create list from template', () async {
-        final result = await operations.createFromTemplate(
-          templateId: 'template-456',
-          customName: 'This Week Shopping',
-        );
-        expect(result, isA<String?>());
-        expect(result, contains('list'));
       });
     });
 
@@ -392,11 +371,6 @@ void main() {
       test('should provide access to external share module', () {
         final module = operations.externalShare;
         expect(module, isA<ShoppingExternalShareModule>());
-      });
-
-      test('should provide access to template module', () {
-        final module = operations.template;
-        expect(module, isA<ShoppingTemplateModule>());
       });
 
       test('should provide access to import module', () {

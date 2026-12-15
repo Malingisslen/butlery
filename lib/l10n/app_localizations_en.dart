@@ -36,12 +36,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonShare => 'Share';
 
   @override
-  String get commonCopyLink => 'Copy link';
-
-  @override
-  String get commonLinkCopied => 'Link copied';
-
-  @override
   String get commonPaste => 'Paste';
 
   @override
@@ -313,68 +307,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get menuAutoPlacedChangeAction => 'Change';
-
-  @override
   String get menuPlacementTitle => 'Place in the week';
-
-  @override
-  String menuPlacementProgress(int placed, int total) {
-    return '$placed of $total placed';
-  }
-
-  @override
-  String menuPlacementTrayLabel(int count) {
-    return '$count left to place';
-  }
-
-  @override
-  String menuPlacementHint(String recipe) {
-    return 'Tap a free place for $recipe. Lunch and dinner take one dish, other takes several.';
-  }
-
-  @override
-  String get menuPlacementHintSelect =>
-      'Select a dish below to place it. Lunch and dinner take one dish, other takes several.';
-
-  @override
-  String get menuPlacementAutoRest => 'Randomise the rest';
-
-  @override
-  String menuPlacementOverflow(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes didn\'t fit this week',
-      one: '1 recipe didn\'t fit this week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String menuPlacementSaved(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes placed in the weekly menu',
-      one: '1 recipe placed in the weekly menu',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get weeklyMenuNewBadge => 'NEW';
 
   @override
   String a11yPlacementCell(String day, String slot) {
     return 'Place on $day $slot';
   }
-
-  @override
-  String get a11yPlacementTrayCard => 'Select';
-
-  @override
-  String get a11yPlacementRemoveEntry => 'Remove from the cell';
 
   @override
   String get bulkAddToMenu => 'Add to weekly menu';
@@ -855,6 +793,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeInstructions => 'Instructions';
 
   @override
+  String get recipeAdjustAmount => 'Adjust amounts';
+
+  @override
   String get recipeCookingTime => 'Cooking time';
 
   @override
@@ -1330,6 +1271,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceCommentMicRationaleTitle => 'Microphone for comments';
 
   @override
+  String get recipeDictateIngredients => 'Speak the ingredients';
+
+  @override
+  String get recipeDictateSteps => 'Speak the steps';
+
+  @override
+  String get recipeDictateMicRationaleTitle => 'Microphone for the recipe';
+
+  @override
+  String get recipeDictationAdded => 'What you said was added';
+
+  @override
+  String get recipeDictationNothing => 'We did not hear anything to add';
+
+  @override
+  String get recipeDictationFull =>
+      'The list is full, so not everything you said fit';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.';
 
@@ -1653,6 +1613,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finding recipes that match your preferences';
 
   @override
+  String get commonFilter => 'Filter';
+
+  @override
   String get commonSort => 'Sort';
 
   @override
@@ -1955,7 +1918,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Your household can see the allergies and dietary choices you have entered, so the weekly menu can be planned around them and the shopping list can remind you about items that often contain them. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees the list, including anyone who joins later.\n\nIt is shown as one combined list for the whole household. Nobody sees which allergy belongs to whom, not in the reminders either, which only household members see and never anyone else on a shared shopping list.\n\nDietary choices count as a requirement when the menu is planned: if you share “vegan”, the whole household\'s menu is planned vegan.\n\nYou can stop sharing at any time. The list is removed immediately and the menu goes back to being cautious on your behalf.';
+      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
 
   @override
   String get householdAllergenShareConfirmAction => 'Share';
@@ -1971,6 +1934,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get householdAllergenShareFailed =>
       'Could not change sharing just now. Please try again.';
+
+  @override
+  String get householdAllergenShareRenewFailed =>
+      'Could not approve the new text. Your list is not shared right now – turn sharing on again to try again.';
 
   @override
   String get commonTurnOff => 'Turn off';
@@ -2054,9 +2021,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$enabled of $total $_temp0 on';
   }
-
-  @override
-  String get personalTagNoUsage => 'Not used';
 
   @override
   String get personalTagEnableAllRules => 'Enable all rules';
@@ -2528,10 +2492,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleMatchModeAnyCondition => 'Any condition (OR)';
 
   @override
-  String get ruleMatchModeAllShort => 'All (AND)';
+  String get ruleMatchModeAllShort => 'All conditions';
 
   @override
-  String get ruleMatchModeAnyShort => 'Any (OR)';
+  String get ruleMatchModeAnyShort => 'Any condition';
 
   @override
   String get ruleConditionsLabel => 'Conditions';
@@ -3917,13 +3881,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time.';
+      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies in the household are not affected – you change those under My household.';
 
   @override
   String get consentRevokeAll => 'Revoke all';
 
   @override
-  String get consentAllRevoked => 'All optional consents have been revoked';
+  String get consentAllRevoked =>
+      'The choices on this page have been withdrawn';
+
+  @override
+  String get consentHouseholdAllergiesTitle => 'Allergies in the household';
+
+  @override
+  String get consentHouseholdAllergiesSubtitle =>
+      'Sharing your allergies and children’s allergy details is switched on and off under My household.';
 
   @override
   String get consentRenewalTitle => 'We\'ve updated our terms';
@@ -4009,7 +3981,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imagePermissionRequired => 'Permission required';
 
   @override
-  String get imagePrimary => 'Primary';
+  String get imageCover => 'Cover';
+
+  @override
+  String get imageReorderHint =>
+      'Tap a small picture to make it the cover. Press and hold to drag and change the order.';
 
   @override
   String get imageSelectExistingFromGallery =>
@@ -4110,14 +4086,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importStep3ReviewEdit => 'Step 3: Review and edit';
-
-  @override
-  String importParseQualityWarning(int quality) {
-    return 'Recipe parsed with $quality% confidence. Review the fields below.';
-  }
-
-  @override
-  String get importFieldsNeedReviewPrefix => 'Review';
 
   @override
   String menuCardMoreRecipes(int count) {
@@ -4372,6 +4340,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importStepCreating => 'Creating …';
 
   @override
+  String get importReviewTitle => 'Review imported recipe';
+
+  @override
+  String get importReviewFrom => 'From';
+
+  @override
+  String importReviewIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredients',
+      one: '1 ingredient',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '1 step',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importReviewFieldsToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields to check',
+      one: '1 field to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importReviewMarkedBelow => 'marked below.';
+
+  @override
+  String get importReviewDiscard => 'Discard the import';
+
+  @override
+  String get importTabRecipe => 'Recipe';
+
+  @override
+  String get importTabOriginal => 'Original';
+
+  @override
+  String get importOriginalCaption =>
+      'What is marked is what we are unsure about.';
+
+  @override
+  String get importPhaseFetchedHint => 'The page is fetched';
+
+  @override
+  String get importPhaseAnalyzingHint =>
+      'We are looking for ingredients, steps and servings';
+
+  @override
   String get importStepFetching => 'Fetching …';
 
   @override
@@ -4532,6 +4562,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagingGroupNameUpdated => 'Group name updated';
+
+  @override
+  String get chatGroupFixedDaysBothFields =>
+      'This version of the app cannot save fixed days. Update the app and try again.';
 
   @override
   String get messagingGroupNoLongerExists => 'This group no longer exists';
@@ -5216,19 +5250,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCopySaved => 'The copy of the recipe has been saved.';
 
   @override
-  String get recipeFromArchive => 'From archive';
+  String get recipeFromFile => 'From file';
 
   @override
-  String get recipeFromFile => 'From file';
+  String get addSheetButlerysRecipes => 'Butlery\'s recipes';
+
+  @override
+  String get addSheetMoreWays => 'More ways';
+
+  @override
+  String get addSheetLinkOrText => 'Link or text';
 
   @override
   String get recipeFromImage => 'From image';
 
   @override
   String get recipeImportedFromShare => 'Imported from sharing';
-
-  @override
-  String get recipeImportLink => 'Import link';
 
   @override
   String get recipeIngredient => 'Ingredient';
@@ -5268,6 +5305,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSourceUrlHint => 'Optional: link to the original recipe';
+
+  @override
+  String get sourceTextSavedLabel => 'Saved text from the page';
+
+  @override
+  String get sourceTextDeleteSemantic => 'Remove saved text from the page';
+
+  @override
+  String get sourceTextDeleteConfirmTitle => 'Remove the text from the page?';
+
+  @override
+  String get sourceTextDeleteConfirmBody => 'The recipe is not changed.';
+
+  @override
+  String get sourceTextDeleteConfirmAction => 'Remove text';
+
+  @override
+  String get sourceTextDeleted => 'The text from the page has been removed';
+
+  @override
+  String get sourceTextDeleteFailed =>
+      'Could not remove the text from the page';
+
+  @override
+  String get sourceTextDeleteFailedPreserved => 'The text is still saved.';
 
   @override
   String get recipeSwipeHintText => 'Tip: swipe right to edit, left to delete';
@@ -5728,9 +5790,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadingPantry => 'Loading the pantry …';
 
   @override
-  String get loadingSharedShoppingLists => 'Loading shared shopping lists …';
-
-  @override
   String get loadingFeed => 'Loading the feed …';
 
   @override
@@ -5919,7 +5978,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileNewUser => 'New user';
 
   @override
-  String get profilePrivacySettings => 'Privacy';
+  String get profileGroupWhoFindsYou => 'Who can find you';
+
+  @override
+  String get profileGroupWhatFriendsSee => 'What friends see';
 
   @override
   String get profileResetChanges => 'Reset changes';
@@ -5979,6 +6041,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeCouldNotMarkAsCooked => 'Could not mark as cooked';
+
+  @override
+  String get recipeCookUndoFailed => 'Could not undo the cook';
 
   @override
   String get recipeCouldNotOpenEditor => 'Could not open editor';
@@ -6257,9 +6322,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingYourList => 'your shopping list';
-
-  @override
-  String get shoppingSharedLists => 'Shared shopping lists';
 
   @override
   String get sharedLoadingContent => 'Loading shared content …';
@@ -6550,17 +6612,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get socialLoadingFriends => 'Loading friends …';
-
-  @override
   String get socialNoFriendsYet => 'No friends yet';
-
-  @override
-  String get socialSearchForNewFriends => 'Search for new friends';
-
-  @override
-  String get socialSearchForNewFriendsDescription =>
-      'Type a name or username in the search field above to find new friends.';
 
   @override
   String get socialSearchingUsers => 'Searching users …';
@@ -6592,9 +6644,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get friendsEmptySubtitle =>
       'Share recipes, see what your friends are cooking, and plan menus together.';
-
-  @override
-  String get friendsEmptyFindByUsername => 'Find friends by username';
 
   @override
   String get socialInviteSubject => 'An invitation to Butlery.';
@@ -6728,9 +6777,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonShowMore => 'Show more';
-
-  @override
-  String get commonType => 'Type';
 
   @override
   String get commonUnknownError => 'An unknown error occurred';
@@ -6976,16 +7022,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shoppingAdminOwner => 'Admin/Owner';
-
-  @override
-  String get shoppingAdminOwnerDescription => 'Full access and management';
-
-  @override
   String get shoppingAllFriendsAreMembers => 'All friends are already members';
-
-  @override
-  String get shoppingBy => 'By';
 
   @override
   String get shoppingCategoryHint => 'Select category …';
@@ -7018,28 +7055,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingCreateNewListHint => 'Name for new shopping list …';
 
   @override
-  String get shoppingCreator => 'Creator';
-
-  @override
   String get shoppingDeleteList => 'Delete list';
 
   @override
-  String get shoppingDescriptionHint => 'Add a description …';
-
-  @override
-  String get shoppingDescriptionOptional => 'Description (optional)';
-
-  @override
   String get shoppingItemNameHint => 'Item name …';
-
-  @override
-  String get shoppingJustNow => 'Just now';
-
-  @override
-  String get shoppingListInfo => 'List information';
-
-  @override
-  String get shoppingManageSharing => 'Manage sharing';
 
   @override
   String get shoppingNewNameHint => 'New name …';
@@ -7086,13 +7105,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingPermissionTemplate => 'Template';
 
   @override
-  String get shoppingPermissionUnspecified => 'Unspecified';
-
-  @override
-  String get shoppingPermissionUnspecifiedDescription =>
-      'Permission not specified';
-
-  @override
   String get shoppingPermissionView => 'View';
 
   @override
@@ -7109,9 +7121,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingPurchasedCleared => 'Bought items removed';
 
   @override
-  String get shoppingRecentActivity => 'Recent activity';
-
-  @override
   String get shoppingRemoveMember => 'Remove member';
 
   @override
@@ -7119,9 +7128,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingSharedList => 'Shared list';
-
-  @override
-  String get shoppingSharedListTitleHint => 'Name for shared list …';
 
   @override
   String get shoppingShareExternally => 'Share externally';
@@ -7149,6 +7155,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingSaveOrder => 'Save order';
+
+  @override
+  String get shoppingCategoryOrderHint =>
+      'Drag the handle. Items are sorted this way when you shop.';
+
+  @override
+  String shoppingCategoryOrderHintStore(String store) {
+    return 'Drag the handle. Items are sorted this way when you shop at $store.';
+  }
 
   @override
   String get shoppingStoreChipNone => 'Choose store';
@@ -7221,12 +7236,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingUnknownUser => 'Unknown user';
 
   @override
-  String get shoppingWhen => 'When';
-
-  @override
-  String get shoppingYourPermission => 'Your permission';
-
-  @override
   String shoppingBoughtCount(int count) {
     return 'Bought ($count)';
   }
@@ -7266,24 +7275,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingCurrentMembers(int count) {
-    return 'Current members ($count)';
-  }
-
-  @override
   String shoppingCurrentName(String name) {
     return 'Current name: $name';
-  }
-
-  @override
-  String shoppingDaysAgo(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return '$_temp0 ago';
   }
 
   @override
@@ -7310,17 +7303,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String shoppingErrorUpdating(String error) {
     return 'The item could not be updated. Try again.';
-  }
-
-  @override
-  String shoppingHoursAgo(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: '$hours hours',
-      one: '1 hour',
-    );
-    return '$_temp0 ago';
   }
 
   @override
@@ -7355,27 +7337,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingMembersCount(int count) {
+  String shoppingSharingSheetTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count members',
       one: '1 member',
-      zero: 'No members',
     );
-    return '$_temp0';
+    return 'Sharing · $_temp0';
   }
 
   @override
-  String shoppingMinutesAgo(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: '$minutes minutes',
-      one: '1 minute',
-    );
-    return '$_temp0 ago';
-  }
+  String get shoppingRemoveFromList => 'Remove from list';
 
   @override
   String shoppingPermissionUpdated(String name) {
@@ -8350,6 +8323,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedUsersUnblock => 'Unblock';
+
+  @override
+  String blockedUsersBlockedOn(String date) {
+    return 'Blocked $date';
+  }
 
   @override
   String get blockedUsersTitle => 'Blocked users';
@@ -9702,16 +9680,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorNoRecipientsFound => 'No recipients found';
-
-  @override
-  String get errorFormIncomplete => 'The form is not complete';
-
-  @override
-  String get errorMustCreateProfileFirst => 'You must create a profile first';
-
-  @override
-  String get errorTitleRequiredNotEmpty =>
-      'Title is required and cannot be empty';
 
   @override
   String get errorDescriptionTooLong => 'Description is too long';
@@ -11603,11 +11571,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeFormPermissionsError => 'Could not read the permissions';
 
   @override
-  String createSharedListError(String error) {
-    return 'The shared list could not be created. Try again.';
-  }
-
-  @override
   String get userStatusOnline => 'Online';
 
   @override
@@ -11883,17 +11846,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectionNoFriendsSelected => 'No friends selected';
 
   @override
-  String selectionFriendsSelected(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count friends selected',
-      one: '1 friend selected',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get selectionNoRecipesSelected => 'No recipes selected';
 
   @override
@@ -11906,12 +11858,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get buttonCreating => 'Creating …';
-
-  @override
-  String get buttonCreateAndShare => 'Create and share';
 
   @override
   String get labelNoCategories => 'No categories';
@@ -12265,9 +12211,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCollaborationDisable => 'Disable collaboration';
 
   @override
-  String get recipeSharingStatus => 'Sharing status';
-
-  @override
   String get recipeSharingStopAll => 'Stop sharing with all';
 
   @override
@@ -12310,32 +12253,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSharingGroups => 'Groups';
 
   @override
-  String get shoppingTemplates => 'Shopping templates';
-
-  @override
-  String get shoppingTemplateBrowse => 'Browse templates';
-
-  @override
-  String get shoppingTemplateEmpty => 'No saved templates';
-
-  @override
-  String get shoppingTemplateEmptyDescription =>
-      'Save a shopping list as a template for quick recreation';
-
-  @override
-  String get shoppingTemplateUse => 'Use template';
-
-  @override
-  String get shoppingTemplateDelete => 'Delete template';
-
-  @override
-  String get shoppingTemplateDeleted => 'Template deleted';
-
-  @override
-  String get shoppingTemplateCreated => 'List created from template';
-
-  @override
-  String shoppingTemplateItemCount(int count) {
+  String shoppingPreviousListItemCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -12343,17 +12261,6 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 item',
     );
     return '$_temp0';
-  }
-
-  @override
-  String shoppingTemplateUsedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count times',
-      one: '1 time',
-    );
-    return 'Used $_temp0';
   }
 
   @override
@@ -13236,19 +13143,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkMoreActions => 'More actions';
 
   @override
-  String get bulkDelete => 'Delete selected';
+  String get bulkTagAction => 'Tag';
 
   @override
-  String get bulkShare => 'Share selected';
+  String bulkDeleteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count recipes',
+      one: 'Delete 1 recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get bulkShareFriendsLoadFailed => 'Could not load your friends';
 
   @override
   String get bulkShareSelectionKept => 'The recipes are still selected.';
-
-  @override
-  String get bulkTag => 'Tag selected';
 
   @override
   String bulkTagDialogTitle(int count) {
@@ -13556,9 +13468,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipSendMessage => 'Send message';
 
   @override
-  String get tooltipAttachImage => 'Attach image';
-
-  @override
   String get tooltipAttachFile => 'Attach file';
 
   @override
@@ -13566,9 +13475,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tooltipSelectedImage => 'Selected image';
-
-  @override
-  String get statsRecipeCollection => 'Recipe collection';
 
   @override
   String get statsTotalRecipes => 'Total recipes';
@@ -13583,25 +13489,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsWithImages => 'With images';
 
   @override
-  String get statsPersonalRecipes => 'Personal recipes';
-
-  @override
-  String get statsCollaborativeRecipes => 'Collaborative recipes';
-
-  @override
-  String get statsHighRated => 'Highly rated';
-
-  @override
   String get statsMealTypes => 'Meal types';
 
   @override
   String get statsPopularTags => 'Popular tags';
-
-  @override
-  String get statsCookingActivity => 'Cooking activity';
-
-  @override
-  String get statsTotalCooks => 'Total cooks';
 
   @override
   String get statsNoMealTypes => 'No meal types recorded';
@@ -13619,12 +13510,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Counted over $_temp0 on this phone. The figures cover your collection as it has been fetched here – not a calculation on the server.';
   }
-
-  @override
-  String get statsDistinctMealTypes => 'Meal types';
-
-  @override
-  String get statsDistinctTags => 'Tags';
 
   @override
   String get importPendingRetryPrompt =>
@@ -13646,6 +13531,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seasonalForgottenFavorites => 'Forgotten favourites';
+
+  @override
+  String get seasonalShelfTab => 'In season';
 
   @override
   String seasonalHeroTitle(String month) {
@@ -13717,22 +13605,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String cookingModeStepAnnounce(int step, String instruction) {
     return 'Step $step: $instruction';
   }
-
-  @override
-  String get quickCaptureSave => 'Save';
-
-  @override
-  String get quickCaptureSaved => 'Recipe saved.';
-
-  @override
-  String get quickCaptureEditAction => 'Edit';
-
-  @override
-  String get quickCaptureTitleHint => 'What\'s the dish called?';
-
-  @override
-  String get quickCaptureHelp =>
-      'The recipe is saved as a card without details – you can import ingredients and steps whenever you like.';
 
   @override
   String get a11ySwipeEditAction => 'Edit recipe';
@@ -13884,7 +13756,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get publicProfileShareButton => 'Share profile';
 
   @override
-  String get statsCompleteness => 'Recipe quality';
+  String get statsNeedsCompletion => 'Needs completing';
 
   @override
   String get statsWithoutPhoto => 'No photo';
@@ -13927,8 +13799,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationsNote =>
-      'Twenty at a time, older ones load as you scroll. Long-press to select several.';
+  String get notificationsEarlier => 'Earlier';
+
+  @override
+  String get notificationsSwipeRemove => 'Remove';
 
   @override
   String notificationsDismissed(int count) {
@@ -13960,6 +13834,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String cookSnapSectionTitleCount(int count) {
     return 'Cooked this ($count)';
+  }
+
+  @override
+  String get recipeSharedWithTitle => 'Shared with';
+
+  @override
+  String recipeSharedWithSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipients',
+      one: '1 recipient',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cookSnapFoldSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts',
+      one: '1 post',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -14187,6 +14086,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get weeklyMenuThisWeekLabel => 'This week';
+
+  @override
+  String get weeklyMenuNextWeekLabel => 'Next week';
+
+  @override
+  String get weeklyMenuLastWeekLabel => 'Last week';
+
+  @override
+  String get weeklyMenuToTodayAction => 'Go to today';
+
+  @override
   String weeklyMenuWeekRange(String start, String end) {
     return '$start–$end';
   }
@@ -14275,6 +14186,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pantrySectionExpiring => 'Expiring soon';
+
+  @override
+  String get pantryShowRecipes => 'Show recipes';
+
+  @override
+  String get pantryRecipesTitle => 'Recipes with what you have';
+
+  @override
+  String get pantryRecipesEmpty =>
+      'None of your recipes use anything you have at home yet.';
+
+  @override
+  String get pantryRecipeHaveAll => 'Everything is at home';
+
+  @override
+  String pantryRecipeMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items missing',
+      one: '1 item missing',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get pantrySectionFridge => 'Fridge';
@@ -14519,6 +14454,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startTimer => 'Start timer';
 
   @override
+  String get timerStartedToast =>
+      'The timer is running. Your phone will tell you when it is done.';
+
+  @override
+  String get timerChipDone => 'Done';
+
+  @override
+  String timerChipPaused(String clock) {
+    return 'Paused $clock';
+  }
+
+  @override
+  String timerPillStep(int number) {
+    return 'Step $number';
+  }
+
+  @override
+  String get a11yOpenRecipeTimer => 'Open the timer';
+
+  @override
   String get timerExpired => 'Timer done.';
 
   @override
@@ -14558,6 +14513,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetTimer => 'Reset';
+
+  @override
+  String get timerAddMinute => 'Add one minute';
+
+  @override
+  String get timerSubtractMinute => 'Remove one minute';
+
+  @override
+  String get timerCancel => 'Cancel timer';
+
+  @override
+  String get cookingTextSizeSmall => 'Small';
+
+  @override
+  String get cookingTextSizeMedium => 'Medium';
+
+  @override
+  String get cookingTextSizeLarge => 'Large';
 
   @override
   String timerDurationHint(String source) {
@@ -14624,6 +14597,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyPresenceTitle => 'Online now';
+
+  @override
+  String get hushallNuTitle => 'The household right now';
+
+  @override
+  String hushallNuRowCooking(String line) {
+    return '$line right now';
+  }
 
   @override
   String familyPresenceOverflow(int count) {
@@ -14764,6 +14745,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get moderatorHideConfirmBody =>
       'The profile will be removed from search and friend lists. The user can still sign in but appears as a placeholder to others. You can reverse this later.';
+
+  @override
+  String get contactUsLabel => 'Contact us';
+
+  @override
+  String get contactEmailLaunchFailed =>
+      'Could not open the email app. Please email info@butlery.se manually.';
 
   @override
   String get appealEmailLinkLabel => 'Appeal a decision';
@@ -14933,9 +14921,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yFriendRequestSent => 'Sent request, press to select';
 
   @override
-  String get a11yFeedFilter => 'Filter the feed';
-
-  @override
   String get a11yFeedRecipePreview => 'Open recipe';
 
   @override
@@ -14964,13 +14949,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yToggleFullscreenChrome => 'Show or hide controls';
 
   @override
-  String get a11yCommentsToggle => 'Show or hide';
-
-  @override
   String get a11yShowSubstitutionsFor => 'Show substitutions';
 
   @override
   String get a11yToggleStepDone => 'Mark as done or undone';
+
+  @override
+  String get a11yToggleIngredientDone => 'Tick off';
 
   @override
   String get a11yRemoveOwnRating => 'Remove my rating';
@@ -14988,9 +14973,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String a11yHeroButton(String tooltip) {
     return '$tooltip';
   }
-
-  @override
-  String get a11yDismissParseQualityWarning => 'Dismiss import quality warning';
 
   @override
   String get a11yFiltersActive => 'Filters active';
@@ -15037,7 +15019,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unnamedSharedList => '(Unnamed list)';
 
   @override
-  String get recipeRelatedSectionTitle => 'Related recipes';
+  String get recipeRelatedSectionTitle => 'Similar recipes';
 
   @override
   String get recipeUsedInSectionTitle => 'Used in';
@@ -15046,7 +15028,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeRelatedLinkButton => '+ Link related recipe';
 
   @override
-  String get recipeRelatedPickerTitle => 'Select related recipes';
+  String get recipeRelatedPickerTitle => 'Select similar recipes';
 
   @override
   String get recipeRelatedLinkSuccess => 'Recipe linked';
@@ -15127,6 +15109,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyOptionalBadge => 'optional';
+
+  @override
+  String familyFoldedSummary(String badge, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chosen',
+      one: '1 chosen',
+      zero: 'none chosen',
+    );
+    return '$badge · $_temp0';
+  }
 
   @override
   String get familyAllergenHealthNote =>
@@ -15458,6 +15452,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupMenuEmptyAction => 'Start a poll';
 
   @override
+  String get groupMenuSuggestAction => 'Suggest a dish in the chat';
+
+  @override
+  String get groupMenuPollSent => 'The poll is now in the chat.';
+
+  @override
   String get groupMenuNotAMember =>
       'You do not have access to this week\'s menu.';
 
@@ -15714,14 +15714,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingRootTitle => 'Shopping';
 
   @override
-  String shoppingRootLine(String listName, int done, int total) {
-    return '$listName · $done of $total done';
+  String shoppingRootLineShort(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total done',
+      one: '1 done',
+    );
+    return '$done of $_temp0';
   }
 
   @override
-  String shoppingRootLineEmpty(String listName) {
-    return '$listName · no items';
-  }
+  String get shoppingRootLineEmptyShort => 'no items';
 
   @override
   String get shoppingEmptyTitle => 'Nothing to buy';
@@ -15734,7 +15738,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingFromWeekMenu => 'From the week menu';
 
   @override
-  String get shoppingLoadingTemplates => 'Fetching the templates …';
+  String get shoppingFromRecipe => 'From a recipe';
+
+  @override
+  String get shoppingFromRecipeTitle => 'Choose a recipe';
+
+  @override
+  String get shoppingFromRecipeEmpty => 'You have no recipes yet.';
+
+  @override
+  String get shoppingFromPreviousList => 'From an earlier list';
+
+  @override
+  String get shoppingFromPreviousListTitle => 'Choose a list';
+
+  @override
+  String get shoppingFromPreviousListEmpty =>
+      'You have no other lists with items.';
+
+  @override
+  String get shoppingCategorySuggested => 'suggested';
+
+  @override
+  String get shoppingAddNote => 'Add a note';
+
+  @override
+  String get shoppingEmptyWriteItem => 'Type an item';
 
   @override
   String get importFetchingRecipe => 'Fetching the recipe …';
@@ -15896,6 +15925,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your ingredients are still selected.';
 
   @override
+  String get weeklyMenuOverflowTapHint =>
+      'Tap a dish to see what you can do with it.';
+
+  @override
+  String get weeklyMenuPlaceSelfHint => 'Tap a lit place to put a dish there.';
+
+  @override
+  String get weeklyMenuPlaceSelfUnchecked =>
+      'The dishes could not be checked against the household\'s allergies. Try again.';
+
+  @override
+  String weeklyMenuOverflowDisplaced(String dish) {
+    return '$dish left the week and stays here.';
+  }
+
+  @override
+  String get weeklyMenuTraySheetReplaceHeading => 'Replace a dish in the week';
+
+  @override
+  String weeklyMenuTraySheetReplaceRow(String day, String dish) {
+    return '$day · $dish';
+  }
+
+  @override
+  String get weeklyMenuTraySheetDrop => 'Discard';
+
+  @override
+  String weeklyMenuTrayDishDropped(String dish) {
+    return '$dish discarded from the tray';
+  }
+
+  @override
+  String weeklyMenuTrayDishMovedToNextWeek(String dish, int week) {
+    return '$dish was put in week $week';
+  }
+
+  @override
+  String weeklyMenuTrayDishNoRoom(String dish, int week) {
+    return '$dish found no place in week $week and stays in the tray.';
+  }
+
+  @override
   String weeklyMenuOverflowPlacedCount(int placed, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -15916,38 +15987,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Days that have already passed are never filled.';
 
   @override
-  String weeklyMenuOverflowKeepOrNextWeek(int week) {
-    return 'They stay here until you place them or put them in week $week.';
-  }
-
-  @override
   String get weeklyMenuOverflowKeep => 'They stay here until you place them.';
 
   @override
   String weeklyMenuOverflowNextWeekAction(int week) {
     return 'Put in week $week';
-  }
-
-  @override
-  String weeklyMenuOverflowNextWeekA11y(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Put the $count in week $week',
-      one: 'Put it in week $week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeklyMenuOverflowMovedToNextWeek(int count, int week) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count dishes added to week $week',
-      one: '1 dish added to week $week',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -15972,21 +16016,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String menuPartialMissing(int found, int requested, int missing) {
     return '$found of $requested, $missing missing';
-  }
-
-  @override
-  String weeklyMenuChoiceNote(String chosen, String original) {
-    return '$chosen instead of $original';
-  }
-
-  @override
-  String weeklyMenuChoiceSwitchedBack(String original) {
-    return 'Back to $original';
-  }
-
-  @override
-  String a11yWeeklyMenuChoiceSwitchBack(String original) {
-    return 'Switch back to $original';
   }
 
   @override
@@ -16377,6 +16406,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shoppingMergeUpdateBody =>
       'The list already has items from the week. They are updated, but what you changed or ticked off is left alone and your own items stay. The list then follows along when you change the week.';
+
+  @override
+  String get shoppingMergeTargetLabel => 'Add to';
+
+  @override
+  String shoppingMergeTargetNewList(String name) {
+    return '$name (new)';
+  }
+
+  @override
+  String get shoppingMergeTargetPickerTitle => 'Choose list';
 
   @override
   String shoppingMergeSynced(String list) {
@@ -16826,6 +16866,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mfaTurnOn => 'Switch on two-step verification';
 
   @override
+  String get mfaStepDownloadApp => 'Download an authenticator app';
+
+  @override
+  String get mfaStepAddKey => 'Add the key in the app';
+
+  @override
+  String get mfaStepEnterCode => 'Enter the code';
+
+  @override
+  String get mfaStepSaveBackupCodes => 'Save the backup codes';
+
+  @override
   String get mfaSetupTitle => 'Add Butlery to your authenticator app';
 
   @override
@@ -16985,20 +17037,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yOpenSystemSettings => 'Open the system settings';
 
   @override
-  String get cookingExitConfirmTitle => 'Stop cooking?';
-
-  @override
-  String cookingExitConfirmBody(int step, int total) {
-    return 'You are on step $step of $total. The recipe does not count as cooked until you tap Done.';
-  }
-
-  @override
-  String get cookingExitConfirmStay => 'Keep cooking';
-
-  @override
-  String get cookingExitConfirmLeave => 'Stop cooking';
-
-  @override
   String get cookingDone => 'Done';
 
   @override
@@ -17127,6 +17165,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSuggestionSee => 'See the suggestion';
+
+  @override
+  String recipeWaitingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things are waiting for you',
+      one: '1 thing is waiting for you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get a11yRecipeWaitingRowOpen => 'Show what is waiting';
 
   @override
   String recipeSuggestionFromOne(String name) {
@@ -17308,13 +17360,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moreNotifications => 'Notifications';
-
-  @override
-  String get addSheetQuickSaveTitle => 'Quick save';
-
-  @override
-  String get addSheetQuickSaveSubtitle =>
-      'Just name and meal – import the details later';
 
   @override
   String get syncQueueTitle => 'Waiting to sync';
@@ -17584,8 +17629,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSendFailed => 'The suggestion could not be sent.';
 
   @override
+  String get recipeSuggestionBannerTitle => 'You are suggesting a change';
+
+  @override
   String get recipeSuggestionCoversText =>
-      'A suggestion covers the recipe\'s text: title, description, meal, portions, time, ingredients and steps.';
+      'The owner decides whether it is taken in. Only the owner can change pictures, tags, rating and source.';
 
   @override
   String get recipeSuggestionReplaced =>
@@ -17880,10 +17928,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryRestoreItemsFailed => 'Couldn\'t restore the items';
 
   @override
-  String get sharedShoppingListsLoadFailed =>
-      'Couldn\'t load shared shopping lists';
-
-  @override
   String get activityFeedLoadFailed => 'Couldn\'t load the feed';
 
   @override
@@ -17934,10 +17978,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get socialInviteLinkShareFailed =>
       'The invitation link could not be shared.';
-
-  @override
-  String get socialInviteLinkCopyFailed =>
-      'The invitation link could not be copied.';
 
   @override
   String get chatMessagesLoadFailed => 'The messages could not be loaded.';
@@ -18337,6 +18377,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Contains something someone at home can\'t eat';
 
   @override
+  String get menuFixedDayAllergenBroken =>
+      'Does not meet the allergy requirement for this day';
+
+  @override
+  String get weeklyMenuLegendFixedDay => 'does not meet the day\'s requirement';
+
+  @override
+  String get groupMenuRuleNotMet =>
+      'This dish is not checked for the cell\'s special diet. Pick another dish.';
+
+  @override
   String get menuAllergenUnsafeForHousehold =>
       'not for everyone in the household';
 
@@ -18397,6 +18448,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreProfileFallbackName => 'Your profile';
 
   @override
+  String get moreSearchHint => 'Search More and settings';
+
+  @override
+  String moreSearchNoResults(String query) {
+    return 'Nothing in More or the settings matches “$query”.';
+  }
+
+  @override
+  String settingsConsentsCount(int count) {
+    return '$count of 5 on';
+  }
+
+  @override
+  String get settingsNotificationsOn => 'On';
+
+  @override
+  String get settingsNotificationsOff => 'Off';
+
+  @override
+  String get faqSearchHint => 'Search the questions';
+
+  @override
+  String get faqSearchNoResults => 'No questions match your search.';
+
+  @override
   String moreSyncBand(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -18448,7 +18524,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAccountPassword => 'Password';
 
   @override
+  String get settingsAccountPasswordSet => 'Set';
+
+  @override
+  String get settingsAccountPasswordNotSet => 'Not set';
+
+  @override
   String get settingsAccountTwoStep => 'Two-step verification';
+
+  @override
+  String get settingsAccountTwoStepOn => 'On';
+
+  @override
+  String get settingsAccountTwoStepOff => 'Off';
 
   @override
   String get settingsSessionsSection => 'Sessions';
@@ -18542,7 +18630,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRulesSection => 'Rules and reports';
 
   @override
-  String get settingsMyReportsSubtitle => 'What you reported and how it went';
+  String get myCasesTitle => 'My cases';
+
+  @override
+  String get myCasesTabDecisions => 'Decisions';
+
+  @override
+  String get settingsMyCasesSubtitle =>
+      'What you reported and decisions about what you shared';
 
   @override
   String get settingsVersionLabel => 'Version';
@@ -18554,30 +18649,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialFriendRequestsTitle => 'Friend requests';
 
   @override
-  String socialPendingRequestsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count pending requests',
-      one: '1 pending request',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get socialSearchNameOrEmailHint => 'Name or email address';
-
-  @override
   String get socialShareProfileLink => 'Share your profile link';
-
-  @override
-  String get messagesNewMessage => 'New message';
-
-  @override
-  String get messagesToFriend => 'To a friend';
-
-  @override
-  String get messagesNewGroup => 'New group conversation';
 
   @override
   String get messagesSearchHint => 'Search messages';
@@ -18609,9 +18681,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupLeaveTheGroup => 'Leave the group';
 
   @override
-  String get friendProfileShareRecipe => 'Share a recipe';
-
-  @override
   String friendProfileSharedWithYouRow(String name) {
     return 'Shared with you by $name';
   }
@@ -18620,41 +18689,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendProfileRemoveFriend => 'Remove as friend';
 
   @override
-  String get familyAccountsSection => 'Accounts in the household';
-
-  @override
-  String get familyProfilesSection => 'Guests';
-
-  @override
-  String familyAccountsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count accounts',
-      one: '1 account',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String familyProfilesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count profiles',
-      one: '1 profile',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get familyAddMemberRow => 'Add guest';
 
   @override
   String get familyYou => 'You';
 
   @override
-  String get familyMealsSection => 'Meals';
+  String get familyPeopleSection => 'People in the household';
+
+  @override
+  String familyAllergiesCount(int on, int total) {
+    return '$on of $total on';
+  }
+
+  @override
+  String get familyMealsSection => 'Menu';
 
   @override
   String get householdPortionsTitle => 'Default portions';
@@ -18713,6 +18762,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allergenSectionDietary => 'Special diets';
 
   @override
+  String get allergenTabDisplay => 'Display';
+
+  @override
+  String get allergenSummaryAllergens => 'You see status for:';
+
+  @override
+  String get allergenSummaryDietary => 'Diet:';
+
+  @override
+  String get allergenSummaryNone => 'none';
+
+  @override
+  String get allergenGroupMilkEgg => 'Milk and egg';
+
+  @override
+  String get allergenGroupNutsSeeds => 'Nuts and seeds';
+
+  @override
+  String get allergenGroupFishShellfish => 'Fish and shellfish';
+
+  @override
+  String get allergenGroupOther => 'Other';
+
+  @override
+  String get allergenGroupMeatAlcohol => 'Meat and alcohol';
+
+  @override
   String get allergenDisplayCoverageLabel => 'How certain the labelling is';
 
   @override
@@ -18769,6 +18845,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trashRestoreRecipe => 'Restore the recipe';
 
   @override
+  String get trashRestoreButton => 'Restore';
+
+  @override
+  String trashRestoreRowLabel(String title) {
+    return 'Restore $title';
+  }
+
+  @override
   String get trashRestoreAll => 'Restore all';
 
   @override
@@ -18798,7 +18882,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagDetailGroupLabel => 'Group';
 
   @override
-  String get tagDetailRunRulesAll => 'Run the rules now';
+  String tagDetailRunTagRules(String name, String nameGenitive) {
+    return 'Run the rules for $name';
+  }
+
+  @override
+  String tagDetailRuleSavedMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved recipes match',
+      one: '1 saved recipe matches',
+    );
+    return 'Rule saved. $_temp0.';
+  }
+
+  @override
+  String get tagDetailTagNow => 'Tag now';
 
   @override
   String get tagDetailShareTag => 'Share tag';
@@ -19206,16 +19306,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nutritionSalt => 'Salt';
 
   @override
-  String get nutritionStripKcal => 'kcal';
-
-  @override
-  String get nutritionStripProtein => 'protein';
-
-  @override
-  String get nutritionStripCarbs => 'carbs';
-
-  @override
-  String get nutritionStripFat => 'fat';
+  String nutritionStripLine(
+    String kcal,
+    String protein,
+    String carbs,
+    String fat,
+  ) {
+    return '$kcal kcal · $protein g protein · $carbs g carbs · $fat g fat';
+  }
 
   @override
   String nutritionValueKcal(String value) {
@@ -19235,16 +19333,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String a11yNutritionSpokenGrams(String value) {
     return '$value grams';
-  }
-
-  @override
-  String a11yNutritionStripKcal(String value, String basis) {
-    return 'Energy $value kilocalories $basis';
-  }
-
-  @override
-  String a11yNutritionStripGrams(String name, String value, String basis) {
-    return '$name $value grams $basis';
   }
 
   @override
@@ -19714,13 +19802,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moderatorAppealImagesFailed => 'The image could not be loaded.';
-
-  @override
-  String get myContentDecisionsTitle => 'Decisions about my content';
-
-  @override
-  String get settingsMyContentDecisionsSubtitle =>
-      'Decisions about what you have shared';
 
   @override
   String get myContentDecisionsEmpty =>
@@ -20426,6 +20507,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentTermsHeading => 'Conditions for the app to exist';
 
   @override
+  String get consentTermsSummary => 'Essential operation and data processing';
+
+  @override
   String get consentEssentialTitle => 'Essential operation';
 
   @override
@@ -21051,8 +21135,42 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String personalTagUnusedHeading(int count) {
-    return 'Unused ($count)';
+  String ruleMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes match',
+      one: '1 recipe matches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personalTagNoRules => 'No rules';
+
+  @override
+  String get personalTagSearchHint => 'Search tags';
+
+  @override
+  String personalTagSortLabel(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String get personalTagNoSearchMatch => 'No tags match the search';
+
+  @override
+  String get personalTagUnusedTitle => 'Unused';
+
+  @override
+  String personalTagUnusedRowSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags without recipes',
+      one: '1 tag without recipes',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -21102,36 +21220,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importFetchRecipe => 'Get the recipe';
-
-  @override
-  String get shoppingNewSharedListTitle => 'New shared list';
-
-  @override
-  String get shoppingSharedListNameLabel => 'List name';
-
-  @override
-  String get shoppingShareWithHeading => 'Share with';
-
-  @override
-  String get shoppingPermissionHeading => 'Permission';
-
-  @override
-  String get shoppingPermissionCanEdit => 'Can edit';
-
-  @override
-  String get shoppingPermissionReadOnlyTab => 'Read only';
-
-  @override
-  String get shoppingPermissionCanEditHelp =>
-      'Everyone can add and tick off items in real time.';
-
-  @override
-  String get shoppingPermissionViewOnlyHelp =>
-      'The people you share with can see the list but not change it.';
-
-  @override
-  String get shoppingNoFriendsToShareWith =>
-      'You have no friends to share with yet.';
 
   @override
   String get importMoreFilters => 'More';
@@ -21311,9 +21399,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatSharedRecipeLine(String recipeTitle) {
     return 'Shared the recipe “$recipeTitle”';
   }
-
-  @override
-  String get shoppingCreateFromTemplate => 'Create list from template';
 
   @override
   String get errorCouldNotLoadNotificationSettings =>
@@ -22768,6 +22853,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookDetailsSave => 'Save';
 
   @override
+  String get cookDetailsAddPhoto => 'Add photo';
+
+  @override
   String get cookDetailsSkip => 'Skip';
 
   @override
@@ -22815,11 +22903,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookHistoryLoadMore => 'Show more';
 
   @override
+  String get cookHistoryCookAgain => 'Cook again';
+
+  @override
+  String cookHistoryCookAgainFor(String title) {
+    return 'Cook $title again';
+  }
+
+  @override
   String get cookHistoryLoadError =>
       'The history could not be loaded. Try again.';
 
   @override
   String get cookHistoryRetry => 'Try again';
+
+  @override
+  String get recipeMenuWeekMenu => 'Week menu';
+
+  @override
+  String get recipeMenuShoppingList => 'Shopping list';
+
+  @override
+  String recipeLastCookedMeta(String date) {
+    return 'Last cooked $date';
+  }
 
   @override
   String cookHistoryRecipeSummary(int count, String date) {
@@ -23050,7 +23157,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekTemplateUndoFailed => 'Could not undo';
 
   @override
-  String recurringRuleUnmatched(String food, String day) {
+  String recurringRuleUnmatched(String day, String meal, String label) {
     String _temp0 = intl.Intl.selectLogic(
       day,
       {
@@ -23061,10 +23168,19 @@ class AppLocalizationsEn extends AppLocalizations {
         'fri': 'Friday',
         'sat': 'Saturday',
         'sun': 'Sunday',
-        'other': 'that day',
+        'other': 'day',
       },
     );
-    return 'No $food found for $_temp0';
+    String _temp1 = intl.Intl.selectLogic(
+      meal,
+      {
+        'lunch': 'lunch',
+        'middag': 'dinner',
+        'ovrigt': 'other meal',
+        'other': 'meal',
+      },
+    );
+    return 'Fixed $_temp0 $_temp1 did not happen: $label';
   }
 
   @override
@@ -23072,43 +23188,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some fixed days got no recipe this week';
 
   @override
-  String recurringRuleFoodNoun(String food) {
-    String _temp0 = intl.Intl.selectLogic(
-      food,
-      {
-        'fisk': 'fish recipe',
-        'tacos': 'taco recipe',
-        'vegetariskt': 'vegetarian recipe',
-        'pasta': 'pasta recipe',
-        'soppa': 'soup recipe',
-        'kyckling': 'chicken recipe',
-        'other': 'recipe',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String recurringRuleQuickNoun(String noun) {
-    return 'quick $noun';
-  }
-
-  @override
   String get recurringRulesTitle => 'Fixed days';
-
-  @override
-  String get recurringRulesNew => 'New fixed day';
-
-  @override
-  String get recurringRulesHint =>
-      'Pause a rule with the switch. Delete it by swiping the row.';
-
-  @override
-  String get recurringRulesEmptyTitle => 'No fixed days yet';
-
-  @override
-  String get recurringRulesEmptyBody =>
-      'A fixed day picks a matching recipe from your own every week, for example fish on Mondays.';
 
   @override
   String recurringRulesBandCount(int count) {
@@ -23158,57 +23238,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recurringRuleMealLunch => 'Lunch';
-
-  @override
-  String get recurringRuleMealDinner => 'Dinner';
-
-  @override
-  String recurringRuleFoodLabel(String food) {
-    String _temp0 = intl.Intl.selectLogic(
-      food,
-      {
-        'fisk': 'Fish',
-        'tacos': 'Tacos',
-        'vegetariskt': 'Vegetarian',
-        'pasta': 'Pasta',
-        'soppa': 'Soup',
-        'kyckling': 'Chicken',
-        'other': 'Recipe',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get recurringRuleQuickLabel => 'Quick (under 30 min)';
-
-  @override
-  String get recurringRuleQuickShort => 'Quick';
-
-  @override
-  String get recurringRuleAnyEvening => 'Doesn\'t matter';
-
-  @override
-  String get recurringRuleSectionDay => 'Day';
-
-  @override
-  String get recurringRuleSectionMeal => 'Meal';
-
-  @override
-  String get recurringRuleSectionFood => 'Kind of food';
-
-  @override
-  String get recurringRuleSectionEvening => 'Kind of evening';
-
-  @override
-  String get recurringRuleEditorNote =>
-      'The app picks a matching recipe from yours every week. If none is found the day is skipped and you are told.';
-
-  @override
-  String get recurringRuleNeedChoice => 'Pick a kind of food or Quick';
-
-  @override
   String get recurringRuleSaveFailed => 'Fixed days could not be saved';
 
   @override
@@ -23226,11 +23255,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recurringRuleMakeFixed => 'Make fixed every week';
-
-  @override
-  String recurringRuleSheetTitle(String day) {
-    return '$day dinner';
-  }
 
   @override
   String get recurringRuleMarkLabel => 'Fixed day';
@@ -23255,23 +23279,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringRulesGroupSection => 'The group\'s rules';
 
   @override
-  String get recurringRulesGroupEmptyBodyAdmin =>
-      'A fixed day shows for everyone in the group\'s week menu, for example tacos on Fridays.';
-
-  @override
-  String get recurringRulesGroupEmptyBodyMember =>
-      'The group\'s admin can add fixed days.';
-
-  @override
   String get recurringRulesGroupMemberInfo =>
       'The group\'s fixed days. Only an admin changes them.';
 
   @override
-  String get recurringRuleEditorNoteGroup =>
-      'Everyone in the group sees this day in the week menu. Whoever may edit the week menu picks the dish.';
+  String get recurringRulePausedShort => 'paused';
 
   @override
-  String get recurringRulePausedShort => 'paused';
+  String get fixedDaysIntro =>
+      'Write what you want every week, as in the week\'s wishes.';
+
+  @override
+  String get fixedDaysIntroGroup =>
+      'Write what the group should have every week. Everyone in the group sees it in the week menu.';
+
+  @override
+  String get fixedDaysFieldLabel => 'What do you want fixed?';
+
+  @override
+  String get fixedDaysFieldHint => 'fish on Mondays, tacos on Fridays';
+
+  @override
+  String get fixedDaysApplied => 'Fixed days saved';
+
+  @override
+  String fixedDaysNotUnderstood(String words) {
+    return 'We did not understand: $words';
+  }
+
+  @override
+  String fixedDaysMeal(String meal) {
+    String _temp0 = intl.Intl.selectLogic(
+      meal,
+      {
+        'lunch': 'Lunch',
+        'middag': 'Dinner',
+        'other': 'Other',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fixedDaysSheetTitle(String day, String meal) {
+    return 'Fixed $day · $meal';
+  }
+
+  @override
+  String get fixedDaysCellTextLabel => 'What should it be?';
+
+  @override
+  String get fixedDaysPause => 'Pause';
+
+  @override
+  String get fixedDaysResume => 'Turn back on';
+
+  @override
+  String get fixedDaysCustomDiet => 'Custom diet';
+
+  @override
+  String get fixedDaysGroupNeedNote =>
+      'We save the requirement in the group, and every member, children included, can read it. The app only shows “Custom diet”.';
+
+  @override
+  String fixedDaysErrorAllergen(String word) {
+    return 'We cannot check “$word” here. Write “without” and the allergen, for example “utan sesam”.';
+  }
+
+  @override
+  String fixedDaysErrorDay(String text) {
+    return 'Do not write the day in the text (“$text”). You pick the day in the table.';
+  }
+
+  @override
+  String fixedDaysErrorCount(String text) {
+    return '“$text” mentions a number. A fixed day is for one dish.';
+  }
+
+  @override
+  String fixedDaysErrorMeal(String text) {
+    return '“$text” names a different meal from the cell\'s.';
+  }
+
+  @override
+  String fixedDaysErrorNothing(String text) {
+    return 'We did not understand “$text”. Write for example fisk, vegetariskt or snabbt.';
+  }
+
+  @override
+  String fixedDaysErrorNoDay(String text) {
+    return 'We found no day in “$text”. Write for example “fisk på måndagar”.';
+  }
+
+  @override
+  String a11yFixedDayCellEdit(String day, String meal) {
+    return 'Edit fixed day $day $meal';
+  }
+
+  @override
+  String a11yFixedDayCellAdd(String day, String meal) {
+    return 'Add fixed day $day $meal';
+  }
 
   @override
   String get shoppingHintChooseLactoseFree =>
@@ -23280,6 +23388,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shoppingHintChooseGlutenFree =>
       'Gluten in the household, choose gluten-free';
+
+  @override
+  String shoppingHintChooseLactoseFreeNamed(String names) {
+    return 'Lactose for $names, choose lactose-free';
+  }
+
+  @override
+  String shoppingHintChooseGlutenFreeNamed(String names) {
+    return 'Gluten for $names, choose gluten-free';
+  }
+
+  @override
+  String shoppingHintCheckContentsNamed(String allergen, String names) {
+    return 'Often contains $allergen, avoided by $names – check the label';
+  }
+
+  @override
+  String get shoppingHintOthersInHousehold => 'others in the household';
 
   @override
   String shoppingHintCheckContents(String allergen) {
@@ -23296,7 +23422,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdAllergenShareRenewSubtitle =>
-      'Approve the new text so your choices also count on the shopping list';
+      'New text: the household sees whose allergies they are. Until you approve it, you share as before, without your name.';
 
   @override
   String get householdAllergenShareRenewAction => 'Read and approve';
@@ -23723,9 +23849,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Filled from the fridge and freezer first, then with extra portions of a dinner. In the wish you can write, for example, “no lunchbox on Thursday” or “no dinner on Friday”.';
 
   @override
-  String get usualWeekFoodSection => 'Kind of food';
-
-  @override
   String menuAutoPlacedWithBoxesToast(int count, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -23817,75 +23940,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String householdWeekLine(String names) {
-    return 'Household week · $names';
-  }
-
-  @override
-  String get householdWeekLineTeen => 'Household week · only adults edit';
-
-  @override
-  String get weeklyMenuTeenEmptySlot => 'No dishes yet';
-
-  @override
-  String weeklyMenuChangedByToday(String name) {
-    return 'Changed by $name today';
-  }
-
-  @override
-  String weeklyMenuChangedByYesterday(String name) {
-    return 'Changed by $name yesterday';
-  }
-
-  @override
-  String householdWeekBulkChangedToday(String name) {
-    return '$name changed the week today';
-  }
-
-  @override
-  String householdWeekBulkChangedYesterday(String name) {
-    return '$name changed the week yesterday';
-  }
-
-  @override
-  String householdWeekChangedTitle(String name) {
-    return '$name just changed the week';
-  }
-
-  @override
-  String get householdWeekChangedTitleNoName => 'The week was just changed';
-
-  @override
-  String get householdWeekMergedSnack => 'Both of your changes are kept.';
-
-  @override
-  String householdWeekSameDishLost(String name) {
-    return '$name changed the same dish after you';
-  }
-
-  @override
-  String get householdWeekSameDishLostNoName =>
-      'Someone changed the same dish after you';
-
-  @override
-  String get householdWeekLostTitle => 'Your change did not come along';
-
-  @override
-  String householdWeekLostBody(String day, String meal, String dish) {
-    return '$day $meal: $dish. Do it again if you like.';
-  }
-
-  @override
-  String get householdWeekChangedOk => 'Okay';
-
-  @override
-  String get menuUndoPutBack => 'Put back';
-
-  @override
-  String get householdClearWeekConfirm =>
-      'Clear the whole week for the household?';
-
-  @override
   String get menuUndoWeekChanged =>
       'The week had changed, so Undo did not run.';
 
@@ -23967,9 +24021,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealActionsReplace => 'Swap dish';
-
-  @override
   String get weeklyMealActionsRemove => 'Remove';
 
   @override
@@ -23980,6 +24031,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String weeklyMealRemovedUndo(String dish) {
     return '$dish removed';
+  }
+
+  @override
+  String weeklyMenuSwappedFrom(String dish) {
+    return 'Swapped from $dish';
+  }
+
+  @override
+  String get weeklyMenuLegendSwapped => 'swapped dish';
+
+  @override
+  String a11yWeeklyMenuSwapBack(String dish) {
+    return 'Swap back to $dish';
   }
 
   @override
@@ -24025,7 +24089,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipePartPickRelatedHint =>
-      'Only want to show a side dish next to this one? Use Related recipes further down.';
+      'Only want to show a side dish next to this one? Use Similar recipes further down.';
 
   @override
   String recipePartPortions(String mealType, int portions) {
@@ -24232,7 +24296,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String relatedFromImportBand(String name, String recipe) {
-    return '$name is mentioned as a side. Add $recipe under Related recipes?';
+    return '$name is mentioned as a side. Add $recipe under Similar recipes?';
   }
 
   @override
@@ -24240,7 +24304,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String relatedFromImportChosen(String recipe) {
-    return '$recipe will be added under Related recipes when you save.';
+    return '$recipe will be added under Similar recipes when you save.';
   }
 
   @override
@@ -24311,6 +24375,226 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get recipeAboutTitle => 'About the recipe';
+
+  @override
+  String recipeAllergenRowContains(String allergens) {
+    return 'Contains $allergens';
+  }
+
+  @override
+  String get a11yRecipeAllergenRowOpen => 'Show the allergen assessment';
+
+  @override
+  String get a11yRecipeAboutToggle => 'Show or hide';
+
+  @override
+  String weeklyMealSheetSubtitle(String day, String meal) {
+    return '$day · $meal';
+  }
+
+  @override
+  String weeklyMealSheetSubtitleEaters(String day, String meal, int count) {
+    return '$day · $meal · $count eating';
+  }
+
+  @override
+  String get weeklyMealSheetSwapHeading => 'Swap for';
+
+  @override
+  String get weeklyMealSheetSearchAll => 'Search all recipes';
+
+  @override
+  String weeklyMealSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String weeklyMealEmptyTitle(String meal) {
+    return 'Add to $meal';
+  }
+
+  @override
+  String get weeklyMealEmptyWish =>
+      'What do you fancy? For example something quick with fish';
+
+  @override
+  String get weeklyMealEmptyWishMissed =>
+      'Nothing in your recipes matched. Here are other suggestions.';
+
+  @override
+  String get weeklyMealEmptyLunchbox => 'Lunchbox from the fridge or freezer';
+
+  @override
+  String weeklyMealEmptyPlacedUndo(String dish, String day, String meal) {
+    return '$dish added to $day, $meal';
+  }
+
+  @override
+  String weeklyMealSwappedUndo(String dish, String other) {
+    return '$dish and $other swapped places';
+  }
+
+  @override
+  String get recipeHeroPhotoFailed =>
+      'The photo couldn\'t be saved. Check your connection and try again.';
+
+  @override
+  String get recipePhotoAlsoSnapTitle => 'Make this a cooking photo too?';
+
+  @override
+  String get recipePhotoAlsoSnapBody =>
+      'It will also show under Cooked this, next to everyone else\'s photos.';
+
+  @override
+  String get recipePhotoAlsoSnapYes => 'Yes, add it';
+
+  @override
+  String get recipePhotoAlsoSnapNo => 'No, recipe photo only';
+
+  @override
+  String menuEatersConflict(String allergens, String name) {
+    return 'The dish contains $allergens, which $name cannot eat. Remove $name or change the dish.';
+  }
+
+  @override
+  String get menuEatersNoConflict =>
+      'Nothing in the dish clashes with anyone\'s allergy.';
+
+  @override
+  String menuEatersUnknownPerson(String name) {
+    return 'We don\'t know what $name can eat.';
+  }
+
+  @override
+  String menuEatersUncheckedDish(String name) {
+    return 'The dish has not been checked for everything $name avoids.';
+  }
+
+  @override
+  String get a11yMenuWishBoxClose => 'Close the wish box';
+
+  @override
+  String get groupNewGroup => 'New group';
+
+  @override
+  String get socialSearchFriendsOrFindNewHint =>
+      'Search friends or find new people';
+
+  @override
+  String get socialFindNewPeople => 'Find new people';
+
+  @override
+  String socialRequestsSectionCount(int count) {
+    return 'Requests · $count';
+  }
+
+  @override
+  String socialSentRequestsLink(int count) {
+    return 'Sent requests ($count)';
+  }
+
+  @override
+  String friendProfileShareRecipeRowOf(String name) {
+    return 'Share a recipe with $name';
+  }
+
+  @override
+  String ingredientSuggestionLead(String allergen) {
+    return 'Contains $allergen. Swap to';
+  }
+
+  @override
+  String get a11yApplySubstitution => 'Swap the ingredient';
+
+  @override
+  String get ingredientSwapFailed => 'The ingredient could not be swapped';
+
+  @override
+  String weeklyMenuChoiceNote(String chosen, String original) {
+    return '$chosen instead of $original';
+  }
+
+  @override
+  String weeklyMenuChoiceSwitchedBack(String original) {
+    return 'Back to $original';
+  }
+
+  @override
+  String a11yWeeklyMenuChoiceSwitchBack(String original) {
+    return 'Switch back to $original';
+  }
+
+  @override
+  String householdWeekLine(String names) {
+    return 'Household week · $names';
+  }
+
+  @override
+  String get householdWeekLineTeen => 'Household week · only adults edit';
+
+  @override
+  String get weeklyMenuTeenEmptySlot => 'No dishes yet';
+
+  @override
+  String weeklyMenuChangedByToday(String name) {
+    return 'Changed by $name today';
+  }
+
+  @override
+  String weeklyMenuChangedByYesterday(String name) {
+    return 'Changed by $name yesterday';
+  }
+
+  @override
+  String householdWeekBulkChangedToday(String name) {
+    return '$name changed the week today';
+  }
+
+  @override
+  String householdWeekBulkChangedYesterday(String name) {
+    return '$name changed the week yesterday';
+  }
+
+  @override
+  String householdWeekChangedTitle(String name) {
+    return '$name just changed the week';
+  }
+
+  @override
+  String get householdWeekChangedTitleNoName => 'The week was just changed';
+
+  @override
+  String get householdWeekMergedSnack => 'Both of your changes are kept.';
+
+  @override
+  String householdWeekSameDishLost(String name) {
+    return '$name changed the same dish after you';
+  }
+
+  @override
+  String get householdWeekSameDishLostNoName =>
+      'Someone changed the same dish after you';
+
+  @override
+  String get householdWeekLostTitle => 'Your change did not come along';
+
+  @override
+  String householdWeekLostBody(String day, String meal, String dish) {
+    return '$day $meal: $dish. Do it again if you like.';
+  }
+
+  @override
+  String get householdWeekChangedOk => 'Okay';
+
+  @override
+  String get menuUndoPutBack => 'Put back';
+
+  @override
+  String get householdClearWeekConfirm =>
+      'Clear the whole week for the household?';
+
+  @override
   String get householdRecipeFetching => 'Fetching the recipe…';
 
   @override
@@ -24330,8 +24614,53 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the owner can change the recipe. You can cook from it while it\'s in the week.';
 
   @override
-  String choiceFreeWith(String choices) {
-    return 'Free with $choices';
+  String choiceBecomes(String adjective, String choices) {
+    return 'Becomes $adjective if you choose $choices';
+  }
+
+  @override
+  String choiceAdjective(String key) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'gluten-free',
+        'milk': 'dairy-free',
+        'egg': 'egg-free',
+        'fish': 'fish-free',
+        'crustacean': 'crustacean-free',
+        'mollusc': 'mollusc-free',
+        'treeNut': 'tree-nut-free',
+        'peanut': 'peanut-free',
+        'soy': 'soy-free',
+        'sesame': 'sesame-free',
+        'celery': 'celery-free',
+        'mustard': 'mustard-free',
+        'lupin': 'lupin-free',
+        'sulphites': 'sulphite-free',
+        'lactose': 'lactose-free',
+        'alcohol': 'alcohol-free',
+        'meat': 'meat-free',
+        'pork': 'pork-free',
+        'beef': 'beef-free',
+        'shellfish': 'shellfish-free',
+        'nuts': 'nut-free',
+        'vegetarian': 'vegetarian',
+        'vegan': 'vegan',
+        'pescetarian': 'pescatarian',
+        'pregnancySafe': 'pregnancy-safe',
+        'childFriendly': 'child-friendly',
+        'halal': 'halal-adapted',
+        'kosher': 'kosher-adapted',
+        'aip': 'AIP-friendly',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choiceNeutral(String choices) {
+    return 'If you choose $choices, it works out';
   }
 
   @override

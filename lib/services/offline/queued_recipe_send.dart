@@ -74,7 +74,8 @@ class QueuedRecipeSend {
     }
 
     final json = jsonDecode(offlineRecipe.recipeJson) as Map<String, dynamic>;
-    final recipe = Recipe.fromJson(json);
+    // The device JSON: a page text saved with the recipe goes with it.
+    final recipe = Recipe.fromDeviceJson(json);
     AppLogger.info('📤 Synkar recept: ${recipe.id}');
 
     // One attempt: the queue's own schedule is the backoff

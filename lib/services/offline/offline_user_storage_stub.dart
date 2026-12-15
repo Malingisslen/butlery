@@ -52,6 +52,8 @@ class OfflineUserStorage {
 
   Future<bool> hasUnsentWrite(String recipeId, String userId) async => false;
 
+  Future<void> clearQueuedSourceText(String recipeId, String userId) async {}
+
   Future<bool> retagRecipeForUser(
     String recipeId,
     String userId,

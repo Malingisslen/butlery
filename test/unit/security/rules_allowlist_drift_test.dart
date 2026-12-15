@@ -227,6 +227,18 @@ const _knowinglyUncovered = <_Uncovered>[
     'users/{uid}/settings lastMenuWish — LastMenuWish.toFirestore',
     'function menuWishesBounded(',
   ),
+  // BUT-2490: the allowlists are over the keys of the settings document's
+  // `fixedDays` map and of one cell in it, not over the document's keys. Both
+  // are compared against `RecurringDayRule.idFor` and
+  // `RecurringDayRule.toFirestore` by `group_recurring_day_rules_drift_test.dart`.
+  _Uncovered(
+    'users/{uid}/settings fixedDays cell — RecurringDayRule.toFirestore',
+    'function fixedDayOk(',
+  ),
+  _Uncovered(
+    'users/{uid}/settings fixedDays keys — RecurringDayRule.idFor',
+    'function fixedDaysMapOk(',
+  ),
   // BUT-2522: the allowlist is the `menuKeys()` function, not an inline list,
   // so `_allowlistAfter` cannot read it. It is compared for EQUALITY against
   // `SharedMenu.toFirestore()` by `menu_rules_key_allowlist_test.dart`.
@@ -638,13 +650,22 @@ void main() {
     // BUT-2529 added two on the settings document: the keys().hasOnly over a
     // `savedMenuWishes` row and the one over `lastMenuWish` (both in
     // _knowinglyUncovered).
+    // Källtext added users/{uid}/recipe_source_texts: one keys().hasOnly in
+    // recipeSourceTextWriteValid(), guarded in allowlists.
+    // Spår E added two on the recipe update's undo limb
+    // (cookCountUndoBoundToEventDelete): affectedKeys().hasOnly(['core']) over
+    // the document's diff and affectedKeys().hasOnly over the `core` map's
+    // diff, both diff restrictions outside the payload comparison.
+    // BUT-2490 added two on the settings document: the keys().hasOnly over a
+    // `fixedDays` cell and the one over the map's keys (both in
+    // _knowinglyUncovered).
     // BUT-2483 added one: the keys().hasOnly over a tag result's
     // `lineChoices` map, guarded in allowlists.
     // BUT-2483 del B added one: the keys().hasOnly over a week's `variants`
     // row, guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      73,
+      78,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

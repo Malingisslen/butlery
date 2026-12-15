@@ -57,7 +57,7 @@ The Service uses AI models (both on-device and via Google Cloud Vertex AI) for r
 
 ## 8. Account deletion and data retention timelines
 
-You may delete your account at any time from the in-app Account Security section.
+You may delete your account at any time in the app under More → Privacy and data.
 
 When you delete your account:
 

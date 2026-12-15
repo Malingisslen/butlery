@@ -176,6 +176,10 @@ final class ModeColors {
 
   bool get _isDark => brightness == Brightness.dark;
 
+  /// AppColors.surfaceCard light, AppColorsDark.surfaceCard dark.
+  Color get surfaceCard =>
+      _isDark ? AppColorsDark.surfaceCard : AppColors.surfaceCard;
+
   /// AppColors.chatBubbleOutgoing light, AppColorsDark.chatBubbleOutgoing dark.
   Color get chatBubbleOutgoing =>
       _isDark ? AppColorsDark.chatBubbleOutgoing : AppColors.chatBubbleOutgoing;

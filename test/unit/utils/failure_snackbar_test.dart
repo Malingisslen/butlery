@@ -280,7 +280,7 @@ void main() {
 
     // The action is text.link in both modes (tokens.json:228-231), on the
     // surface.base box (tokens.json:104-106), never colorScheme.primary,
-    // which is #24382C on #17251D in dark mode.
+    // which is #24382C on #0E1812 in dark mode.
     for (final (name, theme, link, surface) in [
       (
         'light',
@@ -292,7 +292,7 @@ void main() {
         'dark',
         AppTheme.darkTheme,
         const Color(0xFFDCA968),
-        const Color(0xFF17251D),
+        const Color(0xFF0E1812),
       ),
     ]) {
       testWidgets('$name mode: the action reads on the box', (tester) async {

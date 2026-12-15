@@ -23,7 +23,7 @@ class PrivacySettingsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ButleryListSection(
-          title: l10n.profilePrivacySettings,
+          title: l10n.profileGroupWhoFindsYou,
           rows: [
             // BUT-1629: for a minor this toggle is the deliberate opt-in and
             // routes through the server-side callable (the ordinary save can
@@ -61,6 +61,11 @@ class PrivacySettingsSection extends StatelessWidget {
               checked: viewModel.showOnlineStatus,
               onChanged: viewModel.updateShowOnlineStatus,
             ),
+          ],
+        ),
+        ButleryListSection(
+          title: l10n.profileGroupWhatFriendsSee,
+          rows: [
             // BUT-2221: written at once, like the minor search opt-in; a
             // minor sees it switched off with the reason as its subtitle.
             ButleryListRow.toggle(

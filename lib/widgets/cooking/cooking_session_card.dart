@@ -21,7 +21,7 @@ import 'package:butlery/core/utils/stored_display_name.dart';
 /// with both [currentStep] and [totalSteps] non-null. The merge case
 /// ("Erik & Sara lagar X") deliberately hides the suffix — different cooks
 /// are on different steps, and picking one is ambiguous.
-String _composeCookingLine(
+String composeCookingLine(
   AppLocalizations l10n,
   List<String> names,
   String recipe, {
@@ -81,7 +81,7 @@ class CookingSessionCard extends StatelessWidget {
         .map((s) => storedNameOr(s.userName, l10n.displayUnknownUser))
         .toList(growable: false);
 
-    final primaryLine = _composeCookingLine(
+    final primaryLine = composeCookingLine(
       l10n,
       names,
       primary.recipeTitle,
@@ -157,15 +157,15 @@ class CookingSessionCard extends StatelessWidget {
     );
   }
 
-  /// Navigate to recipe detail. The router expects a full [Recipe] argument,
-  /// so we resolve it from the user's local [UnifiedRecipeService] cache.
-  /// If the recipe isn't available locally (friend is cooking a recipe the
-  /// current user doesn't have access to), this is a silent no-op — the
-  /// card still shows the presence, there's just nothing to navigate to.
-  void _onTap(BuildContext context, CookingSession session) {
-    final service = ServiceLocator.tryGet<UnifiedRecipeService>();
-    final recipe = service?.getRecipeById(session.recipeId);
-    if (recipe == null) return;
-    Navigator.pushNamed(context, Routes.recipeDetail, arguments: recipe);
-  }
+  void _onTap(BuildContext context, CookingSession session) =>
+      openCookingSessionRecipe(context, session);
+}
+
+/// Opens the recipe a friend is cooking, resolved from the local cache; a
+/// recipe the viewer cannot see opens nothing.
+void openCookingSessionRecipe(BuildContext context, CookingSession session) {
+  final service = ServiceLocator.tryGet<UnifiedRecipeService>();
+  final recipe = service?.getRecipeById(session.recipeId);
+  if (recipe == null) return;
+  Navigator.pushNamed(context, Routes.recipeDetail, arguments: recipe);
 }

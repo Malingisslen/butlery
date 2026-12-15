@@ -27,6 +27,7 @@ import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart
 import 'package:butlery/services/menu/day_pin_placement.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
@@ -835,8 +836,10 @@ class WeeklyMenuPlanService extends BaseService {
     bool Function(Recipe recipe, DayOfWeek day, MealSlot slot)? allowedAt,
     Set<int>? dinnerDays,
   }) {
-    bool allowed(Recipe recipe, DayOfWeek day, MealSlot slot) =>
-        allowedAt?.call(recipe, day, slot) ?? true;
+    final allowed = RecurringRulePins.guardAllowed(
+      (recipe, day, slot) => allowedAt?.call(recipe, day, slot) ?? true,
+      dayPins,
+    );
     bool offDay(DayOfWeek day, MealSlot slot) =>
         slot == MealSlot.middag &&
         !(dinnerDays?.contains(day.isoWeekday) ?? true);
@@ -1342,8 +1345,10 @@ class WeeklyMenuPlanService extends BaseService {
   /// "Byt rätt": the entry [entryId] gets another recipe and keeps its id,
   /// day, slot and place in the list, so whatever follows the entry by id (a
   /// leftovers lunchbox) follows the new dish. The poll provenance names who
-  /// voted the OLD dish in, so it is not carried over. Returns [plan] itself
-  /// for an unknown id or the recipe the entry already has.
+  /// voted the OLD dish in, so it is not carried over. The old recipe becomes
+  /// the entry's previous one ("Bytt från"), and swapping to the previous one
+  /// clears it. Returns [plan] itself for an unknown id or the recipe the
+  /// entry already has.
   WeeklyMenuPlan replaceEntryRecipe({
     required WeeklyMenuPlan plan,
     required String entryId,
@@ -1355,6 +1360,7 @@ class WeeklyMenuPlanService extends BaseService {
     if (index == -1) return plan;
     final old = plan.entries[index];
     if (old.recipeId == recipeId) return plan;
+    final back = recipeId == old.previousRecipeId;
     final updated = List<WeeklyMenuPlanEntry>.from(plan.entries);
     updated[index] = WeeklyMenuPlanEntry(
       id: old.id,
@@ -1363,6 +1369,8 @@ class WeeklyMenuPlanService extends BaseService {
       recipeId: recipeId,
       recipeTitle: recipeTitle,
       recipeImageUrl: recipeImageUrl,
+      previousRecipeId: back ? null : old.recipeId,
+      previousRecipeTitle: back ? null : old.recipeTitle,
       recipeOwnerId: plan.householdId == null ? null : _currentUserId,
     );
     return plan.copyWith(entries: updated);

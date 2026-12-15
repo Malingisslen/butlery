@@ -103,15 +103,13 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       _app(
-        Builder(
-          builder: (context) => Scaffold(
-            appBar: buildMinaReceptSelectionAppBar(context, viewModel),
-          ),
-        ),
+        buildMinaReceptSelectionBoxScaffold(viewModel),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Lägg till i veckomeny'));
+    await tester.tap(
+      find.byKey(const ValueKey('mina-recept-bulk-add-to-menu')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('fre').at(1)); // (fri, middag)
     await tester.pumpAndSettle();

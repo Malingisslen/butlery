@@ -99,7 +99,7 @@ class FiltersPanelWidget extends StatelessWidget {
           ? DecoratedBox(
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
-                boxShadow: AppShadows.subtle,
+                boxShadow: AppShadows.subtle(context),
               ),
               child: _wrap(
                 maxFilterHeight,

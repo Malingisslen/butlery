@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
@@ -28,6 +29,8 @@ class _MockReportService extends Mock implements ReportService {}
 class _RecordingUrlLauncher extends UrlLauncherPlatform
     with MockPlatformInterfaceMixin {
   final launched = <String>[];
+  bool opens = true;
+  bool throws = false;
 
   @override
   LinkDelegate? get linkDelegate => null;
@@ -35,7 +38,8 @@ class _RecordingUrlLauncher extends UrlLauncherPlatform
   @override
   Future<bool> launchUrl(String url, LaunchOptions options) async {
     launched.add(url);
-    return true;
+    if (throws) throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
+    return opens;
   }
 }
 
@@ -126,10 +130,18 @@ void main() {
     sv.profileFaq: Routes.faq,
     sv.legalTermsOfService: Routes.termsOfService,
     sv.legalCommunityGuidelines: Routes.communityGuidelines,
-    sv.myReportsTitle: Routes.myReports,
-    sv.myContentDecisionsTitle: Routes.myContentDecisions,
+    sv.myCasesTitle: Routes.myCases,
     sv.settingsLicensesTitle: Routes.settingsLicenses,
   };
+
+  testWidgets('one row, Mina ärenden, leads to the reports and the '
+      'decisions (Mer del 5b)', (tester) async {
+    await pump(tester);
+
+    expect(find.text(sv.myCasesTitle), findsOneWidget);
+    expect(find.text(sv.settingsMyCasesSubtitle), findsOneWidget);
+    expect(find.text(sv.myReportsTitle), findsNothing);
+  });
   for (final entry in destinations.entries) {
     testWidgets('the "${entry.key}" row opens ${entry.value}', (tester) async {
       final pushed = await pump(tester);
@@ -188,6 +200,50 @@ void main() {
     expect(uri.queryParameters['subject'], sv.appealEmailSubject);
     expect(uri.queryParameters['body'], sv.appealEmailBodyTemplate);
   });
+
+  testWidgets('Kontakta oss opens a plain mail to the contact address', (
+    tester,
+  ) async {
+    final launcher = _RecordingUrlLauncher();
+    final original = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = launcher;
+    addTearDown(() => UrlLauncherPlatform.instance = original);
+    await pump(tester);
+
+    await tester.ensureVisible(find.text(sv.contactUsLabel));
+    await tester.tap(find.text(sv.contactUsLabel));
+    await tester.pump();
+
+    expect(launcher.launched, hasLength(1));
+    final uri = Uri.parse(launcher.launched.single);
+    expect(uri.scheme, 'mailto');
+    expect(uri.path, 'info@butlery.se');
+    expect(uri.queryParameters, isEmpty);
+  });
+
+  for (final throws in [false, true]) {
+    testWidgets('Kontakta oss names the info address when the mail app cannot '
+        'open (${throws ? 'launch throws' : 'launch refused'})', (
+      tester,
+    ) async {
+      final launcher = _RecordingUrlLauncher()
+        ..opens = false
+        ..throws = throws;
+      final original = UrlLauncherPlatform.instance;
+      UrlLauncherPlatform.instance = launcher;
+      addTearDown(() => UrlLauncherPlatform.instance = original);
+      await pump(tester);
+
+      await tester.ensureVisible(find.text(sv.contactUsLabel));
+      await tester.tap(find.text(sv.contactUsLabel));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(sv.contactEmailLaunchFailed), findsOneWidget);
+      expect(find.text(sv.appealEmailLaunchFailed), findsNothing);
+      expect(sv.contactEmailLaunchFailed, contains('info@butlery.se'));
+    });
+  }
 
   group('Nyheter row', () {
     final catalog = [

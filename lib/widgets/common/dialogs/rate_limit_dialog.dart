@@ -9,6 +9,7 @@ import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialog shown when user hits a rate limit during import.
 ///
@@ -77,7 +78,7 @@ class RateLimitDialog extends StatelessWidget {
           _buildAlternativeActions(context),
         ],
       ),
-      actions: [
+      actions: stackedDialogActions([
         const DialogCancelButton(),
         if (rateLimitResult.suggestedAction == FallbackAction.retryLater)
           FilledButton(
@@ -85,7 +86,7 @@ class RateLimitDialog extends StatelessWidget {
                 Navigator.of(context).pop(FallbackAction.retryLater),
             child: Text(context.l10n.dialogRetryLater),
           ),
-      ],
+      ]),
     );
   }
 

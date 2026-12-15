@@ -6,7 +6,7 @@ const MODULAR_RULE = 'Delade ändringar förs in som token eller i den delade ko
 
 // Kit class -> the Flutter module that draws it. A class that is missing here has no known module.
 const COMPONENT_MAP = {
-  'b-btn': ['ButleryInkButton', 'lib/widgets/common/buttons/butlery_ink_button.dart'],
+  'b-btn': ['FormButton', 'lib/widgets/common/buttons/hero_button.dart'],
   'b-iconbtn': ['AppIconButton', 'lib/widgets/common/buttons/app_icon_button.dart'],
   'b-chip': ['ButleryFilterChip / ButleryActionChip', 'lib/widgets/common/chips/'],
   'b-row': ['ButleryListRow', 'lib/widgets/common/list/butlery_list.dart'],

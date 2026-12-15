@@ -466,15 +466,26 @@ void main() {
       testWidgets('displays today for current date', (
         WidgetTester tester,
       ) async {
-        await tester.pumpWidget(
-          createCardApp(
-            shoppingList: testShoppingList,
-            showMetadata: true,
-          ),
-        );
-        await tester.pumpAndSettle();
+        await withClock(Clock.fixed(_kFixedNow), () async {
+          final todayList = UnifiedShoppingList(
+            id: testShoppingList.id,
+            name: testShoppingList.name,
+            ownerId: testShoppingList.ownerId,
+            ownerDisplayName: testShoppingList.ownerDisplayName,
+            items: testShoppingList.items,
+            createdAt: clock.now(),
+          );
 
-        expect(find.textContaining('I dag'), findsOneWidget);
+          await tester.pumpWidget(
+            createCardApp(
+              shoppingList: todayList,
+              showMetadata: true,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.textContaining('I dag'), findsOneWidget);
+        });
       });
 
       testWidgets('displays yesterday for one day ago', (

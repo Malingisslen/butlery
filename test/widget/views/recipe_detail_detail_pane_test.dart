@@ -248,6 +248,9 @@ void main() {
 
       expect(controllerOf(tester).expanded, isTrue);
       expect(find.byType(RecipeDetailTabletContent), findsOneWidget);
+      // Two columns carry both lists at once, so no tab picks between them.
+      expect(find.textContaining('köttfärs'), findsOneWidget);
+      expect(find.text('Rulla köttbullarna.'), findsOneWidget);
       expect(find.text('Visa listan'), findsOneWidget);
       expect(find.text('Helskärm'), findsNothing);
       expect(find.byType(ButleryNavigationRail), findsNothing);

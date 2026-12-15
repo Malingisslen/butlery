@@ -58,7 +58,6 @@ const COVERAGE: Record<string, Coverage[]> = {
   ingredient_change_requests: [{ residue: ["ingredient_change_requests", "ingredient_change_runs"] }],
   cook_snaps: [{ client: "cook_snaps" }],
   activity_events: [{ client: "activity_events" }],
-  shopping_list_templates: [{ client: "shopping_list_templates" }],
   deep_links: [{ residue: ["deep_links"] }],
   ingredient_suggestions: [{ client: "ingredient_suggestions" }],
   household_allergen_shares: [{ client: "household_allergen_shares" }],

@@ -25,8 +25,9 @@ import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/views/edit_recipe_view.dart';
-import 'package:butlery/views/more/account_email_view.dart';
-import 'package:butlery/views/more/account_password_view.dart';
+import 'package:butlery/views/more/account_email_sheet.dart';
+import 'package:butlery/views/more/account_password_sheet.dart';
+import 'package:butlery/widgets/common/feedback/inline_error.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
@@ -35,6 +36,7 @@ import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/mocks/production_mocks.dart' as mocks;
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/helpers/image_upload_service_from_get_it.dart';
+import 'more/account_sheet_test_host.dart';
 
 void main() {
   final l10n = AppLocalizationsSv();
@@ -89,15 +91,12 @@ void main() {
   });
 
   group('account security (P5-U10)', () {
-    Future<void> pumpView(WidgetTester tester) async {
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: const AccountPasswordView(),
-          wrapInScaffold: false,
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
+    // A failure is said in the sheet, where a snackbar would sit under it;
+    // a failure that retrying cannot fix carries no action at all.
+    Future<void> pumpView(WidgetTester tester) =>
+        openAccountSheet(tester, showAccountPasswordSheet);
+
+    Finder failureAction() => find.byKey(InlineError.actionKey);
 
     Finder passwordField(String key) => find.descendant(
       of: find.byKey(ValueKey(key)),
@@ -141,14 +140,13 @@ void main() {
       );
       expect(find.text('OK'), findsNothing);
 
+      await tester.ensureVisible(find.text(l10n.commonRetry));
       await tester.tap(find.text(l10n.commonRetry));
       await tester.pumpAndSettle();
       verify(() => auth.changePassword('newPassword123')).called(2);
     });
 
-    testWidgets('a named cause is shown with Stäng, not Försök igen', (
-      tester,
-    ) async {
+    testWidgets('a named cause is shown without Försök igen', (tester) async {
       await failChange(tester, l10n.errorNetwork);
 
       expect(
@@ -157,11 +155,11 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(l10n.commonClose), findsOneWidget);
+      expect(failureAction(), findsNothing);
       expect(find.text(l10n.commonRetry), findsNothing);
     });
 
-    testWidgets('a form error gets Stäng, not Försök igen', (tester) async {
+    testWidgets('a form error gets no Försök igen', (tester) async {
       await pumpView(tester);
       await tester.ensureVisible(
         find.text(l10n.accountSecurityChangePassword),
@@ -170,7 +168,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.validationPasswordRequired), findsWidgets);
-      expect(find.text(l10n.commonClose), findsOneWidget);
+      expect(failureAction(), findsNothing);
       expect(find.text(l10n.commonRetry), findsNothing);
     });
 
@@ -182,13 +180,7 @@ void main() {
         ).thenAnswer((_) async => true);
         when(() => auth.changeEmail(any())).thenAnswer((_) async => false);
 
-        await tester.pumpWidget(
-          createLocalizedTestApp(
-            child: const AccountEmailView(),
-            wrapInScaffold: false,
-          ),
-        );
-        await tester.pumpAndSettle();
+        await openAccountSheet(tester, showAccountEmailSheet);
         await tester.enterText(
           passwordField('accountEmail.password'),
           'current123',
@@ -214,12 +206,13 @@ void main() {
         );
         expect(find.text('OK'), findsNothing);
 
+        await tester.ensureVisible(find.text(l10n.commonRetry));
         await tester.tap(find.text(l10n.commonRetry));
         await tester.pumpAndSettle();
         verify(() => auth.changeEmail('ny@example.com')).called(2);
       });
 
-      testWidgets('a named cause is shown with Stäng, not Försök igen', (
+      testWidgets('a named cause is shown without Försök igen', (
         tester,
       ) async {
         await failEmailChange(tester, l10n.errorNetwork);
@@ -230,7 +223,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text(l10n.commonClose), findsOneWidget);
+        expect(failureAction(), findsNothing);
         expect(find.text(l10n.commonRetry), findsNothing);
       });
     });

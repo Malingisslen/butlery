@@ -1,6 +1,6 @@
 /// BUT-2490: `FirebaseChatGroupRepository.setRecurringDayRules` sends the
 /// group's fixed days to the `setGroupRecurringDayRules` callable, as the
-/// canonical rows `RecurringDayRules.toFirestoreList` builds, and lets a
+/// `fixedDays` map `RecurringDayRules.toFirestoreMap` builds, and lets a
 /// callable failure reach the caller.
 library;
 
@@ -37,16 +37,18 @@ void main() {
   late FakeAuthRepository auth;
   late FirebaseChatGroupRepository repository;
 
-  final tacoFriday = RecurringDayRule.create(
+  const tacoFriday = RecurringDayRule(
     day: DayOfWeek.fri,
     meal: MealSlot.middag,
-    food: RecurringFood.tacos,
+    text: 'Tacos, anpassad kost',
+    need: ['gluten'],
   );
-  final pausedQuickMonday = RecurringDayRule.create(
+  const pausedQuickMonday = RecurringDayRule(
     day: DayOfWeek.mon,
     meal: MealSlot.lunch,
-    quick: true,
-  ).copyWith(paused: true);
+    text: 'Snabbt',
+    paused: true,
+  );
 
   setUp(() {
     functions = _MockFunctions();
@@ -62,7 +64,7 @@ void main() {
     ).thenReturn(callable);
   });
 
-  test('calls setGroupRecurringDayRules with the canonical rows', () async {
+  test('calls setGroupRecurringDayRules with the fixedDays map', () async {
     when(
       () => callable.call<Map<String, dynamic>>(any()),
     ).thenAnswer((_) async => _FakeCallableResult());
@@ -82,30 +84,18 @@ void main() {
             as Map<String, dynamic>;
     expect(payload, {
       'groupId': 'g1',
-      'rules': [
-        {
-          'id': '5-middag',
-          'weekday': 5,
-          'meal': 'middag',
-          'kind': 'tag',
-          'value': 'taco',
-          'quick': false,
+      'fixedDays': {
+        '5-middag': {
+          'text': 'Tacos, anpassad kost',
           'paused': false,
+          'need': ['gluten'],
         },
-        {
-          'id': '1-lunch',
-          'weekday': 1,
-          'meal': 'lunch',
-          'kind': 'quick',
-          'value': '',
-          'quick': true,
-          'paused': true,
-        },
-      ],
+        '1-lunch': {'text': 'Snabbt', 'paused': true},
+      },
     });
   });
 
-  test('an empty list is sent as an empty list', () async {
+  test('an empty list is sent as an empty map', () async {
     when(
       () => callable.call<Map<String, dynamic>>(any()),
     ).thenAnswer((_) async => _FakeCallableResult());
@@ -117,7 +107,7 @@ void main() {
               () => callable.call<Map<String, dynamic>>(captureAny()),
             ).captured.single
             as Map<String, dynamic>;
-    expect(payload['rules'], isEmpty);
+    expect(payload, {'groupId': 'g1', 'fixedDays': <String, dynamic>{}});
   });
 
   test('a callable refusal reaches the caller', () async {
@@ -129,7 +119,7 @@ void main() {
     );
 
     await expectLater(
-      repository.setRecurringDayRules('g1', [tacoFriday]),
+      repository.setRecurringDayRules('g1', const [tacoFriday]),
       throwsA(
         isA<FirebaseFunctionsException>().having(
           (e) => e.code,
@@ -144,7 +134,7 @@ void main() {
     auth.setAuthState(userId: null);
 
     await expectLater(
-      repository.setRecurringDayRules('g1', [tacoFriday]),
+      repository.setRecurringDayRules('g1', const [tacoFriday]),
       throwsA(isA<PermissionDeniedException>()),
     );
     verifyNever(() => functions.httpsCallable(any()));

@@ -1,5 +1,10 @@
 // lib/views/recipe_detail/recipe_detail_comments.dart
 
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/recipe/comment_audience_dialog.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -29,6 +34,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 
@@ -59,7 +65,20 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
   void initState() {
     super.initState();
     _isExpanded = widget.initiallyExpanded;
+    if (_isExpanded) _markSeen();
     WidgetsBinding.instance.addPostFrameCallback((_) => _initializeComments());
+  }
+
+  void _markSeen() {
+    final uid = ServiceLocator.tryGet<PermissionService>()?.currentUserId;
+    if (uid == null) return;
+    unawaited(
+      const RecipeCommentSeenStore().markSeen(
+        uid,
+        widget.recipe.id,
+        clock.now(),
+      ),
+    );
   }
 
   Future<void> _initializeComments() async {
@@ -109,93 +128,29 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
   }
 
   Widget _buildHeader(BuildContext context, SocialRecipeViewModel vm) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Semantics(
-      label: context.l10n.a11yCommentsToggle,
-      button: true,
-      toggled: _isExpanded,
-      child: Material(
-        type: MaterialType.transparency,
-        child: PressFill(
-          surface: PressSurface.raised,
-          child: InkWell(
-            onTap: () {
-              if (!mounted) return;
-              setState(() => _isExpanded = !_isExpanded);
-              if (_isExpanded) {
-                vm.startWatchingComments(widget.recipe.id);
-              } else {
-                vm.stopWatchingComments();
-              }
-            },
-            borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-            child: Ink(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-              ),
-              child: ButleryOutlinedBox(
-                padding: const EdgeInsets.all(AppDimensions.space16),
-                borderColor: cs.outlineVariant,
-                child: Row(
-                  children: [
-                    ButleryIcon(
-                      ButleryIcons.messageSquare,
-                      color: cs.onSurface,
-                      size: AppDimensions.iconSizeM,
-                    ),
-                    const SizedBox(width: AppDimensions.space8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              context.l10n.socialComments,
-                              style: AppTextStyles.titleMedium,
-                            ),
-                          ),
-                          if ((vm.commentCount ?? 0) > 0) ...[
-                            const SizedBox(height: AppDimensions.space4),
-                            Text(
-                              context.l10n.socialCommentsCount(
-                                vm.commentCount!,
-                              ),
-                              style: AppTextStyles.titleMedium,
-                            ),
-                          ],
-                          // Preview snippet when collapsed
-                          if (!_isExpanded &&
-                              vm.topLevelComments.isNotEmpty) ...[
-                            const SizedBox(height: AppDimensions.space4),
-                            Text(
-                              vm.topLevelComments.first.text,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    ButleryIcon(
-                      _isExpanded
-                          ? ButleryIcons.chevronUp
-                          : ButleryIcons.chevronDown,
-                      color: cs.onSurfaceVariant,
-                      size: AppDimensions.iconSizeM,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+    final count = vm.commentCount ?? 0;
+    final preview = !_isExpanded && vm.topLevelComments.isNotEmpty
+        ? vm.topLevelComments.first.text
+        : null;
+    final summary = count > 0
+        ? context.l10n.socialCommentsCount(count)
+        : preview;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
+      child: ButleryDisclosureRow(
+        title: context.l10n.socialComments,
+        summary: summary,
+        expanded: _isExpanded,
+        onTap: () {
+          if (!mounted) return;
+          setState(() => _isExpanded = !_isExpanded);
+          if (_isExpanded) {
+            _markSeen();
+            vm.startWatchingComments(widget.recipe.id);
+          } else {
+            vm.stopWatchingComments();
+          }
+        },
       ),
     );
   }

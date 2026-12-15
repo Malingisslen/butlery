@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/shopping_store.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -43,7 +45,7 @@ UnifiedShoppingItem _item(String id, String name, {bool bought = false}) =>
 
 /// The real shopping tab over a service whose active list has one bought
 /// item, so both moved menu entries are eligible to show.
-MockUnifiedShoppingService _mountService() {
+Future<MockUnifiedShoppingService> _mountService({ShoppingStore? store}) async {
   final list = ShoppingListFactory.build(
     id: 'list-vecka',
     name: 'Veckans inköp',
@@ -59,8 +61,16 @@ MockUnifiedShoppingService _mountService() {
   when(service.initialize).thenAnswer((_) async {});
   when(service.uncheckAllItems).thenAnswer((_) async => true);
   final repository = _MockCategoryPreferences();
-  when(repository.getPreferences).thenAnswer((_) async => null);
+  when(repository.getPreferences).thenAnswer(
+    (_) async => store == null
+        ? null
+        : CategoryPreferences(
+            stores: [store],
+            activeStoreByList: {list.id: store.id},
+          ),
+  );
   final preferences = ShoppingCategoryPreferencesModule(repository: repository);
+  await preferences.load();
   when(() => service.categoryPreferences).thenReturn(preferences);
   TestServiceLocator.registerMock<UnifiedShoppingService>(service);
   TestServiceLocator.registerMock<UnifiedShoppingViewModel>(
@@ -86,7 +96,7 @@ void main() {
 
   setUp(() async {
     environment = await StateEnvironment.setUp(online: true);
-    service = _mountService();
+    service = await _mountService();
   });
 
   tearDown(() async {
@@ -122,6 +132,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(CategoryOrderSheet), findsOneWidget);
+  });
+
+  testWidgets('with a store on the list, the sheet names it in the title and '
+      'the explanation', (tester) async {
+    await _mountService(
+      store: const ShoppingStore(id: 's1', name: 'Coop Forum'),
+    );
+    await _openMoreMenu(tester);
+
+    await tester.tap(find.text(_sv.shoppingSortCategories));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(_sv.shoppingStoreOrderTitle('Coop Forum')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(_sv.shoppingCategoryOrderHintStore('Coop Forum')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the list header has no rename, convert or delete icons', (

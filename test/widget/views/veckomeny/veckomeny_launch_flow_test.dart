@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/models/menu/weekly_menu_launch.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_launch_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_wish_flow.dart';
@@ -32,6 +33,12 @@ class _HostState extends State<_Host>
 
   @override
   MenuWishFill? get activeFill => null;
+
+  @override
+  final FocusNode promptFocusNode = FocusNode();
+
+  @override
+  Future<void> runWeekAction(WeekAction action, {bool? pantryFocus}) async {}
 
   @override
   void pickWish(MenuWishFill fill) {}

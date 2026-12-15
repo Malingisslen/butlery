@@ -62,7 +62,6 @@ import 'dart:async';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
-import 'package:butlery/models/recipe/recipe_operations.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/services/import/import_manager.dart';
@@ -71,6 +70,7 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/user_property_bootstrap.dart';
 import 'package:butlery/services/in_app_review_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
+import 'package:butlery/viewmodels/recipe_detail/cook_record_manager.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -91,6 +91,7 @@ class RecipeDetailViewModel extends BaseViewModel {
   final UnifiedRecipeService _recipeService;
   final AnalyticsService _analyticsService;
   final RecipeCookingService _cookingService;
+  late final CookRecordManager _cookRecord = CookRecordManager(_cookingService);
 
   /// BUT-838: real cook-event counts for lifecycle classification. Nullable
   /// because ServiceLocator may not have it in degraded modes (tests,
@@ -126,6 +127,7 @@ class RecipeDetailViewModel extends BaseViewModel {
     RecipeCookingService? cookingService,
     CookEventRepository? cookEventRepository,
     ImportManager? importManager,
+    bool logView = true,
     this.weekVariants,
   }) : _recipe = recipe,
        _recipeService =
@@ -141,11 +143,13 @@ class RecipeDetailViewModel extends BaseViewModel {
       (_) => _onRecipeServiceUpdate(),
     );
 
-    _analyticsService.recipe.logRecipeViewed(
-      recipeId: recipe.id,
-      recipeType: recipe.type.name,
-      source: 'detail',
-    );
+    if (logView) {
+      _analyticsService.recipe.logRecipeViewed(
+        recipeId: recipe.id,
+        recipeType: recipe.type.name,
+        source: 'detail',
+      );
+    }
   }
 
   /// Performs comprehensive ViewModel disposal with service listener cleanup and memory management.
@@ -319,25 +323,6 @@ class RecipeDetailViewModel extends BaseViewModel {
     }
   }
 
-  /// Marks recipe as cooked with comprehensive analytics tracking and state management.
-  /// Returns true if cooking mark succeeds, false if operation fails.
-  /// Performs complete cooking tracking flow including timestamp update, service coordination,
-  /// analytics integration, and state synchronization for comprehensive cooking interaction management.
-  /// **Cooking Tracking Process:**
-  /// - Recipe state update with current cooking timestamp
-  /// - Service-coordinated recipe update with error handling
-  /// - Local state synchronization with immediate UI updates
-  /// - Comprehensive analytics tracking with first-time cooking detection
-  /// **Usage Example:**
-  /// ```dart
-  /// final cookingMarked = await recipeDetailViewModel.markAsCooked();
-  /// if (cookingMarked) {
-  ///   // Show cooking success feedback
-  ///   // Analytics automatically tracked
-  /// } else {
-  ///   // Handle cooking mark failure
-  /// }
-  /// ```
   /// Whether this recipe was already marked as cooked today.
   bool get wasCookedToday {
     final last = _recipe.lastCookedAt;
@@ -370,31 +355,38 @@ class RecipeDetailViewModel extends BaseViewModel {
     return saved;
   }
 
+  /// The cook [markAsCooked] recorded on this screen, until Ångra takes it
+  /// back; the handler offers Ångra only while this is set.
+  CookUndoToken? get cookUndoToken => _cookRecord.undoToken;
+
+  /// Ångra: takes back the cook record (event, count, last-cooked time).
+  /// Family rating, cook details and pantry deductions are not undone.
+  Future<bool> undoMarkAsCooked() async {
+    final shown = await _cookRecord.undo(() => _recipe);
+    if (shown == null || isDisposed) return shown != null;
+    _recipe = shown;
+    notifyListeners();
+    return true;
+  }
+
   Future<bool> markAsCooked({List<String> attendeeMemberIds = const []}) async {
     if (wasCookedToday) return false;
 
     return await executeAsync(() async {
       final isFirstTime = _recipe.lastCookedAt == null;
-      final countBefore = _recipe.core.cookCount;
 
       // One atomic WriteBatch: the cook-event doc + FieldValue.increment(1)
       // on cookCount/lastCookedAt commit together (BUT-838), keyed
       // per-session to swallow rapid double-taps. See RecipeCookingService
       // for the dedup contract. [attendeeMemberIds] is the who's-eating pick
       // (empty when skipped) — recorded on the event for the family aggregate.
-      final success = await _cookingService.markAsCooked(
-        _recipe.id,
+      final shown = await _cookRecord.markAsCooked(
+        () => _recipe,
         attendeeMemberIds: attendeeMemberIds,
       );
 
-      if (success) {
-        // Optimistic local update — mirrors the atomic Firestore change so UI
-        // reflects new state without waiting for the recipe stream to echo.
-        // The echo can land while the write is awaited; bumping on top of it
-        // counted one cook twice.
-        if (_recipe.core.cookCount == countBefore) {
-          _recipe = RecipeOperations.markAsCooked(_recipe);
-        }
+      if (shown != null) {
+        _recipe = shown;
         notifyListeners();
 
         await _analyticsService.logRecipeCooked(

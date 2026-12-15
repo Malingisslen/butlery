@@ -16,6 +16,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/group_weekly_menu_viewmodel.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -25,6 +26,7 @@ import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_week_grid.dart';
 import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
+import 'package:butlery/widgets/menu/calendar/week_nav_title.dart';
 import 'package:butlery/widgets/menu/group_fixed_day_widgets.dart';
 import 'package:butlery/widgets/menu/group_menu_dish_sheet.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
@@ -112,6 +114,8 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
       // P6-U05: why the edit controls just went away.
       case GroupMenuEditProblem.roleLowered:
         return context.l10n.roleLoweredGroupMenu;
+      case GroupMenuEditProblem.ruleNotMet:
+        return context.l10n.groupMenuRuleNotMet;
       case GroupMenuEditProblem.none:
         // Filtered out by the caller; never rendered.
         return '';
@@ -147,9 +151,7 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         WeekNavHeader(
-          title: context.l10n.weeklyMenuWeekTitle(
-            IsoWeekUtils.isoWeekNumber(vm.weekStart),
-          ),
+          title: weekNavTitle(context, vm.weekStart, now),
           range: formatWeekRange(context, vm.weekStart),
           onPrev: vm.goToPreviousWeek,
           onNext: vm.goToNextWeek,
@@ -181,12 +183,27 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
               ? _emptyWeek(context)
               : SingleChildScrollView(
                   padding: AppDimensions.responsiveContentPadding(context),
-                  child: CalendarWeekGrid(
-                    weekStart: vm.weekStart,
-                    todayIndex: todayIndex,
-                    markedDays: vm.rules.ruleDays,
-                    cellBuilder: (context, day, slot) =>
-                        _cell(context, vm, day, slot),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CalendarWeekGrid(
+                        weekStart: vm.weekStart,
+                        todayIndex: todayIndex,
+                        markedDays: vm.rules.ruleDays,
+                        cellBuilder: (context, day, slot) =>
+                            _cell(context, vm, day, slot),
+                      ),
+                      if (widget.onStartPoll case final start?) ...[
+                        const SizedBox(height: AppDimensions.space16),
+                        ActionButtons.secondaryButton(
+                          context,
+                          key: const ValueKey('groupMenu.suggestInChat'),
+                          label: context.l10n.groupMenuSuggestAction,
+                          onPressed: start,
+                          isExpanded: true,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
         ),
@@ -211,7 +228,7 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
     if (rule != null) {
       return GroupFixedDayCell(
         rule: rule,
-        onTap: vm.canPickForRule
+        onTap: vm.canPickForRule && !vm.rules.isBlocked(rule)
             ? () => unawaited(_pickForRule(context, vm, day, slot))
             : null,
       );

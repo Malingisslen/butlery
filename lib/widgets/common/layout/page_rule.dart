@@ -9,8 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 
-/// The ink of a hairline on the page. Ink is #24382C in both modes, which
-/// vanishes on the dark base (1.27:1), so dark takes the outline, as the top
+/// The ink of a hairline on the page. Ink is #24382C in both modes, so dark takes the outline, as the top
 /// bar's own line does.
 Color ruleInk(ColorScheme cs) =>
     cs.brightness == Brightness.dark ? cs.outline : cs.primary;

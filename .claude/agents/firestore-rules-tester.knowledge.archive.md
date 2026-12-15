@@ -6450,6 +6450,11 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
   member nor in the fixture's `contributorUserIds`. A payload carried VERBATIM from a writer
   fixture fixes every actor list inside it.
 
+## 2026-12-14 — shopping_list_templates phase 1 retirement (gate review)
+- Retired map row, verbatim: "| `/shopping_list_templates`, `/menu_templates` (block REMOVED; every client op denied) | `shopping-list-templates-rules.test.ts`, `menu-templates-rules.test.ts` | `test:rules:shopping-list-templates`, `test:rules:menu-templates` |" — false for `shopping_list_templates`, whose block keeps read and owner delete; superseded in place.
+- Staged rules: `allow create, update: if false;` replaces the two write limbs; read and delete unchanged. Suite rewritten to 13 tests (W1-W6, R1-R4, D1-D3); guest-mode T1-T4 removed.
+- Probes via PROBE_RULES_PATH (count-asserted splice inside the block slice): HEAD rules 7/13 (exactly W1-W6 die, i.e. every refused payload was allowed before, rule is the only variable); create-only open kills W1,W2,W5; update-only open kills W3,W4,W6 (limb attribution clean, no pre-seed leak); read `if true` kills R3, read `if false` kills R1,R2,R4; delete `if true` kills D2, delete `if false` kills D1,D3.
+- guest-mode 74/74; check-test-registration OK. No client writer in lib/ (only the export reader); on-profile-updated fan-out is Admin SDK.
 ## 2026-12-08 — BUT-2561 D2a, household-week change stamps (dart-payload suite)
 - New tests: a fixture self-check (entries carry `changedBy`, week carries `lastChangedBy`
   string + `lastChangedAt` Timestamp after `revive`) and a pinned-green accepted-deviation
@@ -6477,3 +6482,8 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
 - No `{path=**}/counters` wildcard; the only wildcard reaching the path is the terminal
   `match /{document=**}` deny.
 - Map row in the core card edited in place to "block REMOVED".
+
+## 2026-12-14 — shopping_list_templates phase 2: collection removed (opus-builder build, not a gate review)
+- Retired map row, verbatim: "| `/shopping_list_templates` (create/update `if false`), `/menu_templates` (no block) | `shopping-list-templates-rules.test.ts`, `menu-templates-rules.test.ts` | `test:rules:shopping-list-templates`, `test:rules:menu-templates` |" — the block is now deleted, so the terminal `match /{document=**}` decides; row now reads "`/shopping_list_templates`, `/menu_templates` (no block)".
+- Suite rewritten to the menu-templates shape: T1-T9 (create owner/guest, read owner/public stranger, list by ownerId, update, ownerId move, delete owner/guest), `PROBE_RULES_PATH` kept.
+- Probes via PROBE_RULES_PATH: f947eb8 rules (phase 1) 4/9, exactly T3, T4, T5, T8, T9 die; f947eb8^ rules (before phase 1) 1/9, only T7 passes. T7 (owner moves `ownerId` to another uid) passed on all three rules files run, so it discriminates against neither earlier rules file.

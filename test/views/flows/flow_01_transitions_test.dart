@@ -10,7 +10,8 @@
 ///   that could not be placed (stopped offline) waits in Lista with the two
 ///   ways to place it.
 /// - TR::FLOW::01::placering::kvitto-7-s-andra (D-04): after the automatic
-///   placement a receipt with ÄNDRA, the flow's only way back.
+///   placement a 7 s receipt; its way back is Ångra, which takes the whole
+///   placement back (Ändra efter förslaget = A, Malin 2026-12-07).
 /// - TR::FLOW::01::vecka-sparad-av-annan::konfliktsnackbar (D-04, BUT-2215):
 ///   the week was saved on another device first; the 30 s notice with
 ///   "Behåll min".
@@ -18,6 +19,9 @@
 /// The negative D-03 and D-04 assertions live here too: no long-wait state
 /// and no "Fortsätt i bakgrunden" however long the planning takes, and no
 /// 30 s undo on the result.
+///
+/// "Jag placerar själv" (Placera själv = A, Malin 2026-12-07) has no page:
+/// the suggestion goes into the tray above the calendar.
 ///
 /// The real VeckomenyView runs (veckomeny_flow_harness.dart), under a fixed
 /// Monday so the whole week lies ahead.
@@ -42,11 +46,13 @@ import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/operations/social_menu_operations.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
-import 'package:butlery/views/menu_placement_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 import 'package:butlery/widgets/common/brand/butlery_cloche_lift.dart';
 import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import 'package:butlery/widgets/menu/calendar/tray_place_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -308,8 +314,8 @@ void main() {
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
         expect(_cart, findsOneWidget);
         expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
-        // D-04: no undo on the result, and the receipt's way back is Ändra.
-        expect(find.text('Ångra'), findsNothing);
+        // The receipt's way back is Ångra (Malin 2026-12-07).
+        expect(find.text(_sv.commonUndo), findsOneWidget);
         // Kalender is the tab it lands in: the dishes are drawn there.
         expect(find.text('Middag 1'), findsOneWidget);
         final persisted = await tester.runAsync(
@@ -362,9 +368,11 @@ void main() {
       });
     });
 
-    testWidgets('after manual placement it lands in Kalender with the saved '
-        'note, and Lista then offers Till inköpslista and no placement '
-        'choice', (tester) async {
+    testWidgets('Jag placerar själv puts the dishes in the tray above the '
+        'calendar and lights their free places; a tap on a lit place puts '
+        'the dish picked there, and Lista then offers no placement choice', (
+      tester,
+    ) async {
       await runOnMonday(() async {
         await h.pump(tester);
         await tester.tap(find.text(_sv.weeklyMenuToggleList));
@@ -378,7 +386,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pumpAndSettle();
         h.connectivity.set(online: true);
-        // The "stopped" notice stays up and would cover the placement tray.
+        // The "stopped" notice stays up and would cover the calendar.
         ScaffoldMessenger.of(
           tester.element(find.byType(Scaffold).first),
         ).clearSnackBars();
@@ -387,23 +395,48 @@ void main() {
 
         await tester.tap(find.text(_sv.menuPlaceManualButton));
         await tester.pumpAndSettle();
-        expect(find.byType(MenuPlacementView), findsOneWidget);
-        await tester.tap(find.text(_sv.menuPlacementAutoRest));
+
+        // No page of its own: the tray sits above the calendar, and nothing
+        // is written to the week yet.
+        expect(find.byType(OverflowTray), findsOneWidget);
+        for (final id in ['dinner-1', 'dinner-2', 'dinner-3']) {
+          expect(find.byKey(OverflowTray.chipKey(id)), findsOneWidget);
+        }
+        expect(
+          find.textContaining(_sv.weeklyMenuPlaceSelfHint),
+          findsOneWidget,
+        );
+        expect(h.repository.saves, isEmpty);
+
+        CalendarEmptyCell cell(String day, String slot) =>
+            tester.widget<CalendarEmptyCell>(
+              find.ancestor(
+                of: find.byKey(ValueKey('test-menu-slot-$day-$slot')),
+                matching: find.byType(CalendarEmptyCell),
+              ),
+            );
+        expect(cell('tue', 'middag').lit, isTrue);
+        expect(cell('tue', 'lunch').lit, isFalse, reason: 'no lunch in it');
+
+        final tuesday = find.byKey(const ValueKey('test-menu-slot-tue-middag'));
+        await tester.ensureVisible(tuesday);
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('menu-placement-done')));
+        await tester.tap(tuesday);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(TrayPlaceSheet.dishKey('dinner-2')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pumpAndSettle();
 
-        expect(find.byType(MenuPlacementView), findsNothing);
-        expect(h.repository.saves, hasLength(1));
-        expect(find.text(_sv.menuPlacementSaved(3)), findsOneWidget);
-        expect(_cart, findsOneWidget);
+        final saved = h.repository.saves.single.entries.single;
+        expect(saved.recipeId, 'dinner-2');
+        expect((saved.day, saved.slot), (DayOfWeek.tue, MealSlot.middag));
+        expect(find.byKey(OverflowTray.chipKey('dinner-2')), findsNothing);
+        expect(find.byKey(OverflowTray.chipKey('dinner-1')), findsOneWidget);
 
         await tester.tap(find.text(_sv.weeklyMenuToggleList));
         await tester.pumpAndSettle();
 
-        expect(_cart, findsOneWidget);
         expect(find.text(_sv.menuPlaceAutoButton), findsNothing);
         expect(find.text(_sv.menuPlaceManualButton), findsNothing);
       });
@@ -532,25 +565,27 @@ void main() {
   });
 
   group('TR::FLOW::01::placering::kvitto-7-s-andra', () {
-    testWidgets('the automatic placement shows a receipt with Ändra, and '
-        'Ändra opens the manual placement on an empty week', (tester) async {
+    testWidgets('the automatic placement shows a receipt with Ångra, and '
+        'Ångra takes the whole placement back', (tester) async {
       await runOnMonday(() async {
         await h.pump(tester);
         await h.generate(tester, 'tre middagar');
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
-        expect(find.text(_sv.menuAutoPlacedChangeAction), findsOneWidget);
-        // D-04: the receipt's way back is Ändra, never a 30 s Ångra.
-        expect(find.text('Ångra'), findsNothing);
+        expect(find.text(_sv.commonUndo), findsOneWidget);
+        expect(find.text('Ändra'), findsNothing);
+        expect(h.repository.saves.single.entries, hasLength(3));
 
-        await tester.tap(find.text(_sv.menuAutoPlacedChangeAction));
+        await tester.tap(find.text(_sv.commonUndo));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
         await tester.pumpAndSettle();
 
-        final placement = tester.widget<MenuPlacementView>(
-          find.byType(MenuPlacementView),
-        );
-        expect(placement.startFromEmptyWeek, isTrue);
+        // The week as it was before the suggestion: empty, in one save.
+        expect(h.repository.saves, hasLength(2));
+        expect(h.repository.saves.last.entries, isEmpty);
+        expect(find.text('Middag 1'), findsNothing);
       });
     });
 
@@ -567,6 +602,8 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
         await tester.pumpAndSettle();
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsNothing);
+        // D-04: no 30 s undo on the result; its Ångra leaves with it.
+        expect(find.text('Ångra'), findsNothing);
       });
     });
   });
@@ -718,6 +755,14 @@ void main() {
         expect(h.repository.plans[id], same(saved));
         expect(find.text(_sv.menuAutoPlacedToast(3)), findsNothing);
 
+        // The focus on the prompt opens the wish box, with the wish to edit;
+        // Avbryt closes it again before the tabs are reachable.
+        expect(
+          find.byKey(const ValueKey('veckomeny-wish-scrim')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('veckomeny-wish-cancel')));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(_sv.weeklyMenuToggleList));
         await tester.pumpAndSettle();
         expect(find.text('Middag 1'), findsOneWidget);

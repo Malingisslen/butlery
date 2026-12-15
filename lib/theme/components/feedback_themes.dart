@@ -43,7 +43,7 @@ class FeedbackThemes {
   ///   R7-5 = A).
   /// * Radius 8 (radius.control).
   /// * Dark mode: a 1 px border.subtle edge (rgba(245,244,237,0.18)), since
-  ///   ink on the dark page (#17251D) is only a small step. Interpretation;
+  ///   ink on the dark page is only a small step. Interpretation;
   ///   the drawing is light mode only.
   /// * No shadow: the drawing has none.
   static SnackBarThemeData snackBarTheme(ColorScheme cs) {
@@ -82,11 +82,9 @@ class FeedbackThemes {
   /// tokens.json:145-152 control.checked, carried by
   /// primary/onPrimary).
   ///
-  /// The ink track reads 1.27:1 on the dark base
-  /// #17251D, so dark mode edges it with 1 px paper, the way the dark panel
+  /// Dark mode edges the ink track with 1 px paper, the way the dark panel
   /// draws the chosen chip
-  /// border 1px solid #F5F4ED. The paper edge reads 15.6:1 on the base and
-  /// the paper knob 11.3:1 on the track.
+  /// border 1px solid #F5F4ED.
   ///
   /// Interpretation, pending the product owner: one dark screen frame draws
   /// the on-switch saffron, but saffron is the
@@ -95,8 +93,7 @@ class FeedbackThemes {
   /// switch follows the tokens.
   ///
   /// Disabled: surface.raised track with a 1 px surface.disabled edge and a
-  /// surface.disabled knob, never opacity. Light
-  /// #E6EAD9 / #A9B2A0, dark #2F4437 / #4A5C50 (tokens.json:108-123).
+  /// surface.disabled knob, never opacity.
   /// Interpretation: the drawing shows the disabled switch only in the off
   /// position; an on-and-disabled switch takes the same colours and keeps
   /// its knob on the right, so position still carries the value.
@@ -194,14 +191,14 @@ class FeedbackThemes {
   /// Radio theme
   ///
   /// Disabled: surface.disabled ring on a surface.raised fill, never
-  /// opacity. Light #A9B2A0 / #E6EAD9, dark
-  /// #4A5C50 / #2F4437 (tokens.json:108-123). Interpretation: the drawing
+  /// opacity.
+  /// Interpretation: the drawing
   /// shows only the unselected disabled radio; a selected one takes the same
   /// colours for ring and dot.
   ///
   /// Selected: text.primary through cs.onSurface, ink #24382C light as drawn
   /// and paper #F5F4ED dark. It used to be cs.primary,
-  /// ink in both schemes, 1.27:1 on the dark base #17251D. Interpretation:
+  /// ink in both schemes. Interpretation:
   /// no dark radio circle is drawn; the dark panel draws the chosen sort row
   /// with a paper check and names paper as the mode's
   /// text and ring colour. Light is unchanged: there
@@ -230,7 +227,7 @@ class FeedbackThemes {
   ///
   /// Active track and thumb: text.primary through cs.onSurface, ink light
   /// and paper dark (tokens.json:54-57). They used to be cs.primary, ink in
-  /// both schemes and 1.27:1 on the dark base #17251D. Light is unchanged.
+  /// both schemes. Light is unchanged.
   /// Interpretation: no slider is drawn in either mode; paper is the dark
   /// panel's colour for controls and text. The value
   /// bubble stays an ink fill with paper text, like the ink snackbar.
@@ -258,16 +255,14 @@ class FeedbackThemes {
       linearTrackColor: colors.progressTrack,
       circularTrackColor: colors.progressTrack,
       // The pull-to-refresh arc is ColorScheme.primary, ink in both modes: on
-      // a paper disc it reads 11.36:1 in both, where on the dark base it was
-      // 1.27:1.
+      // a paper disc it reads 11.36:1 in both.
       refreshBackgroundColor: AppModeColors.refreshDisc(),
     );
   }
 
   /// Scrollbar theme — desktop browsers + macOS/Windows. SQUARE design
   /// (no corner radius), a text.primary thumb at 60% alpha (cs.onSurface:
-  /// ink light, unchanged, and paper dark, where the old ink thumb read
-  /// 1.27:1 on #17251D), always visible on web/desktop so users discover
+  /// ink light, unchanged, and paper dark), always visible on web/desktop so users discover
   /// scrollable regions without hover. Interpretation: no scrollbar is
   /// drawn.
   static ScrollbarThemeData scrollbarTheme(ColorScheme cs) {

@@ -12,7 +12,11 @@ import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/views/social/friends_list/group_invitation_card.dart';
-import 'package:butlery/views/social/friends_list/friends_list_cards.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 
 /// GroupsTab - Groups tab component
@@ -73,29 +77,19 @@ class GroupsTab {
               ),
           ],
 
-          // Existing groups section
-          if (groups.isNotEmpty) ...[
+          if (groups.isNotEmpty)
             SliverToBoxAdapter(
-              child: _buildGroupsHeader(context, groups),
-            ),
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final group = groups[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.space12,
-                      vertical: AppDimensions.space4,
-                    ),
-                    child: GroupCard.build(context, group),
-                  );
-                },
-                childCount: groups.length,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: ButleryTopBar.sideMargin(context),
+                ),
+                child: _buildGroupsSection(context, groups, onCreateGroup),
               ),
             ),
-          ],
 
-          if ((groups.isNotEmpty || pendingInvitations.isNotEmpty) &&
+          // A user with only invitations still needs a way to start a group.
+          if (groups.isEmpty &&
+              pendingInvitations.isNotEmpty &&
               onCreateGroup != null)
             SliverToBoxAdapter(
               child: Padding(
@@ -161,18 +155,51 @@ class GroupsTab {
     );
   }
 
-  static Widget _buildGroupsHeader(
+  static Widget _buildGroupsSection(
     BuildContext context,
     List<FriendCategory> groups,
+    VoidCallback? onCreateGroup,
   ) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: ButleryTopBar.sideMargin(context),
-      ),
-      child: ButleryListSection(
-        title: context.l10n.groupMyGroupsCount(groups.length),
-        rows: const [],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppDimensions.space16),
+        Row(
+          children: [
+            Expanded(
+              child: SectionHeading(
+                context.l10n.groupMyGroupsCount(groups.length),
+                tone: SectionHeadingTone.emphasis,
+              ),
+            ),
+            if (onCreateGroup != null)
+              ButleryTextButton(
+                label: context.l10n.groupNewGroup,
+                icon: ButleryIcons.plus,
+                dense: true,
+                onPressed: onCreateGroup,
+              ),
+          ],
+        ),
+        ButleryListSection(
+          rows: [for (final group in groups) _groupRow(context, group)],
+        ),
+      ],
+    );
+  }
+
+  static Widget _groupRow(BuildContext context, FriendCategory group) {
+    final description = group.description;
+    return ButleryMediaRow(
+      key: ValueKey(group.id),
+      leading: AvatarCircle(glyph: group.emoji ?? '👥'),
+      title: group.name,
+      subtitle: description?.isNotEmpty == true
+          ? '$description\n${group.summary}'
+          : group.summary,
+      chevron: true,
+      onTap: () =>
+          Navigator.pushNamed(context, Routes.groupDetail, arguments: group.id),
     );
   }
 

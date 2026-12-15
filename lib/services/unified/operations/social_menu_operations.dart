@@ -2,8 +2,10 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
+import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/unified/operations/menu_share_writes.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
@@ -47,6 +49,7 @@ class SocialMenuOperations {
     String? message,
     String? customTitle,
     String? originalMenuId,
+    List<WeekTemplateEntry> weekEntries = const [],
   }) async {
     try {
       if (menu.isEmpty) {
@@ -92,11 +95,6 @@ class SocialMenuOperations {
         return false;
       }
 
-      // Calculate menu statistics
-      final totalRecipes = menu.values.fold(
-        0,
-        (total, recipes) => total + recipes.length,
-      );
       // Same source as `sharedByDisplayName` above, for the same reason. This
       // one is easy to miss because it reads as CONTENT rather than
       // attribution — but the default title is persisted on the shared document,
@@ -111,31 +109,21 @@ class SocialMenuOperations {
               ? AppLocale.current.menuCardSharedMenu
               : AppLocale.current.menuDefaultTitle(knownName));
 
-      // Prepare menu data for Firebase
-      final menuData = {
-        'contentType': 'menu',
-        'title': menuTitle,
-        'description': message?.trim(),
-        'menu': menu.map(
-          (category, recipes) => MapEntry(
-            category,
-            recipes.map((recipe) => recipe.toJson()).toList(),
-          ),
-        ),
-        'totalRecipes': totalRecipes,
-        'sharedByUserId': currentUser.uid,
-        'sharedByDisplayName': sharedByDisplayName,
-        'sharedByAvatarUrl': _userService.profileAvatarUrl,
-        'sharedAt': FieldValue.serverTimestamp(),
-        // Same list under the spelling `firestore.rules` and the
-        // GDPR export both speak — see the note in `recipe_sharing_manager`.
-        // Without it a shared menu is unreadable AND unexportable to the very
-        // people it was shared with.
-        'sharedToUserIds': friendUserIds,
-        'isActive': true,
-        'menuType': 'personal_shared',
-        'originalMenuId': ?originalMenuId,
-      };
+      // `sharedToUserIds` is the spelling `firestore.rules` and the GDPR
+      // export both speak — see the note in `recipe_sharing_manager`. Without
+      // it a shared menu is unreadable AND unexportable to the very people it
+      // was shared with.
+      final menuData = menuShareRow(
+        sharerId: currentUser.uid,
+        sharerName: sharedByDisplayName,
+        sharerAvatarUrl: _userService.profileAvatarUrl,
+        title: menuTitle,
+        message: message?.trim(),
+        menu: menu,
+        recipientIds: friendUserIds,
+        weekEntries: weekEntries,
+        originalMenuId: originalMenuId,
+      );
 
       // The shared document, every recipient's record and both rate-limit
       // stamps commit together, so a refused record cannot leave a shared
@@ -181,6 +169,14 @@ class SocialMenuOperations {
       }
 
       await batch.commit();
+      if (!await addMenuShareMembersOrWithdraw(
+        _firestore,
+        sharedMenuRef,
+        sharerId: currentUser.uid,
+        recipientIds: friendUserIds,
+      )) {
+        return false;
+      }
 
       AppLogger.success(
         '✅ Menu shared successfully with ${friendUserIds.length} friends',
@@ -445,21 +441,7 @@ class SocialMenuOperations {
         return null;
       }
 
-      // Parse menu data back to Recipe objects
-      final menu = <String, List<Recipe>>{};
-      if (menuData['menu'] != null) {
-        final menuJson = menuData['menu'] as Map<String, dynamic>;
-        menuJson.forEach((category, recipeList) {
-          if (recipeList is List) {
-            menu[category] = recipeList
-                .map(
-                  (recipeData) =>
-                      Recipe.fromJson(recipeData as Map<String, dynamic>),
-                )
-                .toList();
-          }
-        });
-      }
+      final menu = menuShareDishes(sharedMenuId, menuData);
 
       return {
         'id': sharedMenuId,

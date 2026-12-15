@@ -26,6 +26,7 @@ import 'package:butlery/widgets/common/butlery_focus_ring.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sync/sync_queue_indicator.dart';
 
 enum ButleryTopBarPattern {
@@ -55,6 +56,9 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.secondaryLine,
     this.secondaryLineIsLive = true,
+    this.titleAction,
+    this.titleActionLabel,
+    this.progress,
     this.actions = const [],
     this.leading,
     this.trailing,
@@ -103,7 +107,10 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.systemOverlayStyle,
     this.elevation = 0,
     super.key,
-  }) : pattern = ButleryTopBarPattern.undersida;
+  }) : pattern = ButleryTopBarPattern.undersida,
+       titleAction = null,
+       titleActionLabel = null,
+       progress = null;
 
   /// Vilket mönster fältet ritar.
   final ButleryTopBarPattern pattern;
@@ -118,6 +125,16 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
   /// standard, eftersom raden oftast bär ett antal. Sätt falskt när raden är
   /// fast text.
   final bool secondaryLineIsLive;
+
+  /// Gör titeln till en väljare: en pil efter titeln och hela titeln tryckbar,
+  /// som när listans namn är rubriken i Inköp (Malin 2026-12-07, "Listan är
+  /// rubriken"). Bara rotnivån har det. [titleActionLabel] är åtgärdens namn
+  /// för skärmläsaren, eftersom titeln själv redan läses upp.
+  final VoidCallback? titleAction;
+  final String? titleActionLabel;
+
+  /// En tunn mätstapel (0–1) under sekundärraden. Null ritar ingen.
+  final double? progress;
 
   /// Namnet på vyn bakåtpilen leder till. Bara för [ButleryTopBar.undersida].
   final String? backTo;
@@ -262,6 +279,7 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     if (secondaryLine != null) {
       text += _secondaryGap + _lineHeight(_secondaryStyle) * _secondaryMaxLines;
     }
+    if (progress != null) text += AppDimensions.space8 + _ProgressRule.height;
     final content = text > hitbox ? text : hitbox;
     var height = _isRoot
         ? _padTop + content + _padBottom
@@ -276,7 +294,7 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     // Färgerna kommer ur temats ColorScheme, som byts med läget. Varje slot
     // är en token (lib/theme/app_colors.dart, lightColorScheme och
     // darkColorScheme):
-    //   surface          = surface.base   #F5F4ED ljust / #17251D mörkt
+    //   surface          = surface.base   #F5F4ED ljust
     //                      (tokens.json rad 104–107)
     //   onSurface        = text.primary   #24382C ljust / #F5F4ED mörkt
     //                      (tokens.json rad 54)
@@ -328,15 +346,18 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
               );
               // A one-word title wider than the bar is scaled down toward
               // its unscaled size, never broken between letters.
+              final selectorWidth = titleAction == null
+                  ? 0.0
+                  : AppDimensions.space8 + AppDimensions.iconSizeS;
               final fitted = _isRoot
                   ? wordFitScale(
                       context,
                       title,
                       titleTextStyle,
-                      constraints.maxWidth,
+                      constraints.maxWidth - selectorWidth,
                     )
                   : null;
-              return Text(
+              final text = Text(
                 title,
                 key: const ValueKey('butleryTopBar.title'),
                 style: titleTextStyle,
@@ -346,6 +367,37 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
                 textAlign: centerTitle ? TextAlign.center : TextAlign.start,
                 maxLines: _isRoot ? _rootTitleMaxLines : 1,
                 overflow: TextOverflow.ellipsis,
+              );
+              final action = titleAction;
+              if (action == null) return text;
+              return MergeSemantics(
+                child: Semantics(
+                  hint: titleActionLabel,
+                  button: true,
+                  onTap: action,
+                  child: PressFill(
+                    surface: PressSurface.base,
+                    child: InkWell(
+                      key: const ValueKey('butleryTopBar.titleAction'),
+                      onTap: action,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: hitbox),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(child: text),
+                            const SizedBox(width: AppDimensions.space8),
+                            ButleryIcon(
+                              ButleryIcons.chevronDown,
+                              color: foreground,
+                              size: AppDimensions.iconSizeS,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               );
             },
           ),
@@ -362,6 +414,15 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
               maxLines: _secondaryMaxLines,
               overflow: TextOverflow.ellipsis,
             ),
+          ),
+        ],
+        if (progress != null) ...[
+          const SizedBox(height: AppDimensions.space8),
+          _ProgressRule(
+            key: const ValueKey('butleryTopBar.progress'),
+            value: progress!.clamp(0.0, 1.0),
+            color: foreground,
+            track: cs.outlineVariant,
           ),
         ],
       ],
@@ -670,6 +731,43 @@ class _AccentRuleRow extends StatelessWidget {
               child: Container(
                 height: AppDimensions.borderWidthStandard,
                 color: dark ? cs.outline : cs.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Den tunna mätstapeln under sekundärraden: en mörk del av en ljus skena.
+class _ProgressRule extends StatelessWidget {
+  const _ProgressRule({
+    required this.value,
+    required this.color,
+    required this.track,
+    super.key,
+  });
+
+  static const double height = 2;
+
+  final double value;
+  final Color color;
+  final Color track;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: track)),
+            Positioned.fill(
+              child: FractionallySizedBox(
+                alignment: AlignmentDirectional.centerStart,
+                widthFactor: value,
+                child: ColoredBox(color: color),
               ),
             ),
           ],

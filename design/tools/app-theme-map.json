@@ -59,6 +59,11 @@
    "surface.base",
    "Systemet har inget rent vitt"
   ],
+  "surfaceCard": [
+   "semantic",
+   "surface.card",
+   "Vitt kort på papper (receptsidans ingredienskort och stegrader)"
+  ],
   "cardWhite54": [
    "semantic",
    "overlay.paperCard",

@@ -69,6 +69,21 @@ void main() {
       expect(await vm.refresh(), isFalse);
       expect(vm.hasError, isTrue);
     });
+
+    test('hasLoaded turns true only when a read has answered', () async {
+      final vm = MyContentDecisionsViewModel(reportOutcomesService: outcomes);
+      expect(vm.hasLoaded, isFalse);
+
+      when(() => outcomes.getMyContentDecisions()).thenThrow(Exception('x'));
+      await vm.load();
+      expect(vm.hasLoaded, isFalse);
+
+      when(
+        () => outcomes.getMyContentDecisions(),
+      ).thenAnswer((_) async => []);
+      await vm.load();
+      expect(vm.hasLoaded, isTrue);
+    });
   });
 
   group('DecisionDetailViewModel', () {

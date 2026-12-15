@@ -24,7 +24,6 @@ Future<void> _pumpMenu(
   VoidCallback? onSortCategories,
   VoidCallback? onUncheckAll,
   VoidCallback? onRestoreItems,
-  VoidCallback? onBrowseTemplates,
   VoidCallback? onClearBought,
   VoidCallback? onRenameList,
   VoidCallback? onConvertList,
@@ -43,7 +42,6 @@ Future<void> _pumpMenu(
               () {},
               () {},
               () {},
-              onBrowseTemplates: onBrowseTemplates,
               onSortCategories: onSortCategories,
               onUncheckAll: onUncheckAll,
               onRestoreItems: onRestoreItems,
@@ -169,7 +167,6 @@ void main() {
         onRenameList: () {},
         onConvertList: () {},
         onDeleteList: () {},
-        onBrowseTemplates: () {},
       );
     }
 
@@ -184,7 +181,6 @@ void main() {
         'Ta bort köpta varor',
         'Bocka ur alla',
         'Återställ varor',
-        'Visa mallar',
         'Sortera kategorier',
         'Byt namn på lista',
         'Gör om till delad lista',
@@ -214,7 +210,7 @@ void main() {
       expect(
         dividerY(1),
         allOf(
-          greaterThan(top('Visa mallar')),
+          greaterThan(top('Återställ varor')),
           lessThan(top('Sortera kategorier')),
         ),
       );

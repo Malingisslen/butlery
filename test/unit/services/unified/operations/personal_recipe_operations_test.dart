@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 
 import '../../../../test_support/base_unit_test.dart';
 import '../../../../infrastructure/di/test_service_locator.dart';
@@ -217,6 +218,28 @@ void main() {
             recipeId: 'recipe-123',
             title: 'Updated Title',
             description: 'Updated Description',
+          ),
+        ).called(1);
+      });
+
+      test('passes the delegate\'s update outcome through', () async {
+        when(
+          () => mockDelegate.updateRecipeContentOutcome(
+            recipeId: any(named: 'recipeId'),
+            title: any(named: 'title'),
+          ),
+        ).thenAnswer((_) async => RecipeUpdateOutcome.refusedBeforeWrite);
+
+        final outcome = await operations.updateRecipeContentOutcome(
+          recipeId: 'recipe-123',
+          title: 'Ny',
+        );
+
+        expect(outcome, RecipeUpdateOutcome.refusedBeforeWrite);
+        verify(
+          () => mockDelegate.updateRecipeContentOutcome(
+            recipeId: 'recipe-123',
+            title: 'Ny',
           ),
         ).called(1);
       });

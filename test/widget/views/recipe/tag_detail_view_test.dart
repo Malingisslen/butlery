@@ -259,7 +259,8 @@ void main() {
     expect(find.text('Laxregel'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     expect(find.text('+ Ny regel'), findsOneWidget);
-    expect(find.text('Kör reglerna nu'), findsOneWidget);
+    expect(find.text('Kör Fisks regler'), findsOneWidget);
+    expect(find.text('Kör reglerna nu'), findsNothing);
 
     await tester.tap(find.text('Laxregel'));
     await tester.pumpAndSettle();
@@ -272,6 +273,97 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(fakeVm.toggled, [('t1', 'r1')]);
+  });
+
+  group('running rules', () {
+    final now = DateTime(2026, 10, 10);
+    PersonalTag fisk({required bool withRule}) => PersonalTag(
+      id: 't1',
+      name: 'Fisk',
+      createdAt: now,
+      updatedAt: now,
+      rules: [
+        if (withRule)
+          PersonalTagRule(
+            id: 'r1',
+            name: 'Laxregel',
+            conditions: const [],
+            createdAt: now,
+            updatedAt: now,
+          ),
+      ],
+    );
+
+    testWidgets('the button runs only this tag\'s rules', (tester) async {
+      fakeVm.setState(tags: [fisk(withRule: true)], isLoading: false);
+      await pumpView(tester, 't1');
+
+      await tester.tap(find.text('Kör Fisks regler'));
+      await tester.pumpAndSettle();
+
+      expect(fakeVm.appliedFor, ['t1']);
+    });
+
+    testWidgets('a tag without rules offers no run button', (tester) async {
+      fakeVm.setState(tags: [fisk(withRule: false)], isLoading: false);
+      await pumpView(tester, 't1');
+
+      expect(find.textContaining('Kör '), findsNothing);
+    });
+
+    testWidgets('a saved rule asks Tagga nu, and the answer runs only that '
+        'tag', (tester) async {
+      fakeVm
+        ..countForNewRule = 2
+        ..setState(tags: [fisk(withRule: false)], isLoading: false);
+      await pumpView(tester, 't1');
+
+      await tester.tap(find.text('+ Ny regel'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).at(0), 'Laxregel');
+      await tester.enterText(find.byType(EditableText).at(1), 'lax');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('2 recept matchar'), findsOneWidget);
+      await tester.tap(find.text('Skapa'));
+      await tester.pumpAndSettle();
+
+      expect(fakeVm.createdRules, hasLength(1));
+      expect(
+        find.text('Regeln sparad. 2 sparade recept passar.'),
+        findsOneWidget,
+      );
+      expect(fakeVm.appliedFor, isEmpty);
+
+      await tester.tap(find.text('Tagga nu'));
+      await tester.pumpAndSettle();
+      expect(fakeVm.appliedFor, ['t1']);
+    });
+
+    testWidgets('a rule that failed to save shows the failure, not the saved '
+        'message or Tagga nu', (tester) async {
+      // The success twin above is the positive control: same steps, same
+      // count, and there the saved message and Tagga nu do appear.
+      fakeVm
+        ..countForNewRule = 2
+        ..ruleSaveSucceeds = false
+        ..setState(tags: [fisk(withRule: false)], isLoading: false);
+      await pumpView(tester, 't1');
+
+      await tester.tap(find.text('+ Ny regel'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).at(0), 'Laxregel');
+      await tester.enterText(find.byType(EditableText).at(1), 'lax');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Skapa'));
+      await tester.pumpAndSettle();
+
+      expect(fakeVm.createdRules, hasLength(1));
+      expect(find.textContaining('Regeln sparad'), findsNothing);
+      expect(find.text('Tagga nu'), findsNothing);
+      expect(find.textContaining('Kunde inte skapa regeln'), findsOneWidget);
+    });
   });
 
   group('a rule\'s sheet', () {
@@ -503,9 +595,42 @@ class _RecordingVm extends FakePersonalTagViewModel {
   final deletedRules = <(String, String)>[];
   bool updateSucceeds = true;
   Map<String, int> matchCounts = const {};
+  final appliedFor = <String?>[];
+  final createdRules = <PersonalTagRule>[];
+  int countForNewRule = 0;
 
   @override
   int getRuleMatchCount(String ruleId) => matchCounts[ruleId] ?? 0;
+
+  @override
+  Future<int?> countRecipesMatchingRule(
+    PersonalTag tag,
+    PersonalTagRule rule,
+  ) async => countForNewRule;
+
+  @override
+  void resetRuleCountCache() {}
+
+  bool ruleSaveSucceeds = true;
+
+  @override
+  Future<bool> createRule(String tagId, PersonalTagRule rule) async {
+    createdRules.add(rule);
+    return ruleSaveSucceeds;
+  }
+
+  @override
+  Future<BatchApplyResult> applyRulesToExistingRecipes({
+    String? onlyTagId,
+    void Function(int completed, int total)? onProgress,
+  }) async {
+    appliedFor.add(onlyTagId);
+    return const BatchApplyResult(
+      recipesProcessed: 5,
+      recipesModified: 2,
+      tagsApplied: 2,
+    );
+  }
 
   @override
   Future<bool> updateTag(PersonalTag tag) async {
