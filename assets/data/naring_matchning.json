@@ -391,7 +391,11 @@
     },
     "solrosolja": {
       "food": 40,
-      "gPerDl": 90
+      "gPerDl": 90,
+      "default": {
+        "amount": 1,
+        "unit": "msk"
+      }
     },
     "matolja": {
       "food": 3418,
