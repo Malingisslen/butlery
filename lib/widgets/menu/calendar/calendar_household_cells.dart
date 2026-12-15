@@ -10,6 +10,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 
 String changedByText(AppLocalizations l10n, ChangeNote note) => note.today
@@ -45,16 +46,22 @@ class CalendarReadOnlyEmptyCell extends StatelessWidget {
   const CalendarReadOnlyEmptyCell({super.key});
 
   @override
-  Widget build(BuildContext context) => CalendarCellFrame(
-    selected: false,
-    child: Center(
-      child: Text(
-        context.l10n.weeklyMenuTeenEmptySlot,
-        textAlign: TextAlign.center,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) {
+    final cellWidth = CalendarCellWidth.maybeOf(context);
+    return CalendarCellFrame(
+      selected: false,
+      child: Center(
+        // Wraps between words and shrinks a word that is wider than the cell,
+        // as a dish name does, so large text never breaks it in two.
+        child: WholeWordText(
+          context.l10n.weeklyMenuTeenEmptySlot,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.labelSmall.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          width: cellWidth == null ? null : cellWidth - kCalendarCellChrome,
         ),
       ),
-    ),
-  );
+    );
+  }
 }
