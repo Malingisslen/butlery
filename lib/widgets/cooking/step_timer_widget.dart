@@ -280,7 +280,9 @@ class _TimerDisplay extends StatelessWidget {
     return AnimatedBuilder(
       animation: pulseController,
       builder: (context, child) {
-        final pulseAlpha = isExpired ? pulseController.value : 0.0;
+        final pulseAlpha = isExpired
+            ? AppMotion.curve.transform(pulseController.value)
+            : 0.0;
         return Container(
           // Square — no BorderRadius per design system.
           color: Color.lerp(cs.surface, starGold, pulseAlpha),

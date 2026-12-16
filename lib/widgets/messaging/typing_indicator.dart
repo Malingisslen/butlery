@@ -201,7 +201,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
           0.0,
           1.0,
         );
-        final opacity = (Curves.easeInOut.transform(progress) * 0.8 + 0.2);
+        final opacity = (AppMotion.curve.transform(progress) * 0.8 + 0.2);
 
         return ButleryDisc(
           size: 4,

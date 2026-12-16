@@ -198,7 +198,7 @@ class _VoiceAssistButtonState extends State<VoiceAssistButton>
     final pulsing = state == VoiceAssistState.listening
         ? ScaleTransition(
             scale: Tween<double>(begin: 0.88, end: 1.0).animate(
-              CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
+              CurvedAnimation(parent: _pulse, curve: AppMotion.curve),
             ),
             child: square,
           )

@@ -13,6 +13,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/brand_colors.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/brand/butlery_cloche.dart';
 import 'package:butlery/widgets/common/brand/butlery_lockup.dart';
@@ -93,7 +94,7 @@ class _StartSplashState extends State<StartSplash>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 5),
+    duration: AppMotion.splashLoop,
   );
 
   @override

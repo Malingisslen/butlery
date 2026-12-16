@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_motion.dart';
 
 /// The one hand-sized box with a fill, an edge and rounded corners: the
 /// card, row, tile or chip body that has no component of its own. Views
@@ -109,7 +110,7 @@ class ButleryAnimatedOutlinedBox extends StatelessWidget {
   const ButleryAnimatedOutlinedBox({
     super.key,
     required this.duration,
-    this.curve = Curves.linear,
+    this.curve = AppMotion.curve,
     this.color,
     this.borderColor,
     this.borderWidth = 1,

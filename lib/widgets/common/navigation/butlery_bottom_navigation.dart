@@ -22,7 +22,7 @@ import 'package:flutter/rendering.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/accessibility_utils.dart';
-import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -259,10 +259,8 @@ class _BottomNavTab extends StatelessWidget {
                   // The saffron line under the chosen label, as wide as the
                   // text.
                   AnimatedContainer(
-                    duration: AnimationUtils.getDuration(
-                      context,
-                      AppMotion.micro,
-                    ),
+                    duration: AppMotion.micro.respectingMotion(context),
+                    curve: AppMotion.curve,
                     height: AppDimensions.bottomNavMarkerThickness,
                     width: isSelected ? _textWidth(label, style) : 0,
                     decoration: BoxDecoration(

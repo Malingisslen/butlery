@@ -2,8 +2,10 @@
 // AppDimensions animation names stay gone, and the transitions in the router
 // files take AppMotion's time and curve.
 
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/theme/app_motion.dart';
@@ -79,6 +81,31 @@ void main() {
       routeMotionOffTokens('x', 'transitionDuration: AppMotion.standard'),
       isEmpty,
     );
+  });
+
+  test('AppMotion times and curve equal design/tokens.json motion', () {
+    final motion =
+        (jsonDecode(File('design/tokens.json').readAsStringSync())
+                as Map<String, dynamic>)['motion']
+            as Map<String, dynamic>;
+    final d = motion['durations'] as Map<String, dynamic>;
+    expect(AppMotion.fast.inMilliseconds, d['fast']);
+    expect(AppMotion.micro.inMilliseconds, d['micro']);
+    expect(AppMotion.standard.inMilliseconds, d['standard']);
+    expect(AppMotion.splashLoop.inMilliseconds, d['splashLoop']);
+    expect(AppMotion.pulse.inMilliseconds, d['pulse']);
+
+    final bezier = RegExp(
+      r'^cubic-bezier\(([^)]*)\)$',
+    ).firstMatch(((motion['easing'] as Map)['standard'] as String).trim());
+    expect(bezier, isNotNull);
+    final p = bezier!
+        .group(1)!
+        .split(',')
+        .map((s) => double.parse(s.trim()))
+        .toList();
+    final curve = AppMotion.curve as Cubic;
+    expect([curve.a, curve.b, curve.c, curve.d], p);
   });
 
   // One loop of a reverse-repeating pulse is AppMotion.pulse (R7-4, R8-9).

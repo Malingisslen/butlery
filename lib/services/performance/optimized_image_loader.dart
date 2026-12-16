@@ -10,6 +10,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/core/utils/firebase_url_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -251,13 +253,13 @@ class _OptimizedImageLoaderState extends State<OptimizedImageLoader>
     super.initState();
 
     _fadeController = AnimationController(
-      duration: const Duration(milliseconds: 300),
+      duration: AppMotion.standard,
       vsync: this,
     );
 
     _fadeAnimation = CurvedAnimation(
       parent: _fadeController,
-      curve: Curves.easeIn,
+      curve: AppMotion.curve,
     );
 
     if (widget.enableThumbnail) {
@@ -320,10 +322,8 @@ class _OptimizedImageLoaderState extends State<OptimizedImageLoader>
         if (widget.enableThumbnail && _thumbnailUrl != null)
           AnimatedOpacity(
             opacity: _isLoadingFull ? 1.0 : 0.0,
-            duration: AnimationUtils.getDuration(
-              context,
-              const Duration(milliseconds: 200),
-            ),
+            duration: AppMotion.micro.respectingMotion(context),
+            curve: AppMotion.curve,
             child: _buildThumbnailLayer(),
           ),
 
@@ -339,10 +339,8 @@ class _OptimizedImageLoaderState extends State<OptimizedImageLoader>
         else if (_isLoadingFull && widget.placeholder != null)
           AnimatedOpacity(
             opacity: _isLoadingFull ? 1.0 : 0.0,
-            duration: AnimationUtils.getDuration(
-              context,
-              const Duration(milliseconds: 200),
-            ),
+            duration: AppMotion.micro.respectingMotion(context),
+            curve: AppMotion.curve,
             child: widget.placeholder!,
           ),
       ],
