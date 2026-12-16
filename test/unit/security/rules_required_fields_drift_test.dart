@@ -31,6 +31,7 @@ import 'dart:io';
 import 'package:butlery/models/cook_event.dart';
 import 'package:butlery/models/feedback_entry.dart';
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
+import 'package:butlery/models/tagging/nutrition_verdict.dart';
 import 'package:butlery/models/tagging/ingredient_column.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -190,6 +191,32 @@ final _requiredLists = <_Required>[
       oldWords: ['jul'],
       newWords: ['jul', 'skinka'],
     ).toFirestore().keys.toSet(),
+  ),
+  // The narrowest nutrition create: an ok verdict, no comment, no batchId.
+  _Required(
+    label: 'ingredient_change_requests nutrition create',
+    anchor: 'function nutritionCreateOk',
+    mustContain: 'rowKey',
+    writer: 'IngredientChangeRequest.toFirestore',
+    sent: () => const IngredientChangeRequest.nutritionVerdict(
+      nutrition: NutritionVerdict(
+        rowKey: 'beer',
+        sig: 'abcdefabcdef',
+        action: NutritionVerdictAction.ok,
+      ),
+    ).toFirestore().keys.toSet(),
+  ),
+  _Required(
+    label: 'ingredient_change_requests nutrition edit',
+    anchor: 'function nutritionEditOk',
+    mustContain: 'gPerDl',
+    writer: 'NutritionRowEdit.toMap',
+    sent: () => const NutritionRowEdit(
+      foodId: '200',
+      state: '-',
+      gPerDl: '',
+      units: '',
+    ).toMap().keys.toSet(),
   ),
   _Required(
     label: 'ingredient_change_requests textOk',

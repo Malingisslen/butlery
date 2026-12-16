@@ -21,6 +21,7 @@ import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
+import 'package:butlery/models/tagging/nutrition_verdict.dart';
 import 'package:butlery/models/tagging/ingredient_column.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/menu/meal_box.dart';
@@ -254,6 +255,22 @@ const allowlists = <Allowlist>[
     writer:
         'lib/models/tagging/ingredient_change_request.dart '
         'IngredientChangeRequest.toFirestore',
+  ),
+  // Admin nutrition verdicts (`kind: nutrition`, BUT-2499), the third limb,
+  // and the four cells an edit carries.
+  Allowlist(
+    label: 'ingredient_change_requests nutrition create',
+    mustContain: 'rowKey',
+    anchor: 'function nutritionCreateOk',
+    writer:
+        'lib/models/tagging/ingredient_change_request.dart '
+        'IngredientChangeRequest.toFirestore',
+  ),
+  Allowlist(
+    label: 'ingredient_change_requests nutrition edit',
+    mustContain: 'gPerDl',
+    anchor: 'function nutritionEditOk',
+    writer: 'lib/models/tagging/nutrition_verdict.dart NutritionRowEdit.toMap',
   ),
   Allowlist(
     label: 'ingredient_change_requests changes columns',
@@ -540,10 +557,32 @@ Map<String, Set<String>> writtenKeys() => {
         note: 'n',
         batchId: 'b',
       ).toFirestore().keys.toSet(),
+  'ingredient_change_requests nutrition create':
+      const IngredientChangeRequest.nutritionVerdict(
+        nutrition: NutritionVerdict(
+          rowKey: 'beer',
+          sig: 'abcdefabcdef',
+          action: NutritionVerdictAction.edit,
+          comment: 'c',
+          edit: _nutritionEditFixture,
+        ),
+        batchId: 'b',
+      ).toFirestore().keys.toSet(),
+  'ingredient_change_requests nutrition edit': _nutritionEditFixture
+      .toMap()
+      .keys
+      .toSet(),
   'ingredient_change_requests changes columns': {
     for (final c in IngredientColumn.values) c.csvName,
   },
 };
+
+const _nutritionEditFixture = NutritionRowEdit(
+  foodId: '200',
+  state: '-',
+  gPerDl: '',
+  units: '',
+);
 
 const _lineChoicesFixture = LineChoices(
   lines: [

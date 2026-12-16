@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
 import 'package:butlery/models/tagging/ingredient_column.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/models/tagging/nutrition_verdict.dart';
 
 IngredientData _row({DateTime? updatedAt}) => IngredientData(
   id: 'milk',
@@ -351,5 +352,104 @@ void main() {
         expect(doc.containsKey('newWords'), isFalse);
       },
     );
+  });
+
+  group('nutrition verdicts (BUT-2499)', () {
+    const edit = NutritionRowEdit(
+      foodId: '200',
+      state: 'kokt',
+      gPerDl: '140',
+      units: 'burk:400;st:60',
+    );
+
+    test('an edit writes exactly the contract, cells as text', () {
+      final doc = const IngredientChangeRequest.nutritionVerdict(
+        nutrition: NutritionVerdict(
+          rowKey: 'beer',
+          sig: 'abcdefabcdef',
+          action: NutritionVerdictAction.edit,
+          comment: 'fel vikt',
+          edit: edit,
+        ),
+        batchId: 'b1',
+      ).withIdentity(id: 'x', createdBy: 'admin').toFirestore();
+      expect(doc.keys.toSet(), {
+        'kind',
+        'rowKey',
+        'sig',
+        'action',
+        'comment',
+        'edit',
+        'batchId',
+        'status',
+        'createdBy',
+        'createdAt',
+      });
+      expect(doc['kind'], 'nutrition');
+      expect(doc['action'], 'edit');
+      expect(doc['edit'], {
+        'foodId': '200',
+        'state': 'kokt',
+        'gPerDl': '140',
+        'units': 'burk:400;st:60',
+      });
+      expect(doc['status'], 'pending');
+      expect(doc['createdBy'], 'admin');
+      expect(doc['createdAt'], isA<FieldValue>());
+    });
+
+    test('ok and fel carry no edit; an empty comment is left out', () {
+      final ok = const IngredientChangeRequest.nutritionVerdict(
+        nutrition: NutritionVerdict(
+          rowKey: 'beer',
+          sig: 'abcdefabcdef',
+          action: NutritionVerdictAction.ok,
+          edit: edit,
+        ),
+      ).toFirestore();
+      expect(ok['action'], 'ok');
+      expect(ok.containsKey('edit'), isFalse);
+      expect(ok.containsKey('comment'), isFalse);
+      final wrong = const IngredientChangeRequest.nutritionVerdict(
+        nutrition: NutritionVerdict(
+          rowKey: 'beer',
+          sig: 'abcdefabcdef',
+          action: NutritionVerdictAction.wrong,
+          comment: 'fel livsmedel',
+        ),
+      ).toFirestore();
+      expect(wrong['action'], 'fel');
+      expect(wrong['comment'], 'fel livsmedel');
+    });
+
+    test('reads back the verdict; other kinds carry none', () async {
+      final fs = FakeFirebaseFirestore();
+      final col = fs.collection('ingredient_change_requests');
+      await col.doc('n1').set({
+        'kind': 'nutrition',
+        'rowKey': 'beer',
+        'sig': 'abcdefabcdef',
+        'action': 'edit',
+        'edit': edit.toMap(),
+        'status': 'conflict',
+        'reason': 'row-changed',
+        'csvValue': {'beer': '0123456789ab'},
+      });
+      await col.doc('w1').set({'kind': 'occasionList', 'listKey': 'x'});
+      final n = IngredientChangeRequest.fromFirestore(
+        await col.doc('n1').get(),
+      );
+      expect(n.isNutrition, isTrue);
+      expect(n.isWordList, isFalse);
+      expect(n.nutrition!.rowKey, 'beer');
+      expect(n.nutrition!.action, NutritionVerdictAction.edit);
+      expect(n.nutrition!.edit!.toMap(), edit.toMap());
+      expect(n.status, IngredientChangeStatus.conflict);
+      final w = IngredientChangeRequest.fromFirestore(
+        await col.doc('w1').get(),
+      );
+      expect(w.isNutrition, isFalse);
+      expect(w.nutrition, isNull);
+    });
   });
 }
