@@ -1226,12 +1226,14 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                 _openStepTimer(context, index, vm.instructions[index]),
           ),
           // BUT-1199: first-use hint for the long-press-step → timer gesture.
-          SwipeHintBanner(
-            seenKey: SwipeHintBanner.cookingStepSeenKey,
-            icon: ButleryIcons.hand,
-            message: context.l10n.cookingStepHintText,
-            onInk: true,
-          ),
+          // The step text keeps the height on a low window (split screen).
+          if (MediaQuery.sizeOf(context).height >= 300)
+            SwipeHintBanner(
+              seenKey: SwipeHintBanner.cookingStepSeenKey,
+              icon: ButleryIcons.hand,
+              message: context.l10n.cookingStepHintText,
+              onInk: true,
+            ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(AppDimensions.space16),
