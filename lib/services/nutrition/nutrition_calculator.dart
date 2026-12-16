@@ -395,6 +395,17 @@ class NutritionCalculator {
         unit,
   ];
 
+  /// The table entry a line named [name] is matched to, the same way
+  /// [calculate] picks it before relatives and household choices; null when
+  /// none is.
+  String? tableKey(String name) {
+    for (final candidate in _candidates(name)) {
+      final key = table.curatedKey(candidate);
+      if (key != null) return key;
+    }
+    return null;
+  }
+
   /// Names to look [name] up under, most specific first: as written, then
   /// normalised ("hackad gul lök" → "gul lök"), each also with leading words
   /// dropped ("färsk koriander" → "koriander").
