@@ -387,19 +387,31 @@ class NutritionCalculator {
     final whole = NutritionKey.lookupKey(name);
     final key = NutritionKey.lookupKey(name.split(_liquidOrContainer).first);
     if (key.isEmpty) return const [];
-    final normalized = NutritionKey.lookupKey(
-      IngredientNormalizer.normalize(key).normalized,
+    // "valnötter, grovt hackade": after a comma or "(" the line usually
+    // describes the food, so the part before it is tried too. It comes last
+    // because "stor, mjölig potatis" puts the food after the comma.
+    final head = NutritionKey.lookupKey(
+      name
+          .split(_description)
+          .firstWhere((p) => p.trim().isNotEmpty, orElse: () => '')
+          .split(_liquidOrContainer)
+          .first,
     );
     return [
       if (whole.isNotEmpty && whole != key) whole,
-      for (final candidate in {key, normalized})
+      for (final candidate in {key, _normalized(key), head, _normalized(head)})
         if (candidate.isNotEmpty)
           for (final words in [candidate.split(' ')])
             for (var i = 0; i < words.length; i++) words.sublist(i).join(' '),
     ];
   }
 
+  static String _normalized(String key) => key.isEmpty
+      ? ''
+      : NutritionKey.lookupKey(IngredientNormalizer.normalize(key).normalized);
+
   static final _liquidOrContainer = RegExp(r'\s+(?:i|på)\s+');
+  static final _description = RegExp(r'\s*[,(]');
 
   static T? _firstOrNull<T>(Iterable<T?> values) {
     for (final v in values) {

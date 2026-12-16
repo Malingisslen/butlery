@@ -96,6 +96,28 @@ void main() {
     });
   });
 
+  group('names with a description', () {
+    test('the food before a comma or "(" is found', () {
+      final summary = _calc().calculate(
+        ingredients: [
+          _line(1, 'dl', 'röda linser, sköljda och avrunna'),
+          _line(1, 'dl', 'mjölk (gärna lättmjölk)'),
+        ],
+        portions: 1,
+      );
+      expect([for (final l in summary.lines) l.food?.id], [10, 1]);
+    });
+
+    test('a food named after the comma is still found', () {
+      final summary = _calc().calculate(
+        ingredients: [_line(1, null, 'stor, fint skuren kycklingfilé')],
+        portions: 1,
+      );
+      expect(summary.lines.single.food?.id, 11);
+      expect(summary.lines.single.grams, closeTo(150, 1e-9));
+    });
+  });
+
   group('portions', () {
     final lines = [_line(200, 'g', 'mjölk')]; // 120 kcal
 
