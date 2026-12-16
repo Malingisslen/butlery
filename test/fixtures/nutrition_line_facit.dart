@@ -63,7 +63,7 @@ const List<LineCase> nutritionLineFacit = [
   ]),
   // An amount inside the name.
   LineCase('(350 g) krusbär', [ExpectedLine(_c, foodId: 566, grams: 350)]),
-  LineCase('(350 g) gåsflott', [ExpectedLine(_noMatch)]),
+  LineCase('(350 g) pancetta', [ExpectedLine(_noMatch)]),
   LineCase('medelstora nektariner (300 g)', [
     ExpectedLine(_c, foodId: 576, grams: 300),
   ]),
@@ -102,7 +102,7 @@ const List<LineCase> nutritionLineFacit = [
     ExpectedLine(_noAmount, foodId: 364),
   ]),
   // The food is what comes before "i", not the liquid it sits in.
-  LineCase('1 burk musslor i vatten (225 g)', [ExpectedLine(_noMatch)]),
+  LineCase('1 burk drakfrukt i vatten (225 g)', [ExpectedLine(_noMatch)]),
   // Rows keyed on the whole name keep winning over the split at "i" / "på".
   LineCase('200 g kikärtor på burk', [
     ExpectedLine(_c, foodId: 3815, grams: 200),
@@ -158,7 +158,7 @@ const List<LineCase> nutritionLineFacit = [
   LineCase('1 dl mjölk eller vatten', [
     ExpectedLine(_c, foodId: 123, grams: 103),
   ]),
-  LineCase('150 g sidfläsk eller bacon', [
+  LineCase('150 g guanciale eller bacon', [
     ExpectedLine(_c, foodId: 1003, grams: 150),
   ]),
   LineCase('hallon eller andra bär', [ExpectedLine(_noAmount, foodId: 523)]),
@@ -188,9 +188,9 @@ const List<LineCase> nutritionLineFacit = [
     structured: StructuredLine(2, 'msk', 'smör till pensling'),
   ),
   LineCase(
-    '150 g sidfläsk eller bacon',
+    '150 g guanciale eller bacon',
     [ExpectedLine(_c, foodId: 1003, grams: 150)],
-    structured: StructuredLine(150, 'g', 'sidfläsk eller bacon'),
+    structured: StructuredLine(150, 'g', 'guanciale eller bacon'),
   ),
   LineCase(
     'eller 100 g skalade räkor',
