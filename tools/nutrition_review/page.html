@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Näringsgranskning</title>
+<meta name="claude:search" content="En privat granskningslista över appens ingredienser med näringsvärden, livsmedel, volym- och styckvikter. Varje rad visar hur vikterna stämmer mot norska, amerikanska och svenska tabeller och kan markeras som rätt eller fel med en kommentar. Liknar en checklista eller ett granskningsprotokoll, med sökfält och filterchips.">
+<!--KIT-->
+<style>
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:light}
+body{margin:0;background:var(--butlery-surface-base);color:var(--butlery-text-primary);font-family:'ButlerySans',system-ui,sans-serif;font-size:16px;line-height:1.5;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:16px 16px 80px}
+h1{font-size:28px;line-height:1.1;margin:8px 0 4px;overflow-wrap:anywhere;hyphens:auto}
+.sub{color:var(--butlery-text-secondary);margin:0 0 16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:16px}
+.stat{background:var(--butlery-surface-card);border:1px solid var(--butlery-border-subtle);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:14px;color:var(--butlery-text-secondary)}
+.tools{position:sticky;top:0;z-index:2;background:var(--butlery-surface-base);padding:8px 0}
+.tools input{width:100%;font-size:16px;min-height:44px}
+.b-chips{display:flex;flex-wrap:nowrap;gap:8px;margin-top:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+button{font-family:inherit}
+.b-chip{min-height:40px;font-size:14px;cursor:pointer;flex:none;white-space:nowrap}
+.group{margin:20px 0 6px;font-size:14px;font-weight:700;color:var(--butlery-text-secondary)}
+.card{background:var(--butlery-surface-card);border:1px solid var(--butlery-border-subtle);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.card.flag{border-color:var(--butlery-action-primary)}
+.head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.head h2{font-size:17px;margin:0;flex:1 1 auto}
+.line{font-size:14px;color:var(--butlery-text-secondary);margin:2px 0;overflow-wrap:anywhere}
+.head h2{overflow-wrap:anywhere}
+.line strong{color:var(--butlery-text-primary);font-weight:600}
+.cmp{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.cmp li{display:flex;gap:6px;flex-wrap:wrap;padding:3px 0;border-top:1px solid var(--butlery-border-subtle)}
+.cmp .dev{margin-left:auto;font-weight:700}
+.cmp .bad{color:var(--butlery-action-danger)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts button{min-height:44px}
+textarea{width:100%;font:inherit;font-size:16px;min-height:72px;border-radius:10px;border:1px solid var(--butlery-border-control);background:var(--butlery-surface-base);color:var(--butlery-text-primary);padding:8px;margin-top:8px}
+.mark{font-size:14px;margin-top:6px}
+.more{display:block;width:100%;margin-top:12px;min-height:44px}
+details{background:var(--butlery-surface-card);border:1px solid var(--butlery-border-subtle);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:15px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.empty{padding:24px;text-align:center;color:var(--butlery-text-secondary)}
+:focus-visible{outline:3px solid var(--butlery-action-primary);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Ingredienslistan – näring</h1>
+<p class="sub" id="sub">Laddar listan …</p>
+<div class="stats" id="stats"></div>
+<details>
+<summary>Så läser du sidan</summary>
+<p>Varje kort är en ingrediens i appens lista: vilket livsmedel hos Livsmedelsverket den räknas som, i vilket tillstånd, näring per 100 g och vad en dl eller en styck väger.</p>
+<p><strong>Flaggad</strong> betyder att vår vikt skiljer sig mer än <span id="lim">15</span> % från en jämförelsetabell. Jämförelsen tar den variant i tabellen som ligger närmast vår vikt (till exempel hackad eller skivad, liten eller stor), Raden flaggas när alla tabeller som har måttet avviker åt samma håll.</p>
+<p><strong>Källorna oense</strong> betyder att en tabell avviker men en annan stämmer med oss, eller att de drar åt olika håll. Titta på dem efter de flaggade.</p>
+<p><strong>Ej jämförd</strong> betyder att ingen tabell har just den varan och måttet. Paket, burk och påse jämförs aldrig, eftersom förpackningar varierar.</p>
+<p>Tryck <strong>Stämmer</strong> när en rad är rätt och <strong>Fel</strong> när något ska ändras, och skriv vad. Dina markeringar sparas här och förs in i appen som en ändringslista på GitHub som du godkänner.</p>
+<p>Källor: Matvaretabellen, Mattilsynet (CC BY 4.0). USDA FoodData Central, SR Legacy (fri för alla). Livsmedelsverket, PM 2024 Volymvikter, viktförändringsfaktorer och avfall (bara som kontroll). Näringsvärden: Livsmedelsverkets livsmedelsdatabas (CC BY 4.0).</p>
+</details>
+<div class="tools">
+<input class="b-input search" id="q" type="search" placeholder="Sök ingrediens eller livsmedel" aria-label="Sök ingrediens eller livsmedel">
+<div class="b-chips" id="chips" role="group" aria-label="Filter"></div>
+</div>
+<p class="line" id="dbnote">Ansluter för att kunna spara dina markeringar …</p>
+<p class="line" id="count" aria-live="polite"></p>
+<div id="list"></div>
+<button class="b-btn outlined more" id="more" hidden>Visa fler</button>
+</main>
+<script>
+{
+const STATE={ra:'rå',kokt:'kokt',torkad:'torkad',burk:'konserv',pulver:'pulver',fryst:'fryst',tillagad:'tillagad','-':''};
+const SRC={mvt:'Norge',usda:'USA',lv:'Livsmedelsverket'};
+const CHECK={v1:'från gamla listan',agent:'kontrollerad av Claude',utkast:'utkast',malin:'godkänd av dig'};
+const WS={v1:'från gamla listan',butlery:'satt av Claude'};
+const PAGE=40;
+let data=null,marks={},db=null,filter='alla',query='',shown=PAGE,open=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>v==null||v===''?'–':String(Math.round(v*10)/10).replace('.',',');
+const did=id=>id.replace(/[^A-Za-z0-9_-]/g,c=>'_'+c.charCodeAt(0).toString(16));
+const sig=r=>r.sig||'saknas';
+const CHIPS=[
+ ['alla','Alla',()=>true],
+ ['flag','Flaggade',r=>r.flag],
+ ['mixed','Källorna oense',r=>r.mixed],
+ ['unc','Ej jämförda',r=>r.uncompared],
+ ['claude','Vikt satt av Claude',r=>r.ws==='butlery'],
+ ['todo','Ej granskade av dig',r=>!marks[r.id]&&r.check!=='malin'],
+ ['fel','Markerade fel',r=>marks[r.id]?.s==='fel'],
+ ['neg','Försumbara',r=>r.kind==='negligible'],
+ ['miss','Utan livsmedel',null]
+];
+function stats(){
+ const s=data.summary;
+ const items=[[s.rows,'rader i näringslistan'],[s.flagged,'flaggade'],[s.sourcesDisagree,'där källorna är oense'],[s.compared,'jämförda mot tabeller'],[s.notCompared,'kunde inte jämföras'],[s.approvedByMalin+data.rows.filter(r=>marks[r.id]?.s==='ok'&&marks[r.id].sig===r.sig&&r.check!=='malin').length,'godkända av dig'],[s.withoutNutritionRow,'ingredienser utan livsmedel']];
+ document.getElementById('stats').innerHTML=items.map(([n,l])=>`<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('');
+}
+function chips(){
+ document.getElementById('chips').innerHTML=CHIPS.map(([k,l])=>`<button class="b-chip${k===filter?' selected':''}" data-k="${k}" aria-pressed="${k===filter}">${esc(l)}</button>`).join('');
+}
+function matches(r){
+ if(!query)return true;
+ return (r.name+' '+(r.food||'')+' '+(r.group||'')+' '+(r.extra||'')).toLowerCase().includes(query);
+}
+function markHtml(r){
+ const m=marks[r.id];if(!m)return '';
+ const stale=m.sig&&m.sig!==sig(r)?' · raden har ändrats sedan du markerade':'';
+ if(r.kind==='missing')return `<p class="mark">Ditt förslag: ${esc(m.t)}</p>`;
+ return `<p class="mark">${m.s==='ok'?'✓ Du har markerat att raden stämmer':'✗ Du har markerat fel'}${m.t?': '+esc(m.t):''}${esc(stale)}</p>`;
+}
+function actHtml(r){
+ if(!db)return '';
+ if(open===r.id)return `<textarea id="t-${esc(r.id)}" aria-label="Vad är fel med ${esc(r.name)}?" placeholder="Vad är fel? T.ex. en dl väger nog 70 g, eller fel livsmedel">${esc(marks[r.id]?.t||'')}</textarea><div class="acts"><button class="b-btn" data-a="save" data-id="${esc(r.id)}">Spara</button><button class="b-btn text" data-a="cancel">Avbryt</button></div>`;
+ return `<div class="acts"><button class="b-btn secondary" data-a="ok" data-id="${esc(r.id)}">Stämmer</button><button class="b-btn outlined" data-a="fel" data-id="${esc(r.id)}">Fel …</button>${marks[r.id]?`<button class="b-btn text" data-a="clear" data-id="${esc(r.id)}">Ta bort markering</button>`:''}</div>`;
+}
+function card(r){
+ const w=Object.entries(r.w).map(([u,g])=>`1 ${esc(u)} = ${num(g)} g`).join(' · ');
+ const cmp=r.cmp.map(c=>`<li><span>1 ${esc(c.unit)}: vår ${num(c.ours)} g, ${esc(SRC[c.src])} ${num(c.g)} g${c.variant?' ('+esc(c.variant)+')':''}${c.approx?' · närliggande vara':''}</span><span class="dev${c.flag?' bad':''}">${c.dev>0?'+':''}${esc(c.dev)} %</span><span class="line" style="flex-basis:100%">${esc(c.name)}${c.all.length>1?' · varianter '+c.all.map(num).join(', ')+' g':''}</span></li>`).join('');
+ const pills=(r.flag?'<span class="b-pill warning">Flaggad</span>':'')+(r.mixed?'<span class="b-pill">Källorna oense</span>':'')+(r.uncompared?'<span class="b-pill">Ej jämförd</span>':'')+(r.kind==='negligible'?'<span class="b-pill">Försumbar</span>':'')+(r.onlyNutrition?'<span class="b-pill">Bara i näringslistan</span>':'');
+ const extra=[r.def?'standardmängd '+esc(r.def):'',r.taste?'efter smak':'',r.extra?'fler namn: '+esc(r.extra.split(';').join(', ')):''].filter(Boolean).join(' · ');
+ return `<article class="card${r.flag?' flag':''}" id="c-${esc(r.id)}"><div class="head"><h2>${esc(r.name)}</h2>${pills}</div>
+${r.food?`<p class="line">Räknas som <strong>${esc(r.food)}</strong>${STATE[r.state]?' · '+esc(STATE[r.state]):''} · nr ${esc(r.foodId)}</p>
+<p class="line">Per 100 g: ${num(r.kcal)} kcal · protein ${num(r.protein)} g · fett ${num(r.fat)} g · kolhydrater ${num(r.carbs)} g</p>`:`<p class="line">${r.kind==='negligible'?'Räknas inte i näringen: mängden i ett recept är för liten för att märkas (kryddor, vatten och liknande).':'Inget livsmedel valt.'}</p>`}
+${w?`<p class="line">Vikt: <strong>${w}</strong></p>`:''}
+${cmp?`<ul class="cmp">${cmp}</ul>`:''}
+<p class="line">${r.ws?'Vikten: '+esc(WS[r.ws]||r.ws)+' · ':''}Granskning: ${esc(CHECK[r.check]||r.check)}${extra?' · '+extra:''}</p>
+${r.note?`<p class="line">Anteckning: ${esc(r.note)}</p>`:''}
+${markHtml(r)}${actHtml(r)}</article>`;
+}
+function missCard(m){
+ const r={id:m.id,name:m.name,w:{},foodId:'',state:'',kind:'missing'};
+ return `<article class="card" id="c-${esc(m.id)}"><div class="head"><h2>${esc(m.name)}</h2><span class="b-pill">Utan livsmedel</span></div>
+<p class="line">${esc(m.group)}${m.note?' · '+esc(m.note):''}</p>${markHtml(r)}${db?(open===m.id?actHtml(r).replace('Vad är fel? T.ex. en dl väger nog 70 g, eller fel livsmedel','Vilket livsmedel borde den räknas som?'):`<div class="acts"><button class="b-btn outlined" data-a="fel" data-id="${esc(m.id)}">Föreslå livsmedel …</button>${marks[m.id]?`<button class="b-btn text" data-a="clear" data-id="${esc(m.id)}">Ta bort markering</button>`:''}</div>`):''}</article>`;
+}
+function render(){
+ stats();chips();
+ let html='',total=0;
+ if(filter==='miss'){
+  const list=data.missing.filter(m=>!query||(m.name+' '+m.group).toLowerCase().includes(query)).sort((a,b)=>(a.group+a.name).localeCompare(b.group+b.name,'sv'));
+  total=list.length;let g=null;
+  for(const m of list.slice(0,shown)){if(m.group!==g){g=m.group;html+=`<h3 class="group">${esc(g||'Utan grupp')}</h3>`}html+=missCard(m)}
+ }else{
+  const test=CHIPS.find(c=>c[0]===filter)[2];
+  const list=data.rows.filter(r=>test(r)&&matches(r));
+  total=list.length;let g=null;
+  for(const r of list.slice(0,shown)){if(r.group!==g){g=r.group;html+=`<h3 class="group">${esc(g||'Bara i näringslistan')}</h3>`}html+=card(r)}
+ }
+ document.getElementById('list').innerHTML=html||'<p class="empty">Inga rader matchar.</p>';
+ document.getElementById('count').textContent=`Visar ${Math.min(shown,total)} av ${total}`;
+ document.getElementById('more').hidden=shown>=total;
+}
+async function save(id,s,t){
+ const r=data.rows.find(x=>x.id===id)||{id,w:{},foodId:'',state:'',kind:'missing'};
+ const doc={id,s,t:t||'',at:new Date().toISOString(),sig:sig(r)};
+ const prev=marks[id];marks[id]=doc;open=null;render();
+ try{await db.doc('marks/'+did(id)).set(doc)}catch(e){if(prev)marks[id]=prev;else delete marks[id];render();document.getElementById('sub').textContent='Kunde inte spara markeringen. Försök igen.'}
+}
+async function clear(id){
+ const prev=marks[id];delete marks[id];render();
+ try{await db.doc('marks/'+did(id)).delete()}catch(e){marks[id]=prev;render()}
+}
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;filter=b.dataset.k;shown=PAGE;open=null;render()});
+document.getElementById('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();shown=PAGE;render()});
+document.getElementById('more').addEventListener('click',()=>{shown+=PAGE;render()});
+document.getElementById('list').addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,a=b.dataset.a;
+ if(a==='ok')save(id,'ok','');
+ else if(a==='fel'){open=id;render();document.getElementById('t-'+id)?.focus()}
+ else if(a==='cancel'){open=null;render()}
+ else if(a==='save')save(id,'fel',document.getElementById('t-'+id).value.trim());
+ else if(a==='clear')clear(id);
+});
+fetch('data.json').then(r=>r.json()).then(d=>{
+ data=d;
+ document.getElementById('lim').textContent=d.flagLimit;
+ document.getElementById('sub').textContent=`Jämförd mot: ${d.summary.sources.join(', ')}.`+(d.summary.onlyInNutrition?` ${d.summary.onlyInNutrition} rader finns bara i näringslistan, inte i ingredienslistan.`:'')+(d.unknownIds.length?` ${d.unknownIds.length} rader har ett id som saknas i ingredienslistan.`:'');
+ render();
+}).catch(()=>{document.getElementById('sub').textContent='Listan kunde inte laddas.'});
+(async()=>{
+ try{
+  const note=document.getElementById('dbnote');
+  const off=()=>{note.textContent='Markeringar kan inte sparas här. Öppna sidan i Claude, inloggad som du.'};
+  if(!window.claude?.use){off();return}
+  const d=await claude.use('db');if(!d){off();return}
+  const snap=await d.collection('marks').get();
+  for(const x of snap.docs){const v=x.data();if(v.id)marks[v.id]=v}
+  db=d;note.hidden=true;if(data)render();
+ }catch(e){document.getElementById('dbnote').textContent='Dina markeringar kunde inte läsas in. Ladda om sidan.'}
+})();
+}
+</script>
+</body>
+</html>
