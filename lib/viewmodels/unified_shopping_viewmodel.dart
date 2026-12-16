@@ -501,7 +501,12 @@ class UnifiedShoppingViewModel extends BaseViewModel {
             .where((i) => i.id == itemId)
             .firstOrNull;
         final userId = currentUserId;
-        if (toggled != null && userId != null) {
+        // Del 4: a household tick another member's phone made first does
+        // not fill the pantry again (`householdTickCounted`).
+        final counted =
+            activeList?.isHousehold != true ||
+            _shoppingService.householdTickCounted(itemId);
+        if (toggled != null && userId != null && counted) {
           // Fire-and-forget so the tick never waits on the pantry.
           unawaited(_addToPantry(userId, toggled, wasBought: wasBought));
         }
