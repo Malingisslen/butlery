@@ -363,8 +363,6 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
 export const COLLECTIONS_TO_KEEP = [
   "site_configs",
   "tag_configs",
-  // Reference weights the seed workflow writes; a reset would cost a reseed.
-  "admin_data",
   "ingredients",
   "ingredient_substitutions",
   "butlery_archive",
