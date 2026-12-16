@@ -5,8 +5,7 @@
  * 24 months is **warned, then purged** unless it reactivates. See
  * `docs/security/family-data-retention.md`.
  *
- * "Family data" = the household's `diner_profiles` + `family_ratings`. The
- * household doc and member accounts have their own lifecycle and are NOT
+ * The household doc and member accounts have their own lifecycle and are NOT
  * deleted here.
  *
  * Two-pass, so data is never purged the instant it becomes eligible:
@@ -340,9 +339,11 @@ async function processHousehold(
     familyDataPurgedAt: Timestamp.fromDate(now),
   });
   result.purged++;
-  logger.info(
-    `family-retention: purged ${childDocs.length} family docs for household ${hid}`
-  );
+  const purgedWhat = [
+    ...(childDocs.length > 0 ? [`${childDocs.length} family docs`] : []),
+    ...(shares?.exists === true ? ["the list and pantry"] : []),
+  ].join(" and ");
+  logger.info(`family-retention: purged ${purgedWhat} for household ${hid}`);
 }
 
 /**

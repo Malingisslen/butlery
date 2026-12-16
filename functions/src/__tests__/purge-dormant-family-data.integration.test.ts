@@ -343,6 +343,11 @@ async function main(): Promise<void> {
   const unstampedElapsed = `hh-unstamped-${RUN}`;
   await seedBareHousehold(unstampedElapsed, `m-us-${RUN}`, ts(-1 * DAY));
   await seedShares(unstampedElapsed, null, null);
+  // Nor a list head: only the row itself shows there is a list.
+  const headlessElapsed = `hh-headless-${RUN}`;
+  await seedBareHousehold(headlessElapsed, `m-hl-${RUN}`, ts(-1 * DAY));
+  await db.doc(`households/${headlessElapsed}/lists/main/household_list_items/i1`)
+    .set({ name: "Lök" });
   const bare = `hh-bare-${RUN}`;
   await seedBareHousehold(bare, `m-bare-${RUN}`);
   const pantryInUse = `hh-pantry-inuse-${RUN}`;
@@ -495,6 +500,11 @@ async function main(): Promise<void> {
   assert(
     (await sharesLeft(unstampedElapsed)) === 0,
     "a list row without updatedAt is found and purged"
+  );
+  assert(
+    (await sharesLeft(headlessElapsed)) === 0 &&
+      (await hhData(headlessElapsed))?.familyDataPurgedAt !== undefined,
+    "a list row without updatedAt under a missing list head is found and purged"
   );
   assert(
     (await hhData(bare))?.familyDataPurgeScheduledAt === undefined,

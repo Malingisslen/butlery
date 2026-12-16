@@ -42,10 +42,11 @@ import {
   getFirestore,
 } from "firebase-admin/firestore";
 import { randomUUID } from "crypto";
-import { Collections, HOUSEHOLD_SUBCOLLECTIONS } from "../shared/collections";
+import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { memberIdsOf } from "./group-household";
 import { syncHouseholdChatLink } from "./household-chat-link";
+import { deleteHouseholdSubcollections } from "./household-subcollections";
 import { syncHouseholdMembers } from "./household-recipe-access-store";
 import { syncHouseholdShares } from "./household-recipe-share-store";
 
@@ -276,15 +277,15 @@ export async function handleHouseholdWritten(
     const householdRef = db.collection(Collections.households).doc(householdId);
     const now = await householdRef.get();
     if (now.exists) return;
-    for (const name of HOUSEHOLD_SUBCOLLECTIONS) {
-      await db.recursiveDelete(householdRef.collection(name));
-    }
+    // Access goes first, so a delete that fails and is retried does not keep
+    // recipes open to the household meanwhile.
+    await syncHouseholdMembers(db, householdId, [], new Date());
+    await syncHouseholdShares(db, before, undefined, new Date());
+    await deleteHouseholdSubcollections(db, householdRef);
     const linked = before.conversationId;
     if (isValidDocId(linked)) {
       await syncHouseholdChatLink(db, householdId, linked);
     }
-    await syncHouseholdMembers(db, householdId, [], new Date());
-    await syncHouseholdShares(db, before, undefined, new Date());
     logger.info("[onHouseholdWritten] household deleted, subcollections deleted", {
       householdId,
     });

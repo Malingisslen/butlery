@@ -10,9 +10,10 @@
  *   household when something is left.
  * - In a household the user is in, and in one they left, rows naming them
  *   are kept with the user taken off; other members' fields stay. Every page
- *   is walked; a same-named collection outside `households` is not touched.
- * - A failed row reports the run incomplete and leaves that row naming them;
- *   an empty uid erases nothing.
+ *   is walked; a same-named collection outside `households` is not touched,
+ *   and a full page of it is passed by cursor.
+ * - A failed row reports the run incomplete and leaves that row naming them,
+ *   while the rows after it are still erased; an empty uid erases nothing.
  * - The probe counts what the cascade left, and a failed count is residue.
  *
  * Run with: npx ts-node src/__tests__/account-deletion-cascade-household-rows.test.ts
@@ -276,11 +277,72 @@ async function scenario_everyPageIsWalked(): Promise<void> {
   );
 }
 
+/**
+ * [db] with every collection-group page read counted, throwing once more
+ * than [budget] have been made, so a walk that never moves on fails instead
+ * of looping without end.
+ */
+function withPageBudget(db: FakeFirestore, budget: number): FakeFirestore {
+  const real = db.collectionGroup.bind(db);
+  let reads = 0;
+  const counted = <T>(get: () => Promise<T>) => async (): Promise<T> => {
+    if (++reads > budget) throw new Error("page budget spent");
+    return get();
+  };
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  (db as unknown as { collectionGroup: unknown }).collectionGroup = (name: string) => {
+    const group = real(name) as any;
+    return {
+      where: (...args: unknown[]) => {
+        const q = group.where(...args);
+        return {
+          ...q,
+          limit: (max: number) => {
+            const page = q.limit(max);
+            return {
+              get: counted(() => page.get()),
+              startAfter: (after: unknown) => {
+                const next = page.startAfter(after);
+                return { get: counted(() => next.get()) };
+              },
+            };
+          },
+        };
+      },
+    };
+  };
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+  return db;
+}
+
+async function scenario_skippedPageIsPassedByCursor(): Promise<void> {
+  const db = new FakeFirestore();
+  // A full page of same-named rows outside `households`, sorting before the
+  // household's row: the walk must move past them, not read them again.
+  for (let i = 0; i < HOUSEHOLD_ROW_PAGE_SIZE; i++) {
+    db.set(`elsewhere/e${String(i).padStart(4, "0")}/household_pantry/p`, { updatedBy: UID });
+  }
+  db.set(pantryPath("h", "p1"), pantry());
+
+  const ok = await eraseUidFromHouseholdRows(asDb(withPageBudget(db, 20)), UID);
+
+  check(
+    "cursor: a full page of skipped rows is passed, the household row after it is erased, and the call returns",
+    ok === true && !names(db.get(pantryPath("h", "p1")), UID),
+    `ok=${ok}; row=${json(db.get(pantryPath("h", "p1")))}`,
+  );
+  check(
+    "cursor: the skipped rows are untouched",
+    names(db.get("elsewhere/e0000/household_pantry/p"), UID),
+  );
+}
+
 async function scenario_failedRowReportsIncomplete(): Promise<void> {
   const db = new FakeFirestore();
   db.set(pantryPath("h", "p1"), pantry());
   db.set(pantryPath("h", "p2"), pantry());
   db.readFailures.add(pantryPath("h", "p2"));
+  db.set(pantryPath("h", "p3"), pantry());
   db.set(itemPath("h", "i1"), item());
 
   const ok = await eraseUidFromHouseholdRows(asDb(db), UID);
@@ -290,6 +352,11 @@ async function scenario_failedRowReportsIncomplete(): Promise<void> {
     "failed row: the row before it and the list leg were still erased",
     !names(db.get(pantryPath("h", "p1")), UID) &&
       !names(db.get(itemPath("h", "i1")), UID),
+  );
+  check(
+    "failed row: the row after it on the same leg is still erased",
+    !names(db.get(pantryPath("h", "p3")), UID),
+    json(db.get(pantryPath("h", "p3"))),
   );
   check(
     "failed row: the row whose read failed still names the user",
@@ -369,6 +436,7 @@ async function main(): Promise<void> {
   await scenario_rowLeftAfterTeardownKeepsHousehold();
   await scenario_currentAndFormerHouseholds();
   await scenario_everyPageIsWalked();
+  await scenario_skippedPageIsPassedByCursor();
   await scenario_failedRowReportsIncomplete();
   await scenario_emptyUidErasesNothing();
   await scenario_probe();

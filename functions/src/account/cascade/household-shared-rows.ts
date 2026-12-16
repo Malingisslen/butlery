@@ -123,10 +123,16 @@ async function scrubRow(
   });
 }
 
+/**
+ * A row that fails is logged and the walk goes on to the rows after it; the
+ * leg then throws, so the step still reports incomplete.
+ */
 async function eraseLeg(db: Firestore, uid: string, leg: Leg): Promise<number> {
   const query: Query = db.collectionGroup(leg.collection)
     .where(leg.field, "==", uid);
+  const label = `household_rows ${leg.collection}.${leg.field}`;
   let changed = 0;
+  let failed = 0;
   let last: QueryDocumentSnapshot | undefined;
   for (;;) {
     let page = query.limit(HOUSEHOLD_ROW_PAGE_SIZE);
@@ -134,10 +140,18 @@ async function eraseLeg(db: Firestore, uid: string, leg: Leg): Promise<number> {
     const snap = await page.get();
     for (const doc of snap.docs) {
       if (!leg.isPath(doc.ref.path)) continue;
-      if (await scrubRow(db, doc, uid, leg.fields)) changed++;
+      try {
+        if (await scrubRow(db, doc, uid, leg.fields)) changed++;
+      } catch (err) {
+        failed++;
+        logLegFailure(`${label} row`, uid, err);
+      }
     }
     if (snap.size < HOUSEHOLD_ROW_PAGE_SIZE) break;
     last = snap.docs[snap.docs.length - 1];
+  }
+  if (failed > 0) {
+    throw new Error(`${label}: ${failed} row(s) not scrubbed`);
   }
   return changed;
 }

@@ -72,7 +72,11 @@ export function pickMergeTarget(own: PantryRowView, rows: PantryRowView[]): Merg
   const unit = canonicalUnit(own.unit);
   const match = sameName.find((r) => canonicalUnit(r.unit) === unit);
   if (match !== undefined && match.quantity !== null) {
-    return own.quantity === null ? { kind: "keep", row: match } : { kind: "add", row: match };
+    // An own amount at or below zero has nothing to add, and adding it would
+    // lower what the household has.
+    return own.quantity === null || own.quantity <= 0
+      ? { kind: "keep", row: match }
+      : { kind: "add", row: match };
   }
   const unknown = match ?? sameName.find((r) => r.quantity === null);
   if (unknown !== undefined) {

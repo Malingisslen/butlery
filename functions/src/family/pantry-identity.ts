@@ -8,7 +8,8 @@
  * `GroceryBrands`, `SwedishPluralization.normalizeToSingular`,
  * `SwedishCharacterNormalizer`) and `UnitDefinitions.canonical`. A change to
  * any of them changes which rows the merge joins, so change this file with
- * it; `pantry-identity.test.ts` holds vectors produced by the Dart code.
+ * it; `pantry-identity.test.ts` holds vectors produced by the Dart code and
+ * compares the word lists here with the Dart sources.
  */
 
 const PRODUCT_STATES = new Set([
@@ -262,6 +263,18 @@ const UNIT_SHORT_FORMS = new Map<string, string>([
   ["pound", "lb"], ["pounds", "lb"], ["ounce", "oz"], ["ounces", "oz"],
   ["floz", "fl oz"], ["pints", "pint"], ["quarts", "quart"], ["gallons", "gallon"],
 ]);
+
+/** The word lists above, for the test that compares them with the Dart ones. */
+export const LISTS = {
+  PRODUCT_STATES: PRODUCT_STATES as ReadonlySet<string>,
+  COLOUR_STEMS: COLOUR_STEMS as ReadonlyMap<string, string>,
+  SAME_PRODUCT: SAME_PRODUCT as ReadonlyMap<string, string>,
+  NOT_JOINED: NOT_JOINED as ReadonlySet<string>,
+  REMOVABLE_WORDS: REMOVABLE_WORDS as ReadonlySet<string>,
+  BRANDS: BRANDS as readonly string[],
+  IRREGULAR_PLURALS,
+  UNIT_SHORT_FORMS: UNIT_SHORT_FORMS as ReadonlyMap<string, string>,
+};
 
 /** `UnitDefinitions.canonical`. */
 export function canonicalUnit(unit: string): string {

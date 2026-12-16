@@ -1,7 +1,8 @@
 /**
  * Emulator test for `mergeOwnPantryIntoHousehold` (Hushållet del 4, vägval 6):
  * the server switch, who may call it, how own rows join the household pantry,
- * a stopped run run again, 1 000 rows, two members at once, a write to an own
+ * a stopped run run again, the household pantry cap, a deadline spent before
+ * the household pantry is read, 1 000 rows, two members at once, a write to an own
  * row while it moves, and that every row it writes passes the household
  * pantry rule.
  *
@@ -36,6 +37,8 @@ const {
 } = require("../family/merge-own-pantry");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { canonicalUnit, nameKey } = require("../family/pantry-identity");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { logger } = require("firebase-functions/logger");
 
 const RUN = Date.now().toString(36);
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
@@ -270,17 +273,61 @@ async function main(): Promise<void> {
       "stopped by budget and run again: the same sums");
 
     let seen = 0;
-    const crashed = await rejects(mergeOwnPantryWithDeps(db, crash, {
-      afterRowRead: async () => {
-        if (++seen === 3) throw new Error("killed mid-run");
-      },
-    }));
-    assert(crashed?.message === "killed mid-run", "a failure on row 3 fails the call");
+    const warned: unknown[][] = [];
+    const realWarn = logger.warn;
+    logger.warn = (...args: unknown[]) => void warned.push(args);
+    let crashed: { code?: string; message?: string } | null;
+    try {
+      crashed = await rejects(mergeOwnPantryWithDeps(db, crash, {
+        afterRowRead: async () => {
+          if (++seen === 3) throw new Error(`killed mid-run users/${crash}/pantry`);
+        },
+      }));
+    } finally {
+      logger.warn = realWarn;
+    }
+    assert(crashed?.code === "aborted" && crashed?.message === "retry",
+      `a failure on row 3 answers aborted/retry (got ${crashed?.code} ${crashed?.message})`);
+    const rowLog = warned.find((a) => String(a[0]).includes("a row failed"));
+    assert(rowLog !== undefined &&
+      JSON.stringify(Object.keys(rowLog[1] as object).sort()) === '["caller_prefix","errCode"]' &&
+      (rowLog[1] as Row).errCode === "unknown" && !JSON.stringify(warned).includes(crash),
+    `the failed row is logged by its error code only (${JSON.stringify(rowLog)})`);
     assert((await ownCol(crash).get()).size === OWN_SEED.length - 2, "the failed row stayed");
     await mergeUntilDone(crash);
     assert(sameTotals(totals(await rowsOf(hhPantry(`hh-${crash}`))), want),
       "failed mid-run and run again: the same sums");
     assert((await ownCol(crash).get()).size === 0, "run again: no own row left");
+  }
+
+  // A household pantry over the cap is refused whole; at the cap it merges.
+  {
+    const uid = `cap-${RUN}`;
+    const hid = `hh-cap-${RUN}`;
+    await seedHousehold(hid, [uid]);
+    await seedRows(hhPantry(hid), HOUSEHOLD_SEED);
+    await seedRows(ownCol(uid), [item("mjölk", 1, "l")]);
+    const over = await rejects(mergeOwnPantryWithDeps(db, uid, { householdCap: HOUSEHOLD_SEED.length - 1 }));
+    assert(over?.code === "failed-precondition" && over?.message === "household-pantry-too-large",
+      `over the cap: refused (got ${over?.code} ${over?.message})`);
+    assert((await ownCol(uid).get()).size === 1 &&
+      sameTotals(totals(await rowsOf(hhPantry(hid))), totals(HOUSEHOLD_SEED)),
+    "over the cap: nothing moved, the household pantry unchanged");
+    const at = await mergeOwnPantryWithDeps(db, uid, { householdCap: HOUSEHOLD_SEED.length });
+    assert(at.merged === 1 && (await ownCol(uid).get()).size === 0, "at the cap: merged");
+  }
+
+  // The deadline runs from before the household pantry is read.
+  {
+    const uid = `deadline-${RUN}`;
+    const hid = `hh-deadline-${RUN}`;
+    await seedHousehold(hid, [uid]);
+    await seedRows(hhPantry(hid), HOUSEHOLD_SEED);
+    await seedRows(ownCol(uid), [item("mjölk", 1, "l")]);
+    const late = await rejects(mergeOwnPantryWithDeps(db, uid, { deadlineMs: 0 }));
+    assert(late?.code === "aborted" && late?.message === "retry",
+      `a deadline spent before the household pantry is read answers retry (got ${late?.code} ${late?.message})`);
+    assert((await ownCol(uid).get()).size === 1, "deadline spent: the own row stays");
   }
 
   // 1 000 rows, some of one product twice.
@@ -299,17 +346,29 @@ async function main(): Promise<void> {
     assert(rows.length === 700 && sum === 1000, `1 000 rows: 700 products, total 1000 (got ${rows.length}, ${sum})`);
   }
 
-  // Two members of one household at once: nothing is lost.
+  // Two members of one household at once, both adding to the same rows:
+  // nothing is lost.
   {
     const x = `pair-x-${RUN}`;
     const y = `pair-y-${RUN}`;
     const hid = `hh-pair-${RUN}`;
     await seedHousehold(hid, [x, y]);
+    await hhPantry(hid).doc("milk").set(item("mjölk", 1, "l"));
+    await hhPantry(hid).doc("eggs").set(item("ägg", 2, "st"));
     await seedRows(ownCol(x), [item("mjölk", 1, "l"), item("ägg", 6, "st"), item("ost", null, "")]);
     await seedRows(ownCol(y), [item("Mjölk", 2, "liter"), item("ägg", 4, "styck"), item("ost", null, "")]);
-    await Promise.all([mergeOwnPantryWithDeps(db, x), mergeOwnPantryWithDeps(db, y)]);
-    const t = totals(await rowsOf(hhPantry(hid)));
-    assert(t["mjolk|l"] === 3 && t["agg|st"] === 10, `two at once: mjölk 3, ägg 10 (got ${JSON.stringify(t)})`);
+    const [rx, ry] = await Promise.all([mergeOwnPantryWithDeps(db, x), mergeOwnPantryWithDeps(db, y)]);
+    const rows = await rowsOf(hhPantry(hid));
+    const t = totals(rows);
+    assert(t["mjolk|l"] === 4 && t["agg|st"] === 12, `two at once: mjölk 1+1+2 = 4, ägg 2+6+4 = 12 (got ${JSON.stringify(t)})`);
+    const quantityOf = (id: string) => rows.find((r) => r.__id === id)?.quantity;
+    const sameKey = (k: string) => rows.filter((r) =>
+      `${nameKey(r.ingredientName as string)}|${canonicalUnit(r.unit as string)}` === k).length;
+    assert(quantityOf("milk") === 4 && quantityOf("eggs") === 12 &&
+      sameKey("mjolk|l") === 1 && sameKey("agg|st") === 1,
+    "two at once: both runs added to the seeded rows, and no second mjölk or ägg row was made");
+    assert(rx.merged >= 2 && ry.merged >= 2,
+      `two at once: each run merged into existing rows (x ${JSON.stringify(rx)}, y ${JSON.stringify(ry)})`);
     assert((await ownCol(x).get()).size === 0 && (await ownCol(y).get()).size === 0,
       "two at once: both own pantries empty");
   }

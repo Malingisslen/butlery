@@ -1,7 +1,5 @@
 /**
- * Deleting what lies under `households/{hid}`: the account cascade's
- * teardown of a sole member's household, and the dormant-household purge of
- * the list and pantry.
+ * Deleting what lies under `households/{hid}`.
  */
 
 import { DocumentReference, Firestore } from "firebase-admin/firestore";

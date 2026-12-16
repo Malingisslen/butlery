@@ -14,7 +14,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { runTests, UnitCase, assertEqual } from "./_unit-runner";
-import { canonicalUnit, nameKey, sameItem } from "../family/pantry-identity";
+import { LISTS, canonicalUnit, nameKey, sameItem } from "../family/pantry-identity";
+import { assertGuardTriggersCoverItsDartInputs } from "./_dart-guard-triggers";
 import {
   PantryRowView,
   clipText,
@@ -52,6 +53,43 @@ const DIFFERENT: [string, string][] = [
   ["vit lök", "vitlök"], ["vitpeppar", "peppar"],
 ];
 
+const ROOT = path.resolve(__dirname, "..", "..", "..");
+const DART = {
+  identity: path.join(ROOT, "lib/services/ingredients/ingredient_identity.dart"),
+  preparation: path.join(ROOT, "lib/constants/preparation_words.dart"),
+  brands: path.join(ROOT, "lib/constants/grocery_brands.dart"),
+  plurals: path.join(ROOT, "lib/utils/text/swedish_pluralization.dart"),
+  units: path.join(ROOT, "lib/utils/text/unit_definitions.dart"),
+};
+
+/**
+ * The body of the Dart constant [name] in [file], line comments removed.
+ * Assumes no string in the file holds `//` before the constant's end.
+ */
+function dartBody(file: string, name: string): string {
+  const src = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").replace(/\/\/[^\n]*/g, "");
+  const decl = new RegExp(`static (?:const|final)[^=;]*\\b${name}\\s*=\\s*([[{])`).exec(src);
+  if (decl === null) throw new Error(`${name} not found in ${file}`);
+  const open = decl[1];
+  const close = open === "{" ? "}" : "]";
+  const start = decl.index + decl[0].length - 1;
+  let depth = 0;
+  for (let i = start; i < src.length; i++) {
+    if (src[i] === open) depth++;
+    else if (src[i] === close && --depth === 0) return src.slice(start + 1, i);
+  }
+  throw new Error(`${name} in ${file} is not closed`);
+}
+
+/** The string literals of a Dart set, list or map, in source order. */
+function dartStrings(file: string, name: string): string[] {
+  return [...dartBody(file, name).matchAll(/'([^'\\]*)'|"([^"\\]*)"/g)]
+    .map((m) => m[1] ?? m[2]);
+}
+
+const flat = (m: ReadonlyMap<string, string> | ReadonlyArray<[string, string]>) =>
+  [...m].flatMap(([k, v]) => [k, v]);
+
 const row = (id: string, name: string, unit: string, quantity: number | null,
   ingredientId: string | null = null): PantryRowView =>
   ({ id, name, unit, quantity, ingredientId });
@@ -72,6 +110,51 @@ const cases: UnitCase[] = [
     fn: () => {
       const wrong = vectors.units.filter(([input, unit]) => canonicalUnit(input) !== unit);
       assertEqual(JSON.stringify(wrong), "[]", "mismatches");
+    },
+  },
+  {
+    name: "parity: each word list here matches the Dart one it ports, entry for entry and in order",
+    fn: () => {
+      const pairs: [string, string[], string[]][] = [
+        ["_productStates", dartStrings(DART.identity, "_productStates"), [...LISTS.PRODUCT_STATES]],
+        ["_colourStems", dartStrings(DART.identity, "_colourStems"), flat(LISTS.COLOUR_STEMS)],
+        ["_sameProduct", dartStrings(DART.identity, "_sameProduct"), flat(LISTS.SAME_PRODUCT)],
+        ["_notJoined", dartStrings(DART.identity, "_notJoined"), [...LISTS.NOT_JOINED]],
+        ["_brands", dartStrings(DART.brands, "_brands"), [...LISTS.BRANDS]],
+        ["irregularPlurals", dartStrings(DART.plurals, "irregularPlurals"), flat(LISTS.IRREGULAR_PLURALS)],
+        ["_shortForms", dartStrings(DART.units, "_shortForms"), flat(LISTS.UNIT_SHORT_FORMS)],
+      ];
+      for (const [name, dart, ts] of pairs) {
+        assertEqual(JSON.stringify(ts), JSON.stringify(dart), name);
+      }
+    },
+  },
+  {
+    name: "parity: the removable words are PreparationWords.all, the five sets it joins, in order",
+    fn: () => {
+      const parts = [...dartBody(DART.preparation, "all").matchAll(/\.\.\.(\w+)/g)].map((m) => m[1]);
+      assertEqual(JSON.stringify(parts), JSON.stringify([
+        "preparationStates", "sizeDescriptors", "typeDescriptors",
+        "colorDescriptors", "alternativeConjunctions",
+      ]), "the sets `all` joins");
+      assertEqual(
+        dartBody(DART.preparation, "all").replace(/\s+/g, "").replace(/,$/, ""),
+        parts.map((p) => `...${p}`).join(","),
+        "`all` holds nothing but those spreads",
+      );
+      const dart = [...new Set(parts.flatMap((p) => dartStrings(DART.preparation, p)))];
+      assertEqual(JSON.stringify([...LISTS.REMOVABLE_WORDS]), JSON.stringify(dart), "REMOVABLE_WORDS");
+    },
+  },
+  {
+    name: "parity: CI re-runs this suite when one of the Dart files it reads changes",
+    fn: () => {
+      const misses: string[] = [];
+      assertGuardTriggersCoverItsDartInputs(ROOT, Object.values(DART),
+        (name, ok, reason) => {
+          if (!ok) misses.push(`${name}: ${reason ?? ""}`);
+        });
+      assertEqual(JSON.stringify(misses), "[]", "trigger misses");
     },
   },
   {
@@ -107,6 +190,17 @@ const cases: UnitCase[] = [
         "keep", "own null, household known");
       assertEqual(pickMergeTarget(row("o", "salt", "g", null), [row("a", "salt", "g", null)]).kind,
         "keep", "both null");
+    },
+  },
+  {
+    name: "pick: an own amount of zero or below is not added to a known amount; the row is kept",
+    fn: () => {
+      const rows = [row("a", "mjölk", "l", 2)];
+      for (const q of [0, -1]) {
+        const t = pickMergeTarget(row("o", "mjölk", "l", q), rows);
+        assertEqual(t.kind, "keep", `own ${q}`);
+        assertEqual(t.kind === "keep" ? t.row.id : "", "a", `own ${q}: target`);
+      }
     },
   },
   {

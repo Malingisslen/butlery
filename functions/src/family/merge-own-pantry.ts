@@ -16,6 +16,10 @@
  *   needs one): it stays, counted in `skipped`.
  * - `pantryMergedBy.{uid}` on the household is stamped when no row is left
  *   to move.
+ * - A household pantry above `DEFAULT_HOUSEHOLD_CAP` rows is refused with
+ *   `household-pantry-too-large` before any row moves. A row that fails, or
+ *   a deadline passed while the household pantry is read, answers `retry`;
+ *   rows already moved stay moved.
  *
  * The callable mirrors the household pantry rule's writer gates
  * (firestore.rules, `householdShareWriter()`), because the Admin SDK bypasses
@@ -61,6 +65,7 @@ export const OWN_PANTRY = "pantry";
 
 export const DEFAULT_MAX_ROWS = 400;
 export const DEFAULT_DEADLINE_MS = 50_000;
+export const DEFAULT_HOUSEHOLD_CAP = 2000;
 const OWN_PAGE = 100;
 const HOUSEHOLD_PAGE = 500;
 
@@ -79,6 +84,7 @@ export interface MergeOwnPantryResponse {
 export interface MergeOwnPantryOptions {
   maxRows?: number;
   deadlineMs?: number;
+  householdCap?: number;
   /** Test seam: runs inside each row's transaction, after its reads. */
   afterRowRead?: (ownRowId: string) => Promise<void>;
 }
@@ -102,20 +108,36 @@ interface IndexedRow {
   ingredientId: string | null;
 }
 
-async function readHouseholdIndex(pantry: CollectionReference): Promise<IndexedRow[]> {
+/**
+ * The household pantry's rows, read whole or not at all: matching against
+ * part of it would add rows that are already there.
+ */
+async function readHouseholdIndex(
+  pantry: CollectionReference,
+  cap: number,
+  deadline: number,
+): Promise<IndexedRow[]> {
   const rows: IndexedRow[] = [];
-  let query: Query = pantry.orderBy(FieldPath.documentId()).limit(HOUSEHOLD_PAGE);
+  let read = 0;
+  let after: string | null = null;
   for (;;) {
-    const snap = await query.get();
+    if (Date.now() >= deadline) throw new HttpsError("aborted", "retry");
+    let query: Query = pantry.orderBy(FieldPath.documentId());
+    if (after !== null) query = query.startAfter(after);
+    const want = Math.min(HOUSEHOLD_PAGE, cap + 1 - read);
+    const snap = await query.limit(want).get();
+    read += snap.size;
+    if (read > cap) {
+      throw new HttpsError("failed-precondition", "household-pantry-too-large");
+    }
     for (const doc of snap.docs) {
       const view = viewOf(doc.id, doc.data());
       if (view !== null) {
         rows.push({ ref: doc.ref, key: nameKey(view.name), ingredientId: view.ingredientId });
       }
     }
-    if (snap.size < HOUSEHOLD_PAGE) return rows;
-    query = pantry.orderBy(FieldPath.documentId())
-      .startAfter(snap.docs[snap.docs.length - 1].id).limit(HOUSEHOLD_PAGE);
+    if (snap.size < want) return rows;
+    after = snap.docs[snap.docs.length - 1].id;
   }
 }
 
@@ -189,11 +211,12 @@ export async function mergeOwnPantryWithDeps(
   if (household === null) {
     throw new HttpsError("permission-denied", "no-household");
   }
+  const deadline = Date.now() + (options.deadlineMs ?? DEFAULT_DEADLINE_MS);
   const householdPantry = household.ref.collection(Collections.householdPantry);
-  const index = await readHouseholdIndex(householdPantry);
+  const index = await readHouseholdIndex(householdPantry,
+    options.householdCap ?? DEFAULT_HOUSEHOLD_CAP, deadline);
 
   const maxRows = options.maxRows ?? DEFAULT_MAX_ROWS;
-  const deadline = Date.now() + (options.deadlineMs ?? DEFAULT_DEADLINE_MS);
   const ownPantry = db.collection(Collections.users).doc(uid).collection(OWN_PANTRY);
   let processed = 0;
   let stoppedEarly = false;
@@ -205,7 +228,17 @@ export async function mergeOwnPantryWithDeps(
         stoppedEarly = true;
         break walk;
       }
-      const outcome = await mergeRow(db, uid, doc.ref, householdPantry, index, options);
+      let outcome: RowOutcome;
+      try {
+        outcome = await mergeRow(db, uid, doc.ref, householdPantry, index, options);
+      } catch (err) {
+        // The error's message can carry a document path, and with it a uid.
+        logger.warn("[mergeOwnPantryIntoHousehold] a row failed", {
+          caller_prefix: uid.slice(0, 6),
+          errCode: (err as { code?: unknown } | null)?.code ?? "unknown",
+        });
+        throw new HttpsError("aborted", "retry");
+      }
       if (outcome === "moved") response.moved++;
       else if (outcome === "merged") response.merged++;
       else if (outcome === "skipped") response.skipped++;
