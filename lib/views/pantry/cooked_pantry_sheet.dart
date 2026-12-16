@@ -110,11 +110,9 @@ class _CookedPantrySheetState extends State<CookedPantrySheet> {
     final l10n = context.l10n;
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppDimensions.space24,
-          AppDimensions.space12,
-          AppDimensions.space24,
-          AppDimensions.space24,
+        padding: const EdgeInsets.only(
+          top: AppDimensions.space12,
+          bottom: AppDimensions.space24,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -130,6 +128,7 @@ class _CookedPantrySheetState extends State<CookedPantrySheet> {
                 shrinkWrap: true,
                 // The floating feedback button sits over this edge (BUT-2261).
                 padding: const EdgeInsetsDirectional.only(
+                  start: AppDimensions.layoutMargin,
                   end: AppDimensions.minTouchTarget + AppDimensions.space8,
                 ),
                 itemCount: widget.takes.length,
@@ -143,31 +142,36 @@ class _CookedPantrySheetState extends State<CookedPantrySheet> {
               ),
             ),
             const SizedBox(height: AppDimensions.space16),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: ActionButtons.outlinedButton(
-                    context,
-                    onPressed: () => Navigator.pop(context),
-                    label: l10n.cookedPantrySkip,
-                    isExpanded: true,
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.layoutMargin,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: ActionButtons.outlinedButton(
+                      context,
+                      onPressed: () => Navigator.pop(context),
+                      label: l10n.cookedPantrySkip,
+                      isExpanded: true,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppDimensions.space8),
-                Expanded(
-                  flex: 3,
-                  child: FormButton(
-                    label: _count == 0
-                        ? l10n.commonSave
-                        : l10n.cookedPantryConfirm(_count),
-                    expand: true,
-                    onPressed: _count > 0 || widget.allowEmpty
-                        ? _confirm
-                        : null,
+                  const SizedBox(width: AppDimensions.space8),
+                  Expanded(
+                    flex: 3,
+                    child: FormButton(
+                      label: _count == 0
+                          ? l10n.commonSave
+                          : l10n.cookedPantryConfirm(_count),
+                      expand: true,
+                      onPressed: _count > 0 || widget.allowEmpty
+                          ? _confirm
+                          : null,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

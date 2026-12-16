@@ -60,6 +60,13 @@ void main() {
     expect(find.widgetWithText(FilledButton, sv.profileLogout), findsOneWidget);
   });
 
+  testWidgets('the password dialog fits', (tester) async {
+    await open(tester, ProfileDialogs.showPasswordDialog);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
   testWidgets('the deletion re-authentication step fits', (tester) async {
     await open(tester, ProfileDialogs.showDeletionReauthStep);
 

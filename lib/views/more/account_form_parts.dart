@@ -12,47 +12,6 @@ import 'package:butlery/viewmodels/account_security_viewmodel.dart';
 import 'package:butlery/views/auth/mfa_challenge_view.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
-import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
-
-/// The sheet's head and a scrolling body that stays above the keyboard.
-class AccountSheetFrame extends StatelessWidget {
-  const AccountSheetFrame({
-    required this.title,
-    required this.child,
-    super.key,
-  });
-
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ButlerySheetHeader(
-              title: title,
-              closeLabel: context.l10n.commonClose,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.space24,
-                AppDimensions.space8,
-                AppDimensions.space24,
-                AppDimensions.space24,
-              ),
-              child: child,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// The form's one primary button, last in the sheet. While the view model
 /// works it keeps its name and gets the plate line along its bottom edge,

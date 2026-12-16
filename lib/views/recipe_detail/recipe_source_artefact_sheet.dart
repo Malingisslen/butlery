@@ -43,7 +43,10 @@ void showSourceArtefactSheet({
       minChildSize: 0.3,
       maxChildSize: 0.9,
       builder: (ctx, scrollController) => Padding(
-        padding: const EdgeInsets.all(AppDimensions.space24),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.layoutMargin,
+          vertical: AppDimensions.space24,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

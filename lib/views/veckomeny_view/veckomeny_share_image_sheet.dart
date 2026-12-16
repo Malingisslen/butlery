@@ -22,6 +22,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
 import 'package:butlery/widgets/menu/week_share_image.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 Future<void> showVeckomenyShareImageSheet(
   BuildContext context,
@@ -123,8 +124,8 @@ class _VeckomenyShareImageSheetState extends State<_VeckomenyShareImageSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ButlerySheetHeader(title: l10n.menuShareAsImage),
-          Padding(
-            padding: const EdgeInsets.all(AppDimensions.space24),
+          ButlerySheetBody(
+            top: AppDimensions.space24,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

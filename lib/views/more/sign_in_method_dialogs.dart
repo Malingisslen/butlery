@@ -14,6 +14,7 @@ import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/input/butlery_password_field.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// Asks for the new password twice. Null when the sheet is closed.
 Future<String?> showSetPasswordSheet(
@@ -60,7 +61,7 @@ class _SetPasswordSheetState extends State<SetPasswordSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AccountSheetFrame(
+    return ButlerySheetFrame(
       title: l10n.signInMethodsSetPassword,
       child: Column(
         mainAxisSize: MainAxisSize.min,

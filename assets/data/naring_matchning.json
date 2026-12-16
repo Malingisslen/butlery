@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "cec55f725d53848c5718f699c07343de2a45a2b704bb3e5a39d65c6b590b51e5",
+  "nutritionCsvSha256": "8ae15b7782d0230d6fb221a3bb6700f99aa55e0d096b6fb04b8513ffbb79e51d",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -11114,6 +11114,7 @@
     "fläderblomma",
     "fläderblommor torkade",
     "fransk dragon",
+    "frityrfett",
     "fyra kryddor",
     "fänkål frön",
     "fänkålsfrön",

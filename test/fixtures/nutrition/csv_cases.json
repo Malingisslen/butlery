@@ -1,0 +1,73 @@
+{
+ "_about": "CSV texts and the rows tools/nutrition_table_build.dart parseCsv returns (package:csv 8, comma fixed); functions/src/admin/nutrition-rules.ts parseCsv must return the same.",
+ "cases": [
+  {
+   "text": "a,b,c\n007,\"x,\"\"y\"\"\",\"l1\nl2\"\r\n1, 5 ,\n",
+   "rows": [
+    {
+     "a": "007",
+     "b": "x,\"y\"",
+     "c": "l1\nl2"
+    },
+    {
+     "a": "1",
+     "b": " 5 ",
+     "c": ""
+    }
+   ]
+  },
+  {
+   "text": "a,b\n\"ab\"c,d\nab\"c,d\",e\n",
+   "rows": [
+    {
+     "a": "ab\"c,d\nab\"c,d",
+     "b": "e"
+    }
+   ]
+  },
+  {
+   "text": "a,b\n,\n1,2",
+   "rows": [
+    {
+     "a": "1",
+     "b": "2"
+    }
+   ]
+  },
+  {
+   "text": "\ufeffa,b\n1,2\n",
+   "rows": [
+    {
+     "a": "1",
+     "b": "2"
+    }
+   ]
+  },
+  {
+   "text": "a,b\n\"x;y;z;w\",1\n\"p;q;r;s\",2\n\"t;u;v;w\",3\n",
+   "rows": [
+    {
+     "a": "x;y;z;w",
+     "b": "1"
+    },
+    {
+     "a": "p;q;r;s",
+     "b": "2"
+    },
+    {
+     "a": "t;u;v;w",
+     "b": "3"
+    }
+   ]
+  },
+  {
+   "text": "a,b\r1,2\r3\r",
+   "rows": [
+    {
+     "a": "1",
+     "b": "2"
+    }
+   ]
+  }
+ ]
+}

@@ -19,6 +19,7 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 Future<void> showNutritionSheet(
   BuildContext context, {
@@ -169,8 +170,8 @@ class _NutritionSheetState extends State<NutritionSheet> {
     final summary = _vm.summary;
     final values = _vm.values;
     if (summary == null || values == null) {
-      return Padding(
-        padding: const EdgeInsets.all(AppDimensions.space24),
+      return ButlerySheetBody(
+        top: AppDimensions.space24,
         child: _vm.hasError
             ? Column(
                 mainAxisSize: MainAxisSize.min,

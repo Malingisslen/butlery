@@ -13,7 +13,7 @@ set -uo pipefail
 # Art. 15(4) register are compared by test/architecture/article_15_4_register_test.dart
 # (BUT-1811). Those are code for CI purposes.
 docs_re='(\.md$|^docs/|^tasks/|^\.claude/|^memory/)'
-code_re='(^assets/|^test/|^lib/|^functions/|^docs/onboarding/|^docs/analysis|^docs/feature_inventory\.csv$|^\.claude/rules/accepted-deviations\.md$|^docs/security/article-15-4-balancing-register\.md$)'
+code_re='(^assets/|^test/|^lib/|^functions/|^docs/onboarding/|^docs/analysis|^docs/feature_inventory\.csv$|^\.claude/rules/accepted-deviations\.md$|^docs/security/article-15-4-balancing-register\.md$|^docs/tagging/data/(Butlery_Ingredients_NUTRITION\.csv|nutrition_[a-z_]+\.csv|naring_[a-z_]+\.json)$)'
 seen=0
 while IFS= read -r path; do
   [ -z "$path" ] && continue

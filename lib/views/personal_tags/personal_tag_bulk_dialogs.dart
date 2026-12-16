@@ -21,6 +21,7 @@ import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tags/personal_tag_selection_manager.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// Static helpers for the bulk merge sheet and delete dialog.
 abstract final class PersonalTagBulkDialogs {
@@ -170,13 +171,7 @@ class _MergeSheetState extends State<_MergeSheet> {
               title: l10n.personalTagMergeTitle,
               closeLabel: l10n.commonClose,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.space24,
-                AppDimensions.space8,
-                AppDimensions.space24,
-                AppDimensions.space24,
-              ),
+            ButlerySheetBody(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

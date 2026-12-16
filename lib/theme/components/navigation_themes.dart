@@ -124,7 +124,7 @@ class NavigationThemes {
       titleTextStyle: AppTextStyles.dialogTitle.copyWith(
         color: cs.onSurface,
       ),
-      contentTextStyle: AppTextStyles.dialogContent.copyWith(
+      contentTextStyle: AppTextStyles.bodyMedium.copyWith(
         color: cs.onSurface,
       ),
     );

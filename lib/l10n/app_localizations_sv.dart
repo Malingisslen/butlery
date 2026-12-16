@@ -18785,7 +18785,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookbookEdit => 'Redigera';
 
   @override
-  String get cookbookAddRecipes => 'Lägg till recept';
+  String get cookbookAddRecipes => 'Lägg till';
+
+  @override
+  String get cookbookPickerTitle => 'Lägg till recept';
 
   @override
   String get cookbookSortAlphabetical => 'Sortera A–Ö';
@@ -20514,7 +20517,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get groupMembersHeading => 'Medlemmar';
 
   @override
-  String get groupShareSheetButton => 'Dela recept, meny eller lista';
+  String get groupShareSheetButton => 'Dela med gruppen';
 
   @override
   String get messagingNewGroupChat => 'Ny gruppchatt';

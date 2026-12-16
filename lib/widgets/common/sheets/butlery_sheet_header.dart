@@ -48,7 +48,7 @@ class ButlerySheetHeader extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsetsDirectional.only(
-        start: AppDimensions.space24,
+        start: AppDimensions.layoutMargin,
         end: AppDimensions.space8,
       ),
       child: Row(

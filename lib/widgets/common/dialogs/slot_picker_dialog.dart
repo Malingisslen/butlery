@@ -245,7 +245,7 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
     final weekLabel = _formatWeekLabel(_visibleWeekStart);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         AppDimensions.space24,
         AppDimensions.space8,
         AppDimensions.space16,
@@ -306,7 +306,10 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
     final plan = _plan!;
     return SingleChildScrollView(
       controller: scrollController,
-      padding: const EdgeInsets.all(AppDimensions.space24),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.layoutMargin,
+        vertical: AppDimensions.space24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -474,9 +477,9 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          AppDimensions.space24,
+          AppDimensions.layoutMargin,
           AppDimensions.space8,
-          AppDimensions.space24,
+          AppDimensions.layoutMargin,
           AppDimensions.space16,
         ),
         child: ConstrainedBox(
