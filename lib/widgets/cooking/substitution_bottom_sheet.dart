@@ -63,7 +63,10 @@ class SubstitutionBottomSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.space24),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.layoutMargin,
+          vertical: AppDimensions.space24,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

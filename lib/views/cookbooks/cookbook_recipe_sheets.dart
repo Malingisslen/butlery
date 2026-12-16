@@ -80,7 +80,7 @@ class _CookbookRecipePickerSheetState extends State<CookbookRecipePickerSheet> {
             Padding(
               padding: const EdgeInsets.all(AppDimensions.space16),
               child: Text(
-                l10n.cookbookAddRecipes,
+                l10n.cookbookPickerTitle,
                 style: AppTextStyles.titleLarge,
               ),
             ),

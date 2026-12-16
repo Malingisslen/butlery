@@ -28945,8 +28945,14 @@ abstract class AppLocalizations {
   /// BUT-1325 cookbooks: button in a cookbook that opens the recipe picker
   ///
   /// In sv, this message translates to:
-  /// **'Lägg till recept'**
+  /// **'Lägg till'**
   String get cookbookAddRecipes;
+
+  /// Title of the sheet where recipes are picked for a cookbook
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till recept'**
+  String get cookbookPickerTitle;
 
   /// BUT-1325 cookbooks: restores A–Ö order, shown only when the book has its own order
   ///
@@ -31512,7 +31518,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupShareSheetButton.
   ///
   /// In sv, this message translates to:
-  /// **'Dela recept, meny eller lista'**
+  /// **'Dela med gruppen'**
   String get groupShareSheetButton;
 
   /// No description provided for @messagingNewGroupChat.

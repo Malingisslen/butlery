@@ -358,7 +358,6 @@ class ProfileDialogs {
       context: context,
       builder: (dialogContext) => ButleryDialog(
         title: l10n.profileConfirmWithPassword,
-        scrollable: false,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

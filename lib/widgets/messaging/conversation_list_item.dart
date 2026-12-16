@@ -25,8 +25,8 @@ class ConversationListItem extends StatelessWidget {
   final VoidCallback? onArchive;
   final bool showOnlineStatus;
 
-  /// The avatar's diameter.
-  static const double _avatarSize = 56;
+  /// The avatar's diameter: the shared row size (`AvatarCircleSize.row`).
+  static const double _avatarSize = 32;
 
   /// Where the row's text starts: the 12 px inset, the avatar and the 12 px
   /// gap. The divider under a row starts here, so it lines up with the text.
@@ -208,13 +208,13 @@ class ConversationListItem extends StatelessWidget {
         // Online status indicator (only for direct conversations)
         if (!conversation.isGroup && showOnlineStatus)
           Positioned(
-            bottom: AppDimensions.space4,
-            right: AppDimensions.space4,
+            bottom: 0,
+            right: 0,
             child: ButleryDisc(
-              size: 16,
+              size: 10,
               color: context.modeColors.success,
               borderColor: Theme.of(context).colorScheme.surface,
-              borderWidth: 2,
+              borderWidth: 1.5,
             ),
           ),
       ],
@@ -256,10 +256,13 @@ class ConversationListItem extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
 
     return Center(
-      child: Text(
-        displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
-        style: AppTextStyles.sectionHeader.copyWith(
-          color: cs.onSurface,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
+          style: AppTextStyles.sectionHeader.copyWith(
+            color: cs.onSurface,
+          ),
         ),
       ),
     );

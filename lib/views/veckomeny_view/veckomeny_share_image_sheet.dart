@@ -124,7 +124,10 @@ class _VeckomenyShareImageSheetState extends State<_VeckomenyShareImageSheet> {
         children: [
           ButlerySheetHeader(title: l10n.menuShareAsImage),
           Padding(
-            padding: const EdgeInsets.all(AppDimensions.space24),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.layoutMargin,
+              vertical: AppDimensions.space24,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

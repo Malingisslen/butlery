@@ -69,7 +69,7 @@ class ConfirmationDialogs {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message, style: AppTextStyles.bodyLarge),
+                Text(message, style: AppTextStyles.bodyMedium),
                 const SizedBox(height: AppDimensions.space32),
                 // Plate line plus text, never a spinner (
                 // B-18). The line carries the text as its semantic label.
@@ -126,7 +126,7 @@ class ConfirmationDialogs {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (message != null) ...[
-              Text(message, style: AppTextStyles.bodyLarge),
+              Text(message, style: AppTextStyles.bodyMedium),
               const SizedBox(height: AppDimensions.space32),
             ],
             LabeledField(
