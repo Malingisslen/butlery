@@ -29595,22 +29595,46 @@ abstract class AppLocalizations {
   /// **'Det gick inte att spara valet. Försök igen.'**
   String get nutritionPickerSaveFailed;
 
-  /// BUT-643 nutrition values: own amounts and usual amounts.
-  ///
-  /// In sv, this message translates to:
-  /// **'Uppskattad'**
-  String get nutritionEstimatedBadge;
-
-  /// BUT-643 nutrition values: own amounts and usual amounts.
+  /// BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for.
   ///
   /// In sv, this message translates to:
   /// **'Uppskattad mängd'**
-  String get a11yNutritionEstimatedBadge;
+  String get nutritionEstimatedAmountBadge;
+
+  /// BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for.
+  ///
+  /// In sv, this message translates to:
+  /// **'· Uppskattad'**
+  String get nutritionRelativeMark;
+
+  /// BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for.
+  ///
+  /// In sv, this message translates to:
+  /// **'Räknat som {food}, uppskattat livsmedel'**
+  String a11yNutritionCountedAsRelative(String food);
+
+  /// BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingår inte'**
+  String get nutritionNotIncludedHeading;
+
+  /// BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet anger ingen mängd för dem, så de räknas inte med.'**
+  String get nutritionNotIncludedExplain;
+
+  /// BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for.
+  ///
+  /// In sv, this message translates to:
+  /// **'Många ingredienser saknar mängd i receptet.'**
+  String get nutritionUnreliableNotIncluded;
 
   /// BUT-643 nutrition values: own amounts and usual amounts.
   ///
   /// In sv, this message translates to:
-  /// **'Beräknat på {counted} av {total, plural, =1{1 ingrediens} other{{total} ingredienser}}, varav {estimated} med uppskattad mängd'**
+  /// **'Beräknat på {counted} av {total, plural, =1{1 ingrediens} other{{total} ingredienser}}, {estimated} uppskattade'**
   String nutritionCoverageWithEstimates(int counted, int total, int estimated);
 
   /// BUT-643 nutrition values: own amounts and usual amounts.

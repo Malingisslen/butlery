@@ -153,14 +153,18 @@ void main() {
 
   group('line statuses', () {
     test(
-      'a to-taste ingredient with no amount is skipped and not countable',
+      'a to-taste ingredient with no amount is listed as not included (minor), not countable',
       () {
         final summary = _calc().calculate(
           ingredients: [_line(100, 'g', 'mjölk'), _line(null, null, 'salt')],
           portions: 2,
         );
         final salt = summary.lines[1];
-        expect(salt.status, NutritionLineStatus.skipped);
+        // Why: a recipe that states no amount is listed under "Ingår inte"
+        // instead of silently skipped; salt is minor so it never blocks a figure.
+        expect(salt.status, NutritionLineStatus.notIncluded);
+        expect(salt.minor, isTrue);
+        expect(summary.notIncluded, [salt]);
         expect(salt.food!.id, 13);
         expect(summary.countableLines, 1);
         expect(summary.countedLines, 1);
@@ -178,17 +182,23 @@ void main() {
       expect(summary.total.salt, closeTo(5.94, 1e-9));
     });
 
-    test('a curated ingredient that is not to-taste still needs an amount', () {
-      final summary = _calc().calculate(
-        ingredients: [_line(null, null, 'kycklingfilé')],
-        portions: 2,
-      );
-      expect(summary.lines.single.status, NutritionLineStatus.noAmount);
-      expect(summary.lines.single.food!.id, 11);
-      expect(summary.missing, hasLength(1));
-      expect(summary.countableLines, 1);
-      expect(summary.countedLines, 0);
-    });
+    test(
+      'a curated ingredient that is not to-taste is not included, non-minor',
+      () {
+        final summary = _calc().calculate(
+          ingredients: [_line(null, null, 'kycklingfilé')],
+          portions: 2,
+        );
+        // Why: no stated amount and no usual one means "not included", not "missing".
+        final line = summary.lines.single;
+        expect(line.status, NutritionLineStatus.notIncluded);
+        expect(line.minor, isFalse);
+        expect(line.food!.id, 11);
+        expect(summary.missing, isEmpty);
+        expect(summary.countableLines, 0);
+        expect(summary.countedLines, 0);
+      },
+    );
 
     test('a negligible spice is skipped, with or without an amount line', () {
       final summary = _calc().calculate(
@@ -219,8 +229,9 @@ void main() {
     );
 
     test('a matched food with an unknown unit is noAmount, not noMatch', () {
+      // 'nypor' is a pinch unit and is not included; 'påse' is simply unweighable.
       final summary = _calc().calculate(
-        ingredients: [_line(2, 'nypor', 'kycklingfilé')],
+        ingredients: [_line(2, 'påse', 'kycklingfilé')],
         portions: 2,
       );
       final line = summary.lines.single;
@@ -262,7 +273,8 @@ void main() {
       expect(summary.lines[0].status, NutritionLineStatus.counted);
       expect(summary.lines[0].food!.id, 14);
       expect(summary.total.kcal, closeTo(12, 1e-9));
-      expect(summary.lines[1].status, NutritionLineStatus.skipped);
+      expect(summary.lines[1].status, NutritionLineStatus.notIncluded);
+      expect(summary.lines[1].minor, isTrue);
     });
 
     test('the full name wins over a shorter suffix', () {
@@ -306,7 +318,7 @@ void main() {
           ingredients: [RecipeIngredient.rawOnly('Salt')],
           portions: 2,
         );
-        expect(summary.lines.single.status, NutritionLineStatus.skipped);
+        expect(summary.lines.single.status, NutritionLineStatus.notIncluded);
       },
     );
   });
@@ -358,7 +370,6 @@ void main() {
         ingredients: [
           _line(2, 'dl', 'Havrebröd'),
           _line(2, null, 'Havrebröd'),
-          _line(null, null, 'Havrebröd'),
         ],
         portions: 1,
       );
@@ -367,6 +378,13 @@ void main() {
         expect(line.food!.id, 15);
       }
       expect(summary.total.kcal, 0);
+      // With no amount at all it is not included rather than missing.
+      final bare = _calc({'havrebröd': 15}).calculate(
+        ingredients: [_line(null, null, 'Havrebröd')],
+        portions: 1,
+      );
+      expect(bare.lines.single.status, NutritionLineStatus.notIncluded);
+      expect(bare.lines.single.food!.id, 15);
     });
 
     test('a choice made for another name does not apply', () {

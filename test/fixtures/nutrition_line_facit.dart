@@ -11,11 +11,15 @@ class ExpectedLine {
   final int? foodId;
   final double? grams;
   final bool optional;
+
+  /// Checked only when set.
+  final bool? minor;
   const ExpectedLine(
     this.status, {
     this.foodId,
     this.grams,
     this.optional = false,
+    this.minor,
   });
 }
 
@@ -40,6 +44,7 @@ const _c = NutritionLineStatus.counted;
 const _skip = NutritionLineStatus.skipped;
 const _noMatch = NutritionLineStatus.noMatch;
 const _noAmount = NutritionLineStatus.noAmount;
+const _notIncl = NutritionLineStatus.notIncluded;
 const _est = NutritionLineStatus.estimated;
 
 /// Food ids are Livsmedelsverket's; grams worked out by hand from the unit
@@ -169,8 +174,11 @@ const List<LineCase> nutritionLineFacit = [
   LineCase('solrosolja till stekning', [
     ExpectedLine(_est, foodId: 40, grams: 13.5),
   ]),
-  // Serving words do not take a line out of the figure.
-  LineCase('citronklyftor', [ExpectedLine(_noAmount, foodId: 559)]),
+  // A line with no amount at all is listed under "Ingår inte", never counted
+  // as missing, and a food that is not to-taste is not minor.
+  LineCase('citronklyftor', [
+    ExpectedLine(_notIncl, foodId: 559, minor: false),
+  ]),
   LineCase('rivet skal av 1 lime', [ExpectedLine(_skip)]),
   LineCase('2 vitlöksklyftor', [ExpectedLine(_c, foodId: 371, grams: 10)]),
   // "Eller" counts the first alternative that can be counted.
@@ -183,12 +191,19 @@ const List<LineCase> nutritionLineFacit = [
   LineCase('150 g guanciale eller bacon', [
     ExpectedLine(_c, foodId: 1003, grams: 150),
   ]),
-  LineCase('hallon eller andra bär', [ExpectedLine(_noAmount, foodId: 523)]),
+  LineCase('hallon eller andra bär', [
+    ExpectedLine(_notIncl, foodId: 523, minor: false),
+  ]),
   // Optional lines add nothing.
   LineCase('2 msk smör till pensling', [
     ExpectedLine(_skip, optional: true),
   ]),
-  LineCase('eventuellt 1 msk socker', [ExpectedLine(_skip, optional: true)]),
+  LineCase('ev. 1 msk socker', [ExpectedLine(_skip, optional: true)]),
+  // The recipe gives an amount even though the deriver cannot read it after
+  // "eventuellt", so the line is left out silently, not listed.
+  LineCase('eventuellt 1 msk socker', [
+    ExpectedLine(_skip, optional: true),
+  ]),
   // Names added to the list.
   LineCase('4 äggvitor', [ExpectedLine(_c, foodId: 1227, grams: 132)]),
   LineCase('200 g randigt fläsk', [ExpectedLine(_c, foodId: 991, grams: 200)]),

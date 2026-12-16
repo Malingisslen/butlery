@@ -44,15 +44,31 @@ final _servingWords = RegExp(
   r'(servering|garnering|garnera|topping|dekoration|pensling|till\s+att\s+strö)',
   caseSensitive: false,
 );
-const _pinchUnits = {'nypa', 'nypor', 'aning', 'stänk', 'skvätt'};
+
+/// The status the measurement files a line under: salt, herbs and garnish the
+/// app lists under "Ingår inte" stay out of the count as they always have,
+/// and a line counted as a nearest relative is an estimate.
+NutritionLineStatus _measured(NutritionLine line) {
+  if (line.status == NutritionLineStatus.notIncluded && line.minor) {
+    return NutritionLineStatus.skipped;
+  }
+  if (line.status == NutritionLineStatus.counted && line.relative) {
+    return NutritionLineStatus.estimated;
+  }
+  return line.status;
+}
 
 _Excluded _excluded(NutritionLine line, RecipeIngredient read, String raw) {
-  if (line.status != NutritionLineStatus.noAmount &&
-      line.status != NutritionLineStatus.noMatch) {
+  final status = _measured(line);
+  if (status != NutritionLineStatus.noAmount &&
+      status != NutritionLineStatus.noMatch &&
+      status != NutritionLineStatus.notIncluded) {
     return _Excluded.none;
   }
   final unit = read.unit?.trim().toLowerCase();
-  if (read.amount != null && unit != null && _pinchUnits.contains(unit)) {
+  if (read.amount != null &&
+      unit != null &&
+      NutritionCalculator.pinchUnits.contains(unit)) {
     return _Excluded.narrow;
   }
   if (read.amount != null) return _Excluded.none;
@@ -70,6 +86,7 @@ class _Row {
   final List<String> missingLines;
   final int excludedNarrow;
   final int excludedBroad;
+  final int relative;
   _Row(
     this.id,
     this.heldOut,
@@ -80,6 +97,7 @@ class _Row {
     this.missingLines,
     this.excludedNarrow,
     this.excludedBroad,
+    this.relative,
   );
 
   int get countable => counts.entries
@@ -119,6 +137,8 @@ void main() {
     final missingNames = <String, int>{};
     // Lines without an amount the narrow rule keeps as missing (rest only).
     final broadNames = <String, int>{};
+    // Nearest-relative matches (rest only), for review: name → food.
+    final relativeNames = <String, int>{};
     for (final dir in paths.books()) {
       final book = dir.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
       for (final e in paths.recipeEntries(book)) {
@@ -132,6 +152,9 @@ void main() {
           portions: int.tryParse(
             RegExp(r'\d+').firstMatch(gold.portions ?? '')?.group(0) ?? '',
           ),
+          // Set to measure the gain of "Ingår inte" without the relatives.
+          relatives:
+              Platform.environment['NUTRITION_EVAL_NO_RELATIVES'] == null,
         );
         final counts = <NutritionLineStatus, int>{};
         final missing = <String>[];
@@ -149,7 +172,7 @@ void main() {
             'Reader and calculator disagree on line count in ${e.recipeId}.',
           );
         }
-        var excludedNarrow = 0, excludedBroad = 0;
+        var excludedNarrow = 0, excludedBroad = 0, relative = 0;
         for (var n = 0; n < summary.lines.length; n++) {
           final l = summary.lines[n];
           switch (_excluded(l, reads[n].$1, reads[n].$2)) {
@@ -162,7 +185,15 @@ void main() {
               }
             case _Excluded.none:
           }
-          counts[l.status] = (counts[l.status] ?? 0) + 1;
+          final status = _measured(l);
+          counts[status] = (counts[status] ?? 0) + 1;
+          if (l.isCounted && l.relative) {
+            relative++;
+            if (!isHeldOut('$book/${e.recipeId}')) {
+              final key = '${l.name} → ${l.food!.name}';
+              relativeNames[key] = (relativeNames[key] ?? 0) + 1;
+            }
+          }
           if (l.status == NutritionLineStatus.noMatch ||
               l.status == NutritionLineStatus.noAmount) {
             missing.add(l.name);
@@ -186,6 +217,7 @@ void main() {
             missing,
             excludedNarrow,
             excludedBroad,
+            relative,
           ),
         );
       }
@@ -193,6 +225,11 @@ void main() {
     final report = <String, dynamic>{
       'broadNoAmountNames':
           (broadNames.entries.toList()
+                ..sort((a, b) => b.value.compareTo(a.value)))
+              .map((e) => '${e.value}\t${e.key}')
+              .toList(),
+      'relativeNames':
+          (relativeNames.entries.toList()
                 ..sort((a, b) => b.value.compareTo(a.value)))
               .map((e) => '${e.value}\t${e.key}')
               .toList(),
@@ -231,15 +268,19 @@ Map<String, dynamic> _stats(List<_Row> rows) {
       estimated = 0,
       skipped = 0,
       noMatch = 0,
-      noAmount = 0;
+      noAmount = 0,
+      notIncluded = 0,
+      relative = 0;
   for (final r in rows) {
+    notIncluded += r.counts[NutritionLineStatus.notIncluded] ?? 0;
+    relative += r.relative;
     counted += r.counted;
     estimated += r.estimated;
     skipped += r.counts[NutritionLineStatus.skipped] ?? 0;
     noMatch += r.counts[NutritionLineStatus.noMatch] ?? 0;
     noAmount += r.counts[NutritionLineStatus.noAmount] ?? 0;
   }
-  lines = counted + estimated + skipped + noMatch + noAmount;
+  lines = counted + estimated + skipped + noMatch + noAmount + notIncluded;
   return {
     'recipes': rows.length,
     'scoredRecipes': scored.length,
@@ -279,6 +320,10 @@ Map<String, dynamic> _stats(List<_Row> rows) {
     'skipped': skipped,
     'noMatch': noMatch,
     'noAmount': noAmount,
+    'notIncluded': notIncluded,
+    'relative': relative,
+    // The plan's cap: at most 10 % of the lines counted as a relative.
+    'relativeShare': lines == 0 ? 0 : 100.0 * relative / lines,
     'optionalLines': rows.fold<int>(0, (a, r) => a + r.optionalLines),
     'skippedShare': lines == 0 ? 0 : 100.0 * skipped / lines,
     'estimatedShare': lines == 0 ? 0 : 100.0 * estimated / lines,

@@ -9,16 +9,23 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// What the sheet shows instead of the table when too much of the recipe is
-/// missing for a figure to be honest: the reason, then the lines to fill in.
+/// missing for a figure to be honest: the reason, the lines to fill in, then
+/// the lines the recipe gives no amount for.
 class NutritionUnreliableSection extends StatelessWidget {
   const NutritionUnreliableSection({
     super.key,
     required this.missing,
     required this.onPick,
     required this.onEnterAmount,
+    this.notIncluded = const [],
+    this.tooMuchNotIncluded = false,
   });
 
   final List<NutritionLine> missing;
+  final List<NutritionLine> notIncluded;
+
+  /// Adds the reason line saying many ingredients have no amount.
+  final bool tooMuchNotIncluded;
   final void Function(NutritionLine line) onPick;
   final void Function(NutritionLine line) onEnterAmount;
 
@@ -27,7 +34,7 @@ class NutritionUnreliableSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const NutritionUnreliableBand(),
+        NutritionUnreliableBand(tooMuchNotIncluded: tooMuchNotIncluded),
         if (missing.isNotEmpty) ...[
           const SizedBox(height: AppDimensions.space16),
           NutritionMissingList(
@@ -37,6 +44,10 @@ class NutritionUnreliableSection extends StatelessWidget {
             onEnterAmount: onEnterAmount,
           ),
         ],
+        if (notIncluded.isNotEmpty) ...[
+          const SizedBox(height: AppDimensions.space16),
+          NutritionNotIncludedSection(lines: notIncluded),
+        ],
       ],
     );
   }
@@ -45,7 +56,9 @@ class NutritionUnreliableSection extends StatelessWidget {
 /// The neutral raised band (same surface as the other info bands) with the
 /// title and the way on read as one unit; the icon carries no meaning.
 class NutritionUnreliableBand extends StatelessWidget {
-  const NutritionUnreliableBand({super.key});
+  const NutritionUnreliableBand({super.key, this.tooMuchNotIncluded = false});
+
+  final bool tooMuchNotIncluded;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +105,18 @@ class NutritionUnreliableBand extends StatelessWidget {
                       color: cs.onSurface,
                     ),
                   ),
+                  if (tooMuchNotIncluded)
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: AppDimensions.space4,
+                      ),
+                      child: Text(
+                        l10n.nutritionUnreliableNotIncluded,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

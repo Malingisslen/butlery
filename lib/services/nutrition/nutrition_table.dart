@@ -68,6 +68,7 @@ class NutritionTable {
   final Map<String, IngredientMatch> _ingredients;
   final Map<String, String> _aliases;
   final Set<String> _negligible;
+  final Map<String, String> _groups;
 
   /// Livsmedelsverket's publication date of the bundled table.
   final String version;
@@ -77,6 +78,7 @@ class NutritionTable {
     this._ingredients,
     this._aliases,
     this._negligible,
+    this._groups,
     this.version,
   );
 
@@ -116,11 +118,19 @@ class NutritionTable {
           in (matchingDoc['negligible'] as List<dynamic>?) ?? const [])
         NutritionKey.lookupKey(name as String),
     };
+    final groups = <String, String>{
+      for (final e
+          in ((matchingDoc['groups'] as Map<String, dynamic>?) ?? const {})
+              .entries)
+        for (final name in e.value as List<dynamic>)
+          NutritionKey.lookupKey(name as String): e.key,
+    };
     return NutritionTable._(
       foods,
       ingredients,
       aliases,
       negligible,
+      groups,
       (foodsDoc['version'] as String?).orEmpty(),
     );
   }
@@ -140,6 +150,11 @@ class NutritionTable {
   /// Spices and the like that are not in Livsmedelsverket's database and
   /// add too little to matter; already-normalised name.
   bool isNegligible(String name) => _negligible.contains(name);
+
+  /// The ingredient dictionary's group for an already-normalised name
+  /// ("protein/meat/poultry"), or null when the dictionary does not know the
+  /// name or two groups claim it.
+  String? group(String name) => _groups[name] ?? _groups[_aliases[name]];
 
   /// Foods whose name contains every word of [query], shortest names first so
   /// "Mjölk" ranks above "Mjölkchoklad".

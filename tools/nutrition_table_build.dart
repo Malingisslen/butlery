@@ -133,6 +133,36 @@ class BuildResult {
 
 String _fmtMap(Map<String, dynamic> m) => jsonEncode(m);
 
+/// The dictionary group a name belongs to, as its full path
+/// ("protein/meat/poultry"), so chicken and beef never share one.
+String groupOf(String path) => path.trim();
+
+/// Every dictionary name and alias by group, for the nearest-relative match:
+/// a name two groups claim is left out, so it can never vouch for a match.
+Map<String, List<String>> groupNames(
+  Iterable<({String swedish, List<String> aliases, String group})> entries,
+) {
+  final byName = <String, String?>{};
+  for (final e in entries) {
+    if (e.group.isEmpty) continue;
+    for (final name in [e.swedish, ...e.aliases]) {
+      final key = NutritionKey.lookupKey(name);
+      if (key.isEmpty) continue;
+      byName[key] = byName.containsKey(key) && byName[key] != e.group
+          ? null
+          : e.group;
+    }
+  }
+  final groups = <String, List<String>>{};
+  for (final e in byName.entries) {
+    final group = e.value;
+    if (group != null) (groups[group] ??= []).add(e.key);
+  }
+  return {
+    for (final g in groups.keys.toList()..sort()) g: groups[g]!..sort(),
+  };
+}
+
 BuildResult buildNutritionTable({
   required String nutritionCsv,
   required String ingredientsCsv,
@@ -147,12 +177,13 @@ BuildResult buildNutritionTable({
       (f as Map<String, dynamic>)['id'] as int: f['name'] as String,
   };
 
-  final dict = <String, ({String swedish, List<String> aliases})>{
+  final dict = <String, ({String swedish, List<String> aliases, String group})>{
     for (final r in parseCsv(ingredientsCsv))
       if (r['id']!.trim().isNotEmpty)
         r['id']!.trim(): (
           swedish: r['swedish']!.trim(),
           aliases: splitNames(r['aliases_sv']!, aliasSeparator),
+          group: groupOf(r['group']!),
         ),
   };
 
@@ -355,6 +386,7 @@ BuildResult buildNutritionTable({
     'ingredients': {for (final k in tierA.keys.toList()..sort()) k: tierA[k]},
     'aliases': {for (final k in aliases.keys.toList()..sort()) k: aliases[k]},
     'negligible': negligible,
+    'groups': groupNames(dict.values),
   };
   return BuildResult(json, warnings, errors, used);
 }

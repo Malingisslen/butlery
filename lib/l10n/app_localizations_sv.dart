@@ -19220,10 +19220,26 @@ class AppLocalizationsSv extends AppLocalizations {
       'Det gick inte att spara valet. Försök igen.';
 
   @override
-  String get nutritionEstimatedBadge => 'Uppskattad';
+  String get nutritionEstimatedAmountBadge => 'Uppskattad mängd';
 
   @override
-  String get a11yNutritionEstimatedBadge => 'Uppskattad mängd';
+  String get nutritionRelativeMark => '· Uppskattad';
+
+  @override
+  String a11yNutritionCountedAsRelative(String food) {
+    return 'Räknat som $food, uppskattat livsmedel';
+  }
+
+  @override
+  String get nutritionNotIncludedHeading => 'Ingår inte';
+
+  @override
+  String get nutritionNotIncludedExplain =>
+      'Receptet anger ingen mängd för dem, så de räknas inte med.';
+
+  @override
+  String get nutritionUnreliableNotIncluded =>
+      'Många ingredienser saknar mängd i receptet.';
 
   @override
   String nutritionCoverageWithEstimates(int counted, int total, int estimated) {
@@ -19233,7 +19249,7 @@ class AppLocalizationsSv extends AppLocalizations {
       other: '$total ingredienser',
       one: '1 ingrediens',
     );
-    return 'Beräknat på $counted av $_temp0, varav $estimated med uppskattad mängd';
+    return 'Beräknat på $counted av $_temp0, $estimated uppskattade';
   }
 
   @override

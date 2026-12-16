@@ -335,17 +335,16 @@ void main() {
     testWidgets('are marked in words and counted in the coverage line', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
       await openWithSalt(tester, NutritionAmountSource.usual);
 
-      expect(find.text(sv.nutritionEstimatedBadge), findsOneWidget);
-      expect(find.bySemanticsLabel(sv.a11yNutritionEstimatedBadge), findsOne);
+      // Why: the badge is plain visible text; a separate label would make a
+      // screen reader say it twice.
+      expect(find.text(sv.nutritionEstimatedAmountBadge), findsOneWidget);
       expect(find.text(sv.nutritionCountedAs('Salt')), findsOneWidget);
       expect(
         find.text(sv.nutritionCoverageWithEstimates(1, 1, 1)),
         findsOneWidget,
       );
-      handle.dispose();
     });
 
     testWidgets('the household\'s own amount is named as such', (tester) async {

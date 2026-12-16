@@ -14684,15 +14684,36 @@
   "@nutritionPickerSaveFailed": {
     "description": "BUT-643 nutrition values."
   },
-  "nutritionEstimatedBadge": "Estimated",
-  "@nutritionEstimatedBadge": {
-    "description": "BUT-643 nutrition values: own amounts and usual amounts."
+  "nutritionEstimatedAmountBadge": "Estimated amount",
+  "@nutritionEstimatedAmountBadge": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
   },
-  "a11yNutritionEstimatedBadge": "Estimated amount",
-  "@a11yNutritionEstimatedBadge": {
-    "description": "BUT-643 nutrition values: own amounts and usual amounts."
+  "nutritionRelativeMark": "· Estimated",
+  "@nutritionRelativeMark": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
   },
-  "nutritionCoverageWithEstimates": "Calculated from {counted} of {total, plural, =1{1 ingredient} other{{total} ingredients}}, {estimated} with an estimated amount",
+  "a11yNutritionCountedAsRelative": "Counted as {food}, an estimated food",
+  "@a11yNutritionCountedAsRelative": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for.",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionNotIncludedHeading": "Not included",
+  "@nutritionNotIncludedHeading": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
+  },
+  "nutritionNotIncludedExplain": "The recipe gives no amount for them, so they are not counted.",
+  "@nutritionNotIncludedExplain": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
+  },
+  "nutritionUnreliableNotIncluded": "Many ingredients have no amount in the recipe.",
+  "@nutritionUnreliableNotIncluded": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
+  },
+  "nutritionCoverageWithEstimates": "Calculated from {counted} of {total, plural, =1{1 ingredient} other{{total} ingredients}}, {estimated} estimated",
   "@nutritionCoverageWithEstimates": {
     "description": "BUT-643 nutrition values: own amounts and usual amounts.",
     "placeholders": {

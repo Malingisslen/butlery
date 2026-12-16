@@ -92,9 +92,60 @@ class NutritionMissingList extends StatelessWidget {
   }
 }
 
+/// Lines the recipe gives no amount for ("salt", "persilja till garnering"),
+/// as one heading and one list: they are not counted and not missing.
+class NutritionNotIncludedSection extends StatelessWidget {
+  const NutritionNotIncludedSection({super.key, required this.lines});
+
+  final List<NutritionLine> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    if (lines.isEmpty) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      key: const ValueKey('nutrition-not-included'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.nutritionNotIncludedHeading,
+            style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
+          ),
+        ),
+        const SizedBox(height: AppDimensions.space4),
+        Text(
+          lines.map(_asWritten).join(', '),
+          style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
+        ),
+        const SizedBox(height: AppDimensions.space4),
+        Text(
+          l10n.nutritionNotIncludedExplain,
+          style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+
+  /// The line as the recipe writes it, lowercased at the start so it reads
+  /// inside a list ("Salt" → "salt"); "GI-mjöl" keeps its capitals.
+  static String _asWritten(NutritionLine line) {
+    final text = line.text.isEmpty ? line.name : line.text;
+    if (text.length > 1 &&
+        text[1] == text[1].toUpperCase() &&
+        text[1] != text[1].toLowerCase()) {
+      return text;
+    }
+    return text.isEmpty ? text : text[0].toLowerCase() + text.substring(1);
+  }
+}
+
 /// The counted ingredients with the food each was matched to, and a way for
-/// the household to change that food. An estimated line is marked as such and
-/// offers a change of its amount instead.
+/// the household to change that food. A line counted as a nearest relative is
+/// marked "Uppskattad" and offers another food; a line with an estimated
+/// amount offers a change of its amount instead.
 class NutritionIngredientsSection extends StatelessWidget {
   const NutritionIngredientsSection({
     super.key,
@@ -137,21 +188,41 @@ class NutritionIngredientsSection extends StatelessWidget {
                         color: cs.onSurface,
                       ),
                     ),
-                    Text(
-                      _countedAs(l10n, line),
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                    if (line.status == NutritionLineStatus.estimated)
+                    if (line.relative)
                       Semantics(
-                        label: l10n.a11yNutritionEstimatedBadge,
+                        label: l10n.a11yNutritionCountedAsRelative(
+                          line.food!.name,
+                        ),
                         excludeSemantics: true,
-                        child: Text(
-                          l10n.nutritionEstimatedBadge,
-                          style: AppTextStyles.labelLarge.copyWith(
-                            color: cs.onSurface,
+                        child: Text.rich(
+                          TextSpan(
+                            text: '${_countedAs(l10n, line)} ',
+                            children: [
+                              TextSpan(
+                                text: l10n.nutritionRelativeMark,
+                                style: AppTextStyles.labelLarge.copyWith(
+                                  color: cs.onSurface,
+                                ),
+                              ),
+                            ],
                           ),
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    else
+                      Text(
+                        _countedAs(l10n, line),
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    if (line.status == NutritionLineStatus.estimated)
+                      Text(
+                        l10n.nutritionEstimatedAmountBadge,
+                        style: AppTextStyles.labelLarge.copyWith(
+                          color: cs.onSurface,
                         ),
                       ),
                   ],
@@ -159,10 +230,10 @@ class NutritionIngredientsSection extends StatelessWidget {
               ),
               if (line.storageKey != null)
                 _ChangeButton(
-                  semanticLabel: line.status == NutritionLineStatus.estimated
+                  semanticLabel: _changesAmount(line)
                       ? l10n.a11yNutritionChangeAmountFor(line.name)
                       : l10n.a11yNutritionChangeFoodFor(line.name),
-                  onPressed: () => line.status == NutritionLineStatus.estimated
+                  onPressed: () => _changesAmount(line)
                       ? onChangeAmount(line)
                       : onChange(line),
                 ),
@@ -172,6 +243,11 @@ class NutritionIngredientsSection extends StatelessWidget {
     );
   }
 }
+
+/// The food of a nearest relative is the larger guess, so its Ändra opens
+/// the food picker even when the amount is estimated too.
+bool _changesAmount(NutritionLine line) =>
+    line.status == NutritionLineStatus.estimated && !line.relative;
 
 String _countedAs(AppLocalizations l10n, NutritionLine line) {
   final own =

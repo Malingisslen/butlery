@@ -12,7 +12,15 @@ class NutritionReadLine {
   /// A line for decoration or brushing that the recipe does not need.
   final bool optional;
 
-  const NutritionReadLine(this.alternatives, {this.optional = false});
+  /// [optional] because the recipe says so ("till garnering", "ev."), not
+  /// because the line is an alternative or a note in parentheses.
+  final bool garnish;
+
+  const NutritionReadLine(
+    this.alternatives, {
+    this.optional = false,
+    this.garnish = false,
+  });
 }
 
 /// Turns a recipe line as written into the lines the nutrition calculator
@@ -112,10 +120,9 @@ class NutritionLineReader {
     final wrapped = _wrapped.firstMatch(s);
     if (wrapped != null) s = wrapped.group(1)!.trim();
     final noNumber = !RegExp(r'\d').hasMatch(s);
+    final garnish = _optional.hasMatch(s);
     final optional =
-        _optional.hasMatch(s) ||
-        _alternativeTail.hasMatch(s) ||
-        noNumber && wrapped != null;
+        garnish || _alternativeTail.hasMatch(s) || noNumber && wrapped != null;
     s = s.replaceFirst(_label, '');
     if (!_containerLead.hasMatch(s)) s = s.replaceAll(_commaAmount, ' + ');
     final lines = <NutritionReadLine>[];
@@ -130,12 +137,15 @@ class NutritionLineReader {
         pendingAmountUnit = parts[i].trim();
         continue;
       }
-      lines.add(NutritionReadLine(alts, optional: optional));
+      lines.add(NutritionReadLine(alts, optional: optional, garnish: garnish));
     }
     if (pendingAmountUnit != null && lines.isNotEmpty) {
       final name = lines.last.alternatives.first.name;
       final extra = _deriveOne('$pendingAmountUnit $name');
-      lines.insert(0, NutritionReadLine([extra], optional: optional));
+      lines.insert(
+        0,
+        NutritionReadLine([extra], optional: optional, garnish: garnish),
+      );
     }
     return lines.isEmpty
         ? [

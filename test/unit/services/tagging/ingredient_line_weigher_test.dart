@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/services/tagging/ingredient_line_weigher.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,6 +122,45 @@ void main() {
 
       expect(_grams(result), [null]);
     });
+
+    test(
+      'a nearest-relative food never weighs a line (allergens read grams)',
+      () {
+        final table = NutritionTable.fromJsonStrings(
+          foodsJson: jsonEncode({
+            'version': 'test',
+            'foods': [_food(30, 'Comte')],
+          }),
+          matchingJson: jsonEncode({
+            'ingredients': {
+              'comte': {'food': 30, 'gPerDl': 40},
+            },
+          }),
+        );
+        final lines = ['2 dl comtekuber'];
+        // Premise: the nutrition calculator DOES count this name as a relative,
+        // so only the weigher's `relatives: false` keeps it unweighed.
+        final counted = NutritionCalculator(table: table)
+            .calculate(
+              ingredients: _recipe(lines).structuredIngredients,
+              portions: 4,
+              readLines: false,
+            )
+            .lines
+            .single;
+        expect(counted.relative, isTrue);
+        expect(counted.grams, closeTo(80, 1e-9));
+
+        final result = _weighWith(
+          table,
+          _lookupOf(['comtekuber']),
+          _recipe(lines),
+          lines,
+        );
+
+        expect(_grams(result), [null]);
+      },
+    );
 
     test('a food the table does not know stays unweighed', () {
       final lines = ['2 dl okändmat'];

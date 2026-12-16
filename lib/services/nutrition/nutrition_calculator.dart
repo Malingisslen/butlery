@@ -4,149 +4,16 @@ import 'package:butlery/services/nutrition/nutrition_amount.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/services/nutrition/nutrition_key.dart';
 import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
+import 'package:butlery/services/nutrition/nutrition_relative.dart';
+import 'package:butlery/services/nutrition/nutrition_summary.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/utils/text/ingredient_normalizer.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/utils/text/unit_converter.dart';
 
-enum NutritionLineStatus {
-  counted,
+export 'package:butlery/services/nutrition/nutrition_summary.dart';
 
-  /// Counted from a usual amount, or one the household entered.
-  estimated,
-
-  /// Salt, pepper or herbs with no amount: left out of both the total and
-  /// the "x av y" count.
-  skipped,
-
-  /// No food matched the name; the user can pick one.
-  noMatch,
-
-  /// A food matched but the amount could not be turned into grams.
-  noAmount,
-}
-
-/// Where the amount of an [NutritionLineStatus.estimated] line came from.
-enum NutritionAmountSource { usual, household, thisRecipe }
-
-class NutritionLine {
-  final String name;
-  final String? storageKey;
-  final NutritionFood? food;
-  final double? grams;
-  final NutritionLineStatus status;
-
-  /// The food came from the household's own choice.
-  final bool chosenByHousehold;
-
-  /// The amount an estimated line was counted from, in [amountUnit].
-  final double? amount;
-  final String? amountUnit;
-  final NutritionAmountSource? amountSource;
-
-  /// Units the user can enter for this line: those that weigh out to grams
-  /// for its food. Empty when no food matched.
-  final List<String> enterableUnits;
-
-  /// The weight in grams the recipe states for a line that could not be
-  /// counted ("350 g krusbär"); null when it states none or states it in
-  /// pieces or volume, which cannot be weighed without a food.
-  final double? statedGrams;
-
-  /// A line the recipe marks as optional ("till pensling"): never counted
-  /// and kept apart from salt and pepper in the measurement.
-  final bool optional;
-
-  const NutritionLine({
-    required this.name,
-    required this.storageKey,
-    required this.status,
-    this.food,
-    this.grams,
-    this.chosenByHousehold = false,
-    this.amount,
-    this.amountUnit,
-    this.amountSource,
-    this.enterableUnits = const [],
-    this.optional = false,
-    this.statedGrams,
-  });
-
-  bool get isCounted =>
-      status == NutritionLineStatus.counted ||
-      status == NutritionLineStatus.estimated;
-}
-
-class NutritionSummary {
-  /// The whole recipe as written, at [basePortions].
-  final NutrientValues total;
-  final int? basePortions;
-  final List<NutritionLine> lines;
-
-  const NutritionSummary({
-    required this.total,
-    required this.basePortions,
-    required this.lines,
-  });
-
-  int get countedLines => lines.where((l) => l.isCounted).length;
-
-  int get estimatedLines =>
-      lines.where((l) => l.status == NutritionLineStatus.estimated).length;
-
-  int get countableLines =>
-      lines.where((l) => l.status != NutritionLineStatus.skipped).length;
-
-  List<NutritionLine> get missing => lines
-      .where(
-        (l) =>
-            l.status == NutritionLineStatus.noMatch ||
-            l.status == NutritionLineStatus.noAmount,
-      )
-      .toList();
-
-  /// Share of the countable lines that are counted, below which no figure is
-  /// shown.
-  static const double minCountedShare = 0.8;
-
-  /// A missing line this heavy, against the weight counted, makes the figure
-  /// too low to show.
-  static const double maxMissingWeightShare = 0.15;
-
-  /// Whether the figure may be shown: at least [minCountedShare] of the lines
-  /// counted and no uncounted line with a stated weight of
-  /// [maxMissingWeightShare] or more of the counted weight.
-  bool get isReliable {
-    final countable = countableLines;
-    if (countable == 0) return false;
-    if (countedLines / countable < minCountedShare) return false;
-    final countedWeight = lines
-        .where((l) => l.isCounted)
-        .fold<double>(0, (sum, l) => sum + (l.grams ?? 0));
-    for (final line in missing) {
-      final stated = line.statedGrams;
-      if (stated != null && stated >= maxMissingWeightShare * countedWeight) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  /// Null when the recipe states no portion count.
-  NutrientValues? get perPortion {
-    final base = basePortions;
-    if (base == null || base <= 0) return null;
-    return total.scale(1 / base);
-  }
-
-  /// The whole recipe scaled to [portions]; the stated total when the recipe
-  /// has no portion count to scale from.
-  NutrientValues forPortions(int portions) =>
-      perPortion?.scale(portions.toDouble()) ?? total;
-}
-
-/// Computes a recipe's nutrition from its ingredient lines. Deterministic:
-/// it never guesses a food.
+/// Computes a recipe's nutrition from its ingredient lines. Deterministic.
 class NutritionCalculator {
   final NutritionTable table;
 
@@ -156,6 +23,10 @@ class NutritionCalculator {
   /// The household's own amounts: an ingredient key (every recipe, per four
   /// portions) or a recipe key (that recipe, as entered).
   final Map<String, NutritionAmountChoice> amountChoices;
+
+  /// Amounts too small to count that say no more than "a little" (Malin
+  /// 2026-12-16); "en skvätt" stays something the household can fill in.
+  static const pinchUnits = {'nypa', 'nypor', 'aning'};
 
   /// The portions the curated usual amounts and an all-recipes amount are
   /// written for.
@@ -176,6 +47,11 @@ class NutritionCalculator {
     /// that indexes the lines by ingredient (the allergen weigher); the reader
     /// may turn one ingredient into several lines.
     bool readLines = true,
+
+    /// False keeps a name the table does not know uncounted instead of
+    /// counting it as its nearest relative; the allergen weigher passes false
+    /// so an estimate never weighs an allergen.
+    bool relatives = true,
   }) {
     var total = NutrientValues.zero;
     final lines = <NutritionLine>[];
@@ -189,7 +65,7 @@ class NutritionCalculator {
               NutritionReadLine([_legacyStructured(entry)]),
             ];
       for (final read in reads) {
-        final line = _readLine(read, recipeId, scale);
+        final line = _readLine(read, entry.raw, recipeId, scale, relatives);
         if (line.isCounted) {
           total += line.food!.per100g.scale(line.grams! / 100);
         }
@@ -213,45 +89,92 @@ class NutritionCalculator {
   /// is the one the user sees and can fill in.
   NutritionLine _readLine(
     NutritionReadLine read,
+    String raw,
     String? recipeId,
     double scale,
+    bool relatives,
   ) {
-    final first = _line(read.alternatives.first, recipeId, scale);
+    final text = raw.trim();
+    final first = _line(
+      read.alternatives.first,
+      text,
+      recipeId,
+      scale,
+      relatives,
+    );
     if (read.optional) {
+      // A garnish the recipe gives no amount is listed under "Ingår inte";
+      // an optional line with an amount ("1 msk smör till pensling") or an
+      // alternative ("eller margarin") is left out silently, as before.
+      // A digit means the recipe does give an amount, even where the reader
+      // could not take it apart ("eventuellt 1 msk socker").
+      final listed =
+          read.garnish &&
+          first.status != NutritionLineStatus.skipped &&
+          read.alternatives.first.amount == null &&
+          !_digit.hasMatch(text);
       return NutritionLine(
         name: first.name,
         storageKey: first.storageKey,
-        status: NutritionLineStatus.skipped,
+        status: listed
+            ? NutritionLineStatus.notIncluded
+            : NutritionLineStatus.skipped,
         optional: true,
+        minor: listed,
+        text: text,
       );
     }
     if (first.isCounted) return first;
     for (final alt in read.alternatives.skip(1)) {
-      final line = _line(alt, recipeId, scale);
+      final line = _line(alt, text, recipeId, scale, relatives);
       if (line.isCounted) return line;
     }
     return first;
   }
 
-  NutritionLine _line(RecipeIngredient entry, String? recipeId, double scale) {
+  NutritionLine _line(
+    RecipeIngredient entry,
+    String text,
+    String? recipeId,
+    double scale,
+    bool relatives,
+  ) {
     final name = entry.name.trim().isEmpty ? entry.raw.trim() : entry.name;
     final stated = _statedGrams(entry);
     final storageKey = NutritionKey.storageKey(name);
     final candidates = _candidates(name);
-    final curated = _firstOrNull(candidates.map(table.curated));
+    var curated = _firstOrNull(candidates.map(table.curated));
     final chosenId = storageKey == null ? null : householdChoices[storageKey];
     final chosenFood = chosenId == null ? null : table.food(chosenId);
-    final food =
-        chosenFood ?? (curated == null ? null : table.food(curated.foodId));
 
-    if (food == null && candidates.any(table.isNegligible)) {
+    if (chosenFood == null &&
+        curated == null &&
+        candidates.any(table.isNegligible)) {
       return NutritionLine(
         name: name,
         storageKey: storageKey,
         status: NutritionLineStatus.skipped,
       );
     }
+    // The household's pick wins over a relative, which only fills a gap.
+    final relative = chosenFood == null && curated == null && relatives
+        ? NutritionRelative.find(table, candidates)
+        : null;
+    curated ??= relative?.match;
+    final food =
+        chosenFood ?? (curated == null ? null : table.food(curated.foodId));
+    final pinch =
+        entry.amount != null &&
+        pinchUnits.contains(entry.unit?.trim().toLowerCase());
     if (food == null) {
+      if (entry.amount == null || pinch) {
+        return NutritionLine(
+          name: name,
+          storageKey: storageKey,
+          status: NutritionLineStatus.notIncluded,
+          text: text,
+        );
+      }
       return NutritionLine(
         name: name,
         storageKey: storageKey,
@@ -259,6 +182,7 @@ class NutritionCalculator {
         statedGrams: stated,
       );
     }
+    final isRelative = chosenFood == null && relative != null;
     final weights = curated ?? IngredientMatch(foodId: food.id);
     final enterable = _enterableUnits(weights);
     final amount = entry.amount;
@@ -278,6 +202,7 @@ class NutritionCalculator {
         chosenByHousehold: chosenFood != null,
         status: NutritionLineStatus.counted,
         enterableUnits: enterable,
+        relative: isRelative,
       );
     }
     // A stated amount the table cannot weigh ("1 nypa") is the recipe's own
@@ -301,6 +226,19 @@ class NutritionCalculator {
         amountUnit: estimate.unit,
         amountSource: estimate.source,
         enterableUnits: enterable,
+        relative: isRelative,
+      );
+    }
+    if (amount == null || pinch) {
+      return NutritionLine(
+        name: name,
+        storageKey: storageKey,
+        food: food,
+        chosenByHousehold: chosenFood != null,
+        enterableUnits: enterable,
+        status: NutritionLineStatus.notIncluded,
+        minor: weights.toTaste,
+        text: text,
       );
     }
     return NutritionLine(
@@ -309,10 +247,9 @@ class NutritionCalculator {
       food: food,
       chosenByHousehold: chosenFood != null,
       enterableUnits: enterable,
-      status: amount == null && weights.toTaste
-          ? NutritionLineStatus.skipped
-          : NutritionLineStatus.noAmount,
+      status: NutritionLineStatus.noAmount,
       statedGrams: stated,
+      relative: isRelative,
     );
   }
 
@@ -410,6 +347,7 @@ class NutritionCalculator {
       ? ''
       : NutritionKey.lookupKey(IngredientNormalizer.normalize(key).normalized);
 
+  static final _digit = RegExp(r'\d');
   static final _liquidOrContainer = RegExp(r'\s+(?:i|på)\s+');
   static final _description = RegExp(r'\s*[,(]');
 
