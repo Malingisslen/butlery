@@ -18,6 +18,11 @@ const reviewHeader = 'key,sig,status,comment,at';
 const refsPath = 'docs/tagging/data/nutrition_weight_refs.csv';
 const reviewDataPath = 'docs/tagging/data/naring_granskning.json';
 
+/// How many verified corpus recipes use each row (`key,uses`), written by
+/// `test/corpus/nutrition_row_uses_test.dart`; the tab shows the most used
+/// rows first. A row it does not name has 0.
+const usesPath = 'docs/tagging/data/nutrition_row_uses.csv';
+
 /// The reference sources the public repo may hold. Livsmedelsverket's
 /// volume weights have no open licence and live only in Firestore.
 const publicRefSources = ['mvt', 'usda'];
@@ -197,8 +202,12 @@ String buildReviewData({
   required String ingredientsCsv,
   required String refsCsv,
   required String reviewCsv,
+  required String usesCsv,
 }) {
   final rows = parseCsv(nutritionCsv);
+  final uses = {
+    for (final u in parseCsv(usesCsv)) u['key']!: int.parse(u['uses']!),
+  };
   final groups = {
     for (final r in parseCsv(ingredientsCsv)) r['id']!.trim(): r,
   };
@@ -276,6 +285,7 @@ String buildReviewData({
               'at': e['at'],
               'current': current,
             },
+      'uses': uses[key] ?? 0,
     });
   }
   out.sort(_byGroupNameKey);

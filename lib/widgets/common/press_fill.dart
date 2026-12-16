@@ -115,7 +115,7 @@ class _SaffronPressState extends State<SaffronPress> {
 class PressScale extends StatefulWidget {
   const PressScale({required this.onTap, required this.child, super.key});
 
-  static const double pressedScale = 0.97;
+  static const double pressedScale = AppMotion.pressScalePhoto;
 
   final VoidCallback? onTap;
   final Widget child;

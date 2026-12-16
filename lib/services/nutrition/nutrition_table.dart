@@ -147,6 +147,14 @@ class NutritionTable {
   IngredientMatch? curated(String name) =>
       _ingredients[name] ?? _ingredients[_aliases[name]];
 
+  /// The key of the entry [curated] returns for [name], or null: the
+  /// admin view counts which nutrition row each corpus line lands on.
+  String? curatedKey(String name) {
+    if (_ingredients.containsKey(name)) return name;
+    final target = _aliases[name];
+    return target != null && _ingredients.containsKey(target) ? target : null;
+  }
+
   /// Spices and the like that are not in Livsmedelsverket's database and
   /// add too little to matter; already-normalised name.
   bool isNegligible(String name) => _negligible.contains(name);

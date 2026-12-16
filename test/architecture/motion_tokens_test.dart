@@ -95,6 +95,8 @@ void main() {
     expect(AppMotion.standard.inMilliseconds, d['standard']);
     expect(AppMotion.splashLoop.inMilliseconds, d['splashLoop']);
     expect(AppMotion.pulse.inMilliseconds, d['pulse']);
+    expect(AppMotion.pressScale, motion['pressScale']);
+    expect(AppMotion.pressScalePhoto, motion['pressScalePhoto']);
 
     final bezier = RegExp(
       r'^cubic-bezier\(([^)]*)\)$',

@@ -15,7 +15,7 @@ import {
   parseCsv, units,
 } from "../admin/nutrition-rules";
 import {
-  buildReviewData, legacyRowSig, REFS_PATH, REVIEW_DATA_PATH, REVIEW_PATH, reviewViolations, roundHalfAway,
+  buildReviewData, legacyRowSig, REFS_PATH, REVIEW_DATA_PATH, REVIEW_PATH, reviewViolations, roundHalfAway, USES_PATH,
   rowKey, rowSig,
 } from "../admin/nutrition-review-data";
 import {
@@ -51,7 +51,7 @@ const cases: UnitCase[] = [
     name: "naring_granskning.json: same bytes as the Dart build",
     fn: () => {
       const built = buildReviewData(
-        repo(NUTRITION_CSV_PATH), repo(INGREDIENTS_CSV_PATH), repo(REFS_PATH), repo(REVIEW_PATH)
+        repo(NUTRITION_CSV_PATH), repo(INGREDIENTS_CSV_PATH), repo(REFS_PATH), repo(REVIEW_PATH), repo(USES_PATH)
       );
       const committed = repo(REVIEW_DATA_PATH);
       assert(built === committed, firstDiff(built, committed));

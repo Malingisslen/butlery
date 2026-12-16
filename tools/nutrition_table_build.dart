@@ -407,6 +407,7 @@ Future<void> main(List<String> args) async {
       ingredientsCsv: File(ingredientsCsvPath).readAsStringSync(),
       refsCsv: File(review.refsPath).readAsStringSync(),
       reviewCsv: File(review.reviewPath).readAsStringSync(),
+      usesCsv: File(review.usesPath).readAsStringSync(),
     ),
   };
   final json = result.json;

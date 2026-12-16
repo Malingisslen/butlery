@@ -241,16 +241,34 @@ export const INGREDIENT_CHANGE_REQUEST_KEYS: Allowlist = {
   csvValue: { map: INGREDIENT_CSV_VALUE_COLUMNS },
 };
 
+/**
+ * A nutrition-review proposal (`kind: nutrition`): the requester's verdict on
+ * one row of the nutrition list. `edit` carries the four cells as typed; a
+ * conflict's `csvValue` holds the row's current signature keyed by `rowKey`.
+ */
+export const NUTRITION_CHANGE_REQUEST_KEYS: Allowlist = {
+  ...scalars(
+    "kind", "rowKey", "sig", "action", "comment", "batchId", "status",
+    "createdAt", "withdrawnAt", "expireAt", "prNumber", "prHeadSha", "reason", "appliedAt",
+  ),
+  edit: { map: scalars("foodId", "state", "gPerDl", "units") },
+  csvValue: "scalarMap",
+};
+
 /** A `createIngredientChangePr` run the requester started, found by hashed uid. */
 export const INGREDIENT_CHANGE_RUN_KEYS: Allowlist = {
-  ...scalars("ranAt", "outcome", "errorCode", "prNumber", "expireAt", "occasionPrNumber", "occasionErrorCode"),
+  ...scalars(
+    "ranAt", "outcome", "errorCode", "prNumber", "expireAt", "occasionPrNumber", "occasionErrorCode",
+    "nutritionPrNumber", "nutritionErrorCode",
+  ),
   counts: { map: scalars("applied", "conflicts", "rejected", "reopened", "skipped") },
   occasionCounts: { map: scalars("applied", "conflicts", "rejected", "reopened", "merged", "skipped") },
+  nutritionCounts: { map: scalars("applied", "conflicts", "rejected", "reopened", "merged", "skipped") },
 };
 
 /** Another admin's proposal the requester withdrew: what they did, not its content. */
 export const WITHDRAWN_PROPOSAL_KEYS: Allowlist = scalars(
-  "ingredientId", "kind", "listKey", "status", "withdrawnAt",
+  "ingredientId", "kind", "listKey", "rowKey", "status", "withdrawnAt",
 );
 
 async function ingredientChangeRequestRows(
@@ -266,7 +284,10 @@ async function ingredientChangeRequestRows(
   for (const doc of created) {
     rows.set(doc.id, {
       id: doc.id,
-      ...project(doc.data(), INGREDIENT_CHANGE_REQUEST_KEYS),
+      ...project(
+        doc.data(),
+        doc.get("kind") === "nutrition" ? NUTRITION_CHANGE_REQUEST_KEYS : INGREDIENT_CHANGE_REQUEST_KEYS,
+      ),
       created_by_you: true,
       withdrawn_by_you: doc.get("withdrawnBy") === uid,
     });
