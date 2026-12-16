@@ -14137,6 +14137,29 @@ class AppLocalizationsSv extends AppLocalizations {
   String get filterWithMyIngredients => 'Med mina ingredienser';
 
   @override
+  String get shoppingHouseholdListName => 'Hushållets lista';
+
+  @override
+  String shoppingHouseholdListProgress(int done, int total) {
+    return '$done av $total klara';
+  }
+
+  @override
+  String get shoppingHouseholdListShared => 'Delas av alla i hushållet';
+
+  @override
+  String get shoppingHouseholdListEmpty =>
+      'Veckans varor hamnar här när ni har en meny.';
+
+  @override
+  String shoppingBoughtBy(String name) {
+    return 'Köpt av $name';
+  }
+
+  @override
+  String get shoppingOwnItemsListName => 'Egna saker';
+
+  @override
   String get shoppingTabLists => 'Inköpslistor';
 
   @override

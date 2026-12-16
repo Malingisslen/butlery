@@ -9574,6 +9574,43 @@
   "pantryNoteLabel": "Anteckning (valfritt)",
   "pantryAddAction": "Lägg till",
   "filterWithMyIngredients": "Med mina ingredienser",
+  "shoppingHouseholdListName": "Hushållets lista",
+  "@shoppingHouseholdListName": {
+    "description": "Name of the household's shared shopping list (del 4)"
+  },
+  "shoppingHouseholdListProgress": "{done} av {total} klara",
+  "@shoppingHouseholdListProgress": {
+    "description": "Subtitle of the household list in the list picker: how many rows are ticked of all rows.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingHouseholdListShared": "Delas av alla i hushållet",
+  "@shoppingHouseholdListShared": {
+    "description": "Suffix of the household list in the list picker: everyone in the household shares it."
+  },
+  "shoppingHouseholdListEmpty": "Veckans varor hamnar här när ni har en meny.",
+  "@shoppingHouseholdListEmpty": {
+    "description": "Empty state of the household's shared shopping list."
+  },
+  "shoppingBoughtBy": "Köpt av {name}",
+  "@shoppingBoughtBy": {
+    "description": "Grey line on a ticked row of the household list: who bought it last.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingOwnItemsListName": "Egna saker",
+  "@shoppingOwnItemsListName": {
+    "description": "Display name of the person's default personal list while the household list exists; the stored name is not changed."
+  },
   "shoppingTabLists": "Inköpslistor",
   "shoppingTabPantry": "Skafferiet",
   "recipeCardPantryMatchA11y": "Du har {percent} % av receptets ingredienser",
