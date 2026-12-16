@@ -1,7 +1,7 @@
 /**
  * The nutrition table's row rules and the text handling the table builder
  * needs, written to answer exactly as the Dart side does:
- * `lib/services/nutrition/nutrition_row_rules.dart`, `nutrition_key.dart`,
+ * `tools/nutrition_row_rules.dart`, `nutrition_key.dart`,
  * the `csv` package's decoder and Dart's `JsonEncoder`. The shared fixtures
  * under `test/fixtures/nutrition/` and the byte comparison with the committed
  * tables (`nutrition-table.test.ts`) hold the two copies together.

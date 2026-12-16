@@ -1,5 +1,5 @@
 {
- "_about": "Cases the nutrition row rules must answer alike in Dart (lib/services/nutrition/nutrition_row_rules.dart) and TypeScript (functions/src/admin/nutrition-rules.ts). Each answer is Dart's jsonEncode of the result, so an int and a double (\"140\" vs \"140.0\") differ; null = refused.",
+ "_about": "Cases the nutrition row rules must answer alike in Dart (tools/nutrition_row_rules.dart) and TypeScript (functions/src/admin/nutrition-rules.ts). Each answer is Dart's jsonEncode of the result, so an int and a double (\"140\" vs \"140.0\") differ; null = refused.",
  "gPerDl": [
   [
    "140",

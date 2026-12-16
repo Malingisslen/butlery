@@ -7,7 +7,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:butlery/services/nutrition/nutrition_row_rules.dart';
+import '../../../tools/nutrition_row_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../tools/nutrition_review_data.dart' as data;
