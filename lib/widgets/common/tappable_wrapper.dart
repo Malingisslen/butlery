@@ -4,6 +4,7 @@
 // Material defaults — do NOT wrap those.
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
@@ -51,15 +52,19 @@ class TappableWrapper extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled && effectiveOnTap != null,
-      child: ButleryControlFocus(
-        child: Material(
-          type: MaterialType.transparency,
-          child: PressFill(
-            surface: PressSurface.base,
-            child: InkWell(
-              onTap: effectiveOnTap,
-              onLongPress: effectiveOnLongPress,
-              child: Center(child: ExcludeSemantics(child: child)),
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        enabled: effectiveOnTap != null,
+        child: ButleryControlFocus(
+          child: Material(
+            type: MaterialType.transparency,
+            child: PressFill(
+              surface: PressSurface.base,
+              child: InkWell(
+                onTap: effectiveOnTap,
+                onLongPress: effectiveOnLongPress,
+                child: Center(child: ExcludeSemantics(child: child)),
+              ),
             ),
           ),
         ),

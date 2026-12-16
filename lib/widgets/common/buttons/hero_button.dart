@@ -14,6 +14,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/component_themes.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
@@ -204,7 +205,11 @@ class _FilledAction extends StatelessWidget {
       busy: busy,
       name: semanticLabel ?? label,
       busyLabel: busyLabel,
-      child: button,
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        enabled: onPressed != null,
+        child: button,
+      ),
     );
   }
 }

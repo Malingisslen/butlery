@@ -116,7 +116,10 @@ void main() {
         expect(fieldText(tester), '4 middagar vegetariskt');
         expect(
           tester.getSemantics(
-            find.widgetWithText(ButleryFilterChip, 'Som förra veckan'),
+            find.descendant(
+              of: find.widgetWithText(ButleryFilterChip, 'Som förra veckan'),
+              matching: find.byType(FilterChip),
+            ),
           ),
           isSemantics(isSelected: true),
         );

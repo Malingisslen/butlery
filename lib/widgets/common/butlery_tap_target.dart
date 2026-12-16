@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
@@ -50,19 +51,22 @@ class ButleryTapTarget extends StatelessWidget {
       label: semanticLabel,
       button: true,
       selected: selected,
-      child: ButleryControlFocus(
-        borderRadius: borderRadius,
-        child: Material(
-          type: MaterialType.transparency,
-          child: PressFill(
-            surface: surface,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: borderRadius,
-              child: Align(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: child,
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        child: ButleryControlFocus(
+          borderRadius: borderRadius,
+          child: Material(
+            type: MaterialType.transparency,
+            child: PressFill(
+              surface: surface,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: borderRadius,
+                child: Align(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: child,
+                ),
               ),
             ),
           ),
