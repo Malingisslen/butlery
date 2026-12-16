@@ -25,6 +25,7 @@ import 'package:butlery/widgets/social/decision_labels.dart';
 import 'package:butlery/widgets/social/decision_row.dart';
 import 'package:butlery/widgets/social/report_outcome_labels.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 
 /// One decision: what it was about, what was decided and why, and the appeal
 /// (offer, own text, or the final answer). Reporter and owner share this view.
@@ -152,12 +153,7 @@ class _Block extends StatelessWidget {
   }
 }
 
-Widget _label(BuildContext context, String text) => Text(
-  text,
-  style: AppTextStyles.overline.copyWith(
-    color: Theme.of(context).colorScheme.onSurfaceVariant,
-  ),
-);
+Widget _label(BuildContext context, String text) => SectionHeading(text);
 
 class _SubjectBlock extends StatelessWidget {
   const _SubjectBlock({required this.vm});

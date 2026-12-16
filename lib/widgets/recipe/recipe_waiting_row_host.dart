@@ -122,6 +122,7 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     await Scrollable.ensureVisible(
       target,
       duration: duration,
+      curve: AppMotion.curve,
     );
   }
 

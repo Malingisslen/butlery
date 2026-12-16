@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -23,7 +24,8 @@ class CollaborativeLiveWidgets {
     return Builder(
       builder: (context) {
         return TweenAnimationBuilder<double>(
-          duration: AnimationUtils.getDuration(context, animationDuration),
+          duration: animationDuration.respectingMotion(context),
+          curve: AppMotion.curve,
           tween: Tween<double>(begin: 0.0, end: isVisible ? 1.0 : 0.0),
           builder: (context, opacity, child) {
             final indicatorColor =
@@ -95,7 +97,7 @@ class _PulsingDotState extends State<_PulsingDot>
       vsync: this,
     );
     _animation = Tween<double>(begin: 0.3, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+      CurvedAnimation(parent: _controller, curve: AppMotion.curve),
     );
   }
 

@@ -12,6 +12,7 @@ import 'dart:ui' show SemanticsRole;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 
@@ -30,7 +31,7 @@ class UnderlineTabs<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onChanged;
 
-  /// The bar under the chosen tab; ink when null. Meny draws it saffron.
+  /// The bar under the chosen tab.
   final Color? activeBarColor;
 
   static const double _bar = 2.5;
@@ -155,7 +156,8 @@ class UnderlineTabs<T> extends StatelessWidget {
                     border: Border(
                       bottom: BorderSide(
                         color: isSelected
-                            ? (activeBarColor ?? cs.onSurface)
+                            ? (activeBarColor ??
+                                  AppModeColors.actionPrimary(cs.brightness))
                             : Colors.transparent,
                         width: _bar,
                       ),

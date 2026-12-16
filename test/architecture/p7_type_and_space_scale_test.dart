@@ -3,8 +3,8 @@
 // - Type: every text size comes from a type role (tokens.json
 //   typography.roles; tokens.json:522 "Ingen handskriven ... i app- eller
 //   speckod"). A raw `fontSize: <number>` outside lib/theme is refused.
-// - Space: the spacing scale is 4/8/12/16/24/32 and the layout margin is 20
-//   at 320 dp and 24 from 360 dp (tokens.json:463-475). The off-scale
+// - Space: the spacing scale is 4/8/12/16/24/32 and the layout margin is 16.
+//   The off-scale
 //   AppDimensions constants retired in package 7 may not come back.
 // - Control geometry: a badge is 2 × 7 and a status pill 3 × 9 (tokens.json
 //   controls.badge / controls.statusPill).
@@ -30,7 +30,7 @@ const _retiredSpacing = <String>[
   'paddingXxs', // 2
   'paddingMs', // 10
   'spacingModerate', // 14
-  'paddingXl', // 20, outside the layout margin
+  'paddingXl', // 20
   'spacingHuge', // 80
   'paddingAll2',
   'paddingAll3',
@@ -182,10 +182,10 @@ void main() {
     });
 
     for (final (width, margin) in [
-      (320.0, 20.0),
-      (359.0, 20.0),
-      (360.0, 24.0),
-      (430.0, 24.0),
+      (320.0, 16.0),
+      (359.0, 16.0),
+      (360.0, 16.0),
+      (430.0, 16.0),
     ]) {
       testWidgets('the layout margin is $margin at $width dp', (tester) async {
         late double got;

@@ -62,6 +62,7 @@ class _LegalDocumentState extends State<LegalDocument> {
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : AppMotion.standard,
+      curve: AppMotion.curve,
     );
   }
 

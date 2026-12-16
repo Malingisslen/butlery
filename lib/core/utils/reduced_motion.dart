@@ -4,9 +4,8 @@
 // `MediaQuery.disableAnimations` setting (WCAG 2.3.3, EN 301 549).
 //
 // See also: `lib/core/utils/animation_utils.dart` — the older class-based
-// surface (`AnimationUtils.shouldAnimate(context)` / `getDuration` /
-// `getCurve`). It's the right tool for `AnimationController`-driven custom
-// animations (snap-to-end, skip `forward()` etc.). This file is the modern
+// surface (`AnimationUtils.shouldAnimate(context)` / `getDuration`). It's the
+// right tool for `AnimationController`-driven custom animations (snap-to-end, skip `forward()` etc.). This file is the modern
 // extension surface for declarative `AnimatedX` widgets — pass
 // `myDuration.respectingMotion(context)` and the widget renders its
 // end-state immediately when the user has reduced motion enabled.

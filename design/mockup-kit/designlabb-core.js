@@ -50,9 +50,9 @@ const FONTS = {
 };
 // Names the original the lab shows. Bump it in the same change that moves the app (and so the lab's defaults) to new values;
 // saved versions remember the base they started from and are not allowed to pull the original back.
-const LAB_BASE = '2026-10-31.1';
+const LAB_BASE = '2026-12-16.2';
 const defaults = () => ({
-  font: 'ButlerySans', fontHead: '', typeRatio: '', scale: 100, lh: 100, card: 12, control: 8, margin: 24,
+  font: 'ButlerySans', fontHead: '', typeRatio: '', scale: 100, lh: 100, card: 12, control: 8, margin: 16,
   hue: 0, sat: 100, light: 100, colors: {}, roles: {}, parts: {}, pause: false,
   moves: [], free: {}, removed: {}, copies: [], adds: [], texts: {}, notes: [], roleColors: {}, viewSpace: {}, ...SPACE_DEFAULTS,
 });
@@ -226,7 +226,7 @@ function buildCss(st, scope = '') {
   if (st.font !== 'ButlerySans') css += `${scoped('.phone', scope)},${scoped('.phone *', scope)}{font-family:'${st.font}',sans-serif !important}`;
   if (st.fontHead) css += `${scoped('.phone .t-display,.phone .t-display-compact,.phone .t-title,.phone .t-stat,.phone .t-card-title', scope)}{font-family:'${st.fontHead}',sans-serif !important}`;
   if (st.lh !== 100) css += `${scoped('.phone *', scope)}{line-height:${st.lh / 100} !important}`;
-  if (st.margin !== 24) css += `${scoped('.phone', scope)}{--page-margin:${st.margin}px}`;
+  if (st.margin !== 16) css += `${scoped('.phone', scope)}{--page-margin:${st.margin}px}`;
   for (const { selector, px } of radii) {
     css += `${scoped(selector, scope)}{border-radius:${px === '12px' ? st.card : st.control}px}`;
   }
@@ -270,7 +270,7 @@ function summary(st) {
   if (Object.keys(roles).length) out.textRoles = roles;
   if (st.card !== 12) out.radiusCard = st.card;
   if (st.control !== 8) out.radiusControl = st.control;
-  if (st.margin !== 24) out.pageMargin = st.margin;
+  if (st.margin !== 16) out.pageMargin = st.margin;
   roleSummary(st, out);
   spaceSummary(st, out);
   layoutSummary(st, out);

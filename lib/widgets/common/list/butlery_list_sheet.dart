@@ -28,7 +28,7 @@ Future<T?> showButleryListSheet<T>(
         AppDimensions.layoutMarginOf(sheetContext),
         0,
         AppDimensions.layoutMarginOf(sheetContext),
-        AppDimensions.layoutMargin,
+        AppDimensions.space24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

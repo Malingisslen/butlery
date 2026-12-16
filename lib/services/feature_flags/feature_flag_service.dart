@@ -254,8 +254,8 @@ class FeatureFlagService {
     'enable_document_scanner': false,
 
     // Local "dags att planera nästa vecka" reminder and its one-time offer.
-    // Off until it has been tried on a phone; local only, no server read.
-    'enable_planning_reminder': false,
+    // On by default; local, no server read. Remote Config can switch it off.
+    'enable_planning_reminder': true,
 
     // Gradual Rollout Flags
     'new_search_rollout_percentage': 0,

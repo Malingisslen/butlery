@@ -629,6 +629,6 @@
    "max": "Breakpoints.getMaxContentWidth",
    "use": "listor och rutnät med innehåll"
   },
-  "margin": "space.layoutMargin: 20 under 360, 24 därifrån (AppDimensions.layoutMarginOf)"
+  "margin": "space.layoutMargin: 16 (AppDimensions.layoutMarginOf)"
  }
 }

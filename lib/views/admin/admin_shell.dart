@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/models/admin/metrics/metric_key.dart';
 import 'package:butlery/models/admin/overview_status.dart';
 import 'package:butlery/services/auth_service.dart';
@@ -66,25 +68,32 @@ class _AdminShellState extends State<AdminShell>
     writeTabParam(_index);
   }
 
-  void _openTarget(OverviewTarget target) =>
-      _controller.animateTo(switch (target) {
-        OverviewTarget.feedback => 1,
-        OverviewTarget.proposals => 2,
-        OverviewTarget.import => 3,
-        OverviewTarget.parsing => 4,
-        OverviewTarget.ops => 5,
-        OverviewTarget.engagement => 6,
-        OverviewTarget.recipes => 7,
-        OverviewTarget.ingredients => 8,
-        OverviewTarget.tagRules => 9,
-        OverviewTarget.guestList => 10,
-      });
+  void _openTarget(OverviewTarget target) => _controller.animateTo(
+    switch (target) {
+      OverviewTarget.feedback => 1,
+      OverviewTarget.proposals => 2,
+      OverviewTarget.import => 3,
+      OverviewTarget.parsing => 4,
+      OverviewTarget.ops => 5,
+      OverviewTarget.engagement => 6,
+      OverviewTarget.recipes => 7,
+      OverviewTarget.ingredients => 8,
+      OverviewTarget.tagRules => 9,
+      OverviewTarget.guestList => 10,
+    },
+    duration: AppMotion.standard.respectingMotion(context),
+    curve: AppMotion.curve,
+  );
 
   static const int _poolTab = 12;
 
   void _reviewPool(String poolKey) {
     setState(() => _reviewPoolKey = poolKey);
-    _controller.animateTo(_poolTab);
+    _controller.animateTo(
+      _poolTab,
+      duration: AppMotion.standard.respectingMotion(context),
+      curve: AppMotion.curve,
+    );
   }
 
   // Not const: the registry-driven tabs (MetricTabView) carry a closure for

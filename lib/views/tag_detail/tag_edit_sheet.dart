@@ -87,7 +87,7 @@ class _TagEditSheetState extends State<_TagEditSheet> {
           AppDimensions.layoutMarginOf(context),
           0,
           AppDimensions.layoutMarginOf(context),
-          MediaQuery.viewInsetsOf(context).bottom + AppDimensions.layoutMargin,
+          MediaQuery.viewInsetsOf(context).bottom + AppDimensions.space24,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

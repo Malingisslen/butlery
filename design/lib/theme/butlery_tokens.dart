@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:3cbf939cff82a7fd12b6f7214359f64d1e72bfe8f46d0ae0f9ea1093252dce07 (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:765b84fcfb319d00cbcca2c44e4f3ddba045e794c63452e2748aec5bb0e8cf11 (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -149,8 +149,8 @@ class ButlerySpace {
   static const double s16 = 16;
   static const double s24 = 24;
   static const double s32 = 32;
-  static const double layoutMargin320 = 20;
-  static const double layoutMargin360430 = 24;
+  static const double layoutMargin320 = 16;
+  static const double layoutMargin360430 = 16;
 }
 
 class ButleryRadius {

@@ -30,7 +30,7 @@ Claude-sessioner som ritar nya funktioner innan de byggs.
   och band, grönt (`surface-ink`) för undersidans toppfält, bottenmenyn och primärknappen.
   Saffran bara för hjälteknappen (högst en per vy), räknare och markeringar. Rött bara
   för det som raderar.
-- **Mått:** skärm 360 × 800, sidmarginal 24 px (20 px under 360 px). Avstånd 4, 8, 12,
+- **Mått:** skärm 360 × 800, sidmarginal 16 px. Avstånd 4, 8, 12,
   16, 24, 32. Radier: 8 för knappar och fält, 12 för kort och ark, pill för chips och
   statuspiller. Träffytor minst 48 × 48.
 - **Toppfält:** huvudflikarna Meny, Inköp och Mer har pappersbakgrund och 26/700-rubrik

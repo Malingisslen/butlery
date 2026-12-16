@@ -116,8 +116,7 @@ class WeekShareImage extends StatelessWidget {
   Widget _page(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    final innerWidth =
-        kWeekShareImageSize.width - 2 * AppDimensions.layoutMargin;
+    final innerWidth = kWeekShareImageSize.width - 2 * AppDimensions.space24;
     return SizedBox.fromSize(
       size: kWeekShareImageSize,
       // A Material gives the text the light theme's default style whatever
@@ -125,7 +124,7 @@ class WeekShareImage extends StatelessWidget {
       child: Material(
         color: cs.surface,
         child: Padding(
-          padding: const EdgeInsets.all(AppDimensions.layoutMargin),
+          padding: const EdgeInsets.all(AppDimensions.space24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

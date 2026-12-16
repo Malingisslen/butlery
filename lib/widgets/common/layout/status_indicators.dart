@@ -185,6 +185,8 @@ class _OfflineIndicatorState extends State<OfflineIndicator> {
 
     return AnimatedSwitcher(
       duration: AppMotion.standard.respectingMotion(context),
+      switchInCurve: AppMotion.curve,
+      switchOutCurve: AppMotion.curve,
       transitionBuilder: (child, animation) => SizeTransition(
         sizeFactor: animation,
         alignment: const AlignmentDirectional(-1.0, -1.0),

@@ -58,6 +58,31 @@ void main() {
     expect(find.byKey(const ValueKey('import-progress-cancel')), findsNothing);
   });
 
+  testWidgets('reduced motion: the phase is still said in text and nothing '
+      'runs', (tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: const ImportProgressWidget(
+              currentStep: 2,
+              message: 'Analyserar …',
+              isLoading: true,
+              elapsed: Duration(seconds: 3),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Sidan är hämtad'), findsOneWidget);
+    expect(find.text('Analyserar … (3s)'), findsOneWidget);
+    expect(find.text('Skapar …'), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   testWidgets('the fetching phase shows no hints yet', (tester) async {
     await pump(tester, 1);
 

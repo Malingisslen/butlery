@@ -6,7 +6,7 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -212,11 +212,8 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   void _goBack(BuildContext context, OnboardingViewModel viewModel) {
     viewModel.previousPage();
     _pageController.previousPage(
-      duration: AnimationUtils.getDuration(
-        context,
-        AppMotion.standard,
-      ),
-      curve: Curves.easeInOut,
+      duration: AppMotion.standard.respectingMotion(context),
+      curve: AppMotion.curve,
     );
   }
 
@@ -254,11 +251,8 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     viewModel.nextPage();
     if (!context.mounted) return;
     _pageController.nextPage(
-      duration: AnimationUtils.getDuration(
-        context,
-        AppMotion.standard,
-      ),
-      curve: Curves.easeInOut,
+      duration: AppMotion.standard.respectingMotion(context),
+      curve: AppMotion.curve,
     );
   }
 

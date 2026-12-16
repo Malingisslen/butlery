@@ -23,15 +23,6 @@ class AnimationUtils {
     return shouldAnimate(context) ? normalDuration : Duration.zero;
   }
 
-  /// Returns the animation curve, or [Curves.linear] if animations
-  /// are disabled (for instant state changes).
-  static Curve getCurve(
-    BuildContext context, [
-    Curve normalCurve = Curves.easeInOut,
-  ]) {
-    return shouldAnimate(context) ? normalCurve : Curves.linear;
-  }
-
   /// Returns a duration that respects reduced motion preference.
   /// Use this for AnimationController initialization.
   ///

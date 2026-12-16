@@ -223,8 +223,8 @@ class _ChatMessageStreamState extends State<ChatMessageStream> {
       }
       _scrollController.animateTo(
         target,
-        duration: AppMotion.standard,
-        curve: Curves.easeOut,
+        duration: AppMotion.standard.respectingMotion(context),
+        curve: AppMotion.curve,
       );
     }
   }

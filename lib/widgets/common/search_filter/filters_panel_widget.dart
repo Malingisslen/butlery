@@ -94,7 +94,7 @@ class FiltersPanelWidget extends StatelessWidget {
 
     return AnimatedSize(
       duration: AppMotion.micro.respectingMotion(context),
-      curve: Curves.easeInOut,
+      curve: AppMotion.curve,
       child: showFilters
           ? DecoratedBox(
               decoration: BoxDecoration(

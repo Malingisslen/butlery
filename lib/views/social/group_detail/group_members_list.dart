@@ -6,6 +6,7 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/group_invitation.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -204,15 +205,7 @@ class _GroupMembersListViewState extends State<_GroupMembersListView> {
         // The members heading with "+ Bjud in" in its row (Välj in selection
         // mode takes its place; Avbryt leaves it).
         HeadingActionsRow(
-          heading: Semantics(
-            header: true,
-            child: Text(
-              context.l10n.groupMembersHeading,
-              style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
-            ),
-          ),
-          // text.primary on the page surface in
-          // both modes (cs.onSurface; tokens.json).
+          heading: SectionHeading(context.l10n.groupMembersHeading),
           actions: [
             if (_selectionMode)
               ButleryCancelSelectionButton(

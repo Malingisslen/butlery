@@ -1,7 +1,6 @@
 /// The pantry's place groups and its add button
 /// in the dark theme where the phone test found them
-/// off: a paper bar on each group band, a saffron bar on "går ut snart", and
-/// an ink add button on the dark page.
+/// off: a paper bar on each group band and an ink add button on the dark page.
 library;
 
 import 'package:flutter/material.dart';
@@ -137,7 +136,7 @@ void main() {
     expect(barOf(tester, 'skafferi'), isNull);
   });
 
-  testWidgets('"går ut snart" takes the warning tone on its bar', (
+  testWidgets('"går ut snart" takes the warning tone on its frame', (
     tester,
   ) async {
     final cs = await pumpDark(tester);

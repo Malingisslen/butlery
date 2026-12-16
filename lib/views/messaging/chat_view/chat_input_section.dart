@@ -4,7 +4,7 @@
 /// message composition with attachment handling and typing indicators.
 
 import 'package:flutter/material.dart';
-import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -432,10 +432,8 @@ class _ChatInputSectionState extends State<ChatInputSection> {
 
                     // Send button
                     AnimatedContainer(
-                      duration: AnimationUtils.getDuration(
-                        context,
-                        AppMotion.micro,
-                      ),
+                      duration: AppMotion.micro.respectingMotion(context),
+                      curve: AppMotion.curve,
                       child: AppIconButton(
                         onPressed: _state.isComposing
                             ? _handleSendMessage

@@ -251,10 +251,15 @@ class _PantrySections extends StatelessWidget {
       ),
       children: [
         ?header,
-        ButleryListRow(
-          key: const ValueKey('pantry-show-recipes'),
-          label: l10n.pantryShowRecipes,
-          onTap: () => showPantryRecipesSheet(context, vm.items),
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppDimensions.layoutMarginOf(context),
+          ),
+          child: ButleryListRow(
+            key: const ValueKey('pantry-show-recipes'),
+            label: l10n.pantryShowRecipes,
+            onTap: () => showPantryRecipesSheet(context, vm.items),
+          ),
         ),
         if (expiring.isNotEmpty)
           _PantrySection(
@@ -289,8 +294,7 @@ class _PantrySection extends StatefulWidget {
   final List<PantryItem> items;
   final bool initiallyExpanded;
 
-  /// "Utgår snart" takes the saffron bar and the warning tone; the places do
-  /// not.
+  /// "Utgår snart" takes the warning tone; the places do not.
   final bool urgent;
 
   @override
