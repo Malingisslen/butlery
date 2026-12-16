@@ -14,6 +14,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/observers/feedback_route_observer.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/reduced_motion.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_motion.dart';
@@ -331,7 +332,7 @@ class _FeedbackFABState extends State<FeedbackFAB>
 
     if (!navigator.mounted) return;
 
-    showDialog(
+    showButleryDialog<void>(
       context: navigator.context,
       builder: (_) => FeedbackFormDialog(screenshot: screenshotBytes),
     );

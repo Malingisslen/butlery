@@ -3,8 +3,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:butlery/core/utils/animation_utils.dart';
 import 'package:butlery/theme/app_motion.dart';
 
-/// The one page change of the app: the new page slides in from the right
-/// over [AppMotion.standard] on [AppMotion.curve], on every platform.
+/// The one page change of the app, over [AppMotion.standard] on
+/// [AppMotion.curve], on every platform.
 ///
 /// The edge swipe back comes from Cupertino's own gesture detector, which is
 /// private to the SDK. [CupertinoRouteTransitionMixin.buildPageTransitions]
@@ -35,6 +35,21 @@ class ButleryPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (route.fullscreenDialog) {
+      // A window over the page (no edge swipe back) rises from the bottom.
+      if (!AnimationUtils.shouldAnimate(context)) return child;
+      return AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (context, child) => FractionalTranslation(
+          translation: Offset(
+            0.0,
+            1.0 - AppMotion.curve.transform(animation.value),
+          ),
+          child: child,
+        ),
+      );
+    }
     final page = CupertinoRouteTransitionMixin.buildPageTransitions<T>(
       route,
       context,

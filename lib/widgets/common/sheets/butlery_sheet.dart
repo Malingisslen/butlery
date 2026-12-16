@@ -9,6 +9,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/core/utils/reduced_motion.dart';
+
 /// Opens [builder] in a bottom sheet with the handle on.
 ///
 /// The sheet may grow with its content up to the screen height inside the
@@ -32,6 +34,7 @@ Future<T?> showButlerySheet<T>({
     isDismissible: isDismissible,
     enableDrag: enableDrag,
     useRootNavigator: useRootNavigator,
+    sheetAnimationStyle: motionStyle(context),
     // A height cap keeps the theme's width cap.
     constraints: maxHeightFraction == null
         ? null

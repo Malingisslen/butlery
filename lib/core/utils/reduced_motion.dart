@@ -22,6 +22,8 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'package:butlery/theme/app_motion.dart';
+
 /// Returns `true` when the OS-level "Reduce Motion" / accessibility setting
 /// is enabled and non-essential animations should be skipped.
 ///
@@ -54,4 +56,16 @@ extension ReducedMotionDuration on Duration {
   Duration respectingMotion(BuildContext context) {
     return isReducedMotion(context) ? Duration.zero : this;
   }
+}
+
+/// How a sheet or dialog opens and closes: the motion tokens, or no
+/// animation at all under reduced motion. There is no exit token, so closing
+/// takes [AppMotion.micro].
+AnimationStyle motionStyle(BuildContext context) {
+  if (isReducedMotion(context)) return AnimationStyle.noAnimation;
+  return const AnimationStyle(
+    duration: AppMotion.standard,
+    reverseDuration: AppMotion.micro,
+    curve: AppMotion.curve,
+  );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/animation_utils.dart';
 import 'package:butlery/theme/app_motion.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 
 /// A reusable wrapper that adds a subtle hover affordance to custom interactive
 /// cards on pointer-capable platforms (web / desktop). Flutter's built-in
@@ -98,13 +99,17 @@ class _HoverableCardState extends State<HoverableCard> {
       onExit: (_) => _setHovered(false),
       child: Container(
         margin: widget.margin,
-        child: AnimatedContainer(
-          duration: effectiveDuration,
-          curve: widget.curve,
-          decoration: showHover
-              ? widget.hoverDecoration
-              : widget.restDecoration,
-          child: widget.child,
+        child: AnimatedPressable(
+          enabled: widget.enabled,
+          enableHapticFeedback: false,
+          child: AnimatedContainer(
+            duration: effectiveDuration,
+            curve: widget.curve,
+            decoration: showHover
+                ? widget.hoverDecoration
+                : widget.restDecoration,
+            child: widget.child,
+          ),
         ),
       ),
     );
