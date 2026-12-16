@@ -93,6 +93,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/auth/password_reset_service.dart` (runs signed OUT, which
   `executeServiceOperation`'s auth pre-flight refuses, and its callers need the failure
   TYPE rather than a message — BUT-2170)
+- `lib/services/pantry/household_pantry_merge_service.dart` (its callers need the failure
+  TYPE: a full household pantry gets its own message and no retry; same reason as
+  `password_reset_service.dart` — BUT-2561 del 4)
 - `lib/services/auth/provider_sign_in_service.dart` (BUT-916: works before and
   around sign-in — the provider sheet, the MFA stop, the link step — where
   `executeServiceOperation`'s auth pre-flight refuses, and its callers need the outcome

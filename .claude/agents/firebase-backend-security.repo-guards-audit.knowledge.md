@@ -101,6 +101,11 @@
   so it succeeds when the doc is gone") recreates it on the INVERSE branch too: a removal
   (`FieldValue.delete()` on one key) against a deleted doc writes back an empty ghost row.
   Check the remove/give-back branch of every recreate-on-merge writer, and what sweeps it up.
+- A second CONSTRUCTOR that points a structurally-owned repository at a MULTI-WRITER path
+  (`.household(hid)` on a `users/{uid}/…` class) changes what the class's missing mixin
+  costs: "ownership is structural" no longer holds, so grade the new path against the
+  sibling repository for the same parent (its mixin, `requireCurrentUserId()` binding, and
+  refusal rows on a server `permission-denied`), not against the class's own history.
 - An OPT-IN named-parameter guard defaults every EXISTING caller into the restricted branch
   (silent no-op) — ship a named METHOD on the interface instead, with its own exception
   type and a caller that honours the result (ADR-002).

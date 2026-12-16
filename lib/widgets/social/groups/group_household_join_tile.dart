@@ -11,9 +11,11 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/friend_category.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/pantry/household_pantry_merge_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -100,12 +102,34 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
     }
   }
 
+  bool get _sharedPantry {
+    final flags = ServiceLocator.tryGet<FeatureFlagService>();
+    return flags != null &&
+        flags.isEnabled(FeatureFlags.enableHouseholdWeek) &&
+        flags.isEnabled(FeatureFlags.enableHouseholdList);
+  }
+
+  /// Best effort: the Skafferi tab offers the merge again after a failure.
+  Future<void> _mergePantry(String userId, VoidCallback onTooLarge) async {
+    ServiceLocator.tryGet<HouseholdPantryScope>()?.invalidate();
+    try {
+      await ServiceLocator.tryGet<HouseholdPantryMergeService>()?.merge(userId);
+    } on HouseholdPantryTooLargeException {
+      onTooLarge();
+    } catch (e) {
+      AppLogger.warning('Could not merge the pantry after joining: $e');
+    }
+  }
+
   Future<void> _join() async {
     final l10n = context.l10n;
+    final sharedPantry = _sharedPantry;
     final confirmed = await ConfirmationDialog.show(
       context,
       title: l10n.householdJoinTitle,
-      message: l10n.householdJoinConfirmBody,
+      message: sharedPantry
+          ? '${l10n.householdJoinConfirmBody}\n\n${l10n.householdJoinPantrySentence}'
+          : l10n.householdJoinConfirmBody,
       primaryActionText: l10n.householdJoinAction,
       secondaryActionText: l10n.commonCancel,
     );
@@ -122,6 +146,14 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
       // The week menu asks again which week this person plans in (BUT-2561).
       ServiceLocator.tryGet<HouseholdWeekScope>()?.invalidate();
       if (mounted) setState(() => _joined = true);
+      final uid = _userId;
+      if (sharedPantry && uid != null) {
+        await _mergePantry(uid, () {
+          if (mounted) {
+            SnackBarUtils.showFailure(context, what: l10n.pantryMergeTooLarge);
+          }
+        });
+      }
     } catch (e) {
       AppLogger.warning('Could not join the household: $e');
       if (mounted) {

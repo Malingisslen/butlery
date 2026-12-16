@@ -2119,9 +2119,9 @@
     },
     {
       "id": "repo-pantry",
-      "label": "Skafferi-repository",
+      "label": "Skafferi-repository (PantryRouter: eget skafferi eller hushållets)",
       "context": "repository",
-      "path": "lib/repositories/firebase/firebase_pantry_repository.dart"
+      "path": "lib/repositories/pantry_router.dart, lib/repositories/household_pantry_scope.dart, lib/repositories/firebase/firebase_pantry_repository.dart"
     },
     {
       "id": "ds-pantry",
@@ -2782,6 +2782,12 @@
       "label": "meal_boxes (Firestore)",
       "context": "datastore",
       "path": "users/{uid}/meal_boxes/{id}"
+    },
+    {
+      "id": "svc-household-pantry-merge",
+      "label": "HouseholdPantryMergeService — lägg ihop eget skafferi med hushållets",
+      "context": "service",
+      "path": "lib/services/pantry/household_pantry_merge_service.dart, lib/views/pantry/household_pantry_merge_row.dart, lib/widgets/social/groups/group_household_join_tile.dart"
     }
   ],
   "actions": [
@@ -7864,7 +7870,7 @@
         {
           "from": "repo-pantry",
           "to": "ds-pantry",
-          "payload": "CRUD on pantry subcollection",
+          "payload": "CRUD on pantry subcollection; PantryRouter väljer users/{uid}/pantry eller, med hushållets vecka på och (listgrinden + delat hushåll eller redan ihoplagd), households/{hid}/household_pantry med updatedBy/updatedAt på varje skrivning",
           "transport": "firestore",
           "verified": true,
           "status": "live"
@@ -7906,6 +7912,14 @@
           "to": "vm-pantry",
           "payload": "bulkRemoveItems/restoreItems",
           "transport": "method-call",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "repo-pantry",
+          "to": "ds-household-list-pantry",
+          "payload": "hushållets skafferi (del 4): samma rader; Återställ körs i en transaktion och lämnar en rad som en annan medlem ändrade senast",
+          "transport": "firestore",
           "verified": true,
           "status": "live"
         }
@@ -8948,8 +8962,32 @@
     {
       "id": "flow-household-pantry-merge",
       "label": "flytta eget skafferi till hushållets skafferi",
-      "description": "Hushållet del 4: den inloggades egna skafferi flyttas, oåterkalleligt, till det aktiva hushållets skafferi. Ingen klient anropar callablen än.",
+      "description": "Hushållet del 4: den inloggades egna skafferi flyttas, oåterkalleligt, till det aktiva hushållets skafferi, från raden \"Lägg ihop\" i Skafferi-fliken eller efter Gå med i hushållet (båda grindarna på). Ett tomt eget skafferi läggs ihop tyst; vid start läggs rader som skrivits efter ihopläggningen ihop, utom de servern hoppat över.",
       "steps": [
+        {
+          "from": "v-pantry",
+          "to": "vm-pantry",
+          "payload": "ownRowsToMerge / mergeOwnPantry()",
+          "transport": "method-call",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "vm-pantry",
+          "to": "svc-household-pantry-merge",
+          "payload": "pendingOwnRows(uid) (en count-läsning) / merge(uid)",
+          "transport": "service-call",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "svc-household-pantry-merge",
+          "to": "cf-merge-own-pantry",
+          "payload": "mergeOwnPantryIntoHousehold() tills remaining är 0 (högst 10 anrop); household-pantry-too-large blir eget besked utan nytt försök",
+          "transport": "callable",
+          "verified": true,
+          "status": "live"
+        },
         {
           "from": "cf-merge-own-pantry",
           "to": "ds-pantry",

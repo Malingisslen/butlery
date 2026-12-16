@@ -39,6 +39,7 @@ class _FailingWriteRepository extends FirebasePantryRepository {
     String itemId,
     Map<String, Object> changes, {
     PantryItem? before,
+    bool requireOwnLastChange = false,
   }) async {
     throw StateError('write refused');
   }

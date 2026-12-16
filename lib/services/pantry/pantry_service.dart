@@ -199,18 +199,28 @@ class PantryService extends BaseService {
     if (restored == null || kept == null || kept.fields.isEmpty) {
       throw StateError('restorePrevious: no previous version');
     }
+    var changedByOther = false;
     final written = await executeServiceOperation<bool>(
       () async {
-        await _pantryRepository.updateFields(
-          userId,
-          item.id,
-          kept.restoreChanges,
-          before: item,
-        );
+        try {
+          await _pantryRepository.updateFields(
+            userId,
+            item.id,
+            kept.restoreChanges,
+            before: item,
+            requireOwnLastChange: true,
+          );
+        } on PantryRowChangedByOtherException {
+          changedByOther = true;
+          return false;
+        }
         return true;
       },
       operationName: 'restorePrevious',
     );
+    // In a household's pantry another member changed the row since; their
+    // change stands.
+    if (changedByOther) throw const PantryRowChangedByOtherException();
     if (written != true) {
       throw StateError('restorePrevious failed');
     }

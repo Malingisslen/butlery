@@ -11760,3 +11760,36 @@ read and logs the refusal there. Refusal triage now records the server copy via
 - `Household.toFirestore` omits `recipeSharerIds`; base `update()` is `.update()` (not set), so the `cannotModify` conjunct is never tripped; create omits it too.
 - Finding filed: `SharedHouseholdPool.merge` judges shared rows against `MenuPoolPrefs.resolveHousehold`, which honours `useHouseholdAllergens == false` and then returns the person's OWN prefs (diners only when no friend household). Criterion 8 ("mot hela hushållets preferenser") and the deviation entry say "the whole household". A gate described as "against the whole household" must not reuse a resolver that honours a user opt-out — grep the resolver's toggles before crediting the claim.
 - Cost: 1 household get + per other sharer (1 index get + 1 rule get of the share doc), 5 min TTL. Teens bill the denied pair too.
+
+## 2026-12-16 — BUT-2561 del 4 app side, batch 1 (household repo shareStanding / merge, HouseholdPantryScope)
+
+Verified clean of blocking findings. `shareStanding` refuses a foreign uid with a refusal row
+(auth caller as `userId:`), throws the typed unknown on an EMPTY cache-served answer only.
+`mergeOwnPantryIntoHousehold` logs refusal on `permission-denied` only; no granted/outcome row
+after success, and `merge-own-pantry.ts` writes no `audit_logs` row (Medium, non-blocking).
+Chunked callable: the CF's `household-pantry-too-large` refusal is per CALL, so on call 2+
+it fires after call 1 already moved rows; the client then throws and drops the moved counts,
+and `pantryMergedBy` stays unstamped (interface doc "before any row moves" is per-call only).
+`skipped =` (assignment, not +=) is correct because each call re-walks the own pantry and
+re-counts unnamed rows. `PantryRouter` does not invalidate `HouseholdPantryScope` on
+`PermissionDeniedException` while `WeekPlanRouter` does — a member removed by
+`onHouseholdGroupWritten` keeps a memoised household scope until restart/join (batch 2 file).
+
+## 2026-12-16 — BUT-2561 del 4, gate batch 2 (pantry repository, interface, router)
+
+Reviewed `FirebasePantryRepository.household(hid)`, `requireOwnLastChange`, `countAll`,
+`PantryRouter`. Keys written match `household_pantry`'s `hasOnly` (toFirestore + previous +
+stamps; the merge CF's `householdRowFrom` the same, stamped). Every household write stamps
+`updatedBy`/`updatedAt` (add included). Router invalidation on `permission-denied` is in place
+(the batch-1 archive note above is now closed). Blocking: the household path runs in a class
+with no `PermissionValidationMixin`, no `requireCurrentUserId()` binding of the caller-supplied
+`userId`, and no refusal row, while `FirebaseHouseholdWeekPlanRepository` (same parent) has
+all three and logs server `permission-denied` as a refusal. Info: the ADR entry "Only two paths
+use a transaction" is falsified by the Återställ transaction (decision record: supersede with a
+dated entry, do not strike). Re-entrancy check: `shareStanding` is a default-source `.get()`, so
+online a removed member's standing re-reads from the server and the invalidate cannot loop.
+Re-review same day: H1 closed. `.household(hid, currentUserId:, auditRepository:)` runs
+`validateSelfOperation` before every write (refusal row on mismatch) and logs a server
+`permission-denied` as a refusal under `households/{hid}/household_pantry`; DI wires
+`AuthRepository.currentUserId` and `FirebaseAuditRepository`. I1 superseded in both deviation
+files. Verdict pass.

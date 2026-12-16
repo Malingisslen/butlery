@@ -19,11 +19,16 @@ abstract class PantryRepository {
   /// With [before], the same update also replaces `previous` with what
   /// [before] stored for the changed fields, for Återställ (BUT-2140).
   /// Without it, `previous` is left as it is.
+  ///
+  /// With [requireOwnLastChange], a row someone else changed last is left
+  /// alone and [PantryRowChangedByOtherException] is thrown: Återställ in a
+  /// household's pantry must not undo another member's change (del 4).
   Future<void> updateFields(
     String userId,
     String itemId,
     Map<String, Object> changes, {
     PantryItem? before,
+    bool requireOwnLastChange = false,
   });
 
   /// Changes the item's quantity by [delta], sent as a relative change
@@ -55,3 +60,11 @@ abstract class PantryRepository {
 /// One delivery of the pantry listener: the rows, and whether they came from
 /// the device's cache rather than the server.
 typedef PantrySnapshot = ({List<PantryItem> items, bool fromCache});
+
+/// See [PantryRepository.updateFields].
+class PantryRowChangedByOtherException implements Exception {
+  const PantryRowChangedByOtherException();
+
+  @override
+  String toString() => 'PantryRowChangedByOtherException';
+}
