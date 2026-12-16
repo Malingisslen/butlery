@@ -14554,6 +14554,18 @@
   "@nutritionUnreliableBody": {
     "description": "BUT-2499 del 3: nutrition figure not reliable."
   },
+  "nutritionUnreliableDeepFried": "The food is deep-fried, and how much oil it soaks up cannot be known.",
+  "@nutritionUnreliableDeepFried": {
+    "description": "BUT-2499: why no nutrition figure is shown."
+  },
+  "nutritionUnreliableBrine": "Most of the brine is not eaten, so its sugar cannot be counted.",
+  "@nutritionUnreliableBrine": {
+    "description": "BUT-2499: why no nutrition figure is shown."
+  },
+  "nutritionUnreliableImplausible": "The figure came out implausibly high. Check the amounts in the recipe.",
+  "@nutritionUnreliableImplausible": {
+    "description": "BUT-2499: why no nutrition figure is shown."
+  },
   "nutritionFillInHeading": "Fill in to calculate",
   "@nutritionFillInHeading": {
     "description": "BUT-2499 del 3: nutrition figure not reliable."

@@ -1,4 +1,5 @@
 import 'package:butlery/services/nutrition/nutrient_values.dart';
+import 'package:butlery/services/nutrition/nutrition_line_state.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 
 enum NutritionLineStatus {
@@ -35,7 +36,8 @@ class NutritionLine {
   /// The food came from the household's own choice.
   final bool chosenByHousehold;
 
-  /// The amount an estimated line was counted from, in [amountUnit].
+  /// The amount an estimated line was counted from, in [amountUnit]; on a
+  /// line that could not be counted, the amount the recipe states.
   final double? amount;
   final String? amountUnit;
   final NutritionAmountSource? amountSource;
@@ -57,8 +59,14 @@ class NutritionLine {
   /// ([NutritionRelative]), so the line is an estimate whatever its amount.
   final bool relative;
 
-  /// A [NutritionLineStatus.notIncluded] line for salt, herbs or an optional
-  /// garnish: listed, but it never makes the recipe too empty to count.
+  /// The share of the stated weight counted as eaten, for a line whose
+  /// weight includes bone or shell; null when all of it is. Shown as an
+  /// estimate, like [relative].
+  final double? edibleShare;
+
+  /// Salt, herbs or an optional garnish: listed under "Ingår inte" without
+  /// making the recipe too empty to count, and, left uncounted, never heavy
+  /// enough to hide the figure.
   final bool minor;
 
   /// The line as the recipe writes it, for the "Ingår inte" list.
@@ -78,6 +86,7 @@ class NutritionLine {
     this.optional = false,
     this.statedGrams,
     this.relative = false,
+    this.edibleShare,
     this.minor = false,
     this.text = '',
   });
@@ -85,6 +94,10 @@ class NutritionLine {
   bool get isCounted =>
       status == NutritionLineStatus.counted ||
       status == NutritionLineStatus.estimated;
+
+  /// Counted from a food or a weight that is itself an estimate: the nearest
+  /// relative, or the edible part of a weight with bone or shell.
+  bool get isEstimatedFood => relative || edibleShare != null;
 }
 
 class NutritionSummary {
@@ -106,7 +119,7 @@ class NutritionSummary {
       .where(
         (l) =>
             l.status == NutritionLineStatus.estimated ||
-            (l.isCounted && l.relative),
+            (l.isCounted && l.isEstimatedFood),
       )
       .length;
 
@@ -144,12 +157,46 @@ class NutritionSummary {
   /// too low to show.
   static const double maxMissingWeightShare = 0.15;
 
+  /// Units small enough that a line left uncounted in them cannot move the
+  /// figure much; any other unit may hide a heavy food (Malin 16 Dec: hide
+  /// the figure when the missing food can weigh heavily).
+  static const Set<String> smallUnits = {
+    'krm',
+    'tsk',
+    'nypa',
+    'nypor',
+    'aning',
+    'kvist',
+    'kvistar',
+    'blad',
+    'droppe',
+    'droppar',
+    'stänk',
+    // A stock cube: about 10 g and 30 kcal.
+    'tärning',
+    'tärningar',
+  };
+
+  /// How much of a known food a line without an amount is taken to hold at
+  /// most, when asking whether it could weigh heavily in energy.
+  static const double assumedMissingGrams = 500;
+
+  /// Up to this many tablespoons is still a small amount.
+  static const double maxSmallTablespoons = 1;
+
+  /// A figure above this per portion is more likely a misread line (a litre
+  /// of frying oil, a whole bag counted as eaten) than a real dish, so it is
+  /// not shown. There is no lower bound: pickles and broths are real dishes
+  /// under 50 kcal, and a figure too low from a missing food is caught line
+  /// by line ([_isLight]).
+  static const double maxKcalPerPortion = 1600;
+
   static const double maxNotIncludedShare = 1 / 3;
 
   /// Whether the figure may be shown: at least [minCountedShare] of the lines
-  /// counted, no uncounted line with a stated weight of
-  /// [maxMissingWeightShare] or more of the counted weight, and not
-  /// [tooMuchNotIncluded].
+  /// counted, every uncounted line light ([_isLight]), not
+  /// [tooMuchNotIncluded], [soaksUpFat] or [hasBrine], and per portion at
+  /// most [maxKcalPerPortion].
   bool get isReliable {
     final countable = countableLines;
     if (countable == 0 || tooMuchNotIncluded) return false;
@@ -157,13 +204,77 @@ class NutritionSummary {
     final countedWeight = lines
         .where((l) => l.isCounted)
         .fold<double>(0, (sum, l) => sum + (l.grams ?? 0));
-    for (final line in missing) {
-      final stated = line.statedGrams;
-      if (stated != null && stated >= maxMissingWeightShare * countedWeight) {
-        return false;
-      }
+    if (!missing.every((l) => _isLight(l, countedWeight, total.kcal))) {
+      return false;
     }
-    return true;
+    if (soaksUpFat || hasBrine) return false;
+    final kcal = perPortion?.kcal;
+    return kcal == null || kcal <= maxKcalPerPortion;
+  }
+
+  /// Why no figure is shown; null when one is.
+  NutritionHiddenReason? get hiddenReason {
+    if (isReliable) return null;
+    if (soaksUpFat) return NutritionHiddenReason.deepFried;
+    if (hasBrine) return NutritionHiddenReason.brine;
+    final kcal = perPortion?.kcal;
+    if (kcal != null && kcal > maxKcalPerPortion) {
+      return NutritionHiddenReason.implausible;
+    }
+    return NutritionHiddenReason.missing;
+  }
+
+  /// Deep-fried: the fat the food soaks up is left out and can be a fifth
+  /// of the dish (Malin 16 Dec: hide the figure when a left-out food can
+  /// weigh heavily).
+  bool get soaksUpFat => notIncluded.any(
+    (l) => NutritionLineState.isDeepFrying(l.text.isEmpty ? l.name : l.text),
+  );
+
+  /// Pickled in a brine: most of the brine's sugar stays in the jar, a share
+  /// the recipe cannot say, so a figure counting all of it is far too high.
+  bool get hasBrine => lines.any(
+    (l) =>
+        l.isCounted &&
+        l.food != null &&
+        _vinegar.hasMatch(l.food!.name) &&
+        (l.grams ?? 0) >= minBrineGrams,
+  );
+
+  // Spirit vinegar is what a brine is made of; wine and balsamic vinegar go
+  // into sauces, chutneys and marinades that are eaten.
+  static final _vinegar = RegExp(
+    r'^ättiksprit',
+    caseSensitive: false,
+  );
+
+  /// Vinegar from this weight up is a brine, not a dash for taste.
+  static const double minBrineGrams = 40;
+
+  /// An uncounted line that cannot weigh much: a spice, a small unit, or a
+  /// stated weight under [maxMissingWeightShare] of the counted weight. A
+  /// line in decilitres, pieces or packs of an unknown food can be the bulk
+  /// of the dish.
+  static bool _isLight(
+    NutritionLine line,
+    double countedWeight,
+    double countedKcal,
+  ) {
+    if (line.minor) return true;
+    final stated = line.statedGrams;
+    if (stated != null) return stated < maxMissingWeightShare * countedWeight;
+    // A known food too thin in energy to matter even at a generous amount:
+    // a head of cabbage, a few tomatoes, water.
+    final food = line.food;
+    if (food != null &&
+        food.per100g.kcal * assumedMissingGrams / 100 <
+            maxMissingWeightShare * countedKcal) {
+      return true;
+    }
+    final unit = line.amountUnit?.trim().toLowerCase();
+    if (unit == null) return false;
+    if (smallUnits.contains(unit)) return true;
+    return unit == 'msk' && (line.amount ?? 0) <= maxSmallTablespoons;
   }
 
   /// Null when the recipe states no portion count.
@@ -177,4 +288,19 @@ class NutritionSummary {
   /// has no portion count to scale from.
   NutrientValues forPortions(int portions) =>
       perPortion?.scale(portions.toDouble()) ?? total;
+}
+
+/// Why the sheet shows no figure.
+enum NutritionHiddenReason {
+  /// Too much of the recipe is uncounted; the user can fill it in.
+  missing,
+
+  /// The fat a deep-fried food soaks up is not known.
+  deepFried,
+
+  /// Most of a pickling brine is not eaten.
+  brine,
+
+  /// The figure per portion is too high to be a real dish.
+  implausible,
 }
