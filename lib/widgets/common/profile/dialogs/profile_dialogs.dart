@@ -44,7 +44,7 @@ class ProfileDialogs {
     PendingChanges pending,
   ) async {
     final l10n = context.l10n;
-    final choice = await showDialog<PendingChangesChoice>(
+    final choice = await showButleryDialog<PendingChangesChoice>(
       context: context,
       builder: (dialogContext) {
         return ButleryDialog(
@@ -108,7 +108,7 @@ class ProfileDialogs {
   /// until it returns; a list whose ticks were guessed would claim progress
   /// nobody measured.
   static void showDeletionWaitingDialog(BuildContext context) {
-    showDialog<void>(
+    showButleryDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => PopScope(
