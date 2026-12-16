@@ -1,9 +1,6 @@
 import 'package:butlery/models/tagging/personal_tag_rule.dart';
 
 /// Central registry of valid operators per condition type.
-///
-/// Both TagDetailView and PersonalTagRuleDialog use this to ensure
-/// only valid operator/type combinations are presented to users.
 class OperatorRegistry {
   OperatorRegistry._();
 

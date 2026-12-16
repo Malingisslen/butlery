@@ -123,8 +123,7 @@ class RecipeFormState extends ChangeNotifier {
   /// which is the same two-lists-that-disagree defect one scope down. One call,
   /// one read, one build.
   ///
-  /// The stored value is offered PLAIN and first, not flagged as retired the
-  /// way `personal_tag_rule_dialog.dart` flags a withdrawn tag property.
+  /// The stored value is offered PLAIN and first.
   /// Nothing was ever removed from [mealTypes] — these values come from writers
   /// that never agreed with it.
   ///

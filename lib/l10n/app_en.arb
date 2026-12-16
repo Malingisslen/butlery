@@ -1611,15 +1611,6 @@
   "tagDetailDeleteTagConfirm": "Delete the tag?",
   "tagDetailDeleted": "Tag deleted",
   "tagDetailCouldNotDelete": "Could not delete tag",
-  "tagDetailRuleCalculating": "Calculating …",
-  "tagDetailRuleMatches": "{count, plural, =1{1 recipe matches} other{{count} recipes match}}",
-  "@tagDetailRuleMatches": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "tagDetailRuleNoConditions": "No conditions",
   "tagDetailRuleOperatorAnd": " and ",
   "tagDetailRuleOperatorOr": " or ",
@@ -1713,27 +1704,18 @@
     }
   },
   "ruleEditTitle": "Edit rule",
-  "ruleCreateTitle": "Create rule",
   "ruleNewTitle": "New rule",
   "ruleNameLabel": "Rule name",
   "ruleNameHint": "E.g. “Fish recipes”",
   "ruleNameRequired": "Enter a rule name",
-  "ruleApplyToTag": "Apply to tag",
-  "ruleSelectTag": "Select a tag",
   "ruleMatchModeLabel": "Match mode",
-  "ruleMatchModeAllConditions": "All conditions (AND)",
-  "ruleMatchModeAnyCondition": "Any condition (OR)",
   "ruleMatchModeAllShort": "All conditions",
   "ruleMatchModeAnyShort": "Any condition",
   "ruleConditionsLabel": "Conditions",
   "ruleEnabledTitle": "Rule enabled",
-  "ruleEnabledSubtitle": "Rule is applied to recipes",
   "ruleEnabledNewRecipes": "Rule is applied to new recipes",
   "rulePausedSubtitle": "Rule is paused",
-  "ruleApplyToExisting": "Apply to existing recipes",
-  "ruleTagMatchingImmediately": "Tag matching recipes immediately",
   "ruleRemoveCondition": "Remove condition",
-  "ruleSelectProperty": "Select property …",
   "ruleAllConditionsNeedValue": "All conditions must have a value",
   "ruleHintIngredient": "E.g. “chicken”, “salmon”",
   "ruleHintProperty": "E.g. “seafood”, “meat”, “dairy”",
@@ -1741,30 +1723,12 @@
   "ruleHintSourceUrl": "E.g. “bbc.com”, “reddit.com”",
   "ruleHintCuisine": "E.g. “italian”, “asian”",
   "ruleHintDietary": "E.g. “vegetarian”, “vegan”",
-  "ruleHintTime": "Cooking time in minutes",
   "ruleHintTimeShort": "Time in minutes",
   "ruleHintRating": "Rating (1-5)",
-  "ruleHintRecency": "Days since recipe was added",
   "ruleHintRecencyShort": "Number of days",
   "ruleHintOwnership": "E.g. “personal”, “shared”, “collaborative”",
   "ruleHintHasImage": "true or false",
   "ruleHintCompleteness": "E.g. “description”, “ingredients”",
-  "ruleCategoryAllergens": "Allergens",
-  "ruleCategoryLactose": "Lactose",
-  "ruleCategoryMeat": "Meat",
-  "ruleCategorySeafood": "Fish & seafood",
-  "ruleCategoryAnimal": "Animal",
-  "ruleCategoryDiet": "Diet",
-  "ruleCategoryOther": "Other",
-  "rulePropertyRetired": "{property} – no longer valid",
-  "@rulePropertyRetired": {
-    "description": "Dropdown entry for a rule's stored property value that is no longer in the valid vocabulary (e.g. retired 'wheat')",
-    "placeholders": {
-      "property": {
-        "type": "String"
-      }
-    }
-  },
   "tagResultNoAllergens": "None of your allergens were found",
   "tagResultOutdated": "Tags can be updated",
   "tagResultCoverage": "Coverage",

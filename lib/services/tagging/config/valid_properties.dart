@@ -14,15 +14,10 @@
 /// pinned by `tag_phase1_seafood_safety_test.dart`.
 library;
 
-/// The vocabulary grouped by category. Keys are stable ids that the
-/// personal-tag rule dialog maps to localized labels (BUT-1618: the dialog
-/// previously held its own hand-maintained copy of this vocabulary, which
-/// drifted when 'wheat' was retired).
+/// The vocabulary grouped by category.
 ///
 /// Every property appears in exactly ONE category — the partition is pinned
-/// by `property_registry_test.dart`, because a property listed twice would
-/// give the rule dialog's dropdown two items with the same value (a
-/// DropdownButton assertion crash when editing a rule with that value).
+/// by `property_registry_test.dart`.
 const Map<String, List<String>> kIngredientPropertyCategories = {
   // Allergens (EU mandatory 14). Fish/crustacean/mollusc live here, not in
   // the seafood group, because they drive the allergen verdicts.

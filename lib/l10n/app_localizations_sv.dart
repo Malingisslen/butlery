@@ -2251,20 +2251,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tagDetailCouldNotDelete => 'Kunde inte radera taggen';
 
   @override
-  String get tagDetailRuleCalculating => 'Beräknar …';
-
-  @override
-  String tagDetailRuleMatches(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recept matchar',
-      one: '1 recept matchar',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get tagDetailRuleNoConditions => 'Inga villkor';
 
   @override
@@ -2421,9 +2407,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ruleEditTitle => 'Redigera regel';
 
   @override
-  String get ruleCreateTitle => 'Skapa regel';
-
-  @override
   String get ruleNewTitle => 'Ny regel';
 
   @override
@@ -2436,19 +2419,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ruleNameRequired => 'Ange ett regelnamn';
 
   @override
-  String get ruleApplyToTag => 'Tillämpa på tagg';
-
-  @override
-  String get ruleSelectTag => 'Välj en tagg';
-
-  @override
   String get ruleMatchModeLabel => 'Matchningsläge';
-
-  @override
-  String get ruleMatchModeAllConditions => 'Alla villkor (AND)';
-
-  @override
-  String get ruleMatchModeAnyCondition => 'Något villkor (OR)';
 
   @override
   String get ruleMatchModeAllShort => 'Alla villkor';
@@ -2463,25 +2434,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ruleEnabledTitle => 'Regel aktiverad';
 
   @override
-  String get ruleEnabledSubtitle => 'Regeln tillämpas på recept';
-
-  @override
   String get ruleEnabledNewRecipes => 'Regeln tillämpas på nya recept';
 
   @override
   String get rulePausedSubtitle => 'Regeln är pausad';
 
   @override
-  String get ruleApplyToExisting => 'Applicera på befintliga recept';
-
-  @override
-  String get ruleTagMatchingImmediately => 'Tagga matchande recept omedelbart';
-
-  @override
   String get ruleRemoveCondition => 'Ta bort villkor';
-
-  @override
-  String get ruleSelectProperty => 'Välj egenskap …';
 
   @override
   String get ruleAllConditionsNeedValue => 'Alla villkor måste ha ett värde';
@@ -2505,16 +2464,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ruleHintDietary => 'Till exempel ”vegetarian”, ”vegan”';
 
   @override
-  String get ruleHintTime => 'Tid att laga, i minuter';
-
-  @override
   String get ruleHintTimeShort => 'Tid i minuter';
 
   @override
   String get ruleHintRating => 'Betyg (1-5)';
-
-  @override
-  String get ruleHintRecency => 'Antal dagar sedan receptet lades till';
 
   @override
   String get ruleHintRecencyShort => 'Antal dagar';
@@ -2529,32 +2482,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get ruleHintCompleteness =>
       'Till exempel ”description”, ”ingredients”';
-
-  @override
-  String get ruleCategoryAllergens => 'Allergener';
-
-  @override
-  String get ruleCategoryLactose => 'Laktos';
-
-  @override
-  String get ruleCategoryMeat => 'Kött';
-
-  @override
-  String get ruleCategorySeafood => 'Fisk & skaldjur';
-
-  @override
-  String get ruleCategoryAnimal => 'Animaliskt';
-
-  @override
-  String get ruleCategoryDiet => 'Kost';
-
-  @override
-  String get ruleCategoryOther => 'Övrigt';
-
-  @override
-  String rulePropertyRetired(String property) {
-    return '$property – inte längre giltig';
-  }
 
   @override
   String get tagResultNoAllergens => 'Inga av dina allergener hittades';
