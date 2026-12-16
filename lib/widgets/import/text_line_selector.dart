@@ -286,7 +286,9 @@ class _LineItem extends StatelessWidget {
                 radius: AppDimensions.radiusControl,
                 border: Border.all(
                   color: borderColor,
-                  width: isSelected ? 1.5 : 1,
+                  width: isSelected
+                      ? AppDimensions.borderWidthOutlinedEdge
+                      : AppDimensions.borderWidthStandard,
                   style: borderStyle,
                 ),
                 padding: const EdgeInsets.symmetric(

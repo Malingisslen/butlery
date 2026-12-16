@@ -378,7 +378,7 @@ class _ChatInputSectionState extends State<ChatInputSection> {
         border: Border(
           top: BorderSide(
             color: cs.outlineVariant,
-            width: 1,
+            width: AppDimensions.borderWidthStandard,
           ),
         ),
       ),

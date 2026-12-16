@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:e395e82f4de937a90d409811625b047e3c9d6b61dfdc04a8996ebcedbe2c658f (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:112716555331e7948c94c6a85480331a3231e6b1fc7acc8d7db7d7b0246df456 (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -213,6 +213,9 @@ class ButleryControls {
   static const double avatarStackRing = 2;
   static const double lineHairline = 1;
   static const double lineOutlinedEdge = 1.5;
+  static const double lineEmphasis = 2;
+  static const double lineAccentEdge = 3;
+  static const double lineMarker = 4;
   static const double lineCellAccent = 3;
   static const double lineCellUnderline = 2;
 }

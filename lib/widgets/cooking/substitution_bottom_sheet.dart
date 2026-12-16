@@ -264,7 +264,10 @@ class _CancelButton extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   border: Border.fromBorderSide(
-                    BorderSide(color: context.modeColors.iconMuted, width: 1),
+                    BorderSide(
+                      color: context.modeColors.iconMuted,
+                      width: AppDimensions.borderWidthStandard,
+                    ),
                   ),
                 ),
                 child: Text(

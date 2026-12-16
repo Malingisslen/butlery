@@ -171,7 +171,10 @@ class PantryItemCard extends StatelessWidget {
       // schemes.
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: cs.outlineVariant, width: 1),
+          top: BorderSide(
+            color: cs.outlineVariant,
+            width: AppDimensions.borderWidthStandard,
+          ),
         ),
       ),
       child: Row(

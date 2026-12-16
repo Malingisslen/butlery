@@ -240,7 +240,9 @@ class _PersonalTagFilterChip extends StatelessWidget {
           checkmarkColor: colorScheme.onPrimary,
           side: BorderSide(
             color: isSelected ? colorScheme.onSurface : colorScheme.outline,
-            width: isSelected ? 2 : 1,
+            width: isSelected
+                ? AppDimensions.borderWidthEmphasis
+                : AppDimensions.borderWidthStandard,
           ),
           labelStyle: isSelected
               ? AppTextStyles.bodyBold.copyWith(color: colorScheme.onPrimary)
@@ -291,7 +293,9 @@ class _PersonalTagExcludeChip extends StatelessWidget {
           selectedColor: colorScheme.surface,
           side: BorderSide(
             color: isExcluded ? colorScheme.error : colorScheme.outlineVariant,
-            width: isExcluded ? 1.5 : 1,
+            width: isExcluded
+                ? AppDimensions.borderWidthOutlinedEdge
+                : AppDimensions.borderWidthStandard,
           ),
           labelStyle: isExcluded
               ? AppTextStyles.bodyBold.copyWith(

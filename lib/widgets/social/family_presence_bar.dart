@@ -312,7 +312,7 @@ class _OverflowChip extends StatelessWidget {
         color: cs.surfaceContainer,
         border: Border.all(
           color: cs.onSurface.withValues(alpha: AppOpacity.onPaper40),
-          width: 1,
+          width: AppDimensions.borderWidthStandard,
         ),
       ),
       child: Text(

@@ -157,6 +157,53 @@ const variantSpecs = <VariantSpec>[
     'app_sv.arb values with "artikel", "handlingslista", "matsedel", "..." '
         'or a straight double quote',
   ),
+  VariantSpec(
+    'border_width_literals',
+    'design-modular',
+    0,
+    'Border.all or BorderSide with a width written as a number outside '
+        'lib/theme/, instead of a border-width token',
+  ),
+  VariantSpec(
+    'size_literals',
+    'design-modular',
+    0,
+    'size: written as a number on any widget outside lib/theme/ (dots, '
+        'discs, illustrations, indicators), instead of an AppDimensions size',
+  ),
+  VariantSpec(
+    'spacing_beyond_scale',
+    'design-modular',
+    0,
+    'SizedBox gap over 32 written as a number, or an AppDimensions step '
+        'plus or minus a number, instead of a step on the scale',
+  ),
+  VariantSpec(
+    'constraint_literals',
+    'design-modular',
+    0,
+    'minHeight, minWidth or maxHeight written as a number outside '
+        'lib/theme/, instead of a touch-target or layout token',
+  ),
+  VariantSpec(
+    'raw_tab_bar',
+    'design-modular',
+    0,
+    'TabBar built outside lib/widgets/common/, instead of UnderlineTabs',
+  ),
+  VariantSpec(
+    'raw_box_shadow',
+    'design-modular',
+    0,
+    'BoxShadow built outside lib/theme/, instead of an AppShadows step',
+  ),
+  VariantSpec(
+    'raw_text_field',
+    'design-modular',
+    0,
+    'TextField or TextFormField built outside lib/widgets/common/ and '
+        'lib/widgets/styled/, instead of StyledInput or a field component',
+  ),
   ...rawWidgetSpecs,
 ];
 
@@ -457,6 +504,59 @@ countVariants(CensusSource src) {
         if (size != null && RegExp(r'^\d').hasMatch(size)) {
           add('icon_size_literals', path);
         }
+      }
+    }
+    if (!path.startsWith('lib/theme/')) {
+      for (final name in const ['Border.all', 'BorderSide']) {
+        final opener = RegExp(
+          r'(?<![\w$])' + RegExp.escape(name) + r'\s*\(',
+        );
+        for (final m in opener.allMatches(code)) {
+          final close = _matchingParen(code, m.end - 1);
+          if (close < 0) continue;
+          final width = namedArgument(code.substring(m.end, close), 'width');
+          if (width != null && _numberLiteral.hasMatch(width)) {
+            add('border_width_literals', path);
+          }
+        }
+      }
+      if (uiLayer) {
+        add(
+          'size_literals',
+          path,
+          RegExp(r'\bsize\s*:\s*\.?\d').allMatches(code).length,
+        );
+        add(
+          'constraint_literals',
+          path,
+          RegExp(
+            r'\b(?:minHeight|minWidth|maxHeight)\s*:\s*\.?\d',
+          ).allMatches(code).length,
+        );
+      }
+      add('raw_box_shadow', path, callArguments(code, 'BoxShadow').length);
+    }
+    if (uiLayer) {
+      for (final args in callArguments(code, 'SizedBox')) {
+        final gap = _sizedBoxGap.firstMatch(args);
+        if (gap != null && double.parse(gap.group(1)!) > 32) {
+          add('spacing_beyond_scale', path);
+        }
+      }
+      add(
+        'spacing_beyond_scale',
+        path,
+        RegExp(
+          r'\bAppDimensions\.space\d+\s*[-+*/]\s*\d',
+        ).allMatches(code).length,
+      );
+    }
+    if (!path.startsWith('lib/widgets/common/') &&
+        !path.startsWith('lib/widgets/styled/') &&
+        !path.startsWith('lib/theme/')) {
+      add('raw_tab_bar', path, callArguments(code, 'TabBar').length);
+      for (final n in const ['TextField', 'TextFormField']) {
+        add('raw_text_field', path, callArguments(code, n).length);
       }
     }
     if (path != 'lib/theme/app_dimensions.dart') {

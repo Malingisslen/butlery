@@ -123,7 +123,12 @@ class _StaleSourceBanner extends StatelessWidget {
       padding: const EdgeInsets.all(AppDimensions.space8),
       decoration: BoxDecoration(
         color: warning.withValues(alpha: AppOpacity.onPaper10),
-        border: Border(left: BorderSide(color: warning, width: 3)),
+        border: Border(
+          left: BorderSide(
+            color: warning,
+            width: AppDimensions.borderWidthAccentEdge,
+          ),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

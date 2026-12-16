@@ -391,7 +391,9 @@ class _OptionRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: isSelected ? cs.onSurface : cs.outlineVariant,
-                      width: isSelected ? 1.5 : 1,
+                      width: isSelected
+                          ? AppDimensions.borderWidthOutlinedEdge
+                          : AppDimensions.borderWidthStandard,
                     ),
                   ),
                   child: Column(

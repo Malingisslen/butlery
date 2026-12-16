@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-app-theme.mjs v2.3
-// källfingeravtryck sha256:2a3242e1d9eeb07b14c648aa1cbc771c8f672fe8b6ce7f4e311c347bcaa15d42 (6 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:ff6729bdcad783c4478986e491392059a859b209bf201173a105e99acb4032a2 (6 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 //
 // Migration (etapp 8.1): varje medlem har samma NAMN som i det FRYSTA

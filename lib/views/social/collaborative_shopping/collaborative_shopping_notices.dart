@@ -116,7 +116,7 @@ class CollaborativeUpdatedByNotice extends StatelessWidget {
             border: Border(
               left: BorderSide(
                 color: AppModeColors.textWarning(Theme.of(context).brightness),
-                width: 3,
+                width: AppDimensions.borderWidthAccentEdge,
               ),
               bottom: BorderSide(color: Theme.of(context).dividerColor),
             ),

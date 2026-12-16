@@ -399,7 +399,9 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
                           : isOccupied
                           ? cs.outline
                           : cs.outlineVariant,
-                      width: isSelected ? 1.5 : 1,
+                      width: isSelected
+                          ? AppDimensions.borderWidthOutlinedEdge
+                          : AppDimensions.borderWidthStandard,
                     ),
                   ),
                   child: Column(

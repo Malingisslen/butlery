@@ -90,7 +90,7 @@ class BottomActionContainer extends StatelessWidget {
         border: Border(
           top: BorderSide(
             color: borderColor ?? Theme.of(context).colorScheme.outlineVariant,
-            width: 1,
+            width: AppDimensions.borderWidthStandard,
           ),
         ),
       ),

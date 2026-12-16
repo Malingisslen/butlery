@@ -106,7 +106,9 @@ class _VisibilityOptionTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: Border.all(
                     color: selected ? cs.onSurface : cs.outlineVariant,
-                    width: selected ? 1.5 : 1,
+                    width: selected
+                        ? AppDimensions.borderWidthOutlinedEdge
+                        : AppDimensions.borderWidthStandard,
                   ),
                 ),
                 child: Row(
@@ -119,7 +121,10 @@ class _VisibilityOptionTile extends StatelessWidget {
                         color: selected ? cs.primary : null,
                         border: selected
                             ? null
-                            : Border.all(color: cs.outlineVariant, width: 2),
+                            : Border.all(
+                                color: cs.outlineVariant,
+                                width: AppDimensions.borderWidthEmphasis,
+                              ),
                       ),
                       child: selected
                           ? ButleryIcon(

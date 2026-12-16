@@ -46,7 +46,10 @@ class SeasonalHeroHeader extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             border: Border(
-              left: BorderSide(color: cs.outlineVariant, width: 3),
+              left: BorderSide(
+                color: cs.outlineVariant,
+                width: AppDimensions.borderWidthAccentEdge,
+              ),
             ),
           ),
           child: Row(

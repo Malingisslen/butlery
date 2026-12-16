@@ -270,7 +270,10 @@ class SelectionActionBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.primaryContainer,
         border: Border(
-          bottom: BorderSide(color: cs.onSurface, width: 2),
+          bottom: BorderSide(
+            color: cs.onSurface,
+            width: AppDimensions.borderWidthEmphasis,
+          ),
         ),
       ),
       child: Row(

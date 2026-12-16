@@ -214,7 +214,7 @@ class _ActivityPingsFeedState extends State<ActivityPingsFeed>
         border: Border(
           left: BorderSide(
             color: cs.onSurface,
-            width: 3,
+            width: AppDimensions.borderWidthAccentEdge,
           ),
         ),
       ),
