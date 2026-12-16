@@ -443,6 +443,38 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "trigger: a deleted household's list, rows and pantry are deleted with it (del 4)",
+    fn: async () => {
+      const store = new WeeksStore();
+      store.seed(`households/${HID}/lists/main`, { name: "Lista" });
+      store.seed(`households/${HID}/lists/main/household_list_items/i1`, { name: "Lök", addedByUserId: A });
+      store.seed(`households/${HID}/household_pantry/p1`, { ingredientName: "Mjölk", updatedBy: B });
+      store.seed("households/other/household_pantry/p1", { ingredientName: "Mjölk", updatedBy: A });
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), undefined);
+
+      const left = [...store.docs.keys()].filter((p) => p.startsWith(`households/${HID}/`));
+      assertEqual(json(left), json([]), "nothing left under the household");
+      assertEqual(store.docs.has("households/other/household_pantry/p1"), true, "another household's pantry kept");
+    },
+  },
+  {
+    name: "trigger: a leaver's list rows and pantry rows are left as they are (del 4)",
+    fn: async () => {
+      const store = new WeeksStore();
+      const row = { name: "Lök", addedByUserId: B, addedByDisplayName: "B", purchasedByUserId: B, lastModifiedByUserId: B };
+      const stock = { ingredientName: "Mjölk", updatedBy: B };
+      store.seed(`households/${HID}/lists/main/household_list_items/i1`, row);
+      store.seed(`households/${HID}/household_pantry/p1`, stock);
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), household([A]));
+
+      assertEqual(json(store.docs.get(`households/${HID}/lists/main/household_list_items/i1`)), json(row), "list row untouched");
+      assertEqual(json(store.docs.get(`households/${HID}/household_pantry/p1`)), json(stock), "pantry row untouched");
+      assertEqual(store.updates.length, 0, "no write");
+    },
+  },
+  {
     name: "trigger: past the scan cap the newest weeks are scrubbed and the oldest left",
     fn: async () => {
       const store = new WeeksStore();

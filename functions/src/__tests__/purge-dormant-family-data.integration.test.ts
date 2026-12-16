@@ -81,6 +81,50 @@ async function exists(coll: string, id: string): Promise<boolean> {
   return (await db.collection(coll).doc(id).get()).exists;
 }
 
+/** Hushållet del 4: a household with no family data, only what is given. */
+async function seedBareHousehold(
+  id: string,
+  member: string,
+  scheduledAt?: Timestamp
+): Promise<void> {
+  await db.collection("households").doc(id).set({
+    name: "HH",
+    members: [{ userId: member, permission: "admin" }],
+    memberUserIds: [member],
+    createdBy: member,
+    updatedAt: dormant,
+    ...(scheduledAt ? { familyDataPurgeScheduledAt: scheduledAt } : {}),
+  });
+}
+
+/** Hushållet del 4: a list head, one row and one pantry row. */
+async function seedShares(
+  id: string,
+  rowAt: Timestamp | null,
+  pantryAt: Timestamp | null
+): Promise<void> {
+  await db.doc(`households/${id}/lists/main`).set({ updatedAt: dormant });
+  await db.doc(`households/${id}/lists/main/household_list_items/i1`).set({
+    name: "Lök",
+    ...(rowAt ? { updatedAt: rowAt } : {}),
+  });
+  if (pantryAt) {
+    await db.doc(`households/${id}/household_pantry/p1`).set({
+      ingredientName: "Mjölk",
+      updatedAt: pantryAt,
+    });
+  }
+}
+
+async function sharesLeft(id: string): Promise<number> {
+  const [lists, items, pantry] = await Promise.all([
+    db.collection(`households/${id}/lists`).listDocuments(),
+    db.collection(`households/${id}/lists/main/household_list_items`).get(),
+    db.collection(`households/${id}/household_pantry`).get(),
+  ]);
+  return lists.length + items.size + pantry.size;
+}
+
 // BUT-1600: an ACTIVE household (never purged) with a valid in-roster rating,
 // an ORPHAN rating whose rater left the roster, and a member recipe copy whose
 // denormalised family pill still counts the orphan. Both ratings are on the same
@@ -288,6 +332,37 @@ async function main(): Promise<void> {
   await db.doc(`households/${planning}/weeks/2026-W49`).set({ updatedAt: recent });
   await db.doc(`households/${planning}/weeks/2027-W02`).set({ updatedAt: dormant });
 
+  // Hushållet del 4: the list and pantry.
+  const sharesElapsed = `hh-shares-elapsed-${RUN}`;
+  await seedBareHousehold(sharesElapsed, `m-se-${RUN}`, ts(-1 * DAY));
+  await seedShares(sharesElapsed, dormant, dormant);
+  const sharesFresh = `hh-shares-fresh-${RUN}`;
+  await seedBareHousehold(sharesFresh, `m-sf-${RUN}`);
+  await seedShares(sharesFresh, null, dormant);
+  // A row the app wrote without `updatedAt` is still found.
+  const unstampedElapsed = `hh-unstamped-${RUN}`;
+  await seedBareHousehold(unstampedElapsed, `m-us-${RUN}`, ts(-1 * DAY));
+  await seedShares(unstampedElapsed, null, null);
+  const bare = `hh-bare-${RUN}`;
+  await seedBareHousehold(bare, `m-bare-${RUN}`);
+  const pantryInUse = `hh-pantry-inuse-${RUN}`;
+  await seedHousehold(pantryInUse, { activity: dormant, member: `m-pi-${RUN}` });
+  await seedShares(pantryInUse, dormant, recent);
+  const listInUse = `hh-list-inuse-${RUN}`;
+  await seedHousehold(listInUse, {
+    activity: dormant,
+    scheduledAt: ts(-1 * DAY),
+    member: `m-li-${RUN}`,
+  });
+  await seedShares(listInUse, recent, null);
+  const allElapsed = `hh-all-elapsed-${RUN}`;
+  await seedHousehold(allElapsed, {
+    activity: dormant,
+    scheduledAt: ts(-1 * DAY),
+    member: `m-ae-${RUN}`,
+  });
+  await seedShares(allElapsed, dormant, dormant);
+
   const firstRun = await runDormantFamilyPurge(db, NOW);
   assert(
     firstRun.passComplete && !(await db.doc(PURGE_CURSOR_DOC).get()).exists,
@@ -403,6 +478,43 @@ async function main(): Promise<void> {
   assert(
     await exists("family_ratings", `${untyped}|untyped`),
     "unknown-type: off-roster rating with no memberType kept (fail closed)"
+  );
+
+  const hhData = async (id: string) =>
+    (await db.collection("households").doc(id).get()).data();
+  assert(
+    (await sharesLeft(sharesElapsed)) === 0 &&
+      (await hhData(sharesElapsed))?.familyDataPurgedAt !== undefined,
+    "list and pantry only, grace elapsed: list head, row and pantry purged, household kept"
+  );
+  assert(
+    (await sharesLeft(sharesFresh)) === 3 &&
+      (await hhData(sharesFresh))?.familyDataPurgeScheduledAt !== undefined,
+    "list and pantry only, dormant: purge scheduled, nothing deleted yet"
+  );
+  assert(
+    (await sharesLeft(unstampedElapsed)) === 0,
+    "a list row without updatedAt is found and purged"
+  );
+  assert(
+    (await hhData(bare))?.familyDataPurgeScheduledAt === undefined,
+    "no family data, no list or pantry: nothing scheduled"
+  );
+  assert(
+    (await exists("family_ratings", `${pantryInUse}|fr`)) &&
+      (await hhData(pantryInUse))?.familyDataPurgeScheduledAt === undefined,
+    "a recently changed pantry row keeps the household in use"
+  );
+  assert(
+    (await exists("family_ratings", `${listInUse}|fr`)) &&
+      (await sharesLeft(listInUse)) === 2 &&
+      (await hhData(listInUse))?.familyDataPurgeScheduledAt === undefined,
+    "a recently changed list row cancels a pending purge"
+  );
+  assert(
+    !(await exists("family_ratings", `${allElapsed}|fr`)) &&
+      (await sharesLeft(allElapsed)) === 0,
+    "family data, list and pantry, grace elapsed: all purged"
   );
 
   await cursorScenario();

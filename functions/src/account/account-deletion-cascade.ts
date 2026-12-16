@@ -72,6 +72,7 @@ export {
   deletePantryItems,
 } from "./cascade/weekly-menu-plans";
 export { deleteFamilyData } from "./cascade/family";
+export { eraseUidFromHouseholdRows } from "./cascade/household-shared-rows";
 export {
   deletePollVotes,
   anonymizeSystemMessagesAboutUser,

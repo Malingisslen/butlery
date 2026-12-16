@@ -2,10 +2,7 @@
  * Hushållet del 1 (1a-ii): account deletion for the household's weeks
  * (`households/{hid}/weeks/{YYYY-Www}`).
  *
- * Three legs, called from `family.ts`:
- *  - A household that is torn down loses its weeks first, and the household
- *    document is deleted only once none is left, so a failure leaves the
- *    household standing and the retry finds it again.
+ * Called from `family.ts`:
  *  - A household the user is still a member of is scrubbed of the uid in every
  *    week before the membership update that hides it from the re-entry query.
  *  - A household the user LEFT earlier still names them on dishes they
@@ -162,22 +159,6 @@ async function eraseFromWeek(
 function weeksOf(db: Firestore, householdId: string) {
   return db.collection(Collections.households).doc(householdId)
     .collection(Collections.householdWeeks);
-}
-
-/**
- * Deletes every week of [householdId] and throws unless none is left, so the
- * caller deletes the household only when its weeks are gone.
- */
-export async function deleteHouseholdWeeks(
-  db: Firestore,
-  householdId: string,
-): Promise<void> {
-  const weeks = weeksOf(db, householdId);
-  await db.recursiveDelete(weeks);
-  const left = await weeks.limit(1).get();
-  if (!left.empty) {
-    throw new Error(`household ${householdId} still has weeks after delete`);
-  }
 }
 
 /**

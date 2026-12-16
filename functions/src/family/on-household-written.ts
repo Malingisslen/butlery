@@ -4,8 +4,9 @@
  * wrote it: `onHouseholdGroupWritten`, `handOverGroup`, the account cascade or
  * any future server writer.
  *
- * - The household is deleted: its weeks are deleted with it, and the chat
- *   it was linked to loses the link.
+ * - The household is deleted: every collection in `HOUSEHOLD_SUBCOLLECTIONS`
+ *   is deleted with it, and the chat it was linked to loses the link. A
+ *   member who leaves takes nothing from the list or pantry (del 4).
  * - A member is no longer in `memberUserIds`: they are taken out of every
  *   week's role fields (`presenceBySlot`, `awayBySlot`, the lunchboxes'
  *   `takerIds`), since they no longer eat in this household, and out of its
@@ -41,7 +42,7 @@ import {
   getFirestore,
 } from "firebase-admin/firestore";
 import { randomUUID } from "crypto";
-import { Collections } from "../shared/collections";
+import { Collections, HOUSEHOLD_SUBCOLLECTIONS } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { memberIdsOf } from "./group-household";
 import { syncHouseholdChatLink } from "./household-chat-link";
@@ -271,17 +272,20 @@ export async function handleHouseholdWritten(
   if (after === undefined) {
     if (before === undefined) return;
     // A retried delete may run after the group re-created the household
-    // under the same id; its weeks are then the new household's.
-    const now = await db.collection(Collections.households).doc(householdId).get();
+    // under the same id; what lies under it is then the new household's.
+    const householdRef = db.collection(Collections.households).doc(householdId);
+    const now = await householdRef.get();
     if (now.exists) return;
-    await db.recursiveDelete(weeksOf(db, householdId));
+    for (const name of HOUSEHOLD_SUBCOLLECTIONS) {
+      await db.recursiveDelete(householdRef.collection(name));
+    }
     const linked = before.conversationId;
     if (isValidDocId(linked)) {
       await syncHouseholdChatLink(db, householdId, linked);
     }
     await syncHouseholdMembers(db, householdId, [], new Date());
     await syncHouseholdShares(db, before, undefined, new Date());
-    logger.info("[onHouseholdWritten] household deleted, weeks deleted", {
+    logger.info("[onHouseholdWritten] household deleted, subcollections deleted", {
       householdId,
     });
     return;
