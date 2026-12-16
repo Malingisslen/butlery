@@ -115,6 +115,28 @@ void main() {
     expect(pushed, contains(Routes.cookHistory));
   });
 
+  testWidgets('the cooked link keeps its key and a11y identifier', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    try {
+      await pump(tester, recipe(cooks: 2, last: lastCooked));
+
+      expect(
+        find.byKey(const ValueKey('test-recipe-detail-mark-cooked')),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.identifier == 'btn-mark-cooked',
+        ),
+        findsOneWidget,
+      );
+    } finally {
+      handle.dispose();
+    }
+  });
+
   testWidgets('a recipe never cooked shows no summary link', (tester) async {
     await pump(tester, recipe(cooks: 0, last: lastCooked));
 
