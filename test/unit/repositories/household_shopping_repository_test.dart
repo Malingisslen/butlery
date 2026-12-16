@@ -1,0 +1,233 @@
+/// The household's shared shopping list as the app reads and writes it (del 4).
+///
+/// Runs on `FakeFirebaseFirestore`: it has no security rules (so a refused row
+/// in `writeSync` cannot be staged here) and its `runTransaction` is a
+/// passthrough, so these tests prove what a tick writes and reports, never
+/// that two ticks cannot interleave.
+library;
+
+import 'package:clock/clock.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/core/constants/firestore_collections.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/repositories/firebase/household_shopping_repository.dart';
+
+import '../../test_support/fake_field_value_platform.dart';
+
+const _hid = 'household-1';
+const _a = 'adult-a';
+const _b = 'adult-b';
+final _now = DateTime.utc(2026, 12, 16, 12);
+
+UnifiedShoppingItem _item(
+  String id, {
+  String name = 'Mjölk',
+  bool bought = false,
+  String? addedBy,
+  String? purchasedBy,
+  DateTime? purchasedAt,
+}) => UnifiedShoppingItem(
+  id: id,
+  name: name,
+  amount: 1,
+  unit: 'l',
+  bought: bought,
+  addedByUserId: addedBy,
+  addedAt: addedBy == null ? null : DateTime.utc(2026, 12, 15, 8),
+  purchasedByUserId: purchasedBy,
+  purchasedAt: purchasedAt,
+);
+
+void main() {
+  late FakeFirebaseFirestore firestore;
+
+  setUpAll(installFakeFieldValuePlatform);
+
+  setUp(() {
+    firestore = FakeFirebaseFirestore();
+  });
+
+  CollectionReference<Map<String, dynamic>> rows() => firestore
+      .collection(FirestoreCollections.households)
+      .doc(_hid)
+      .collection(FirestoreCollections.householdLists)
+      .doc(FirestoreCollections.householdMainList)
+      .collection(FirestoreCollections.householdListItems);
+
+  Future<void> seed(UnifiedShoppingItem item) =>
+      rows().doc(item.id).set(item.toFirestore());
+
+  FirebaseHouseholdShoppingRepository repoFor(String uid) =>
+      FirebaseHouseholdShoppingRepository(
+        _hid,
+        currentUserId: () => uid,
+        currentUserDisplayName: () => 'Namn $uid',
+        firestore: firestore,
+      );
+
+  Future<Map<String, dynamic>?> stored(String id) async =>
+      (await rows().doc(id).get()).data();
+
+  group('watch', () {
+    test('merges the unticked rows with rows ticked inside the window and '
+        'leaves out older ticked rows', () async {
+      await withClock(Clock.fixed(_now), () async {
+        await seed(_item('open'));
+        await seed(
+          _item(
+            'recent',
+            bought: true,
+            purchasedBy: _a,
+            purchasedAt: _now.subtract(const Duration(days: 1)),
+          ),
+        );
+        await seed(
+          _item(
+            'old',
+            bought: true,
+            purchasedBy: _a,
+            purchasedAt: _now.subtract(const Duration(days: 15)),
+          ),
+        );
+
+        final list = await repoFor(_b).watch().first;
+
+        expect(list.map((r) => r.id).toSet(), {'open', 'recent'});
+        expect(list.firstWhere((r) => r.id == 'recent').bought, isTrue);
+      });
+    });
+  });
+
+  group('writeSync', () {
+    test('creates a new row naming the writer as its creator, stamped with '
+        'a server time', () async {
+      await repoFor(_b).writeSync(
+        add: [_item('hh-new', name: 'Smör', addedBy: _a)],
+        update: const [],
+        remove: const [],
+      );
+
+      final data = await stored('hh-new');
+      expect(data, isNotNull);
+      expect(data!['name'], 'Smör');
+      expect(data['addedByUserId'], _b);
+      expect(data['updatedAt'], isNotNull);
+    });
+
+    test('a row the last snapshot shows is merged with the generated fields '
+        'only, so creator, tick and buyer stay', () async {
+      await withClock(Clock.fixed(_now), () async {
+        await seed(
+          _item(
+            'hh-1',
+            bought: true,
+            addedBy: _a,
+            purchasedBy: _a,
+            purchasedAt: _now.subtract(const Duration(hours: 1)),
+          ),
+        );
+        final repo = repoFor(_b);
+        await repo.watch().first;
+        expect(repo.holds('hh-1'), isTrue);
+
+        await repo.writeSync(
+          add: [_item('hh-1', name: 'Havremjölk', addedBy: _b)],
+          update: [_item('hh-1', name: 'Havremjölk 2', addedBy: _b)],
+          remove: const [],
+        );
+
+        final data = await stored('hh-1');
+        expect(data!['name'], 'Havremjölk 2');
+        expect(data['addedByUserId'], _a);
+        expect(data['bought'], isTrue);
+        expect(data['purchasedByUserId'], _a);
+      });
+    });
+
+    test(
+      'takes off a row shown unticked and keeps a row shown ticked',
+      () async {
+        await withClock(Clock.fixed(_now), () async {
+          await seed(_item('open', addedBy: _a));
+          await seed(
+            _item(
+              'bought',
+              bought: true,
+              addedBy: _a,
+              purchasedBy: _a,
+              purchasedAt: _now.subtract(const Duration(hours: 1)),
+            ),
+          );
+          final repo = repoFor(_b);
+          await repo.watch().first;
+
+          await repo.writeSync(
+            add: const [],
+            update: const [],
+            remove: [_item('open'), _item('bought')],
+          );
+
+          expect(await stored('open'), isNull);
+          expect(await stored('bought'), isNotNull);
+        });
+      },
+    );
+
+    test('never deletes a row the phone has no snapshot of', () async {
+      await seed(_item('unseen', addedBy: _a));
+
+      await repoFor(_b).writeSync(
+        add: const [],
+        update: const [],
+        remove: [_item('unseen')],
+      );
+
+      expect(await stored('unseen'), isNotNull);
+    });
+  });
+
+  group('ticking', () {
+    test('a tick of a row nobody else ticked writes the writer as buyer '
+        'and counts', () async {
+      await withClock(Clock.fixed(_now), () async {
+        final row = _item('r1', addedBy: _a);
+        await seed(row);
+        final repo = repoFor(_b);
+        await repo.watch().first;
+
+        await repo.update(row.copyWith(bought: true));
+
+        final data = await stored('r1');
+        expect(data!['bought'], isTrue);
+        expect(data['purchasedByUserId'], _b);
+        expect(repo.tookTick('r1'), isTrue);
+      });
+    });
+
+    test('a tick of a row another member already ticked is not counted and '
+        'leaves their tick', () async {
+      await withClock(Clock.fixed(_now), () async {
+        final row = _item('r1', addedBy: _a);
+        await seed(row);
+        final repo = repoFor(_b);
+        await repo.watch().first;
+
+        // Member A's tick reaches the server after this phone's last snapshot.
+        await rows().doc('r1').set({
+          ...row.toFirestore(),
+          'bought': true,
+          'purchasedByUserId': _a,
+          'purchasedAt': Timestamp.fromDate(_now),
+        });
+
+        await repo.update(row.copyWith(bought: true));
+
+        expect(repo.tookTick('r1'), isFalse);
+        expect((await stored('r1'))!['purchasedByUserId'], _a);
+      });
+    });
+  });
+}
