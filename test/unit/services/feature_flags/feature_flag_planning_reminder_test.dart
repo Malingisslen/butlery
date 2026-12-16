@@ -1,5 +1,4 @@
-// The planning reminder ships dark: off in code until Malin has tried it on a
-// phone, and switched on only by Remote Config.
+// The planning reminder is on in code; Remote Config can switch it off.
 
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,16 +31,16 @@ void main() {
     expect(FeatureFlags.enablePlanningReminder, 'enable_planning_reminder');
   });
 
-  test('the code default handed to Remote Config is false', () async {
+  test('the code default handed to Remote Config is true', () async {
     await FeatureFlagService(remoteConfig: remote).initialize();
 
     final defaults =
         verify(() => remote.setDefaults(captureAny())).captured.single
             as Map<String, dynamic>;
-    expect(defaults['enable_planning_reminder'], isFalse);
+    expect(defaults['enable_planning_reminder'], isTrue);
   });
 
-  test('a read that fails falls back to off', () {
+  test('a read that fails falls back to the on default', () {
     when(
       () => remote.getBool('enable_planning_reminder'),
     ).thenThrow(StateError('no remote config'));
@@ -50,18 +49,18 @@ void main() {
       FeatureFlagService(
         remoteConfig: remote,
       ).isEnabled(FeatureFlags.enablePlanningReminder),
-      isFalse,
+      isTrue,
     );
   });
 
-  test('Remote Config can switch it on', () {
-    when(() => remote.getBool('enable_planning_reminder')).thenReturn(true);
+  test('Remote Config can switch it off', () {
+    when(() => remote.getBool('enable_planning_reminder')).thenReturn(false);
 
     expect(
       FeatureFlagService(
         remoteConfig: remote,
       ).isEnabled(FeatureFlags.enablePlanningReminder),
-      isTrue,
+      isFalse,
     );
   });
 }
