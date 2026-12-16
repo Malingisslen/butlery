@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
@@ -12,10 +13,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/auth/sessions_revoked_notice.dart';
+import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/sessions_revoked_notice_dialog.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -118,5 +121,44 @@ void main() {
     ).thenAnswer((_) async => null);
     await showSessionsRevokedNoticeIfDue(context);
     verify(() => users.fetchSessionsRevokedAt('anna')).called(2);
+  });
+
+  testWidgets('at 200 % text on a 360 × 640 phone the notice fits', (
+    tester,
+  ) async {
+    when(
+      () => users.fetchSessionsRevokedAt('anna'),
+    ).thenAnswer((_) async => DateTime.now().subtract(const Duration(days: 1)));
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        theme: AppTheme.lightTheme,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        // Above the navigator, so the dialog route gets the large text too.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: const Scaffold(body: SizedBox.shrink()),
+      ),
+    );
+    final context = tester.element(find.byType(SizedBox).first);
+
+    unawaited(showSessionsRevokedNoticeIfDue(context));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.widgetWithText(FilledButton, sv.commonClose), findsOneWidget);
   });
 }

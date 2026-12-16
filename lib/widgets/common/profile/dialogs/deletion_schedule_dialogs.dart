@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialogs for scheduling an account deletion (BUT-950). Kept apart from
 /// `ProfileDialogs`, which is already past the file-size limit.
@@ -47,19 +47,20 @@ class DeletionScheduleDialogs {
     final body = scheduledFor == null
         ? l10n.accountDeletionScheduledBodyNoDate
         : l10n.accountDeletionScheduledBody(formatDate(context, scheduledFor));
-    return showDialog<void>(
+    return showButleryDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => ButleryDialog(
         key: const ValueKey('accountDeletion.scheduled'),
-        title: Text(l10n.accountDeletionScheduledTitle),
+        title: l10n.accountDeletionScheduledTitle,
+        scrollable: false,
         content: Text(body),
-        actions: stackedDialogActions([
-          FilledButton(
+        actions: [
+          ButleryDialogPrimary(
+            label: l10n.commonClose,
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.commonClose),
           ),
-        ]),
+        ],
       ),
     );
   }

@@ -13,7 +13,6 @@ import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// What the user chose when a sign-out met unsaved changes.
 enum PendingChangesChoice {
@@ -144,22 +143,23 @@ class ProfileDialogs {
   /// Returns true for "Logga in igen".
   static Future<bool> showDeletionReauthStep(BuildContext context) async {
     final l10n = context.l10n;
-    final result = await showDialog<bool>(
+    final result = await showButleryDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => ButleryDialog(
         key: const ValueKey('accountDeletion.reauth'),
-        title: Text(l10n.accountDeletionReauthTitle),
+        title: l10n.accountDeletionReauthTitle,
+        scrollable: false,
         content: Text(l10n.accountDeletionReauthBody),
-        actions: stackedDialogActions([
-          TextButton(
+        actions: [
+          DialogCancelButton(
+            label: l10n.accountDeletionReauthCancel,
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.accountDeletionReauthCancel),
           ),
-          FilledButton(
+          ButleryDialogPrimary(
+            label: l10n.accountDeletionReauthConfirm,
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.accountDeletionReauthConfirm),
           ),
-        ]),
+        ],
       ),
     );
     return result ?? false;
@@ -181,15 +181,14 @@ class ProfileDialogs {
     required Future<void> Function(String? auditLogId) onContactSupport,
   }) {
     final l10n = context.l10n;
-    return showDialog<void>(
+    return showButleryDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
         final cs = Theme.of(dialogContext).colorScheme;
-        return AlertDialog(
+        return ButleryDialog(
           key: const ValueKey('accountDeletion.partial'),
-          scrollable: true,
-          title: Text(l10n.accountDeletionPartialTitle),
+          title: l10n.accountDeletionPartialTitle,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,22 +216,22 @@ class ProfileDialogs {
                 Text(l10n.accountDeletionPartialNoAuditId),
             ],
           ),
-          actions: stackedDialogActions([
-            TextButton(
+          actions: [
+            DialogCancelButton(
+              label: l10n.commonClose,
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.commonClose),
             ),
-            FilledButton(
+            ButleryDialogPrimary(
               key: const ValueKey('accountDeletion.partial.contact'),
+              label: l10n.accountDeletionPartialContact,
               onPressed: () {
                 if (auditLogId != null) {
                   Clipboard.setData(ClipboardData(text: auditLogId));
                 }
                 onContactSupport(auditLogId);
               },
-              child: Text(l10n.accountDeletionPartialContact),
             ),
-          ]),
+          ],
         );
       },
     );
@@ -242,22 +241,23 @@ class ProfileDialogs {
   static Future<bool?> showLogoutDialog(BuildContext context) {
     final l10n = context.l10n;
 
-    return showDialog<bool>(
+    return showButleryDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.profileLogout),
+      builder: (dialogContext) => ButleryDialog(
+        title: l10n.profileLogout,
+        scrollable: false,
         content: Text(l10n.profileLogoutConfirm),
-        actions: stackedDialogActions([
+        actions: [
           DialogCancelButton(
             onPressed: () => Navigator.pop(dialogContext, false),
           ),
           // Not error red: this dialog is only reached with an empty queue
           // (AuthActionHandler.handleLogout), so signing out deletes nothing.
-          FilledButton(
+          ButleryDialogPrimary(
+            label: l10n.profileLogout,
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.profileLogout),
           ),
-        ]),
+        ],
       ),
     );
   }
@@ -354,10 +354,11 @@ class ProfileDialogs {
     final l10n = context.l10n;
     final controller = TextEditingController();
 
-    return showDialog<String>(
+    return showButleryDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.profileConfirmWithPassword),
+      builder: (dialogContext) => ButleryDialog(
+        title: l10n.profileConfirmWithPassword,
+        scrollable: false,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -372,13 +373,13 @@ class ProfileDialogs {
             ),
           ],
         ),
-        actions: stackedDialogActions([
+        actions: [
           const DialogCancelButton(),
-          FilledButton(
+          ButleryDialogPrimary(
+            label: l10n.profileConfirm,
             onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: Text(l10n.profileConfirm),
           ),
-        ]),
+        ],
       ),
     );
   }
@@ -479,22 +480,20 @@ class ProfileDialogs {
     // is the exact disclosure the collapsed state exists to prevent.
     bool expanded = !startCollapsed;
 
-    return showDialog<void>(
+    return showButleryDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (builderContext, setState) {
-          return AlertDialog(
+          return ButleryDialog(
             // Scrollable because the four blocks below grow with the text
             // scale, and the one clipped at the bottom would be the remedies
             // line — exactly the Art. 12(4) element a notice most easily ships
             // without.
             scrollable: true,
-            title: Text(
-              expanded
-                  ? l10n.profileDeletionNoticeTitle
-                  : l10n.profileDeletionNoticeCollapsed,
-            ),
+            title: expanded
+                ? l10n.profileDeletionNoticeTitle
+                : l10n.profileDeletionNoticeCollapsed,
             content: expanded
                 ? Column(
                     mainAxisSize: MainAxisSize.min,
@@ -517,17 +516,17 @@ class ProfileDialogs {
                     ],
                   )
                 : null,
-            actions: stackedDialogActions([
+            actions: [
               if (!expanded)
                 TextButton(
                   onPressed: () => setState(() => expanded = true),
                   child: Text(l10n.commonShowMore),
                 ),
-              FilledButton(
+              ButleryDialogPrimary(
+                label: l10n.commonClose,
                 onPressed: () => Navigator.pop(dialogContext),
-                child: Text(l10n.commonClose),
               ),
-            ]),
+            ],
           );
         },
       ),
@@ -542,17 +541,18 @@ class ProfileDialogs {
   static void showErrorDialog(BuildContext context, {String? message}) {
     final l10n = context.l10n;
 
-    showDialog(
+    showButleryDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.profileError),
+      builder: (dialogContext) => ButleryDialog(
+        title: l10n.profileError,
+        scrollable: false,
         content: Text(message ?? l10n.profileAccountDeleteFailed),
-        actions: stackedDialogActions([
-          FilledButton(
+        actions: [
+          ButleryDialogPrimary(
+            label: l10n.commonClose,
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.commonClose),
           ),
-        ]),
+        ],
       ),
     );
   }
