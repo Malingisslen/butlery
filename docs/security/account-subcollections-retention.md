@@ -138,6 +138,19 @@ derived recency stamp on top of rows the subject already receives.
 Erased by the cascade's `guest_quota` step and by `cleanupInactiveGuests`, which runs the same
 cascade for a guest account unused for 30 days.
 
+## Household rows the cascade scrubs
+
+These belong to a household, not to a user, and stay when one member's account is erased: the
+cascade removes each uid that names the person and the name beside it, in households they are
+in and households they left, and keeps the row. A sole member's household is deleted with
+them. Full record: `family-data-retention.md`.
+
+| Collection | Contents | Purpose | Written by | Art. 15 |
+|---|---|---|---|---|
+| `households/{hid}/lists/main` | The household list's head: a name and `updatedAt` | Holds the household's one shopping list (BUT-2561) | Any member (`firestore.rules`); no client delete | Not exported: it names nobody |
+| `households/{hid}/lists/main/household_list_items` | One row per item: name, amount, unit, category, note, bought, the dishes it came from, and who added, bought and last changed it (uid and display name) | The household's shared shopping list | Any member who is signed in, not a guest and age-compliant, teens included | **Exported** in `family` for households the requester is a current member of, paged with a truncation flag, other members' names kept; not for a household they left (`article-15-4-balancing-register.md` rows 29, 30) |
+| `households/{hid}/household_pantry` | One row per product: name, amount, unit, place, expiry date, note, staple flag, and the last writer (`updatedBy`) | What the household has at home (BUT-2491) | Any member as above, and `mergeOwnPantryIntoHousehold` | **Exported** as the list rows above |
+
 ## The invariant, and what holds it
 
 EXPORT ⊇ DELETION: anything in the cascade's `subs` list must have been obtainable by its

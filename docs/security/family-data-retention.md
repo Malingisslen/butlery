@@ -91,6 +91,28 @@ own schedule.
 | `contributorUserIds` | Finds the week again for a member's erasure after they leave | Art. 6(1)(c) | No (uids) |
 | `userId` / `householdId` / `revId` / `baseRevId` / `createdAt` / `updatedAt` | Scope, save conflicts, lifecycle; `updatedAt` contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
 
+## Per-field record (Art. 30) — the household list and pantry (BUT-2561, BUT-2491)
+
+`households/{hid}/lists/main/household_list_items/{id}` (the household's one shopping list;
+its head `lists/main` holds only a name and `updatedAt`) and
+`households/{hid}/household_pantry/{id}`. Written by every member who is signed in, not a
+guest and age-compliant, teens included (`firestore.rules`), and by
+`mergeOwnPantryIntoHousehold`, which moves a member's own pantry in. Retention: deleted with
+the household (`onHouseholdWritten`, and the account cascade when the erased user was the
+sole member); deleted by the dormant-household purge below after its warning and grace;
+a member who leaves takes nothing with them; account erasure removes the person's uids and
+the names beside them and keeps the rows. Art. 15: exported in the family section for the
+households the requester is a current member of, other members' names kept; a household they
+left is not exported (`article-15-4-balancing-register.md` rows 29 and 30).
+
+| Field | Purpose | Lawful basis | Special category? |
+|---|---|---|---|
+| List row: `name`, `amount`, `unit`, `category`, `note`, `bought`, `origins`, `generatedFrom` / `generatedAs`, `ingredientId`, `pantryMark`, `previous` | What the household needs to buy, and which week's dishes a row came from | Art. 6(1)(b) — contract | No |
+| List row: `addedByUserId` / `addedByDisplayName`, `purchasedByUserId` / `purchasedByDisplayName`, `lastModifiedByUserId` / `lastModifiedByDisplayName` | Who added, bought ("Köpt av") or last changed a row, shown to the household | Art. 6(1)(b) | No |
+| Pantry row: `ingredientName`, `ingredientId`, `quantity`, `unit`, `location`, `expiryDate`, `note`, `isStaple`, `previous` | What the household has at home, read by menu suggestions and the shopping list | Art. 6(1)(b) | No |
+| Pantry row: `updatedBy` | The member who last wrote the row; finds it for that member's erasure | Art. 6(1)(b) | No (a uid) |
+| `addedAt` / `purchasedAt` / `lastModifiedAt` / `updatedAt` | Lifecycle; `updatedAt` contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
+
 ## Disclosure / portability note
 
 Per Art. 15/20, the data export (`FamilyExportManager`, Phase 5 item 14) gives a
@@ -107,10 +129,12 @@ already-consented stored data; it introduces no new consent collection).
 Weekly `onSchedule` Cloud Function (region `europe-west1`), two-pass so data is
 never purged the instant it becomes eligible:
 1. **Dormancy signal** = newest of the household's `updatedAt`, its diner
-   profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, and its weeks'
+   profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
    `updatedAt` (`households/{hid}/weeks`, read only when the others are older
-   than the line). Each household visited also loses its weeks older than two
-   years (`purgeOldHouseholdWeeks`, below).
+   than the line), and its newest list row's and pantry row's `updatedAt`
+   (read only when the household otherwise looks dormant). Each household
+   visited also loses its weeks older than two years (`purgeOldHouseholdWeeks`,
+   below).
 2. **Warn pass** — a household crossing the 24-month line gets an in-app
    notification to each member and a `familyDataPurgeScheduledAt = now + 30d`
    stamp. (In-app is the recorded warning; email is a stronger channel for
@@ -118,7 +142,9 @@ never purged the instant it becomes eligible:
 3. **Purge pass** — once the grace window elapses and the household is still
    dormant, its `diner_profiles` + `family_ratings` are deleted (strict batch:
    a failed chunk throws → run recorded failed, never a silent partial
-   purge). The household doc + member accounts are **not** deleted here.
+   purge), and then its list and pantry; a household with only a list or
+   pantry goes through the same warning and grace. The household doc +
+   member accounts are **not** deleted here.
 4. **Reactivation** at any point clears the scheduled purge.
 
 **2026-10-09 (BUT-1671):** a pass resumes across weekly runs. Each run stops
