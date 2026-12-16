@@ -8161,3 +8161,6 @@ transaction, the pantry router, the merge row) ships in PR 2 behind the app's fl
   in the app (Malin's 2026-12-07 call for the weeks, applied here). A household the requester
   left is not exported, as for the weeks: a default taken and put to Malin as a card;
   `docs/security/article-15-4-balancing-register.md` rows 29 and 30.
+- **RESOLVED 2026-12-16 — Malin chose "Nej, som veckorna" on the decision card.**
+  Retires "a default taken and put to Malin as a card" in the Art. 15 entry above; register
+  row 30.
