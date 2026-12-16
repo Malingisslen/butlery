@@ -1,3 +1,4 @@
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/constants/routes.dart';
@@ -46,7 +47,7 @@ class LayoutComponents {
     List<dynamic>? availableFriends,
     List<WeekTemplateEntry> weekEntries = const [],
   }) {
-    return showDialog<void>(
+    return showButleryDialog<void>(
       context: context,
       builder: (context) => SaveMenuDialog(
         viewModel: viewModel,

@@ -19384,10 +19384,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'The choice could not be saved. Try again.';
 
   @override
-  String get nutritionEstimatedBadge => 'Estimated';
+  String get nutritionEstimatedAmountBadge => 'Estimated amount';
 
   @override
-  String get a11yNutritionEstimatedBadge => 'Estimated amount';
+  String get nutritionRelativeMark => '· Estimated';
+
+  @override
+  String a11yNutritionCountedAsRelative(String food) {
+    return 'Counted as $food, an estimated food';
+  }
+
+  @override
+  String get nutritionNotIncludedHeading => 'Not included';
+
+  @override
+  String get nutritionNotIncludedExplain =>
+      'The recipe gives no amount for them, so they are not counted.';
+
+  @override
+  String get nutritionUnreliableNotIncluded =>
+      'Many ingredients have no amount in the recipe.';
 
   @override
   String nutritionCoverageWithEstimates(int counted, int total, int estimated) {
@@ -19397,7 +19413,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$total ingredients',
       one: '1 ingredient',
     );
-    return 'Calculated from $counted of $_temp0, $estimated with an estimated amount';
+    return 'Calculated from $counted of $_temp0, $estimated estimated';
   }
 
   @override

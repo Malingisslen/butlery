@@ -1,5 +1,6 @@
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/services/nutrition/nutrition_line_shapes.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 
 /// One counted ingredient of a recipe line: the foods it may be, in the order
@@ -12,7 +13,15 @@ class NutritionReadLine {
   /// A line for decoration or brushing that the recipe does not need.
   final bool optional;
 
-  const NutritionReadLine(this.alternatives, {this.optional = false});
+  /// [optional] because the recipe says so ("till garnering", "ev."), not
+  /// because the line is an alternative or a note in parentheses.
+  final bool garnish;
+
+  const NutritionReadLine(
+    this.alternatives, {
+    this.optional = false,
+    this.garnish = false,
+  });
 }
 
 /// Turns a recipe line as written into the lines the nutrition calculator
@@ -26,7 +35,7 @@ class NutritionLineReader {
     caseSensitive: false,
   );
   static final _optional = RegExp(
-    r'(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b',
+    r'(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|\(\s*kan (uteslutas|utelämnas)\s*\)',
     caseSensitive: false,
   );
   static final _alternativeTail = RegExp(r'^eller\s', caseSensitive: false);
@@ -38,7 +47,7 @@ class NutritionLineReader {
   // ", 2 dl socker": a second ingredient after a comma, told from a note
   // like ", 8 stora" by its unit or by a name that is not a size or a time.
   static final _commaAmount = RegExp(
-    r'(?<!\d),\s*(?=[\d½¼¾][\d½¼¾.,/ ]*\s*(?:(?:dl|msk|tsk|krm|st|g|kg|ml|cl|l|klyft\w*)\s+[a-zåäö]|(?!(?:stora|små|medelstora|större|mindre|ca|cirka|timmar|timme|minuter|min|dagar|dygn)(?:\s|$))[a-zåäö]{3,}))',
+    r'(?<!\d),\s*(?=[\d½¼¾][\d½¼¾.,/ ]*\s*(?:(?:dl|msk|tsk|krm|st|g|kg|ml|cl|l|klyft\w*)\s+(?!styck\b)[a-zåäö]|(?!(?:stora|små|medelstora|större|mindre|ca|cirka|timmar|timme|minuter|min|dagar|dygn)(?:\s|$))[a-zåäö]{3,}))',
     caseSensitive: false,
   );
   static final _range = RegExp(
@@ -51,9 +60,13 @@ class NutritionLineReader {
     'pkt',
     'påse',
     'påsar',
+    'flaska',
+    'flaskor',
+    'nät',
+    'näten',
   };
   static final _grossAfterComma = RegExp(
-    r',\s*(?:ca\.?\s*)?([\d½¼¾.,]+)\s*(g|kg)\b.*$',
+    r',\s*(?:ca\.?\s*)?([\d½¼¾.,]+)\s*(g|kg|dl|cl|ml)\b.*$',
     caseSensitive: false,
   );
   static final _label = RegExp(r'^[^:\d(]{2,40}:\s*(?=\S)');
@@ -82,11 +95,11 @@ class NutritionLineReader {
   // "(400 g), avrunna" and "(à 400 g)": a note may follow the weight, and
   // "à" gives it per container.
   static final _trailingParen = RegExp(
-    r'\s*\(\s*(?:ca\.?\s*)?(à\s*)?([\d½¼¾.,]+)\s*(g|kg|dl|ml)\s*\)?\s*(?:,[^()]*)?$',
+    r'\s*\(\s*(?:ca\.?\s*)?(à\s*)?([\d½¼¾.,]+)\s*(g|kg|dl|ml|cl)\s*\)?\s*(?:,[^()]*)?$',
     caseSensitive: false,
   );
   static final _each = RegExp(
-    r'^(?:([\d½¼¾.,]+)\s*(?:st|stycken|burkar?|paket|pkt|förp\w*|påsar?)?\s+)?(.+?)\s+à\s*([\d.,]+)\s*(g|ml|dl)\b',
+    r'^(?:([\d½¼¾.,]+)\s*(?:st|stycken|bit|bitar|burkar?|paket|pkt|förp\w*|påsar?)?\s+)?(.+?)\s+\(?à\s*([\d.,]+)\s*(g|ml|dl)\b',
     caseSensitive: false,
   );
   static final _bunch = RegExp(
@@ -104,7 +117,9 @@ class NutritionLineReader {
     // A line already split into amount, unit and name is trusted unless its
     // text shows one of the shapes this reader exists for.
     final structured = entry.amount != null || entry.unit != null;
-    if (structured && !_needsReading.hasMatch(s)) {
+    if (structured &&
+        !_needsReading.hasMatch(s) &&
+        !NutritionLineShapes.needsReading.hasMatch(s)) {
       return [
         NutritionReadLine([entry]),
       ];
@@ -112,11 +127,11 @@ class NutritionLineReader {
     final wrapped = _wrapped.firstMatch(s);
     if (wrapped != null) s = wrapped.group(1)!.trim();
     final noNumber = !RegExp(r'\d').hasMatch(s);
+    final garnish = _optional.hasMatch(s);
     final optional =
-        _optional.hasMatch(s) ||
-        _alternativeTail.hasMatch(s) ||
-        noNumber && wrapped != null;
+        garnish || _alternativeTail.hasMatch(s) || noNumber && wrapped != null;
     s = s.replaceFirst(_label, '');
+    s = NutritionLineShapes.rewrite(s);
     if (!_containerLead.hasMatch(s)) s = s.replaceAll(_commaAmount, ' + ');
     final lines = <NutritionReadLine>[];
     String? pendingAmountUnit;
@@ -130,12 +145,15 @@ class NutritionLineReader {
         pendingAmountUnit = parts[i].trim();
         continue;
       }
-      lines.add(NutritionReadLine(alts, optional: optional));
+      lines.add(NutritionReadLine(alts, optional: optional, garnish: garnish));
     }
     if (pendingAmountUnit != null && lines.isNotEmpty) {
       final name = lines.last.alternatives.first.name;
       final extra = _deriveOne('$pendingAmountUnit $name');
-      lines.insert(0, NutritionReadLine([extra], optional: optional));
+      lines.insert(
+        0,
+        NutritionReadLine([extra], optional: optional, garnish: garnish),
+      );
     }
     return lines.isEmpty
         ? [
@@ -154,6 +172,9 @@ class NutritionLineReader {
     for (var i = 0; i < segments.length; i++) {
       if (i > 0 && _generic.hasMatch(segments[i])) continue;
       var d = _deriveOne(segments[i]);
+      if (i + 1 < segments.length) {
+        d = NutritionLineShapes.borrowNoun(d, segments[i + 1]);
+      }
       final first = result.isEmpty ? null : result.first;
       if (first != null && d.amount == null && first.amount != null) {
         d = RecipeIngredient(
@@ -168,8 +189,15 @@ class NutritionLineReader {
     return result;
   }
 
-  static RecipeIngredient _deriveOne(String text) {
+  static RecipeIngredient _deriveOne(String text) =>
+      NutritionLineShapes.finish(_deriveRaw(text), text);
+
+  static RecipeIngredient _deriveRaw(String text) {
     var t = text.trim().replaceFirst(_approx, '');
+    t = NutritionLineShapes.cleanNotes(t);
+    final shaped = NutritionLineShapes.amountShape(t, text);
+    if (shaped != null) return shaped;
+    t = NutritionLineShapes.amountFromParen(t);
     t = t.replaceFirstMapped(_range, _midpoint);
 
     final citrus = _citrus.firstMatch(t);
@@ -298,25 +326,7 @@ class NutritionLineReader {
     String raw,
     num amount,
     String unit,
-  ) => RecipeIngredient(name: name, raw: raw, amount: amount, unit: unit);
+  ) => NutritionLineShapes.make(name, raw, amount, unit);
 
-  static double? _number(String text) {
-    var t = text.trim();
-    const fractions = {'½': 0.5, '¼': 0.25, '¾': 0.75};
-    var extra = 0.0;
-    for (final e in fractions.entries) {
-      if (t.contains(e.key)) {
-        extra = e.value;
-        t = t.replaceAll(e.key, '');
-      }
-    }
-    if (t.isEmpty) return extra == 0 ? null : extra;
-    final slash = RegExp(r'^(\d+)\s*/\s*(\d+)$').firstMatch(t);
-    if (slash != null) {
-      final d = double.parse(slash.group(2)!);
-      return d == 0 ? null : double.parse(slash.group(1)!) / d + extra;
-    }
-    final base = double.tryParse(t.replaceAll(',', '.'));
-    return base == null ? null : base + extra;
-  }
+  static double? _number(String text) => NutritionLineShapes.number(text);
 }

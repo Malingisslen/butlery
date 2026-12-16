@@ -205,6 +205,8 @@ class _NutritionSheetState extends State<NutritionSheet> {
             if (!reliable) ...[
               NutritionUnreliableSection(
                 missing: summary.missing,
+                notIncluded: summary.notIncluded,
+                tooMuchNotIncluded: summary.tooMuchNotIncluded,
                 onPick: _pick,
                 onEnterAmount: _enterAmount,
               ),
@@ -259,6 +261,12 @@ class _NutritionSheetState extends State<NutritionSheet> {
                 onPick: _pick,
                 onEnterAmount: _enterAmount,
               ),
+              if (summary.notIncluded.isNotEmpty) ...[
+                if (summary.missing.isNotEmpty)
+                  const SizedBox(height: AppDimensions.space16),
+                NutritionNotIncludedSection(lines: summary.notIncluded),
+                const SizedBox(height: AppDimensions.space8),
+              ],
               NutritionIngredientsSection(
                 lines: summary.lines,
                 onChange: _pick,

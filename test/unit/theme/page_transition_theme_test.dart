@@ -53,6 +53,22 @@ Future<void> _pushDetail(
 double _detailLeft(WidgetTester tester) =>
     tester.getTopLeft(find.byType(ElevatedButton)).dx;
 
+Future<void> _pushFullscreen(GlobalKey<NavigatorState> navigator) async {
+  navigator.currentState!.push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => Scaffold(
+        body: Center(
+          child: ElevatedButton(onPressed: () {}, child: const Text('detail')),
+        ),
+      ),
+    ),
+  );
+}
+
+double _detailTop(WidgetTester tester) =>
+    tester.getTopLeft(find.byType(ElevatedButton)).dy;
+
 void main() {
   test('the app theme gives every platform the shared builder', () {
     final builders = AppTheme.lightTheme.pageTransitionsTheme.builders;
@@ -163,6 +179,44 @@ void main() {
         expect(find.text('home'), findsOneWidget);
         expect(find.text('detail'), findsNothing);
       });
+    });
+  }
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets('$platform: a fullscreen dialog rises from the bottom', (
+      tester,
+    ) async {
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(_app(platform: platform, navigator: nav));
+      await _pushFullscreen(nav);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final mid = _detailTop(tester);
+      final left = _detailLeft(tester);
+      await tester.pumpAndSettle();
+      final end = _detailTop(tester);
+      expect(mid, greaterThan(end));
+      expect(_detailLeft(tester), left);
+    });
+
+    testWidgets('$platform: a fullscreen dialog does not slide when reduced', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        _app(platform: platform, reduced: true, navigator: nav),
+      );
+      await _pushFullscreen(nav);
+      await tester.pump();
+      await tester.pump();
+      final top = _detailTop(tester);
+      await tester.pumpAndSettle();
+      expect(_detailTop(tester), top);
     });
   }
 }

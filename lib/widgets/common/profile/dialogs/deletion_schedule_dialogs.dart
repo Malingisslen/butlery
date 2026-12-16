@@ -19,7 +19,7 @@ class DeletionScheduleDialogs {
   /// Cannot be closed while the request is in flight. Unlike the immediate
   /// deletion's wait there is no nine-minute notice: scheduling is one call.
   static void showSchedulingDialog(BuildContext context) {
-    showDialog<void>(
+    showButleryDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => PopScope(

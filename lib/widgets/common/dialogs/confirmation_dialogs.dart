@@ -7,6 +7,7 @@ import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
@@ -59,7 +60,7 @@ class ConfirmationDialogs {
     String? confirmText,
     String? cancelText,
   }) async {
-    return await showDialog<bool>(
+    return await showButleryDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             scrollable: true,
@@ -115,7 +116,7 @@ class ConfirmationDialogs {
   }) async {
     final controller = TextEditingController(text: initialValue.orEmpty());
 
-    return await showDialog<String?>(
+    return await showButleryDialog<String?>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,

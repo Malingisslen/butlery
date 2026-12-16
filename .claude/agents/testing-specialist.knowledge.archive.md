@@ -40327,3 +40327,7 @@ Analyzer showed 111 issues across 30 test files; after the mechanical fix `flutt
 
 ### 2026-12-08 — BUT-2561 del 2a stamping/export tests (trigger: household week change stamps)
 Reviewed household_week_stamping_test, payload fixture, family_export_household_weeks, legal_sv_style. All green (owner refusal-triage suite included). Found: `_utcStamps` list entry `lastChangedAt` is an equivalent mutant (raw Timestamps go through sanitizeForJson to UTC), the "+01:00" fixture comment is cosmetic; `baseCopies.forget`, `confirm` and the `recordServer(resolve(...))` after a refusal are executed (lcov) by the owner suite but no test builds a second save on a refused revision. 100 KB bound unmeasured (no byte count read).
+
+### 2026-12-16 — BUT-2499 nutrition notIncluded/relative tests [parsing-tagging-menu]
+Probed real assets: `find` returned gös/torsk/hjort/rådjur for the brief's pairs, but the calculator counted those names without relatives (normalizer strips cuts), so a calculator-level relative test needed "comtekuber". "eventuellt 1 msk socker" reads no amount (deriver), so the garnish becomes notIncluded instead of skipped; "ev. 1 msk socker" stays skipped.
+

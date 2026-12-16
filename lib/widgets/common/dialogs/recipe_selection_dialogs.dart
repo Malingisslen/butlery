@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+
 // Focused Components
 import 'package:butlery/widgets/common/dialogs/recipe_selection/friend_recipe_sharing_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart';
@@ -25,7 +27,7 @@ class RecipeSelectionDialogs {
     BuildContext context, {
     required UserProfile friend,
   }) async {
-    await showDialog(
+    await showButleryDialog<void>(
       context: context,
       builder: (context) => FriendRecipeSharingDialog(friend: friend),
     );
@@ -39,7 +41,7 @@ class RecipeSelectionDialogs {
     VoidCallback? onSuggest,
     VoidCallback? onLunchbox,
   }) async {
-    return await showDialog<List<Recipe>>(
+    return await showButleryDialog<List<Recipe>>(
       context: context,
       builder: (context) => MenuRecipeSelectionDialog(
         categoryName: categoryName,

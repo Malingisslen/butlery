@@ -4,6 +4,7 @@ import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -90,7 +91,7 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
     required String title,
     required String message,
   }) {
-    return showDialog<bool>(
+    return showButleryDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title),
