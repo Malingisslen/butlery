@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
@@ -35,20 +36,24 @@ class ButleryActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PressFill(
-      surface: PressSurface.base,
-      child: ActionChip(
-        label: Text(
-          label,
-          style: struckThrough
-              ? const TextStyle(decoration: TextDecoration.lineThrough)
-              : null,
+    return AnimatedPressable(
+      enableHapticFeedback: false,
+      enabled: onPressed != null,
+      child: PressFill(
+        surface: PressSurface.base,
+        child: ActionChip(
+          label: Text(
+            label,
+            style: struckThrough
+                ? const TextStyle(decoration: TextDecoration.lineThrough)
+                : null,
+          ),
+          avatar: icon == null
+              ? null
+              : ButleryIcon(icon!, size: AppDimensions.iconSizeS),
+          tooltip: tooltip,
+          onPressed: onPressed,
         ),
-        avatar: icon == null
-            ? null
-            : ButleryIcon(icon!, size: AppDimensions.iconSizeS),
-        tooltip: tooltip,
-        onPressed: onPressed,
       ),
     );
   }
@@ -71,12 +76,16 @@ class ButleryChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PressFill(
-      surface: selected ? PressSurface.ink : PressSurface.base,
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: onSelected,
+    return AnimatedPressable(
+      enableHapticFeedback: false,
+      enabled: onSelected != null,
+      child: PressFill(
+        surface: selected ? PressSurface.ink : PressSurface.base,
+        child: ChoiceChip(
+          label: Text(label),
+          selected: selected,
+          onSelected: onSelected,
+        ),
       ),
     );
   }
