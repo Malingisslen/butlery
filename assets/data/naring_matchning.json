@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "64604b2e1e92060a38df1dfc651c8c1205d7041d88707a00f08d13a6a0fb729c",
+  "nutritionCsvSha256": "cec55f725d53848c5718f699c07343de2a45a2b704bb3e5a39d65c6b590b51e5",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -132,6 +132,7 @@
     "apelsinskal": {
       "food": 598,
       "units": {
+        "bit": 3,
         "st": 6
       },
       "toTaste": true
@@ -701,7 +702,8 @@
     "bröd": {
       "food": 202,
       "units": {
-        "skiva": 35
+        "skiva": 35,
+        "st": 35
       }
     },
     "brödmjöl": {
@@ -982,6 +984,9 @@
       "food": 1968,
       "gPerDl": 110
     },
+    "chocolate chip cookies": {
+      "food": 1621
+    },
     "choklad": {
       "food": 2053,
       "units": {
@@ -1038,6 +1043,14 @@
     "citrongele": {
       "food": 1797
     },
+    "citronmeliss": {
+      "food": 7194,
+      "gPerDl": 8,
+      "units": {
+        "blad": 0.5,
+        "kvist": 2
+      }
+    },
     "citronolja": {
       "food": 2189,
       "gPerDl": 90
@@ -1046,6 +1059,7 @@
       "food": 602,
       "gPerDl": 40,
       "units": {
+        "bit": 3,
         "st": 6
       },
       "toTaste": true
@@ -1195,7 +1209,8 @@
         "knippe": 30,
         "kruka": 25,
         "kvist": 1,
-        "paket": 30
+        "paket": 30,
+        "st": 1
       },
       "default": {
         "amount": 1,
@@ -1277,7 +1292,10 @@
     },
     "emmentaler": {
       "food": 97,
-      "gPerDl": 40
+      "gPerDl": 40,
+      "units": {
+        "skiva": 10
+      }
     },
     "emmermjöl": {
       "food": 1941,
@@ -1426,6 +1444,10 @@
     },
     "fettuccine": {
       "food": 845
+    },
+    "fiberhavregryn": {
+      "food": 703,
+      "gPerDl": 35
     },
     "fikon": {
       "food": 561,
@@ -1893,6 +1915,7 @@
       "food": 7194,
       "gPerDl": 8,
       "units": {
+        "blad": 0.5,
         "knippe": 25,
         "kruka": 30
       },
@@ -2320,7 +2343,8 @@
       "food": 401,
       "gPerDl": 70,
       "units": {
-        "burk": 100
+        "burk": 100,
+        "st": 3
       }
     },
     "gröna torkade ärtor": {
@@ -2559,7 +2583,10 @@
     },
     "hasselnötter": {
       "food": 1558,
-      "gPerDl": 65
+      "gPerDl": 65,
+      "units": {
+        "st": 1
+      }
     },
     "havarti": {
       "food": 96,
@@ -2960,6 +2987,7 @@
     },
     "jäst": {
       "food": 1979,
+      "gPerDl": 60,
       "units": {
         "paket": 50,
         "st": 50
@@ -3069,6 +3097,9 @@
     },
     "kalvschnitzel": {
       "food": 937
+    },
+    "kalvstek": {
+      "food": 1035
     },
     "kalvsylta": {
       "food": 1553
@@ -3552,6 +3583,9 @@
         "huvud": 900
       }
     },
+    "kryddost": {
+      "food": 96
+    },
     "kryddsmör": {
       "food": 29,
       "gPerDl": 95
@@ -4005,6 +4039,10 @@
     "leverpatte": {
       "food": 1474
     },
+    "likör": {
+      "food": 1919,
+      "gPerDl": 110
+    },
     "lime": {
       "food": 572,
       "gPerDl": 100,
@@ -4340,7 +4378,10 @@
     },
     "mandlar": {
       "food": 1575,
-      "gPerDl": 65
+      "gPerDl": 65,
+      "units": {
+        "st": 1.2
+      }
     },
     "mango": {
       "food": 574,
@@ -4473,6 +4514,9 @@
       "units": {
         "st": 25
       }
+    },
+    "medvurst": {
+      "food": 1496
     },
     "medwurst": {
       "food": 1496
@@ -4660,6 +4704,7 @@
       "food": 7194,
       "gPerDl": 8,
       "units": {
+        "blad": 0.5,
         "knippe": 25,
         "kruka": 30
       },
@@ -4750,6 +4795,10 @@
     "näringsjäst": {
       "food": 6998
     },
+    "nässlor": {
+      "food": 349,
+      "gPerDl": 10
+    },
     "nökkelost": {
       "food": 96,
       "gPerDl": 40
@@ -4810,7 +4859,8 @@
       "food": 402,
       "gPerDl": 70,
       "units": {
-        "burk": 100
+        "burk": 100,
+        "st": 4
       }
     },
     "olivolja": {
@@ -6042,7 +6092,10 @@
     },
     "rött vin": {
       "food": 1907,
-      "gPerDl": 100
+      "gPerDl": 100,
+      "units": {
+        "flaska": 750
+      }
     },
     "rött vin matlagning": {
       "food": 1907,
@@ -6160,7 +6213,8 @@
     "sardellfile": {
       "food": 1270,
       "units": {
-        "burk": 50
+        "burk": 50,
+        "st": 3
       }
     },
     "sardin": {
@@ -6226,6 +6280,7 @@
     },
     "schalottenlök": {
       "food": 344,
+      "gPerDl": 55,
       "units": {
         "st": 25
       }
@@ -6907,7 +6962,8 @@
       "food": 402,
       "gPerDl": 70,
       "units": {
-        "burk": 100
+        "burk": 100,
+        "st": 4
       }
     },
     "svarta vinbär": {
@@ -7683,7 +7739,10 @@
     },
     "vin": {
       "food": 1908,
-      "gPerDl": 100
+      "gPerDl": 100,
+      "units": {
+        "flaska": 750
+      }
     },
     "vinaigrette": {
       "food": 26,
@@ -7827,7 +7886,10 @@
     },
     "vitt vin": {
       "food": 1908,
-      "gPerDl": 100
+      "gPerDl": 100,
+      "units": {
+        "flaska": 750
+      }
     },
     "vitt vin matlagning": {
       "food": 1908,
@@ -8034,6 +8096,7 @@
     },
     "äpple": {
       "food": 588,
+      "gPerDl": 50,
       "units": {
         "st": 150
       }
@@ -8147,7 +8210,7 @@
     "ansjovisfile": "sardell",
     "apelsiner": "apelsin",
     "apelsinkoncentrat": "apelsinjuicekoncentrat",
-    "apelsinlikör": "grand marnier",
+    "apelsinlikör": "likör",
     "apelsinlikör karibisk": "curacao",
     "apelsinmarmeladen": "apelsinmarmelad",
     "aprikoser": "aprikos",
@@ -8217,6 +8280,7 @@
     "beef jerky": "torkningskött",
     "belgisk endive": "endive",
     "benediktinlikör": "benedictine",
+    "benfritt kycklingkött": "kycklingfile",
     "bengal gram": "chana dal",
     "bergamottcitron": "bergamott",
     "bergamotter": "bergamott",
@@ -8288,6 +8352,7 @@
     "bovetegryn": "bovete",
     "bovetenudlar": "sobanudlar",
     "bovetmjöl": "bovetemjöl",
+    "bovetteflingor": "boveteflingor",
     "branzino": "havsabborre",
     "brasilianska nötter": "paranötter",
     "braxenfile": "braxen",
@@ -8385,6 +8450,7 @@
     "cashewkärnor": "cashewnötter",
     "cassis": "svarta vinbär",
     "cassislikör": "creme de cassis",
+    "cava": "vitt vin",
     "cavolo nero": "toscansk kål",
     "celiakibröd": "glutenfritt bröd",
     "cellofannudlar": "glasnudlar",
@@ -8411,6 +8477,7 @@
     "chilipeppar": "chili",
     "chilliketchup": "srirachaketchup",
     "chipirones": "babybläckfisk",
+    "chocolate chip cookie": "chocolate chip cookies",
     "chocolate chips": "chokladknappar",
     "choklad ljus": "mjölkchoklad",
     "chokladbitar": "chokladknappar",
@@ -8450,6 +8517,7 @@
     "cole slaw": "coleslaw",
     "conference": "päron",
     "confit": "anklår",
+    "cookies med chokladbitar": "chocolate chip cookies",
     "coquilles saint-jacques": "pilgrimsmussla",
     "corn flakes": "cornflakes",
     "cornichons": "inlagd gurka",
@@ -8474,6 +8542,8 @@
     "crispy chicken": "kycklingnuggets",
     "croissanter": "croissant",
     "crottin": "lagrad getost",
+    "crunchy granola": "granola",
+    "crunchy granola naturell": "granola",
     "crunchy jordnötssmör": "jordnötssmör",
     "custard apple": "atemoya",
     "cypernötost": "halloumi",
@@ -8483,6 +8553,7 @@
     "dadel torkad": "torkade dadlar",
     "dadlar hackade": "hackade dadlar",
     "dadlar medjool": "medjooldadlar",
+    "dagsgammalt formbröd": "vitt bröd",
     "daimkross": "daim bits",
     "dairy-free smör": "växtbaserat smör",
     "danablu": "dansk blå",
@@ -8502,6 +8573,7 @@
     "dijon": "fransk senap",
     "dill dillvippor": "färsk dill",
     "dillkvist": "dill",
+    "dillkvistar": "dill",
     "dillört": "dill",
     "dinkel": "dinkelmjöl",
     "dinkelflingor": "speltflingor",
@@ -8637,7 +8709,7 @@
     "fläskskinka": "skinka",
     "fond pulver": "buljongpulver",
     "forbidden rice": "svart ris",
-    "formbröd": "formfranska",
+    "formbröd": "vitt bröd",
     "fractionerad kokosolja": "flytande kokosolja",
     "fraktalblomkål": "romanesco",
     "fraktalbroccoli": "romanesco broccoli",
@@ -8812,6 +8884,7 @@
     "grana padano": "parmesan",
     "granat": "granatäpple",
     "granatäpplekärnor": "granatäpple",
+    "grand-marnier": "likör",
     "granny smith": "äpple",
     "granskottssirap": "granbarrssirap",
     "granulerat socker": "strösocker",
@@ -9036,6 +9109,9 @@
     "helstekt kalkon": "hel kalkon",
     "helstekt kyckling": "hel kyckling",
     "helstekt älg": "älgstek helbit",
+    "herbamare": "örtsalt",
+    "herbamare salt": "örtsalt",
+    "herbamare-salt": "örtsalt",
     "herrgård": "herrgårdsost",
     "het olja": "chiliolja",
     "het salsa": "salsa",
@@ -9270,6 +9346,7 @@
     "kebabsås": "vitlökssås",
     "kejsarhummer": "havskräfta",
     "kesella": "kvarg",
+    "kesella lätt": "kvarg",
     "kesella tjock": "kvarg",
     "ketonogen olja": "mct-olja",
     "key lime": "lime",
@@ -9330,8 +9407,10 @@
     "kokosraspel": "kokosflingor",
     "koksalt": "salt",
     "kokt frukt": "fruktcompott",
+    "kokt medvurst": "medvurst",
     "kokt potatis med skal": "kokt potatis",
     "kokt rödkål": "rödkål kokt burk",
+    "kokt skalpotatis": "kokt potatis",
     "kokt skinka": "rökt skinka",
     "kokta bönor": "bönor",
     "kokta päron": "päronkompott",
@@ -9394,6 +9473,7 @@
     "krusendivia": "frisee",
     "krusig kål": "savoykål",
     "krusig persilja": "persilja",
+    "krusmynta": "mynta",
     "kruspersilja": "färsk persilja",
     "kruspersilja krusbladig": "färsk krusbladig persilja",
     "kryddad kyckling": "marinerad kyckling",
@@ -9659,6 +9739,7 @@
     "mature cheddar": "cheddar",
     "matvinäger": "vinäger",
     "matäpple": "äpple",
+    "matäpplen": "äpple",
     "mayo": "majonnäs",
     "mazariner": "mazarin",
     "mazarintårta": "mazarin",
@@ -9739,7 +9820,7 @@
     "mosad frukt": "fruktmos",
     "mospotatis": "mjölig potatis",
     "mousse au chocolat": "chokladmousse",
-    "mousserande vin": "bubbel",
+    "mousserande vin": "vitt vin",
     "mozzarella di bufala": "buffelmozzarella",
     "mozzarellakula": "mozzarella",
     "mozzarellaost": "mozzarella",
@@ -9976,9 +10057,11 @@
     "porterhouse liten": "t-benstek",
     "porto": "portvin",
     "portobello": "portabello",
+    "potatis av mjölig sort": "mjölig potatis",
     "potatis med skal": "kokt potatis",
     "potatis med skal kokt dagen före": "kokt potatis",
     "potatisar": "potatis",
+    "potatisar av mjölig sort": "mjölig potatis",
     "potatisgratäng färdig": "potatisgratäng",
     "potatismos": "potatis",
     "potatismospulver": "potatismos pulver",
@@ -10302,6 +10385,7 @@
     "skalade räkor": "räkor",
     "skalade solrosfrön": "solroskärnor",
     "skalat korn": "pärlgryn",
+    "skalpotatis": "färskpotatis",
     "skalräkor": "räkor kokta",
     "skav": "renskav",
     "skenben": "lägg",
@@ -10449,8 +10533,10 @@
     "stek": "biff",
     "stekfett": "matfett",
     "stekflott": "ister",
+    "steklök": "lök",
     "stekolja": "vegetabilisk olja",
     "stekost": "halloumi",
+    "stekrester": "kalvstek",
     "stekt bacon": "baconskivor",
     "stekt baconfett": "baconfett",
     "stekt lök": "karameliserad lök",
@@ -10469,6 +10555,7 @@
     "stora bönor": "bondböna",
     "stora bönor frysta": "bondbönor frysta",
     "stora klubbor": "kalkonklubbor",
+    "stora krusmynta": "mynta",
     "stora rör": "rigatoni",
     "stora vita bönor": "vita bönor burk",
     "stora ägg": "större ägg",
@@ -10555,6 +10642,7 @@
     "syrad rödlök": "picklad rödlök",
     "syrade grönsaker": "inlagd grönsaker",
     "syrat smör": "kultursmör",
+    "syrliga matäpplen": "äpple",
     "syrligt äpple": "äpple",
     "sättlök": "små lökar",
     "söt apelsin": "apelsin",
@@ -10572,6 +10660,7 @@
     "söta räkor": "prickräka",
     "sötmandel": "mandel",
     "sötmandel mald": "mandel",
+    "sötmandlar": "mandlar",
     "sötpotatis fries": "sötpotatispommes frysta",
     "sötpotatis wedges": "sötpotatisklyftor frysta",
     "sötpotatisar": "sötpotatis",
@@ -10709,6 +10798,8 @@
     "tysk korv": "bratwurst",
     "tärnad lök": "lök",
     "tärnat vilt": "vilgrytbitar",
+    "tärning fiskbuljong": "fiskbuljongtärning",
+    "tärningar fiskbuljong": "fiskbuljongtärning",
     "tårtmjöl": "kakemjöl",
     "uchiki kuri": "hokkaidopumpa",
     "ugnsrostad potatis": "bakpotatis",
@@ -10774,6 +10865,7 @@
     "vetemjöl special": "vetemjöl",
     "vetepuffar": "puffat vete",
     "vetetortilla": "tortilla",
+    "vetetortillor": "tortilla",
     "vialonenanoris": "vialone nano",
     "victoria": "plommon",
     "victoriaplommon": "plommon",
@@ -10959,7 +11051,9 @@
     "asafoetida",
     "baharat",
     "bakfärg",
+    "bakplåtspapper",
     "bakpulversalt",
+    "bananblad",
     "basilika torkad",
     "berbere",
     "berbere kryddblandning",
@@ -10996,6 +11090,7 @@
     "curry",
     "curry currypulver",
     "curryblad torkade",
+    "currypasta",
     "currypulver",
     "dill och krondill",
     "dill torkad dillspetsar",
@@ -11015,9 +11110,11 @@
     "flytande krydda",
     "flytande rökarom",
     "flytande sötningsmedel",
+    "fläderblom",
     "fläderblomma",
     "fläderblommor torkade",
     "fransk dragon",
+    "fyra kryddor",
     "fänkål frön",
     "fänkålsfrön",
     "färsk mejram",
@@ -11031,6 +11128,7 @@
     "glöggkryddor",
     "grovmalen svartpeppar",
     "gräslök torkad",
+    "grön currypasta",
     "grönpeppar",
     "grönt te",
     "gula senapsfrön",
@@ -11041,6 +11139,7 @@
     "hel muskotnöt",
     "hel svartpeppar",
     "hel vitpeppar",
+    "hela vitpepparkorn",
     "herbes de provence",
     "hermesetas",
     "het paprika",
@@ -11078,6 +11177,8 @@
     "kikärtsvatten",
     "kinesisk femkrydda",
     "koriander torkad korianderblad",
+    "krossad chili",
+    "krossad torkad röd chili",
     "kryddad chili",
     "kryddchili",
     "kryddnejlika hel nejlika",
@@ -11087,6 +11188,7 @@
     "kryddpeppar malen",
     "kryddpepparkorn",
     "kräftskivekrydda",
+    "kyndel",
     "kyndel bönkrydda",
     "lagerblad",
     "lagerblad laurel",
@@ -11094,6 +11196,9 @@
     "lakritspulver",
     "lavendel",
     "lavendelblomma",
+    "libbsticka",
+    "libbstickeblad",
+    "limeblad",
     "limesaft",
     "limeskal",
     "livsmedelsfärg",
@@ -11107,6 +11212,7 @@
     "mace",
     "maggi",
     "maggikrydda",
+    "majsblad",
     "mald ingefära",
     "mald peppar",
     "malda pomeransskal",
@@ -11142,6 +11248,7 @@
     "norialger",
     "noriark",
     "nässelpulver",
+    "oblat",
     "oregano",
     "oregano torkad",
     "ostlöpe",
@@ -11173,6 +11280,7 @@
     "rosepeppar rosa peppar",
     "rosmarin",
     "rosmarin torkad",
+    "röd currypasta",
     "rökarom",
     "rökt jalapeno",
     "rökt paprika",
@@ -11202,6 +11310,7 @@
     "skal",
     "smaksättare",
     "sockeralkohol",
+    "spad",
     "spiskummin kummin frön",
     "spiskummin malen kummin",
     "spiskumminfrön",
@@ -11234,6 +11343,7 @@
     "tandoori masala",
     "te",
     "tepåsar",
+    "thailändsk currypasta",
     "timjan",
     "timjan torkad",
     "torkad basilika",
@@ -11291,6 +11401,7 @@
     "vitpeppar",
     "vitpeppar hel",
     "vitpeppar malen",
+    "vitpepparkorn",
     "wasabi pulver",
     "wasabipulver",
     "worcestershire",
