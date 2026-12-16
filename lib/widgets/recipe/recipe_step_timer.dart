@@ -10,6 +10,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/utils/duration_parser.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -300,40 +301,43 @@ class _TimerClock extends StatelessWidget {
     return Semantics(
       label: context.l10n.a11yOpenRecipeTimer,
       button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ButleryOutlinedBox(
-          color: fill,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-          constraints: const BoxConstraints(
-            minHeight: AppDimensions.minTouchTarget,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ButleryIcon(
-                ButleryIcons.clock,
-                size: AppDimensions.iconSizeS,
-                color: onFill,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              Text(
-                clock,
-                style: AppTextStyles.bodyLargeBold.copyWith(
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ButleryOutlinedBox(
+            color: fill,
+            borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+            constraints: const BoxConstraints(
+              minHeight: AppDimensions.minTouchTarget,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space16,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ButleryIcon(
+                  ButleryIcons.clock,
+                  size: AppDimensions.iconSizeS,
                   color: onFill,
-                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              Text(
-                extra > 0 ? '$step +$extra' : step,
-                style: AppTextStyles.bodySmall.copyWith(color: onFill),
-              ),
-            ],
+                const SizedBox(width: AppDimensions.space8),
+                Text(
+                  clock,
+                  style: AppTextStyles.bodyLargeBold.copyWith(
+                    color: onFill,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: AppDimensions.space8),
+                Text(
+                  extra > 0 ? '$step +$extra' : step,
+                  style: AppTextStyles.bodySmall.copyWith(color: onFill),
+                ),
+              ],
+            ),
           ),
         ),
       ),

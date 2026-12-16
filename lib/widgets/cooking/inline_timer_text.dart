@@ -16,6 +16,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/utils/duration_parser.dart';
 import 'package:butlery/utils/step_quantity_matcher.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
@@ -178,33 +179,36 @@ class InlineTimerText extends StatelessWidget {
         // WidgetSpan clip to the paragraph's paint layer, and opaque
         // hit-testing keeps the tap from also reaching the row-level
         // tap/long-press handlers in the calling views.
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onTimerTap(match),
-          child: ButleryOutlinedBox(
-            color: fill,
-            border: pillChip ? null : Border.all(color: accent),
-            borderRadius: pillChip
-                ? BorderRadius.circular(AppDimensions.radiusPill)
-                : BorderRadius.zero,
-            clipBehavior: Clip.antiAlias,
-            child: view == null || finished
-                ? content
-                : Stack(
-                    children: [
-                      Positioned.fill(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: FractionallySizedBox(
-                            widthFactor: view.progress.clamp(0.0, 1.0),
-                            heightFactor: 1,
-                            child: ColoredBox(color: progressColor),
+        child: AnimatedPressable(
+          enableHapticFeedback: false,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onTimerTap(match),
+            child: ButleryOutlinedBox(
+              color: fill,
+              border: pillChip ? null : Border.all(color: accent),
+              borderRadius: pillChip
+                  ? BorderRadius.circular(AppDimensions.radiusPill)
+                  : BorderRadius.zero,
+              clipBehavior: Clip.antiAlias,
+              child: view == null || finished
+                  ? content
+                  : Stack(
+                      children: [
+                        Positioned.fill(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: FractionallySizedBox(
+                              widthFactor: view.progress.clamp(0.0, 1.0),
+                              heightFactor: 1,
+                              child: ColoredBox(color: progressColor),
+                            ),
                           ),
                         ),
-                      ),
-                      content,
-                    ],
-                  ),
+                        content,
+                      ],
+                    ),
+            ),
           ),
         ),
       ),

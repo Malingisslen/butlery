@@ -7,6 +7,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
@@ -185,45 +186,49 @@ class PollMessageWidget extends StatelessWidget {
         button: true,
         selected: hasVoted,
         enabled: poll.isActive,
-        child: GestureDetector(
-          onTap: poll.isActive ? () => onVote?.call(option.id) : null,
-          child: ButleryOutlinedBox(
-            constraints: const BoxConstraints(
-              minHeight: AppDimensions.minTouchTarget,
+        child: AnimatedPressable(
+          enableHapticFeedback: false,
+          enabled: poll.isActive,
+          child: GestureDetector(
+            onTap: poll.isActive ? () => onVote?.call(option.id) : null,
+            child: ButleryOutlinedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppDimensions.minTouchTarget,
+              ),
+              alignment: AlignmentDirectional.centerStart,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.space8,
+                vertical: AppDimensions.space4,
+              ),
+              color: isFromCurrentUser
+                  ? AppModeColors.surfaceRaisedOnInk()
+                  : cs.surface,
+              radius: AppDimensions.radiusControl,
+              // On the ink bubble the line is paper.
+              borderColor: hasVoted
+                  ? (isFromCurrentUser ? cs.onPrimary : cs.onSurface)
+                  : Colors.transparent,
+              borderWidth: 1.5,
+              child: isRecipeOption
+                  ? _buildRecipeOptionContent(
+                      context: context,
+                      option: option,
+                      totalVotes: totalVotes,
+                      textColor: textColor,
+                      subtleColor: subtleColor,
+                      hasVoted: hasVoted,
+                      percentage: percentage,
+                    )
+                  : _buildTextOptionContent(
+                      context: context,
+                      option: option,
+                      totalVotes: totalVotes,
+                      textColor: textColor,
+                      subtleColor: subtleColor,
+                      hasVoted: hasVoted,
+                      percentage: percentage,
+                    ),
             ),
-            alignment: AlignmentDirectional.centerStart,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space8,
-              vertical: AppDimensions.space4,
-            ),
-            color: isFromCurrentUser
-                ? AppModeColors.surfaceRaisedOnInk()
-                : cs.surface,
-            radius: AppDimensions.radiusControl,
-            // On the ink bubble the line is paper.
-            borderColor: hasVoted
-                ? (isFromCurrentUser ? cs.onPrimary : cs.onSurface)
-                : Colors.transparent,
-            borderWidth: 1.5,
-            child: isRecipeOption
-                ? _buildRecipeOptionContent(
-                    context: context,
-                    option: option,
-                    totalVotes: totalVotes,
-                    textColor: textColor,
-                    subtleColor: subtleColor,
-                    hasVoted: hasVoted,
-                    percentage: percentage,
-                  )
-                : _buildTextOptionContent(
-                    context: context,
-                    option: option,
-                    totalVotes: totalVotes,
-                    textColor: textColor,
-                    subtleColor: subtleColor,
-                    hasVoted: hasVoted,
-                    percentage: percentage,
-                  ),
           ),
         ),
       ),

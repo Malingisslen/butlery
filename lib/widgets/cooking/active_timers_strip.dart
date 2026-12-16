@@ -5,6 +5,7 @@ import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
@@ -143,72 +144,75 @@ class _TimerChip extends StatelessWidget {
             : context.l10n.a11yActiveTimer(entry.label),
         button: true,
         // Square design language — no border radius.
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppDimensions.space8,
-            ),
-            // A paper chip on ink: onPrimary is paper in both schemes.
-            decoration: BoxDecoration(color: cs.onPrimary),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ButleryIcon(
-                  entry.isPaused ? ButleryIcons.pause : ButleryIcons.clock,
-                  size: AppDimensions.iconSizeS,
-                  color: cs.primary,
-                ),
-                const SizedBox(width: AppDimensions.space4),
-                Text(
-                  time,
-                  style: AppTextStyles.bodyBold.copyWith(
+        child: AnimatedPressable(
+          enableHapticFeedback: false,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppDimensions.space8,
+              ),
+              // A paper chip on ink: onPrimary is paper in both schemes.
+              decoration: BoxDecoration(color: cs.onPrimary),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ButleryIcon(
+                    entry.isPaused ? ButleryIcons.pause : ButleryIcons.clock,
+                    size: AppDimensions.iconSizeS,
                     color: cs.primary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                ),
-                Semantics(
-                  label: entry.isPaused
-                      ? context.l10n.resumeTimer
-                      : context.l10n.pauseTimer,
-                  button: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onPauseToggle,
-                    child: SizedBox.square(
-                      dimension: AppDimensions.minTouchTarget,
-                      child: Center(
-                        child: ButleryIcon(
-                          entry.isPaused
-                              ? ButleryIcons.playOutline
-                              : ButleryIcons.pause,
-                          size: AppDimensions.iconSizeS,
-                          color: cs.primary,
+                  const SizedBox(width: AppDimensions.space4),
+                  Text(
+                    time,
+                    style: AppTextStyles.bodyBold.copyWith(
+                      color: cs.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Semantics(
+                    label: entry.isPaused
+                        ? context.l10n.resumeTimer
+                        : context.l10n.pauseTimer,
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onPauseToggle,
+                      child: SizedBox.square(
+                        dimension: AppDimensions.minTouchTarget,
+                        child: Center(
+                          child: ButleryIcon(
+                            entry.isPaused
+                                ? ButleryIcons.playOutline
+                                : ButleryIcons.pause,
+                            size: AppDimensions.iconSizeS,
+                            color: cs.primary,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Semantics(
-                  label: context.l10n.timerCancel,
-                  button: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onCancel,
-                    child: SizedBox.square(
-                      dimension: AppDimensions.minTouchTarget,
-                      child: Center(
-                        child: ButleryIcon(
-                          ButleryIcons.x,
-                          size: AppDimensions.iconSizeS,
-                          color: cs.primary,
+                  Semantics(
+                    label: context.l10n.timerCancel,
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onCancel,
+                      child: SizedBox.square(
+                        dimension: AppDimensions.minTouchTarget,
+                        child: Center(
+                          child: ButleryIcon(
+                            ButleryIcons.x,
+                            size: AppDimensions.iconSizeS,
+                            color: cs.primary,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

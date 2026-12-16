@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -184,66 +185,69 @@ class _SnapThumbnail extends StatelessWidget {
     return Semantics(
       label: context.l10n.a11yCookSnapOptions,
       button: true,
-      child: GestureDetector(
-        // Tap opens the album full-screen; long-press keeps the
-        // delete/report options sheet (BUT-949).
-        onTap: () => CookSnapPhotoCarousel.openFullScreen(
-          context,
-          snap.photoUrls,
-        ),
-        onLongPress: () => _showOptions(context),
-        child: SizedBox(
-          width: imageSize,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: imageSize,
-                height: imageSize,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: CachedNetworkImage(
-                        imageUrl: imageUrl,
-                        cacheKey: FirebaseUrlUtils.stableCacheKey(imageUrl),
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) => ColoredBox(
-                          color: colorScheme.surfaceContainerHighest,
-                        ),
-                        errorWidget: (_, __, ___) => ColoredBox(
-                          color: colorScheme.surfaceContainerHighest,
-                          child: ButleryIcon(
-                            ButleryIcons.imageOff,
-                            color: colorScheme.onSurfaceVariant,
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        child: GestureDetector(
+          // Tap opens the album full-screen; long-press keeps the
+          // delete/report options sheet (BUT-949).
+          onTap: () => CookSnapPhotoCarousel.openFullScreen(
+            context,
+            snap.photoUrls,
+          ),
+          onLongPress: () => _showOptions(context),
+          child: SizedBox(
+            width: imageSize,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: imageSize,
+                  height: imageSize,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: CachedNetworkImage(
+                          imageUrl: imageUrl,
+                          cacheKey: FirebaseUrlUtils.stableCacheKey(imageUrl),
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) => ColoredBox(
+                            color: colorScheme.surfaceContainerHighest,
+                          ),
+                          errorWidget: (_, __, ___) => ColoredBox(
+                            color: colorScheme.surfaceContainerHighest,
+                            child: ButleryIcon(
+                              ButleryIcons.imageOff,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (snap.hasMultiplePhotos)
-                      Positioned(
-                        top: AppDimensions.space4,
-                        right: AppDimensions.space4,
-                        child: _PhotoCountBadge(count: snap.photoUrls.length),
-                      ),
-                  ],
+                      if (snap.hasMultiplePhotos)
+                        Positioned(
+                          top: AppDimensions.space4,
+                          right: AppDimensions.space4,
+                          child: _PhotoCountBadge(count: snap.photoUrls.length),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppDimensions.space4),
-              Text(
-                actorName,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: colorScheme.onSurface,
+                const SizedBox(height: AppDimensions.space4),
+                Text(
+                  actorName,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: colorScheme.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                ContextualTimeFormatter.compact(snap.createdAt),
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+                Text(
+                  ContextualTimeFormatter.compact(snap.createdAt),
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

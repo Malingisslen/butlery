@@ -6,6 +6,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -328,18 +329,21 @@ class _EditableAvatarWidgetState extends State<EditableAvatarWidget> {
                 child: Semantics(
                   label: context.l10n.a11yRemoveProfileImage,
                   button: true,
-                  child: GestureDetector(
-                    onTap: widget.onImageRemoved,
-                    child: ButleryDisc(
-                      color: cs.error,
-                      borderColor: cs.surfaceContainerHighest,
-                      borderWidth: 2,
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppDimensions.space4),
-                        child: ButleryIcon(
-                          ButleryIcons.x,
-                          size: AppDimensions.iconSizeS,
-                          color: cs.surfaceContainerHighest,
+                  child: AnimatedPressable(
+                    enableHapticFeedback: false,
+                    child: GestureDetector(
+                      onTap: widget.onImageRemoved,
+                      child: ButleryDisc(
+                        color: cs.error,
+                        borderColor: cs.surfaceContainerHighest,
+                        borderWidth: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppDimensions.space4),
+                          child: ButleryIcon(
+                            ButleryIcons.x,
+                            size: AppDimensions.iconSizeS,
+                            color: cs.surfaceContainerHighest,
+                          ),
                         ),
                       ),
                     ),
