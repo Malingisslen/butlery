@@ -85,6 +85,9 @@ abstract final class IngredientLineWeigher {
                 // gramsOf indexes these lines by ingredient, so one
                 // ingredient must stay one line.
                 readLines: false,
+                // A nearest-relative food is a nutrition estimate and never
+                // weighs an allergen.
+                relatives: false,
               )
               .lines;
     double? gramsOf(int i) {

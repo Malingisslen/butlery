@@ -74,6 +74,7 @@ void main() {
           final want = c.expected[i];
           expect(got.status, want.status, reason: 'line ${got.name}');
           expect(got.optional, want.optional);
+          if (want.minor != null) expect(got.minor, want.minor);
           if (want.foodId != null) expect(got.food?.id, want.foodId);
           if (want.grams != null) {
             expect(got.grams, closeTo(want.grams!, 0.5));

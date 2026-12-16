@@ -27,7 +27,10 @@ class NutritionStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final summary = viewModel.summary;
     final values = viewModel.stripValues;
-    if (summary == null || summary.countableLines == 0) {
+    // Nothing to count and nothing of weight left out (only salt, herbs or
+    // non-food): no strip at all.
+    if (summary == null ||
+        summary.countableLines == 0 && !summary.tooMuchNotIncluded) {
       return const SizedBox.shrink();
     }
     if (!summary.isReliable) return _UnreliableStrip(onTap: onTap);

@@ -112,7 +112,10 @@ void main() {
             .calculate(ingredients: [_ing(1, 'nypa', 'salt')], portions: 4)
             .lines
             .single;
-        expect(line.status, NutritionLineStatus.noAmount);
+        // Why: a pinch is the recipe's own word, so it stays out ("Ingår inte")
+        // rather than being replaced by the usual 1 tsk.
+        expect(line.status, NutritionLineStatus.notIncluded);
+        expect(line.grams, isNull);
       },
     );
 
@@ -131,17 +134,25 @@ void main() {
         ingredients: [_ing(null, null, 'kycklingfilé')],
         portions: 4,
       );
-      expect(summary.lines.single.status, NutritionLineStatus.noAmount);
-      expect(summary.missing, hasLength(1));
+      expect(summary.lines.single.status, NutritionLineStatus.notIncluded);
+      expect(summary.lines.single.minor, isFalse);
+      expect(summary.missing, isEmpty);
     });
 
-    test('to-taste herbs with no usual amount stay out of the count', () {
-      final line = _calc()
-          .calculate(ingredients: [_ing(null, null, 'citronskal')], portions: 4)
-          .lines
-          .single;
-      expect(line.status, NutritionLineStatus.skipped);
-    });
+    test(
+      'to-taste herbs with no usual amount are listed, minor, not counted',
+      () {
+        final line = _calc()
+            .calculate(
+              ingredients: [_ing(null, null, 'citronskal')],
+              portions: 4,
+            )
+            .lines
+            .single;
+        expect(line.status, NutritionLineStatus.notIncluded);
+        expect(line.minor, isTrue);
+      },
+    );
   });
 
   group('the household\'s own amounts', () {
@@ -221,7 +232,8 @@ void main() {
               )
               .lines
               .single;
-      expect(line.status, NutritionLineStatus.noAmount);
+      expect(line.status, NutritionLineStatus.notIncluded);
+      expect(line.grams, isNull);
     });
 
     test('an entered amount wins over the usual one', () {
@@ -247,7 +259,8 @@ void main() {
               )
               .lines
               .single;
-      expect(line.status, NutritionLineStatus.noAmount);
+      expect(line.status, NutritionLineStatus.notIncluded);
+      expect(line.grams, isNull);
     });
 
     test('a food with no density offers only mass units', () {

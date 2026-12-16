@@ -143,9 +143,11 @@ void main() {
         summary.lines.map((l) => l.status).toList(),
         [
           ...List.filled(6, NutritionLineStatus.counted),
-          NutritionLineStatus.skipped,
+          NutritionLineStatus.notIncluded,
         ],
       );
+      // Why: "citronskal" with no amount is listed as not included (minor).
+      expect(summary.lines.last.minor, isTrue);
       expect(summary.countedLines, 6);
       expect(summary.countableLines, 6);
       expect(summary.missing, isEmpty);

@@ -15286,15 +15286,36 @@
   "@nutritionPickerSaveFailed": {
     "description": "BUT-643 nutrition values."
   },
-  "nutritionEstimatedBadge": "Uppskattad",
-  "@nutritionEstimatedBadge": {
-    "description": "BUT-643 nutrition values: own amounts and usual amounts."
+  "nutritionEstimatedAmountBadge": "Uppskattad mängd",
+  "@nutritionEstimatedAmountBadge": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
   },
-  "a11yNutritionEstimatedBadge": "Uppskattad mängd",
-  "@a11yNutritionEstimatedBadge": {
-    "description": "BUT-643 nutrition values: own amounts and usual amounts."
+  "nutritionRelativeMark": "· Uppskattad",
+  "@nutritionRelativeMark": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
   },
-  "nutritionCoverageWithEstimates": "Beräknat på {counted} av {total, plural, =1{1 ingrediens} other{{total} ingredienser}}, varav {estimated} med uppskattad mängd",
+  "a11yNutritionCountedAsRelative": "Räknat som {food}, uppskattat livsmedel",
+  "@a11yNutritionCountedAsRelative": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for.",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionNotIncludedHeading": "Ingår inte",
+  "@nutritionNotIncludedHeading": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
+  },
+  "nutritionNotIncludedExplain": "Receptet anger ingen mängd för dem, så de räknas inte med.",
+  "@nutritionNotIncludedExplain": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
+  },
+  "nutritionUnreliableNotIncluded": "Många ingredienser saknar mängd i receptet.",
+  "@nutritionUnreliableNotIncluded": {
+    "description": "BUT-2499 nutrition: nearest relative and lines the recipe gives no amount for."
+  },
+  "nutritionCoverageWithEstimates": "Beräknat på {counted} av {total, plural, =1{1 ingrediens} other{{total} ingredienser}}, {estimated} uppskattade",
   "@nutritionCoverageWithEstimates": {
     "description": "BUT-643 nutrition values: own amounts and usual amounts.",
     "placeholders": {
