@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:765b84fcfb319d00cbcca2c44e4f3ddba045e794c63452e2748aec5bb0e8cf11 (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:e395e82f4de937a90d409811625b047e3c9d6b61dfdc04a8996ebcedbe2c658f (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
