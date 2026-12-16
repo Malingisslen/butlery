@@ -326,7 +326,7 @@ class _RecipeImageWidgetState extends State<RecipeImageWidget> {
       _pageController.animateToPage(
         index,
         duration: AppMotion.standard,
-        curve: Curves.easeInOut,
+        curve: AppMotion.curve,
       );
     }
   }
@@ -450,7 +450,7 @@ class _ImageCarouselWidgetState extends State<ImageCarouselWidget> {
       _pageController.animateToPage(
         index,
         duration: AppMotion.standard,
-        curve: Curves.easeInOut,
+        curve: AppMotion.curve,
       );
     }
   }

@@ -20,9 +20,12 @@ late Map<String, dynamic> _matchingDoc;
 late NutritionTable _table;
 
 /// The curated row for [name], as written in the matching file.
-Map<String, dynamic> _curatedRow(String name) =>
-    (_matchingDoc['ingredients'] as Map<String, dynamic>)[name]
-        as Map<String, dynamic>;
+Map<String, dynamic> _curatedRow(String name) {
+  final ingredients = _matchingDoc['ingredients'] as Map<String, dynamic>;
+  final aliases = _matchingDoc['aliases'] as Map<String, dynamic>;
+  return (ingredients[name] ?? ingredients[aliases[name]])
+      as Map<String, dynamic>;
+}
 
 /// The food-table row for [id], as written in the foods file.
 Map<String, dynamic> _foodRow(int id) => (_foodsDoc['foods'] as List)

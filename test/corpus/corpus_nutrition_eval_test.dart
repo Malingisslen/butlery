@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
+import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 
 import '../../tools/corpus/corpus_models.dart';
@@ -32,6 +33,33 @@ bool isHeldOut(String recipeId) {
   return h % 4 == 0;
 }
 
+/// Why a line leaves the denominator under Malin's 16 Dec rule ("Ingår
+/// inte"): the recipe gives no amount and the line is a garnish or serving
+/// line, or the amount is a pinch the table cannot weigh. [broad] also
+/// counts every other line without an amount, to show what the narrow rule
+/// keeps out.
+enum _Excluded { none, narrow, broad }
+
+final _servingWords = RegExp(
+  r'(servering|garnering|garnera|topping|dekoration|pensling|till\s+att\s+strö)',
+  caseSensitive: false,
+);
+const _pinchUnits = {'nypa', 'nypor', 'aning', 'stänk', 'skvätt'};
+
+_Excluded _excluded(NutritionLine line, RecipeIngredient read, String raw) {
+  if (line.status != NutritionLineStatus.noAmount &&
+      line.status != NutritionLineStatus.noMatch) {
+    return _Excluded.none;
+  }
+  final unit = read.unit?.trim().toLowerCase();
+  if (read.amount != null && unit != null && _pinchUnits.contains(unit)) {
+    return _Excluded.narrow;
+  }
+  if (read.amount != null) return _Excluded.none;
+  if (_servingWords.hasMatch(raw)) return _Excluded.narrow;
+  return _Excluded.broad;
+}
+
 class _Row {
   final String id;
   final bool heldOut;
@@ -40,6 +68,8 @@ class _Row {
   final int optionalLines;
   final Map<NutritionLineStatus, int> counts;
   final List<String> missingLines;
+  final int excludedNarrow;
+  final int excludedBroad;
   _Row(
     this.id,
     this.heldOut,
@@ -48,6 +78,8 @@ class _Row {
     this.optionalLines,
     this.counts,
     this.missingLines,
+    this.excludedNarrow,
+    this.excludedBroad,
   );
 
   int get countable => counts.entries
@@ -57,6 +89,18 @@ class _Row {
   int get estimated => counts[NutritionLineStatus.estimated] ?? 0;
   double get share => countable == 0 ? 0 : (counted + estimated) / countable;
   double get countedShare => countable == 0 ? 0 : counted / countable;
+
+  /// Shares under the 16 Dec rule, where excluded lines leave the
+  /// denominator; [broad] also removes every other line without an amount.
+  double newShare({bool broad = false, bool countedOnly = false}) {
+    final out = excludedNarrow + (broad ? excludedBroad : 0);
+    final denominator = countable - out;
+    if (denominator <= 0) return 0;
+    // The app shows "Kunde inte räkna ut näringen" when more than a third of
+    // the lines are left out, so such a recipe never reaches 90 %.
+    if (out * 3 > countable) return 0;
+    return (counted + (countedOnly ? 0 : estimated)) / denominator;
+  }
 }
 
 void main() {
@@ -73,6 +117,8 @@ void main() {
     final calculator = NutritionCalculator(table: table);
     final rows = <_Row>[];
     final missingNames = <String, int>{};
+    // Lines without an amount the narrow rule keeps as missing (rest only).
+    final broadNames = <String, int>{};
     for (final dir in paths.books()) {
       final book = dir.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
       for (final e in paths.recipeEntries(book)) {
@@ -89,7 +135,33 @@ void main() {
         );
         final counts = <NutritionLineStatus, int>{};
         final missing = <String>[];
-        for (final l in summary.lines) {
+        // The calculator returns one line per read line, in order, so the
+        // reader's own amount and unit can be laid beside each result.
+        final reads = <(RecipeIngredient, String)>[
+          for (final i in gold.ingredients)
+            for (final r in NutritionLineReader.read(
+              RecipeIngredient(name: '', raw: i.originalLine),
+            ))
+              (r.alternatives.first, i.originalLine),
+        ];
+        if (reads.length != summary.lines.length) {
+          fail(
+            'Reader and calculator disagree on line count in ${e.recipeId}.',
+          );
+        }
+        var excludedNarrow = 0, excludedBroad = 0;
+        for (var n = 0; n < summary.lines.length; n++) {
+          final l = summary.lines[n];
+          switch (_excluded(l, reads[n].$1, reads[n].$2)) {
+            case _Excluded.narrow:
+              excludedNarrow++;
+            case _Excluded.broad:
+              excludedBroad++;
+              if (!isHeldOut('$book/${e.recipeId}')) {
+                broadNames[l.name] = (broadNames[l.name] ?? 0) + 1;
+              }
+            case _Excluded.none:
+          }
           counts[l.status] = (counts[l.status] ?? 0) + 1;
           if (l.status == NutritionLineStatus.noMatch ||
               l.status == NutritionLineStatus.noAmount) {
@@ -112,11 +184,18 @@ void main() {
             summary.lines.where((l) => l.optional).length,
             counts,
             missing,
+            excludedNarrow,
+            excludedBroad,
           ),
         );
       }
     }
     final report = <String, dynamic>{
+      'broadNoAmountNames':
+          (broadNames.entries.toList()
+                ..sort((a, b) => b.value.compareTo(a.value)))
+              .map((e) => '${e.value}\t${e.key}')
+              .toList(),
       'all': _stats(rows),
       'heldOut': _stats(rows.where((r) => r.heldOut).toList()),
       'rest': _stats(rows.where((r) => !r.heldOut).toList()),
@@ -170,6 +249,17 @@ Map<String, dynamic> _stats(List<_Row> rows) {
       scored.where((r) => r.countedShare >= 0.9).length,
     ),
     'pctAtLeast80': pct(scored.where((r) => r.share >= 0.8).length),
+    // Malin's 16 Dec rule: "Ingår inte" lines leave the denominator. The goal
+    // is counted on newPctAtLeast90 (counted + estimated).
+    'newPctAtLeast90': pct(scored.where((r) => r.newShare() >= 0.9).length),
+    'newPctAtLeast90CountedOnly': pct(
+      scored.where((r) => r.newShare(countedOnly: true) >= 0.9).length,
+    ),
+    'newPctAtLeast90Broad': pct(
+      scored.where((r) => r.newShare(broad: true) >= 0.9).length,
+    ),
+    'excludedNarrow': rows.fold<int>(0, (a, r) => a + r.excludedNarrow),
+    'excludedBroad': rows.fold<int>(0, (a, r) => a + r.excludedBroad),
     'pctShowsFigure': rows.isEmpty
         ? 0
         : 100.0 * rows.where((r) => r.reliable).length / rows.length,

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/social/closed_report.dart';
 import 'package:butlery/viewmodels/admin/moderator_closed_viewmodel.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/views/admin/moderator_closed_sheet.dart';
 import 'package:butlery/views/admin/moderator_labels.dart';
 import 'package:butlery/widgets/common/badges/unified_badge.dart';
@@ -146,7 +148,11 @@ class _ModeratorClosedTabState extends State<ModeratorClosedTab> {
     switch (result) {
       case ReopenSucceeded():
         SnackBarUtils.showSuccess(context, l10n.moderatorReopened);
-        DefaultTabController.maybeOf(context)?.animateTo(0);
+        DefaultTabController.maybeOf(context)?.animateTo(
+          0,
+          duration: AppMotion.standard.respectingMotion(context),
+          curve: AppMotion.curve,
+        );
       case ReopenBlocked(:final block):
         SnackBarUtils.showInfo(context, reopenBlockText(l10n, block));
       case ReopenFailed():

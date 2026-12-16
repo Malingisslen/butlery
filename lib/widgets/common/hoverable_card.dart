@@ -31,7 +31,7 @@ class HoverableCard extends StatefulWidget {
     this.margin,
     this.enabled = true,
     this.duration = AppMotion.micro,
-    this.curve = Curves.easeOut,
+    this.curve = AppMotion.curve,
   });
 
   /// The card content painted on top of the animated decoration.

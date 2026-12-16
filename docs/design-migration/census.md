@@ -60,7 +60,7 @@ Known findings: 0 (ceiling 0) in 0 cases (view, state, mode, width, text scale).
 
 ## Token parity
 
-tokens.json 1.13 (sha256 `b262e2ba21d4f4611d08bb4c11a077e684b864d305fb4dffe212606c293f4f54`); generated files say tokens 1.13 (light) and 1.13 (dark).
+tokens.json 1.13 (sha256 `b71cef57931188c336777b8582a62b742726f0d3a8f963259a88cf0f60e32141`); generated files say tokens 1.13 (light) and 1.13 (dark).
 - Semantic keys: 59; with a generated member: 59
 - Translucent semantic values on the opacityLadder: 18; off it: 0 ()
 

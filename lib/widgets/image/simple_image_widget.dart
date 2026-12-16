@@ -347,7 +347,7 @@ class _ExpandableImageWidgetState extends State<ExpandableImageWidget>
         ).animate(
           CurvedAnimation(
             parent: _animationController,
-            curve: Curves.easeInOut,
+            curve: AppMotion.curve,
           ),
         );
 

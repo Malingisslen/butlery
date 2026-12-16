@@ -263,6 +263,7 @@ class _SkrivSjalvReceptViewContentState
         await Scrollable.ensureVisible(
           target,
           duration: AppMotion.micro.respectingMotion(context),
+          curve: AppMotion.curve,
           alignment: 0.1,
         );
       }
@@ -285,6 +286,7 @@ class _SkrivSjalvReceptViewContentState
           await Scrollable.ensureVisible(
             ingredientsContext,
             duration: AppMotion.micro.respectingMotion(context),
+            curve: AppMotion.curve,
             alignment: 0.1,
           );
         }

@@ -15,6 +15,9 @@ class AppMotion {
   /// motion.durations.standard
   static const Duration standard = Duration(milliseconds: 240);
 
+  /// motion.durations.splashLoop: one loop of the start screen.
+  static const Duration splashLoop = Duration(milliseconds: 5000);
+
   /// motion.durations.pulse: one loop of a pulsing indicator (produktbeslut
   /// R7-4 = B).
   static const Duration pulse = Duration(milliseconds: 1200);

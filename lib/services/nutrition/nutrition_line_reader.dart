@@ -79,8 +79,10 @@ class NutritionLineReader {
     r'^\(\s*(?:ca\.?\s*)?([\d½¼¾.,]+)\s*(g|kg|dl|ml|cl|l)\s*\)\s*(.+)$',
     caseSensitive: false,
   );
+  // "(400 g), avrunna" and "(à 400 g)": a note may follow the weight, and
+  // "à" gives it per container.
   static final _trailingParen = RegExp(
-    r'\s*\(\s*(?:ca\.?\s*)?([\d½¼¾.,]+)\s*(g|kg|dl|ml)\s*\)?\s*$',
+    r'\s*\(\s*(?:ca\.?\s*)?(à\s*)?([\d½¼¾.,]+)\s*(g|kg|dl|ml)\s*\)?\s*(?:,[^()]*)?$',
     caseSensitive: false,
   );
   static final _each = RegExp(
@@ -210,13 +212,13 @@ class NutritionLineReader {
       trailing == null ? t : t.replaceFirst(_trailingParen, ''),
     );
     if (trailing != null && derived.amount == null) {
-      final amount = _number(trailing.group(1)!);
+      final amount = _number(trailing.group(2)!);
       if (amount != null) {
         return _make(
           derived.name.trim(),
           text,
           amount,
-          trailing.group(2)!.toLowerCase(),
+          trailing.group(3)!.toLowerCase(),
         );
       }
     }
@@ -236,22 +238,39 @@ class NutritionLineReader {
   // replaces the container, which the food table cannot weigh.
   static RecipeIngredient? _containerGross(String t, RecipeIngredient derived) {
     final unit = derived.unit?.toLowerCase();
-    if (derived.amount != 1 || unit == null || !_containers.contains(unit)) {
+    final count = derived.amount;
+    if (count == null || unit == null || !_containers.contains(unit)) {
       return null;
     }
     final paren = _trailingParen.firstMatch(t);
+    final perContainer = paren?.group(1) != null;
+    // "2 burkar (400 g)" may give the total or one container's weight, so
+    // only "à" says which.
+    if (count != 1 && !perContainer) return null;
     final comma = _grossAfterComma.firstMatch(t);
     final grams = paren != null
-        ? _number(paren.group(1)!)
+        ? _number(paren.group(2)!)
         : comma == null
         ? null
         : _number(comma.group(1)!);
-    final measure = (paren ?? comma)?.group(2);
+    final measure = paren?.group(3) ?? comma?.group(2);
     if (grams == null || measure == null) return null;
     final name = StructuredIngredientDeriver.derive(
       t.replaceFirst(_trailingParen, '').replaceFirst(_grossAfterComma, ''),
     ).name.trim();
-    return _make(name, t, grams, measure.toLowerCase());
+    // A can holds the canned food: "kikärtor på burk" has a row of its own,
+    // and a name without one falls back to the food before "på".
+    final canned = unit.startsWith('burk') && !name.contains(' på burk');
+    // "(400 g), avrunna": the label weight includes the liquid poured off,
+    // taken as 40 %, the share the table's canned beans lose (240 g of 400 g).
+    final drained =
+        canned && RegExp('avrunn', caseSensitive: false).hasMatch(t);
+    return _make(
+      canned ? '$name på burk' : name,
+      t,
+      count * grams * (drained ? 0.6 : 1),
+      measure.toLowerCase(),
+    );
   }
 
   static String _midpoint(Match m) {

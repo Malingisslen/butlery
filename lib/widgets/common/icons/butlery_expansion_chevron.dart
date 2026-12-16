@@ -25,7 +25,7 @@ class ButleryExpansionChevron extends StatelessWidget {
       builder: (context, child) => AnimatedRotation(
         turns: controller.isExpanded ? 0.5 : 0,
         duration: duration,
-        curve: Curves.easeIn,
+        curve: AppMotion.curve,
         child: child,
       ),
       child: const ButleryIcon(ButleryIcons.chevronDown),
