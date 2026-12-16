@@ -211,8 +211,11 @@ void main() {
       await tester.pumpWidget(
         _wrap(MessageBubble(message: _message(), currentUserId: 'me')),
       );
-      final avatar = tester.widget<AvatarCircle>(find.byType(AvatarCircle));
-      expect(avatar.size, AvatarCircleSize.row);
+      expect(find.byType(AvatarCircle), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(AvatarCircle)),
+        Size.square(AvatarCircleSize.row.pixels),
+      );
     });
   });
 }
