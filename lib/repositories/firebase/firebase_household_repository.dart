@@ -261,4 +261,70 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
       last = page.docs.last;
     }
   }
+
+  static const int _rowExportPage = 500;
+
+  @override
+  Future<List<({String id, Map<String, dynamic> data})>> exportListItems(
+    String householdId, {
+    required int maxDocuments,
+  }) => _exportRows(
+    householdId,
+    'lists/main/household_list_items',
+    (household) => household
+        .collection(FirestoreCollections.householdLists)
+        .doc(FirestoreCollections.householdMainList)
+        .collection(FirestoreCollections.householdListItems),
+    maxDocuments,
+  );
+
+  @override
+  Future<List<({String id, Map<String, dynamic> data})>> exportPantry(
+    String householdId, {
+    required int maxDocuments,
+  }) => _exportRows(
+    householdId,
+    'household_pantry',
+    (household) => household.collection(FirestoreCollections.householdPantry),
+    maxDocuments,
+  );
+
+  Future<List<({String id, Map<String, dynamic> data})>> _exportRows(
+    String householdId,
+    String resource,
+    CollectionReference<Map<String, dynamic>> Function(
+      DocumentReference<Map<String, dynamic>> household,
+    )
+    rowsOf,
+    int maxDocuments,
+  ) async {
+    final userId = requireCurrentUserId();
+    final household = await _loadRaw(householdId);
+    final allowed = household?.isMember(userId) ?? false;
+    logPermissionCheck(
+      userId: userId,
+      resource: 'Household/$householdId/$resource',
+      operation: 'read',
+      granted: allowed,
+      auditRepository: auditRepository,
+    );
+    if (!allowed || maxDocuments <= 0) return const [];
+    final query = rowsOf(
+      collection.doc(householdId),
+    ).orderBy(FieldPath.documentId);
+    final rows = <({String id, Map<String, dynamic> data})>[];
+    DocumentSnapshot<Map<String, dynamic>>? last;
+    while (rows.length < maxDocuments) {
+      final want = maxDocuments - rows.length;
+      final pageSize = want < _rowExportPage ? want : _rowExportPage;
+      // The cursor before the limit, as in [exportWeeks].
+      final page = await (last == null ? query : query.startAfterDocument(last))
+          .limit(pageSize)
+          .get();
+      rows.addAll([for (final d in page.docs) (id: d.id, data: d.data())]);
+      if (page.docs.length < pageSize) break;
+      last = page.docs.last;
+    }
+    return rows;
+  }
 }

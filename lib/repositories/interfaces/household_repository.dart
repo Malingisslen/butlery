@@ -39,6 +39,22 @@ abstract class HouseholdRepository extends Repository<Household> {
     String householdId,
   );
 
+  /// The rows of [householdId]'s shared list (`lists/main/
+  /// household_list_items`) as written, for the Art. 15 export: at most
+  /// [maxDocuments], in id order, read in pages. Only a member may read them;
+  /// for anyone else the list is empty.
+  Future<List<({String id, Map<String, dynamic> data})>> exportListItems(
+    String householdId, {
+    required int maxDocuments,
+  });
+
+  /// The rows of [householdId]'s pantry (`household_pantry`), as
+  /// [exportListItems] reads the list.
+  Future<List<({String id, Map<String, dynamic> data})>> exportPantry(
+    String householdId, {
+    required int maxDocuments,
+  });
+
   /// Saves the household's nutrition food choice for one ingredient [key]
   /// (`NutritionKey.storageKey`), or clears it when [foodId] is null
   /// (BUT-643). Allowed for an admin or edit member.

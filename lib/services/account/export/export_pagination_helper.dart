@@ -389,6 +389,10 @@ class ExportPaginationHelper {
     // BUT-1693: a user holds at most one share per household. Different from
     // `defaultBatchSize` on purpose, so a deleted entry changes behaviour.
     'household_allergen_shares': 50,
+    // Hushållet del 4: one household's list rows and pantry rows, per
+    // household. The pantry matches `pantry_items`; the list gets twice that.
+    'household_list_items': 2000,
+    'household_pantry': 1000,
     // P5-U27b: recipe suggestions, one key per direction so a busy shared
     // recipe's incoming suggestions cannot decide how many of the user's own
     // are shown. They live 7 days, so 200 is far above a week's use.

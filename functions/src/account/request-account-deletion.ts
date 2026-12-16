@@ -63,6 +63,7 @@ import {
   deleteWeeklyMenuPlans,
   deletePantryItems,
   deleteFamilyData,
+  eraseUidFromHouseholdRows,
   deleteMessages,
   deleteChatGroupMemberships,
   removeFromSharedContent,
@@ -587,6 +588,14 @@ export async function runAccountDeletionWithDeps(
     await eraseUidFromRecipeShares(database, uid);
     return true;
   });
+
+  // Hushållet del 4: the uid on the household list's rows and in its pantry,
+  // in households the user is in and ones they left; the rows stay. After
+  // tier 1, whose `family_data` deletes a sole member's household with its
+  // rows. Ships with its probe legs.
+  await runStep("household_list_pantry", result, () =>
+    eraseUidFromHouseholdRows(database, uid),
+  );
 
   // Tier 2 (parallel after T1): subcollections under users/{uid}.
   const tier2: Array<[string, () => Promise<boolean>]> = [

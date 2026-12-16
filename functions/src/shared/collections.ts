@@ -59,6 +59,15 @@ export const Collections = {
   // Hushållet del 1: a household's shared weekly menu, at
   // `households/{hid}/weeks/{YYYY-Www}`.
   householdWeeks: "weeks",
+  // Hushållet del 4: the household's one shopping list,
+  // `households/{hid}/lists/main`, its rows in `household_list_items` below
+  // it, and the household's pantry, `households/{hid}/household_pantry`. The
+  // Dart spellings are `FirestoreCollections.householdLists`,
+  // `.householdListItems` and `.householdPantry`. The item and pantry names
+  // are used nowhere else, for the collection-group queries on them.
+  householdLists: "lists",
+  householdListItems: "household_list_items",
+  householdPantry: "household_pantry",
   // Hushållet del 3a: server-only read grants for recipes in a household's
   // week, at `recipe_household_access/{ownerId}/household_recipe_grants/{recipeId}`.
   recipeHouseholdAccess: "recipe_household_access",
@@ -135,3 +144,17 @@ export const Collections = {
   // number and counts. Admin SDK only.
   ingredientChangeRuns: "ingredient_change_runs",
 } as const;
+
+/** The id of a household's shopping list. */
+export const HOUSEHOLD_MAIN_LIST = "main";
+
+/**
+ * Every collection directly under `households/{hid}`, which a household's
+ * deletion takes with it. `lists` holds `household_list_items` one level
+ * further down; a recursive delete of `lists` reaches them.
+ */
+export const HOUSEHOLD_SUBCOLLECTIONS = [
+  Collections.householdWeeks,
+  Collections.householdLists,
+  Collections.householdPantry,
+] as const;

@@ -65,6 +65,12 @@ on:
       - "lib/models/unified/shopping_row_snapshot.dart"
       # BUT-2414: `erasure-export-coverage.test.ts` quotes decisions from it.
       - "docs/architecture/ACCEPTED_DEVIATIONS.md"
+      # BUT-2561: `pantry-identity.test.ts` compares its word lists with these.
+      - "lib/services/ingredients/ingredient_identity.dart"
+      - "lib/constants/preparation_words.dart"
+      - "lib/constants/grocery_brands.dart"
+      - "lib/utils/text/swedish_pluralization.dart"
+      - "lib/utils/text/unit_definitions.dart"
       # BUT-451: `deploy-project-guard.test.ts` reads every workflow, the
       # project aliases and the scripts that could copy data between projects.
       - ".github/workflows/**"
@@ -102,6 +108,11 @@ on:
       - "lib/models/unified/unified_shopping_item.dart"
       - "lib/models/unified/shopping_row_snapshot.dart"
       - "docs/architecture/ACCEPTED_DEVIATIONS.md"
+      - "lib/services/ingredients/ingredient_identity.dart"
+      - "lib/constants/preparation_words.dart"
+      - "lib/constants/grocery_brands.dart"
+      - "lib/utils/text/swedish_pluralization.dart"
+      - "lib/utils/text/unit_definitions.dart"
       - ".github/workflows/**"
       - ".firebaserc"
       - "scripts/**"

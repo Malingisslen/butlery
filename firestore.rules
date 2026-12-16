@@ -1847,6 +1847,7 @@ service cloud.firestore {
         && !('nutritionAmountChoices' in request.resource.data)
         && !('nutritionAmountKey' in request.resource.data)
         && !('recipeSharerIds' in request.resource.data)
+        && !('pantryMergedBy' in request.resource.data)
         && hasRequiredFields(['name', 'members', 'memberUserIds',
              'memberPermissions', 'createdBy', 'createdAt', 'updatedAt']);
 
@@ -1858,7 +1859,8 @@ service cloud.firestore {
         && resource.data.memberPermissions[request.auth.uid] == 'admin'
         && cannotModify(['createdBy', 'createdAt', 'members', 'memberUserIds',
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
-             'conversationId', 'householdWeekStartedAt', 'recipeSharerIds'])
+             'conversationId', 'householdWeekStartedAt', 'recipeSharerIds',
+             'pantryMergedBy'])
         && (!nutritionChoicesTouched() || nutritionChoiceWriteValid())
         && (!nutritionAmountsTouched() || nutritionAmountWriteValid());
 
@@ -1924,6 +1926,139 @@ service cloud.firestore {
                .hasAll(resource.data.get('contributorUserIds', []));
 
         allow delete: if false;
+      }
+
+      // Hushållet del 4: the household's one shared shopping list and its
+      // pantry. Any member writes, a teen included (a decision, not an
+      // oversight), so neither `isAccountAdult` nor `memberPermissions` is
+      // consulted. One `get()` per write: the household.
+      function householdShareWriter() {
+        return isAuthenticated() && !isGuest() && isAgeCompliant()
+          && isHouseholdMember(householdId);
+      }
+
+      // The list's head. There is one list, `main`, and its head carries no
+      // week and no `menuItemIds`. No client delete: the rows below would be
+      // left without a head.
+      match /lists/{listId} {
+        function householdListHeadValid() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['name', 'updatedAt'])
+            && (!('name' in d)
+                || (d.name is string && d.name.size() >= 1 && d.name.size() <= 100))
+            && d.updatedAt == request.time;
+        }
+
+        allow read: if listId == 'main' && isHouseholdMember(householdId);
+        allow create, update: if listId == 'main' && householdShareWriter()
+          && householdListHeadValid();
+        allow delete: if false;
+
+        // One row per document, the keys `UnifiedShoppingItem.toFirestore`
+        // writes plus `updatedAt`. `addedByUserId` is the creator and never
+        // changes; `purchasedByUserId` and `lastModifiedByUserId` are
+        // unchanged, null or the writer. Those three have collection-group
+        // indexes (firestore.indexes.json) for finding a person's rows. The
+        // claim uid and its name stay null.
+        match /household_list_items/{itemId} {
+          function householdListItemValid() {
+            let d = request.resource.data;
+            let changed = resource == null
+              ? d.keys()
+              : d.diff(resource.data).affectedKeys();
+            return d.keys().hasOnly(['id', 'name', 'amount', 'unit',
+                  'category', 'bought', 'addedByUserId',
+                  'addedByDisplayName', 'addedAt', 'purchasedByUserId',
+                  'purchasedByDisplayName', 'purchasedAt',
+                  'lastModifiedByUserId', 'lastModifiedByDisplayName',
+                  'lastModifiedAt', 'note', 'estimatedPrice', 'priority',
+                  'assignedToUserId', 'assignedToDisplayName', 'assignedAt',
+                  'previous', 'ingredientId', 'generatedFrom', 'generatedAs',
+                  'origins', 'pantryMark', 'updatedAt'])
+              && d.get('id', itemId) == itemId
+              && d.name is string && d.name.size() >= 1 && d.name.size() <= 200
+              && (d.get('amount', null) == null || d.amount is number)
+              && d.get('unit', '') is string && d.get('unit', '').size() <= 40
+              && d.get('category', '') is string
+              && d.get('category', '').size() <= 40
+              && d.get('bought', false) is bool
+              && (d.get('note', null) == null
+                  || (d.note is string && d.note.size() <= 1000))
+              && (resource == null
+                  ? d.get('addedByUserId', null) == request.auth.uid
+                  : d.get('addedByUserId', null)
+                      == resource.data.get('addedByUserId', null))
+              && (!('purchasedByUserId' in changed)
+                  || d.get('purchasedByUserId', null) == null
+                  || d.purchasedByUserId == request.auth.uid)
+              && (d.get('addedByDisplayName', null) == null
+                  || (d.addedByDisplayName is string
+                      && d.addedByDisplayName.size() <= 100))
+              && (d.get('purchasedByDisplayName', null) == null
+                  || (d.purchasedByDisplayName is string
+                      && d.purchasedByDisplayName.size() <= 100))
+              && (!('lastModifiedByUserId' in changed)
+                  || d.get('lastModifiedByUserId', null) == null
+                  || d.lastModifiedByUserId == request.auth.uid)
+              && (d.get('lastModifiedByDisplayName', null) == null
+                  || (d.lastModifiedByDisplayName is string
+                      && d.lastModifiedByDisplayName.size() <= 100))
+              && d.get('assignedToUserId', null) == null
+              && d.get('assignedToDisplayName', null) == null
+              && (d.get('estimatedPrice', null) == null
+                  || d.estimatedPrice is number)
+              && d.get('priority', 3) is int
+              && (d.get('ingredientId', null) == null
+                  || (d.ingredientId is string && d.ingredientId.size() <= 128))
+              && (d.get('generatedFrom', null) == null
+                  || (d.generatedFrom is string && d.generatedFrom.size() <= 40))
+              && (d.get('generatedAs', null) == null
+                  || (d.generatedAs is string && d.generatedAs.size() <= 2000))
+              && (d.get('previous', null) == null || d.previous is map)
+              && (d.get('origins', null) == null || d.origins is map)
+              && d.get('pantryMark', null) in [null, 'maybeAtHome', 'checkDate']
+              && (!('updatedAt' in changed) || d.updatedAt == request.time);
+          }
+
+          allow read: if listId == 'main' && isHouseholdMember(householdId);
+          allow create, update: if listId == 'main' && householdShareWriter()
+            && householdListItemValid();
+          allow delete: if listId == 'main' && householdShareWriter();
+        }
+      }
+
+      // The household's pantry: the keys `PantryItem.toFirestore` writes, plus
+      // `previous` (Återställ) and the stamps. Every write names its writer in
+      // `updatedBy`; a write that leaves the field out keeps the stored uid,
+      // which passes only when it is the writer's own.
+      match /household_pantry/{itemId} {
+        function householdPantryItemValid() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['ingredientId', 'ingredientName',
+                'quantity', 'unit', 'location', 'expiryDate', 'addedAt',
+                'note', 'isStaple', 'previous', 'updatedAt', 'updatedBy'])
+            && d.ingredientName is string
+            && d.ingredientName.size() >= 1 && d.ingredientName.size() <= 200
+            && (d.get('ingredientId', null) == null
+                || (d.ingredientId is string && d.ingredientId.size() <= 128))
+            && (d.get('quantity', null) == null || d.quantity is number)
+            && d.get('unit', '') is string && d.get('unit', '').size() <= 40
+            && d.get('location', 'pantry')
+                 in ['fridge', 'freezer', 'pantry', 'spiceRack']
+            && (d.get('expiryDate', null) == null || d.expiryDate is timestamp)
+            && (d.get('addedAt', null) == null || d.addedAt is timestamp)
+            && (d.get('note', null) == null
+                || (d.note is string && d.note.size() <= 1000))
+            && d.get('isStaple', false) is bool
+            && (d.get('previous', null) == null || d.previous is map)
+            && d.get('updatedBy', null) == request.auth.uid
+            && d.get('updatedAt', null) == request.time;
+        }
+
+        allow read: if isHouseholdMember(householdId);
+        allow create, update: if householdShareWriter()
+          && householdPantryItemValid();
+        allow delete: if householdShareWriter();
       }
     }
 

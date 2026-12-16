@@ -633,7 +633,19 @@
       "id": "cf-request-deletion",
       "label": "requestAccountDeletion + kaskad",
       "context": "cloud-function",
-      "path": "functions/src/account/request-account-deletion.ts, account-deletion-cascade.ts, residual-probe.ts, functions/src/moderation/erasure-hold.ts"
+      "path": "functions/src/account/request-account-deletion.ts, account-deletion-cascade.ts, residual-probe.ts, functions/src/moderation/erasure-hold.ts, functions/src/account/cascade/household-shared-rows.ts"
+    },
+    {
+      "id": "ds-household-list-pantry",
+      "label": "households/{hid}/lists/main/household_list_items · households/{hid}/household_pantry",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "cf-merge-own-pantry",
+      "label": "mergeOwnPantryIntoHousehold (callable)",
+      "context": "cloud-function",
+      "path": "functions/src/family/merge-own-pantry.ts, functions/src/index.ts"
     },
     {
       "id": "cf-on-user-deleted",
@@ -3681,7 +3693,7 @@
         {
           "from": "svc-export-managers",
           "to": "ds-users",
-          "payload": "~36 collections/subcollections läses direkt klientsidigt (regelstyrt): recept, menyer, notiser, consent_records, users/{uid}/canonical_rating_events (Increment 5), unified_shared_shopping_lists (BUT-1732, tre frågor: ägd/medlem/bidragit till), realtime_resources (BUT-2151, ägd/deltagare; andras visningsnamn stryps), users/{uid}/meal_boxes (BUT-2486 del 5, högst 200) m.fl. Regelstyrt betyder också en gräns: group_weekly_menu_plans för veckor användaren lämnat nås inte alls härifrån — läsregeln grindar på memberPermissions och Firestore nekar hela frågan, så paketet anger luckan i text i stället. Planens contributorUserIds är ett raderingshandtag och stryps ur paketet (BUT-1971).",
+          "payload": "~36 collections/subcollections läses direkt klientsidigt (regelstyrt): recept, menyer, notiser, consent_records, users/{uid}/canonical_rating_events (Increment 5), unified_shared_shopping_lists (BUT-1732, tre frågor: ägd/medlem/bidragit till), realtime_resources (BUT-2151, ägd/deltagare; andras visningsnamn stryps), users/{uid}/meal_boxes (BUT-2486 del 5, högst 200), hushållets lista och skafferi (households/{hid}/lists/main/household_list_items och household_pantry, Hushållet del 4: hushåll man är medlem i nu, medlemskollen i HouseholdRepository, sidor om 500 upp till 2000 respektive 1000 rader med trunkeringsflagga; ett lämnat hushåll ingår inte) m.fl. Regelstyrt betyder också en gräns: group_weekly_menu_plans för veckor användaren lämnat nås inte alls härifrån — läsregeln grindar på memberPermissions och Firestore nekar hela frågan, så paketet anger luckan i text i stället. Planens contributorUserIds är ett raderingshandtag och stryps ur paketet (BUT-1971).",
           "transport": "Firestore reads",
           "verified": true
         },
@@ -3813,6 +3825,13 @@
           "to": "ds-recipe-household-share",
           "payload": "kaskadsteget household_recipe_shares: användarens delning och index raderas, uid tas bort som läsare i andras delningar och ur hushållens recipeSharerIds; slutkontrollen kontrollerar alla fyra",
           "transport": "Admin SDK delete + write",
+          "verified": true
+        },
+        {
+          "from": "cf-request-deletion",
+          "to": "ds-household-list-pantry",
+          "payload": "kaskadsteget household_list_pantry (efter tier 1, vars familjesteg raderar en ensam medlems hushåll med lista och skafferi): collectionGroup per uid-fält (addedByUserId, purchasedByUserId, lastModifiedByUserId, skafferiets updatedBy) i nuvarande och lämnade hushåll, sidor om 500, en transaktion per rad tar bort uid och namnet bredvid; raderna står kvar. Slutkontrollen räknar rader som fortfarande nämner uid",
+          "transport": "Admin SDK collectionGroup + write",
           "verified": true
         },
         {
@@ -8921,6 +8940,28 @@
           "to": "svc-meal-box",
           "payload": "list() när arket öppnas (arket väntar inte); vald låda → Lunchbox.fromStock",
           "transport": "method call",
+          "verified": true
+        }
+      ],
+      "area": "matlagning & skafferi"
+    },
+    {
+      "id": "flow-household-pantry-merge",
+      "label": "flytta eget skafferi till hushållets skafferi",
+      "description": "Hushållet del 4: den inloggades egna skafferi flyttas, oåterkalleligt, till det aktiva hushållets skafferi. Ingen klient anropar callablen än.",
+      "steps": [
+        {
+          "from": "cf-merge-own-pantry",
+          "to": "ds-pantry",
+          "payload": "läser den anropandes egna rader (users/{uid}/pantry); stängd om system/config.householdListEnabled inte är sann, och kräver App Check, ej gäst, åldersgodkänd och medlem i hushållet",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-merge-own-pantry",
+          "to": "ds-household-list-pantry",
+          "payload": "en transaktion per rad: raden slås ihop med hushållets rad som avbockningen skulle lägga till, eller blir en ny, och den egna raden tas bort; svaret anger remaining/skipped, ett för stort hushållsskafferi nekas före första raden, och pantryMergedBy.{uid} stämplas när inget återstår",
+          "transport": "Admin SDK transaction write + delete",
           "verified": true
         }
       ],

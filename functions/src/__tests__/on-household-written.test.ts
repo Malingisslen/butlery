@@ -144,6 +144,12 @@ class WeeksStore {
       path,
       doc: (id: string) => this.doc(`${path}/${id}`),
       orderBy: (_field: unknown, dir?: string) => query(null, null, dir === "desc"),
+      // As Firestore's: a document that is gone but still has rows below it
+      // is listed too.
+      listDocuments: async () => [...new Set([...this.docs.keys()]
+        .filter((p) => p.startsWith(`${path}/`))
+        .map((p) => p.slice(path.length + 1).split("/")[0]))]
+        .map((id) => this.doc(`${path}/${id}`)),
     };
   }
 
@@ -178,9 +184,12 @@ class WeeksStore {
     return result;
   }
 
+  /** Paths `recursiveDelete` leaves behind, as a failed delete would. */
+  readonly recursiveDeleteSkips = new Set<string>();
+
   async recursiveDelete(ref: { path: string }): Promise<void> {
     for (const p of [...this.docs.keys()]) {
-      if (p.startsWith(`${ref.path}/`)) this.docs.delete(p);
+      if (p.startsWith(`${ref.path}/`) && !this.recursiveDeleteSkips.has(p)) this.docs.delete(p);
     }
   }
 
@@ -440,6 +449,59 @@ const cases: UnitCase[] = [
       const convo = store.docs.get("conversations/c1") as Doc;
       assertEqual("householdId" in convo, false, "conversation link removed");
       assertEqual(json(convo.participantIds), json([A, B]), "participants untouched");
+    },
+  },
+  {
+    name: "trigger: a deleted household's list, rows and pantry are deleted with it (del 4)",
+    fn: async () => {
+      const store = new WeeksStore();
+      store.seed(`households/${HID}/lists/main`, { name: "Lista" });
+      store.seed(`households/${HID}/lists/main/household_list_items/i1`, { name: "Lök", addedByUserId: A });
+      store.seed(`households/${HID}/household_pantry/p1`, { ingredientName: "Mjölk", updatedBy: B });
+      store.seed("households/other/household_pantry/p1", { ingredientName: "Mjölk", updatedBy: A });
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), undefined);
+
+      const left = [...store.docs.keys()].filter((p) => p.startsWith(`households/${HID}/`));
+      assertEqual(json(left), json([]), "nothing left under the household");
+      assertEqual(store.docs.has("households/other/household_pantry/p1"), true, "another household's pantry kept");
+    },
+  },
+  {
+    name: "trigger: a row the delete left behind fails the run, so the event is retried, and the chat stays linked",
+    fn: async () => {
+      const store = new WeeksStore();
+      const row = `households/${HID}/lists/main/household_list_items/i1`;
+      store.seed(row, { name: "Lök" });
+      store.seed("conversations/c1", { participantIds: [A, B], householdId: HID });
+      store.recursiveDeleteSkips.add(row);
+
+      let failure = "";
+      try {
+        await handleHouseholdWritten(store.db, HID, household([A, B], { conversationId: "c1" }), undefined);
+      } catch (err) {
+        failure = String(err);
+      }
+
+      assertEqual(failure.includes("still has lists after delete"), true, "the run fails on the left-behind row");
+      assertEqual(store.groupQueries.includes("household_recipe_grants"), true, "access revoked before the failing delete");
+      assertEqual((store.docs.get("conversations/c1") as Doc).householdId, HID, "chat link kept");
+    },
+  },
+  {
+    name: "trigger: a leaver's list rows and pantry rows are left as they are (del 4)",
+    fn: async () => {
+      const store = new WeeksStore();
+      const row = { name: "Lök", addedByUserId: B, addedByDisplayName: "B", purchasedByUserId: B, lastModifiedByUserId: B };
+      const stock = { ingredientName: "Mjölk", updatedBy: B };
+      store.seed(`households/${HID}/lists/main/household_list_items/i1`, row);
+      store.seed(`households/${HID}/household_pantry/p1`, stock);
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), household([A]));
+
+      assertEqual(json(store.docs.get(`households/${HID}/lists/main/household_list_items/i1`)), json(row), "list row untouched");
+      assertEqual(json(store.docs.get(`households/${HID}/household_pantry/p1`)), json(stock), "pantry row untouched");
+      assertEqual(store.updates.length, 0, "no write");
     },
   },
   {

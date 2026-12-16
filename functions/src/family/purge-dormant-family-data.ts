@@ -5,9 +5,8 @@
  * 24 months is **warned, then purged** unless it reactivates. See
  * `docs/security/family-data-retention.md`.
  *
- * "Family data" = the household's `diner_profiles` + `family_ratings`. The
- * household doc and member accounts have their own lifecycle and are NOT
- * deleted here — only the family-feature data under storage limitation.
+ * The household doc and member accounts have their own lifecycle and are NOT
+ * deleted here.
  *
  * Two-pass, so data is never purged the instant it becomes eligible:
  *   1. WARN — first time a household crosses the dormancy line: write an in-app
@@ -20,8 +19,12 @@
  * Reactivation at any point clears the scheduled purge.
  *
  * Dormancy signal: the newest of the household's `updatedAt`, its diner
- * profiles' `updatedAt`, its family ratings' `lastUpdatedAt` and its weeks'
- * `updatedAt`.
+ * profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
+ * `updatedAt` and its list and pantry rows' `updatedAt`.
+ *
+ * Hushållet del 4: a purge also deletes the household's list and pantry
+ * (`household-shares-retention.ts`), and a household with only those to
+ * purge goes through the same warn and grace steps.
  *
  * BUT-2561: each household visited also loses its weeks older than two years
  * (`purgeOldHouseholdWeeks`), after its dormancy is judged.
@@ -46,6 +49,14 @@ import { commitInChunks } from "../shared/batch-update";
 import { Collections } from "../shared/collections";
 import { recomputeDenormalisedAverages } from "./family-card-averages";
 import { purgeOldHouseholdWeeks } from "./purge-old-household-weeks";
+import {
+  HouseholdShareActivity,
+  householdShareActivity,
+} from "./household-shares-retention";
+import {
+  HOUSEHOLD_SHARED_SUBCOLLECTIONS,
+  deleteHouseholdSubcollections,
+} from "./household-subcollections";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DORMANCY_DAYS = 730; // 24 months (DPO-confirmed)
@@ -194,10 +205,10 @@ async function warnMembers(
           userId: uid,
           senderId: uid, // system / self-notification
           type: "family_data_retention",
-          title: "Era familjebetyg raderas snart",
+          title: "Hushållets sparade uppgifter raderas snart",
           body:
             "Hushållet har varit inaktivt länge. Om ingen använder " +
-            "familjebetygen snart raderas de automatiskt.",
+            "hushållet snart raderas det som sparats där automatiskt.",
           createdAt: Timestamp.fromDate(now),
         });
       } catch (err) {
@@ -242,8 +253,24 @@ async function processHousehold(
     result
   );
 
+  let lastActivityMs = millisOf(data.updatedAt);
+  diners.forEach((d) => {
+    lastActivityMs = Math.max(lastActivityMs, millisOf(d.data().updatedAt));
+  });
+  liveRatings.forEach((r) => {
+    lastActivityMs = Math.max(lastActivityMs, millisOf(r.data().lastUpdatedAt));
+  });
+  // Hushållet del 4: the list and pantry, read only for a household that
+  // otherwise looks dormant. Without family data they are all there is to
+  // purge, so they are read before the weeks.
+  const familyEmpty = diners.empty && liveRatings.length === 0;
+  let shares: HouseholdShareActivity | null =
+    familyEmpty && lastActivityMs < dormancyCutoffMs
+      ? await householdShareActivity(hh.ref)
+      : null;
+
   // Nothing to purge → don't carry a stale schedule.
-  if (diners.empty && liveRatings.length === 0) {
+  if (familyEmpty && shares?.exists !== true) {
     if (data.familyDataPurgeScheduledAt) {
       await hh.ref.update({
         familyDataPurgeScheduledAt: FieldValue.delete(),
@@ -252,13 +279,6 @@ async function processHousehold(
     return;
   }
 
-  let lastActivityMs = millisOf(data.updatedAt);
-  diners.forEach((d) => {
-    lastActivityMs = Math.max(lastActivityMs, millisOf(d.data().updatedAt));
-  });
-  liveRatings.forEach((r) => {
-    lastActivityMs = Math.max(lastActivityMs, millisOf(r.data().lastUpdatedAt));
-  });
   // Hushållet del 1: a household that plans its weeks is in use. Read only
   // when nothing else already shows activity, one document.
   if (lastActivityMs < dormancyCutoffMs) {
@@ -267,6 +287,10 @@ async function processHousehold(
     newestWeek.forEach((w) => {
       lastActivityMs = Math.max(lastActivityMs, millisOf(w.data().updatedAt));
     });
+  }
+  if (lastActivityMs < dormancyCutoffMs) {
+    shares ??= await householdShareActivity(hh.ref);
+    lastActivityMs = Math.max(lastActivityMs, shares.newestMs);
   }
 
   // Active within the window → clear any pending purge.
@@ -306,14 +330,20 @@ async function processHousehold(
     label: "purgeDormantFamilyData",
     strict: true,
   });
+  if (shares?.exists === true) {
+    await deleteHouseholdSubcollections(
+      db, hh.ref, HOUSEHOLD_SHARED_SUBCOLLECTIONS);
+  }
   await hh.ref.update({
     familyDataPurgeScheduledAt: FieldValue.delete(),
     familyDataPurgedAt: Timestamp.fromDate(now),
   });
   result.purged++;
-  logger.info(
-    `family-retention: purged ${childDocs.length} family docs for household ${hid}`
-  );
+  const purgedWhat = [
+    ...(childDocs.length > 0 ? [`${childDocs.length} family docs`] : []),
+    ...(shares?.exists === true ? ["the list and pantry"] : []),
+  ].join(" and ");
+  logger.info(`family-retention: purged ${purgedWhat} for household ${hid}`);
 }
 
 /**

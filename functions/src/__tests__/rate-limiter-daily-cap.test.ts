@@ -388,6 +388,17 @@ const cases: UnitCase[] = [
       );
     },
   },
+  // Hushållet del 4. Each merge call reads the household's whole pantry.
+  {
+    name: "RATE_LIMIT_CONFIGS: mergeOwnPantryIntoHousehold daily cap is 50",
+    fn: async () => {
+      assertEqual(
+        RATE_LIMIT_CONFIGS.mergeOwnPantryIntoHousehold.dailyLimit,
+        50,
+        "mergeOwnPantryIntoHousehold.dailyLimit"
+      );
+    },
+  },
   {
     name: "RATE_LIMIT_CONFIGS: findUserByEmail daily cap is 100",
     fn: async () => {
@@ -519,6 +530,7 @@ const cases: UnitCase[] = [
         "sendListInvitations",
         "findUserByEmail",
         "setHouseholdRecipeShare",
+        "mergeOwnPantryIntoHousehold",
         "exportSharedResidue",
         "exportCommentReactions",
         "getMyReportOutcomes",

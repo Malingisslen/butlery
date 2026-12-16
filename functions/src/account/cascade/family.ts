@@ -20,10 +20,10 @@ import {
   householdSuccessor,
 } from "./household-successor";
 import {
-  deleteHouseholdWeeks,
   eraseUidFromFormerHouseholdWeeks,
   eraseUidFromHouseholdWeeks,
 } from "./household-weeks";
+import { deleteHouseholdSubcollections } from "../../family/household-subcollections";
 
 /**
  * BUT family Phase 5 item 15 — family-rating data, with the §5b edge cases.
@@ -106,9 +106,9 @@ async function eraseFromHousehold(
         { label: "deleteFamilyHousehold", strict: true },
       );
     }
-    // Weeks before the household: once it is gone, nothing points the retry
-    // at them.
-    await deleteHouseholdWeeks(db, hid);
+    // Weeks, list and pantry before the household: once it is gone, nothing
+    // points the retry at them.
+    await deleteHouseholdSubcollections(db, hhDoc.ref);
     await hhDoc.ref.delete();
     return;
   }

@@ -20,7 +20,9 @@ import {
 import { joinGroupHousehold } from "../family/join-group-household";
 import { startHouseholdWeek } from "../family/start-household-week";
 import { setHouseholdRecipeShare } from "../family/set-household-recipe-share";
+import { mergeOwnPantryIntoHousehold } from "../family/merge-own-pantry";
 import * as rateLimiter from "../middleware/rate_limiter";
+import { RATE_LIMIT_CONFIGS } from "../middleware/rate_limiter";
 
 /**
  * Source with comments removed, so a commented-out call is not counted. Naive
@@ -33,7 +35,8 @@ function stripComments(src: string): string {
 type GatedCallable =
   | typeof joinGroupHousehold
   | typeof startHouseholdWeek
-  | typeof setHouseholdRecipeShare;
+  | typeof setHouseholdRecipeShare
+  | typeof mergeOwnPantryIntoHousehold;
 
 /**
  * Runs a callable's body with `enforceRateLimit` swapped for a recorder that
@@ -47,19 +50,22 @@ async function runGated(
 ): Promise<{
   err: { code?: string; message?: string } | null;
   limiterCalls: number;
+  limiterArgs: unknown[][];
 }> {
   const mutable = rateLimiter as { enforceRateLimit: unknown };
   const real = mutable.enforceRateLimit;
   let limiterCalls = 0;
-  mutable.enforceRateLimit = async () => {
+  const limiterArgs: unknown[][] = [];
+  mutable.enforceRateLimit = async (...args: unknown[]) => {
     limiterCalls++;
+    limiterArgs.push(args);
     throw new Error("sentinel: reached the rate limiter");
   };
   try {
     await (callable.run as (req: unknown) => Promise<unknown>)({ auth, data });
-    return { err: null, limiterCalls };
+    return { err: null, limiterCalls, limiterArgs };
   } catch (err) {
-    return { err: err as { code?: string; message?: string }, limiterCalls };
+    return { err: err as { code?: string; message?: string }, limiterCalls, limiterArgs };
   } finally {
     mutable.enforceRateLimit = real;
   }
@@ -71,6 +77,20 @@ const runStart = (auth: CallerAuth) =>
   runGated(startHouseholdWeek, auth, { householdId: "household" });
 const runShare = (auth: CallerAuth) =>
   runGated(setHouseholdRecipeShare, auth, { householdId: "household", on: true });
+const runMerge = (auth: CallerAuth) =>
+  runGated(mergeOwnPantryIntoHousehold, auth, {});
+
+/**
+ * The limiter was asked about the caller under the callable's own key, and
+ * that key has its own bucket: a key missing from `RATE_LIMIT_CONFIGS` falls
+ * back to the shared `default` one.
+ */
+function assertOwnLimiterKey(limiterArgs: unknown[][], key: string): void {
+  assertEqual(limiterArgs[0]?.[0], passwordWithClaim.uid, "limiter uid");
+  assertEqual(limiterArgs[0]?.[1], key, "limiter key");
+  assertEqual(Object.prototype.hasOwnProperty.call(RATE_LIMIT_CONFIGS, key), true,
+    `${key} in RATE_LIMIT_CONFIGS`);
+}
 
 function refusal(fn: () => void): { code?: string; message?: string } | null {
   try {
@@ -148,11 +168,12 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "control: joinGroupHousehold lets a password caller with the claim through to the rate limiter",
+    name: "control: joinGroupHousehold lets a password caller with the claim through to the rate limiter, under its own key",
     fn: async () => {
-      const { err, limiterCalls } = await runJoin(passwordWithClaim);
+      const { err, limiterCalls, limiterArgs } = await runJoin(passwordWithClaim);
       assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
       assertEqual(limiterCalls, 1, "limiter calls");
+      assertOwnLimiterKey(limiterArgs, "joinGroupHousehold");
     },
   },
   {
@@ -176,11 +197,12 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "control: startHouseholdWeek lets a password caller with the claim through to the rate limiter",
+    name: "control: startHouseholdWeek lets a password caller with the claim through to the rate limiter, under its own key",
     fn: async () => {
-      const { err, limiterCalls } = await runStart(passwordWithClaim);
+      const { err, limiterCalls, limiterArgs } = await runStart(passwordWithClaim);
       assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
       assertEqual(limiterCalls, 1, "limiter calls");
+      assertOwnLimiterKey(limiterArgs, "startHouseholdWeek");
     },
   },
   {
@@ -213,11 +235,41 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "control: setHouseholdRecipeShare lets a password caller with the claim through to the rate limiter",
+    name: "control: setHouseholdRecipeShare lets a password caller with the claim through to the rate limiter, under its own key",
     fn: async () => {
-      const { err, limiterCalls } = await runShare(passwordWithClaim);
+      const { err, limiterCalls, limiterArgs } = await runShare(passwordWithClaim);
       assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
       assertEqual(limiterCalls, 1, "limiter calls");
+      assertOwnLimiterKey(limiterArgs, "setHouseholdRecipeShare");
+    },
+  },
+  {
+    name: "mergeOwnPantryIntoHousehold refuses a guest holding ageCompliant:true before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runMerge(anonymousWithClaim);
+      assertEqual(err?.code, "permission-denied", "code");
+      assertEqual(err?.message, "guest-not-allowed", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "mergeOwnPantryIntoHousehold refuses a non-guest without ageCompliant before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runMerge({
+        uid: "u",
+        token: { firebase: { sign_in_provider: "password" } },
+      });
+      assertEqual(err?.message, "Account is not age-verified for social features.", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "control: mergeOwnPantryIntoHousehold lets a password caller with the claim through to the rate limiter, under its own key",
+    fn: async () => {
+      const { err, limiterCalls, limiterArgs } = await runMerge(passwordWithClaim);
+      assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
+      assertEqual(limiterCalls, 1, "limiter calls");
+      assertOwnLimiterKey(limiterArgs, "mergeOwnPantryIntoHousehold");
     },
   },
   {

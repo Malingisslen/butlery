@@ -8110,3 +8110,54 @@ The row reads "Blir {adjective} om du väljer {val}" (en "Becomes {adjective} if
 `choiceBecomes`); on a recipe-list tile with several keys the adjectives are joined
 ("Blir glutenfritt och mjölkfritt om du väljer …"). A key with no adjective reads "Väljer du
 {val} går det bra", with no claim about what the recipe becomes.
+
+## Household list and pantry (BUT-2561, BUT-2491, del 4, 2026-12-16)
+
+`households/{hid}/lists/main` with its rows in `household_list_items`, and
+`households/{hid}/household_pantry`. Plan: `tasks/hushallet-del4-plan.md` (utkast 5); panel:
+ADR-0049. PR 1 holds the rules, the server steps and the callable; the app (the check-off
+transaction, the pantry router, the merge row) ships in PR 2 behind the app's flag.
+
+- **Reached through membership.** Every member reads; a member who is signed in, not a guest
+  and age-compliant writes, teens included (a decision: the list and pantry are the whole
+  household's). The rules read `isHouseholdMember(householdId)`, one `get()` per write;
+  household membership is written only by the server (BUT-2267), so there is no invitation and
+  no `memberPermissions`. This does not reopen BUT-2089: a shared shopping list still seats a
+  person only through `acceptListInvitation`.
+- **Firestore's queue.** List and pantry writes wait for the server at most 2 s and then stay
+  queued, as the own list and pantry do (BUT-2287, BUT-2288; Malin 2026-10-10). Only two paths
+  use a transaction: a check-off made online, where the phone whose transaction moved `bought`
+  from false to true is the only one that fills the pantry, and the merge. Two check-offs of
+  the same item made offline both fill the pantry.
+- **Names and uids on the rows.** `addedByUserId` is the creator and never changes;
+  `purchasedByUserId` and `lastModifiedByUserId` change only to null or the writer; a pantry
+  row's `updatedBy` is the writer on every write. The display names beside them are
+  client-written, bounded only in length, and may name the wrong person. A member who leaves
+  keeps their names and uids on the rows until their account is erased, as on the household
+  weeks (BUT-1971's shape); erasure removes each uid that names them and the name beside it,
+  in households they are in and households they left, and keeps the row.
+- **A summed amount.** A pantry row that two people filled, or that the merge added to, holds
+  one amount and names only its last writer. It cannot be split per person, and erasure does
+  not lower it.
+- **Deleting.** Any member who may write may delete any list or pantry row. The list head
+  `lists/main` has no client delete; it goes with the household.
+- **No assignment.** `assignedToUserId` and `assignedToDisplayName` must be null on a list row.
+- **Size.** The rules bound each text field and leave `origins` and `previous` as unchecked
+  maps, so a row is bounded by the 1 MiB document limit; the number of rows is not bounded.
+- **Two switches.** The app's flag decides whether the app shows and writes the household list
+  and pantry; `firestore.rules` consults no flag, so a member's hand-rolled client can write rows
+  with it off (the BUT-1693 shape). `mergeOwnPantryIntoHousehold` reads its own switch,
+  `system/config.householdListEnabled`, and answers `disabled` without a change when it is not
+  `true`.
+- **The merge.** It moves the caller's own pantry into their active household's, one
+  transaction per own row, and cannot be undone. A write to an own row while it moves is
+  either carried with the row or refused as not found, never half-applied
+  (`merge-own-pantry.test.ts`, emulator); a refusal the app hears after its 2 s wait is logged,
+  not shown. Two members merging at once can each create a row for the same product, since each
+  run matches against the household rows it read at its start; the totals are exact.
+- **Art. 15.** The family section carries `household_list_items` and `household_pantry` for
+  every household the requester is a current member of, paged with a truncation flag, never
+  silently capped. Other members' names and uids stay as stored, as the household sees them
+  in the app (Malin's 2026-12-07 call for the weeks, applied here). A household the requester
+  left is not exported, as for the weeks: a default taken and put to Malin as a card;
+  `docs/security/article-15-4-balancing-register.md` rows 29 and 30.

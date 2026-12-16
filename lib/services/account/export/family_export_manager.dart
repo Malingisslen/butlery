@@ -8,6 +8,7 @@ import 'package:butlery/repositories/interfaces/family_rating_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart'
     show
+        CappedExport,
         ExportPaginationHelper,
         normalizeTimestampPaths,
         projectExportFields,
@@ -131,12 +132,16 @@ class FamilyExportManager {
       // (BUT-2267). Each one holds data about them, so each one is exported:
       // the active household at the top level as before, the rest beside it.
       final others = byId.where((h) => h.id != active.id).toList();
+      final top = await _householdSection(active, userId);
+      final rest = [for (final h in others) await _householdSection(h, userId)];
+      // A bare `error_code` (no `error`) is how the bundle's warnings learn
+      // that a section is incomplete rather than missing; the failed read's
+      // own keys sit inside the section.
+      final partial = [top, ...rest].any(_hasFailedRead);
       return {
-        ...await _householdSection(active, userId),
-        if (others.isNotEmpty)
-          'other_households': [
-            for (final h in others) await _householdSection(h, userId),
-          ],
+        ...top,
+        if (rest.isNotEmpty) 'other_households': rest,
+        if (partial) 'error_code': 'family-export-partial',
       };
     } catch (e) {
       // Log the full error, but return a generic stable token + error_code so
@@ -229,8 +234,58 @@ class FamilyExportManager {
             ),
           },
       ],
+      // Hushållet del 4: the household's list and pantry. Other members'
+      // names and uids on the rows stay, as the household sees them in the
+      // app (BUT-2561).
+      'household_list_note': householdListNote,
+      ...await _sharedRows(
+        'household_list_items',
+        (max) => _households.exportListItems(householdId, maxDocuments: max),
+      ),
+      ...await _sharedRows(
+        'household_pantry',
+        (max) => _households.exportPantry(householdId, maxDocuments: max),
+      ),
     };
   }
+
+  /// One household's rows of [type], under the key [type], with
+  /// `<type>_truncated` when more rows exist than the export's cap.
+  Future<Map<String, dynamic>> _sharedRows(
+    String type,
+    Future<List<({String id, Map<String, dynamic> data})>> Function(int max)
+    fetch,
+  ) async {
+    // A failed read reports itself under its own keys and keeps the rest of
+    // the family section, rather than replacing it with one failure.
+    final CappedExport<({String id, Map<String, dynamic> data})> rows;
+    try {
+      rows = await ExportPaginationHelper.fetchCapped(type: type, fetch: fetch);
+    } catch (e) {
+      app_logger.AppLogger.error('[$_logTag] Failed to export $type', e);
+      return {
+        '${type}_error': 'This part could not be exported.',
+        '${type}_error_code': '${type.replaceAll('_', '-')}-export-failed',
+      };
+    }
+    return {
+      type: [
+        for (final r in rows.items)
+          {'row_id': r.id, ...sanitizeForJson(r.data) as Map<String, dynamic>},
+      ],
+      if (rows.truncated) '${type}_truncated': true,
+    };
+  }
+
+  static bool _hasFailedRead(Map<String, dynamic> section) =>
+      section.containsKey('household_list_items_error_code') ||
+      section.containsKey('household_pantry_error_code');
+
+  static const String householdListNote =
+      'household_list_items and household_pantry are the shared list and '
+      'pantry of a household you are a member of now. Names and ids of other '
+      'members on the rows are shown as stored. A household you have left is '
+      'not included.';
 
   static Map<String, dynamic> _withoutRecipeOwners(Map<String, dynamic> week) {
     final entries = week['entries'];
@@ -277,5 +332,8 @@ class FamilyExportManager {
     'family_ratings': const [],
     'weeks_note': weeksNote,
     'weeks': const [],
+    'household_list_note': householdListNote,
+    'household_list_items': const [],
+    'household_pantry': const [],
   };
 }

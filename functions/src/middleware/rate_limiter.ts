@@ -208,6 +208,14 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillRate: 5,
     refillIntervalMs: 60000,
   },
+  // Hushållet del 4. A call moves at most `DEFAULT_MAX_ROWS` own pantry rows
+  // and is called again while rows remain, so the bucket leaves room for that.
+  mergeOwnPantryIntoHousehold: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 60000,
+    dailyLimit: 50,
+  },
   // Hushållet del 3b. Turning sharing on reads every recipe the caller has to
   // build the index, so the toggle gets a daily cap besides its burst bucket.
   setHouseholdRecipeShare: {
