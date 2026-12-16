@@ -207,6 +207,7 @@ class _NutritionSheetState extends State<NutritionSheet> {
                 missing: summary.missing,
                 notIncluded: summary.notIncluded,
                 tooMuchNotIncluded: summary.tooMuchNotIncluded,
+                reason: summary.hiddenReason ?? NutritionHiddenReason.missing,
                 onPick: _pick,
                 onEnterAmount: _enterAmount,
               ),

@@ -19126,6 +19126,18 @@ class AppLocalizationsSv extends AppLocalizations {
       'En stor del av receptet saknas. Fyll i så räknar appen om.';
 
   @override
+  String get nutritionUnreliableDeepFried =>
+      'Maten friteras, och hur mycket olja den suger upp går inte att veta.';
+
+  @override
+  String get nutritionUnreliableBrine =>
+      'Det mesta av lagen äts inte, så sockret i den går inte att räkna.';
+
+  @override
+  String get nutritionUnreliableImplausible =>
+      'Siffran blev orimligt hög. Se över mängderna i receptet.';
+
+  @override
   String get nutritionFillInHeading => 'Fyll i för att räkna';
 
   @override

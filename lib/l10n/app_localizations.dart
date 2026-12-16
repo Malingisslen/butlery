@@ -29457,6 +29457,24 @@ abstract class AppLocalizations {
   /// **'En stor del av receptet saknas. Fyll i så räknar appen om.'**
   String get nutritionUnreliableBody;
 
+  /// BUT-2499: why no nutrition figure is shown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Maten friteras, och hur mycket olja den suger upp går inte att veta.'**
+  String get nutritionUnreliableDeepFried;
+
+  /// BUT-2499: why no nutrition figure is shown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det mesta av lagen äts inte, så sockret i den går inte att räkna.'**
+  String get nutritionUnreliableBrine;
+
+  /// BUT-2499: why no nutrition figure is shown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Siffran blev orimligt hög. Se över mängderna i receptet.'**
+  String get nutritionUnreliableImplausible;
+
   /// BUT-2499 del 3: nutrition figure not reliable.
   ///
   /// In sv, this message translates to:

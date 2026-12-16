@@ -4,6 +4,7 @@ import 'package:butlery/services/nutrition/nutrition_amount.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/services/nutrition/nutrition_key.dart';
 import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
+import 'package:butlery/services/nutrition/nutrition_line_state.dart';
 import 'package:butlery/services/nutrition/nutrition_relative.dart';
 import 'package:butlery/services/nutrition/nutrition_summary.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
@@ -140,16 +141,41 @@ class NutritionCalculator {
     bool relatives,
   ) {
     final name = entry.name.trim().isEmpty ? entry.raw.trim() : entry.name;
+    // A line the reader split into foods ("1 hel kyckling, 2 dl buljong")
+    // gives each part its own words, so one part's state is not another's.
+    final own = entry.raw.trim().isEmpty ? text : entry.raw.trim();
     final stated = _statedGrams(entry);
     final storageKey = NutritionKey.storageKey(name);
-    final candidates = _candidates(name);
-    var curated = _firstOrNull(candidates.map(table.curated));
+    if (NutritionLineState.isPouredAway(own)) {
+      return NutritionLine(
+        name: name,
+        storageKey: storageKey,
+        status: NutritionLineStatus.notIncluded,
+        minor: true,
+        text: text,
+      );
+    }
+    // The line's state goes in front of the name first ("kokt ris"), so a
+    // table row for the food in that state wins over the plain food.
+    final candidates = [
+      for (final word in NutritionLineState.prefixes(own))
+        for (final base in _candidates(name)) '$word $base',
+      ..._candidates(name),
+    ];
+    final firstCurated = candidates.indexWhere(
+      (c) => table.curated(c) != null,
+    );
+    final firstNegligible = candidates.indexWhere(table.isNegligible);
+    var curated = firstCurated < 0
+        ? null
+        : table.curated(candidates[firstCurated]);
     final chosenId = storageKey == null ? null : householdChoices[storageKey];
     final chosenFood = chosenId == null ? null : table.food(chosenId);
 
+    // "torkad basilika" is negligible even though "basilika" has a row.
     if (chosenFood == null &&
-        curated == null &&
-        candidates.any(table.isNegligible)) {
+        firstNegligible >= 0 &&
+        (firstCurated < 0 || firstNegligible < firstCurated)) {
       return NutritionLine(
         name: name,
         storageKey: storageKey,
@@ -161,8 +187,17 @@ class NutritionCalculator {
         ? NutritionRelative.find(table, candidates)
         : null;
     curated ??= relative?.match;
-    final food =
+    var food =
         chosenFood ?? (curated == null ? null : table.food(curated.foodId));
+    // The household's own pick is taken as meant; the table's match is not
+    // when the line names another state ("kokt ris" against dry rice).
+    if (chosenFood == null &&
+        food != null &&
+        !NutritionLineState.isChoice(text) &&
+        NutritionLineState.conflicts(own, food.name)) {
+      food = null;
+      curated = null;
+    }
     final pinch =
         entry.amount != null &&
         pinchUnits.contains(entry.unit?.trim().toLowerCase());
@@ -180,6 +215,8 @@ class NutritionCalculator {
         storageKey: storageKey,
         status: NutritionLineStatus.noMatch,
         statedGrams: stated,
+        amount: entry.amount?.toDouble(),
+        amountUnit: entry.unit,
       );
     }
     final isRelative = chosenFood == null && relative != null;
@@ -190,15 +227,26 @@ class NutritionCalculator {
         ? null
         : NutritionAmount.grams(
             amount: amount,
-            unit: entry.unit,
+            unit: _clove.hasMatch(name) && _isPieces(entry.unit)
+                ? 'klyfta'
+                : entry.unit,
             match: weights,
           );
+    final size = stated == null && _isPieces(entry.unit)
+        ? NutritionLineState.pieceSize(own, food.name)
+        : 1.0;
     if (ownGrams != null) {
+      final edible = NutritionLineState.edibleShare(
+        own,
+        food.name,
+        weighed: stated != null,
+      );
       return NutritionLine(
         name: name,
         storageKey: storageKey,
         food: food,
-        grams: ownGrams,
+        grams: ownGrams * size * (edible ?? 1),
+        edibleShare: edible,
         chosenByHousehold: chosenFood != null,
         status: NutritionLineStatus.counted,
         enterableUnits: enterable,
@@ -249,8 +297,18 @@ class NutritionCalculator {
       enterableUnits: enterable,
       status: NutritionLineStatus.noAmount,
       statedGrams: stated,
+      amount: amount.toDouble(),
+      amountUnit: entry.unit ?? _leadingSmallUnit(name),
       relative: isRelative,
+      minor: weights.toTaste,
     );
+  }
+
+  /// A small unit the parser left at the head of the name ("2 tärningar
+  /// grönsaksbuljong"), so the line is still known to be light.
+  static String? _leadingSmallUnit(String name) {
+    final first = name.trim().split(RegExp(r'\s+')).first.toLowerCase();
+    return NutritionSummary.smallUnits.contains(first) ? first : null;
   }
 
   static double? _statedGrams(RecipeIngredient entry) {
@@ -334,9 +392,20 @@ class NutritionCalculator {
           .split(_liquidOrContainer)
           .first,
     );
+    // "Kesella kvarg 7%": a brand's fat figure ends the name, so the food
+    // without it is tried too.
+    final noPercent = NutritionKey.lookupKey(
+      name.replaceAll(_percent, ' ').split(_liquidOrContainer).first,
+    );
     return [
       if (whole.isNotEmpty && whole != key) whole,
-      for (final candidate in {key, _normalized(key), head, _normalized(head)})
+      for (final candidate in {
+        key,
+        _normalized(key),
+        head,
+        _normalized(head),
+        noPercent,
+      })
         if (candidate.isNotEmpty)
           for (final words in [candidate.split(' ')])
             for (var i = 0; i < words.length; i++) words.sublist(i).join(' '),
@@ -348,13 +417,12 @@ class NutritionCalculator {
       : NutritionKey.lookupKey(IngredientNormalizer.normalize(key).normalized);
 
   static final _digit = RegExp(r'\d');
+
+  // "5 vitlöksklyftor" counts cloves, not heads, whichever parser read it.
+  static final _clove = RegExp(r'vitlöksklyft', caseSensitive: false);
+  static bool _isPieces(String? unit) =>
+      unit == null || unit.trim().isEmpty || unit.trim().toLowerCase() == 'st';
   static final _liquidOrContainer = RegExp(r'\s+(?:i|på)\s+');
   static final _description = RegExp(r'\s*[,(]');
-
-  static T? _firstOrNull<T>(Iterable<T?> values) {
-    for (final v in values) {
-      if (v != null) return v;
-    }
-    return null;
-  }
+  static final _percent = RegExp(r'\s+\d+(?:[.,]\d+)?\s*%');
 }

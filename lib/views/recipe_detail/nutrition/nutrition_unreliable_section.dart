@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
+import 'package:butlery/services/nutrition/nutrition_summary.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_ingredient_lists.dart';
@@ -19,9 +20,11 @@ class NutritionUnreliableSection extends StatelessWidget {
     required this.onEnterAmount,
     this.notIncluded = const [],
     this.tooMuchNotIncluded = false,
+    this.reason = NutritionHiddenReason.missing,
   });
 
   final List<NutritionLine> missing;
+  final NutritionHiddenReason reason;
   final List<NutritionLine> notIncluded;
 
   /// Adds the reason line saying many ingredients have no amount.
@@ -34,7 +37,10 @@ class NutritionUnreliableSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        NutritionUnreliableBand(tooMuchNotIncluded: tooMuchNotIncluded),
+        NutritionUnreliableBand(
+          tooMuchNotIncluded: tooMuchNotIncluded,
+          reason: reason,
+        ),
         if (missing.isNotEmpty) ...[
           const SizedBox(height: AppDimensions.space16),
           NutritionMissingList(
@@ -56,9 +62,14 @@ class NutritionUnreliableSection extends StatelessWidget {
 /// The neutral raised band (same surface as the other info bands) with the
 /// title and the way on read as one unit; the icon carries no meaning.
 class NutritionUnreliableBand extends StatelessWidget {
-  const NutritionUnreliableBand({super.key, this.tooMuchNotIncluded = false});
+  const NutritionUnreliableBand({
+    super.key,
+    this.tooMuchNotIncluded = false,
+    this.reason = NutritionHiddenReason.missing,
+  });
 
   final bool tooMuchNotIncluded;
+  final NutritionHiddenReason reason;
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +111,16 @@ class NutritionUnreliableBand extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    l10n.nutritionUnreliableBody,
+                    switch (reason) {
+                      NutritionHiddenReason.missing =>
+                        l10n.nutritionUnreliableBody,
+                      NutritionHiddenReason.deepFried =>
+                        l10n.nutritionUnreliableDeepFried,
+                      NutritionHiddenReason.brine =>
+                        l10n.nutritionUnreliableBrine,
+                      NutritionHiddenReason.implausible =>
+                        l10n.nutritionUnreliableImplausible,
+                    },
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: cs.onSurface,
                     ),

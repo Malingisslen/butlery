@@ -15120,6 +15120,18 @@
   "@nutritionUnreliableBody": {
     "description": "BUT-2499 del 3: nutrition figure not reliable."
   },
+  "nutritionUnreliableDeepFried": "Maten friteras, och hur mycket olja den suger upp går inte att veta.",
+  "@nutritionUnreliableDeepFried": {
+    "description": "BUT-2499: why no nutrition figure is shown."
+  },
+  "nutritionUnreliableBrine": "Det mesta av lagen äts inte, så sockret i den går inte att räkna.",
+  "@nutritionUnreliableBrine": {
+    "description": "BUT-2499: why no nutrition figure is shown."
+  },
+  "nutritionUnreliableImplausible": "Siffran blev orimligt hög. Se över mängderna i receptet.",
+  "@nutritionUnreliableImplausible": {
+    "description": "BUT-2499: why no nutrition figure is shown."
+  },
   "nutritionFillInHeading": "Fyll i för att räkna",
   "@nutritionFillInHeading": {
     "description": "BUT-2499 del 3: nutrition figure not reliable."

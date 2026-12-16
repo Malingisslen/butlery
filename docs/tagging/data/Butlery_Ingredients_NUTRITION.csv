@@ -79,7 +79,7 @@ chicken-breast,kycklingfilé,food,1173,Kyckling bröstfilé rå u. skinn,-,,st:1
 chicken-broth,kycklingbuljong,food,1224,Hönsbuljong ätf.,-,100,,,,hönsfond;kycklingfond,v1,v1,
 chicken-ground,kycklingfärs,food,1164,Kyckling kött rå u. skinn,-,,paket:500,,,,v1,v1,
 chicken-thigh,kycklinglår,food,1174,Kyckling lår rå u. skinn,-,,st:70;paket:600,,,,v1,v1,
-chicken-whole,hel kyckling,food,1164,Kyckling kött rå u. skinn,-,,st:1300,,,,v1,v1,
+chicken-whole,hel kyckling,food,1165,Kyckling kött rå m. skinn,-,,st:1300,,,,v1,agent,hel fågel med skinn; vikten med ben räknas med ätlig del 68 %
 chicken-wing,kycklingvingar,food,1168,Kyckling vinge rå m. skinn,-,,st:50;paket:800,,,,v1,v1,
 chili-flakes,chiliflakes,negligible,,,-,,,,,krossad torkad röd chili;krossad chili,v1,v1,
 chili-powder,chilipulver,negligible,,,-,,,,,,v1,v1,
@@ -93,7 +93,7 @@ cloves-ground,malen kryddnejlika,food,7196,Kryddnejlika torkad malen,-,40,,,1,,v
 cocoa-powder,kakaopulver,food,1886,Kakaopulver fett 20-22%,-,45,,,,,v1,v1,
 coconut-cream,kokosgrädde,food,1590,Kokosmjölk fett ca 24%,-,100,burk:400,,,,v1,v1,
 coconut-flesh,kokosflingor,food,1564,Kokosflingor,-,35,,,,,v1,v1,
-coconut-milk,kokosmjölk,food,7266,Kokosmjölk fett ca 18%,-,100,burk:400,,,kokosmjölk light;kokosmjölk på burk,v1,v1,
+coconut-milk,kokosmjölk,food,7266,Kokosmjölk fett ca 18%,-,100,burk:400,,,kokosmjölk på burk,v1,v1,
 coconut-oil,kokosolja,food,6165,Kokosolja,-,90,,,,,v1,v1,
 cod,torsk,food,1246,Torsk rå,-,,st:125;paket:400,,,torskfileer,v1,v1,
 coffee,kaffe,food,1957,Kaffe bryggt,-,100,,,,bryggt kaffe,v1,v1,
@@ -105,7 +105,7 @@ corn-frozen,fryst majs,food,347,Majskorn frysvara,-,70,påse:500,,,,v1,v1,
 cornflakes,cornflakes,food,706,Frukostflingor majs osötad berikad typ cornflakes,-,15,,,,,v1,v1,
 cornstarch,majsstärkelse,food,1945,Majsstärkelse,-,65,,,,,v1,v1,
 cottage-cheese,keso,food,70,Färskost cottage cheese naturell fett 4%,-,100,burk:500,,,,v1,v1,
-couscous,couscous,food,831,Couscous,-,75,,,,kuskus,v1,v1,
+couscous,couscous,food,831,Couscous,-,75,,,,kuskus;fullkornscouscous,v1,v1,
 crab,krabba,food,1397,Krabba kokt,-,,burk:100,,,,v1,v1,
 crab-meat,krabbkött,food,1397,Krabba kokt,-,,burk:100,,,,v1,v1,
 cranberries-dried,torkade tranbär,food,4049,Tranbär torkade,-,40,,,,,v1,v1,
@@ -217,7 +217,7 @@ milk-skimmed,skummjölk,food,5727,"Minimjölk fett < 0,1% berikad",-,103,,,,,v1,
 milk-whole,helmjölk,food,123,Mjölk fett 3% berikad,-,103,,,,,v1,v1,
 mint-fresh,färsk mynta,food,7194,Grönmynta blad,-,8,kruka:30;knippe:25;blad:0.5,,1,,v1,v1,
 mixed-ground,blandfärs,food,2499,Blandfärs rå nöt 50% gris 50% ,-,,paket:500,,,,v1,v1,
-mozzarella,mozzarella,food,2255,Ost mozzarella fett 18%,-,,st:125;paket:125,,,mozzarellakula,v1,v1,
+mozzarella,mozzarella,food,2255,Ost mozzarella fett 18%,-,,st:125;paket:125;påse:125,,,mozzarellakula,v1,v1,
 muesli,müsli,food,721,Frukostflingor müsli flingblandning fullkorn m. frukt nötter socker el. honung,-,55,,,,,v1,v1,
 muscovado,muscovadosocker,food,1893,Brun farin,-,70,,,,,v1,v1,
 mushroom-button,champinjon,food,333,Champinjon,-,40,paket:250;st:15,,,,v1,v1,
@@ -285,7 +285,7 @@ pork-salami,salami,food,1498,Påläggskorv salami rökt,-,,skiva:5;paket:100,,,,
 pork-tenderloin,fläskfilé,food,970,Gris fläskfilé rå,-,,st:400;paket:500,,,innerfilé,v1,agent,innerfilé utan djur är oftast fläsk
 pork-tenderloin-outer,fläskytterfilé,food,970,Gris fläskfilé rå,-,,st:400;paket:500,,,,v1,v1,
 wiener-sausage,wienerkorv,food,1503,Korv wienerkorv kött 73%,-,,st:45;paket:280,,,wienerkorvar,v1,v1,
-potato,potatis,food,4457,Potatis rå,-,,st:100,,,,v1,v1,
+potato,potatis,food,4457,Potatis rå,-,,st:100,,,delikatesspotatis;klyftpotatis,v1,v1,
 potato-floury,mjölig potatis,food,4457,Potatis rå,-,,st:100,,,potatisar av mjölig sort;potatis av mjölig sort,v1,v1,
 potato-new,färskpotatis,food,4457,Potatis rå,-,,st:100,,,skalpotatis,v1,v1,
 potato-starch,potatismjöl,food,1946,Potatismjöl,-,70,,,,,v1,v1,
@@ -419,7 +419,7 @@ brown-beans-swedish,bruna bönor,food,875,Bruna bönor torkade,-,80,,,,,v1,v1,
 kidney-beans,kidneybönor,food,877,Kidney bönor torkade,-,80,,,,kidney bönor,v1,v1,
 chickpeas,kikärtor,food,881,Kikärtor torkade,-,80,,,,,v1,v1,
 white-beans-swedish,vita bönor,food,879,Vita bönor torkade,-,80,,,,,v1,v1,
-fond,fond,food,1223,Köttbuljong ätf.,-,100,,,,,v1,v1,
+fond,fond,food,1223,Köttbuljong ätf.,-,100,,,,oxfond;köttfond,v1,v1,
 kalvfond,kalvfond,food,1223,Köttbuljong ätf.,-,100,,,,,v1,v1,
 attiksprit,ättiksprit,food,1965,Ättiksprit ättiksyra 12%,-,100,,,,,v1,v1,
 aged-cheese,lagrad ost,food,97,Ost hårdost fett 31%,-,40,skiva:10;bit:200,,,,v1,v1,
@@ -1936,3 +1936,14 @@ farm-butter,bondsmör,food,29,Smör fett 80%,-,95,paket:500,,,,butlery,agent,
 ,kryddost,food,96,Ost hårdost fett 28%,-,,,,,,butlery,agent,"närmaste: hårdost fett 28 %; kryddost har kryddor i, energi nära hårdost"
 ,spad,negligible,,,-,,,,,,butlery,agent,
 ,frityrfett,negligible,,,-,,,,,,butlery,agent,fritösfettet hälls bort till största delen; räknas inte
+,kokosmjölk light,food,1566,Kokosmjölk fett ca 6%,-,100,burk:400,,,lätt kokosmjölk;kokosmjölk lätt,butlery,agent,light är 5–9 % fett; LV-raden 6 %
+,kokt ris,food,2515,Ris långkornigt kokt m. salt,kokt,67,,,,kokt jasminris;kokt basmatiris;kokt långkornigt ris;kokt fullkornsris,butlery,agent,USDA 1 kopp kokt ris = 158 g
+,kokt pasta,food,846,Pasta kokt u. salt,kokt,59,,,,kokta makaroner;kokt spagetti;kokt spaghetti,butlery,agent,USDA 1 kopp kokt pasta = 140 g
+,kokta kikärtor,food,3762,Kikärtor torkade kokta m. salt,kokt,69,,,,kokta kikärter,butlery,agent,USDA 1 kopp kokta kikärtor = 164 g
+,kokta linser,food,3822,Röda linser torkade kokta m. salt,kokt,84,,,,kokta röda linser;kokta gröna linser,butlery,agent,USDA 1 kopp kokta linser = 198 g
+,kokta vita bönor,food,3760,Vita bönor torkade kokta m. salt,kokt,75,,,,kokta stora vita bönor,butlery,agent,USDA 1 kopp kokta vita bönor = 179 g
+,kokt ägg,food,2205,Ägg kokt,kokt,,st:50,,,kokta ägg;hårdkokt ägg;hårdkokta ägg,butlery,agent,ett ägg ca 50 g utan skal
+,rökt fläsk,food,1011,Gris sidfläsk rökt,-,,skiva:20,,,rökt sidfläsk;rökt skivat fläsk,butlery,agent,skiva ca 20 g
+,riven ost gratäng,food,96,Ost hårdost fett 28%,-,45,påse:150,,,ost gratäng;riven gratängost,butlery,agent,riven hårdost ca 45 g/dl (USDA 1 kopp riven = 113 g); påse 150 g vanligast
+,vitost,food,94,Salladsost fett 22%,-,90,paket:150;bit:150,,,vitost 20%;salladsost,butlery,agent,som fetaost-raden
+,salvia,negligible,,,-,,,,,färsk salvia,butlery,agent,några blad

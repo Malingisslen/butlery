@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 
@@ -34,9 +35,10 @@ void main() {
   const counted = '100 g vetemjöl';
   const missingNoWeight = '1 drakfrukt';
   const missingSmall = '5 g drakfrukt';
+  const missingSmallUnit = '1 tsk drakfrukt';
 
   test('exactly 80 % counted with nothing heavy missing is reliable', () {
-    final s = _calc([counted, counted, counted, counted, missingNoWeight]);
+    final s = _calc([counted, counted, counted, counted, missingSmallUnit]);
     expect(s.countedLines / s.countableLines, 0.8);
     expect(s.isReliable, isTrue);
   });
@@ -45,7 +47,7 @@ void main() {
     // 11 counted of 14 is 78.6 %.
     final s = _calc([
       for (var i = 0; i < 11; i++) counted,
-      for (var i = 0; i < 3; i++) missingNoWeight,
+      for (var i = 0; i < 3; i++) missingSmallUnit,
     ]);
     expect(s.countedLines / s.countableLines, lessThan(0.8));
     expect(s.isReliable, isFalse);
@@ -67,9 +69,74 @@ void main() {
     expect(s.isReliable, isTrue);
   });
 
-  test('a missing line with no stated weight is stopped only by the share', () {
-    final s = _calc([counted, counted, counted, counted, missingNoWeight]);
-    expect(s.isReliable, isTrue);
+  // Malin 16 Dec: a missing food that can weigh heavily hides the figure,
+  // whatever share of the lines is counted.
+  group('a missing line with no weight', () {
+    test('in pieces, decilitres or packs stops the figure', () {
+      for (final heavy in [
+        missingNoWeight,
+        '4 dl drakfruktspasta',
+        '1 paket drakfrukt',
+        '2 burkar drakfrukt',
+      ]) {
+        final s = _calc([counted, counted, counted, counted, counted, heavy]);
+        expect(s.countedLines / s.countableLines, greaterThan(0.8));
+        expect(s.isReliable, isFalse, reason: heavy);
+      }
+    });
+
+    test('in a small unit, up to one tablespoon, is light', () {
+      for (final light in [
+        missingSmallUnit,
+        '1 krm drakfrukt',
+        '1 msk drakfrukt',
+        '2 kvistar drakfrukt',
+      ]) {
+        final s = _calc([counted, counted, counted, counted, counted, light]);
+        expect(s.isReliable, isTrue, reason: light);
+      }
+    });
+
+    test('two tablespoons is no longer small', () {
+      final s = _calc([
+        counted,
+        counted,
+        counted,
+        counted,
+        counted,
+        '2 msk drakfrukt',
+      ]);
+      expect(s.isReliable, isFalse);
+    });
+
+    test('a spice the table knows but cannot weigh is light', () {
+      final s = _calc([
+        counted,
+        counted,
+        counted,
+        counted,
+        counted,
+        '1 påse cumin',
+      ]);
+      final line = s.missing.single;
+      expect(line.minor, isTrue, reason: 'cumin is a to-taste food');
+      expect(s.isReliable, isTrue);
+    });
+  });
+
+  test('a figure above the kcal ceiling per portion is not shown', () {
+    // 1 kg butter for one portion is about 7 400 kcal: a misread, not a dish.
+    final heavy = _calculator.calculate(
+      ingredients: [RecipeIngredient(name: '', raw: '1000 g smör')],
+      portions: 1,
+    );
+    expect(heavy.perPortion!.kcal, greaterThan(1600));
+    expect(heavy.isReliable, isFalse);
+    final fine = _calculator.calculate(
+      ingredients: [RecipeIngredient(name: '', raw: '1000 g smör')],
+      portions: 8,
+    );
+    expect(fine.isReliable, isTrue);
   });
 
   test('a light missing line is fine', () {
@@ -85,5 +152,135 @@ void main() {
 
   test('an empty recipe is not reliable', () {
     expect(_calc(const []).isReliable, isFalse);
+  });
+
+  group('a figure the recipe cannot give is hidden with its reason', () {
+    test('deep-fried: the fat soaked up is unknown', () {
+      final s = _calc([counted, counted, '2 liter olja till fritering']);
+      expect(s.soaksUpFat, isTrue);
+      expect(s.isReliable, isFalse);
+      expect(s.hiddenReason, NutritionHiddenReason.deepFried);
+    });
+
+    test('frying in a pan is counted, not hidden', () {
+      final s = _calc([counted, counted, '2 msk olja till stekning']);
+      expect(s.soaksUpFat, isFalse);
+      expect(s.isReliable, isTrue);
+      expect(s.hiddenReason, isNull);
+    });
+
+    test('a pickling brine hides the figure', () {
+      final s = _calc([
+        '1 dl ättiksprit 12%',
+        '2 dl strösocker',
+        '3 dl vatten',
+        '2 rödlökar',
+      ]);
+      expect(s.hasBrine, isTrue);
+      expect(s.hiddenReason, NutritionHiddenReason.brine);
+    });
+
+    test('a fried product without an amount is not frying fat', () {
+      final s = _calc([counted, counted, counted, counted, 'friterad lök']);
+      expect(s.soaksUpFat, isFalse);
+    });
+
+    test('radish is no vinegar, a vinegar of the same weight is', () {
+      NutritionSummary withFood(String food) => NutritionSummary(
+        total: const NutrientValues(kcal: 100),
+        basePortions: 4,
+        lines: [
+          NutritionLine(
+            name: food,
+            storageKey: 'x',
+            food: NutritionFood(
+              id: 1,
+              name: food,
+              per100g: const NutrientValues(kcal: 20),
+            ),
+            grams: 200,
+            status: NutritionLineStatus.counted,
+          ),
+        ],
+      );
+      expect(withFood('Rättika').hasBrine, isFalse);
+      expect(withFood('Ättiksprit 12%').hasBrine, isTrue);
+    });
+
+    test('a spoon of vinegar for taste is no brine', () {
+      final s = _calc([counted, counted, '1 msk ättiksprit 12%']);
+      expect(s.hasBrine, isFalse);
+      expect(s.isReliable, isTrue);
+    });
+
+    test('a figure over the ceiling says it is implausible', () {
+      final s = _calculator.calculate(
+        ingredients: [RecipeIngredient(name: '', raw: '1000 g smör')],
+        portions: 1,
+      );
+      expect(s.hiddenReason, NutritionHiddenReason.implausible);
+    });
+
+    test('too much missing asks the user to fill in', () {
+      final s = _calc([counted, '500 g drakfrukt']);
+      expect(s.hiddenReason, NutritionHiddenReason.missing);
+    });
+  });
+
+  group('the line\'s state picks the table row', () {
+    NutritionLine line(String raw) => _calc([raw]).lines.single;
+
+    test('a state after the food still finds the cooked row', () {
+      expect(
+        line('4 fast potatis, kokta med skal').food?.name,
+        'Potatis kokt u. salt',
+      );
+    });
+
+    test('boiled eggs are the boiled food', () {
+      expect(line('4 ägg, kokta').food?.name, 'Ägg kokt');
+    });
+
+    test('dried basil stays negligible though fresh basil has a row', () {
+      expect(line('1 tsk torkad basilika').status, NutritionLineStatus.skipped);
+    });
+
+    test('parboiled rice is the dry rice', () {
+      expect(line('3 dl förkokt ris').food?.name, contains('okokt'));
+    });
+
+    test('a whole chicken counts its meat and is marked estimated', () {
+      final chicken = line('1 hel kyckling');
+      expect(chicken.edibleShare, 0.68);
+      expect(chicken.grams, closeTo(1300 * 0.68, 1e-9));
+      expect(chicken.isEstimatedFood, isTrue);
+    });
+
+    test('a whole fish by weight loses its bones, by piece it does not', () {
+      expect(line('1 kg hel torsk').edibleShare, 0.55);
+      expect(line('2 hela torskar').edibleShare, isNull);
+    });
+
+    test('five garlic cloves are cloves, not heads', () {
+      expect(line('5 st vitlöksklyftor').grams, closeTo(25, 1e-9));
+    });
+
+    test('one part\'s bones do not reach the other part of a split line', () {
+      final lines = _calc(['1 hel kyckling, 5 dl buljong']).lines;
+      final broth = lines.firstWhere((l) => l.name.contains('buljong'));
+      expect(broth.edibleShare, isNull);
+    });
+
+    test('salt for the cooking water does not take the pasta with it', () {
+      final lines = _calc(['400 g pasta + 2 msk salt till kokvattnet']).lines;
+      final pasta = lines.firstWhere((l) => l.name.contains('pasta'));
+      expect(pasta.isCounted, isTrue);
+      expect(pasta.grams, closeTo(400, 1e-9));
+    });
+
+    test('large pieces weigh more than the table\'s piece', () {
+      final plain = line('4 potatisar').grams!;
+      expect(line('4 stora potatisar').grams, closeTo(plain * 1.5, 1e-9));
+    });
   });
 }
