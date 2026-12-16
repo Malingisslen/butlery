@@ -16,6 +16,7 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/services/pantry/household_pantry_merge_service.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -25,6 +26,8 @@ import 'package:butlery/widgets/social/groups/group_household_join_tile.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
 class _MockHouseholdRepository extends Mock implements HouseholdRepository {}
+
+class _MockMergeService extends Mock implements HouseholdPantryMergeService {}
 
 class _MockFeatureFlags extends Mock implements FeatureFlagService {}
 
@@ -71,6 +74,7 @@ Household _household({String? sourceGroupId, String createdBy = _owner}) =>
 
 void main() {
   late _MockHouseholdRepository households;
+  late _MockMergeService pantryMerge;
 
   tearDown(() async {
     ServiceLocator.reset();
@@ -81,6 +85,8 @@ void main() {
     bool enabled = true,
     String? userId = _me,
     List<Household> mine = const [],
+    bool week = false,
+    bool list = false,
   }) {
     households = _MockHouseholdRepository();
     final flags = _MockFeatureFlags();
@@ -89,6 +95,17 @@ void main() {
     when(
       () => flags.isEnabled(FeatureFlags.enableHouseholdAllergenSharing),
     ).thenReturn(enabled);
+    when(
+      () => flags.isEnabled(FeatureFlags.enableHouseholdWeek),
+    ).thenReturn(week);
+    when(
+      () => flags.isEnabled(FeatureFlags.enableHouseholdList),
+    ).thenReturn(list);
+    pantryMerge = _MockMergeService();
+    when(() => pantryMerge.merge(any())).thenAnswer(
+      (_) async =>
+          const HouseholdPantryMergeResult(moved: 1, merged: 0, skipped: 0),
+    );
     when(() => permissions.currentUserId).thenReturn(userId);
     // Any uid, so a hidden row is hidden by the eligibility check and not by
     // an unstubbed read failing.
@@ -104,6 +121,9 @@ void main() {
     container.container.registerSingleton<HouseholdRepository>(households);
     container.container.registerSingleton<FeatureFlagService>(flags);
     container.container.registerSingleton<PermissionService>(permissions);
+    container.container.registerSingleton<HouseholdPantryMergeService>(
+      pantryMerge,
+    );
     ServiceLocator.initialize(container);
   }
 
@@ -210,6 +230,80 @@ void main() {
       () => households.joinGroupHousehold(ownerId: _owner, groupId: _groupId),
     ).called(1);
     expect(find.text(sv.householdJoinedTitle), findsOneWidget);
+  });
+
+  group('the shared pantry', () {
+    const sentence =
+        'Dina skafferivaror läggs ihop med hushållets, och det går inte att '
+        'ångra.';
+
+    Future<void> confirmJoin(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(TextButton, sv.householdJoinAction));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> accept(WidgetTester tester) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text(sv.householdJoinAction),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final (week, list) in [(false, false), (true, false), (false, true)]) {
+      testWidgets('no sentence and no merge with week=$week list=$list', (
+        tester,
+      ) async {
+        wire(week: week, list: list);
+        await pump(tester, _group());
+        await confirmJoin(tester);
+        expect(find.textContaining(sentence), findsNothing);
+        await accept(tester);
+        verifyNever(() => pantryMerge.merge(any()));
+      });
+    }
+
+    testWidgets('with both flags on the dialog says so and the merge runs '
+        'after the join', (tester) async {
+      wire(week: true, list: true);
+      await pump(tester, _group());
+      await confirmJoin(tester);
+      expect(find.textContaining(sentence), findsOneWidget);
+      await accept(tester);
+
+      verify(() => pantryMerge.merge(_me)).called(1);
+      expect(find.text(sv.householdJoinedTitle), findsOneWidget);
+    });
+
+    testWidgets('a full household pantry says so', (tester) async {
+      wire(week: true, list: true);
+      when(
+        () => pantryMerge.merge(any()),
+      ).thenThrow(const HouseholdPantryTooLargeException());
+      await pump(tester, _group());
+      await confirmJoin(tester);
+      await accept(tester);
+
+      expect(find.text(sv.householdJoinedTitle), findsOneWidget);
+      expect(
+        find.textContaining('Hushållets skafferi är fullt.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('another merge failure is silent', (tester) async {
+      wire(week: true, list: true);
+      when(() => pantryMerge.merge(any())).thenThrow(StateError('offline'));
+      await pump(tester, _group());
+      await confirmJoin(tester);
+      await accept(tester);
+
+      expect(find.text(sv.householdJoinedTitle), findsOneWidget);
+      expect(find.textContaining(sv.householdJoinFailed), findsNothing);
+      expect(find.textContaining('fullt'), findsNothing);
+    });
   });
 
   testWidgets('a failed join says so and stays unjoined', (tester) async {

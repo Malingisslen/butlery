@@ -40,9 +40,25 @@ void main() {
     expect(v1Names.length, greaterThan(500));
   });
 
+  // v1 values found wrong when kcal was checked against hand-counted
+  // recipes (BUT-2499, 16 Dec): each name maps to the food it now must.
+  const corrected = {
+    // Light coconut milk is about 6 % fat, not the full 18 %.
+    'kokosmjölk light': 1566,
+    // A whole bird is eaten with its skin; the bone comes off as edible share.
+    'hel kyckling': 1165,
+  };
+
+  test('the corrected v1 names map to their corrected food', () {
+    for (final e in corrected.entries) {
+      expect(v1.curated(e.key)?.foodId, isNot(e.value), reason: e.key);
+      expect(v2.curated(e.key)?.foodId, e.value, reason: e.key);
+    }
+  });
+
   test('every v1 key and alias resolves to the same curated entry', () {
     final diffs = <String>[];
-    for (final name in v1Names) {
+    for (final name in v1Names.difference(corrected.keys.toSet())) {
       final a = v1.curated(name);
       final b = v2.curated(name);
       if (a == null) {

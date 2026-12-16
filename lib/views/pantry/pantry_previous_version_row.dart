@@ -21,6 +21,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/content_time_labels.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
@@ -42,6 +43,7 @@ class PantryPreviousVersionRow extends StatefulWidget {
 class _PantryPreviousVersionRowState extends State<PantryPreviousVersionRow> {
   bool _busy = false;
   bool _failed = false;
+  bool _changedByOther = false;
 
   Future<void> _restore() async {
     final l10n = context.l10n;
@@ -52,9 +54,21 @@ class _PantryPreviousVersionRowState extends State<PantryPreviousVersionRow> {
     setState(() {
       _busy = true;
       _failed = false;
+      _changedByOther = false;
     });
 
-    final restored = await viewModel.restorePrevious(widget.item);
+    PantryItem? restored;
+    try {
+      restored = await viewModel.restorePrevious(widget.item);
+    } on PantryRowChangedByOtherException {
+      // Not retryable: the row now holds someone else's version.
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _changedByOther = true;
+      });
+      return;
+    }
     if (!mounted) return;
     if (restored == null) {
       setState(() {
@@ -68,8 +82,16 @@ class _PantryPreviousVersionRowState extends State<PantryPreviousVersionRow> {
     navigator.pop();
     undo.show(
       l10n.pantryPreviousRestored,
-      onUndo: () => unawaited(viewModel.restorePrevious(restored)),
+      onUndo: () => unawaited(_undo(viewModel, restored!)),
     );
+  }
+
+  Future<void> _undo(PantryViewModel viewModel, PantryItem restored) async {
+    try {
+      await viewModel.restorePrevious(restored);
+    } on PantryRowChangedByOtherException {
+      // Someone else changed the row since: their version stands.
+    }
   }
 
   @override
@@ -111,7 +133,9 @@ class _PantryPreviousVersionRowState extends State<PantryPreviousVersionRow> {
               ),
             ],
           ),
-          if (_failed)
+          if (_changedByOther)
+            InlineError(what: l10n.pantryRestoreChangedByOther)
+          else if (_failed)
             InlineError(
               what: l10n.pantryRestorePreviousFailed,
               actionLabel: l10n.commonRetry,

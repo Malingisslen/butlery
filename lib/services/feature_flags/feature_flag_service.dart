@@ -103,6 +103,9 @@ class FeatureFlagService {
     // and writes. Off until the policy text, the DPIA screening and a try-out
     // with two accounts are done; the server side stands without it.
     'enable_household_week': false,
+    // The household's shared list and pantry (BUT-2561 del 4). Off until the
+    // policy text is published; the merge callable has its own server switch.
+    'enable_household_list': false,
     // Decides WHICH of the on-device recognizer's two strings the parser sees —
     // the one built from its measured lines, or ML Kit's own assembly — AND
     // whether the page geometry travels with it. The page model is always
@@ -514,6 +517,9 @@ abstract final class FeatureFlags {
   static const enableGroupRecurringRules = 'enable_group_recurring_rules';
   // The household's shared week (BUT-2561). Gates the app, not the rules.
   static const enableHouseholdWeek = 'enable_household_week';
+  // The household's list and pantry (BUT-2561 del 4). Gates the app, not the
+  // rules; needs enableHouseholdWeek on too.
+  static const enableHouseholdList = 'enable_household_list';
   // Fridge and freezer boxes (BUT-2486 part 5). Gates the app's views only.
   static const enableMealBoxes = 'enable_meal_boxes';
   // Layout-aware recipe splitting — the split path is LIVE behind this flag;

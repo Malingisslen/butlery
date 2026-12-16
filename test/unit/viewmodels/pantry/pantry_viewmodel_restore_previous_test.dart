@@ -11,6 +11,7 @@ import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/pantry/pantry_previous_version.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 
@@ -129,4 +130,26 @@ void main() {
     expect(vm.items.single, same(row));
     vm.dispose();
   });
+
+  test(
+    'a row another member changed throws the typed refusal, no error',
+    () async {
+      final row = stored.copyWith(
+        previous: PantryPreviousVersion(fields: const {'note': null}, at: at),
+      );
+      final (vm, service) = await loaded(row);
+      when(
+        () => service.restorePrevious(any(), any()),
+      ).thenThrow(const PantryRowChangedByOtherException());
+
+      await expectLater(
+        vm.restorePrevious(row),
+        throwsA(isA<PantryRowChangedByOtherException>()),
+      );
+
+      expect(vm.hasError, isFalse);
+      expect(vm.items.single, same(row));
+      vm.dispose();
+    },
+  );
 }

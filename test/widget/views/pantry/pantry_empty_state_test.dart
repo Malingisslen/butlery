@@ -46,6 +46,7 @@ void main() {
     when(() => vm.expiringItems).thenReturn(const []);
     when(() => vm.itemsByLocation(any())).thenReturn(const []);
     when(() => vm.loadPantry()).thenAnswer((_) async {});
+    when(() => vm.ownRowsToMerge).thenReturn(0);
     TestServiceLocator.registerFactory<PantryViewModel>(() => vm);
   });
 

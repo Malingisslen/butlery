@@ -346,6 +346,32 @@ void main() {
       }
     });
 
+    testWidgets('a weight counted without its bones is marked the same way', (
+      tester,
+    ) async {
+      current = () => _summary([
+        ..._fiveCounted,
+        const NutritionLine(
+          name: 'Hel kyckling',
+          storageKey: 'hel_kyckling',
+          food: _gos,
+          grams: 884,
+          edibleShare: 0.68,
+          status: NutritionLineStatus.counted,
+        ),
+      ]);
+      await pumpSection(tester);
+      await openSheet(tester);
+      await openIngredients(tester);
+
+      expect(
+        find.text(
+          '${sv.nutritionCountedAs('Gös')} ${sv.nutritionRelativeMark}',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('Ändra opens the food picker, not the amount sheet, even when '
         'the amount is estimated too', (tester) async {
       current = () => _summary([
