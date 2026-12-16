@@ -40331,3 +40331,6 @@ Reviewed household_week_stamping_test, payload fixture, family_export_household_
 ### 2026-12-16 — BUT-2499 nutrition notIncluded/relative tests [parsing-tagging-menu]
 Probed real assets: `find` returned gös/torsk/hjort/rådjur for the brief's pairs, but the calculator counted those names without relatives (normalizer strips cuts), so a calculator-level relative test needed "comtekuber". "eventuellt 1 msk socker" reads no amount (deriver), so the garnish becomes notIncluded instead of skipped; "ev. 1 msk socker" stays skipped.
 
+
+### 2026-12-16 — BUT-2561 del 4 PR 2b: service wiring of the household list feed
+Trigger: unified_shopping_service.dart + collaboration_module.dart staged. Added group 'household list (del 4)' to test/unit/services/unified/unified_shopping_service_test.dart (household first and kept first after loadLists, resetForLogout stops feed and drops list, householdTickCounted). Gotcha: `await controller.close()` in tearDown of a single-subscription StreamController nobody listened to never completes (30 s timeout); use `unawaited(close())`.

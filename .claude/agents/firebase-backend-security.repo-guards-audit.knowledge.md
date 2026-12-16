@@ -97,6 +97,10 @@
   `git rev-parse --is-shallow-repository` first: in a shallow clone `-S` stops at the graft
   and its silence proves nothing, so put the history claim in `notVerified` and ask for a
   live-data count of the field the writer stamped (rows it left are what Art. 17 must reach).
+- An Ångra on a MULTI-WRITER list has two legs, and a "touched since" filter on one does not
+  cover the other: a remove leg that keeps rows ticked meanwhile, beside a restore leg that
+  writes the pre-merge row WHOLE, still un-ticks a row another member ticked in the window.
+  Grade each leg against the live row; the single-owner sibling is no precedent.
 - A `set(merge: true)` built to RECREATE a deleted parent ("the write names the box in full,
   so it succeeds when the doc is gone") recreates it on the INVERSE branch too: a removal
   (`FieldValue.delete()` on one key) against a deleted doc writes back an empty ghost row.

@@ -1332,6 +1332,12 @@
       "path": "lib/repositories/firebase/firebase_shopping_repository.dart"
     },
     {
+      "id": "repo-household-shopping",
+      "label": "Hushållets inköpslista (repository)",
+      "context": "repository",
+      "path": "lib/repositories/household_aware_shopping_repository.dart, lib/repositories/firebase/modules/household_list_merge.dart, lib/repositories/firebase/household_shopping_repository.dart, lib/services/shopping/household_list_feed.dart, lib/services/unified/modules/shopping_household_list_module.dart"
+    },
+    {
       "id": "ds-shopping-lists",
       "label": "Inköpslistor (Firestore)",
       "context": "datastore",
@@ -5766,6 +5772,20 @@
           "to": "repo-shopping",
           "payload": "createPersonalList/updateList",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-menu-shopping-generator",
+          "to": "repo-household-shopping",
+          "payload": "BUT-2561 del 4: ligger personen i ett hushåll med listgrinden på skrivs raderna i stället till hushållets gemensamma lista (MenuShoppingListWriter._intoHousehold → HouseholdAwareShoppingRepository → household_list_merge → writeSync); varje rad stämplar sina origins med veckonyckeln (ShoppingItemOrigins.week, ISO-vecka) så att veckans rader kan skiljas från andras i den delade listan",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-household-shopping",
+          "to": "ds-household-list-pantry",
+          "payload": "skriv rader i households/{hid}/lists/main/household_list_items; inköpsvyn visar listan via HouseholdListFeed och ShoppingHouseholdListModule, och bockas en rad fylls hushållets skafferi när den här telefonens bock nådde servern först (UnifiedShoppingViewModel.toggleItemBought → UnifiedShoppingService.householdTickCounted → PantryRouter)",
+          "transport": "Firestore write",
           "verified": true
         },
         {
