@@ -71,6 +71,7 @@ export interface NutritionInputs {
   foodsJson: string;
   refsCsv: string;
   reviewCsv: string;
+  usesCsv: string;
 }
 
 export interface NutritionFiles {
@@ -366,7 +367,7 @@ export function planNutritionChanges(
     nutritionCsv,
     reviewCsv,
     tableJson: encodeTable(table.json),
-    reviewDataJson: buildReviewData(nutritionCsv, inputs.ingredientsCsv, inputs.refsCsv, reviewCsv),
+    reviewDataJson: buildReviewData(nutritionCsv, inputs.ingredientsCsv, inputs.refsCsv, reviewCsv, inputs.usesCsv),
   };
   selfCheck(inputs, files, csv, nextRows, nextReview);
   return { outcomes, order, appliedIds, files };
