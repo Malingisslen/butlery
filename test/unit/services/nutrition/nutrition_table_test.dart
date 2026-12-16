@@ -136,6 +136,27 @@ void main() {
         expect(t.curated('a')!.foodId, 1);
       },
     );
+
+    test('curatedKey names the entry curated returns, after the alias hop', () {
+      final t = _table();
+      expect(t.curatedKey('kycklingfile'), 'kycklingfile');
+      expect(
+        t.curatedKey(NutritionKey.lookupKey('Kycklingbröst')),
+        'kycklingfile',
+      );
+      expect(t.curatedKey('dangling'), isNull);
+      expect(t.curatedKey('kryptonit'), isNull);
+      final own = _table(
+        matching: {
+          'ingredients': {
+            'a': {'food': 1},
+            'b': {'food': 2},
+          },
+          'aliases': {'a': 'b'},
+        },
+      );
+      expect(own.curatedKey('a'), 'a');
+    });
   });
 
   group('negligible', () {

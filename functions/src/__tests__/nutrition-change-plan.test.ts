@@ -14,7 +14,7 @@ import {
   cleanComment, NutritionInputs, planNutritionChanges, QueuedNutritionProposal, readReview, swedishDate,
 } from "../admin/nutrition-change-plan";
 import { parseCsv } from "../admin/nutrition-rules";
-import { REFS_PATH, REVIEW_PATH, rowKey, rowSig, reviewViolations } from "../admin/nutrition-review-data";
+import { REFS_PATH, REVIEW_PATH, rowKey, rowSig, reviewViolations, USES_PATH } from "../admin/nutrition-review-data";
 import { FOODS_PATH, INGREDIENTS_CSV_PATH, NUTRITION_CSV_PATH, TABLE_PATH } from "../admin/nutrition-table";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
@@ -25,6 +25,7 @@ const INPUTS: NutritionInputs = {
   foodsJson: repo(FOODS_PATH),
   refsCsv: repo(REFS_PATH),
   reviewCsv: repo(REVIEW_PATH),
+  usesCsv: repo(USES_PATH),
 };
 const ROWS = new Map(parseCsv(INPUTS.nutritionCsv).map((r) => [rowKey(r), r]));
 const NOW = new Date("2026-12-16T12:00:00Z");

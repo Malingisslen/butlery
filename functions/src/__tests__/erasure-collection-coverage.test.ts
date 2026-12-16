@@ -29,6 +29,7 @@ const FUNCTIONS_SRC = path.resolve(__dirname, "..");
 
 const UNREVIEWED: Record<string, string> = {
   _internal: "not looked at",
+  admin_data: "reference values seeded by a workflow (Livsmedelsverket's portion weights); no user id",
   admins: "admin accounts; holds the admin's own uid",
   audit: "not looked at",
   butlery_archive: "read-only catalog per the rules; not looked at for user ids",
@@ -71,7 +72,8 @@ function walk(dir: string, out: string[] = []): string[] {
 function rulesCollections(): string[] {
   const rules = fs.readFileSync(path.join(REPO, "firestore.rules"), "utf8");
   const names = new Set<string>();
-  for (const m of rules.matchAll(/^ {4}match \/([A-Za-z0-9_-]+)\/\{/gm)) {
+  // A top-level collection, matched by a wildcard or by one named document.
+  for (const m of rules.matchAll(/^ {4}match \/([A-Za-z0-9_-]+)\/(?:\{|[A-Za-z0-9_-]+ \{)/gm)) {
     names.add(m[1]);
   }
   return [...names].sort();

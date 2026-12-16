@@ -298,6 +298,10 @@ void main() {
       );
       expect(summary.lines.single.food!.id, 2);
       expect(summary.lines.single.grams, closeTo(40, 1e-9));
+      expect(
+        NutritionCalculator(table: table).tableKey('malen koriander'),
+        'malen koriander',
+      );
     });
 
     test('a raw-only legacy line is derived and counted', () {
@@ -321,6 +325,40 @@ void main() {
         expect(summary.lines.single.status, NutritionLineStatus.notIncluded);
       },
     );
+
+    test('tableKey names the entry a counted line was matched to', () {
+      final calc = _calc();
+      final summary = calc.calculate(
+        ingredients: [
+          _line(1, 'knippe', 'färsk koriander'),
+          _line(2, 'st', 'Kycklingfile'),
+        ],
+        portions: 1,
+      );
+      expect(
+        [
+          for (final l in summary.lines) calc.tableKey(l.name),
+        ],
+        ['koriander', 'kycklingfile'],
+      );
+      // Through an alias the key is the entry's, not the name written.
+      final aliased = NutritionCalculator(
+        table: NutritionTable.fromJsonStrings(
+          foodsJson: jsonEncode({
+            'foods': [_food(11, 'Kycklingfilé')],
+          }),
+          matchingJson: jsonEncode({
+            'ingredients': {
+              'kycklingfilé': {'food': 11},
+            },
+            'aliases': {'kycklingbröst': 'kycklingfilé'},
+          }),
+        ),
+      );
+      expect(aliased.tableKey('Kycklingbröst'), 'kycklingfile');
+      expect(calc.tableKey('peppar'), isNull);
+      expect(calc.tableKey('kryptonit'), isNull);
+    });
   });
 
   group('household choices', () {

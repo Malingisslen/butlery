@@ -30,6 +30,7 @@ import { scrubIngredientChangeRequestAuthors } from "../account/cascade/ingredie
 import {
   INGREDIENT_CHANGE_COLUMNS,
   INGREDIENT_CHANGE_REQUEST_KEYS,
+  NUTRITION_CHANGE_REQUEST_KEYS,
 } from "../exports/erasure-residue/account-sections";
 import { SERVER_WRITTEN_PROPOSAL_KEYS } from "../admin/create-ingredient-change-pr";
 import { APPLIED_STAMP_KEYS } from "../admin/mark-applied-core";
@@ -94,7 +95,13 @@ async function serverStatusScenario(): Promise<void> {
     kind: "occasionList", listKey: "christmas.titleWords", oldWords: ["jul"], newWords: ["jul", "skinka"],
     status: "inReview", prNumber: 6, createdBy: UID,
   });
+  db.set(`${COL}/nutrition`, {
+    kind: "nutrition", rowKey: "fake-food|dl", sig: "0123456789ab", action: "fel", comment: "fel vikt",
+    status: "conflict", reason: "row-changed", csvValue: { "fake-food|dl": "ba9876543210" }, createdBy: UID,
+  });
   const ok = await scrubIngredientChangeRequestAuthors(asDb(db), UID);
+  check("a nutrition proposal is scrubbed and keeps its verdict",
+    db.get(`${COL}/nutrition`)?.createdBy === null && db.get(`${COL}/nutrition`)?.comment === "fel vikt");
   check("inReview, conflict, rejected and word-list proposals are scrubbed", ok === true &&
     db.get(`${COL}/review`)?.createdBy === null && db.get(`${COL}/review`)?.prNumber === 4 &&
     db.get(`${COL}/conflict`)?.withdrawnBy === null && db.get(`${COL}/conflict`)?.createdBy === OTHER &&
@@ -217,6 +224,25 @@ function allowlistPins(): void {
     "the export's proposal keys are every storable key except the two uid fields, plus the server's",
     JSON.stringify(Object.keys(INGREDIENT_CHANGE_REQUEST_KEYS).sort()) === JSON.stringify([...storable].sort()),
     `${Object.keys(INGREDIENT_CHANGE_REQUEST_KEYS).sort()} vs ${[...storable].sort()}`,
+  );
+
+  // A nutrition proposal is exported through its own list (`kind: nutrition`).
+  const createNutrition = block.match(/function nutritionCreateOk\(\)[\s\S]*?keys\(\)\.hasOnly\(\[([^\]]*)\]/);
+  const editCells = block.match(/function nutritionEditOk\(e\)[\s\S]*?keys\(\)\.hasOnly\(\[([^\]]*)\]/);
+  check("rules nutrition create and edit key lists found", createNutrition !== null && editCells !== null);
+  const storableNutrition = new Set([...quoted(createNutrition?.[1] ?? ""), ...quoted(update?.[1] ?? "")]);
+  storableNutrition.delete("createdBy");
+  storableNutrition.delete("withdrawnBy");
+  for (const k of [...SERVER_WRITTEN_PROPOSAL_KEYS, ...APPLIED_STAMP_KEYS]) storableNutrition.add(k);
+  check(
+    "the export's nutrition keys are every storable key except the two uid fields, plus the server's",
+    JSON.stringify(Object.keys(NUTRITION_CHANGE_REQUEST_KEYS).sort()) === JSON.stringify([...storableNutrition].sort()),
+    `${Object.keys(NUTRITION_CHANGE_REQUEST_KEYS).sort()} vs ${[...storableNutrition].sort()}`,
+  );
+  const edit = NUTRITION_CHANGE_REQUEST_KEYS.edit as { map: Record<string, unknown> };
+  check(
+    "the export's edit cells are the rules' cells",
+    JSON.stringify(Object.keys(edit.map).sort()) === JSON.stringify(quoted(editCells?.[1] ?? "")),
   );
 }
 
