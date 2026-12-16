@@ -117,6 +117,10 @@ String _generatedBlock() {
         ..sort((a, b) => a.path.compareTo(b.path));
   for (final file in icons) {
     out.writeln(_symbol(file));
+    final name = file.uri.pathSegments.last.replaceAll('.svg', '');
+    if (_outlineVariants.contains(name)) {
+      out.writeln(_symbol(file, outline: true));
+    }
   }
   out
     ..writeln('</svg>')
@@ -127,8 +131,12 @@ String _generatedBlock() {
 // The masters carry their paint on the root <svg>; a <symbol> keeps it on a
 // <g>. A drawn stroke reads --icon-stroke so a 12-14 px use can take the
 // manual's heavier 2.2 stroke without a second copy of the glyph.
-String _symbol(File file) {
-  final name = file.uri.pathSegments.last.replaceAll('.svg', '');
+const _outlineVariants = ['bookmark', 'heart', 'star'];
+
+String _symbol(File file, {bool outline = false}) {
+  final name =
+      file.uri.pathSegments.last.replaceAll('.svg', '') +
+      (outline ? '-outline' : '');
   final svg = file.readAsStringSync();
   final root = RegExp(r'<svg([^>]*)>').firstMatch(svg)!;
   String attr(String key) =>
@@ -140,8 +148,10 @@ String _symbol(File file) {
       .map((l) => l.trim())
       .where((l) => l.isNotEmpty)
       .join();
-  final stroke = attr('stroke');
-  final paint = StringBuffer('fill="${attr('fill')}" stroke="$stroke"');
+  final stroke = outline ? 'currentColor' : attr('stroke');
+  final paint = StringBuffer(
+    'fill="${outline ? 'none' : attr('fill')}" stroke="$stroke"',
+  );
   if (stroke != 'none') {
     // --icon-stroke is always in 24 px terms, so a glyph drawn on a larger
     // grid (the 160 px nav icons) scales it to its own units.
@@ -149,18 +159,19 @@ String _symbol(File file) {
     // (displayWindow in butlery_glyph.dart), so the symbol does too.
     final box = double.tryParse(attr('viewBox').split(' ').last) ?? 24;
     final k = (box == 160 ? 116 : box) / 24;
-    final base = double.parse(attr('stroke-width'));
+    final base = outline ? 1.75 : double.parse(attr('stroke-width'));
     final width = k == 1
-        ? 'var(--icon-stroke,${attr('stroke-width')})'
+        ? 'var(--icon-stroke,${outline ? '1.75' : attr('stroke-width')})'
         : 'calc(var(--icon-stroke,${(base / k).toStringAsFixed(2)})*${k.toStringAsFixed(4)})';
     paint.write(
-      ' stroke-linecap="${attr('stroke-linecap')}"'
-      ' stroke-linejoin="${attr('stroke-linejoin')}"'
+      ' stroke-linecap="${outline ? 'round' : attr('stroke-linecap')}"'
+      ' stroke-linejoin="${outline ? 'round' : attr('stroke-linejoin')}"'
       ' style="stroke-width:$width"',
     );
   }
-  final viewBox =
-      attr('viewBox') == '0 0 160 160' ? '22 22 116 116' : attr('viewBox');
+  final viewBox = attr('viewBox') == '0 0 160 160'
+      ? '22 22 116 116'
+      : attr('viewBox');
   return '<symbol id="i-$name" viewBox="$viewBox">'
       '<g $paint>$body</g></symbol>';
 }
