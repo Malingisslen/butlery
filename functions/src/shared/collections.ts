@@ -143,6 +143,9 @@ export const Collections = {
   // One record per `createIngredientChangePr` run: hashed admin uid, PR
   // number and counts. Admin SDK only.
   ingredientChangeRuns: "ingredient_change_runs",
+  // Admin-only reference documents; `naring_lv` holds Livsmedelsverket's
+  // portion weights, written by the seed workflow only.
+  adminData: "admin_data",
 } as const;
 
 /** The id of a household's shopping list. */
