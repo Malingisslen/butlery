@@ -32,7 +32,7 @@ chapter over 20,000.
 | `users/{uid}/friend_categories` (owner create/update, member self-edit) | `friend-categories-rules.test.ts` | `test:rules:friend-categories` |
 | `/shopping_list_templates`, `/menu_templates` (no block) | `shopping-list-templates-rules.test.ts`, `menu-templates-rules.test.ts` | `test:rules:shopping-list-templates`, `test:rules:menu-templates` |
 | BUT-920 guest mode: every `!isGuest()` limb, `isAgeCompliant()`'s guest clause, `/guest_quotas` | `guest-mode-rules.test.ts` | `test:rules:guest-mode` |
-| `/ingredient_change_requests` (admin read/create, withdraw-only update) | `ingredient-change-requests-rules.test.ts` | `test:rules:ingredient-change-requests` |
+| `/ingredient_change_requests` (admin read/create, withdraw-only update), **and `/admin_data/naring_lv`** | `ingredient-change-requests-rules.test.ts` | `test:rules:ingredient-change-requests` |
 | `users/{uid}/meal_boxes` (owner-only, guest's own uid) | `meal-boxes-rules.test.ts` | `test:rules:meal-boxes` |
 | All of the above                      | (sequence)                 | `test:rules:all`          |
 
