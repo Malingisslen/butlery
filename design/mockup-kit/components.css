@@ -22,7 +22,7 @@
   --cs-outline-variant: var(--butlery-border-subtle);
   --cs-disabled-fill: var(--butlery-surface-disabled);
   --cs-disabled-text: var(--butlery-text-disabled);
-  --page-margin: 24px;
+  --page-margin: 16px;
   color: var(--cs-on-surface);
 }
 [data-theme="dark"] { color-scheme: dark; }

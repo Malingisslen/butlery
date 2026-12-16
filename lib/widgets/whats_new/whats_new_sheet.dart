@@ -87,7 +87,7 @@ class WhatsNewSheet extends StatelessWidget {
         AppDimensions.layoutMargin,
         0,
         AppDimensions.layoutMargin,
-        AppDimensions.layoutMargin,
+        AppDimensions.space24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

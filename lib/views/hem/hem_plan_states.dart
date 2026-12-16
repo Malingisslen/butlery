@@ -23,9 +23,9 @@ class HemPlanLoading extends StatelessWidget {
     final message = context.l10n.hemLoadingPlan;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         AppDimensions.space16,
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         0,
       ),
       child: Column(

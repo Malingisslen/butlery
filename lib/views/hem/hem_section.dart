@@ -126,9 +126,9 @@ class HemSection extends StatelessWidget {
         return [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppDimensions.space24,
+              AppDimensions.layoutMargin,
               AppDimensions.space16,
-              AppDimensions.space24,
+              AppDimensions.layoutMargin,
               0,
             ),
             child: ButlerySectionState.error(
@@ -183,9 +183,9 @@ class HemGreeting extends StatelessWidget {
     final date = hemDate(context, now);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
+        AppDimensions.layoutMargin,
         AppDimensions.space24,
-        AppDimensions.space24,
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         0,
       ),
       child: Column(
@@ -339,9 +339,9 @@ class HemTonightCard extends StatelessWidget {
           ],
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppDimensions.space24,
+              AppDimensions.layoutMargin,
               AppDimensions.space12,
-              AppDimensions.space24,
+              AppDimensions.layoutMargin,
               AppDimensions.space12,
             ),
             child: FocusRingSurface(
@@ -441,9 +441,9 @@ class HemFetchedAtLine extends StatelessWidget {
     final time = DateFormat.Hm(locale).format(fetchedAt);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         AppDimensions.space8,
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         0,
       ),
       child: Text(

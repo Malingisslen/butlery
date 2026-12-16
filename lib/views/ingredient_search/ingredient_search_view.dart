@@ -78,7 +78,7 @@ class _IngredientSearchContent extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space24,
+            horizontal: AppDimensions.layoutMargin,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

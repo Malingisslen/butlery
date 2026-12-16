@@ -218,15 +218,13 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
   // Ovan och under läggs på skalan i tokens.json
   // space.scale (rad 468–475): 16 ovan, 12 under.
   //
-  // Sidmarginalen följer tokens.json space.layoutMargin (rad 464–467: 20 vid
-  // 320 dp, 24 vid 360–430 dp), så att titeln och innehållet under delar
-  // vänsterkant (paket 4, Q-P4-14). Ritningens 18 px är varken 16 eller
-  // layoutMargin, och tokenet är innehållets kanoniska rytm. Tolkning.
+  // Sidmarginalen följer tokens.json space.layoutMargin, så att titeln och
+  // innehållet under delar vänsterkant (paket 4, Q-P4-14).
   static const double _padTop = AppDimensions.space16;
   static const double _padBottom = AppDimensions.space12;
 
-  /// Sidmarginalen för [context]: tokens.json space.layoutMargin, 20 under
-  /// 360 dp och 24 därifrån (AppDimensions.layoutMarginOf).
+  /// Sidmarginalen för [context]: tokens.json space.layoutMargin
+  /// (AppDimensions.layoutMarginOf).
   static double sideMargin(BuildContext context) =>
       AppDimensions.layoutMarginOf(context);
 

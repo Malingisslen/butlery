@@ -356,12 +356,12 @@ void main() {
       return result;
     }
 
-    testWidgets('is 20 below 360 dp and 24 from 360', (tester) async {
+    testWidgets('is 16 at every phone width', (tester) async {
       for (final entry in {
-        320.0: 20.0,
-        359.0: 20.0,
-        360.0: 24.0,
-        430.0: 24.0,
+        320.0: 16.0,
+        359.0: 16.0,
+        360.0: 16.0,
+        430.0: 16.0,
       }.entries) {
         final m = await marginAt(tester, entry.key);
         expect(m.start, entry.value, reason: 'width ${entry.key}');

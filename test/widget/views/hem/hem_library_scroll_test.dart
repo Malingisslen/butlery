@@ -82,25 +82,18 @@ Widget _app(HemViewModel vm, {required bool grid, double textScale = 2}) {
               onStartCooking: (_) {},
               onOpenMenu: () {},
             ),
-            body: Column(
-              children: [
-                const SizedBox(height: 56, child: Text('Sök')),
-                Expanded(
-                  child: grid
-                      ? ContentSizedGrid(
-                          primary: true,
-                          columns: 1,
-                          spacing: 8,
-                          itemCount: _count,
-                          itemBuilder: (_, i) => _card(i),
-                        )
-                      : ListView.builder(
-                          itemCount: _count,
-                          itemBuilder: (_, i) => _card(i),
-                        ),
-                ),
-              ],
-            ),
+            body: grid
+                ? ContentSizedGrid(
+                    primary: true,
+                    columns: 1,
+                    spacing: 8,
+                    itemCount: _count,
+                    itemBuilder: (_, i) => _card(i),
+                  )
+                : ListView.builder(
+                    itemCount: _count,
+                    itemBuilder: (_, i) => _card(i),
+                  ),
           ),
         ),
       ),

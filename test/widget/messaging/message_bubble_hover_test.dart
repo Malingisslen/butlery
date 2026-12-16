@@ -16,6 +16,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/hoverable_card.dart';
 import 'package:butlery/widgets/messaging/message_bubble.dart';
 
@@ -29,21 +30,6 @@ Widget _wrap(Widget child) => MaterialApp(
     GlobalCupertinoLocalizations.delegate,
   ],
   theme: AppTheme.lightTheme,
-  home: Scaffold(body: child),
-);
-
-Widget _wrapThemed(Widget child, Brightness brightness) => MaterialApp(
-  locale: const Locale('sv'),
-  supportedLocales: AppLocalizations.supportedLocales,
-  localizationsDelegates: const [
-    AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ],
-  theme: AppTheme.lightTheme,
-  darkTheme: AppTheme.darkTheme,
-  themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
   home: Scaffold(body: child),
 );
 
@@ -220,27 +206,16 @@ void main() {
     });
   });
 
-  group('MessageBubble avatar disc (BUT-2183)', () {
-    for (final brightness in Brightness.values) {
-      testWidgets('${brightness.name}: surface.raised, opaque', (tester) async {
-        await tester.pumpWidget(
-          _wrapThemed(
-            MessageBubble(message: _message(), currentUserId: 'me'),
-            brightness,
-          ),
-        );
-        final cs = Theme.of(
-          tester.element(find.byType(MessageBubble)),
-        ).colorScheme;
-
-        final disc = tester
-            .widgetList<Container>(find.byType(Container))
-            .map((c) => c.decoration)
-            .whereType<BoxDecoration>()
-            .singleWhere((d) => d.shape == BoxShape.circle);
-        expect(disc.color, cs.surfaceContainerHighest);
-        expect(disc.color!.a, 1.0);
-      });
-    }
+  group('MessageBubble avatar', () {
+    testWidgets('is the shared AvatarCircle at the row size', (tester) async {
+      await tester.pumpWidget(
+        _wrap(MessageBubble(message: _message(), currentUserId: 'me')),
+      );
+      expect(find.byType(AvatarCircle), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(AvatarCircle)),
+        Size.square(AvatarCircleSize.row.pixels),
+      );
+    });
   });
 }

@@ -97,7 +97,7 @@ class _CuisineSheet extends StatelessWidget {
             AppDimensions.layoutMarginOf(context),
             0,
             AppDimensions.layoutMarginOf(context),
-            AppDimensions.layoutMargin,
+            AppDimensions.space24,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

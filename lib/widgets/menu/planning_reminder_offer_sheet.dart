@@ -100,7 +100,7 @@ class _PlanningReminderOfferSheetState
         AppDimensions.layoutMarginOf(context),
         0,
         AppDimensions.layoutMarginOf(context),
-        AppDimensions.layoutMargin,
+        AppDimensions.space24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
