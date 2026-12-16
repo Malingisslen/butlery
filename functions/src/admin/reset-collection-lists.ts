@@ -380,6 +380,10 @@ export const COLLECTIONS_TO_KEEP = [
   // `allow write: if false` in firestore.rules — the same class as
   // `tag_configs` above.
   "menu_lexicon",
+  // BUT-2499: reference weights for the admin view's Näring tab. Seed data
+  // with `allow write: if false`, the same class as `tag_configs`, and no
+  // user data.
+  "admin_data",
   // The product's own measurement series. KEPT per the dated entry in
   // `.claude/rules/accepted-deviations.md`, which also states what a reset
   // still deletes under it: `pruneAnalytics` removes every subcollection that

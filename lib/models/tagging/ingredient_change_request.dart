@@ -5,6 +5,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/tagging/ingredient_allergen_impact.dart';
 import 'package:butlery/models/tagging/ingredient_column.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/models/tagging/nutrition_verdict.dart';
 
 /// Wire names are what Firestore rules and the later apply step match on.
 enum IngredientChangeStatus {
@@ -99,6 +100,7 @@ class IngredientChangeRequest {
     this.listKey = '',
     this.oldWords = const [],
     this.newWords = const [],
+    this.nutrition,
   });
 
   /// A word-list proposal (admin-vy step D): replaces one list in
@@ -123,13 +125,41 @@ class IngredientChangeRequest {
        appliedAt = null,
        reason = null,
        csvValue = null,
-       kind = kOccasionListKind;
+       kind = kOccasionListKind,
+       nutrition = null;
+
+  /// A verdict on one row of the nutrition list (BUT-2499, tab Näring).
+  const IngredientChangeRequest.nutritionVerdict({
+    required NutritionVerdict this.nutrition,
+    this.batchId,
+  }) : id = '',
+       ingredientId = '',
+       changes = const [],
+       ingredientUpdatedAt = null,
+       note = '',
+       status = IngredientChangeStatus.pending,
+       createdBy = '',
+       createdAt = null,
+       withdrawnAt = null,
+       withdrawnBy = null,
+       expireAt = null,
+       prNumber = null,
+       appliedAt = null,
+       reason = null,
+       csvValue = null,
+       kind = kNutritionKind,
+       listKey = '',
+       oldWords = const [],
+       newWords = const [];
 
   /// A document without `kind` is an ingredient proposal.
   static const String kIngredientKind = 'ingredient';
 
   /// The `kind` of a word-list proposal, as the rules and the server match it.
   static const String kOccasionListKind = 'occasionList';
+
+  /// The `kind` of a nutrition verdict.
+  static const String kNutritionKind = 'nutrition';
 
   final String id;
   final String ingredientId;
@@ -166,7 +196,12 @@ class IngredientChangeRequest {
   final List<String> oldWords;
   final List<String> newWords;
 
+  /// Nutrition verdicts only; null on every other kind.
+  final NutritionVerdict? nutrition;
+
   bool get isWordList => kind == kOccasionListKind;
+
+  bool get isNutrition => kind == kNutritionKind;
 
   /// On a word-list conflict, the words main holds now.
   List<String>? get mainWords {
@@ -198,6 +233,7 @@ class IngredientChangeRequest {
     listKey: listKey,
     oldWords: oldWords,
     newWords: newWords,
+    nutrition: nutrition,
   );
 
   IngredientFieldChange? changeFor(IngredientColumn column) {
@@ -218,7 +254,9 @@ class IngredientChangeRequest {
 
   /// The creation document. The key set is exactly what the rules accept:
   /// optional keys are left out, never written as null or empty.
-  Map<String, dynamic> toFirestore() => isWordList
+  Map<String, dynamic> toFirestore() => isNutrition
+      ? _nutritionDocument()
+      : isWordList
       ? {
           'kind': kOccasionListKind,
           'listKey': listKey,
@@ -231,6 +269,15 @@ class IngredientChangeRequest {
           'createdAt': FieldValue.serverTimestamp(),
         }
       : _ingredientDocument();
+
+  Map<String, dynamic> _nutritionDocument() => {
+    'kind': kNutritionKind,
+    ...?nutrition?.toFields(),
+    if (batchId != null) 'batchId': batchId,
+    'status': IngredientChangeStatus.pending.wireName,
+    'createdBy': createdBy,
+    'createdAt': FieldValue.serverTimestamp(),
+  };
 
   Map<String, dynamic> _ingredientDocument() => {
     'ingredientId': ingredientId,
@@ -279,6 +326,9 @@ class IngredientChangeRequest {
       listKey: (data['listKey']?.toString()).orEmpty(),
       oldWords: _words(data['oldWords']),
       newWords: _words(data['newWords']),
+      nutrition: data['kind'] == kNutritionKind
+          ? NutritionVerdict.fromFirestore(data)
+          : null,
     );
   }
 

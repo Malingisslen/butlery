@@ -67,6 +67,10 @@
   `meal_boxes` (BUT-2486 part 5): `is int`, `is map` (beside `size() <= 60`, fed `3`) and both
   `is string` guards survived deletion 24/24; `2.5`, `[1]`/`"abc"`, `["r"]`, `["Chili"]` each
   killed exactly its own mutant.
+  **A type guard before a method only its type has is unreachable the same way**: `e is map`
+  before `e.keys()`, `x is string` before `x.matches(...)` — every wrong type already
+  CEL-errors on the method. Measured on `nutritionEditOk`/`nutritionCreateOk` (BUT-2499):
+  deleting either left the suite green; report them as redundant, not as covered.
 - Chained `.get(field, default)` is safe-by-construction against an absent PARENT map;
   CEL `in` on a map checks KEYS only, never values.
 - **A ±1 STEP rule is THREE disjuncts (unchanged / +1 / −1) and needs one mutant PER

@@ -26,7 +26,7 @@ import {
 import { serverTimestamp, Timestamp } from "firebase/firestore";
 
 const PROJECT_ID = "butlery-rules-ingredient-change-requests";
-const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
+const RULES_PATH = process.env.PROBE_RULES_PATH ?? path.resolve(__dirname, "../../../firestore.rules");
 const COLLECTION = "ingredient_change_requests";
 
 const ADMIN_UID = "admin-uid";
@@ -589,6 +589,234 @@ test("a word-list proposal is withdrawn like an ingredient proposal, and its wor
   await assertFails(admin().doc(`${COLLECTION}/o25`).update({ newWords: ["sill"] }));
   await assertFails(admin().doc(`${COLLECTION}/o25`).update(withdrawal(ADMIN_UID, { newWords: ["sill"] })));
   await assertSucceeds(admin().doc(`${COLLECTION}/o25`).update(withdrawal(ADMIN_UID)));
+});
+
+// Step E: nutrition proposals (BUT-2499)
+
+// The shape nutrition-change-plan.ts reads. Every value here is invented:
+// no fixture carries a reference weight.
+function nutrition(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    kind: "nutrition",
+    rowKey: "almond-flour",
+    sig: "0a1b2c3d4e5f",
+    action: "ok",
+    status: "pending",
+    createdBy: ADMIN_UID,
+    createdAt: serverTimestamp(),
+    ...extra,
+  };
+}
+
+function nutritionEdit(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return { foodId: "123", state: "ra", gPerDl: "55", units: "st:120;msk:8", ...extra };
+}
+
+const felBody = (extra: Record<string, unknown> = {}) =>
+  nutrition({ action: "fel", comment: "Fel livsmedel, ska vara rostad.", ...extra });
+const editBody = (extra: Record<string, unknown> = {}) =>
+  nutrition({ action: "edit", edit: nutritionEdit(), ...extra });
+
+function without(body: Record<string, unknown>, key: string): Record<string, unknown> {
+  const copy = { ...body };
+  delete copy[key];
+  return copy;
+}
+
+test("nutrition: admin can create an ok verdict", async () => {
+  await assertSucceeds(admin().doc(`${COLLECTION}/n-ok`).set(nutrition()));
+});
+
+test("nutrition: admin can create a fel verdict with a comment", async () => {
+  await assertSucceeds(admin().doc(`${COLLECTION}/n-fel`).set(felBody()));
+});
+
+test("nutrition: admin can create an edit with all four cells", async () => {
+  await assertSucceeds(admin().doc(`${COLLECTION}/n-edit`).set(editBody({ comment: "Ny vikt." })));
+});
+
+test("nutrition: an edit may clear gPerDl and units with empty strings", async () => {
+  await assertSucceeds(
+    admin().doc(`${COLLECTION}/n-edit-empty`).set(editBody({ edit: nutritionEdit({ gPerDl: "", units: "" }) })),
+  );
+});
+
+test("nutrition: an ok verdict may carry a 500-character comment and a batchId", async () => {
+  await assertSucceeds(
+    admin().doc(`${COLLECTION}/n-ok-max`).set(nutrition({ comment: "x".repeat(500), batchId: "b".repeat(100) })),
+  );
+});
+
+test("nutrition: an edit may carry units of 400 characters", async () => {
+  await assertSucceeds(
+    admin().doc(`${COLLECTION}/n-units-400`).set(editBody({ edit: nutritionEdit({ units: "u".repeat(400) }) })),
+  );
+});
+
+// Fail-closed controls on the action ternary: a null edit is "no edit" off
+// the edit branch, and is not an edit on it.
+test("nutrition: an ok verdict with edit null is accepted", async () => {
+  await assertSucceeds(admin().doc(`${COLLECTION}/n-ok-null-edit`).set(nutrition({ edit: null })));
+});
+
+test("nutrition: an edit action with edit null is refused", async () => {
+  await assertFails(admin().doc(`${COLLECTION}/n-edit-null`).set(editBody({ edit: null })));
+});
+
+test("nutrition: an edit action without an edit is refused", async () => {
+  await assertFails(admin().doc(`${COLLECTION}/n-edit-absent`).set(without(editBody(), "edit")));
+});
+
+test("nutrition: non-admin cannot create a verdict", async () => {
+  await assertFails(
+    env.authenticatedContext(USER_UID).firestore().doc(`${COLLECTION}/n-user`).set(nutrition({ createdBy: USER_UID })),
+  );
+});
+
+// Each case changes one thing in an accepted body.
+const NUTRITION_DENIES: [string, Record<string, unknown>][] = [
+  ["kind occasionList", nutrition({ kind: "occasionList" })],
+  ["kind ingredient", nutrition({ kind: "ingredient" })],
+  ["an extra key (note)", nutrition({ note: "x" })],
+  ["an extra key (ingredientId)", nutrition({ ingredientId: "almond-flour" })],
+  ["no rowKey", without(nutrition(), "rowKey")],
+  ["an empty rowKey", nutrition({ rowKey: "" })],
+  ["a rowKey of 121 characters", nutrition({ rowKey: "r".repeat(121) })],
+  ["a rowKey that is not a string", nutrition({ rowKey: ["almond-flour"] })],
+  ["no sig", without(nutrition(), "sig")],
+  ["a sig in upper case", nutrition({ sig: "0A1B2C3D4E5F" })],
+  ["a sig of 11 characters", nutrition({ sig: "0a1b2c3d4e5" })],
+  ["a sig of 13 characters", nutrition({ sig: "0a1b2c3d4e5f0" })],
+  ["a sig with a non-hex letter", nutrition({ sig: "0a1b2c3d4e5g" })],
+  ["an unknown action", nutrition({ action: "delete" })],
+  ["no action", without(nutrition(), "action")],
+  ["a fel verdict without a comment", without(felBody(), "comment")],
+  ["a fel verdict with a null comment", felBody({ comment: null })],
+  ["a fel verdict with a blank comment", felBody({ comment: "   " })],
+  ["a comment of 501 characters", nutrition({ comment: "x".repeat(501) })],
+  ["a comment that is not a string", nutrition({ comment: ["x"] })],
+  ["an edit on an ok verdict", nutrition({ edit: nutritionEdit() })],
+  ["an edit on a fel verdict", felBody({ edit: nutritionEdit() })],
+  ["an edit that is not a map", editBody({ edit: "123" })],
+  ["an edit without units", editBody({ edit: without(nutritionEdit(), "units") })],
+  ["an edit without foodId", editBody({ edit: without(nutritionEdit(), "foodId") })],
+  ["an edit with an extra field", editBody({ edit: nutritionEdit({ lv_food_name: "x" }) })],
+  ["an edit with a numeric gPerDl", editBody({ edit: nutritionEdit({ gPerDl: 55 }) })],
+  // A list answers size() as a string does, so only it reaches `is string`.
+  ["an edit with gPerDl as a list", editBody({ edit: nutritionEdit({ gPerDl: ["55"] }) })],
+  ["an edit with a numeric foodId", editBody({ edit: nutritionEdit({ foodId: 123 }) })],
+  ["an edit with foodId 0123", editBody({ edit: nutritionEdit({ foodId: "0123" }) })],
+  ["an edit with a seven-digit foodId", editBody({ edit: nutritionEdit({ foodId: "1234567" }) })],
+  ["an edit with an unknown state", editBody({ edit: nutritionEdit({ state: "rå" }) })],
+  ["an edit with gPerDl of 13 characters", editBody({ edit: nutritionEdit({ gPerDl: "1".repeat(13) }) })],
+  ["an edit with units of 401 characters", editBody({ edit: nutritionEdit({ units: "u".repeat(401) }) })],
+  ["an edit with units that are not a string", editBody({ edit: nutritionEdit({ units: ["st:120"] }) })],
+  ["createdBy another admin", nutrition({ createdBy: OTHER_ADMIN_UID })],
+  ["a client createdAt", nutrition({ createdAt: new Date() })],
+  ["status inReview", nutrition({ status: "inReview" })],
+  ["status applied", nutrition({ status: "applied" })],
+  ["a batchId of 101 characters", nutrition({ batchId: "b".repeat(101) })],
+  ["a batchId that is not a string", nutrition({ batchId: ["b1"] })],
+];
+
+NUTRITION_DENIES.forEach(([label, body], i) => {
+  test(`nutrition: ${label} is refused`, async () => {
+    await assertFails(admin().doc(`${COLLECTION}/n-deny-${i}`).set(body));
+  });
+});
+
+test("nutrition: the ingredient branch still accepts a valid proposal", async () => {
+  await assertSucceeds(admin().doc(`${COLLECTION}/n-cross-ing`).set(proposal()));
+});
+
+test("nutrition: the word-list branch still accepts a valid proposal", async () => {
+  await assertSucceeds(admin().doc(`${COLLECTION}/n-cross-occ`).set(wordList()));
+});
+
+test("nutrition: an ingredient proposal cannot claim kind nutrition", async () => {
+  await assertFails(admin().doc(`${COLLECTION}/n-cross-ing-kind`).set(proposal({ kind: "nutrition" })));
+});
+
+test("nutrition: a word-list proposal cannot claim kind nutrition", async () => {
+  await assertFails(admin().doc(`${COLLECTION}/n-cross-occ-kind`).set(wordList({ kind: "nutrition" })));
+});
+
+async function seedNutrition(id: string): Promise<void> {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`${COLLECTION}/${id}`).set({ ...editBody(), createdAt: new Date() });
+  });
+}
+
+test("nutrition: a verdict is withdrawn like any proposal", async () => {
+  await seedNutrition("n-w1");
+  await assertSucceeds(admin().doc(`${COLLECTION}/n-w1`).update(withdrawal(ADMIN_UID)));
+});
+
+test("nutrition: a withdrawal cannot change the verdict's action", async () => {
+  await seedNutrition("n-w2");
+  await assertFails(admin().doc(`${COLLECTION}/n-w2`).update(withdrawal(ADMIN_UID, { action: "ok" })));
+});
+
+test("nutrition: a withdrawal cannot change the verdict's edit", async () => {
+  await seedNutrition("n-w3");
+  await assertFails(
+    admin().doc(`${COLLECTION}/n-w3`).update(withdrawal(ADMIN_UID, { edit: nutritionEdit({ gPerDl: "60" }) })),
+  );
+});
+
+// admin_data/naring_lv: licensed reference weights, read by admins only and
+// written by the Admin SDK only. The seeded body is a placeholder.
+
+const NARING_LV = "admin_data/naring_lv";
+
+async function seedNaringLv(): Promise<void> {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(NARING_LV).set({ placeholder: true });
+  });
+}
+
+test("naring_lv: admin can read it", async () => {
+  await seedNaringLv();
+  await assertSucceeds(admin().doc(NARING_LV).get());
+});
+
+test("naring_lv: a signed-in non-admin cannot read it", async () => {
+  await seedNaringLv();
+  await assertFails(env.authenticatedContext(USER_UID).firestore().doc(NARING_LV).get());
+});
+
+test("naring_lv: an unauthenticated client cannot read it", async () => {
+  await seedNaringLv();
+  await assertFails(env.unauthenticatedContext().firestore().doc(NARING_LV).get());
+});
+
+test("naring_lv: admin cannot overwrite it", async () => {
+  await seedNaringLv();
+  await assertFails(admin().doc(NARING_LV).set({ placeholder: false }));
+});
+
+test("naring_lv: admin cannot update it", async () => {
+  await seedNaringLv();
+  await assertFails(admin().doc(NARING_LV).update({ placeholder: false }));
+});
+
+test("naring_lv: admin cannot delete it", async () => {
+  await seedNaringLv();
+  await assertFails(admin().doc(NARING_LV).delete());
+});
+
+test("naring_lv: admin cannot create it when absent", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(NARING_LV).delete();
+  });
+  await assertFails(admin().doc(NARING_LV).set({ placeholder: true }));
+});
+
+test("admin_data: another document is not readable, admin included", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc("admin_data/other").set({ placeholder: true });
+  });
+  await assertFails(admin().doc("admin_data/other").get());
 });
 
 async function run(): Promise<void> {

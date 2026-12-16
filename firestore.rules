@@ -4516,6 +4516,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // BUT-2499: reference weights the admin view's Näring tab compares
+    // against. Licensed data: admins read it, only the seed workflow
+    // (Admin SDK) writes it, and it never reaches the app or the repo.
+    match /admin_data/naring_lv {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // BUT-2452 (ADR-0034): the guest list. The doc id is the invited address,
     // trimmed and lower-cased, exactly as `beforeCreateAllowlist` looks it up.
     // Admins only; an entry is created or deleted, never edited. `expireAt`
@@ -4583,8 +4591,11 @@ service cloud.firestore {
       allow read: if isAdmin();
 
       // A document without `kind` is an ingredient proposal (step B); one
-      // with `kind: 'occasionList'` changes a tagging word list (step D).
-      allow create: if isAdmin() && (ingredientCreateOk() || occasionCreateOk());
+      // with `kind: 'occasionList'` changes a tagging word list (step D);
+      // `kind: 'nutrition'` is a verdict on one row of the nutrition list
+      // (BUT-2499).
+      allow create: if isAdmin()
+        && (ingredientCreateOk() || occasionCreateOk() || nutritionCreateOk());
 
       function ingredientCreateOk() {
         return request.resource.data.keys().hasOnly([
@@ -4633,6 +4644,51 @@ service cloud.firestore {
         && (request.resource.data.get('batchId', null) == null
             || (request.resource.data.batchId is string
                 && request.resource.data.batchId.size() <= 100));
+      }
+
+      // Shape only: createIngredientChangePr checks every value against the
+      // nutrition list and the food list before it writes anything. Edit
+      // values are cell text, as the CSV holds them.
+      function nutritionCreateOk() {
+        return request.resource.data.keys().hasOnly([
+          'kind', 'rowKey', 'sig', 'action', 'comment', 'edit', 'batchId',
+          'status', 'createdBy', 'createdAt',
+        ])
+        && request.resource.data.keys().hasAll([
+          'kind', 'rowKey', 'sig', 'action', 'status', 'createdBy', 'createdAt',
+        ])
+        && request.resource.data.kind == 'nutrition'
+        && request.resource.data.rowKey is string
+        && request.resource.data.rowKey.size() >= 1
+        && request.resource.data.rowKey.size() <= 120
+        && request.resource.data.sig is string
+        && request.resource.data.sig.matches('[0-9a-f]{12}')
+        && request.resource.data.action in ['ok', 'fel', 'edit']
+        && (request.resource.data.get('comment', null) == null
+            || (request.resource.data.comment is string
+                && request.resource.data.comment.size() <= 500))
+        && (request.resource.data.action != 'fel'
+            || (request.resource.data.get('comment', null) is string
+                && request.resource.data.comment.trim().size() >= 1))
+        && (request.resource.data.action == 'edit'
+            ? nutritionEditOk(request.resource.data.get('edit', null))
+            : request.resource.data.get('edit', null) == null)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.get('batchId', null) == null
+            || (request.resource.data.batchId is string
+                && request.resource.data.batchId.size() <= 100));
+      }
+
+      function nutritionEditOk(e) {
+        return e is map
+          && e.keys().hasOnly(['foodId', 'state', 'gPerDl', 'units'])
+          && e.keys().hasAll(['foodId', 'state', 'gPerDl', 'units'])
+          && e.foodId is string && e.foodId.matches('[1-9][0-9]{0,5}')
+          && e.state in ['ra', 'kokt', 'torkad', 'burk', 'pulver', 'fryst', 'tillagad', '-']
+          && e.gPerDl is string && e.gPerDl.size() <= 12
+          && e.units is string && e.units.size() <= 400;
       }
 
       // The editable lists in lib/services/tagging/config/data/occasions.json;

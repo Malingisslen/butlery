@@ -680,9 +680,11 @@ void main() {
     // row, guarded in allowlists.
     // BUT-2561 del 4 added three keys().hasOnly: the household list head, its
     // rows and the household pantry (all in _knowinglyUncovered).
+    // BUT-2499 added two: a nutrition verdict's create and its `edit` map,
+    // both guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      81,
+      83,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '
