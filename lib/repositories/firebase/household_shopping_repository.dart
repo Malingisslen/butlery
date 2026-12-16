@@ -11,6 +11,7 @@ import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
+import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/modules/household_list_row_payload.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/mixins/permission_validation_mixin.dart';
@@ -223,7 +224,9 @@ class FirebaseHouseholdShoppingRepository
   Future<void> _tick(String id, Map<String, dynamic> payload) async {
     _lostTicks.remove(id);
     try {
-      final ticked = await _firestore.runTransaction<bool>((tx) async {
+      final ticked = await runTransactionWithNativeErrors<bool>(_firestore, (
+        tx,
+      ) async {
         final snap = await tx.get(_rows.doc(id));
         final data = snap.data();
         if (data == null || data['bought'] == true) return false;
