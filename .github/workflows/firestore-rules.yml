@@ -12,6 +12,7 @@ on:
     paths:
       - "firestore.rules"
       - "storage.rules"
+      - "tools/compact_firestore_rules.sh"
       - "functions/src/__tests__/firestore-rules*.test.ts"
       - "functions/src/__tests__/reports-rules.test.ts"
       - "functions/src/__tests__/age-gate-rules.test.ts"
@@ -134,6 +135,8 @@ on:
     paths:
       - "firestore.rules"
       - "storage.rules"
+      - "tools/compact_firestore_rules.sh"
+      - ".github/workflows/firestore-rules.yml"
       - "functions/src/__tests__/firestore-rules*.test.ts"
       - "functions/src/__tests__/reports-rules.test.ts"
       - "functions/src/__tests__/age-gate-rules.test.ts"
@@ -269,6 +272,12 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+
+      # The deploy workflows release this compacted copy; fail here, not at deploy.
+      - name: Rules fit Firebase's size limit once compacted
+        run: |
+          cp firestore.rules "$RUNNER_TEMP/firestore.rules"
+          bash tools/compact_firestore_rules.sh "$RUNNER_TEMP/firestore.rules"
 
       - name: Setup Node
         uses: actions/setup-node@v4
