@@ -46,6 +46,13 @@ abstract final class FirestoreCollections {
   static const String households = 'households';
   // `households/{hid}/weeks/{YYYY-Www}`: the household's shared week.
   static const String householdWeeks = 'weeks';
+  // Hushållet del 4: `households/{hid}/lists/main/household_list_items/{id}`
+  // and `households/{hid}/household_pantry/{id}`. The server spellings are
+  // `Collections.householdLists`, `.householdListItems` and `.householdPantry`.
+  static const String householdLists = 'lists';
+  static const String householdMainList = 'main';
+  static const String householdListItems = 'household_list_items';
+  static const String householdPantry = 'household_pantry';
   static const String dinerProfiles = 'diner_profiles';
 
   /// One household member's own allergen list, shared with their household by

@@ -970,6 +970,39 @@ void main() {
               ),
             ],
           );
+          // Hushållet del 4: list and pantry rows are raw documents too.
+          when(
+            () => householdRepo.exportListItems(
+              any(),
+              maxDocuments: any(named: 'maxDocuments'),
+            ),
+          ).thenAnswer(
+            (_) async => [
+              (
+                id: 'row-1',
+                data: <String, dynamic>{
+                  'name': 'Mjölk',
+                  'addedAt': Timestamp.fromDate(DateTime(2026, 1, 8, 10)),
+                },
+              ),
+            ],
+          );
+          when(
+            () => householdRepo.exportPantry(
+              any(),
+              maxDocuments: any(named: 'maxDocuments'),
+            ),
+          ).thenAnswer(
+            (_) async => [
+              (
+                id: 'pantry-1',
+                data: <String, dynamic>{
+                  'ingredientName': 'Ägg',
+                  'updatedAt': Timestamp.fromDate(DateTime(2026, 1, 9, 11)),
+                },
+              ),
+            ],
+          );
           final dinerRepo = _MockDinerProfileRepository();
           when(() => dinerRepo.getByHousehold(any())).thenAnswer(
             (_) async => [
@@ -1081,6 +1114,8 @@ void main() {
               '/family/weeks[0]/weekStartDate',
               '/family/weeks[0]/createdAt',
               '/family/weeks[0]/updatedAt',
+              '/family/household_list_items[0]/addedAt',
+              '/family/household_pantry[0]/updatedAt',
               '$ownSettingsPath/pinnedAt',
               '$ownSettingsPath/archivedAt',
               '/recipes/recipes[0]/data/core/sourceArtefact/fetchedAt',
