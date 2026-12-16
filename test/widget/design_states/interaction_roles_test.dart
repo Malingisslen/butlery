@@ -264,7 +264,10 @@ final _controls = <String, _Control>{
   'button': _Control(
     build: ({required enabled}) =>
         HeroButton(label: 'Spara', onPressed: enabled ? () {} : null),
-    target: () => find.byType(HeroButton),
+    target: () => find.descendant(
+      of: find.byType(HeroButton),
+      matching: find.byType(FilledButton),
+    ),
     label: 'Spara',
   ),
   // A filter chip: a button that can be selected.

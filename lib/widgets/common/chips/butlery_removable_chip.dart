@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -39,19 +40,23 @@ class ButleryRemovableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chip = PressFill(
-      surface: PressSurface.base,
-      child: Chip(
-        label: Text(label),
-        avatar: icon == null
-            ? null
-            : ButleryIcon(icon!, size: AppDimensions.iconSizeS),
-        deleteIcon: const ButleryIcon(
-          ButleryIcons.x,
-          size: AppDimensions.iconSize18,
+    final chip = AnimatedPressable(
+      enableHapticFeedback: false,
+      enabled: onRemove != null,
+      child: PressFill(
+        surface: PressSurface.base,
+        child: Chip(
+          label: Text(label),
+          avatar: icon == null
+              ? null
+              : ButleryIcon(icon!, size: AppDimensions.iconSizeS),
+          deleteIcon: const ButleryIcon(
+            ButleryIcons.x,
+            size: AppDimensions.iconSize18,
+          ),
+          onDeleted: onRemove,
+          deleteButtonTooltipMessage: removeLabel,
         ),
-        onDeleted: onRemove,
-        deleteButtonTooltipMessage: removeLabel,
       ),
     );
     return tooltip == null ? chip : Tooltip(message: tooltip, child: chip);
