@@ -27,6 +27,13 @@ class AppMotion {
   /// (produktbeslut R8-9 = A).
   static const Duration pulseHalf = Duration(milliseconds: 600);
 
+  /// motion.pressScale: the size a pressed button, chip, card or row shrinks to.
+  static const double pressScale = 0.98;
+
+  /// motion.pressScalePhoto: the size a pressed photo tile shrinks to
+  /// (produktbeslut R8-4 = C).
+  static const double pressScalePhoto = 0.97;
+
   /// motion.easing.standard: cubic-bezier(0.3, 0.9, 0.3, 1).
   static const Curve curve = Cubic(0.3, 0.9, 0.3, 1);
 }

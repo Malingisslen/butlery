@@ -28,8 +28,8 @@ class AnimatedPressable extends StatefulWidget {
   /// Useful for disabled or loading states.
   final bool enabled;
 
-  /// The scale to animate to when pressed. Default is 0.98; the fill comes
-  /// from the pressed ink of the child (PressFill).
+  /// The scale to animate to when pressed. Default is [AppMotion.pressScale];
+  /// the fill comes from the pressed ink of the child (PressFill).
   final double pressedScale;
 
   /// The duration of the scale animation.
@@ -45,7 +45,7 @@ class AnimatedPressable extends StatefulWidget {
     super.key,
     required this.child,
     this.enabled = true,
-    this.pressedScale = 0.98,
+    this.pressedScale = AppMotion.pressScale,
     this.duration = AppMotion.fast,
     this.curve = AppMotion.curve,
     this.enableHapticFeedback = true,
