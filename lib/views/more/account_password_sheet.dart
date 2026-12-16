@@ -15,6 +15,7 @@ import 'package:butlery/viewmodels/account_security_viewmodel.dart';
 import 'package:butlery/views/more/account_form_parts.dart';
 import 'package:butlery/widgets/common/input/butlery_password_field.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// Opens the form; once the password is changed the sheet closes and the
 /// page says so.
@@ -113,7 +114,7 @@ class _AccountPasswordSheetState extends State<AccountPasswordSheet> {
             _confirmController.text.isNotEmpty,
         child: child!,
       ),
-      child: AccountSheetFrame(
+      child: ButlerySheetFrame(
         title: l10n.settingsAccountPassword,
         child: ListenableBuilder(
           listenable: _viewModel,

@@ -15,12 +15,12 @@ import 'package:butlery/services/auth/auth_provider_flows.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/account_sign_in_methods_viewmodel.dart';
-import 'package:butlery/views/more/account_form_parts.dart';
 import 'package:butlery/views/more/sign_in_method_dialogs.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// Opens the list; after a change the sheet closes and the page says what
 /// changed.
@@ -191,7 +191,7 @@ class _AccountSignInMethodsSheetState extends State<AccountSignInMethodsSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AccountSheetFrame(
+    return ButlerySheetFrame(
       title: l10n.settingsSignInMethodsTitle,
       child: ListenableBuilder(
         listenable: _viewModel,

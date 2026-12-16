@@ -19,6 +19,7 @@ import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart
 import 'package:butlery/widgets/common/input/butlery_password_field.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// Opens the form; once the link is sent the sheet closes and the page says
 /// so.
@@ -146,7 +147,7 @@ class _AccountEmailSheetState extends State<AccountEmailSheet> {
         isDirty: !_working && _newEmailController.text.trim().isNotEmpty,
         child: child!,
       ),
-      child: AccountSheetFrame(
+      child: ButlerySheetFrame(
         title: l10n.settingsAccountEmail,
         child: ListenableBuilder(
           listenable: _viewModel,
