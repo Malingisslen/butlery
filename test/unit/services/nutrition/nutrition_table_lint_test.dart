@@ -19,7 +19,7 @@ const _states = {
   'tillagad',
   '-',
 };
-const _checks = {'v1', 'utkast', 'agent', 'malin'};
+const _checks = {'v1', 'utkast', 'agent'};
 
 void main() {
   final foods = <int, String>{

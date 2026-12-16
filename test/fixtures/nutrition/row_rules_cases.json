@@ -1,0 +1,313 @@
+{
+ "_about": "Cases the nutrition row rules must answer alike in Dart (lib/services/nutrition/nutrition_row_rules.dart) and TypeScript (functions/src/admin/nutrition-rules.ts). Each answer is Dart's jsonEncode of the result, so an int and a double (\"140\" vs \"140.0\") differ; null = refused.",
+ "gPerDl": [
+  [
+   "140",
+   "140"
+  ],
+  [
+   "97.5",
+   "97.5"
+  ],
+  [
+   " 60 ",
+   "60"
+  ],
+  [
+   "5",
+   "5"
+  ],
+  [
+   "150",
+   "150"
+  ],
+  [
+   "4.99",
+   null
+  ],
+  [
+   "150.01",
+   null
+  ],
+  [
+   "1e2",
+   null
+  ],
+  [
+   "-5",
+   null
+  ],
+  [
+   "+60",
+   null
+  ],
+  [
+   ".5",
+   null
+  ],
+  [
+   "60.",
+   null
+  ],
+  [
+   "abc",
+   null
+  ],
+  [
+   "NaN",
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   "140.0",
+   "140.0"
+  ],
+  [
+   "60.50",
+   "60.5"
+  ]
+ ],
+ "units": [
+  [
+   "st:110;klyfta:5",
+   "{\"st\":110,\"klyfta\":5}"
+  ],
+  [
+   "",
+   "{}"
+  ],
+  [
+   " st : 5 ;",
+   "{\"st\":5}"
+  ],
+  [
+   "st:5;;",
+   "{\"st\":5}"
+  ],
+  [
+   "st:5000",
+   "{\"st\":5000}"
+  ],
+  [
+   "st:5001",
+   null
+  ],
+  [
+   "st:0",
+   null
+  ],
+  [
+   "st:-1",
+   null
+  ],
+  [
+   "st:1e2",
+   null
+  ],
+  [
+   "st",
+   null
+  ],
+  [
+   "st:5:6",
+   null
+  ],
+  [
+   "a,b:5",
+   null
+  ],
+  [
+   ":5",
+   null
+  ],
+  [
+   "st:5;st:6",
+   null
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:5",
+   null
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:5",
+   "{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":5}"
+  ],
+  [
+   "u0:1;u1:1;u2:1;u3:1;u4:1;u5:1;u6:1;u7:1;u8:1;u9:1;u10:1;u11:1;u12:1",
+   null
+  ],
+  [
+   "u0:1;u1:1;u2:1;u3:1;u4:1;u5:1;u6:1;u7:1;u8:1;u9:1;u10:1;u11:1",
+   "{\"u0\":1,\"u1\":1,\"u2\":1,\"u3\":1,\"u4\":1,\"u5\":1,\"u6\":1,\"u7\":1,\"u8\":1,\"u9\":1,\"u10\":1,\"u11\":1}"
+  ],
+  [
+   "msk:15.0",
+   "{\"msk\":15.0}"
+  ],
+  [
+   "a\nb:5",
+   null
+  ],
+  [
+   "a\rb:5",
+   null
+  ],
+  [
+   "st:5; ",
+   "{\"st\":5}"
+  ],
+  [
+   "st:0.5",
+   "{\"st\":0.5}"
+  ]
+ ],
+ "defaultAmount": [
+  [
+   "2 st",
+   "{\"amount\":2,\"unit\":\"st\"}"
+  ],
+  [
+   "1.5  dl",
+   "{\"amount\":1.5,\"unit\":\"dl\"}"
+  ],
+  [
+   "2",
+   null
+  ],
+  [
+   "0 st",
+   null
+  ],
+  [
+   "1,5 dl",
+   null
+  ],
+  [
+   "2 st extra",
+   null
+  ],
+  [
+   "1.0 dl",
+   "{\"amount\":1.0,\"unit\":\"dl\"}"
+  ],
+  [
+   "5001 st",
+   null
+  ],
+  [
+   "5000 g",
+   "{\"amount\":5000,\"unit\":\"g\"}"
+  ],
+  [
+   "0.5 dl",
+   "{\"amount\":0.5,\"unit\":\"dl\"}"
+  ],
+  [
+   " 2 st ",
+   "{\"amount\":2,\"unit\":\"st\"}"
+  ]
+ ],
+ "rows": [
+  {
+   "row": {
+    "kind": "food",
+    "state": "ra",
+    "check": "agent",
+    "g_per_dl": "60",
+    "units": "st:110",
+    "default_amount": "",
+    "to_taste": ""
+   },
+   "issues": []
+  },
+  {
+   "row": {
+    "kind": "negligible",
+    "state": "-",
+    "check": "v1",
+    "g_per_dl": "",
+    "units": "",
+    "default_amount": "",
+    "to_taste": "1"
+   },
+   "issues": []
+  },
+  {
+   "row": {
+    "kind": "fat",
+    "state": "ra",
+    "check": "agent",
+    "g_per_dl": "",
+    "units": "",
+    "default_amount": "",
+    "to_taste": ""
+   },
+   "issues": [
+    "kind"
+   ]
+  },
+  {
+   "row": {
+    "kind": "food",
+    "state": "rå",
+    "check": "malin",
+    "g_per_dl": "200",
+    "units": "st:0",
+    "default_amount": "x",
+    "to_taste": "ja"
+   },
+   "issues": [
+    "state",
+    "check",
+    "gPerDl",
+    "unit",
+    "defaultAmount",
+    "toTaste"
+   ]
+  },
+  {
+   "row": {
+    "kind": " nonfood ",
+    "state": " - ",
+    "check": " utkast ",
+    "g_per_dl": " ",
+    "units": "",
+    "default_amount": " ",
+    "to_taste": " "
+   },
+   "issues": []
+  },
+  {
+   "row": {
+    "kind": "food",
+    "state": "-",
+    "check": "agent",
+    "g_per_dl": "",
+    "units": "",
+    "default_amount": "",
+    "to_taste": "0"
+   },
+   "issues": [
+    "toTaste"
+   ]
+  },
+  {
+   "row": {
+    "kind": "x",
+    "state": "-",
+    "check": "x",
+    "g_per_dl": "",
+    "units": "",
+    "default_amount": "",
+    "to_taste": ""
+   },
+   "issues": [
+    "kind",
+    "check"
+   ]
+  }
+ ]
+}
