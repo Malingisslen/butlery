@@ -185,26 +185,38 @@ void main() {
       expect(s.soaksUpFat, isFalse);
     });
 
-    test('radish is no vinegar, a vinegar of the same weight is', () {
-      NutritionSummary withFood(String food) => NutritionSummary(
-        total: const NutrientValues(kcal: 100),
-        basePortions: 4,
-        lines: [
-          NutritionLine(
+    NutritionSummary withFood(String food) => NutritionSummary(
+      total: const NutrientValues(kcal: 100),
+      basePortions: 4,
+      lines: [
+        NutritionLine(
+          name: food,
+          storageKey: 'x',
+          food: NutritionFood(
+            id: 1,
             name: food,
-            storageKey: 'x',
-            food: NutritionFood(
-              id: 1,
-              name: food,
-              per100g: const NutrientValues(kcal: 20),
-            ),
-            grams: 200,
-            status: NutritionLineStatus.counted,
+            per100g: const NutrientValues(kcal: 20),
           ),
-        ],
-      );
+          grams: 200,
+          status: NutritionLineStatus.counted,
+        ),
+      ],
+    );
+
+    test('radish is no vinegar, a vinegar of the same weight is', () {
       expect(withFood('Rättika').hasBrine, isFalse);
       expect(withFood('Ättiksprit 12%').hasBrine, isTrue);
+    });
+
+    test('acetic acid and pickled gherkins are no brine', () {
+      expect(withFood('Vinäger ättiksyra 7%').hasBrine, isFalse);
+      expect(withFood('Ättiksgurka u. lag').hasBrine, isFalse);
+    });
+
+    test('wine vinegar in a sauce is shown, not hidden as a brine', () {
+      final s = _calc(['5 msk vitvinsvinäger', '600 g fläskfilé']);
+      expect(s.isReliable, isTrue);
+      expect(s.hiddenReason, isNull);
     });
 
     test('a spoon of vinegar for taste is no brine', () {
@@ -281,6 +293,40 @@ void main() {
     test('large pieces weigh more than the table\'s piece', () {
       final plain = line('4 potatisar').grams!;
       expect(line('4 stora potatisar').grams, closeTo(plain * 1.5, 1e-9));
+    });
+  });
+
+  group('amounts the recipe gives in packs, portions and cubes', () {
+    NutritionLine line(String raw) => _calc([raw]).lines.single;
+
+    test('a pack of a food sold canned is the can, drained weight', () {
+      final l = line('2 förp kikärtor');
+      expect(l.food?.name, 'Kikärtor konserv. u. lag');
+      expect(l.grams, closeTo(480, 1e-9));
+    });
+
+    test('a pack of a food with no canned row keeps its own weight', () {
+      final l = line('1 förp matlagningsgrädde');
+      expect(l.food?.name, 'Matlagningsgrädde fett 15%');
+      expect(l.grams, closeTo(200, 1e-9));
+    });
+
+    test('portions of rice and mash weigh the table\'s portion', () {
+      expect(line('4 port ris').grams, closeTo(260, 1e-9));
+      final mash = line('2 portioner potatismos');
+      expect(mash.food?.name, 'Potatismos hemlagad');
+      expect(mash.grams, closeTo(400, 1e-9));
+    });
+
+    test('a flavoured bouillon cube is a cube, also in decomposed Unicode', () {
+      for (final raw in [
+        '1 svampbuljongtärningar',
+        '1 svampbuljongta\u0308rningar',
+      ]) {
+        final l = line(raw);
+        expect(l.food?.name, 'Köttbuljong pulver tärning', reason: raw);
+        expect(l.grams, closeTo(10, 1e-9), reason: raw);
+      }
     });
   });
 }

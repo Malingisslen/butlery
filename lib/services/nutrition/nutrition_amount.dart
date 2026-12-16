@@ -36,6 +36,10 @@ class NutritionAmount {
     'nävar': 'näve',
     'tärning': 'tärning',
     'tärningar': 'tärning',
+    'port': 'port',
+    'port.': 'port',
+    'portion': 'port',
+    'portioner': 'port',
   };
 
   /// Grams for [amount] [unit] of [match], or null when it cannot be weighed

@@ -228,4 +228,5 @@ const _unitSpans = <String, (num, num)>{
   'knippe': (15, 600),
   'kaka': (50, 250),
   'stjälk': (20, 80),
+  'port': (40, 300),
 };

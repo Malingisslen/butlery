@@ -110,7 +110,7 @@ crab,krabba,food,1397,Krabba kokt,-,,burk:100,,,,v1,v1,
 crab-meat,krabbkött,food,1397,Krabba kokt,-,,burk:100,,,,v1,v1,
 cranberries-dried,torkade tranbär,food,4049,Tranbär torkade,-,40,,,,,v1,v1,
 crayfish-tails,kräftstjärtar,food,6168,Kräfta kräftstjärtar konserv. u. lag,-,,burk:150,,,,v1,v1,
-cream-cheese,färskost,food,101,Färskost fett 33%,-,100,burk:200,,,,v1,v1,
+cream-cheese,färskost,food,101,Färskost fett 33%,-,100,burk:200;paket:200,,,philadelphia västerbottensost,v1,v1,
 cream-fraiche-full,crème fraîche,food,1719,Crème fraiche fett 34%,-,100,burk:200,,,,v1,v1,
 cream-half-and-half,kaffegrädde,food,1714,Kaffegrädde fett 12%,-,100,,,,,v1,v1,
 cream-heavy,vispgrädde,food,1715,Vispgrädde fett 40%,-,100,paket:200,,,vispad grädde,v1,v1,
@@ -185,7 +185,7 @@ lamb-ground,lammfärs,food,925,Lamm färs rå fett 20%,-,,paket:400,,,,v1,v1,
 lamb-leg,lammstek,food,924,Lamm stek rå,-,,,,,,v1,v1,
 lasagna-sheets,lasagneplattor,food,845,Pasta okokt,-,40,paket:500;st:18,,,,v1,v1,
 leek,purjolök,food,354,Purjolök,-,50,st:150,,,purjolökar,v1,v1,
-lemon,citron,food,559,Citron,-,,st:100,,,citronklyftor;citronklyfta,v1,v1,
+lemon,citron,food,559,Citron,-,100,st:100,,,citronklyftor;citronklyfta,v1,v1,
 lemon-juice,citronsaft,negligible,,,-,,,,,,v1,v1,
 lemon-pepper,citronpeppar,negligible,,,-,,,,,,v1,v1,
 lemon-zest,citronskal,food,602,Citronskal,-,40,st:6;bit:3,,1,riven citronskal;skal av citron,v1,v1,
@@ -193,7 +193,7 @@ lemongrass-fresh,färskt citrongräs,negligible,,,-,,,,,citrongräs,v1,v1,
 lentils-brown-dried,torkade bruna linser,food,884,Linser torkade,-,80,,,,,v1,v1,
 lentils-green,gröna linser,food,884,Linser torkade,-,80,,,,,v1,v1,
 lentils-red,röda linser,food,884,Linser torkade,-,80,,,,,v1,v1,
-lettuce-iceberg,isbergssallad,food,340,Isbergssallat,-,,huvud:400;st:400,,,,v1,v1,
+lettuce-iceberg,isbergssallad,food,340,Isbergssallat,-,,huvud:400;st:400,,,salladsmix;sallad mix,v1,v1,
 lettuce-romaine,romansallad,food,2559,Romansallat,-,,huvud:200;st:200,,,romansallat,v1,v1,
 lime,lime,food,572,Lime,-,100,st:70,,,,v1,v1,
 lime-juice,limesaft,negligible,,,-,,,,,,v1,v1,
@@ -202,7 +202,7 @@ lingonberry-fresh,lingon,food,573,Lingon,-,60,,,,,v1,v1,
 lingonberry-jam,lingonsylt,food,1798,Lingonsylt,-,120,,,,lingon sylt,v1,v1,
 linguine,linguine,food,845,Pasta okokt,-,,paket:500,,,,v1,v1,
 liver-pate,leverpastej,food,1475,Leverpastej skivbar fett ca 22% ,-,,skiva:15;burk:200,,,,v1,v1,
-macaroni,makaroner,food,845,Pasta okokt,-,40,paket:500,,,,v1,v1,
+macaroni,makaroner,food,845,Pasta okokt,-,40,paket:500;port:75,,,,v1,v1,
 mackerel,makrill,food,1260,Makrill rå,-,,,,,,v1,v1,
 mango,mango,food,574,Mango,-,,st:250,,,,v1,v1,
 margarine,margarin,food,12,Hushållsmargarin fett 80% berikad typ Melba,-,95,paket:500,1 msk,,bordsmargarin,v1,v1,
@@ -217,7 +217,7 @@ milk-skimmed,skummjölk,food,5727,"Minimjölk fett < 0,1% berikad",-,103,,,,,v1,
 milk-whole,helmjölk,food,123,Mjölk fett 3% berikad,-,103,,,,,v1,v1,
 mint-fresh,färsk mynta,food,7194,Grönmynta blad,-,8,kruka:30;knippe:25;blad:0.5,,1,,v1,v1,
 mixed-ground,blandfärs,food,2499,Blandfärs rå nöt 50% gris 50% ,-,,paket:500,,,,v1,v1,
-mozzarella,mozzarella,food,2255,Ost mozzarella fett 18%,-,,st:125;paket:125;påse:125,,,mozzarellakula,v1,v1,
+mozzarella,mozzarella,food,2255,Ost mozzarella fett 18%,-,40,st:125;paket:125;påse:125,,,mozzarellakula,v1,v1,
 muesli,müsli,food,721,Frukostflingor müsli flingblandning fullkorn m. frukt nötter socker el. honung,-,55,,,,,v1,v1,
 muscovado,muscovadosocker,food,1893,Brun farin,-,70,,,,,v1,v1,
 mushroom-button,champinjon,food,333,Champinjon,-,40,paket:250;st:15,,,,v1,v1,
@@ -256,7 +256,7 @@ peas-frozen,frysta ärtor,food,374,Gröna ärtor frysvara,-,65,påse:450;paket:4
 pecans,pekannötter,food,1569,Pekannötter,-,45,,,,,v1,v1,
 penne,penne,food,845,Pasta okokt,-,40,paket:500,,,,v1,v1,
 pesto,pesto,food,2004,Pesto m. basilika pinjenötter cashewnötter,-,90,burk:190,,,pestosås,v1,v1,
-pickled-cucumber,inlagd gurka,food,487,Gurka inlagd,-,,st:30,,,gurka inlagd;gurka syltad,v1,v1,
+pickled-cucumber,inlagd gurka,food,487,Gurka inlagd,-,60,st:30;skiva:10,,,gurka inlagd;gurka syltad;cornichons,v1,v1,
 pine-nuts,pinjekärnor,food,3071,Pinjefrö,-,55,,,,,v1,v1,
 pineapple,ananas,food,550,Ananas,-,,,,,,v1,v1,
 pink-pepper,rosépeppar,negligible,,,-,,,,,,v1,v1,
@@ -304,7 +304,7 @@ raspberry-jam,hallonsylt,food,1804,Hallonsylt,-,120,,,,,v1,v1,
 raw-sugar,råsocker,food,1892,Socker,-,85,,1 tsk,,,v1,v1,
 red-wine-vinegar,rödvinsvinäger,food,1966,Vinäger ättiksyra 7%,-,100,,1 msk,,,v1,v1,
 remoulade,remouladsås,food,25,Remouladsås,-,95,,,,,v1,v1,
-rice,ris,food,2481,Ris långkornigt okokt,-,85,,,,långkornigt ris;parboiled ris,v1,v1,
+rice,ris,food,2481,Ris långkornigt okokt,-,85,port:65,,,långkornigt ris;parboiled ris,v1,v1,
 rice-brown,brunt ris,food,2478,Ris råris långkornigt okokt fullkorn,-,85,,,,,v1,v1,
 rice-flour,rismjöl,food,810,Rismjöl vitt,-,65,,,,,v1,v1,
 rice-noodles,risnudlar,food,4447,Nudlar risnudlar okokta,-,,paket:250,,,,v1,v1,
@@ -359,7 +359,7 @@ tomato-juice,tomatjuice,food,408,Tomatjuice konserv. drickf.,-,100,,,,,v1,v1,
 tomato-paste,tomatpuré,food,410,Tomatpuré konc. konserv.,-,110,burk:70;tub:70,,,koncentrerad tomatpure,v1,v1,
 tomato-roma,romatomat,food,364,Tomat,-,60,st:100,,,,v1,v1,
 tomato-sundried,soltorkade tomater,food,4938,Tomat torkad m. olja avrunnen,-,60,burk:150,,,,v1,v1,
-tortilla-wheat,tortilla,food,5974,Bröd vitt vetetortilla,-,,st:40;paket:320,,,tortillas;wraps;vetetortilla;vetetortillor,v1,v1,
+tortilla-wheat,tortilla,food,5974,Bröd vitt vetetortilla,-,,st:40;paket:320,,,tortillas;wraps;vetetortilla;vetetortillor;tortillabröd,v1,v1,
 tuna-canned,tonfisk på burk,food,1278,Tonfisk i vatten konserv. avrunnen,-,,burk:140,,,tonfiskburk,v1,v1,
 turkey-breast,kalkonbröst,food,1162,Kalkon filé rå,-,,paket:500,,,kalkonfile,v1,v1,
 turmeric,gurkmeja,food,7198,Gurkmeja torkad,-,60,,1 tsk,1,gurkmejapulver,v1,v1,
@@ -380,22 +380,22 @@ white-wine-vinegar,vitvinsvinäger,food,1966,Vinäger ättiksyra 7%,-,100,,1 msk
 whole-wheat-pasta,fullkornspasta,food,848,Pasta fullkorn okokt,-,40,paket:500,,,fullkornsspaghetti,v1,v1,
 worcestershire,worcestershiresås,negligible,,,-,,,,,,v1,v1,
 yeast,jäst,food,1979,Jäst färsk,-,60,paket:50;st:50,,,jäst fresh;jäst färsk,v1,v1,
-yellow-peas-dried,gula ärtor,food,891,Gröna el. gula ärtor torkade,-,80,,,,,v1,v1,
+yellow-peas-dried,gula ärtor,food,891,Gröna el. gula ärtor torkade,-,80,,,,gula ärter;torkade gula ärter;torkade gula ärtor,v1,v1,
 yogurt-greek,grekisk yoghurt,food,6113,Yoghurt naturell fett 10%,-,100,,,,,v1,v1,
 yogurt-natural,naturell yoghurt,food,124,Yoghurt naturell fett 3% berikad,-,100,burk:150,,,naturellyoghurt,v1,v1,
 zander,gös,food,1263,Gös rå,-,,,,,,v1,v1,
 zucchini,zucchini,food,362,Squash,-,,st:250,,,,v1,v1,
-vatten,vatten,food,1953,Vatten kranvatten,-,100,,,1,isvatten;kallt vatten;kokande vatten;varmt vatten,v1,v1,
+vatten,vatten,food,1953,Vatten kranvatten,-,100,,,1,isvatten;kallt vatten;kokande vatten;varmt vatten;is;krossad is;isbitar,v1,v1,
 cream,grädde,food,1715,Vispgrädde fett 40%,-,100,paket:200,,,,v1,v1,
 yoghurt,yoghurt,food,124,Yoghurt naturell fett 3% berikad,-,100,burk:150,,,matlagningsyoghurt,v1,v1,
-pasta,pasta,food,845,Pasta okokt,-,40,paket:500,,,,v1,v1,
+pasta,pasta,food,845,Pasta okokt,-,40,paket:500;port:75,,,,v1,v1,
 rakor,räkor,food,1395,Räka kokt,-,,paket:200,,,kokta räkor;skalade räkor,v1,v1,
 tuna,tonfisk,food,1278,Tonfisk i vatten konserv. avrunnen,-,,burk:140,,,,v1,v1,
 kanel,kanel,food,2306,Kanel,-,40,,1 tsk,1,,v1,v1,
 kardemumma,kardemumma,food,7195,Kardemumma torkad,-,45,,,1,,v1,v1,
 kryddpeppar,kryddpeppar,negligible,,,-,,,,,,v1,v1,
 vanilj,vanilj,negligible,,,-,,,,,,v1,v1,
-swedish-meatballs,köttbullar,food,1102,Köttbullar frysvara,-,,st:18;paket:500,,,,v1,v1,
+swedish-meatballs,köttbullar,food,1102,Köttbullar frysvara,-,,st:18;paket:500;port:125,,,,v1,v1,
 linser,linser,food,884,Linser torkade,-,80,,,,,v1,v1,
 peas,ärtor,food,374,Gröna ärtor frysvara,-,65,påse:450;paket:450,,,ärter,v1,v1,
 choklad,choklad,food,2053,Mörk choklad kakao < 70%,-,,bit:5;kaka:100,,,,v1,v1,
@@ -404,7 +404,7 @@ sirap,sirap,food,1894,Ljus sirap,-,140,,,,,v1,v1,
 buljong,buljong,food,545,Grönsaksbuljong ätf.,-,100,,,,,v1,v1,
 kolsyrat-vatten,kolsyrat vatten,food,1953,Vatten kranvatten,-,100,,,1,,v1,v1,
 rott-vin,rött vin,food,1907,Vin rött vol. % 14,-,100,flaska:750,,,,v1,v1,
-vitt-vin,vitt vin,food,1908,Vin vitt vol. % 12,-,100,flaska:750,,,vit vin;vitvin;mousserande vin;champagne;cava,v1,v1,
+vitt-vin,vitt vin,food,1908,Vin vitt vol. % 12,-,100,flaska:750,,,vit vin;vitvin;mousserande vin;champagne;cava;risvin;shaoxingvin,v1,v1,
 tomato-sauce,tomatsås,food,2008,Pastasås m. tomat örtkryddor,-,100,burk:400,,,pastasås;pastasås tomat,v1,v1,
 tzatziki,tzatziki,food,2144,Tzatziki,-,100,burk:200,,,,v1,v1,
 goat-cheese,getost,food,111,Vitmögelost getost chèvre fett 25%,-,,bit:150,,,,v1,v1,
@@ -808,7 +808,7 @@ head-cheese,sylta,food,1554,Pressylta,-,,,,,,butlery,agent,närmaste: Pressylta
 pork-blood-sausage,blodkorv,food,1428,Blodpudding blodkorv fett 14%,-,,,,,,butlery,agent,närmaste: Blodpudding blodkorv fett 14%
 spiced-christmas-sausage,kryddkorv,food,7015,Korv kryddkorv kött ca 75%,-,,,,,,butlery,agent,närmaste: Korv kryddkorv
 polsa,pölsa,food,1543,Pölsa,-,,,,,,butlery,agent,
-kabanoss,kabanoss,food,1514,Korv kabanoss stekt kött 80%,-,,,,,,butlery,agent,närmaste: Korv kabanoss stekt
+kabanoss,kabanoss,food,1514,Korv kabanoss stekt kött 80%,-,,st:50,,,,butlery,agent,närmaste: Korv kabanoss stekt
 flasksylta,fläsksylta,food,1554,Pressylta,-,,,,,,butlery,agent,närmaste: Pressylta
 christmas-ham,julskinka,food,974,Gris skinka julskinka rimmad rå fett ca 3%,ra,,,,,,butlery,agent,närmaste: Gris skinka julskinka rimmad rå
 blood-pudding,blodpudding,food,1428,Blodpudding blodkorv fett 14%,-,,,,,,butlery,agent,närmaste: Blodpudding blodkorv fett 14%
@@ -1136,7 +1136,7 @@ mustard-dill-sauce,hovmästarsås,food,23,Gravlaxsås hovmästarsås hemlagad,-,
 brown-sauce,brunsås,food,1994,Brunsås m. buljong,tillagad,100,,,,,butlery,agent,
 cream-sauce,gräddsås,food,2965,Gräddsås,-,100,,,,,butlery,agent,närmaste: Ljus sås m. buljong grädde
 guacamole,guacamole,food,5759,Guacamole,-,100,,,,,butlery,agent,
-hollandaise-sauce,hollandaisesås,food,59,Hollandaisesås hemlagad,-,95,,,,,butlery,agent,närmaste: Hollandaisesås hemlagad
+hollandaise-sauce,hollandaisesås,food,59,Hollandaisesås hemlagad,-,95,paket:250,,,,butlery,agent,närmaste: Hollandaisesås hemlagad
 mangochutney,mangochutney,food,6384,Mango chutney,-,120,,,,,butlery,agent,
 sotstark-senap,sötstark senap,food,6164,Senap sötstark,-,105,,,,,butlery,agent,
 garlic-sauce,vitlökssås,food,6469,Vitlökssås m. örter hemlagad,-,95,,,,,butlery,agent,"närmaste: Vitlökssås m. örter hemlagad, osäker fetthalt"
@@ -1290,7 +1290,7 @@ turbinado-socker,turbinado socker,food,1892,Socker,-,85,,,,,butlery,agent,närma
 broccoli-stems,broccoliblast,food,325,Broccoli,ra,40,,,,,butlery,agent,närmaste: Broccoli (stjälk)
 broccolini,broccolini,food,325,Broccoli,ra,,knippe:200,,,,butlery,agent,närmaste: Broccoli
 cabbage-napa,salladskål,food,358,Salladskål,ra,30,huvud:800,,,,butlery,agent,
-cabbage-pointed,spetskål,food,370,Vitkål,ra,30,huvud:600,,,,butlery,agent,närmaste: Vitkål
+cabbage-pointed,spetskål,food,370,Vitkål,ra,30,huvud:600;st:600,,,,butlery,agent,närmaste: Vitkål
 cabbage-savoy,savoykål,food,357,Savojkål,ra,30,huvud:900,,,,butlery,agent,
 cauliflower-frozen,fryst blomkål,food,323,Blomkål frysvara,fryst,50,,,,,butlery,agent,
 red-cabbage-cooked,rödkål kokt burk,food,500,Rödkål konserv.,burk,95,,,,,butlery,agent,"konserverad rödkål, sötad"
@@ -1945,5 +1945,12 @@ farm-butter,bondsmör,food,29,Smör fett 80%,-,95,paket:500,,,,butlery,agent,
 ,kokt ägg,food,2205,Ägg kokt,kokt,,st:50,,,kokta ägg;hårdkokt ägg;hårdkokta ägg,butlery,agent,ett ägg ca 50 g utan skal
 ,rökt fläsk,food,1011,Gris sidfläsk rökt,-,,skiva:20,,,rökt sidfläsk;rökt skivat fläsk,butlery,agent,skiva ca 20 g
 ,riven ost gratäng,food,96,Ost hårdost fett 28%,-,45,påse:150,,,ost gratäng;riven gratängost,butlery,agent,riven hårdost ca 45 g/dl (USDA 1 kopp riven = 113 g); påse 150 g vanligast
-,vitost,food,94,Salladsost fett 22%,-,90,paket:150;bit:150,,,vitost 20%;salladsost,butlery,agent,som fetaost-raden
+,vitost,food,94,Salladsost fett 22%,-,90,paket:150;bit:150,,,vitost 20%;salladsost;vitost krämig;vitost krämig hel bit;vitost tärnad,butlery,agent,som fetaost-raden
 ,salvia,negligible,,,-,,,,,färsk salvia,butlery,agent,några blad
+,potatismos,food,274,Potatismos hemlagad,-,95,port:200,,,,butlery,agent,portion 200 g
+,buljonggrädde,food,1717,Matlagningsgrädde fett 15%,-,100,paket:250,,,,butlery,agent,närmaste: matlagningsgrädde 15 %
+,källarfranska,food,202,"Bröd vitt fibrer 3,5%",-,,st:60,,,källarfranskor;mjuka källarfranskor,butlery,agent,en fralla ca 60 g
+,krasse,negligible,,,-,,,,,trädgårdskrasse,butlery,agent,några blad
+,snabbkaffe,food,1955,Snabbkaffe pulver,-,20,,,,snabbkaffepulver;pulverkaffe,butlery,agent,"pulvret, inte drycken"
+,tomatsoppa,food,498,Tomatsoppa tillagad konserv. m. vatten mjölk,-,100,paket:500,,,mustig tomatsoppa;mild tomatsoppa,butlery,agent,färdig soppa
+,surdegsbaguette,food,200,"Bröd vitt vete fibrer ca 2,5% typ baguette",-,,st:250;skiva:25,,,,butlery,agent,som baguette-raden

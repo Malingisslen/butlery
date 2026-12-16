@@ -241,10 +241,10 @@ class NutritionSummary {
         (l.grams ?? 0) >= minBrineGrams,
   );
 
-  // Livsmedelsverket's vinegars ("Ättiksprit 12%", "Vinäger ättiksyra 7%"),
-  // never "Rättika".
+  // Spirit vinegar is what a brine is made of; wine and balsamic vinegar go
+  // into sauces, chutneys and marinades that are eaten.
   static final _vinegar = RegExp(
-    r'(?:^|\s)(?:ättik|vinäger)',
+    r'^ättiksprit',
     caseSensitive: false,
   );
 

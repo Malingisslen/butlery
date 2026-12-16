@@ -134,12 +134,24 @@ class NutritionCalculator {
   }
 
   NutritionLine _line(
-    RecipeIngredient entry,
+    RecipeIngredient given,
     String text,
     String? recipeId,
     double scale,
     bool relatives,
   ) {
+    // "1 svampbuljongtärningar": the cube is the unit, whatever its flavour.
+    final entry =
+        _cube.hasMatch(NutritionKey.lookupKey(given.name)) &&
+            given.amount != null &&
+            _isPieces(given.unit)
+        ? RecipeIngredient(
+            name: 'buljongtärning',
+            raw: given.raw,
+            amount: given.amount,
+            unit: 'tärning',
+          )
+        : given;
     final name = entry.name.trim().isEmpty ? entry.raw.trim() : entry.name;
     // A line the reader split into foods ("1 hel kyckling, 2 dl buljong")
     // gives each part its own words, so one part's state is not another's.
@@ -157,7 +169,16 @@ class NutritionCalculator {
     }
     // The line's state goes in front of the name first ("kokt ris"), so a
     // table row for the food in that state wins over the plain food.
+    // "2 förp kikärtor": a package of a food sold canned is a can, so the
+    // canned row and its drained weight count, not the dry food.
+    final canned = _isPackage(entry.unit)
+        ? [
+            for (final base in _candidates(name))
+              if (table.curated('$base på burk') != null) '$base på burk',
+          ]
+        : const <String>[];
     final candidates = [
+      ...canned,
       for (final word in NutritionLineState.prefixes(own))
         for (final base in _candidates(name)) '$word $base',
       ..._candidates(name),
@@ -227,7 +248,9 @@ class NutritionCalculator {
         ? null
         : NutritionAmount.grams(
             amount: amount,
-            unit: _clove.hasMatch(name) && _isPieces(entry.unit)
+            unit: firstCurated >= 0 && firstCurated < canned.length
+                ? 'burk'
+                : _clove.hasMatch(name) && _isPieces(entry.unit)
                 ? 'klyfta'
                 : entry.unit,
             match: weights,
@@ -420,6 +443,16 @@ class NutritionCalculator {
 
   // "5 vitlöksklyftor" counts cloves, not heads, whichever parser read it.
   static final _clove = RegExp(r'vitlöksklyft', caseSensitive: false);
+  static final _cube = RegExp(
+    r'^[\wåäö]+buljongtärning(ar)?$',
+    caseSensitive: false,
+  );
+
+  static bool _isPackage(String? unit) {
+    final u = unit?.trim().toLowerCase();
+    return u != null && (u == 'paket' || u == 'pkt' || u.startsWith('förp'));
+  }
+
   static bool _isPieces(String? unit) =>
       unit == null || unit.trim().isEmpty || unit.trim().toLowerCase() == 'st';
   static final _liquidOrContainer = RegExp(r'\s+(?:i|på)\s+');

@@ -40331,3 +40331,6 @@ Reviewed household_week_stamping_test, payload fixture, family_export_household_
 ### 2026-12-16 — BUT-2499 nutrition notIncluded/relative tests [parsing-tagging-menu]
 Probed real assets: `find` returned gös/torsk/hjort/rådjur for the brief's pairs, but the calculator counted those names without relatives (normalizer strips cuts), so a calculator-level relative test needed "comtekuber". "eventuellt 1 msk socker" reads no amount (deriver), so the garnish becomes notIncluded instead of skipped; "ev. 1 msk socker" stays skipped.
 
+
+### 2026-12-16 — nutrition pack/portion/cube/brine tests (trigger: lib/services/nutrition)
+Added 5 tests to nutrition_reliable_test.dart. Probes (all red as predicted, each run after `rm -rf .dart_tool/flutter_build`, restored with cmp): old `_vinegar` regex -> acetic-acid + wine-vinegar tests; `canned = false` and dropping the `'burk'` unit override -> canned-pack test (control test stays green); `portioner` map entry removed -> portion test (`4 port ris` alone survives it, since the table's own `port` unit is read directly); cube branch off -> cube test. Mutant `_cube.hasMatch(given.name)` (no lookupKey) went red on the NFC line too, so the NFD fixture is not proven to discriminate lookupKey's Unicode handling alone.

@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "d9ea9df72a833cf7963207914ddeb257ed561e580641e3855437d9d7ee760c24",
+  "nutritionCsvSha256": "81558700a9cc3beaae5e7af1ba18714ca61274bc60c6e1a2f51dffbb01ba4985",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -732,6 +732,13 @@
       "food": 545,
       "gPerDl": 100
     },
+    "buljonggrädde": {
+      "food": 1717,
+      "gPerDl": 100,
+      "units": {
+        "paket": 250
+      }
+    },
     "buljongpulver": {
       "food": 535,
       "gPerDl": 60
@@ -1036,6 +1043,7 @@
     },
     "citron": {
       "food": 559,
+      "gPerDl": 100,
       "units": {
         "st": 100
       }
@@ -1972,7 +1980,8 @@
       "food": 101,
       "gPerDl": 100,
       "units": {
-        "burk": 200
+        "burk": 200,
+        "paket": 200
       }
     },
     "färskpotatis": {
@@ -2760,7 +2769,10 @@
     },
     "hollandaisesås": {
       "food": 59,
-      "gPerDl": 95
+      "gPerDl": 95,
+      "units": {
+        "paket": 250
+      }
     },
     "honung": {
       "food": 1896,
@@ -2843,7 +2855,9 @@
     },
     "inlagd gurka": {
       "food": 487,
+      "gPerDl": 60,
       "units": {
+        "skiva": 10,
         "st": 30
       }
     },
@@ -2997,7 +3011,10 @@
       "food": 1395
     },
     "kabanoss": {
-      "food": 1514
+      "food": 1514,
+      "units": {
+        "st": 50
+      }
     },
     "kaffe": {
       "food": 1957,
@@ -3814,6 +3831,12 @@
         "st": 50
       }
     },
+    "källarfranska": {
+      "food": 202,
+      "units": {
+        "st": 60
+      }
+    },
     "källarrygg": {
       "food": 946
     },
@@ -3884,6 +3907,7 @@
       "food": 1102,
       "units": {
         "paket": 500,
+        "port": 125,
         "st": 18
       }
     },
@@ -4324,7 +4348,8 @@
       "food": 845,
       "gPerDl": 40,
       "units": {
-        "paket": 500
+        "paket": 500,
+        "port": 75
       }
     },
     "makrill": {
@@ -4689,6 +4714,7 @@
     },
     "mozzarella": {
       "food": 2255,
+      "gPerDl": 40,
       "units": {
         "paket": 125,
         "påse": 125,
@@ -5136,7 +5162,8 @@
       "food": 845,
       "gPerDl": 40,
       "units": {
-        "paket": 500
+        "paket": 500,
+        "port": 75
       }
     },
     "pastejer": {
@@ -5408,6 +5435,13 @@
     "potatismjöl": {
       "food": 1946,
       "gPerDl": 70
+    },
+    "potatismos": {
+      "food": 274,
+      "gPerDl": 95,
+      "units": {
+        "port": 200
+      }
     },
     "potatismos pulver": {
       "food": 7219,
@@ -5687,7 +5721,10 @@
     },
     "ris": {
       "food": 2481,
-      "gPerDl": 85
+      "gPerDl": 85,
+      "units": {
+        "port": 65
+      }
     },
     "risgryn": {
       "food": 2479,
@@ -6582,6 +6619,10 @@
       "food": 702,
       "gPerDl": 35
     },
+    "snabbkaffe": {
+      "food": 1955,
+      "gPerDl": 20
+    },
     "snabbnudlar": {
       "food": 870
     },
@@ -6771,7 +6812,8 @@
       "food": 370,
       "gPerDl": 30,
       "units": {
-        "huvud": 600
+        "huvud": 600,
+        "st": 600
       }
     },
     "spetspaprika": {
@@ -6915,6 +6957,13 @@
     },
     "suovas": {
       "food": 5045
+    },
+    "surdegsbaguette": {
+      "food": 200,
+      "units": {
+        "skiva": 25,
+        "st": 250
+      }
     },
     "surdegsbröd": {
       "food": 6084,
@@ -7247,6 +7296,13 @@
       "units": {
         "burk": 70,
         "tub": 70
+      }
+    },
+    "tomatsoppa": {
+      "food": 498,
+      "gPerDl": 100,
+      "units": {
+        "paket": 500
       }
     },
     "tomatsås": {
@@ -9057,6 +9113,7 @@
     "gula lökar": "lök",
     "gula paprikor": "gul paprika",
     "gula plommon": "plommon",
+    "gula ärter": "gula ärtor",
     "gulaschsoppa färdig": "gulaschsoppa",
     "gulbetor": "gulbeta",
     "guldnålssvamp": "enokisvamp",
@@ -9251,9 +9308,11 @@
     "irish cream": "baileys",
     "irländsk havre": "stålskuren havre",
     "irländskt öl": "stout",
+    "is": "vatten",
     "isberg": "isbergssallad",
     "isbergssalladshuvud": "sallad",
     "isbergssallat": "isbergssallad",
+    "isbitar": "vatten",
     "ischokladglasyr": "ischoklad",
     "ishavsräkor": "nordhavsräkor",
     "isländsk yoghurt": "skyr",
@@ -9526,7 +9585,6 @@
     "krabbstavar": "surimi",
     "krabbsticks": "surimi",
     "kranvatten": "vatten",
-    "krasse": "färsk krasse",
     "krav-mjölk": "ekologisk mjölk",
     "krav-ägg": "ekologiska ägg",
     "kremla": "kremlor",
@@ -9536,6 +9594,7 @@
     "krondill dillkronor": "krondill",
     "kronhjort": "hjortkött",
     "krossad frukt": "fruktpure",
+    "krossad is": "vatten",
     "krossad toffee": "toffee krossad",
     "krossad vitlök": "vitlök",
     "krossade hallon": "hallonpure",
@@ -9588,6 +9647,7 @@
     "kycklingsky": "kycklingfond koncentrat",
     "kycklingsoppa färdig": "kycklingsoppa",
     "kylskåpsgröt mix": "overnight oats-mix",
+    "källarfranskor": "källarfranska",
     "kål": "vitkål",
     "kålrotslåda färdig": "kålrotslåda",
     "kålrötter": "kålrot",
@@ -9844,6 +9904,7 @@
     "mikroskott": "mikrogrönt",
     "mild salsa": "salsa",
     "mild senap": "gul senap",
+    "mild tomatsoppa": "tomatsoppa",
     "millethirs": "hirs",
     "minestrone färdig": "minestronesoppa",
     "mini vattenmelon": "vattenmelon",
@@ -9861,6 +9922,7 @@
     "mjuk tofu": "silkestofu",
     "mjuk tortilla": "tortillabröd vete",
     "mjuka fikon": "mjuka torkade fikon",
+    "mjuka källarfranskor": "källarfranska",
     "mjuka plommon": "mjuka katrinplommon",
     "mjukost": "soft cheese",
     "mjukt tunnbröd": "tunnbröd",
@@ -9910,6 +9972,7 @@
     "musslor": "blåmussla",
     "musslor i olja": "musslor på burk",
     "musslor i vatten": "musslor på burk",
+    "mustig tomatsoppa": "tomatsoppa",
     "mycoprotein": "quorn",
     "myltor": "hjortron",
     "mynta pepparmynta": "färsk mynta",
@@ -10082,6 +10145,7 @@
     "pesto på burk": "färdig pesto",
     "pestosås": "pesto",
     "philadelphia": "cream cheese",
+    "philadelphia västerbottensost": "färskost",
     "philadelphiaost": "färskost",
     "picklade jalapenos": "heta jalapenos",
     "pickles": "inlagd grönsaker",
@@ -10138,7 +10202,6 @@
     "potatisar": "potatis",
     "potatisar av mjölig sort": "mjölig potatis",
     "potatisgratäng färdig": "potatisgratäng",
-    "potatismos": "potatis",
     "potatismospulver": "potatismos pulver",
     "potatissallad köpt": "potatissallad färdig",
     "potatisstärkelse": "potatismjöl",
@@ -10162,6 +10225,7 @@
     "pulled pork-kött": "fläskbog",
     "pulpo": "bläckfisk stor",
     "pulvergröt": "grötmix",
+    "pulverkaffe": "snabbkaffe",
     "pumpafrö": "pumpakärnor",
     "pumpakärnolja": "pumpafröolja",
     "punschlikör": "punsch",
@@ -10222,6 +10286,7 @@
     "risottoris": "arborioris",
     "risottoris premium": "carnaroliris",
     "rispasta": "glutenfri pasta",
+    "risvin": "vitt vin",
     "riven citronskal": "citronskal",
     "riven emmentaler": "emmentaler",
     "riven emmentalerost": "emmentaler",
@@ -10359,11 +10424,12 @@
     "saften av citron": "juiced citron",
     "saftiga päron": "päron",
     "salamikorv": "salami",
+    "sallad mix": "isbergssallad",
     "salladsbetor": "mangold",
     "salladsblad": "sallad",
     "salladsdressing": "vinaigrette",
     "salladskrutonger": "krutonger",
-    "salladsmix": "blandad sallad",
+    "salladsmix": "isbergssallad",
     "salladsost": "vitost",
     "salladspoatis": "fast potatis",
     "salladsrödbeta": "inlagd rödbeta",
@@ -10532,7 +10598,7 @@
     "snabbgröt": "grötmix",
     "snabbhavre": "snabbhavregryn",
     "snabbjäst": "jäst",
-    "snabbkaffe": "kaffe",
+    "snabbkaffepulver": "snabbkaffe",
     "snabbmos": "potatismos pulver",
     "snack ärtor": "sockerärtor",
     "snackpaprika": "spetspaprika",
@@ -10824,6 +10890,7 @@
     "torkad tomat": "soltorkad tomat",
     "torkade bananer": "bananchips",
     "torkade frukter": "torkade bär",
+    "torkade gula ärter": "gula ärtor",
     "torkade gula ärtor": "gula ärtor",
     "torkade plommon": "torkade katrinplommon",
     "torkade tomater": "soltorkade tomater",
@@ -11013,6 +11080,9 @@
     "vitlöksmajonnäs": "aioli",
     "vitlökssmör": "kryddsmör",
     "vitost 20%": "vitost",
+    "vitost krämig": "vitost",
+    "vitost krämig hel bit": "vitost",
+    "vitost tärnad": "vitost",
     "vitt bröd kantskurna": "vitt bröd",
     "vitt mjöl": "vetemjöl",
     "vitt rismjöl": "rismjöl",
@@ -11257,6 +11327,7 @@
     "kikärtsvatten",
     "kinesisk femkrydda",
     "koriander torkad korianderblad",
+    "krasse",
     "krossad chili",
     "krossad torkad röd chili",
     "kryddad chili",
@@ -11454,6 +11525,7 @@
     "torkade nässlor",
     "torkade örter",
     "torkat citrongräs",
+    "trädgårdskrasse",
     "ungersk paprika",
     "vadouvan",
     "vadouvan curry",
