@@ -13,15 +13,20 @@ class AsyncRouteBuilder {
     required String moduleName,
     required RouteAnimationType animationType,
   }) {
+    final loader = DeferredRouteLoader(
+      moduleName: moduleName,
+      routeName: routeName,
+      settings: settings,
+    );
+    if (animationType == RouteAnimationType.slideFromRight) {
+      return MaterialPageRoute<dynamic>(
+        settings: settings,
+        builder: (context) => loader,
+      );
+    }
     return PageRouteBuilder(
       settings: settings,
-      pageBuilder: (context, animation, secondaryAnimation) {
-        return DeferredRouteLoader(
-          moduleName: moduleName,
-          routeName: routeName,
-          settings: settings,
-        );
-      },
+      pageBuilder: (context, animation, secondaryAnimation) => loader,
       transitionsBuilder: _getTransitionsBuilder(animationType),
       transitionDuration: _getTransitionDuration(animationType),
     );
@@ -59,18 +64,7 @@ class AsyncRouteBuilder {
         };
 
       case RouteAnimationType.slideFromRight:
-        return (context, animation, secondaryAnimation, child) {
-          if (!AnimationUtils.shouldAnimate(context)) return child;
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = AppMotion.curve;
-          final tween = Tween(
-            begin: begin,
-            end: end,
-          ).chain(CurveTween(curve: curve));
-          final offsetAnimation = animation.drive(tween);
-          return SlideTransition(position: offsetAnimation, child: child);
-        };
+        return _noTransition;
 
       case RouteAnimationType.scale:
         return (context, animation, secondaryAnimation, child) {
@@ -87,6 +81,15 @@ class AsyncRouteBuilder {
         };
     }
   }
+
+  /// The slide from the right is the theme's page transition, reached
+  /// through [MaterialPageRoute], so a route built here never asks for it.
+  static Widget _noTransition(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 
   /// Get the transition duration for the animation type
   static Duration _getTransitionDuration(RouteAnimationType animationType) {
