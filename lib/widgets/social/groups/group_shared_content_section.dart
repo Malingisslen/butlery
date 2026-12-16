@@ -15,6 +15,7 @@ import 'package:butlery/widgets/social/groups/shared_content_card.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -274,13 +275,7 @@ class _GroupSharedContentSectionState extends State<GroupSharedContentSection> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        l10n.groupSharedContent,
-                        style: AppTextStyles.titleBold,
-                      ),
-                    ),
+                    SectionHeading(l10n.groupSharedContent),
                     const SizedBox(height: AppDimensions.space12),
                     Row(
                       children: [

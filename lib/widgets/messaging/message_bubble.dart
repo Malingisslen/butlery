@@ -3,7 +3,7 @@
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -12,8 +12,6 @@ import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/hoverable_card.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/image/simple_image_widget.dart';
-import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/messaging/builders/message_content_builder.dart';
 import 'package:butlery/widgets/messaging/components/message_status_widget.dart';
 import 'package:butlery/widgets/messaging/components/system_message_widget.dart';
@@ -249,19 +247,9 @@ class _MessageBubbleState extends State<MessageBubble> {
   }
 
   Widget _buildAvatar(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return ButleryDisc(
-      size: 32,
-      color: cs.surfaceContainerHighest,
-      child: widget.message.senderAvatarUrl != null
-          ? SimpleImageWidget(
-              imageUrl: widget.message.senderAvatarUrl!,
-              config: ImageConfig.avatar(
-                size: ImageSize.small,
-              ),
-              placeholder: _buildAvatarFallback(),
-            )
-          : _buildAvatarFallback(),
+    return AvatarCircle(
+      displayName: knownStoredName(widget.message.senderDisplayName) ?? '?',
+      imageUrl: widget.message.senderAvatarUrl,
     );
   }
 
@@ -269,18 +257,6 @@ class _MessageBubbleState extends State<MessageBubble> {
     widget.message.senderDisplayName,
     context.l10n.displayUnknownUser,
   );
-
-  Widget _buildAvatarFallback() {
-    return Center(
-      child: Text(
-        knownStoredName(widget.message.senderDisplayName)?[0].toUpperCase() ??
-            '?',
-        style: AppTextStyles.labelMedium.copyWith(
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
-      ),
-    );
-  }
 
   Widget _buildSenderName(BuildContext context) {
     return Padding(

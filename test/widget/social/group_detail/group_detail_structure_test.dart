@@ -229,7 +229,7 @@ void main() {
       var adds = 0;
       await pumpList(tester, () => adds++);
 
-      expect(find.text('Medlemmar'), findsOneWidget);
+      expect(find.text('MEDLEMMAR'), findsOneWidget);
       expect(find.text('+ Bjud in'), findsOneWidget);
       await tester.tap(find.text('+ Bjud in'));
       expect(adds, 1);

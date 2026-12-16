@@ -157,7 +157,10 @@ void main() {
       );
 
       expect(find.text(_sv.decisionDetailReporterTitle), findsOneWidget);
-      expect(find.text(_sv.decisionYouReportedLabel), findsOneWidget);
+      expect(
+        find.text(_sv.decisionYouReportedLabel.toUpperCase()),
+        findsOneWidget,
+      );
       expect(find.text('Ett recept för upphovsrättsintrång'), findsOneWidget);
       expect(
         find.textContaining(_sv.decisionHeadlineContentRemoved),
