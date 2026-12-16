@@ -1,4 +1,5 @@
-/// Builds `assets/data/naring_matchning.json` (v2) from the reviewed table
+/// Builds `assets/data/naring_matchning.json` (v2) and the admin view's
+/// review data `docs/tagging/data/naring_granskning.json` from the table
 /// `docs/tagging/data/Butlery_Ingredients_NUTRITION.csv`, keyed on the
 /// ingredient dictionary `Butlery_Ingredients_INGREDIENTS.csv`.
 ///
@@ -13,8 +14,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:butlery/services/nutrition/nutrition_key.dart';
+import 'nutrition_row_rules.dart';
 import 'package:crypto/crypto.dart';
 import 'package:csv/csv.dart';
+
+import 'nutrition_review_data.dart' as review;
 
 const nutritionCsvPath = 'docs/tagging/data/Butlery_Ingredients_NUTRITION.csv';
 const ingredientsCsvPath =
@@ -38,18 +42,6 @@ const nutritionHeader = [
   'check',
   'note',
 ];
-const validKinds = {'food', 'negligible', 'nonfood'};
-const validStates = {
-  'ra',
-  'kokt',
-  'torkad',
-  'burk',
-  'pulver',
-  'fryst',
-  'tillagad',
-  '-',
-};
-const validChecks = {'v1', 'utkast', 'agent', 'malin'};
 
 /// Words that say how a food is prepared, never which food it is.
 const preparationWords = {
@@ -92,9 +84,6 @@ const preparationWords = {
   'rostad',
   'rostade',
 };
-const minGPerDl = 5;
-const maxGPerDl = 150;
-
 // The app's own split of `aliases_sv` (see tools/ingredient_snapshot.dart).
 final aliasSeparator = RegExp(r';|,(?!\d)');
 
@@ -103,8 +92,12 @@ final aliasSeparator = RegExp(r';|,(?!\d)');
 String csvSha256(String text) =>
     sha256.convert(utf8.encode(text.replaceAll('\r\n', '\n'))).toString();
 
+final _csv = Csv(autoDetect: false);
+
 List<Map<String, String>> parseCsv(String text) {
-  final table = csv.decode(text);
+  // The delimiter is fixed: guessing it would read a comment full of
+  // semicolons as columns.
+  final table = _csv.decode(text);
   final header = [for (final c in table.first) c.toString()];
   return [
     for (final cells in table.skip(1))
@@ -120,8 +113,6 @@ List<String> splitNames(String value, Pattern separator) => [
   for (final s in value.split(separator))
     if (s.trim().isNotEmpty) s.trim(),
 ];
-
-num parseNum(String s) => int.tryParse(s) ?? double.parse(s);
 
 class BuildResult {
   final Map<String, dynamic> json;
@@ -222,16 +213,16 @@ BuildResult buildNutritionTable({
       errors.add('$label: varken ingredient_id eller name');
       continue;
     }
-    if (!validKinds.contains(kind)) {
+    if (!NutritionRowRules.kinds.contains(kind)) {
       errors.add('$label ($name): kind "$kind" är ogiltigt');
       continue;
     }
     final state = r['state']!.trim();
-    if (!validStates.contains(state)) {
+    if (!NutritionRowRules.states.contains(state)) {
       errors.add('$label ($name): state "$state" är ogiltigt');
     }
     final check = r['check']!.trim();
-    if (!validChecks.contains(check)) {
+    if (!NutritionRowRules.checks.contains(check)) {
       errors.add('$label ($name): check "$check" är ogiltigt');
     }
     used++;
@@ -252,7 +243,10 @@ BuildResult buildNutritionTable({
       continue;
     }
 
-    final foodId = int.tryParse(r['lv_food_id']!.trim());
+    final foodText = r['lv_food_id']!.trim();
+    final foodId = RegExp(r'^\d+$').hasMatch(foodText)
+        ? int.parse(foodText)
+        : null;
     if (foodId == null || !foodNames.containsKey(foodId)) {
       errors.add('$label ($name): lv_food_id "${r['lv_food_id']}" finns inte');
       continue;
@@ -266,39 +260,36 @@ BuildResult buildNutritionTable({
     final entry = <String, dynamic>{'food': foodId};
     final gPerDl = r['g_per_dl']!.trim();
     if (gPerDl.isNotEmpty) {
-      final g = num.tryParse(gPerDl);
-      if (g == null || g < minGPerDl || g > maxGPerDl) {
+      final g = NutritionRowRules.gPerDl(gPerDl);
+      if (g == null) {
         errors.add(
-          '$label ($name): g_per_dl "$gPerDl" utanför $minGPerDl-$maxGPerDl',
+          '$label ($name): g_per_dl "$gPerDl" utanför '
+          '${NutritionRowRules.minGPerDl}-${NutritionRowRules.maxGPerDl}',
         );
       } else {
         entry['gPerDl'] = g;
       }
     }
-    final units = <String, dynamic>{};
-    for (final u in splitNames(r['units']!, ';')) {
-      final parts = u.split(':');
-      final grams = parts.length == 2 ? num.tryParse(parts[1].trim()) : null;
-      if (grams == null || grams <= 0) {
-        errors.add('$label ($name): units "$u" är ogiltigt');
-      } else {
-        units[parts[0].trim()] = grams;
-      }
-    }
-    if (units.isNotEmpty) {
+    final units = NutritionRowRules.units(r['units']!);
+    if (units == null) {
+      errors.add('$label ($name): units "${r['units']}" är ogiltigt');
+    } else if (units.isNotEmpty) {
       entry['units'] = {
         for (final k in units.keys.toList()..sort()) k: units[k],
       };
     }
     final def = r['default_amount']!.trim();
     if (def.isNotEmpty) {
-      final parts = def.split(RegExp(r'\s+'));
-      final amount = parts.length == 2 ? num.tryParse(parts[0]) : null;
-      if (amount == null || amount <= 0) {
+      final parsed = NutritionRowRules.defaultAmount(def);
+      if (parsed == null) {
         errors.add('$label ($name): default_amount "$def" är ogiltigt');
       } else {
-        entry['default'] = {'amount': amount, 'unit': parts[1]};
+        entry['default'] = {'amount': parsed.amount, 'unit': parsed.unit};
       }
+    }
+    final toTaste = r['to_taste']!.trim();
+    if (toTaste != '' && toTaste != '1') {
+      errors.add('$label ($name): to_taste "$toTaste" är ogiltigt');
     }
     if (r['to_taste']!.trim() == '1') entry['toTaste'] = true;
 
@@ -409,7 +400,15 @@ Future<void> main(List<String> args) async {
   }
   if (result.errors.isNotEmpty) exit(1);
 
-  final text = encodeTable(result.json);
+  final outputs = {
+    outputPath: encodeTable(result.json),
+    review.reviewDataPath: review.buildReviewData(
+      nutritionCsv: File(nutritionCsvPath).readAsStringSync(),
+      ingredientsCsv: File(ingredientsCsvPath).readAsStringSync(),
+      refsCsv: File(review.refsPath).readAsStringSync(),
+      reviewCsv: File(review.reviewPath).readAsStringSync(),
+    ),
+  };
   final json = result.json;
   stdout.writeln(
     'rader: ${result.rows}, ingredients: '
@@ -418,17 +417,18 @@ Future<void> main(List<String> args) async {
     '${(json['negligible'] as List).length}, varningar: '
     '${result.warnings.length}',
   );
-  final out = File(outputPath);
-  if (check) {
-    if (!out.existsSync() || out.readAsStringSync() != text) {
+  for (final MapEntry(key: path, value: text) in outputs.entries) {
+    final out = File(path);
+    if (!check) {
+      out.writeAsStringSync(text);
+    } else if (!out.existsSync() || out.readAsStringSync() != text) {
       stderr.writeln(
-        '$outputPath är inte uppdaterad. Kör: '
+        '$path är inte uppdaterad. Kör: '
         'dart run tools/nutrition_table_build.dart',
       );
       exit(1);
+    } else {
+      stdout.writeln('$path är aktuell.');
     }
-    stdout.writeln('$outputPath är aktuell.');
-    return;
   }
-  out.writeAsStringSync(text);
 }

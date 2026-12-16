@@ -2,7 +2,7 @@
 // a reference table. These tests pin how that verdict is reached: the closest
 // variant of the reference decides, the limit itself is not a flag, and the
 // committed refs file only names rows the nutrition table still has. They also
-// pin that Malin's approval of a row lapses when its values change.
+// pin how the page's marks are brought into Malin's review file.
 
 import 'dart:convert';
 import 'dart:io';
@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../tools/nutrition_review_apply.dart' as apply;
+import '../../../tools/nutrition_review_data.dart' as data;
 import '../../../tools/nutrition_review_page.dart' as page;
 import '../../../tools/nutrition_table_build.dart'
     show nutritionCsvPath, parseCsv;
@@ -64,9 +65,9 @@ void main() {
   test('every row the refs file names is still in the nutrition table', () {
     final keys = {
       for (final r in parseCsv(File(nutritionCsvPath).readAsStringSync()))
-        page.rowKey(r),
+        data.rowKey(r),
     };
-    final refs = parseCsv(File(page.refsPath).readAsStringSync());
+    final refs = parseCsv(File(data.refsPath).readAsStringSync());
     expect(refs, isNotEmpty);
     final orphans = {
       for (final r in refs)
@@ -80,71 +81,53 @@ void main() {
     );
   });
 
-  test('the repo\'s approvals match the rows Malin approved', () {
-    final rows = parseCsv(File(nutritionCsvPath).readAsStringSync());
-    expect(
-      page.approvalViolations(rows, page.readApprovals()),
-      isEmpty,
-      reason:
-          'a row changed after Malin approved it: set check back to agent '
-          'and remove it from ${page.approvalsPath}, so she reviews it again',
-    );
-  });
-
-  test('an approval stands only while the row keeps the approved values', () {
-    Map<String, String> row(String id, String check, String gdl) => {
-      'ingredient_id': id,
-      'name': id,
+  group('a page mark becomes a line in the review file', () {
+    final row = {
+      'ingredient_id': 'a',
+      'name': 'a',
       'lv_food_id': '1',
       'state': '-',
-      'g_per_dl': gdl,
+      'g_per_dl': '60',
       'units': '',
       'kind': 'food',
-      'check': check,
     };
-    final approved = row('a', 'malin', '60');
-    final sig = page.rowSig(approved);
-    expect(page.approvalViolations([approved], {'a': sig}), isEmpty);
-    expect(page.approvalViolations([row('a', 'malin', '70')], {'a': sig}), [
-      'a: ändrad efter godkännandet',
-    ]);
-    expect(page.approvalViolations([approved], {}), [
-      'a: check=malin utan godkännande',
-    ]);
-    expect(page.approvalViolations([row('a', 'agent', '60')], {'a': sig}), [
-      'a: godkännande men check=agent',
-    ]);
-    expect(page.approvalViolations([], {'a': sig}), [
-      'a: godkännande för rad som inte finns',
-    ]);
-  });
-
-  test('the signature follows the values Malin approves, not the note', () {
-    final r = {
-      'lv_food_id': '1',
-      'state': 'ra',
-      'g_per_dl': '60',
-      'units': 'st:110',
-      'kind': 'food',
-      'note': 'a',
+    const header = 'key,sig,status,comment,at\n';
+    Map<String, dynamic> mark(String s, String t, [String? sig]) => {
+      'id': 'a',
+      's': s,
+      't': t,
+      'sig': sig ?? data.legacyRowSig(row),
     };
-    final same = page.rowSig({...r, 'note': 'b', 'check': 'malin'});
-    expect(same, page.rowSig(r));
-    expect(page.rowSig({...r, 'g_per_dl': '61'}), isNot(page.rowSig(r)));
-    expect(page.rowSig({...r, 'lv_food_id': '2'}), isNot(page.rowSig(r)));
-  });
 
-  test('only the check cell of a line is rewritten', () {
-    const line =
-        'anchovy,sardell,food,1265,Ansjovis konserv. ,-,,st:3,,,,v1,v1,';
-    final row = parseCsv(
-      'ingredient_id,name,kind,lv_food_id,lv_food_name,state,g_per_dl,units,'
-      'default_amount,to_taste,extra_names,weight_source,check,note\n$line',
-    ).single;
-    expect(
-      apply.withCheck(line, row, 'malin'),
-      'anchovy,sardell,food,1265,Ansjovis konserv. ,-,,st:3,,,,v1,malin,',
-    );
+    test('under the row\'s current signature, dated', () {
+      final r = apply.applyMarks([mark('ok', '')], [row], header, '2026-12-20');
+      expect(r.ok, 1);
+      expect(r.text, '${header}a,${data.rowSig(row)},ok,,2026-12-20\n');
+      expect(data.reviewViolations([row], parseCsv(r.text)), isEmpty);
+    });
+
+    test('a mark on older values is reported, not written', () {
+      final r = apply.applyMarks(
+        [mark('ok', '', 'old')],
+        [row],
+        header,
+        '2026-12-20',
+      );
+      expect(r.text, header);
+      expect(r.stale, hasLength(1));
+    });
+
+    test('a comment is one line and cannot start a formula', () {
+      final r = apply.applyMarks(
+        [mark('fel', '=HYPERLINK("x")\nmer')],
+        [row],
+        header,
+        '2026-12-20',
+      );
+      final e = parseCsv(r.text).single;
+      expect(e['comment'], "'=HYPERLINK(\"x\") mer");
+      expect(e['status'], 'fel');
+    });
   });
 
   test('marks are read from an array, lines, or wrapped documents', () {

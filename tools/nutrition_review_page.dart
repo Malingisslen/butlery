@@ -16,73 +16,13 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
-
+import 'nutrition_review_data.dart'
+    show legacyRowSig, refsPath, reviewPath, rowKey;
 import 'nutrition_table_build.dart'
     show foodsPath, ingredientsCsvPath, nutritionCsvPath, parseCsv;
 
-const refsPath = 'docs/tagging/data/nutrition_weight_refs.csv';
 const templatePath = 'tools/nutrition_review/page.html';
 const kitPath = 'design/mockup-kit/examples.html';
-const approvalsPath = 'docs/tagging/data/nutrition_malin_approvals.csv';
-
-/// What Malin approves when she marks a row: its food, state, weights and
-/// kind. A change to any of them gives a new signature, so an approval or a
-/// mark made on the old values no longer counts.
-String rowSig(Map<String, String> r) => sha256
-    .convert(
-      utf8.encode(
-        [
-          r['lv_food_id'],
-          r['state'],
-          r['g_per_dl'],
-          r['units'],
-          r['kind'],
-        ].join('|'),
-      ),
-    )
-    .toString()
-    .substring(0, 12);
-
-/// Why the approvals and the table disagree: an approved row whose values
-/// changed since, a `check=malin` row with no approval, or an approval for a
-/// row that is not `check=malin` (or no longer exists). Empty when they agree.
-List<String> approvalViolations(
-  List<Map<String, String>> rows,
-  Map<String, String> approvals,
-) {
-  final out = <String>[];
-  final seen = <String>{};
-  for (final r in rows) {
-    final key = rowKey(r);
-    seen.add(key);
-    final sig = approvals[key];
-    if (r['check'] == 'malin') {
-      if (sig == null) {
-        out.add('$key: check=malin utan godkännande');
-      } else if (sig != rowSig(r)) {
-        out.add('$key: ändrad efter godkännandet');
-      }
-    } else if (sig != null) {
-      out.add('$key: godkännande men check=${r['check']}');
-    }
-  }
-  for (final key in approvals.keys) {
-    if (!seen.contains(key)) {
-      out.add('$key: godkännande för rad som inte finns');
-    }
-  }
-  return out;
-}
-
-/// Row key → signature of every row Malin has approved.
-Map<String, String> readApprovals() {
-  final f = File(approvalsPath);
-  if (!f.existsSync()) return {};
-  return {
-    for (final r in parseCsv(f.readAsStringSync())) r['key']!: r['sig']!,
-  };
-}
 
 /// A reference further than this from our weight flags the row.
 const flagLimit = 0.15;
@@ -230,13 +170,6 @@ Map<String, double> ourWeights(Map<String, String> row) {
   return out;
 }
 
-/// A row's key on the page and in the refs file. Rows that only the
-/// nutrition lookup needs carry no ingredient id, so their name stands in.
-String rowKey(Map<String, String> r) {
-  final id = r['ingredient_id'] ?? '';
-  return id.isNotEmpty ? id : 'namn-${r['name']}';
-}
-
 Map<String, List<RefValue>> refsByIngredient(String path) {
   final out = <String, List<RefValue>>{};
   for (final r in parseCsv(File(path).readAsStringSync())) {
@@ -295,6 +228,10 @@ void main(List<String> args) {
     }
   }
 
+  final reviewedOk = {
+    for (final e in parseCsv(File(reviewPath).readAsStringSync()))
+      if (e['status'] == 'ok') e['key'],
+  };
   var flagged = 0,
       mixed = 0,
       compared = 0,
@@ -334,11 +271,11 @@ void main(List<String> args) {
     } else if (comparable.isNotEmpty) {
       notCompared++;
     }
-    if (r['check'] == 'malin') malin++;
+    if (reviewedOk.contains(id)) malin++;
     if (r['weight_source'] == 'butlery') butlery++;
     rows.add({
       'id': id,
-      'sig': rowSig(r),
+      'sig': legacyRowSig(r),
       'onlyNutrition': (r['ingredient_id'] ?? '').isEmpty,
       'name': r['name'],
       'group': groupLabels[ing?['group']] ?? ing?['group'] ?? '',

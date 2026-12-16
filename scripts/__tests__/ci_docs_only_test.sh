@@ -32,6 +32,10 @@ check false 'docsfoo/x.dart\n'
 check false '.claude/rules/accepted-deviations.md\n'
 check false 'docs/security/article-15-4-balancing-register.md\n'
 check true  'docs/security/audit-logs-retention.md\n'
+check false 'docs/tagging/data/nutrition_malin_review.csv\n'
+check false 'docs/tagging/data/naring_granskning.json\n'
+check false 'docs/tagging/data/Butlery_Ingredients_NUTRITION.csv\n'
+check true  'docs/tagging/data/README.md\n'
 
 if [ "$fail" -eq 0 ]; then echo "ci_docs_only: all fixtures passed"; fi
 exit "$fail"

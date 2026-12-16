@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-16): BUT-2499 del G2, fliken Näring i adminvyn
+
+Se `tasks/but-2499-adminvy-plan.md` (godkänd av Malin 16 dec 19:27). Del 1 byggs först.
+
 # Aktiv plan (2026-12-12): Receptsidan skiva 4, PR 2 timers A+C
 
 Se `tasks/spar-b-skiva4-2-plan.md`.

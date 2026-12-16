@@ -1,0 +1,58 @@
+{
+ "_about": "Row signatures (tools/nutrition_review_data.dart rowSig) the TypeScript copy must reproduce; the key is the row key.",
+ "cases": [
+  {
+   "row": {
+    "ingredient_id": "onion",
+    "name": "gul lök",
+    "extra_names": "lök;gullök",
+    "kind": "food",
+    "lv_food_id": "296",
+    "state": "ra",
+    "g_per_dl": "60",
+    "units": "st:110;klyfta:5",
+    "default_amount": "1 st",
+    "to_taste": "",
+    "note": "ignored",
+    "check": "agent"
+   },
+   "key": "onion",
+   "sig": "e0b1444e96d6",
+   "legacySig": "753a003a8e96"
+  },
+  {
+   "row": {
+    "ingredient_id": "",
+    "name": "crème \"fraiche\" | 34%",
+    "extra_names": "a|b",
+    "kind": "food",
+    "lv_food_id": "",
+    "state": "-",
+    "g_per_dl": "",
+    "units": "",
+    "default_amount": "",
+    "to_taste": "1"
+   },
+   "key": "namn-crème \"fraiche\" | 34%",
+   "sig": "dfa4b3f3c9da",
+   "legacySig": "f23f4386b045"
+  },
+  {
+   "row": {
+    "ingredient_id": "x",
+    "name": "rad\nbrytning\ttab\\",
+    "extra_names": "ö",
+    "kind": "nonfood",
+    "lv_food_id": "1",
+    "state": "-",
+    "g_per_dl": " 5 ",
+    "units": "st:1",
+    "default_amount": "",
+    "to_taste": ""
+   },
+   "key": "x",
+   "sig": "2cb99771aef3",
+   "legacySig": "c7dd8640ebab"
+  }
+ ]
+}
