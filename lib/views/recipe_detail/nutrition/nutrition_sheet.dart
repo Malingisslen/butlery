@@ -170,7 +170,10 @@ class _NutritionSheetState extends State<NutritionSheet> {
     final values = _vm.values;
     if (summary == null || values == null) {
       return Padding(
-        padding: const EdgeInsets.all(AppDimensions.space24),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.layoutMargin,
+          vertical: AppDimensions.space24,
+        ),
         child: _vm.hasError
             ? Column(
                 mainAxisSize: MainAxisSize.min,

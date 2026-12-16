@@ -14114,9 +14114,13 @@
   "@cookbookEdit": {
     "description": "BUT-1325 cookbooks: edit button on a cookbook's cover"
   },
-  "cookbookAddRecipes": "Add recipes",
+  "cookbookAddRecipes": "Add",
   "@cookbookAddRecipes": {
     "description": "BUT-1325 cookbooks: button in a cookbook that opens the recipe picker"
+  },
+  "cookbookPickerTitle": "Add recipes",
+  "@cookbookPickerTitle": {
+    "description": "Title of the sheet where recipes are picked for a cookbook"
   },
   "cookbookSortAlphabetical": "Sort A–Z",
   "@cookbookSortAlphabetical": {
@@ -16331,7 +16335,7 @@
   "groupInvitedLabel": "Invited",
   "groupInviteLink": "+ Invite",
   "groupMembersHeading": "Members",
-  "groupShareSheetButton": "Share a recipe, menu or list",
+  "groupShareSheetButton": "Share with the group",
   "messagingNewGroupChat": "New group chat",
   "profileChangePhoto": "Change picture",
   "@profileChangePhoto": {

@@ -493,7 +493,10 @@ class _BulkTagPickerState extends State<_BulkTagPicker> {
     }
     return ListView(
       controller: scrollController,
-      padding: const EdgeInsets.all(AppDimensions.space24),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.layoutMargin,
+        vertical: AppDimensions.space24,
+      ),
       children: [
         Wrap(
           spacing: AppDimensions.space8,

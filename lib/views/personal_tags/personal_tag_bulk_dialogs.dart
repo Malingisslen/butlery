@@ -172,9 +172,9 @@ class _MergeSheetState extends State<_MergeSheet> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppDimensions.space24,
+                AppDimensions.layoutMargin,
                 AppDimensions.space8,
-                AppDimensions.space24,
+                AppDimensions.layoutMargin,
                 AppDimensions.space24,
               ),
               child: Column(

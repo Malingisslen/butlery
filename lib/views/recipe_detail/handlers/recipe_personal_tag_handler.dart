@@ -276,7 +276,10 @@ class _PersonalTagQuickSelectorState extends State<_PersonalTagQuickSelector> {
 
     return ListView(
       controller: scrollController,
-      padding: const EdgeInsets.all(AppDimensions.space24),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.layoutMargin,
+        vertical: AppDimensions.space24,
+      ),
       children: [
         // Selected count
         if (_selectedTagIds.isNotEmpty) ...[

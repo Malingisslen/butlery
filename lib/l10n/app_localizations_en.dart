@@ -18941,7 +18941,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookbookEdit => 'Edit';
 
   @override
-  String get cookbookAddRecipes => 'Add recipes';
+  String get cookbookAddRecipes => 'Add';
+
+  @override
+  String get cookbookPickerTitle => 'Add recipes';
 
   @override
   String get cookbookSortAlphabetical => 'Sort A–Z';
@@ -20672,7 +20675,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupMembersHeading => 'Members';
 
   @override
-  String get groupShareSheetButton => 'Share a recipe, menu or list';
+  String get groupShareSheetButton => 'Share with the group';
 
   @override
   String get messagingNewGroupChat => 'New group chat';

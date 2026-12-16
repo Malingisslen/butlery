@@ -14680,9 +14680,13 @@
   "@cookbookEdit": {
     "description": "BUT-1325 cookbooks: edit button on a cookbook's cover"
   },
-  "cookbookAddRecipes": "Lägg till recept",
+  "cookbookAddRecipes": "Lägg till",
   "@cookbookAddRecipes": {
     "description": "BUT-1325 cookbooks: button in a cookbook that opens the recipe picker"
+  },
+  "cookbookPickerTitle": "Lägg till recept",
+  "@cookbookPickerTitle": {
+    "description": "Title of the sheet where recipes are picked for a cookbook"
   },
   "cookbookSortAlphabetical": "Sortera A–Ö",
   "@cookbookSortAlphabetical": {
@@ -16898,7 +16902,7 @@
   "groupInvitedLabel": "Inbjuden",
   "groupInviteLink": "+ Bjud in",
   "groupMembersHeading": "Medlemmar",
-  "groupShareSheetButton": "Dela recept, meny eller lista",
+  "groupShareSheetButton": "Dela med gruppen",
   "messagingNewGroupChat": "Ny gruppchatt",
   "profileChangePhoto": "Ändra bild",
   "@profileChangePhoto": {

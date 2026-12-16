@@ -114,9 +114,9 @@ class TrayDishSheet extends StatelessWidget {
             if (replaceable.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppDimensions.space24,
+                  AppDimensions.layoutMargin,
                   AppDimensions.space16,
-                  AppDimensions.space24,
+                  AppDimensions.layoutMargin,
                   0,
                 ),
                 child: SectionHeading(l10n.weeklyMenuTraySheetReplaceHeading),
