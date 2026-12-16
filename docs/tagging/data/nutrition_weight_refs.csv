@@ -1,0 +1,1607 @@
+ingredient_id,source,source_id,source_name,approx,unit,grams,variant
+agave-syrup,mvt,09.179,Agavesirup,,dl,140.0,desiliter
+agave-syrup,usda,170277,"Sweetener, syrup, agave",,dl,93.0,kopp
+almond-flour,mvt,05.420,Mandelmel,,dl,50.0,desiliter
+almond-milk,mvt,13.099,"Mandelbasert drikke, med kalsium og vitaminer (vit B2, vit B12, vit E, vit D), usøtet",,dl,100.0,desiliter
+almond-milk,usda,174832,"Beverages, almond milk, unsweetened, shelf stable",,dl,110.7,kopp
+almonds,mvt,06.107,Mandler,,dl,60.0,desiliter
+almonds,usda,170567,"Nuts, almonds",,dl,60.4,"kopp, hel"
+almonds,usda,170567,"Nuts, almonds",,dl,38.9,"kopp, skivad"
+almonds,usda,170567,"Nuts, almonds",,dl,45.6,"kopp, slivered"
+almonds,usda,170567,"Nuts, almonds",,dl,40.2,"kopp, ground"
+apple,mvt,06.758,"Eple, uspesifisert, rå",,st,90.0,stk (liten)
+apple,mvt,06.758,"Eple, uspesifisert, rå",,st,165.0,stk (stor)
+apple,mvt,06.758,"Eple, uspesifisert, rå",,st,125.0,stk (middels)
+apple,usda,168202,"Apples, raw, golden delicious, with skin",1,st,215.0,stor
+apple,usda,168202,"Apples, raw, golden delicious, with skin",1,st,169.0,medel
+apple,usda,168202,"Apples, raw, golden delicious, with skin",1,st,129.0,liten
+apple-cider-vinegar,mvt,10.178,Eplecidereddik,,dl,100.0,desiliter
+apple-cider-vinegar,usda,173469,"Vinegar, cider",,dl,101.0,kopp
+apple-juice,mvt,06.571,"Eplejuice, most",,dl,100.0,desiliter
+apple-juice,usda,173933,"Apple juice, canned or bottled, unsweetened, without added ascorbic acid",,dl,104.8,kopp
+applesauce,mvt,06.804,Eplemos,1,dl,115.0,desiliter
+applesauce,usda,171696,"Applesauce, canned, sweetened, without salt",1,dl,104.0,kopp
+apricots-dried,mvt,06.523,"Aprikos, tørket",,st,7.0,stk
+arborio-rice,mvt,05.384,"Ris, arborio, risottoris, tørr",,dl,90.0,desiliter
+avocado,mvt,06.524,"Avokado, rå",,st,220.0,stk (stor)
+avocado,mvt,06.524,"Avokado, rå",,st,130.0,stk (liten)
+avocado,usda,171706,"Avocados, raw, California",,st,136.0,"frukt, without skin and seed"
+banana,mvt,06.525,"Banan, rå",,st,120.0,stk
+banana,usda,173944,"Bananas, raw",,st,101.0,"liten (6"" to 6-7/8"" lång)"
+banana,usda,173944,"Bananas, raw",,st,118.0,"medel (7"" to 7-7/8"" lång)"
+banana,usda,173944,"Bananas, raw",,st,136.0,"stor (8"" to 8-7/8"" lång)"
+barley-groats,mvt,05.001,Byggryn,1,dl,80.0,desiliter
+barley-groats,usda,170283,"Barley, hulled",1,dl,77.8,kopp
+basil-fresh,mvt,06.111,"Basilikum, rå",,dl,5.0,desiliter
+basil-fresh,usda,172232,"Basil, fresh",,dl,10.1,"kopp leaves, hel"
+basmati-rice,mvt,05.305,"Ris, polert, basmatiris, tørr",,dl,80.0,desiliter
+beef-broth,mvt,12.004,"Kjøttbuljong, tilberedt",1,dl,100.0,desiliter
+beef-broth,usda,171538,"Soup, beef broth or bouillon canned, ready-to-serve",,dl,101.4,kopp
+beer,mvt,13.024,"Pils, 4,7 vol-% alkohol",1,dl,100.0,desiliter
+beetroot,mvt,06.057,"Rødbete, norsk, rå",,st,120.0,stk
+bell-pepper-green,mvt,06.047,"Paprika, grønn, rå",,st,145.0,stk
+bell-pepper-green,usda,170427,"Peppers, sweet, green, raw",,st,164.0,"stor (2-1/4 per lb, approx 3-3/4"" lång, 3"" diam.)"
+bell-pepper-green,usda,170427,"Peppers, sweet, green, raw",,st,119.0,"medel (approx 2-3/4"" lång, 2-1/2"" diam.)"
+bell-pepper-green,usda,170427,"Peppers, sweet, green, raw",,st,74.0,liten
+bell-pepper-green,usda,170427,"Peppers, sweet, green, raw",,dl,63.0,"kopp, hackad"
+bell-pepper-green,usda,170427,"Peppers, sweet, green, raw",,dl,38.9,"kopp, skivad"
+bell-pepper-red,mvt,06.048,"Paprika, rød, rå",,st,145.0,stk
+bell-pepper-red,usda,170108,"Peppers, sweet, red, raw",,st,164.0,"stor (2-1/4 per pound, approx 3-3/4"" lång, 3"" diam..)"
+bell-pepper-red,usda,170108,"Peppers, sweet, red, raw",,st,119.0,"medel (approx 2-3/4"" lång, 2-1/2 diam..)"
+bell-pepper-red,usda,170108,"Peppers, sweet, red, raw",,st,74.0,liten
+bell-pepper-red,usda,170108,"Peppers, sweet, red, raw",,dl,63.0,"kopp, hackad"
+bell-pepper-red,usda,170108,"Peppers, sweet, red, raw",,dl,38.9,"kopp, skivad"
+bell-pepper-yellow,mvt,06.088,"Paprika, gul/oransje, rå",,st,145.0,stk
+blackberry-fresh,mvt,06.501,"Bjørnebær, rå",,dl,55.0,desiliter
+blackberry-fresh,usda,173946,"Blackberries, raw",,dl,60.9,kopp
+blueberry,mvt,06.502,"Blåbær, rå",,dl,55.0,desiliter
+blueberry,usda,171711,"Blueberries, raw",,dl,62.6,kopp
+breadcrumbs,usda,174928,"Bread, crumbs, dry, grated, plain",,dl,45.6,kopp
+bregott,usda,172339,"Margarine-like, margarine-butter blend, soybean oil and butter",1,dl,95.9,kopp
+brie,mvt,01.136,"Brie, hvitmuggost",,skiva,13.0,skive
+broccoli,mvt,06.748,"Brokkoli, uspesifisert, rå",,st,395.0,stk
+brown-sugar,mvt,09.001,"Sukker, brunt",,dl,70.0,desiliter
+brown-sugar,usda,168833,"Sugars, brown",,dl,93.0,kopp packad
+brown-sugar,usda,168833,"Sugars, brown",,dl,61.3,kopp löst
+buckwheat,mvt,05.231,"Bokhvete, hele korn",,dl,75.0,desiliter
+buckwheat,usda,170286,Buckwheat,,dl,71.9,kopp
+buckwheat-flour,mvt,05.132,Bokhvetemel,,dl,65.0,desiliter
+buckwheat-flour,usda,170687,"Buckwheat flour, whole-groat",,dl,50.7,kopp
+bulgur,mvt,05.233,"Bulgurgryn, tørr",,dl,80.0,desiliter
+bulgur,usda,170688,"Bulgur, dry",,dl,59.2,kopp
+butter,mvt,08.005,Smør,,dl,90.0,desiliter
+butter,usda,173410,"Butter, salted",,dl,95.9,kopp
+butter-unsalted,mvt,08.237,"Smør, usaltet",,dl,90.0,desiliter
+butter-unsalted,usda,173430,"Butter, without salt",,dl,95.9,kopp
+cabbage-red,usda,169977,"Cabbage, red, raw",,huvud,1134.0,"huvud, stor (about 5-1/2"" diam.)"
+cabbage-red,usda,169977,"Cabbage, red, raw",,huvud,839.0,"huvud, medel (about 5"" diam.)"
+cabbage-red,usda,169977,"Cabbage, red, raw",,huvud,567.0,"huvud, liten (4"" diam.)"
+cabbage-white,mvt,06.037,"Hodekål, norsk, rå",,st,1150.0,stk
+cabbage-white,mvt,06.037,"Hodekål, norsk, rå",,dl,35.0,desiliter
+cabbage-white,usda,169975,"Cabbage, raw",,huvud,1248.0,"huvud, stor (about 7"" diam.)"
+cabbage-white,usda,169975,"Cabbage, raw",,huvud,908.0,"huvud, medel (about 5-3/4"" diam.)"
+cabbage-white,usda,169975,"Cabbage, raw",,huvud,714.0,"huvud, liten (about 4-1/2"" diam.)"
+cabbage-white,usda,169975,"Cabbage, raw",,dl,37.6,"kopp, hackad"
+cabbage-white,usda,169975,"Cabbage, raw",,dl,29.6,"kopp, riven"
+carrot,mvt,06.036,"Gulrot, norsk, rå",,st,80.0,stk
+carrot,usda,170393,"Carrots, raw",,st,72.0,"stor (7-1/4"" to 8-/1/2"" lång)"
+carrot,usda,170393,"Carrots, raw",,st,61.0,medel
+carrot,usda,170393,"Carrots, raw",,st,50.0,"liten (5-1/2"" lång)"
+carrot,usda,170393,"Carrots, raw",,dl,54.1,kopp hackad
+carrot,usda,170393,"Carrots, raw",,dl,46.5,kopp riven
+carrot,usda,170393,"Carrots, raw",,dl,51.6,kopp strips or slices
+cashews,mvt,06.582,Cashewnøtter,1,dl,60.0,desiliter
+cashews,usda,170571,"Nuts, cashew nuts, dry roasted, without salt added",,dl,57.9,"kopp, halvor and hel"
+cauliflower,mvt,06.853,"Blomkål, uspesifisert, rå",,st,480.0,stk
+cauliflower,usda,169986,"Cauliflower, raw",,huvud,840.0,"huvud stor (6-7"" diam..)"
+cauliflower,usda,169986,"Cauliflower, raw",,huvud,588.0,"huvud medel (5-6"" diam..)"
+cauliflower,usda,169986,"Cauliflower, raw",,huvud,265.0,"huvud liten (4"" diam..)"
+celeriac,mvt,06.060,"Sellerirot, rå",,st,545.0,stk
+celery,usda,169988,"Celery, raw",,stjälk,64.0,"stjälk, stor (11""-12"" lång)"
+celery,usda,169988,"Celery, raw",,stjälk,40.0,"stjälk, medel (7-1/2"" - 8"" lång)"
+celery,usda,169988,"Celery, raw",,stjälk,17.0,"stjälk, liten (5"" lång)"
+cheddar,mvt,01.027,"Cheddar, gulost",,dl,40.0,desiliter
+cheddar,usda,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",,skiva,28.0,skiva (1 oz)
+cheddar,usda,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",,dl,55.8,"kopp, tärnad"
+cheddar,usda,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",,dl,103.1,"kopp, melted"
+cheddar,usda,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",,dl,47.8,"kopp, riven"
+cheese-grated,mvt,01.219,"Pizzaost, revet",1,dl,40.0,desiliter
+cheese-herrgard,usda,171251,"Cheese, swiss",1,skiva,28.0,skiva (1 oz)
+cheese-herrgard,usda,171251,"Cheese, swiss",1,dl,55.8,"kopp, tärnad"
+cheese-herrgard,usda,171251,"Cheese, swiss",1,dl,103.1,"kopp, melted"
+cheese-herrgard,usda,171251,"Cheese, swiss",1,dl,45.6,"kopp, riven"
+cheese-prast,mvt,01.302,Goudaost,1,skiva,10.0,skive
+chia-seeds,mvt,05.380,"Chiafrø, tørket",,dl,70.0,desiliter
+chicken,mvt,03.292,"Kylling, hel, uten skinn, rå",1,st,785.0,stk
+chicken-breast,usda,171077,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",,st,272.0,bit
+chicken-broth,usda,174536,"Soup, chicken broth, ready-to-serve",,dl,105.2,kopp
+chicken-thigh,mvt,03.333,"Kylling, overlår (lår uten lårklubbe), uten skinn, rå",,st,80.0,stk
+chicken-whole,mvt,03.292,"Kylling, hel, uten skinn, rå",,st,785.0,stk
+chicken-wing,usda,172390,"Chicken, broilers or fryers, wing, meat and skin, raw",,st,107.0,bit
+chili-red,mvt,06.115,"Chili, rød, rå",,st,7.0,stk
+chives,mvt,06.034,"Gressløk, rå",,dl,18.0,desiliter
+cilantro-fresh,mvt,06.121,"Koriander, rå",,dl,5.0,desiliter
+cilantro-fresh,usda,169997,"Coriander (cilantro) leaves, raw",,dl,6.8,kopp
+cocoa-powder,mvt,09.011,Kakaopulver,,dl,50.0,desiliter
+cocoa-powder,usda,169593,"Cocoa, dry powder, unsweetened",,dl,36.4,kopp
+coconut-cream,mvt,06.701,"Kokosmelk, hermetisk",1,dl,95.0,desiliter
+coconut-cream,usda,170580,"Nuts, coconut cream, raw (liquid expressed from grated meat)",1,dl,101.4,kopp
+coconut-flesh,mvt,06.554,"Kokosmasse, usøtet",,dl,35.0,desiliter
+coconut-flesh,usda,170577,"Nuts, coconut meat, dried (desiccated), sweetened, flaked, packaged",1,dl,35.9,kopp
+coconut-milk,mvt,06.701,"Kokosmelk, hermetisk",,dl,95.0,desiliter
+coconut-oil,mvt,08.249,Kokosolje,,dl,90.0,desiliter
+coconut-oil,usda,171412,"Oil, coconut",,dl,92.1,kopp
+coffee,mvt,13.009,"Kaffe, traktet",,dl,100.0,desiliter
+coffee,usda,171890,"Beverages, coffee, brewed, prepared with tap water",,dl,100.2,kopp (8 fl oz)
+corn-canned,mvt,06.736,"Mais, hermetisk",,dl,70.0,desiliter
+corn-canned,usda,169361,"Corn, sweet, white, canned, whole kernel, drained solids",1,dl,69.3,kopp
+corn-flour,usda,169695,"Corn flour, yellow, degermed, unenriched",,dl,53.3,kopp
+corn-frozen,mvt,06.745,"Mais, fryst",,dl,70.0,desiliter
+corn-frozen,usda,168400,"Corn, sweet, yellow, frozen, kernels on cob, unprepared",1,dl,69.7,kopp kernels
+cornflakes,mvt,05.033,"Corn flakes, Kelloggs",,dl,14.0,desiliter
+cornflakes,usda,174648,"Cereals ready-to-eat, RALSTON Corn Flakes",,dl,11.8,kopp (1 nlea serving)
+cornstarch,mvt,05.015,Maisstivelse,,dl,60.0,desiliter
+cornstarch,usda,169698,Cornstarch,,dl,54.1,kopp
+cottage-cheese,mvt,01.028,Cottage cheese,,dl,100.0,desiliter
+cottage-cheese,usda,172179,"Cheese, cottage, creamed, large or small curd",,dl,88.8,"kopp, stor curd (not packad)"
+cottage-cheese,usda,172179,"Cheese, cottage, creamed, large or small curd",,dl,95.1,"kopp, liten curd (not packad)"
+couscous,mvt,05.225,"Couscous, tørr",,dl,75.0,desiliter
+couscous,usda,169699,"Couscous, dry",,dl,73.1,kopp
+cranberries-dried,usda,171723,"Cranberries, dried, sweetened (Includes foods for USDA's Food Distribution Program)",,dl,67.6,kopp
+cream-cheese,usda,173418,"Cheese, cream",,dl,98.1,kopp
+cream-fraiche-full,mvt,01.089,"Crème fraîche, 35 % fett",,dl,100.0,desiliter
+cream-half-and-half,mvt,01.108,"Kaffefløte, 10 % fett",1,dl,100.0,desiliter
+cream-half-and-half,usda,171255,"Cream, fluid, half and half",,dl,102.3,kopp
+cream-heavy,mvt,01.015,"Kremfløte, 37 % fett",,dl,100.0,desiliter
+cream-heavy,usda,170859,"Cream, fluid, heavy whipping",,dl,50.7,"kopp, whipped"
+cream-heavy,usda,170859,"Cream, fluid, heavy whipping",,dl,100.6,"kopp, fluid (yields 2 koppar whipped)"
+cream-light,mvt,01.175,"Matfløte, 18 % fett",1,dl,100.0,desiliter
+cream-sour,mvt,01.088,"Lettrømme, 10 % fett",1,dl,100.0,desiliter
+cream-sour,usda,171256,"Cream, sour, reduced fat, cultured",1,dl,102.3,kopp
+crushed-tomatoes,mvt,06.081,"Tomat, hakket, tetrapak",1,dl,100.0,desiliter
+crushed-tomatoes,usda,170501,"Tomatoes, crushed, canned",,dl,102.3,kopp
+cucumber,mvt,06.010,"Agurk, norsk, rå",,st,325.0,stk
+cucumber,mvt,06.010,"Agurk, norsk, rå",,dl,55.0,desiliter
+cucumber,usda,168409,"Cucumber, with peel, raw",,dl,44.0,kopp slices
+dates-fresh,mvt,06.527,"Daddel, tørket",,st,8.0,stk (liten)
+dates-fresh,mvt,06.527,"Daddel, tørket",,st,19.0,stk (stor)
+dill-fresh,mvt,06.120,"Dill, rå",,dl,12.0,desiliter
+dill-fresh,usda,172233,"Dill weed, fresh",,dl,3.8,kopp sprigs
+egg-chicken,mvt,02.001,"Egg, rå",,st,55.0,stk
+egg-chicken,usda,171287,"Egg, whole, raw, fresh",,st,50.0,stor
+egg-chicken,usda,171287,"Egg, whole, raw, fresh",,st,44.0,medel
+egg-chicken,usda,171287,"Egg, whole, raw, fresh",,st,38.0,liten
+egg-white,mvt,02.002,"Eggehvite, rå",,st,37.0,stk
+egg-white,mvt,02.002,"Eggehvite, rå",,dl,100.0,desiliter
+egg-white,usda,172183,"Egg, white, raw, fresh",,st,33.0,stor
+egg-white,usda,172183,"Egg, white, raw, fresh",,dl,102.7,kopp
+egg-yolk,mvt,02.003,"Eggeplomme, rå",,st,18.0,stk
+egg-yolk,usda,172184,"Egg, yolk, raw, fresh",,st,17.0,stor
+eggplant,mvt,06.015,"Aubergine, rå",,st,285.0,stk
+emmental,usda,171251,"Cheese, swiss",1,dl,55.8,"kopp, tärnad"
+emmental,usda,171251,"Cheese, swiss",1,dl,103.1,"kopp, melted"
+emmental,usda,171251,"Cheese, swiss",1,dl,45.6,"kopp, riven"
+farfalle,mvt,05.016,"Pasta, naturell, tørr",,dl,35.0,desiliter
+farfalle,usda,169736,"Pasta, dry, enriched",,dl,38.5,kopp spaghetti
+farfalle,usda,169736,"Pasta, dry, enriched",,dl,51.6,kopp elbows
+farfalle,usda,169736,"Pasta, dry, enriched",,dl,40.2,kopp penne
+farfalle,usda,169736,"Pasta, dry, enriched",,dl,34.2,kopp farfalle
+farfalle,usda,169736,"Pasta, dry, enriched",,dl,40.6,kopp rotini
+farfalle,usda,169736,"Pasta, dry, enriched",,dl,27.1,kopp shells
+farfalle,usda,169736,"Pasta, dry, enriched",,dl,38.0,kopp lasagna
+fennel,mvt,06.112,"Fennikel, rå",,st,140.0,stk
+fennel,usda,169385,"Fennel, bulb, raw",,st,234.0,bulb
+feta,mvt,01.188,"Feta, ost med geitmelk",1,dl,60.0,desiliter
+feta,usda,173420,"Cheese, feta",,dl,63.4,"kopp, crumbled"
+fish-broth,usda,171606,Fish broth,,dl,103.1,kopp
+grilled-pork-sausage,mvt,03.144,Grillpølse,,st,60.0,stk
+flatbread,mvt,05.385,"Polarbrød, hvete",1,st,38.0,stk
+flax-seeds,mvt,05.012,"Linfrø, knuste",1,dl,60.0,desiliter
+flax-seeds,usda,169414,"Seeds, flaxseed",,dl,71.0,"kopp, hel"
+frozen-blueberries,mvt,06.847,"Blåbær, fryst",,dl,55.0,desiliter
+frozen-blueberries,usda,173950,"Blueberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",,dl,65.5,"kopp, unthawed"
+frozen-raspberries,usda,168209,"Raspberries, frozen, red, unsweetened",,dl,59.2,"kopp, unthawed"
+frozen-strawberries,mvt,06.588,"Jordbær, 100 g sukker pr. kg bær, fryst",1,dl,60.0,desiliter
+frozen-strawberries,usda,168173,"Strawberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",,dl,93.4,"kopp, thawed"
+frozen-strawberries,usda,168173,"Strawberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",,dl,63.0,"kopp, unthawed"
+fusilli,mvt,05.016,"Pasta, naturell, tørr",,dl,35.0,desiliter
+fusilli,usda,169736,"Pasta, dry, enriched",,dl,38.5,kopp spaghetti
+fusilli,usda,169736,"Pasta, dry, enriched",,dl,51.6,kopp elbows
+fusilli,usda,169736,"Pasta, dry, enriched",,dl,40.2,kopp penne
+fusilli,usda,169736,"Pasta, dry, enriched",,dl,34.2,kopp farfalle
+fusilli,usda,169736,"Pasta, dry, enriched",,dl,40.6,kopp rotini
+fusilli,usda,169736,"Pasta, dry, enriched",,dl,27.1,kopp shells
+fusilli,usda,169736,"Pasta, dry, enriched",,dl,38.0,kopp lasagna
+garlic,mvt,06.038,"Hvitløk, rå",,st,45.0,stk
+garlic,usda,169230,"Garlic, raw",,klyfta,3.0,klyfta
+garlic,usda,169230,"Garlic, raw",,klyfta,3.0,cloves
+garlic,usda,169230,"Garlic, raw",,dl,57.5,kopp
+ghee,mvt,08.252,Ghee,,dl,90.0,desiliter
+ginger,usda,169231,"Ginger root, raw",,dl,40.6,"kopp slices (1"" diam.)"
+golden-syrup,mvt,09.015,Sirup,,dl,140.0,desiliter
+golden-syrup,usda,168837,"Syrups, corn, light",1,dl,144.1,kopp
+gooseberry,mvt,06.514,"Stikkelsbær, rå",,dl,60.0,desiliter
+gooseberry,usda,173030,"Gooseberries, raw",,dl,63.4,kopp
+graham-flour,mvt,05.006,"Hvetemel, sammalt, fint/grovt",1,dl,60.0,desiliter
+granola,mvt,05.238,"Kornblanding, müsli med frukt, nøtter, søtet",1,dl,50.0,desiliter
+granola,usda,171646,"Cereals ready-to-eat, granola, homemade",,dl,51.6,kopp
+grape,mvt,06.528,"Drue, rå",,st,5.0,stk
+grape,mvt,06.528,"Drue, rå",,dl,70.0,desiliter
+gravlax,mvt,04.255,"Laks, filet, gravet",,skiva,25.0,skive
+hamburger-buns,mvt,05.061,"Hamburgerbrød, fint, kjøpt",,st,80.0,stk
+hamburger-buns,usda,174094,"Rolls, hamburger, whole grain white, calcium-fortified",1,st,43.0,bit roll
+hazelnuts,mvt,06.553,Hasselnøtter,,dl,60.0,desiliter
+hazelnuts,usda,170581,"Nuts, hazelnuts or filberts",,dl,48.6,"kopp, hackad"
+hazelnuts,usda,170581,"Nuts, hazelnuts or filberts",,dl,31.7,"kopp, ground"
+hazelnuts,usda,170581,"Nuts, hazelnuts or filberts",,dl,57.1,"kopp, hel"
+honey,usda,169640,Honey,,dl,143.3,kopp
+hot-dog-buns,mvt,05.063,"Pølsebrød, fint, kjøpt",,st,60.0,stk (stor)
+hot-dog-buns,mvt,05.063,"Pølsebrød, fint, kjøpt",,st,30.0,stk (liten)
+hummus,usda,174289,"Hummus, commercial",,dl,104.0,kopp
+ice-cream-vanilla,mvt,01.018,"Iskrem, fløte, vanilje",,dl,60.0,desiliter
+ice-cream-vanilla,usda,167573,"Ice creams, vanilla, rich",1,dl,90.5,kopp
+instant-oats,mvt,05.003,Havregryn,1,dl,40.0,desiliter
+instant-oats,usda,172989,"Cereals, QUAKER, Quick Oats, Dry",1,dl,33.8,kopp
+jasmine-rice,mvt,05.306,"Ris, polert, jasminris, tørr",,dl,80.0,desiliter
+ketchup,mvt,06.079,"Ketchup, tomatketchup",,dl,110.0,desiliter
+kiwi,mvt,06.539,"Kiwi, rå",,st,75.0,stk
+kiwi,usda,168153,"Kiwifruit, green, raw",,st,69.0,"frukt (2"" diam.)"
+kohlrabi,mvt,06.086,"Knutekål, rå",,st,110.0,stk
+lamb-chop,mvt,03.266,"Lam, kotelett, rå",,st,105.0,stk
+lasagna-sheets,mvt,05.016,"Pasta, naturell, tørr",1,dl,35.0,desiliter
+leek,mvt,06.284,"Purreløk, rå",,st,210.0,stk
+leek,mvt,06.284,"Purreløk, rå",,dl,45.0,desiliter
+leek,usda,169246,"Leeks, (bulb and lower leaf-portion), raw",,dl,37.6,kopp
+lemon,mvt,06.550,"Sitron, rå",,st,80.0,stk
+lemon,usda,167746,"Lemons, raw, without peel",1,st,58.0,"frukt (2-1/8"" diam.)"
+lemon,usda,167746,"Lemons, raw, without peel",1,st,84.0,"frukt (2-3/8"" diam.)"
+lentils-brown-dried,mvt,06.104,"Linser, grønne, tørre",1,dl,85.0,desiliter
+lentils-brown-dried,usda,172420,"Lentils, raw",,dl,81.2,kopp
+lentils-green,mvt,06.104,"Linser, grønne, tørre",,dl,85.0,desiliter
+lentils-green,usda,172420,"Lentils, raw",1,dl,81.2,kopp
+lentils-red,mvt,06.184,"Linser, røde, tørre",,dl,85.0,desiliter
+lentils-red,usda,174284,"Lentils, pink or red, raw",,dl,81.2,kopp
+lettuce-iceberg,mvt,06.059,"Isbergsalat, issalat, rå",,st,470.0,stk
+lettuce-iceberg,usda,169248,"Lettuce, iceberg (includes crisphead types), raw",,huvud,755.0,"huvud, stor"
+lettuce-iceberg,usda,169248,"Lettuce, iceberg (includes crisphead types), raw",,huvud,539.0,"huvud, medel (6"" diam.)"
+lettuce-iceberg,usda,169248,"Lettuce, iceberg (includes crisphead types), raw",,huvud,324.0,"huvud, liten"
+lettuce-romaine,usda,169247,"Lettuce, cos or romaine, raw",,huvud,626.0,huvud
+lingonberry-fresh,mvt,06.515,"Tyttebær, rå",,dl,55.0,desiliter
+lingonberry-jam,mvt,06.815,Tyttebærsyltetøy,,dl,115.0,desiliter
+liver-pate,usda,173870,"Liver sausage, liverwurst, pork",1,skiva,18.0,"skiva (2-1/2"" diam. x 1/4"" tjock)"
+macaroni,mvt,05.016,"Pasta, naturell, tørr",1,dl,35.0,desiliter
+mango,mvt,06.542,"Mango, rå",,st,335.0,stk
+mango,usda,169910,"Mangos, raw",,st,336.0,frukt without refuse
+margarine,mvt,08.238,"Margarin, hard",1,dl,90.0,desiliter
+margarine,usda,172346,"Margarine, regular, 80% fat, composite, stick, with salt",1,dl,95.9,kopp
+mayonnaise,usda,171009,"Salad dressing, mayonnaise, regular",,dl,93.0,kopp
+milk,mvt,01.236,"Helmelk, uspesifisert",1,dl,100.0,desiliter
+milk,usda,171265,"Milk, whole, 3.25% milkfat, with added vitamin D",1,dl,103.1,kopp
+milk-semi-skimmed,mvt,01.268,"Lettmelk, 1,2 % fett, økologisk",1,dl,100.0,desiliter
+milk-semi-skimmed,usda,173441,"Milk, fluid, 1% fat, without added vitamin A and vitamin D",1,dl,103.1,kopp
+milk-skimmed,mvt,01.285,"Lettmelk, 0,7 % fett, økologisk",1,dl,100.0,desiliter
+milk-skimmed,usda,173432,"Milk, nonfat, fluid, without added vitamin A and vitamin D (fat free or skim)",,dl,103.6,kopp
+milk-whole,mvt,01.236,"Helmelk, uspesifisert",1,dl,100.0,desiliter
+milk-whole,usda,171265,"Milk, whole, 3.25% milkfat, with added vitamin D",1,dl,103.1,kopp
+mozzarella,mvt,01.066,"Mozzarella, norsk",,st,125.0,stk
+muesli,mvt,05.238,"Kornblanding, müsli med frukt, nøtter, søtet",,dl,50.0,desiliter
+muscovado,mvt,09.001,"Sukker, brunt",1,dl,70.0,desiliter
+muscovado,usda,168833,"Sugars, brown",1,dl,93.0,kopp packad
+muscovado,usda,168833,"Sugars, brown",1,dl,61.3,kopp löst
+mushroom-button,mvt,06.062,"Sjampinjong, champignon, rå",,st,18.0,stk
+mushroom-button,mvt,06.062,"Sjampinjong, champignon, rå",,dl,35.0,desiliter
+mushroom-button,usda,169251,"Mushrooms, white, raw",,st,23.0,stor
+mushroom-button,usda,169251,"Mushrooms, white, raw",,st,18.0,medel
+mushroom-button,usda,169251,"Mushrooms, white, raw",,st,10.0,liten
+mushroom-button,usda,169251,"Mushrooms, white, raw",,dl,29.6,"kopp, bitar or slices"
+mushroom-button,usda,169251,"Mushrooms, white, raw",,dl,40.6,"kopp, hel"
+mushroom-button,usda,169251,"Mushrooms, white, raw",,dl,29.6,kopp bitar
+mushroom-shiitake,mvt,06.127,"Shiitakesopp, rå",,st,8.0,stk
+mushroom-shiitake,usda,169242,"Mushrooms, shiitake, raw",,st,19.0,bit hel
+mustard,mvt,12.008,Sennep,,dl,100.0,desiliter
+mustard,usda,172234,"Mustard, prepared, yellow",1,dl,105.2,kopp
+nectarine,mvt,06.605,"Nektarin, rå",,st,115.0,stk
+nectarine,usda,169914,"Nectarines, raw",,st,129.0,"liten (2-1/3"" diam.)"
+nectarine,usda,169914,"Nectarines, raw",,st,142.0,"medel (2-1/2"" diam.)"
+nectarine,usda,169914,"Nectarines, raw",,st,156.0,"stor (2-3/4"" diam.)"
+oat-bran,usda,168872,"Oat bran, raw",,dl,39.7,kopp
+oat-flour,usda,169741,"Oat flour, partially debranned",1,dl,44.0,kopp
+oat-milk,mvt,13.123,"Havrebasert drikke, med kalsium og vitamin D",,dl,100.0,desiliter
+oatmeal,mvt,05.003,Havregryn,,dl,40.0,desiliter
+oatmeal,usda,173904,"Cereals, oats, regular and quick, not fortified, dry",,dl,34.2,kopp
+oatmeal,usda,173904,"Cereals, oats, regular and quick, not fortified, dry",,dl,34.6,kopp
+olive-oil,mvt,08.019,Olivenolje,,dl,90.0,desiliter
+olive-oil,usda,171413,"Oil, olive, salad or cooking",,dl,91.3,kopp
+olives,mvt,06.611,"Oliven, sorte, i olje, hermetisk",,dl,50.0,desiliter
+olives-black,mvt,06.611,"Oliven, sorte, i olje, hermetisk",,dl,50.0,desiliter
+olives-green,mvt,06.556,"Oliven, grønne, pickles",1,dl,50.0,desiliter
+onion,mvt,06.042,"Løk, gul, norsk, rå",,st,160.0,stk
+onion,mvt,06.042,"Løk, gul, norsk, rå",,dl,55.0,desiliter
+onion,usda,170000,"Onions, raw",,st,150.0,stor
+onion,usda,170000,"Onions, raw",,st,110.0,"medel (2-1/2"" diam.)"
+onion,usda,170000,"Onions, raw",,st,70.0,liten
+onion,usda,170000,"Onions, raw",,dl,67.6,"kopp, hackad"
+onion,usda,170000,"Onions, raw",,dl,48.6,"kopp, skivad"
+onion-red,mvt,06.042,"Løk, gul, norsk, rå",1,st,160.0,stk
+onion-red,mvt,06.042,"Løk, gul, norsk, rå",1,dl,55.0,desiliter
+orange,mvt,06.520,"Appelsin, rå",,st,195.0,stk
+orange,usda,169097,"Oranges, raw, all commercial varieties",,st,184.0,"stor (3-1/16"" diam.)"
+orange,usda,169097,"Oranges, raw, all commercial varieties",,st,96.0,"liten (2-3/8"" diam.)"
+orange,usda,169097,"Oranges, raw, all commercial varieties",,st,131.0,"frukt (2-5/8"" diam.)"
+orange-juice,mvt,06.682,"Appelsinjuice, ferskpresset",,dl,100.0,desiliter
+parmesan,mvt,01.200,"Parmesan, Parmigiano Reggiano, ost",,dl,40.0,desiliter
+parmesan,usda,171247,"Cheese, parmesan, grated",1,dl,42.3,kopp
+parsley-fresh,mvt,06.050,"Persille, norsk, rå",,dl,12.0,desiliter
+parsley-fresh,usda,170416,"Parsley, fresh",,dl,25.4,kopp hackad
+parsnip,mvt,06.049,"Pastinakk, rå",,st,100.0,stk
+passata,mvt,06.081,"Tomat, hakket, tetrapak",1,dl,100.0,desiliter
+passata,usda,170501,"Tomatoes, crushed, canned",1,dl,102.3,kopp
+peach,mvt,06.532,"Fersken, rå",,st,150.0,stk
+peach,usda,169928,"Peaches, yellow, raw",,st,130.0,"liten (2-1/2"" diam.)"
+peach,usda,169928,"Peaches, yellow, raw",,st,150.0,"medel (2-2/3"" diam.)"
+peach,usda,169928,"Peaches, yellow, raw",,st,175.0,"stor (2-3/4"" diam.)"
+peanut-butter,usda,174294,"Peanut Butter, smooth (Includes foods for USDA's Food Distribution Program)",,dl,109.1,kopp
+peanuts,mvt,06.557,Peanøtter,,dl,60.0,desiliter
+peanuts,usda,172434,"Peanuts, virginia, raw",,dl,61.7,kopp
+pear,mvt,06.760,"Pære, uspesifisert, rå",,st,205.0,stk (stor)
+pear,mvt,06.760,"Pære, uspesifisert, rå",,st,145.0,stk (liten)
+pear,usda,169118,"Pears, raw",,st,148.0,liten
+pear,usda,169118,"Pears, raw",,st,178.0,medel
+pear,usda,169118,"Pears, raw",,st,230.0,stor
+peas-fresh,mvt,06.027,"Erter, fryst",1,dl,60.0,desiliter
+peas-fresh,usda,170419,"Peas, green, raw",,dl,61.3,kopp
+peas-frozen,mvt,06.027,"Erter, fryst",,dl,60.0,desiliter
+peas-frozen,usda,170016,"Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program)",,dl,56.6,kopp
+pecans,mvt,06.593,Pekannøtter,,dl,45.0,desiliter
+pecans,usda,170182,"Nuts, pecans",,dl,46.1,"kopp, hackad"
+pecans,usda,170182,"Nuts, pecans",,dl,41.8,"kopp, halvor"
+penne,mvt,05.016,"Pasta, naturell, tørr",,dl,35.0,desiliter
+penne,usda,169736,"Pasta, dry, enriched",,dl,38.5,kopp spaghetti
+penne,usda,169736,"Pasta, dry, enriched",,dl,51.6,kopp elbows
+penne,usda,169736,"Pasta, dry, enriched",,dl,40.2,kopp penne
+penne,usda,169736,"Pasta, dry, enriched",,dl,34.2,kopp farfalle
+penne,usda,169736,"Pasta, dry, enriched",,dl,40.6,kopp rotini
+penne,usda,169736,"Pasta, dry, enriched",,dl,27.1,kopp shells
+penne,usda,169736,"Pasta, dry, enriched",,dl,38.0,kopp lasagna
+pesto,mvt,06.144,"Pesto, grønn, kjøpt",,dl,100.0,desiliter
+pesto,usda,171579,"Sauce, pesto, ready-to-serve, refrigerated",1,dl,106.5,kopp
+pickled-cucumber,usda,168558,"Pickles, cucumber, dill or kosher dill",1,st,135.0,"stor (4"" lång)"
+pine-nuts,mvt,06.614,Pinjekjerner,,dl,60.0,desiliter
+pine-nuts,usda,170591,"Nuts, pine nuts, dried",,dl,57.1,kopp
+pistachios,mvt,06.668,Pistasjnøtter,,dl,50.0,desiliter
+pistachios,usda,170184,"Nuts, pistachio nuts, raw",,dl,52.0,kopp
+pita-bread,mvt,05.188,"Pitabrød, fint, kjøpt",,st,75.0,stk
+plum,mvt,06.544,"Plomme, rå",,st,50.0,stk
+plum,usda,169949,"Plums, raw",,st,66.0,"frukt (2-1/8"" diam.)"
+polenta,mvt,05.013,Maismel,1,dl,65.0,desiliter
+polenta,usda,171670,"Cereals, corn grits, yellow, regular and quick, unenriched, dry",1,dl,65.9,kopp
+pomegranate,mvt,06.596,"Granateple, rå",,st,190.0,stk
+pork-bacon,usda,168277,"Pork, cured, bacon, unprepared",,skiva,28.0,skiva rå
+pork-bratwurst,mvt,03.144,Grillpølse,1,st,60.0,stk
+pork-chop,mvt,03.083,"Svin, nakkekoteletter, rå",1,st,180.0,stk
+pork-chorizo,mvt,03.363,"Chorizo, pølse",,skiva,3.0,skive
+falukorv,mvt,03.152,Falukorv,,st,400.0,stk
+falukorv,mvt,03.152,Falukorv,,skiva,25.0,skive
+pork-ham,mvt,03.106,Kokt skinke,1,skiva,12.0,skive
+pork-ham-smoked,mvt,03.106,Kokt skinke,1,skiva,12.0,skive
+pork-ham-smoked,usda,173864,"Ham, sliced, regular (approximately 11% fat)",1,skiva,28.0,skiva
+cocktail-sausages,mvt,03.149,"Sosisser, små pølser",,st,30.0,stk
+pork-prosciutto,mvt,03.111,Spekeskinke,1,skiva,8.0,skive
+pork-salami,mvt,03.163,Salami,,skiva,7.0,skive
+pork-salami,usda,172938,"Salami, dry or hard, pork",1,skiva,10.0,"skiva (3-1/8"" diam. x 1/16"" tjock)"
+wiener-sausage,mvt,03.150,Wienerpølse,,st,65.0,stk
+potato,mvt,06.004,"Potet, lagringspotet, rå",,st,55.0,stk (middels)
+potato,mvt,06.004,"Potet, lagringspotet, rå",,st,30.0,stk (liten)
+potato,mvt,06.004,"Potet, lagringspotet, rå",,st,100.0,stk (stor)
+potato,usda,170028,"Potatoes, white, flesh and skin, raw",,st,369.0,"stor (3"" to 4-1/4"" diam..)"
+potato,usda,170028,"Potatoes, white, flesh and skin, raw",,st,213.0,"medel (2+-1/4"" to 3-1/4"" diam..)"
+potato,usda,170028,"Potatoes, white, flesh and skin, raw",,st,92.0,"liten (1-3/4"" to 2-1/4"" diam..)"
+potato-floury,mvt,06.004,"Potet, lagringspotet, rå",1,st,55.0,stk (middels)
+potato-floury,mvt,06.004,"Potet, lagringspotet, rå",1,st,30.0,stk (liten)
+potato-floury,mvt,06.004,"Potet, lagringspotet, rå",1,st,100.0,stk (stor)
+potato-floury,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,369.0,"stor (3"" to 4-1/4"" diam..)"
+potato-floury,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,213.0,"medel (2+-1/4"" to 3-1/4"" diam..)"
+potato-floury,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,92.0,"liten (1-3/4"" to 2-1/4"" diam..)"
+potato-new,mvt,06.001,"Potet, tidligpotet, rå",,st,55.0,stk (middels)
+potato-new,mvt,06.001,"Potet, tidligpotet, rå",,st,30.0,stk (liten)
+potato-new,mvt,06.001,"Potet, tidligpotet, rå",,st,100.0,stk (stor)
+potato-new,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,369.0,"stor (3"" to 4-1/4"" diam..)"
+potato-new,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,213.0,"medel (2+-1/4"" to 3-1/4"" diam..)"
+potato-new,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,92.0,"liten (1-3/4"" to 2-1/4"" diam..)"
+potato-starch,mvt,05.020,"Potetmel, potetstivelse",,dl,70.0,desiliter
+potato-waxy,mvt,06.004,"Potet, lagringspotet, rå",1,st,55.0,stk (middels)
+potato-waxy,mvt,06.004,"Potet, lagringspotet, rå",1,st,30.0,stk (liten)
+potato-waxy,mvt,06.004,"Potet, lagringspotet, rå",1,st,100.0,stk (stor)
+potato-waxy,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,369.0,"stor (3"" to 4-1/4"" diam..)"
+potato-waxy,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,213.0,"medel (2+-1/4"" to 3-1/4"" diam..)"
+potato-waxy,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,92.0,"liten (1-3/4"" to 2-1/4"" diam..)"
+powdered-sugar,usda,169656,"Sugars, powdered",,dl,50.7,kopp unsifted
+powdered-sugar,usda,169656,"Sugars, powdered",,dl,42.3,kopp sifted
+prunes,mvt,06.552,Svisker,,st,8.0,stk
+pumpkin-seeds,mvt,05.170,Gresskarkjerner,,dl,60.0,desiliter
+pumpkin-seeds,usda,170556,"Seeds, pumpkin and squash seed kernels, dried",,dl,54.5,kopp
+quark,mvt,01.036,"Kvarg, 1 % fett, Kesam",1,dl,100.0,desiliter
+quinoa,mvt,06.615,"Quinoa, tørr",,dl,70.0,desiliter
+quinoa,usda,168874,"Quinoa, uncooked",,dl,71.9,kopp
+raisins,mvt,06.549,Rosiner,,dl,60.0,desiliter
+raisins,usda,168164,"Raisins, golden, seedless",1,dl,69.7,"kopp, packad"
+raisins,usda,168164,"Raisins, golden, seedless",1,dl,61.3,kopp (not packad)
+rapeseed-oil,mvt,08.235,Rapsolje,,dl,90.0,desiliter
+rapeseed-oil,usda,172336,"Oil, canola",1,dl,92.1,kopp
+raspberry,mvt,06.503,"Bringebær, rå",,dl,50.0,desiliter
+raspberry,usda,167755,"Raspberries, raw",,dl,52.0,kopp
+raspberry-jam,mvt,06.801,Bringebærsyltetøy,,dl,115.0,desiliter
+raw-sugar,usda,170674,"Sugar, turbinado",1,dl,85.4,kopp
+red-wine-vinegar,mvt,12.119,Rødvinseddik,,dl,100.0,desiliter
+red-wine-vinegar,usda,172240,"Vinegar, red wine",,dl,101.0,kopp
+remoulade,mvt,08.013,Remulade,,dl,95.0,desiliter
+rice,mvt,05.212,"Ris, polert, langkornet, tørr",,dl,80.0,desiliter
+rice-brown,mvt,05.021,"Ris, upolert, naturris, langkornet, tørr",,dl,80.0,desiliter
+rice-brown,usda,169706,"Rice, brown, medium-grain, raw (Includes foods for USDA's Food Distribution Program)",1,dl,80.3,kopp
+rice-flour,mvt,05.223,Rismel,,dl,70.0,desiliter
+rice-flour,usda,169714,"Rice flour, white, unenriched",,dl,66.8,kopp
+ricotta,usda,170851,"Cheese, ricotta, whole milk",1,dl,104.8,kopp
+ricotta,usda,170851,"Cheese, ricotta, whole milk",1,dl,104.0,kopp
+rigatoni,mvt,05.016,"Pasta, naturell, tørr",,dl,35.0,desiliter
+rigatoni,usda,169736,"Pasta, dry, enriched",,dl,38.5,kopp spaghetti
+rigatoni,usda,169736,"Pasta, dry, enriched",,dl,51.6,kopp elbows
+rigatoni,usda,169736,"Pasta, dry, enriched",,dl,40.2,kopp penne
+rigatoni,usda,169736,"Pasta, dry, enriched",,dl,34.2,kopp farfalle
+rigatoni,usda,169736,"Pasta, dry, enriched",,dl,40.6,kopp rotini
+rigatoni,usda,169736,"Pasta, dry, enriched",,dl,27.1,kopp shells
+rigatoni,usda,169736,"Pasta, dry, enriched",,dl,38.0,kopp lasagna
+rutabaga,mvt,06.041,"Kålrot, kålrabi, norsk, rå",,st,830.0,stk
+rutabaga,usda,168454,"Rutabagas, raw",,st,772.0,stor
+rutabaga,usda,168454,"Rutabagas, raw",,st,386.0,medel
+rutabaga,usda,168454,"Rutabagas, raw",,st,192.0,liten
+rye-flour,mvt,05.026,"Rugmel, sammalt",,dl,55.0,desiliter
+rye-flour,usda,168885,"Rye flour, dark",1,dl,54.1,kopp
+salmon-smoked,mvt,04.018,"Laks, røkt",,skiva,25.0,skive
+salsa,usda,174524,"Sauce, salsa, ready-to-serve",,dl,109.9,kopp
+salsa,usda,174524,"Sauce, salsa, ready-to-serve",,dl,109.5,kopp
+salt-flake,mvt,12.026,Havsalt,1,dl,130.0,desiliter
+salt-sea,mvt,12.026,Havsalt,,dl,130.0,desiliter
+salt-table,mvt,12.025,"Salt, bordsalt, jodert",,dl,130.0,desiliter
+salt-table,usda,173468,"Salt, table",,dl,123.4,kopp
+sea-buckthorn,mvt,06.624,"Tindved, havtorn, rå",,dl,50.0,desiliter
+semolina,mvt,05.029,"Semulegryn, hvetegryn",,dl,70.0,desiliter
+semolina,usda,168933,"Semolina, unenriched",,dl,70.6,kopp
+sesame-oil,mvt,08.105,Sesamolje,,dl,90.0,desiliter
+sesame-oil,usda,171016,"Oil, sesame, salad or cooking",,dl,92.1,kopp
+sesame-seeds,mvt,05.030,"Sesamfrø, med skall",,dl,60.0,desiliter
+sesame-seeds,usda,170150,"Seeds, sesame seeds, whole, dried",,dl,60.9,kopp
+shallot,mvt,06.124,"Sjalottløk, rå",,st,45.0,stk (stor)
+shallot,mvt,06.124,"Sjalottløk, rå",,st,13.0,stk (liten)
+soy-milk,mvt,13.126,Soyabasert drikke,,dl,100.0,desiliter
+soy-sauce,mvt,10.126,Soyasaus,,dl,115.0,desiliter
+soy-sauce,usda,174277,Soy sauce made from soy and wheat (shoyu),,dl,107.8,kopp
+spinach-fresh,mvt,06.064,"Spinat, rå",,dl,12.0,desiliter
+spinach-fresh,usda,168462,"Spinach, raw",,dl,12.7,kopp
+strawberry,mvt,06.504,"Jordbær, rå",,dl,60.0,desiliter
+strawberry,usda,167762,"Strawberries, raw",,dl,64.2,"kopp, halvor"
+strawberry,usda,167762,"Strawberries, raw",,dl,98.1,"kopp, mosad"
+strawberry,usda,167762,"Strawberries, raw",,dl,70.2,"kopp, skivad"
+strawberry,usda,167762,"Strawberries, raw",,dl,60.9,"kopp, hel"
+strawberry-jam,mvt,06.808,Jordbærsyltetøy,,dl,115.0,desiliter
+sugar,mvt,09.002,"Sukker, hvitt",,dl,90.0,desiliter
+sugar,usda,169655,"Sugars, granulated",,dl,84.5,kopp
+sunflower-oil,mvt,08.106,Solsikkeolje,,dl,90.0,desiliter
+sunflower-oil,usda,171025,"Oil, sunflower, linoleic, (approx. 65%)",,dl,92.1,kopp
+sunflower-seeds,mvt,05.126,Solsikkefrø,,dl,55.0,desiliter
+sunflower-seeds,usda,170562,"Seeds, sunflower seed kernels, dried",,dl,19.4,"kopp, with hulls, edible yield"
+sunflower-seeds,usda,170562,"Seeds, sunflower seed kernels, dried",,dl,59.2,kopp
+surimi,mvt,04.265,"Krabbepinner, crabsticks, fryst",1,st,17.0,stk
+sweet-potato,mvt,06.136,"Søtpotet, rå",,st,130.0,stk
+taco-shells,mvt,05.382,Tacoskjell,,st,20.0,stk (stor)
+taco-shells,mvt,05.382,Tacoskjell,,st,12.0,stk (liten)
+taco-shells,usda,172800,"Taco shells, baked",,st,13.3,"medel (approx 5"" diam.)"
+taco-shells,usda,172800,"Taco shells, baked",,st,21.0,"stor (6-1/2"" diam.)"
+teriyaki-sauce,usda,171167,"Sauce, teriyaki, ready-to-serve",,dl,121.7,kopp
+thai-basil-fresh,mvt,06.111,"Basilikum, rå",1,dl,5.0,desiliter
+thai-basil-fresh,usda,172232,"Basil, fresh",1,dl,10.1,"kopp leaves, hel"
+tomato,mvt,06.754,"Tomat, uspesifisert, rå",,st,95.0,stk
+tomato-cherry,mvt,06.752,"Cherrytomat, importert, rå",,st,15.0,stk
+tomato-cherry,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,17.0,cherry
+tomato-cherry,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,182.0,"stor hel (3"" diam.)"
+tomato-cherry,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,123.0,"medel hel (2-3/5"" diam.)"
+tomato-cherry,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,91.0,"liten hel (2-2/5"" diam.)"
+tomato-juice,mvt,06.071,Tomatjuice,,dl,100.0,desiliter
+tomato-juice,usda,170545,"Tomato juice, canned, without salt added",,dl,102.7,kopp
+tomato-paste,mvt,06.080,Tomatpuré,1,dl,100.0,desiliter
+tomato-roma,mvt,06.754,"Tomat, uspesifisert, rå",1,st,95.0,stk
+tomato-sundried,usda,169384,"Tomatoes, sun-dried, packed in oil, drained",,dl,46.5,kopp
+tortilla-wheat,mvt,05.381,"Tortilla, wraps/burrito, hvetemel",,st,60.0,stk (stor)
+tortilla-wheat,mvt,05.381,"Tortilla, wraps/burrito, hvetemel",,st,40.0,stk (liten)
+vegetable-broth,usda,171583,"Soup, vegetable broth, ready to serve",1,dl,93.4,kopp
+vegetable-oil,mvt,08.235,Rapsolje,1,dl,90.0,desiliter
+vegetable-oil,usda,172370,"Oil, vegetable, soybean, refined",1,dl,92.1,kopp
+walnuts,mvt,06.560,Valnøtter,,dl,45.0,desiliter
+walnuts,usda,170187,"Nuts, walnuts, english",,dl,49.5,"kopp, hackad"
+walnuts,usda,170187,"Nuts, walnuts, english",,dl,33.8,"kopp, ground"
+walnuts,usda,170187,"Nuts, walnuts, english",,dl,11.8,"kopp, in shell, edible yield (7 nuts)"
+walnuts,usda,170187,"Nuts, walnuts, english",,dl,42.3,kopp shelled (50 halvor)
+walnuts,usda,170187,"Nuts, walnuts, english",,dl,50.7,kopp bitar or chips
+wheat-bran,mvt,05.548,"Kruskakli, hvetekli",,dl,25.0,desiliter
+wheat-bran,usda,169722,"Wheat bran, crude",,dl,24.5,kopp
+wheat-flour,mvt,05.010,"Hvetemel, siktet",1,dl,55.0,desiliter
+wheat-flour,usda,169761,"Wheat flour, white, all-purpose, unenriched",,dl,52.8,kopp
+wheat-germ,mvt,05.007,Hvetekim,,dl,35.0,desiliter
+wheat-germ,usda,168892,"Wheat germ, crude",,dl,48.6,kopp
+white-vinegar,mvt,12.027,"Eddik, 7 %",1,dl,100.0,desiliter
+white-vinegar,usda,172237,"Vinegar, distilled",,dl,100.6,kopp
+white-wine-vinegar,mvt,12.027,"Eddik, 7 %",1,dl,100.0,desiliter
+whole-wheat-pasta,mvt,05.332,"Pasta, fullkorn, tørr",,dl,35.0,desiliter
+whole-wheat-pasta,usda,169738,"Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)",,dl,38.5,kopp spaghetti
+whole-wheat-pasta,usda,169738,"Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)",,dl,51.6,kopp elbows
+whole-wheat-pasta,usda,169738,"Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)",,dl,40.2,kopp penne
+whole-wheat-pasta,usda,169738,"Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)",,dl,34.2,kopp farfalle
+whole-wheat-pasta,usda,169738,"Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)",,dl,40.6,kopp rotini
+whole-wheat-pasta,usda,169738,"Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)",,dl,27.1,kopp shells
+whole-wheat-pasta,usda,169738,"Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)",,dl,38.0,kopp lasagne
+yeast,mvt,12.007,"Gjær, pressgjær",,st,50.0,stk
+yellow-peas-dried,mvt,06.029,"Erter, tørre",,dl,80.0,desiliter
+yellow-peas-dried,usda,172428,"Peas, green, split, mature seeds, raw",1,dl,82.8,kopp
+yogurt-greek,mvt,01.335,"Yoghurt, naturell, 10 % fett, gresk/tyrkisk",,dl,100.0,desiliter
+yogurt-natural,mvt,01.011,"Yoghurt, naturell",,dl,100.0,desiliter
+yogurt-natural,usda,171284,"Yogurt, plain, whole milk",,dl,103.6,kopp (8 fl oz)
+zucchini,mvt,06.085,"Squash, zucchini, rå",,st,285.0,stk
+zucchini,usda,169291,"Squash, summer, zucchini, includes skin, raw",,st,323.0,stor
+zucchini,usda,169291,"Squash, summer, zucchini, includes skin, raw",,st,196.0,medel
+zucchini,usda,169291,"Squash, summer, zucchini, includes skin, raw",,st,118.0,liten
+vatten,mvt,13.033,"Vann, drikkevann",,dl,100.0,desiliter
+vatten,usda,174158,"Water, bottled, generic",,dl,100.2,kopp
+cream,mvt,01.015,"Kremfløte, 37 % fett",,dl,100.0,desiliter
+yoghurt,mvt,01.011,"Yoghurt, naturell",,dl,100.0,desiliter
+yoghurt,usda,171284,"Yogurt, plain, whole milk",,dl,103.6,kopp (8 fl oz)
+pasta,mvt,05.016,"Pasta, naturell, tørr",,dl,35.0,desiliter
+pasta,usda,169736,"Pasta, dry, enriched",,dl,38.5,kopp spaghetti
+pasta,usda,169736,"Pasta, dry, enriched",,dl,51.6,kopp elbows
+pasta,usda,169736,"Pasta, dry, enriched",,dl,40.2,kopp penne
+pasta,usda,169736,"Pasta, dry, enriched",,dl,34.2,kopp farfalle
+pasta,usda,169736,"Pasta, dry, enriched",,dl,40.6,kopp rotini
+pasta,usda,169736,"Pasta, dry, enriched",,dl,27.1,kopp shells
+pasta,usda,169736,"Pasta, dry, enriched",,dl,38.0,kopp lasagna
+linser,mvt,06.104,"Linser, grønne, tørre",1,dl,85.0,desiliter
+linser,usda,172420,"Lentils, raw",,dl,81.2,kopp
+peas,mvt,06.027,"Erter, fryst",,dl,60.0,desiliter
+mork-sirap,mvt,09.015,Sirup,1,dl,140.0,desiliter
+mork-sirap,usda,168836,"Syrups, corn, dark",1,dl,138.6,kopp
+sirap,mvt,09.015,Sirup,1,dl,140.0,desiliter
+sirap,usda,168837,"Syrups, corn, light",1,dl,144.1,kopp
+buljong,mvt,12.004,"Kjøttbuljong, tilberedt",1,dl,100.0,desiliter
+kolsyrat-vatten,mvt,13.076,"Mineralvann, med kullsyre, Olden",,dl,100.0,desiliter
+rott-vin,mvt,13.060,"Rødvin, uspesifisert",,dl,100.0,desiliter
+vitt-vin,mvt,13.032,"Hvitvin, tørr, 12 vol-% alkohol",,dl,100.0,desiliter
+tomato-sauce,usda,170054,"Tomato products, canned, sauce",1,dl,103.6,kopp
+fikon,usda,173021,"Figs, raw",,st,64.0,"stor (2-1/2"" diam.)"
+fikon,usda,173021,"Figs, raw",,st,50.0,"medel (2-1/4"" diam.)"
+fikon,usda,173021,"Figs, raw",,st,40.0,"liten (1-1/2"" diam.)"
+rice-grains,mvt,05.023,"Ris, grøtris, 1 times koketid, tørr",1,dl,90.0,desiliter
+rice-grains,usda,168931,"Rice, white, short-grain, raw, unenriched",1,dl,84.5,kopp
+cashewnot,mvt,06.582,Cashewnøtter,,dl,60.0,desiliter
+cashewnot,usda,170571,"Nuts, cashew nuts, dry roasted, without salt added",,dl,57.9,"kopp, halvor and hel"
+brown-beans-swedish,mvt,06.023,"Brune bønner, tørre",,dl,80.0,desiliter
+kidney-beans,mvt,06.090,"Kidneybønner, røde, tørre",,dl,80.0,desiliter
+kidney-beans,usda,173744,"Beans, kidney, red, mature seeds, raw",,dl,77.8,kopp
+chickpeas,usda,173756,"Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",,dl,84.5,kopp
+white-beans-swedish,mvt,06.084,"Hvite bønner, tørre",,dl,80.0,desiliter
+kalvfond,mvt,12.004,"Kjøttbuljong, tilberedt",1,dl,100.0,desiliter
+attiksprit,mvt,12.027,"Eddik, 7 %",1,dl,100.0,desiliter
+attiksprit,usda,172237,"Vinegar, distilled",1,dl,100.6,kopp
+aged-cheese,mvt,01.245,"Norvegia, gulost, vellagret",1,skiva,10.0,skive
+white-bread,mvt,05.060,"Loff, fint brød (0-25 %), kjøpt",,skiva,40.0,skive
+white-bread,usda,167532,"Bread, white wheat",,skiva,28.0,skiva
+soft-brown-sugar,mvt,09.001,"Sukker, brunt",,dl,70.0,desiliter
+soft-brown-sugar,usda,168833,"Sugars, brown",,dl,93.0,kopp packad
+soft-brown-sugar,usda,168833,"Sugars, brown",,dl,61.3,kopp löst
+a-fil,mvt,01.083,"Syrnet melk, Kulturmjølk",1,dl,100.0,desiliter
+cheese-generic,mvt,01.039,"Norvegia, gulost",1,skiva,10.0,skive
+cheese-generic,mvt,01.039,"Norvegia, gulost",1,dl,40.0,desiliter
+flour-generic,usda,169761,"Wheat flour, white, all-purpose, unenriched",,dl,52.8,kopp
+oil-generic,mvt,08.235,Rapsolje,1,dl,90.0,desiliter
+oil-generic,usda,172370,"Oil, vegetable, soybean, refined",1,dl,92.1,kopp
+vinegar-generic,mvt,12.027,"Eddik, 7 %",,dl,100.0,desiliter
+vinegar-generic,usda,172237,"Vinegar, distilled",1,dl,100.6,kopp
+mushroom-generic,mvt,06.062,"Sjampinjong, champignon, rå",,st,18.0,stk
+mushroom-generic,mvt,06.062,"Sjampinjong, champignon, rå",,dl,35.0,desiliter
+mushroom-generic,usda,169251,"Mushrooms, white, raw",,st,23.0,stor
+mushroom-generic,usda,169251,"Mushrooms, white, raw",,st,18.0,medel
+mushroom-generic,usda,169251,"Mushrooms, white, raw",,st,10.0,liten
+mushroom-generic,usda,169251,"Mushrooms, white, raw",,dl,29.6,"kopp, bitar or slices"
+mushroom-generic,usda,169251,"Mushrooms, white, raw",,dl,40.6,"kopp, hel"
+mushroom-generic,usda,169251,"Mushrooms, white, raw",,dl,29.6,kopp bitar
+chili-generic,mvt,06.115,"Chili, rød, rå",,st,7.0,stk
+salad-generic,usda,169249,"Lettuce, green leaf, raw",1,huvud,360.0,huvud
+soy-sauce-generic,mvt,10.126,Soyasaus,,dl,115.0,desiliter
+soy-sauce-generic,usda,174277,Soy sauce made from soy and wheat (shoyu),,dl,107.8,kopp
+limpa-bread,mvt,05.272,"Rugbrød, fint (0-25 %), kjøpt",1,skiva,40.0,skive
+limpa-bread,usda,172684,"Bread, rye",1,skiva,32.0,"skiva, regular"
+limpa-bread,usda,172684,"Bread, rye",1,skiva,7.0,"skiva, snack-size"
+limpa-bread,usda,172684,"Bread, rye",1,skiva,25.0,"skiva, tunn"
+babyspenat,mvt,06.211,"Babyspinat, rå",,dl,12.0,desiliter
+babyspenat,usda,168462,"Spinach, raw",1,dl,12.7,kopp
+baconskivor,usda,168277,"Pork, cured, bacon, unprepared",,skiva,28.0,skiva rå
+bönor,mvt,06.084,"Hvite bønner, tørre",1,dl,80.0,desiliter
+champinjoner,mvt,06.062,"Sjampinjong, champignon, rå",,st,18.0,stk
+champinjoner,mvt,06.062,"Sjampinjong, champignon, rå",,dl,35.0,desiliter
+champinjoner,usda,169251,"Mushrooms, white, raw",,st,23.0,stor
+champinjoner,usda,169251,"Mushrooms, white, raw",,st,18.0,medel
+champinjoner,usda,169251,"Mushrooms, white, raw",,st,10.0,liten
+champinjoner,usda,169251,"Mushrooms, white, raw",,dl,29.6,"kopp, bitar or slices"
+champinjoner,usda,169251,"Mushrooms, white, raw",,dl,40.6,"kopp, hel"
+champinjoner,usda,169251,"Mushrooms, white, raw",,dl,29.6,kopp bitar
+cheddarost,mvt,01.027,"Cheddar, gulost",,dl,40.0,desiliter
+cheddarost,usda,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",,skiva,28.0,skiva (1 oz)
+cheddarost,usda,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",,dl,55.8,"kopp, tärnad"
+cheddarost,usda,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",,dl,103.1,"kopp, melted"
+cheddarost,usda,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",,dl,47.8,"kopp, riven"
+coarse-salt,mvt,12.025,"Salt, bordsalt, jodert",1,dl,130.0,desiliter
+cocktailtomater,mvt,06.752,"Cherrytomat, importert, rå",,st,15.0,stk
+cocktailtomater,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,17.0,cherry
+cocktailtomater,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,182.0,"stor hel (3"" diam.)"
+cocktailtomater,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,123.0,"medel hel (2-3/5"" diam.)"
+cocktailtomater,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,91.0,"liten hel (2-2/5"" diam.)"
+cucumber-relish,usda,168561,"Pickle relish, sweet",1,dl,103.6,kopp
+dijon-senap,mvt,12.008,Sennep,1,dl,100.0,desiliter
+dijon-senap,usda,172234,"Mustard, prepared, yellow",1,dl,105.2,kopp
+dill,mvt,06.120,"Dill, rå",,dl,12.0,desiliter
+dill,usda,172233,"Dill weed, fresh",,kvist,0.2,sprigs
+dill,usda,172233,"Dill weed, fresh",,dl,3.8,kopp sprigs
+dinkelmjöl,mvt,05.495,"Speltmel, siktet",,dl,55.0,desiliter
+extra-virgin,mvt,08.112,"Olivenolje, extra virgin, jomfruolje",,dl,90.0,desiliter
+extra-virgin,usda,171413,"Oil, olive, salad or cooking",1,dl,91.3,kopp
+fetaost,mvt,01.188,"Feta, ost med geitmelk",,dl,60.0,desiliter
+fetaost,usda,173420,"Cheese, feta",,dl,63.4,"kopp, crumbled"
+formfranska,mvt,05.060,"Loff, fint brød (0-25 %), kjøpt",1,skiva,40.0,skive
+formfranska,usda,167532,"Bread, white wheat",1,skiva,28.0,skiva
+fransk-senap,mvt,12.008,Sennep,1,dl,100.0,desiliter
+fransk-senap,usda,172234,"Mustard, prepared, yellow",1,dl,105.2,kopp
+gelatinblad,mvt,12.110,"Gelatin, plater/pulver",,st,2.0,stk
+grönsaksfond,usda,171583,"Soup, vegetable broth, ready to serve",1,dl,93.4,kopp
+höstgurka,usda,169379,"Pickles, cucumber, sour",1,st,135.0,"stor (4"" lång)"
+höstgurka,usda,169379,"Pickles, cucumber, sour",1,st,65.0,"medel (3-3/4"" lång)"
+höstgurka,usda,169379,"Pickles, cucumber, sour",1,st,37.0,liten
+jordgubbe,mvt,06.504,"Jordbær, rå",,dl,60.0,desiliter
+jordgubbe,usda,167762,"Strawberries, raw",,dl,64.2,"kopp, halvor"
+jordgubbe,usda,167762,"Strawberries, raw",,dl,98.1,"kopp, mosad"
+jordgubbe,usda,167762,"Strawberries, raw",,dl,70.2,"kopp, skivad"
+jordgubbe,usda,167762,"Strawberries, raw",,dl,60.9,"kopp, hel"
+juiced-citron,mvt,06.729,"Sitronsaft, flaske",1,st,33.0,stk
+juiced-citron,mvt,06.729,"Sitronsaft, flaske",1,dl,100.0,desiliter
+juiced-citron,usda,167747,"Lemon juice, raw",,dl,103.1,kopp
+kakao,mvt,09.011,Kakaopulver,,dl,50.0,desiliter
+kakao,usda,169593,"Cocoa, dry powder, unsweetened",,dl,36.4,kopp
+kikärter,mvt,06.091,"Kikerter, tørre",,dl,80.0,desiliter
+kikärter,usda,173756,"Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",,dl,84.5,kopp
+koriander,mvt,06.121,"Koriander, rå",,dl,5.0,desiliter
+koriander,usda,169997,"Coriander (cilantro) leaves, raw",,dl,6.8,kopp
+korianderblad,mvt,06.121,"Koriander, rå",,dl,5.0,desiliter
+korianderblad,usda,169997,"Coriander (cilantro) leaves, raw",,dl,6.8,kopp
+korsbarstomater,mvt,06.752,"Cherrytomat, importert, rå",,st,15.0,stk
+korsbarstomater,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,17.0,cherry
+korsbarstomater,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,182.0,"stor hel (3"" diam.)"
+korsbarstomater,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,123.0,"medel hel (2-3/5"" diam.)"
+korsbarstomater,usda,170457,"Tomatoes, red, ripe, raw, year round average",1,st,91.0,"liten hel (2-2/5"" diam.)"
+krossad-tomat,mvt,06.070,"Tomat, hermetisk",1,dl,100.0,desiliter
+krossad-tomat,usda,170501,"Tomatoes, crushed, canned",,dl,102.3,kopp
+kycklingbröst,usda,171077,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",,st,272.0,bit
+kycklingfiléer,usda,171077,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",,st,272.0,bit
+kycklinglarfile,mvt,03.333,"Kylling, overlår (lår uten lårklubbe), uten skinn, rå",,st,80.0,stk
+köttbuljong,mvt,12.004,"Kjøttbuljong, tilberedt",1,dl,100.0,desiliter
+köttbuljong,usda,171538,"Soup, beef broth or bouillon canned, ready-to-serve",1,dl,101.4,kopp
+linfrö,mvt,05.012,"Linfrø, knuste",1,dl,60.0,desiliter
+linfrö,usda,169414,"Seeds, flaxseed",,dl,71.0,"kopp, hel"
+ljus-soja,mvt,10.126,Soyasaus,,dl,115.0,desiliter
+ljus-soja,usda,174277,Soy sauce made from soy and wheat (shoyu),,dl,107.8,kopp
+maizena,mvt,05.015,Maisstivelse,,dl,60.0,desiliter
+maizena,usda,169698,Cornstarch,,dl,54.1,kopp
+majs,mvt,06.736,"Mais, hermetisk",,dl,70.0,desiliter
+mandel,mvt,06.107,Mandler,,dl,60.0,desiliter
+mandel,usda,170567,"Nuts, almonds",,dl,60.4,"kopp, hel"
+mandel,usda,170567,"Nuts, almonds",,dl,38.9,"kopp, skivad"
+mandel,usda,170567,"Nuts, almonds",,dl,45.6,"kopp, slivered"
+mandel,usda,170567,"Nuts, almonds",,dl,40.2,"kopp, ground"
+marmelad,mvt,06.565,Appelsinmarmelade,1,dl,115.0,desiliter
+marmelad,usda,168819,"Marmalade, orange",1,dl,135.3,kopp
+olivolja-extra-virgin,mvt,08.112,"Olivenolje, extra virgin, jomfruolje",,dl,90.0,desiliter
+parmesanost,mvt,01.200,"Parmesan, Parmigiano Reggiano, ost",,dl,40.0,desiliter
+parmesanost,usda,171247,"Cheese, parmesan, grated",,dl,42.3,kopp
+passerad-tomat,mvt,06.080,Tomatpuré,1,dl,100.0,desiliter
+passerad-tomat,usda,170501,"Tomatoes, crushed, canned",1,dl,102.3,kopp
+persilja,mvt,06.050,"Persille, norsk, rå",,dl,12.0,desiliter
+persilja,usda,170416,"Parsley, fresh",,dl,25.4,kopp hackad
+pinjenötter,mvt,06.614,Pinjekjerner,,dl,60.0,desiliter
+pinjenötter,usda,170591,"Nuts, pine nuts, dried",,dl,57.1,kopp
+pumpakarnor,mvt,05.170,Gresskarkjerner,,dl,60.0,desiliter
+pumpakarnor,usda,170556,"Seeds, pumpkin and squash seed kernels, dried",,dl,54.5,kopp
+rödbetor,mvt,06.057,"Rødbete, norsk, rå",,st,120.0,stk
+rödvin,mvt,13.060,"Rødvin, uspesifisert",,dl,100.0,desiliter
+salt,mvt,12.025,"Salt, bordsalt, jodert",,dl,130.0,desiliter
+salt,usda,173468,"Salt, table",,dl,123.4,kopp
+solrosfrö,mvt,05.126,Solsikkefrø,,dl,55.0,desiliter
+solrosfrö,usda,170562,"Seeds, sunflower seed kernels, dried",,dl,19.4,"kopp, with hulls, edible yield"
+solrosfrö,usda,170562,"Seeds, sunflower seed kernels, dried",,dl,59.2,kopp
+soltorkad-tomat,usda,169384,"Tomatoes, sun-dried, packed in oil, drained",,dl,46.5,kopp
+spenat,mvt,06.064,"Spinat, rå",,dl,12.0,desiliter
+spenat,usda,168462,"Spinach, raw",,dl,12.7,kopp
+squash,mvt,06.085,"Squash, zucchini, rå",1,st,285.0,stk
+squash,usda,170487,"Squash, summer, all varieties, raw",,st,323.0,stor
+squash,usda,170487,"Squash, summer, all varieties, raw",,st,196.0,medel
+squash,usda,170487,"Squash, summer, all varieties, raw",,st,118.0,liten
+standardmjolk,mvt,01.236,"Helmelk, uspesifisert",1,dl,100.0,desiliter
+standardmjolk,usda,171265,"Milk, whole, 3.25% milkfat, with added vitamin D",1,dl,103.1,kopp
+strösocker,mvt,09.002,"Sukker, hvitt",,dl,90.0,desiliter
+strösocker,usda,169655,"Sugars, granulated",,dl,84.5,kopp
+vitlöksklyfta,mvt,06.038,"Hvitløk, rå",,st,45.0,stk
+vitlöksklyfta,usda,169230,"Garlic, raw",,klyfta,3.0,klyfta
+vitlöksklyfta,usda,169230,"Garlic, raw",,klyfta,3.0,cloves
+äggulor,mvt,02.003,"Eggeplomme, rå",,st,18.0,stk
+äggulor,usda,172184,"Egg, yolk, raw, fresh",,st,17.0,stor
+äggvitor,mvt,02.002,"Eggehvite, rå",,st,37.0,stk
+äggvitor,usda,172183,"Egg, white, raw, fresh",,st,33.0,stor
+korv,mvt,03.144,Grillpølse,1,st,60.0,stk
+namn-cream cheese,usda,173418,"Cheese, cream",,dl,98.1,kopp
+namn-flytande margarin,mvt,08.213,"Margarin, Melange, flytende",1,dl,90.0,desiliter
+namn-gröna linser på burk,mvt,06.130,"Linser, grønne, hermetisk",,dl,100.0,desiliter
+namn-hela tomater,mvt,06.070,"Tomat, hermetisk",,dl,100.0,desiliter
+namn-kidneybönor på burk,mvt,06.133,"Kidneybønner, røde, hermetisk",,dl,90.0,desiliter
+namn-kidneybönor på burk,usda,173741,"Beans, kidney, all types, mature seeds, canned",,dl,108.2,kopp
+namn-kokosfett,mvt,08.001,Kokosfett,,dl,95.0,desiliter
+namn-kokt potatis,mvt,06.096,"Potet, lagringspotet, kokt",1,st,55.0,stk (middels)
+namn-kokt potatis,mvt,06.096,"Potet, lagringspotet, kokt",1,st,30.0,stk (liten)
+namn-kokt potatis,mvt,06.096,"Potet, lagringspotet, kokt",1,st,100.0,stk (stor)
+namn-kokt potatis,usda,170440,"Potatoes, boiled, cooked without skin, flesh, without salt",,st,300.0,"stor (3"" to 4-1/4"" diam..)"
+namn-kokt potatis,usda,170440,"Potatoes, boiled, cooked without skin, flesh, without salt",,st,167.0,"medel (2-1/4"" to 3-1/4"" diam..)"
+namn-kokt potatis,usda,170440,"Potatoes, boiled, cooked without skin, flesh, without salt",,st,125.0,"liten (1-3/4"" to 2-1/2"" diam..)"
+namn-kruskakli,mvt,05.548,"Kruskakli, hvetekli",,dl,25.0,desiliter
+namn-lättmajonnäs,mvt,08.126,"Dressing, majonestype, 30 % fett",1,dl,100.0,desiliter
+namn-paprika,mvt,06.048,"Paprika, rød, rå",1,st,145.0,stk
+namn-röda linser på burk,mvt,06.131,"Linser, røde, hermetisk",,dl,100.0,desiliter
+namn-svarta bönor på burk,mvt,06.132,"Svarte bønner, hermetisk",,dl,90.0,desiliter
+butter-clarified,usda,173412,"Butter oil, anhydrous",1,dl,86.6,kopp
+butter-goat,mvt,08.005,Smør,1,dl,90.0,desiliter
+butter-goat,usda,173410,"Butter, salted",1,dl,95.9,kopp
+butter-salted,mvt,08.005,Smør,,dl,90.0,desiliter
+butter-salted,usda,173410,"Butter, salted",,dl,95.9,kopp
+buttermilk,usda,170874,"Milk, buttermilk, fluid, cultured, lowfat",1,dl,103.6,kopp
+cheddar-mature,mvt,01.027,"Cheddar, gulost",1,dl,40.0,desiliter
+cheese-jarlsberg,mvt,01.035,"Jarlsberg, gulost",,dl,40.0,desiliter
+chocolate-milk,mvt,01.008,"Sjokolademelk, Sjokomelk",1,dl,100.0,desiliter
+chocolate-milk,usda,170881,"Milk, chocolate, lowfat, with added vitamin A and vitamin D",1,dl,105.7,kopp
+cream-double,mvt,01.015,"Kremfløte, 37 % fett",1,dl,100.0,desiliter
+cream-sour-light,mvt,01.088,"Lettrømme, 10 % fett",1,dl,100.0,desiliter
+cream-sour-light,usda,173443,"Sour cream, light",1,dl,97.2,kopp
+edam,mvt,01.030,"Edamer, gulost",,dl,40.0,desiliter
+gruyere,usda,171242,"Cheese, gruyere",,dl,55.8,"kopp, tärnad"
+gruyere,usda,171242,"Cheese, gruyere",,dl,45.6,"kopp, riven"
+kefir,mvt,01.084,"Syrnet melk, økologisk, Kefir, Tine",,dl,100.0,desiliter
+kefir,usda,170904,"Kefir, lowfat, plain, LIFEWAY",1,dl,102.7,kopp
+milk-a2,mvt,01.001,"Helmelk, 3,5 % fett, Tine",1,dl,100.0,desiliter
+milk-goat,mvt,01.013,"Geitmelk, langtidsholdbar",,dl,100.0,desiliter
+milk-goat,usda,171278,"Milk, goat, fluid, with added vitamin D",,dl,103.1,kopp
+milk-lactose-free,mvt,01.215,"Lettmelk, 1,0 % fett, laktosefri",1,dl,100.0,desiliter
+milk-organic,mvt,01.283,"Helmelk, 4,1 % fett, økologisk",1,dl,100.0,desiliter
+milk-organic,usda,171265,"Milk, whole, 3.25% milkfat, with added vitamin D",1,dl,103.1,kopp
+milk-raw,mvt,01.235,"Helmelk, 4 % fett, Q-meieriene",1,dl,100.0,desiliter
+milk-uht,mvt,01.001,"Helmelk, 3,5 % fett, Tine",1,dl,100.0,desiliter
+oat-cream,mvt,01.294,"Matlagingsprodukt, av havre, 13 % fett",1,dl,100.0,desiliter
+parmigiano-vecchio,mvt,01.200,"Parmesan, Parmigiano Reggiano, ost",,dl,40.0,desiliter
+parmigiano-vecchio,usda,171247,"Cheese, parmesan, grated",1,dl,42.3,kopp
+sbrinz,mvt,01.200,"Parmesan, Parmigiano Reggiano, ost",1,dl,40.0,desiliter
+whey,usda,171282,"Whey, sweet, fluid",,dl,104.0,kopp
+yogurt-flavored,usda,169898,"Yogurt, fruit variety, nonfat",1,dl,103.6,kopp (8 fl oz)
+yogurt-lactose-free,mvt,01.275,"Yoghurt, naturell, laktosefri",1,dl,100.0,desiliter
+kafferoom,mvt,01.108,"Kaffefløte, 10 % fett",1,dl,100.0,desiliter
+kafferoom,usda,170857,"Cream, fluid, light (coffee cream or table cream)",1,dl,101.4,kopp
+vaniljyoghurt,mvt,01.305,"Yoghurt, vanilje",,dl,100.0,desiliter
+vaniljyoghurt,usda,170888,"Yogurt, vanilla, low fat.",1,dl,103.6,kopp (8 fl oz)
+egg-boiled-peeled,mvt,02.026,"Egg, kokt",,st,56.0,stk
+egg-liquid-white,mvt,02.002,"Eggehvite, rå",,dl,100.0,desiliter
+egg-liquid-white,usda,172183,"Egg, white, raw, fresh",,dl,102.7,kopp
+egg-organic,mvt,02.030,"Egg, økologisk, rå",,st,55.0,stk
+egg-quail,usda,172191,"Egg, quail, whole, fresh, raw",,st,9.0,egg
+egg-smoked,mvt,02.026,"Egg, kokt",1,st,56.0,stk
+beef-burger-patty,mvt,03.132,"Hamburger, rå",1,st,100.0,stk
+falukorv-ring,mvt,03.152,Falukorv,,st,400.0,stk
+pork-hot-dog,mvt,03.150,Wienerpølse,1,st,65.0,stk
+frankfurter,mvt,03.150,Wienerpølse,,st,65.0,stk
+chicken-drumstick,mvt,03.331,"Kylling, lårklubbe (underlår), med skinn, rå",,st,70.0,stk
+chicken-sausage,mvt,03.356,"Kylling- og kalkunpølse, med mindre fett",1,st,60.0,stk
+cornish-hen,mvt,03.006,"Kylling, hel, med skinn, rå",1,st,990.0,stk
+bean-burger,mvt,06.820,"Plantebasert burger, av potet og linser",,st,125.0,stk
+oat-yogurt,mvt,01.295,"Syrnet, tyknet havreprodukt",1,dl,100.0,desiliter
+soy-yogurt,usda,167722,Tofu yogurt,1,dl,110.7,kopp
+vegan-cheese-shredded,mvt,06.690,"Plantebasert produkt, med samme bruksområde som ost, revet",,dl,40.0,desiliter
+vegan-cheese-shredded,usda,172198,"Cheese substitute, mozzarella",1,dl,47.8,"kopp, riven"
+vegan-cheese-slices,mvt,06.691,"Plantebasert produkt, med samme bruksområde som ost",,skiva,10.0,skive
+vegan-cheese-slices,usda,172198,"Cheese substitute, mozzarella",1,skiva,28.0,skiva
+vegan-creme-fraiche,mvt,01.296,"Syrnet havreprodukt til matlaging, 15 % fett",,dl,100.0,desiliter
+vegan-sour-cream,usda,170869,"Sour cream, imitation, cultured",1,dl,97.2,kopp
+vegan-whipping-cream,mvt,01.189,"Matlagingsprodukt, whipping",,dl,100.0,desiliter
+vegan-yogurt-natural,usda,167722,Tofu yogurt,1,dl,110.7,kopp
+veggie-burger,mvt,06.820,"Plantebasert burger, av potet og linser",1,st,125.0,stk
+veggie-sausage,mvt,06.821,"Plantebasert grillpølse, av grønnsaker og potet",1,st,66.0,stk
+veggie-schnitzel,mvt,06.684,"Plantebasert schnitzel, soya- og hveteprotein",,st,90.0,stk
+chana-dal,mvt,06.091,"Kikerter, tørre",1,dl,80.0,desiliter
+chana-dal,usda,173756,"Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",1,dl,84.5,kopp
+pinto-bönor,mvt,06.090,"Kidneybønner, røde, tørre",1,dl,80.0,desiliter
+pinto-bönor,usda,175199,"Beans, pinto, mature seeds, raw (Includes foods for USDA's Food Distribution Program)",,dl,81.6,kopp
+sojabönor,usda,174270,"Soybeans, mature seeds, raw",,dl,78.6,kopp
+vita-kikärter,mvt,06.091,"Kikerter, tørre",,dl,80.0,desiliter
+fish-fingers,mvt,04.319,"Fiskepinner, forfritert, stekt i fett",,st,22.0,stk
+fish-fingers,usda,174195,"Fish, fish sticks, frozen, prepared",,st,57.0,"bit (4"" x 2"" x 1/2"")"
+amaretto,mvt,13.053,"Likør, søt, 21 vol-% alkohol",1,dl,110.0,desiliter
+apple-cider,mvt,13.153,"Cider, eple, 0,6 vol-% alkohol",,dl,100.0,desiliter
+carrot-juice,mvt,13.148,Gulrotjuice,,dl,100.0,desiliter
+carrot-juice,usda,170491,"Carrot juice, canned",,dl,99.8,kopp
+coconut-cream-cooking,mvt,06.701,"Kokosmelk, hermetisk",1,dl,95.0,desiliter
+coconut-cream-cooking,usda,170580,"Nuts, coconut cream, raw (liquid expressed from grated meat)",1,dl,101.4,kopp
+coconut-drink,mvt,13.097,"Kokosbasert drikke, med kalsium og vitaminer (vit B12, vit D)",,dl,100.0,desiliter
+coconut-drink,usda,174116,"Beverages, coconut milk, sweetened, fortified with calcium, vitamins A, B12, D2",1,dl,101.4,kopp
+cognac,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+cooking-wine-red,mvt,13.060,"Rødvin, uspesifisert",,dl,100.0,desiliter
+cooking-wine-white,mvt,13.032,"Hvitvin, tørr, 12 vol-% alkohol",,dl,100.0,desiliter
+cranberry-juice,mvt,06.777,Tranebærjuice,,dl,100.0,desiliter
+cranberry-juice,usda,173214,"Beverages, Cranberry juice cocktail",1,dl,114.5,kopp
+grand-marnier,mvt,13.014,"Likør, 35 vol-% alkohol",1,dl,110.0,desiliter
+grape-juice,mvt,06.728,Druejuice,,dl,100.0,desiliter
+grapefruit-juice,mvt,06.776,Grapefruktjuice,,dl,100.0,desiliter
+grapefruit-juice,usda,173039,"Grapefruit juice, white, raw",,dl,104.4,kopp
+kahlua,mvt,13.053,"Likør, søt, 21 vol-% alkohol",1,dl,110.0,desiliter
+kirsch,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+madeira-wine,mvt,13.015,"Hetvin, søt, 17 vol-% alkohol",1,dl,100.0,desiliter
+marsala-wine,mvt,13.015,"Hetvin, søt, 17 vol-% alkohol",1,dl,100.0,desiliter
+oat-milk-barista,mvt,13.125,Havrebasert drikke,1,dl,100.0,desiliter
+orange-juice-concentrate,mvt,06.569,"Appelsinsaft, ublandet",1,dl,100.0,desiliter
+orange-juice-concentrate,usda,169923,"Orange juice, frozen concentrate, unsweetened, undiluted",,dl,110.7,kopp
+passion-fruit-juice,mvt,06.683,Pasjonsfruktjuice,,dl,100.0,desiliter
+passion-fruit-juice,usda,169109,"Passion-fruit juice, purple, raw",1,dl,104.4,kopp
+pineapple-juice,mvt,06.775,Ananasjuice,,dl,100.0,desiliter
+pineapple-juice,usda,169947,"Pineapple juice, canned or bottled, unsweetened, without added ascorbic acid",,dl,105.7,kopp
+port-wine,mvt,13.055,"Sterkvin, søt, portvin, 20 vol-% alkohol",,dl,105.0,desiliter
+rum-dark,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+shaoxing-wine,mvt,13.018,"Hetvin, tørr, 15 vol-% alkohol",1,dl,100.0,desiliter
+sherry,mvt,13.018,"Hetvin, tørr, 15 vol-% alkohol",1,dl,100.0,desiliter
+vermouth-dry,mvt,13.018,"Hetvin, tørr, 15 vol-% alkohol",1,dl,100.0,desiliter
+vermouth-sweet,mvt,13.052,"Sterkvin, søt, vermouth, 15 vol-% alkohol",,dl,105.0,desiliter
+vodka,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+whisky-cooking,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+saft,mvt,06.566,"Saft, 500 g sukker pr. l råsaft, ublandet",1,dl,100.0,desiliter
+akvavit,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+lask,mvt,13.045,"Brus, cola, med sukker",1,dl,100.0,desiliter
+vermouth,mvt,13.018,"Hetvin, tørr, 15 vol-% alkohol",1,dl,100.0,desiliter
+baileys,mvt,13.054,"Likør, 17 vol-% alkohol, fløtebasert",,dl,110.0,desiliter
+elderflower-cordial,mvt,06.566,"Saft, 500 g sukker pr. l råsaft, ublandet",1,dl,100.0,desiliter
+small-beer,mvt,13.022,"Lettøl, lett, 2,5 vol-% alkohol",1,dl,100.0,desiliter
+must,mvt,06.571,"Eplejuice, most",,dl,100.0,desiliter
+wine-generic,mvt,13.032,"Hvitvin, tørr, 12 vol-% alkohol",1,dl,100.0,desiliter
+tonic-water,mvt,13.043,"Brus, tonic water",,dl,100.0,desiliter
+armagnac,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+gin,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+limoncello,mvt,13.053,"Likør, søt, 21 vol-% alkohol",1,dl,110.0,desiliter
+porter,mvt,13.049,"Sterkøl, bokkøl, 6,5 vol-% alkohol",1,dl,100.0,desiliter
+stout,mvt,13.049,"Sterkøl, bokkøl, 6,5 vol-% alkohol",1,dl,100.0,desiliter
+cointreau,mvt,13.014,"Likør, 35 vol-% alkohol",1,dl,110.0,desiliter
+grappa,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+creme-de-cassis,mvt,13.053,"Likør, søt, 21 vol-% alkohol",1,dl,110.0,desiliter
+frangelico,mvt,13.053,"Likør, søt, 21 vol-% alkohol",1,dl,110.0,desiliter
+sambuca,mvt,13.014,"Likør, 35 vol-% alkohol",1,dl,110.0,desiliter
+creme-de-menthe,mvt,13.053,"Likør, søt, 21 vol-% alkohol",1,dl,110.0,desiliter
+chartreuse,mvt,13.014,"Likør, 35 vol-% alkohol",1,dl,110.0,desiliter
+maraschino,mvt,13.053,"Likør, søt, 21 vol-% alkohol",1,dl,110.0,desiliter
+curacao,mvt,13.053,"Likør, søt, 21 vol-% alkohol",1,dl,110.0,desiliter
+drambuie,mvt,13.014,"Likør, 35 vol-% alkohol",1,dl,110.0,desiliter
+benedictine,mvt,13.014,"Likør, 35 vol-% alkohol",1,dl,110.0,desiliter
+pisco,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+rose-wine,mvt,13.058,"Hvitvin, rosé, musserende",1,dl,100.0,desiliter
+amaro,mvt,13.014,"Likør, 35 vol-% alkohol",1,dl,110.0,desiliter
+arrack,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+bubbel,mvt,13.058,"Hvitvin, rosé, musserende",1,dl,100.0,desiliter
+chokladdryck,mvt,01.309,"Varm sjokolade, av helmelk",1,dl,100.0,desiliter
+chokladdryck,usda,171277,"Milk, chocolate beverage, hot cocoa, homemade",1,dl,105.7,kopp
+espresso,mvt,13.069,"Espresso, enkel",,dl,100.0,desiliter
+espresso,usda,171890,"Beverages, coffee, brewed, prepared with tap water",1,dl,100.2,kopp (8 fl oz)
+punsch,mvt,13.014,"Likør, 35 vol-% alkohol",1,dl,110.0,desiliter
+snaps,mvt,13.012,"Brennevin, 40 vol-% alkohol",1,dl,100.0,desiliter
+äppelsaft,mvt,06.571,"Eplejuice, most",,dl,100.0,desiliter
+äppelsaft,usda,173933,"Apple juice, canned or bottled, unsweetened, without added ascorbic acid",,dl,104.8,kopp
+balsamic-vinegar,mvt,10.129,Balsamicoeddik,,dl,100.0,desiliter
+balsamic-vinegar,usda,172241,"Vinegar, balsamic",,dl,107.8,kopp
+bbq-sauce,usda,174523,"Sauce, barbecue",,dl,120.9,kopp
+bbq-sauce,usda,174523,"Sauce, barbecue",,dl,117.9,kopp
+bouillon-powder,mvt,10.100,Buljongpulver,1,dl,70.0,desiliter
+char-siu-sauce,mvt,10.217,"Soyasaus, søt",1,dl,100.0,desiliter
+coconut-aminos,mvt,10.126,Soyasaus,1,dl,115.0,desiliter
+coconut-aminos,usda,174277,Soy sauce made from soy and wheat (shoyu),1,dl,107.8,kopp
+hoisin-sauce,mvt,10.197,"Hoisinsaus, hjemmelaget",,dl,100.0,desiliter
+miso-paste,usda,172442,Miso,,dl,116.2,kopp
+miso-paste-red,usda,172442,Miso,1,dl,116.2,kopp
+miso-paste-white,usda,172442,Miso,1,dl,116.2,kopp
+ponzu,mvt,10.204,"Ponzusaus, hjemmelaget",,dl,100.0,desiliter
+ready-pasta-sauce,usda,171597,"Sauce, pasta, spaghetti/marinara, ready-to-serve, low sodium",1,dl,108.6,kopp
+ready-pesto,mvt,06.144,"Pesto, grønn, kjøpt",,dl,100.0,desiliter
+ready-pesto,usda,171580,"Sauce, pesto, ready-to-serve, shelf stable",,dl,103.1,kopp
+red-pesto,mvt,06.269,"Pesto, rød, kjøpt",,dl,100.0,desiliter
+red-pesto,usda,171580,"Sauce, pesto, ready-to-serve, shelf stable",1,dl,103.1,kopp
+rice-vinegar,mvt,12.027,"Eddik, 7 %",1,dl,100.0,desiliter
+rice-vinegar,usda,172237,"Vinegar, distilled",1,dl,100.6,kopp
+sriracha,usda,171604,"Sauce, peppers, hot, chili, mature red, canned",1,dl,103.6,kopp
+sweet-chili-sauce,usda,171595,"Sauce, tomato chili sauce, bottled, with salt",1,dl,115.4,kopp
+tamari,mvt,10.126,Soyasaus,1,dl,115.0,desiliter
+tamari,usda,174277,Soy sauce made from soy and wheat (shoyu),1,dl,107.8,kopp
+mustard-dill-sauce,mvt,08.124,Sennepssaus,1,dl,100.0,desiliter
+brown-sauce,mvt,10.017,"Brun saus, kjøttkakesaus, av pulver",1,dl,100.0,desiliter
+hollandaise-sauce,mvt,10.162,"Hollandaisesaus, hjemmelaget",,dl,100.0,desiliter
+sotstark-senap,mvt,12.008,Sennep,1,dl,100.0,desiliter
+sotstark-senap,usda,172234,"Mustard, prepared, yellow",1,dl,105.2,kopp
+grovkornig-senap,mvt,12.008,Sennep,1,dl,100.0,desiliter
+grovkornig-senap,usda,172234,"Mustard, prepared, yellow",1,dl,105.2,kopp
+sherryvinager,mvt,12.119,Rødvinseddik,1,dl,100.0,desiliter
+sherryvinager,usda,172240,"Vinegar, red wine",1,dl,101.0,kopp
+vit-balsamvinager,mvt,10.129,Balsamicoeddik,1,dl,100.0,desiliter
+vit-balsamvinager,usda,172241,"Vinegar, balsamic",1,dl,107.8,kopp
+lingonraorda,mvt,06.516,"Tyttebærsyltetøy, rørt/fryst",1,dl,60.0,desiliter
+coleslaw-ready,usda,170300,"Fast foods, coleslaw",1,dl,80.7,kopp
+enchilada-sauce,usda,174074,"Sauce, enchilada, red, mild, ready to serve",,dl,94.7,kopp
+enchilada-sauce,usda,174074,"Sauce, enchilada, red, mild, ready to serve",,dl,94.7,kopp
+wok-sauce,usda,171167,"Sauce, teriyaki, ready-to-serve",1,dl,121.7,kopp
+pepper-sauce,mvt,10.202,Peppersaus,,dl,100.0,desiliter
+balsamico,mvt,10.129,Balsamicoeddik,,dl,100.0,desiliter
+balsamico,usda,172241,"Vinegar, balsamic",,dl,107.8,kopp
+bechamel-sauce,mvt,10.198,"Hvit saus, hjemmelaget",,dl,100.0,desiliter
+cheese-sauce,usda,172200,"Cheese sauce, prepared from recipe",,dl,102.7,kopp
+chili-sauce-mild,usda,171595,"Sauce, tomato chili sauce, bottled, with salt",,dl,115.4,kopp
+chinese-soy-sauce,mvt,10.126,Soyasaus,,dl,115.0,desiliter
+chinese-soy-sauce,usda,174277,Soy sauce made from soy and wheat (shoyu),1,dl,107.8,kopp
+fig-marmalade,mvt,06.854,Fikensyltetøy,1,dl,115.0,desiliter
+glutenfri-soja,mvt,10.126,Soyasaus,1,dl,115.0,desiliter
+glutenfri-soja,usda,174279,Soy sauce made from hydrolyzed vegetable protein,1,dl,98.1,kopp
+grill-oil-allround,mvt,08.235,Rapsolje,1,dl,90.0,desiliter
+grill-oil-allround,usda,172336,"Oil, canola",1,dl,92.1,kopp
+grå-vinäger,mvt,12.027,"Eddik, 7 %",,dl,100.0,desiliter
+grön-salsa,usda,174524,"Sauce, salsa, ready-to-serve",1,dl,109.9,kopp
+grön-salsa,usda,174524,"Sauce, salsa, ready-to-serve",1,dl,109.5,kopp
+grönsaksbuljon,usda,171583,"Soup, vegetable broth, ready to serve",,dl,93.4,kopp
+gul-senap,mvt,12.008,Sennep,,dl,100.0,desiliter
+gul-senap,usda,172234,"Mustard, prepared, yellow",,dl,105.2,kopp
+imat-fraiche,mvt,01.089,"Crème fraîche, 35 % fett",1,dl,100.0,desiliter
+japanese-soy-sauce,mvt,10.126,Soyasaus,,dl,115.0,desiliter
+japanese-soy-sauce,usda,174277,Soy sauce made from soy and wheat (shoyu),,dl,107.8,kopp
+kalamata-oliver,mvt,06.611,"Oliven, sorte, i olje, hermetisk",1,st,3.0,stk (liten)
+kalamata-oliver,mvt,06.611,"Oliven, sorte, i olje, hermetisk",1,st,6.0,stk (stor)
+kalamata-oliver,usda,169094,"Olives, ripe, canned (small-extra large)",1,st,4.4,stor
+kalamata-oliver,usda,169094,"Olives, ripe, canned (small-extra large)",1,st,3.2,liten
+ketjap-manis,mvt,10.217,"Soyasaus, søt",,dl,100.0,desiliter
+miso,usda,172442,Miso,,dl,116.2,kopp
+mörk-soja,mvt,10.126,Soyasaus,,dl,115.0,desiliter
+mörk-soja,usda,174277,Soy sauce made from soy and wheat (shoyu),,dl,107.8,kopp
+pico-de-gallo,usda,174524,"Sauce, salsa, ready-to-serve",1,dl,109.9,kopp
+pico-de-gallo,usda,174524,"Sauce, salsa, ready-to-serve",1,dl,109.5,kopp
+red-salsa,usda,174524,"Sauce, salsa, ready-to-serve",,dl,109.9,kopp
+red-salsa,usda,174524,"Sauce, salsa, ready-to-serve",,dl,109.5,kopp
+röda-vinäger,mvt,12.119,Rødvinseddik,,dl,100.0,desiliter
+röda-vinäger,usda,172240,"Vinegar, red wine",,dl,101.0,kopp
+salsa-fresca,usda,174524,"Sauce, salsa, ready-to-serve",1,dl,109.9,kopp
+salsa-fresca,usda,174524,"Sauce, salsa, ready-to-serve",1,dl,109.5,kopp
+senapsdressing,mvt,08.124,Sennepssaus,1,dl,100.0,desiliter
+srirachaketchup,mvt,06.079,"Ketchup, tomatketchup",1,dl,110.0,desiliter
+srirachamajonnäs,usda,171009,"Salad dressing, mayonnaise, regular",1,dl,93.0,kopp
+taco-shell,mvt,05.382,Tacoskjell,,st,20.0,stk (stor)
+taco-shell,mvt,05.382,Tacoskjell,,st,12.0,stk (liten)
+taco-shell,usda,172800,"Taco shells, baked",,st,13.3,"medel (approx 5"" diam.)"
+taco-shell,usda,172800,"Taco shells, baked",,st,21.0,"stor (6-1/2"" diam.)"
+tartar-sauce,mvt,08.013,Remulade,1,dl,95.0,desiliter
+thaisoja,mvt,10.126,Soyasaus,,dl,115.0,desiliter
+thaisoja,usda,174277,Soy sauce made from soy and wheat (shoyu),1,dl,107.8,kopp
+vanilla-sauce,mvt,01.023,"Vaniljesaus, kjøpt",,dl,100.0,desiliter
+vegetarisk-fond,usda,171180,"Soup, SWANSON, vegetable broth",,dl,93.0,kopp
+verde-salsa,usda,174524,"Sauce, salsa, ready-to-serve",1,dl,109.9,kopp
+verde-salsa,usda,174524,"Sauce, salsa, ready-to-serve",1,dl,109.5,kopp
+vinaigrette,mvt,08.201,"Salatdressing, olje og eddik, fransk dressing",1,dl,90.0,desiliter
+vinaigrette,usda,171414,"Salad dressing, french dressing, commercial, regular",1,dl,105.7,kopp
+äppelmarmelad,mvt,06.804,Eplemos,1,dl,115.0,desiliter
+äppelvinäger,mvt,10.178,Eplecidereddik,,dl,100.0,desiliter
+äppelvinäger,usda,173469,"Vinegar, cider",,dl,101.0,kopp
+dressing,mvt,08.126,"Dressing, majonestype, 30 % fett",1,dl,100.0,desiliter
+frozen-yogurt,usda,168105,"Frozen yogurts, flavors other than chocolate",1,dl,73.5,kopp
+vanilla-custard,mvt,01.111,"Vaniljekrem, kjøpt",1,dl,95.0,desiliter
+chokladglass,usda,168809,"Ice creams, chocolate",,dl,55.8,kopp (4 fl oz)
+glass,mvt,01.018,"Iskrem, fløte, vanilje",1,dl,60.0,desiliter
+glass,usda,167573,"Ice creams, vanilla, rich",1,dl,90.5,kopp
+bitter-almond,mvt,06.107,Mandler,1,st,1.0,stk
+salta-jordnötter,mvt,06.558,"Peanøtter, saltet",,dl,60.0,desiliter
+salta-jordnötter,usda,174264,"Peanuts, virginia, oil-roasted, with salt",,dl,60.4,kopp
+solroskarnor,mvt,05.126,Solsikkefrø,,dl,55.0,desiliter
+solroskarnor,usda,170562,"Seeds, sunflower seed kernels, dried",,dl,19.4,"kopp, with hulls, edible yield"
+solroskarnor,usda,170562,"Seeds, sunflower seed kernels, dried",,dl,59.2,kopp
+almond-butter,usda,168588,"Nuts, almond butter, plain, without salt added",,dl,105.7,kopp
+brazil-nuts,mvt,06.592,Paranøtter,,dl,65.0,desiliter
+brazil-nuts,usda,170569,"Nuts, brazilnuts, dried, unblanched",,dl,56.2,"kopp, hel"
+macadamia,mvt,06.617,Macadamianøtter,,dl,60.0,desiliter
+macadamia,usda,170178,"Nuts, macadamia nuts, raw",,dl,56.6,"kopp, hel or halvor"
+mixed-nuts,usda,170585,"Nuts, mixed nuts, dry roasted, with peanuts, without salt added",1,dl,55.4,kopp
+sliced-almonds,mvt,06.555,"Mandler, skåldet",1,dl,60.0,desiliter
+sliced-almonds,usda,170568,"Nuts, almonds, blanched",1,dl,61.3,kopp hel kernels
+pistagenot,mvt,06.668,Pistasjnøtter,,dl,50.0,desiliter
+pistagenot,usda,170184,"Nuts, pistachio nuts, raw",,dl,52.0,kopp
+macadamianot,mvt,06.617,Macadamianøtter,,dl,60.0,desiliter
+macadamianot,usda,170178,"Nuts, macadamia nuts, raw",,dl,56.6,"kopp, hel or halvor"
+pea-soup,usda,171555,"Soup, pea, split with ham, canned, chunky, ready-to-serve",1,dl,101.4,kopp
+fish-soup,mvt,10.195,"Fiskesuppe, hjemmelaget",,dl,100.0,desiliter
+vegetable-soup,usda,171559,"Soup, chunky vegetable, canned, ready-to-serve",1,dl,97.2,kopp
+lentil-soup,mvt,10.228,Linsesuppe,,dl,100.0,desiliter
+lentil-soup,usda,171549,"Soup, lentil with ham, canned, ready-to-serve",1,dl,104.8,kopp (8 fl oz)
+minestrone-soup,mvt,10.166,"Minestronesuppe, uten kjøtt, hjemmelaget",,dl,100.0,desiliter
+minestrone-soup,usda,171550,"Soup, minestrone, canned, chunky, ready-to-serve",1,dl,101.4,kopp
+goulash-soup,mvt,10.160,"Gulasj, hjemmelaget",1,dl,100.0,desiliter
+cauliflower-soup,mvt,10.012,"Blomkålsuppe, av pulver",,dl,100.0,desiliter
+artichoke-soup,mvt,10.163,"Jordskokksuppe, hjemmelaget",,dl,100.0,desiliter
+birch-syrup,mvt,09.015,Sirup,1,dl,140.0,desiliter
+birch-syrup,usda,169661,"Syrups, maple",1,dl,133.1,kopp
+coconut-sugar,mvt,09.001,"Sukker, brunt",1,dl,70.0,desiliter
+coconut-sugar,usda,168833,"Sugars, brown",1,dl,93.0,kopp packad
+coconut-sugar,usda,168833,"Sugars, brown",1,dl,61.3,kopp löst
+corn-syrup,usda,168837,"Syrups, corn, light",,dl,144.1,kopp
+maple-syrup,usda,169661,"Syrups, maple",,dl,133.1,kopp
+molasses,usda,168820,Molasses,,dl,142.4,kopp
+palm-sugar,mvt,09.001,"Sukker, brunt",1,dl,70.0,desiliter
+palm-sugar,usda,168833,"Sugars, brown",1,dl,93.0,kopp packad
+palm-sugar,usda,168833,"Sugars, brown",1,dl,61.3,kopp löst
+pearl-sugar,usda,169655,"Sugars, granulated",1,dl,84.5,kopp
+demerara,usda,170674,"Sugar, turbinado",1,dl,85.4,kopp
+gulsirap,mvt,09.015,Sirup,1,dl,140.0,desiliter
+gulsirap,usda,168837,"Syrups, corn, light",1,dl,144.1,kopp
+honungssirap,usda,169640,Honey,1,dl,143.3,kopp
+kandis,usda,169655,"Sugars, granulated",1,dl,84.5,kopp
+melsocker,usda,169656,"Sugars, powdered",,dl,50.7,kopp unsifted
+melsocker,usda,169656,"Sugars, powdered",,dl,42.3,kopp sifted
+raw-socker,usda,170674,"Sugar, turbinado",1,dl,85.4,kopp
+rörsocker,usda,169655,"Sugars, granulated",1,dl,84.5,kopp
+turbinado-socker,usda,170674,"Sugar, turbinado",,dl,85.4,kopp
+broccoli-stems,usda,170379,"Broccoli, raw",1,dl,38.5,kopp hackad
+broccoli-stems,usda,170379,"Broccoli, raw",1,dl,37.2,"kopp, hackad or tärnad"
+cabbage-napa,mvt,06.040,"Kinakål, norsk, rå",,dl,30.0,desiliter
+cabbage-napa,usda,169979,"Cabbage, chinese (pe-tsai), raw",,dl,32.1,"kopp, riven"
+cabbage-pointed,mvt,06.067,"Spisskål, rå",,dl,35.0,desiliter
+cabbage-pointed,usda,169975,"Cabbage, raw",1,huvud,1248.0,"huvud, stor (about 7"" diam.)"
+cabbage-pointed,usda,169975,"Cabbage, raw",1,huvud,908.0,"huvud, medel (about 5-3/4"" diam.)"
+cabbage-pointed,usda,169975,"Cabbage, raw",1,huvud,714.0,"huvud, liten (about 4-1/2"" diam.)"
+cabbage-pointed,usda,169975,"Cabbage, raw",1,dl,37.6,"kopp, hackad"
+cabbage-pointed,usda,169975,"Cabbage, raw",1,dl,29.6,"kopp, riven"
+cabbage-savoy,usda,170388,"Cabbage, savoy, raw",,dl,29.6,"kopp, riven"
+cauliflower-frozen,usda,170398,"Cauliflower, frozen, unprepared",,dl,55.8,"kopp (1"" bitar)"
+sauerkraut,mvt,06.078,"Surkål, kjøpt",,dl,100.0,desiliter
+bell-pepper-orange,mvt,06.088,"Paprika, gul/oransje, rå",,st,145.0,stk
+chayote,mvt,06.182,"Chayote, rå",,st,270.0,stk
+chayote,usda,170402,"Chayote, fruit, raw",,dl,55.8,"kopp (1"" bitar)"
+chili-green,mvt,06.146,"Chili, grønn, rå",,st,7.0,stk
+chili-green,usda,170497,"Peppers, hot chili, green, raw",,dl,63.4,"kopp, hackad or tärnad"
+corn-on-cob,mvt,06.044,"Mais, norsk, rå",1,st,140.0,stk
+jalapeno,mvt,06.125,"Jalapeño, rå",,st,14.0,stk
+jalapeno,usda,168576,"Peppers, jalapeno, raw",,dl,38.0,"kopp, skivad"
+plantain,mvt,06.623,"Kokebanan, melbanan, plantain, rå",,st,180.0,stk
+plantain,usda,169130,"Plantains, yellow, raw",,st,270.0,plantain
+pumpkin-hokkaido,mvt,06.033,"Gresskar, rå",1,dl,55.0,desiliter
+pumpkin-hokkaido,usda,168448,"Pumpkin, raw",1,dl,49.0,"kopp (1"" tärningar)"
+squash-butternut,usda,169295,"Squash, winter, butternut, raw",,dl,59.2,"kopp, tärningar"
+tomato-beef,mvt,06.754,"Tomat, uspesifisert, rå",1,st,95.0,stk
+tomato-canned-whole,mvt,06.070,"Tomat, hermetisk",,dl,100.0,desiliter
+tomato-canned-whole,usda,170501,"Tomatoes, crushed, canned",1,dl,102.3,kopp
+tomato-vine,mvt,06.754,"Tomat, uspesifisert, rå",1,st,95.0,stk
+courgette,mvt,06.085,"Squash, zucchini, rå",,st,285.0,stk
+courgette,usda,169291,"Squash, summer, zucchini, includes skin, raw",,st,323.0,stor
+courgette,usda,169291,"Squash, summer, zucchini, includes skin, raw",,st,196.0,medel
+courgette,usda,169291,"Squash, summer, zucchini, includes skin, raw",,st,118.0,liten
+courgette,usda,169291,"Squash, summer, zucchini, includes skin, raw",,dl,52.4,"kopp, hackad"
+courgette,usda,169291,"Squash, summer, zucchini, includes skin, raw",,dl,47.8,"kopp, skivad"
+grön-gurka,mvt,06.010,"Agurk, norsk, rå",,st,325.0,stk
+grön-gurka,mvt,06.010,"Agurk, norsk, rå",,dl,55.0,desiliter
+grön-gurka,usda,168409,"Cucumber, with peel, raw",,dl,44.0,kopp slices
+gul-zucchini,mvt,06.085,"Squash, zucchini, rå",1,st,285.0,stk
+gul-zucchini,usda,169291,"Squash, summer, zucchini, includes skin, raw",1,st,323.0,stor
+gul-zucchini,usda,169291,"Squash, summer, zucchini, includes skin, raw",1,st,196.0,medel
+gul-zucchini,usda,169291,"Squash, summer, zucchini, includes skin, raw",1,st,118.0,liten
+gul-zucchini,usda,169291,"Squash, summer, zucchini, includes skin, raw",1,dl,52.4,"kopp, hackad"
+gul-zucchini,usda,169291,"Squash, summer, zucchini, includes skin, raw",1,dl,47.8,"kopp, skivad"
+pointed-pepper,mvt,06.048,"Paprika, rød, rå",1,st,145.0,stk
+pointed-pepper,usda,170108,"Peppers, sweet, red, raw",1,st,164.0,"stor (2-1/4 per pound, approx 3-3/4"" lång, 3"" diam..)"
+pointed-pepper,usda,170108,"Peppers, sweet, red, raw",1,st,119.0,"medel (approx 2-3/4"" lång, 2-1/2 diam..)"
+pointed-pepper,usda,170108,"Peppers, sweet, red, raw",1,st,74.0,liten
+pointed-pepper,usda,170108,"Peppers, sweet, red, raw",1,dl,63.0,"kopp, hackad"
+pointed-pepper,usda,170108,"Peppers, sweet, red, raw",1,dl,38.9,"kopp, skivad"
+endive,mvt,06.032,"Endivesalat, rå",,dl,30.0,desiliter
+endive,usda,168412,"Endive, raw",,dl,21.1,"kopp, hackad"
+kale-tuscan,mvt,06.035,"Grønnkål, rå",1,dl,55.0,desiliter
+kale-tuscan,usda,168421,"Kale, raw",1,dl,8.9,kopp
+lamb-lettuce,mvt,06.137,"Feltsalat, rå",,dl,10.0,desiliter
+lettuce-butter,usda,168429,"Lettuce, butterhead (includes boston and bibb types), raw",,huvud,163.0,"huvud (5"" diam.)"
+lettuce-butter,usda,168429,"Lettuce, butterhead (includes boston and bibb types), raw",,dl,23.2,"kopp, riven or hackad"
+radicchio,mvt,06.123,"Radicchio rosso, salat, rå",,dl,30.0,desiliter
+radicchio,usda,168564,"Radicchio, raw",,dl,16.9,"kopp, riven"
+watercress,mvt,06.174,"Brønnkarse, rå",,dl,12.0,desiliter
+watercress,usda,170068,"Watercress, raw",,dl,14.4,"kopp, hackad"
+frisee,mvt,06.032,"Endivesalat, rå",1,dl,30.0,desiliter
+frisee,usda,168412,"Endive, raw",,huvud,513.0,huvud
+frisee,usda,168412,"Endive, raw",,dl,21.1,"kopp, hackad"
+broccoliört,usda,170381,"Broccoli raab, raw",,dl,16.9,kopp hackad
+sprouts,mvt,06.145,"Mungbønnespirer, rå",,dl,45.0,desiliter
+gronsaksblandning,usda,170472,"Vegetables, mixed, frozen, cooked, boiled, drained, without salt",1,dl,76.9,kopp
+adzuki-beans-dried,mvt,06.178,"Adzukibønner, tørr",,dl,85.0,desiliter
+adzuki-beans-dried,usda,173727,"Beans, adzuki, mature seeds, raw",,dl,83.3,kopp
+baked-beans,mvt,06.024,"Tomatbønner, hvite bønner, i tomatsaus, hermetisk",,dl,110.0,desiliter
+baked-beans,usda,175182,"Beans, baked, canned, plain or vegetarian",,dl,107.4,kopp
+black-beans-dried,usda,173734,"Beans, black, mature seeds, raw",,dl,82.0,kopp
+black-eyed-peas-dried,mvt,06.191,"Svartøyebønner, tørr",,dl,75.0,desiliter
+black-eyed-peas-dried,usda,173758,"Cowpeas, common (blackeyes, crowder, southern), mature seeds, raw",,dl,70.6,kopp
+borlotti-beans-dried,mvt,06.181,"Borlottibønner, tørr",,dl,75.0,desiliter
+borlotti-beans-dried,usda,175189,"Beans, cranberry (roman), mature seeds, raw",,dl,82.4,kopp
+chickpeas-dried,usda,173756,"Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",,dl,84.5,kopp
+green-beans-frozen,usda,169963,"Beans, snap, green, frozen, cooked, boiled, drained without salt",1,dl,57.1,kopp
+green-peas-dried,usda,172428,"Peas, green, split, mature seeds, raw",1,dl,82.8,kopp
+kidney-beans-dried,mvt,06.090,"Kidneybønner, røde, tørre",,dl,80.0,desiliter
+kidney-beans-dried,usda,173744,"Beans, kidney, red, mature seeds, raw",,dl,77.8,kopp
+lentils-beluga,mvt,06.104,"Linser, grønne, tørre",1,dl,85.0,desiliter
+lentils-beluga,usda,172420,"Lentils, raw",1,dl,81.2,kopp
+lentils-puy,mvt,06.104,"Linser, grønne, tørre",1,dl,85.0,desiliter
+lentils-puy,usda,172420,"Lentils, raw",1,dl,81.2,kopp
+lentils-yellow-dried,mvt,06.184,"Linser, røde, tørre",1,dl,85.0,desiliter
+lentils-yellow-dried,usda,172420,"Lentils, raw",1,dl,81.2,kopp
+lima-beans-dried,mvt,06.179,"Limabønner, smørbønner, tørr",,dl,65.0,desiliter
+lima-beans-dried,usda,174252,"Lima beans, large, mature seeds, raw",,dl,75.2,kopp
+mung-beans-dried,mvt,06.089,"Mungbønner, tørre",,dl,80.0,desiliter
+mung-beans-dried,usda,174256,"Mung beans, mature seeds, raw",,dl,87.5,kopp
+pinto-beans-dried,usda,175199,"Beans, pinto, mature seeds, raw (Includes foods for USDA's Food Distribution Program)",,dl,81.6,kopp
+wax-beans-frozen,usda,169324,"Beans, snap, yellow, frozen, all styles, unprepared",,dl,51.1,kopp
+enoki,usda,169382,"Mushrooms, enoki, raw",,dl,27.1,kopp hel
+enoki,usda,169382,"Mushrooms, enoki, raw",,dl,27.5,kopp skivad
+king-oyster,mvt,06.126,"Østerssopp, rå",1,dl,30.0,desiliter
+king-oyster,usda,168580,"Mushrooms, oyster, raw",1,st,148.0,stor
+king-oyster,usda,168580,"Mushrooms, oyster, raw",1,st,15.0,liten
+king-oyster,usda,168580,"Mushrooms, oyster, raw",1,dl,36.4,kopp skivad
+mushroom-chestnut,mvt,06.062,"Sjampinjong, champignon, rå",1,st,18.0,stk
+mushroom-chestnut,mvt,06.062,"Sjampinjong, champignon, rå",1,dl,35.0,desiliter
+mushroom-chestnut,usda,168434,"Mushrooms, brown, italian, or crimini, raw",,st,20.0,bit hel
+mushroom-chestnut,usda,168434,"Mushrooms, brown, italian, or crimini, raw",,dl,36.8,kopp hel
+mushroom-chestnut,usda,168434,"Mushrooms, brown, italian, or crimini, raw",,dl,30.4,kopp skivad
+mushroom-cremini,mvt,06.062,"Sjampinjong, champignon, rå",1,st,18.0,stk
+mushroom-cremini,mvt,06.062,"Sjampinjong, champignon, rå",1,dl,35.0,desiliter
+mushroom-cremini,usda,168434,"Mushrooms, brown, italian, or crimini, raw",,st,20.0,bit hel
+mushroom-cremini,usda,168434,"Mushrooms, brown, italian, or crimini, raw",,dl,36.8,kopp hel
+mushroom-cremini,usda,168434,"Mushrooms, brown, italian, or crimini, raw",,dl,30.4,kopp skivad
+mushroom-oyster,mvt,06.126,"Østerssopp, rå",,dl,30.0,desiliter
+mushroom-oyster,usda,168580,"Mushrooms, oyster, raw",,dl,36.4,kopp skivad
+mushroom-portobello,mvt,06.190,"Portobellosopp, rå",,st,84.0,stk
+mushroom-portobello,usda,169255,"Mushrooms, portabella, raw",,st,84.0,bit hel
+mushroom-portobello,usda,169255,"Mushrooms, portabella, raw",,dl,36.4,kopp tärnad
+trattkantarell,mvt,06.199,"Traktkantarell, rå",,dl,30.0,desiliter
+trattkantarell,usda,168422,"Mushrooms, Chanterelle, raw",1,dl,22.8,kopp
+kungschampinjon,mvt,06.126,"Østerssopp, rå",1,dl,30.0,desiliter
+kungschampinjon,usda,168580,"Mushrooms, oyster, raw",1,st,148.0,stor
+kungschampinjon,usda,168580,"Mushrooms, oyster, raw",1,st,15.0,liten
+kungschampinjon,usda,168580,"Mushrooms, oyster, raw",1,dl,36.4,kopp skivad
+stensopp,mvt,06.198,"Steinsopp, rå",,dl,30.0,desiliter
+svart-trumpetsvamp,mvt,06.199,"Traktkantarell, rå",1,dl,30.0,desiliter
+aspsopp,mvt,06.198,"Steinsopp, rå",1,dl,30.0,desiliter
+bjorksopp,mvt,06.198,"Steinsopp, rå",1,dl,30.0,desiliter
+brunsopp,mvt,06.198,"Steinsopp, rå",1,dl,30.0,desiliter
+maitake,usda,169403,"Mushrooms, maitake, raw",,dl,29.6,kopp tärnad
+flame-chanterelle,mvt,06.199,"Traktkantarell, rå",1,dl,30.0,desiliter
+sandsopp,mvt,06.198,"Steinsopp, rå",1,dl,30.0,desiliter
+tegelsopp,mvt,06.198,"Steinsopp, rå",1,dl,30.0,desiliter
+trumpetsvamp,mvt,06.126,"Østerssopp, rå",1,dl,30.0,desiliter
+trumpetsvamp,usda,168580,"Mushrooms, oyster, raw",1,st,148.0,stor
+trumpetsvamp,usda,168580,"Mushrooms, oyster, raw",1,st,15.0,liten
+trumpetsvamp,usda,168580,"Mushrooms, oyster, raw",1,dl,36.4,kopp skivad
+portabello,mvt,06.190,"Portobellosopp, rå",,st,84.0,stk
+portabello,usda,169255,"Mushrooms, portabella, raw",,st,84.0,bit hel
+portabello,usda,169255,"Mushrooms, portabella, raw",,dl,36.4,kopp tärnad
+onion-white,mvt,06.042,"Løk, gul, norsk, rå",1,st,160.0,stk
+onion-white,mvt,06.042,"Løk, gul, norsk, rå",1,dl,55.0,desiliter
+spring-onion,mvt,06.113,"Vårløk, rå",,st,19.0,stk
+spring-onion,mvt,06.113,"Vårløk, rå",,dl,40.0,desiliter
+spring-onion,usda,170005,"Onions, spring or scallions (includes tops and bulb), raw",,st,25.0,stor
+spring-onion,usda,170005,"Onions, spring or scallions (includes tops and bulb), raw",,st,15.0,"medel (4-1/8"" lång)"
+spring-onion,usda,170005,"Onions, spring or scallions (includes tops and bulb), raw",,st,5.0,"liten (3"" lång)"
+spring-onion,usda,170005,"Onions, spring or scallions (includes tops and bulb), raw",,dl,42.3,"kopp, hackad"
+karameliserad-lök,usda,170004,"Onions, yellow, sauteed",1,dl,36.8,kopp hackad
+kinesisk-gräslök,mvt,06.034,"Gressløk, rå",1,dl,18.0,desiliter
+kryddkål,usda,170388,"Cabbage, savoy, raw",,dl,29.6,"kopp, riven"
+schalotte,mvt,06.124,"Sjalottløk, rå",,st,45.0,stk (stor)
+schalotte,mvt,06.124,"Sjalottløk, rå",,st,13.0,stk (liten)
+schalotte,mvt,06.124,"Sjalottløk, rå",,dl,55.0,desiliter
+små-lökar,usda,170000,"Onions, raw",1,st,150.0,stor
+små-lökar,usda,170000,"Onions, raw",1,st,110.0,"medel (2-1/2"" diam.)"
+små-lökar,usda,170000,"Onions, raw",1,st,70.0,liten
+vidalslök,mvt,06.042,"Løk, gul, norsk, rå",1,st,160.0,stk
+vidalslök,usda,170008,"Onions, sweet, raw",,st,331.0,onion
+beetroot-chioggia,mvt,06.057,"Rødbete, norsk, rå",1,st,120.0,stk
+beetroot-chioggia,mvt,06.057,"Rødbete, norsk, rå",1,dl,55.0,desiliter
+beetroot-golden,mvt,06.057,"Rødbete, norsk, rå",1,st,120.0,stk
+beetroot-golden,mvt,06.057,"Rødbete, norsk, rå",1,dl,55.0,desiliter
+beetroot-pickled,mvt,06.077,"Rødbeter, syltede",,dl,70.0,desiliter
+beetroot-pickled,usda,170480,"Beets, pickled, canned, solids and liquids",,dl,95.9,kopp slices
+carrot-baby,usda,168568,"Carrots, baby, raw",,st,15.0,stor
+carrot-baby,usda,168568,"Carrots, baby, raw",,st,10.0,medel
+daikon,usda,170081,"Radishes, white icicle, raw",1,dl,42.3,kopp slices
+instant-mashed-potato,mvt,10.124,"Potetmospulver, med melk",1,dl,35.0,desiliter
+instant-mashed-potato,usda,170445,"Potatoes, mashed, dehydrated, flakes without milk, dry form",,dl,25.4,kopp
+mixed-vegetables-frozen,mvt,06.072,"Grønnsaksblanding, blomkål, erter, gulrot, fryst",1,dl,50.0,desiliter
+mixed-vegetables-frozen,usda,170472,"Vegetables, mixed, frozen, cooked, boiled, drained, without salt",1,dl,76.9,kopp
+parsley-root,mvt,06.051,"Persillerot, norsk, rå",,st,90.0,stk
+potato-baking,mvt,06.004,"Potet, lagringspotet, rå",,st,55.0,stk (middels)
+potato-baking,mvt,06.004,"Potet, lagringspotet, rå",,st,30.0,stk (liten)
+potato-baking,mvt,06.004,"Potet, lagringspotet, rå",,st,100.0,stk (stor)
+potato-baking,usda,170028,"Potatoes, white, flesh and skin, raw",,st,369.0,"stor (3"" to 4-1/4"" diam..)"
+potato-baking,usda,170028,"Potatoes, white, flesh and skin, raw",,st,213.0,"medel (2+-1/4"" to 3-1/4"" diam..)"
+potato-baking,usda,170028,"Potatoes, white, flesh and skin, raw",,st,92.0,"liten (1-3/4"" to 2-1/4"" diam..)"
+radish,mvt,06.054,"Reddik, norsk, rå",,st,4.0,stk
+radish,usda,169276,"Radishes, raw",,st,9.0,"stor (1"" to 1-1/4"" diam.)"
+radish,usda,169276,"Radishes, raw",,st,4.5,"medel (3/4"" to 1"" diam.)"
+radish,usda,169276,"Radishes, raw",,st,2.0,liten
+radish,usda,169276,"Radishes, raw",,dl,49.0,kopp slices
+radish,usda,169276,"Radishes, raw",,dl,49.0,kopp slices
+salsify,mvt,06.110,"Skorsonnerot, svartrot, rå",,st,30.0,stk (liten)
+salsify,mvt,06.110,"Skorsonnerot, svartrot, rå",,st,75.0,stk (stor)
+salsify,usda,169277,"Salsify, (vegetable oyster), raw",,dl,56.2,kopp slices
+turnip,mvt,06.046,"Nepe, norsk, rå",,st,40.0,stk
+turnip,mvt,06.046,"Nepe, norsk, rå",,dl,55.0,desiliter
+turnip,usda,170465,"Turnips, raw",,st,183.0,stor
+turnip,usda,170465,"Turnips, raw",,st,122.0,medel
+turnip,usda,170465,"Turnips, raw",,st,61.0,liten
+turnip,usda,170465,"Turnips, raw",,dl,54.9,"kopp, tärningar"
+turnip,usda,170465,"Turnips, raw",,dl,54.9,"kopp, tärningar"
+mandelpotatis,mvt,06.004,"Potet, lagringspotet, rå",1,st,55.0,stk (middels)
+mandelpotatis,mvt,06.004,"Potet, lagringspotet, rå",1,st,30.0,stk (liten)
+mandelpotatis,mvt,06.004,"Potet, lagringspotet, rå",1,st,100.0,stk (stor)
+mandelpotatis,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,369.0,"stor (3"" to 4-1/4"" diam..)"
+mandelpotatis,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,213.0,"medel (2+-1/4"" to 3-1/4"" diam..)"
+mandelpotatis,usda,170028,"Potatoes, white, flesh and skin, raw",1,st,92.0,"liten (1-3/4"" to 2-1/4"" diam..)"
+petersiljrot,mvt,06.051,"Persillerot, norsk, rå",,st,90.0,stk
+topinambur,mvt,06.109,"Jordskokk, rå",,st,17.0,stk
+alfalfa-sprouts,mvt,06.114,"Alfalfaspirer, rå",,dl,20.0,desiliter
+alfalfa-sprouts,usda,168384,"Alfalfa seeds, sprouted, raw",,dl,13.9,kopp
+bean-sprouts,mvt,06.145,"Mungbønnespirer, rå",,dl,45.0,desiliter
+bean-sprouts,usda,169957,"Mung beans, mature seeds, sprouted, raw",,dl,44.0,kopp
+beetroot-sprouts,mvt,06.114,"Alfalfaspirer, rå",1,dl,20.0,desiliter
+beetroot-sprouts,usda,168384,"Alfalfa seeds, sprouted, raw",1,dl,13.9,kopp
+broccoli-sprouts,mvt,06.114,"Alfalfaspirer, rå",1,dl,20.0,desiliter
+radish-sprouts,mvt,06.114,"Alfalfaspirer, rå",1,dl,20.0,desiliter
+radish-sprouts,usda,170095,"Radish seeds, sprouted, raw",,dl,16.1,kopp
+sunflower-sprouts,mvt,06.114,"Alfalfaspirer, rå",1,dl,20.0,desiliter
+artichoke,mvt,06.011,"Artiskokk, rå",,st,140.0,stk
+bamboo-shoots,mvt,06.119,"Bambusskudd, hermetisk",,dl,60.0,desiliter
+bamboo-shoots,usda,169212,"Bamboo shoots, canned, drained solids",,dl,55.4,"kopp (1/8"" slices)"
+bambuskott,mvt,06.119,"Bambusskudd, hermetisk",,dl,60.0,desiliter
+bambuskott,usda,169212,"Bamboo shoots, canned, drained solids",,dl,55.4,"kopp (1/8"" slices)"
+digestive-biscuit,mvt,05.197,"Kjeks, søt, grov, Digestive",,st,15.0,stk
+lantbrod,mvt,05.360,"Brød, halvgrovt (25-50 %), kjøpt, kneipp",1,skiva,40.0,skive
+lantbrod,usda,172686,"Bread, wheat",1,skiva,29.0,skiva
+tortillabrod-vete,mvt,05.381,"Tortilla, wraps/burrito, hvetemel",,st,60.0,stk (stor)
+tortillabrod-vete,mvt,05.381,"Tortilla, wraps/burrito, hvetemel",,st,40.0,stk (liten)
+bran-flakes,mvt,05.156,"Hveteflak ristet, med hvetekli, All-bran Regular",1,dl,18.0,desiliter
+bran-flakes,usda,173888,"Cereals ready-to-eat, POST Bran Flakes",1,dl,16.9,kopp (1 nlea serving)
+gluten-free-oats,mvt,05.003,Havregryn,,dl,40.0,desiliter
+oat-flakes,mvt,05.003,Havregryn,,dl,40.0,desiliter
+overnight-oats-mix,mvt,05.003,Havregryn,1,dl,40.0,desiliter
+overnight-oats-mix,usda,173904,"Cereals, oats, regular and quick, not fortified, dry",1,dl,34.2,kopp
+overnight-oats-mix,usda,173904,"Cereals, oats, regular and quick, not fortified, dry",1,dl,34.6,kopp
+puffed-wheat,mvt,05.036,"Puffet hvete, med sukker og honning, Honni korn",,dl,13.0,desiliter
+puffed-wheat,usda,171669,"Cereals ready-to-eat, QUAKER, QUAKER Puffed Wheat",,dl,6.3,kopp (1 nlea serving)
+rice-krispies,mvt,05.039,Puffet ris,,dl,9.0,desiliter
+rice-krispies,usda,171651,"Cereals ready-to-eat, QUAKER, QUAKER Puffed Rice",,dl,7.9,kopp (1 nlea serving)
+steel-cut-oats,usda,169705,Oats (Includes foods for USDA's Food Distribution Program),1,dl,65.9,kopp
+kärnmjöl,mvt,05.006,"Hvetemel, sammalt, fint/grovt",,dl,60.0,desiliter
+kärnmjöl,usda,168893,"Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",,dl,50.7,kopp
+manitoba-flour,mvt,05.010,"Hvetemel, siktet",1,dl,55.0,desiliter
+manitoba-flour,usda,168896,"Wheat flour, white, bread, enriched",,dl,57.9,kopp
+masa-harina,usda,169749,"Corn flour, yellow, masa, enriched",,dl,48.2,kopp
+barley-flour,mvt,05.002,Byggmel,,dl,60.0,desiliter
+barley-flour,usda,169739,Barley flour or meal,,dl,62.6,kopp
+bread-flour,usda,168896,"Wheat flour, white, bread, enriched",,dl,57.9,kopp
+cake-flour,usda,169723,"Wheat flour, white, cake, enriched",,dl,57.9,"kopp unsifted, dipped"
+einkorn-flour,mvt,05.010,"Hvetemel, siktet",1,dl,55.0,desiliter
+einkorn-flour,usda,169761,"Wheat flour, white, all-purpose, unenriched",1,dl,52.8,kopp
+emmer-flour,mvt,05.010,"Hvetemel, siktet",1,dl,55.0,desiliter
+emmer-flour,usda,168913,"Wheat flours, bread, unenriched",1,dl,57.9,"kopp unsifted, dipped"
+pancake-mix,usda,175007,"Pancakes, plain, dry mix, incomplete (includes buttermilk)",1,dl,47.3,"kopp, poured from box"
+self-rising-flour,usda,168895,"Wheat flour, white, all-purpose, self-rising, enriched",,dl,52.8,kopp
+spelt-flour,mvt,05.495,"Speltmel, siktet",,dl,55.0,desiliter
+triticale-flour,usda,168888,"Triticale flour, whole-grain",,dl,54.9,kopp
+whole-wheat-flour,mvt,05.006,"Hvetemel, sammalt, fint/grovt",,dl,60.0,desiliter
+whole-wheat-flour,usda,168893,"Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",,dl,50.7,kopp
+ragsiktmjol,mvt,05.027,"Rugmel, siktet",,dl,50.0,desiliter
+ragsiktmjol,usda,168887,"Rye flour, light",,dl,43.1,kopp
+vetesikt,mvt,05.010,"Hvetemel, siktet",,dl,55.0,desiliter
+vetesikt,usda,169761,"Wheat flour, white, all-purpose, unenriched",1,dl,52.8,kopp
+arrowroot,usda,170684,Arrowroot flour,,dl,54.1,kopp
+brown-rice-flour,usda,168898,"Rice flour, brown",,dl,66.8,kopp
+chickpea-flour,usda,174288,Chickpea flour (besan),,dl,38.9,kopp
+flaxseed-meal,mvt,05.012,"Linfrø, knuste",,dl,60.0,desiliter
+gf-flour-blend,mvt,05.250,"Mel, glutenfritt, lyst, Toro",1,dl,40.0,desiliter
+millet-flour,usda,172023,Millet flour,,dl,50.3,kopp
+oat-flour-gf,mvt,05.528,"Havremel, økologisk, Det Glutenfrie Verksted",,dl,55.0,desiliter
+oat-flour-gf,usda,169741,"Oat flour, partially debranned",,dl,44.0,kopp
+sorghum-flour,usda,168943,"Sorghum flour, whole-grain",,dl,51.1,kopp
+soy-flour,mvt,06.087,Soyamel,,dl,45.0,desiliter
+soy-flour,usda,174273,"Soy flour, full-fat, raw",,dl,35.5,"kopp, stirred"
+wheat-starch,mvt,05.015,Maisstivelse,1,dl,60.0,desiliter
+gluten-free-flour,mvt,05.250,"Mel, glutenfritt, lyst, Toro",1,dl,40.0,desiliter
+bagel,usda,174901,"Bagels, egg",1,st,69.0,"liten bagel (3"" diam.)"
+bagel,usda,174901,"Bagels, egg",1,st,105.0,"medel bagel (3-1/2"" to 4"" diam.)"
+bagel,usda,174901,"Bagels, egg",1,st,131.0,"stor bagel (4-1/2"" diam.)"
+bread,mvt,05.060,"Loff, fint brød (0-25 %), kjøpt",,skiva,40.0,skive
+bread,usda,172686,"Bread, wheat",1,skiva,29.0,skiva
+chapati,mvt,05.182,"Chapatti, med sammalt mel",1,st,50.0,stk
+chapati,usda,171844,"Bread, chapati or roti, plain, commercially prepared",,st,68.0,bit
+ciabatta,usda,174913,"Bread, Italian",1,skiva,29.0,skiva
+conchiglie,mvt,05.016,"Pasta, naturell, tørr",,dl,35.0,desiliter
+conchiglie,usda,169736,"Pasta, dry, enriched",,dl,38.5,kopp spaghetti
+conchiglie,usda,169736,"Pasta, dry, enriched",,dl,51.6,kopp elbows
+conchiglie,usda,169736,"Pasta, dry, enriched",,dl,40.2,kopp penne
+conchiglie,usda,169736,"Pasta, dry, enriched",,dl,34.2,kopp farfalle
+conchiglie,usda,169736,"Pasta, dry, enriched",,dl,40.6,kopp rotini
+conchiglie,usda,169736,"Pasta, dry, enriched",,dl,27.1,kopp shells
+conchiglie,usda,169736,"Pasta, dry, enriched",,dl,38.0,kopp lasagna
+croutons,usda,172751,"Croutons, plain",,dl,12.7,kopp
+gf-tortilla,mvt,05.471,"Wraps, glutenfri, Schär",1,st,80.0,stk
+gluten-free-bread,mvt,05.262,"Brød, glutenfritt, fint, med vann, hjemmebakt",1,skiva,40.0,skive
+gluten-free-bread,usda,174101,"Bread, gluten-free, white, made with tapioca starch and brown rice flour",1,skiva,28.0,skiva
+orecchiette,mvt,05.016,"Pasta, naturell, tørr",,dl,35.0,desiliter
+orecchiette,usda,169736,"Pasta, dry, enriched",,dl,38.5,kopp spaghetti
+orecchiette,usda,169736,"Pasta, dry, enriched",,dl,51.6,kopp elbows
+orecchiette,usda,169736,"Pasta, dry, enriched",,dl,40.2,kopp penne
+orecchiette,usda,169736,"Pasta, dry, enriched",,dl,34.2,kopp farfalle
+orecchiette,usda,169736,"Pasta, dry, enriched",,dl,40.6,kopp rotini
+orecchiette,usda,169736,"Pasta, dry, enriched",,dl,27.1,kopp shells
+orecchiette,usda,169736,"Pasta, dry, enriched",,dl,38.0,kopp lasagna
+rye-bread,mvt,05.273,"Rugbrød, grovt (50-75 %), kjøpt",,skiva,60.0,skive
+rye-bread,usda,172684,"Bread, rye",,skiva,32.0,"skiva, regular"
+rye-bread,usda,172684,"Bread, rye",,skiva,7.0,"skiva, snack-size"
+rye-bread,usda,172684,"Bread, rye",,skiva,25.0,"skiva, tunn"
+sourdough,mvt,05.060,"Loff, fint brød (0-25 %), kjøpt",1,skiva,40.0,skive
+lussekatt,mvt,05.217,"Bolle, uten rosiner, kjøpt",1,st,50.0,stk (liten)
+lussekatt,mvt,05.217,"Bolle, uten rosiner, kjøpt",1,st,115.0,stk (stor)
+wort-bread,mvt,05.272,"Rugbrød, fint (0-25 %), kjøpt",1,skiva,40.0,skive
+wort-bread,usda,172684,"Bread, rye",1,skiva,32.0,"skiva, regular"
+wort-bread,usda,172684,"Bread, rye",1,skiva,7.0,"skiva, snack-size"
+wort-bread,usda,172684,"Bread, rye",1,skiva,25.0,"skiva, tunn"
+croissant,mvt,05.312,"Croissant, uten fyll, kjøpt",,st,45.0,stk (liten)
+croissant,mvt,05.312,"Croissant, uten fyll, kjøpt",,st,80.0,stk (stor)
+kavring,mvt,05.273,"Rugbrød, grovt (50-75 %), kjøpt",1,skiva,60.0,skive
+kavring,usda,172684,"Bread, rye",1,skiva,32.0,"skiva, regular"
+kavring,usda,172684,"Bread, rye",1,skiva,7.0,"skiva, snack-size"
+kavring,usda,172684,"Bread, rye",1,skiva,25.0,"skiva, tunn"
+digestive-biscuits,mvt,05.197,"Kjeks, søt, grov, Digestive",,st,15.0,stk
+oreo-cookies,mvt,05.078,"Kjeks, søt, kremfyll",1,st,13.0,stk
+cinnamon-buns,mvt,05.314,"Kanelbolle, skillingsbolle, med sukkerstrø, kjøpt",,st,100.0,stk (middels)
+cinnamon-buns,mvt,05.314,"Kanelbolle, skillingsbolle, med sukkerstrø, kjøpt",,st,140.0,stk (stor)
+cinnamon-buns,mvt,05.314,"Kanelbolle, skillingsbolle, med sukkerstrø, kjøpt",,st,50.0,stk (liten)
+cinnamon-buns,usda,175034,"Sweet rolls, cinnamon, commercially prepared with raisins",1,st,83.0,stor
+sponge-cake,mvt,05.320,"Formkake, uten glasur, kjøpt",1,skiva,45.0,skive
+sponge-cake,usda,167937,"Cake, pound, Bimbo Bakeries USA, Panque Casero, home baked style",1,skiva,39.0,skiva
+pancakes,mvt,05.514,"Pannekaker, stekt i fett",1,st,65.0,stk
+amaranth,usda,170682,"Amaranth grain, uncooked",,dl,81.6,kopp
+barley,mvt,05.001,Byggryn,,dl,80.0,desiliter
+barley,usda,170283,"Barley, hulled",,dl,77.8,kopp
+carnaroli-rice,mvt,05.384,"Ris, arborio, risottoris, tørr",1,dl,90.0,desiliter
+cracked-wheat,mvt,05.009,"Hvete, helkorn",1,dl,60.0,desiliter
+einkorn,mvt,05.009,"Hvete, helkorn",1,dl,60.0,desiliter
+einkorn,usda,169720,"Wheat, soft white",1,dl,71.0,kopp
+farro,mvt,05.009,"Hvete, helkorn",1,dl,60.0,desiliter
+farro,usda,169720,"Wheat, soft white",1,dl,71.0,kopp
+grits,usda,171670,"Cereals, corn grits, yellow, regular and quick, unenriched, dry",1,dl,65.9,kopp
+kamut,mvt,05.009,"Hvete, helkorn",1,dl,60.0,desiliter
+kamut,usda,169743,"Wheat, KAMUT khorasan, uncooked",,dl,78.6,kopp
+millet,mvt,05.005,"Hirse, hele korn",,dl,80.0,desiliter
+millet,usda,169702,"Millet, raw",,dl,84.5,kopp
+pearl-barley,mvt,05.443,Perlebygg,,dl,80.0,desiliter
+pearl-barley,usda,170284,"Barley, pearled, raw",,dl,84.5,kopp
+pearl-couscous,mvt,05.225,"Couscous, tørr",1,dl,75.0,desiliter
+pearl-couscous,usda,169699,"Couscous, dry",1,dl,73.1,kopp
+red-rice,mvt,05.021,"Ris, upolert, naturris, langkornet, tørr",1,dl,80.0,desiliter
+rice-black,mvt,05.021,"Ris, upolert, naturris, langkornet, tørr",1,dl,80.0,desiliter
+rye-grain,usda,168884,Rye grain,,dl,71.4,kopp
+rye-groats,usda,168884,Rye grain,1,dl,71.4,kopp
+sorghum,mvt,05.224,Sorghum,,dl,75.0,desiliter
+sorghum,usda,169716,Sorghum grain,,dl,81.2,kopp
+spelt-grain,usda,169745,"Spelt, uncooked",,dl,73.5,kopp
+sticky-rice,usda,168883,"Rice, white, glutinous, unenriched, uncooked",,dl,78.2,kopp
+triticale,usda,169718,Triticale,,dl,81.2,kopp
+wheat-berries,mvt,05.009,"Hvete, helkorn",,dl,60.0,desiliter
+wild-rice,mvt,05.339,"Ris, villris, tørr",,dl,80.0,desiliter
+wild-rice,usda,169726,"Wild rice, raw",,dl,67.6,kopp
+dinkelvete,usda,169745,"Spelt, uncooked",,dl,73.5,kopp
+enkornvete,mvt,05.009,"Hvete, helkorn",1,dl,60.0,desiliter
+enkornvete,usda,169720,"Wheat, soft white",1,dl,71.0,kopp
+halvkorn,mvt,05.443,Perlebygg,,dl,80.0,desiliter
+halvkorn,usda,170284,"Barley, pearled, raw",,dl,84.5,kopp
+matvete,mvt,05.009,"Hvete, helkorn",,dl,60.0,desiliter
+matvete,usda,169720,"Wheat, soft white",,dl,71.0,kopp
+spelta,usda,169745,"Spelt, uncooked",,dl,73.5,kopp
+herb-salt,mvt,12.024,Urtesalt,,dl,130.0,desiliter
+aromat-spice,mvt,12.024,Urtesalt,1,dl,130.0,desiliter
+salt-himalayan,mvt,12.026,Havsalt,1,dl,130.0,desiliter
+salt-smoked,mvt,12.026,Havsalt,1,dl,130.0,desiliter
+chervil-fresh,mvt,06.050,"Persille, norsk, rå",1,dl,12.0,desiliter
+chervil-fresh,usda,170416,"Parsley, fresh",1,dl,25.4,kopp hackad
+cress-fresh,usda,168407,"Cress, garden, raw",,dl,21.1,kopp
+crown-dill,mvt,06.120,"Dill, rå",,dl,12.0,desiliter
+crown-dill,usda,172233,"Dill weed, fresh",,dl,3.8,kopp sprigs
+parsley-curly-fresh,mvt,06.050,"Persille, norsk, rå",,dl,12.0,desiliter
+parsley-curly-fresh,usda,170416,"Parsley, fresh",,dl,25.4,kopp hackad
+chili-habanero,mvt,06.115,"Chili, rød, rå",1,st,7.0,stk
+chili-habanero,usda,170106,"Peppers, hot chili, red, raw",1,dl,63.4,"kopp, hackad or tärnad"
+frisk-koriander,mvt,06.121,"Koriander, rå",,dl,5.0,desiliter
+frisk-koriander,usda,169997,"Coriander (cilantro) leaves, raw",,dl,6.8,kopp
+sweet-basil,mvt,06.111,"Basilikum, rå",,dl,5.0,desiliter
+sweet-basil,usda,172232,"Basil, fresh",,dl,10.1,"kopp leaves, hel"
+söt-thaibasilika,mvt,06.111,"Basilikum, rå",1,dl,5.0,desiliter
+söt-thaibasilika,usda,172232,"Basil, fresh",1,dl,10.1,"kopp leaves, hel"
+thai-basil,mvt,06.111,"Basilikum, rå",1,dl,5.0,desiliter
+thai-basil,usda,172232,"Basil, fresh",1,dl,10.1,"kopp leaves, hel"
+äkta-körvel,mvt,06.050,"Persille, norsk, rå",1,dl,12.0,desiliter
+äkta-körvel,usda,170416,"Parsley, fresh",1,dl,25.4,kopp hackad
+chili-pepper,mvt,06.115,"Chili, rød, rå",1,st,7.0,stk
+chili-pepper,usda,170106,"Peppers, hot chili, red, raw",1,dl,63.4,"kopp, hackad or tärnad"
+aronia-berry,mvt,06.764,"Aronia, svartsurbær, rå",,dl,55.0,desiliter
+blueberry-jam,mvt,06.797,Blåbærsyltetøy,,dl,115.0,desiliter
+cloudberry-fresh,mvt,06.508,"Multer, molter, rå",,dl,50.0,desiliter
+cloudberry-jam,mvt,06.810,Multesyltetøy,,dl,115.0,desiliter
+cranberry-fresh,mvt,06.765,"Tranebær, rå",,dl,55.0,desiliter
+cranberry-fresh,usda,171722,"Cranberries, raw",,dl,46.5,"kopp, hackad"
+cranberry-fresh,usda,171722,"Cranberries, raw",,dl,42.3,"kopp, hel"
+currant,mvt,06.849,"Rips, hvite, rå",1,dl,50.0,desiliter
+currant,usda,173964,"Currants, red and white, raw",,dl,47.3,kopp
+elderberry-fresh,mvt,06.598,"Hyllebær, rå",,dl,55.0,desiliter
+elderberry-fresh,usda,171727,"Elderberries, raw",,dl,61.3,kopp
+frozen-mixed-berries,mvt,06.847,"Blåbær, fryst",1,dl,55.0,desiliter
+mulberry-fresh,usda,169913,"Mulberries, raw",,dl,59.2,kopp
+rowanberry-fresh,mvt,06.773,"Rognebær, rå",,dl,55.0,desiliter
+wild-strawberry,mvt,06.504,"Jordbær, rå",1,dl,60.0,desiliter
+wild-strawberry,usda,167762,"Strawberries, raw",1,dl,64.2,"kopp, halvor"
+wild-strawberry,usda,167762,"Strawberries, raw",1,dl,98.1,"kopp, mosad"
+wild-strawberry,usda,167762,"Strawberries, raw",1,dl,70.2,"kopp, skivad"
+wild-strawberry,usda,167762,"Strawberries, raw",1,dl,60.9,"kopp, hel"
+akerbar,mvt,06.503,"Bringebær, rå",1,dl,50.0,desiliter
+akerbar,usda,167755,"Raspberries, raw",1,dl,52.0,kopp
+krakbar,mvt,06.619,"Krekling, krøkebær, rå",,dl,55.0,desiliter
+odon,mvt,06.774,"Blokkebær, mikkelsbær, rå",,dl,55.0,desiliter
+salmbar,mvt,06.503,"Bringebær, rå",1,dl,50.0,desiliter
+salmbar,usda,167755,"Raspberries, raw",1,dl,52.0,kopp
+frystjordgubbar,mvt,06.588,"Jordbær, 100 g sukker pr. kg bær, fryst",1,dl,60.0,desiliter
+frystjordgubbar,usda,168173,"Strawberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",,dl,93.4,"kopp, thawed"
+frystjordgubbar,usda,168173,"Strawberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",,dl,63.0,"kopp, unthawed"
+clementine,mvt,06.526,"Klementin, rå",,st,70.0,stk
+clementine,usda,168195,"Clementines, raw",,st,74.0,frukt
+grapefruit,mvt,06.538,"Grapefrukt, rå",,st,130.0,stk
+grapefruit,usda,174673,"Grapefruit, raw, pink and red, all areas",,st,246.0,"frukt (3-3/4"" diam.)"
+kumquat,mvt,06.601,"Kumquat, rå",,st,19.0,stk
+kumquat,usda,168154,"Kumquats, raw",,st,19.0,frukt without refuse
+orange-blood,mvt,06.520,"Appelsin, rå",1,st,195.0,stk
+orange-blood,usda,169097,"Oranges, raw, all commercial varieties",1,st,184.0,"stor (3-1/16"" diam.)"
+orange-blood,usda,169097,"Oranges, raw, all commercial varieties",1,st,96.0,"liten (2-3/8"" diam.)"
+orange-blood,usda,169097,"Oranges, raw, all commercial varieties",1,st,131.0,"frukt (2-5/8"" diam.)"
+orange-marmalade,mvt,06.565,Appelsinmarmelade,,dl,115.0,desiliter
+orange-marmalade,usda,168819,"Marmalade, orange",,dl,135.3,kopp
+pomelo,mvt,06.771,"Pomelo, rå",,st,495.0,stk
+mandarin,mvt,06.526,"Klementin, rå",1,st,70.0,stk
+mandarin,usda,169105,"Tangerines, (mandarin oranges), raw",,st,76.0,"liten (2-1/4"" diam.)"
+mandarin,usda,169105,"Tangerines, (mandarin oranges), raw",,st,88.0,"medel (2-1/2"" diam.)"
+mandarin,usda,169105,"Tangerines, (mandarin oranges), raw",,st,120.0,"stor (2-3/4"" diam.)"
+calamansi,mvt,06.603,"Lime, rå",1,st,17.0,stk
+calamansi,mvt,06.603,"Lime, rå",1,st,65.0,stk
+minneola,mvt,06.526,"Klementin, rå",1,st,70.0,stk
+minneola,usda,169105,"Tangerines, (mandarin oranges), raw",1,st,76.0,"liten (2-1/4"" diam.)"
+minneola,usda,169105,"Tangerines, (mandarin oranges), raw",1,st,88.0,"medel (2-1/2"" diam.)"
+minneola,usda,169105,"Tangerines, (mandarin oranges), raw",1,st,120.0,"stor (2-3/4"" diam.)"
+apple-compote,usda,171696,"Applesauce, canned, sweetened, without salt",1,dl,104.0,kopp
+cantaloupe,mvt,06.600,"Kantaloupemelon, rå",,st,280.0,stk
+honeydew-melon,mvt,06.610,"Honningmelon, rå",,st,370.0,stk
+quince,usda,168163,"Quinces, raw",,st,92.0,frukt without refuse
+melon,mvt,06.610,"Honningmelon, rå",1,st,370.0,stk
+bränbär,mvt,06.508,"Multer, molter, rå",,dl,50.0,desiliter
+frystblåbär,mvt,06.847,"Blåbær, fryst",,dl,55.0,desiliter
+frystblåbär,usda,173950,"Blueberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",,dl,65.5,"kopp, unthawed"
+frystbär,mvt,06.847,"Blåbær, fryst",1,dl,55.0,desiliter
+frysthallon,usda,168209,"Raspberries, frozen, red, unsweetened",,dl,59.2,"kopp, unthawed"
+hallong-sylt,mvt,06.801,Bringebærsyltetøy,,dl,115.0,desiliter
+korsbär,mvt,06.506,"Kirsebær, rå",,dl,60.0,desiliter
+korsbär,usda,171719,"Cherries, sweet, raw",,dl,58.3,"kopp, with pits, yields"
+korsbär,usda,171719,"Cherries, sweet, raw",,dl,65.1,"kopp, without pits"
+mulbär,usda,169913,"Mulberries, raw",,dl,59.2,kopp
+röda-vinbär,mvt,06.512,"Rips, rå",,dl,50.0,desiliter
+röda-vinbär,usda,173964,"Currants, red and white, raw",,dl,47.3,kopp
+svarta-vinbär,mvt,06.513,"Solbær, rå",,dl,50.0,desiliter
+svarta-vinbär,usda,173963,"Currants, european black, raw",,dl,47.3,kopp
+blueberries-dried,usda,168158,"Blueberries, dried, sweetened",1,dl,67.6,kopp
+coconut-dried,mvt,06.554,"Kokosmasse, usøtet",,dl,35.0,desiliter
+currants-dried,usda,171724,"Currants, zante, dried",,dl,60.9,kopp
+dates-chopped,usda,171726,"Dates, deglet noor",1,dl,62.1,"kopp, hackad"
+dates-dried,mvt,06.527,"Daddel, tørket",,st,8.0,stk (liten)
+dates-dried,mvt,06.527,"Daddel, tørket",,st,19.0,stk (stor)
+dates-medjool,mvt,06.527,"Daddel, tørket",1,st,8.0,stk (liten)
+dates-medjool,mvt,06.527,"Daddel, tørket",1,st,19.0,stk (stor)
+figs-dried,mvt,06.535,"Fiken, tørket",,st,20.0,stk
+figs-soft-dried,mvt,06.535,"Fiken, tørket",,st,20.0,stk
+prunes-soft,mvt,06.552,Svisker,,st,8.0,stk
+korint,usda,171724,"Currants, zante, dried",,dl,60.9,kopp
+sultanina,mvt,06.549,Rosiner,,dl,60.0,desiliter
+sultanina,usda,168164,"Raisins, golden, seedless",,dl,69.7,"kopp, packad"
+sultanina,usda,168164,"Raisins, golden, seedless",,dl,61.3,kopp (not packad)
+atemoya,mvt,06.595,"Cherimoya, rå",1,st,210.0,stk
+atemoya,usda,173953,"Cherimoya, raw",1,st,235.0,frukt without skin and seeds
+cactus-pear,mvt,06.599,"Kaktusfiken, rå",,st,80.0,stk
+cactus-pear,usda,167750,"Prickly pears, raw",,st,103.0,frukt without refuse
+cherimoya,mvt,06.595,"Cherimoya, rå",,st,210.0,stk
+cherimoya,usda,173953,"Cherimoya, raw",,st,235.0,frukt without skin and seeds
+guava,mvt,06.597,"Guava, rå",,st,55.0,stk
+guava,usda,173044,"Guavas, common, raw",,st,55.0,"frukt, without refuse"
+lychee,mvt,06.604,"Litchi, rå",,st,12.0,stk
+lychee,usda,169086,"Litchis, raw",,st,9.6,frukt without refuse
+papaya,mvt,06.606,"Papaya, rå",,st,250.0,stk
+papaya,usda,169926,"Papayas, raw",,st,157.0,"frukt, liten"
+papaya,usda,169926,"Papayas, raw",,st,781.0,"frukt, stor"
+passionfruit,mvt,06.581,"Pasjonsfrukt, rå",,st,18.0,stk
+passionfruit,usda,169108,"Passion-fruit, (granadilla), purple, raw",,st,18.0,frukt without refuse
+persimmon,mvt,06.767,"Sharon, kakifrukt, rå",,st,125.0,stk
+persimmon,usda,169941,"Persimmons, japanese, raw",,st,168.0,"frukt (2-1/2"" diam.)"
+physalis-fresh,mvt,06.766,"Physalis, rå",,st,5.0,stk
+apricot,mvt,06.521,"Aprikos, rå",,st,35.0,stk
+cherry,mvt,06.506,"Kirsebær, rå",,dl,60.0,desiliter
+cherry,usda,171719,"Cherries, sweet, raw",,dl,58.3,"kopp, with pits, yields"
+cherry,usda,171719,"Cherries, sweet, raw",,dl,65.1,"kopp, without pits"
+mirabelle,mvt,06.544,"Plomme, rå",1,st,50.0,stk
+sur-korsbar,mvt,06.507,"Moreller, rå",1,dl,60.0,desiliter
+sur-korsbar,usda,173954,"Cherries, sour, red, raw",,dl,65.5,"kopp, without pits"
+sur-korsbar,usda,173954,"Cherries, sour, red, raw",,dl,43.5,"kopp, with pits, yields"
+bigarra,mvt,06.506,"Kirsebær, rå",,dl,60.0,desiliter
+bigarra,usda,171719,"Cherries, sweet, raw",,dl,58.3,"kopp, with pits, yields"
+bigarra,usda,171719,"Cherries, sweet, raw",,dl,65.1,"kopp, without pits"
+almond-oil,usda,171031,"Oil, almond",,dl,92.1,kopp
+avocado-oil,usda,173573,"Oil, avocado",,dl,92.1,kopp
+coconut-oil-liquid,mvt,08.249,Kokosolje,,dl,90.0,desiliter
+coconut-oil-liquid,usda,171412,"Oil, coconut",,dl,92.1,kopp
+corn-oil,mvt,08.006,Maisolje,,dl,90.0,desiliter
+corn-oil,usda,171029,"Oil, corn, industrial and retail, all purpose salad or cooking",,dl,92.1,kopp
+cottonseed-oil,usda,171024,"Oil, cottonseed, salad or cooking",,dl,92.1,kopp
+flaxseed-oil,mvt,08.251,Linfrøolje,,dl,90.0,desiliter
+flaxseed-oil,usda,167702,"Oil, flaxseed, cold pressed",,dl,92.1,kopp
+grapeseed-oil,usda,171028,"Oil, grapeseed",,dl,92.1,kopp
+hazelnut-oil,usda,171427,"Oil, hazelnut",,dl,92.1,kopp
+mct-oil,mvt,08.249,Kokosolje,1,dl,90.0,desiliter
+mustard-oil,usda,172337,"Oil, mustard",,dl,92.1,kopp
+peanut-oil,mvt,08.234,Peanøttolje,,dl,90.0,desiliter
+peanut-oil,usda,171410,"Oil, peanut, salad or cooking",,dl,91.3,kopp
+rice-bran-oil,usda,171013,"Oil, rice bran",,dl,92.1,kopp
+safflower-oil,usda,171026,"Oil, safflower, salad or cooking, linoleic, (over 70%)",,dl,92.1,kopp
+soybean-oil,mvt,08.007,Soyaolje,,dl,90.0,desiliter
+soybean-oil,usda,171411,"Oil, soybean, salad or cooking",,dl,92.1,kopp
+toasted-sesame-oil,mvt,08.105,Sesamolje,,dl,90.0,desiliter
+toasted-sesame-oil,usda,171016,"Oil, sesame, salad or cooking",,dl,92.1,kopp
+walnut-oil,mvt,08.250,Valnøttolje,,dl,90.0,desiliter
+walnut-oil,usda,171030,"Oil, walnut",,dl,92.1,kopp
+oil-neutral,mvt,08.235,Rapsolje,1,dl,90.0,desiliter
+oil-neutral,usda,172370,"Oil, vegetable, soybean, refined",1,dl,92.1,kopp
+siciliansk-olivolja,mvt,08.112,"Olivenolje, extra virgin, jomfruolje",,dl,90.0,desiliter
+siciliansk-olivolja,usda,171413,"Oil, olive, salad or cooking",,dl,91.3,kopp
+toscansk-olivolja,mvt,08.112,"Olivenolje, extra virgin, jomfruolje",,dl,90.0,desiliter
+toscansk-olivolja,usda,171413,"Oil, olive, salad or cooking",,dl,91.3,kopp
+beef-tallow,usda,171400,"Fat, beef tallow",,dl,86.6,kopp
+brown-butter,mvt,08.005,Smør,1,dl,90.0,desiliter
+brown-butter,usda,173410,"Butter, salted",1,dl,95.9,kopp
+chicken-fat,usda,173564,"Fat, chicken",,dl,86.6,kopp
+cocoa-butter,usda,171421,"Oil, cocoa butter",,dl,92.1,kopp
+compound-butter,mvt,08.005,Smør,1,dl,90.0,desiliter
+compound-butter,usda,173410,"Butter, salted",1,dl,95.9,kopp
+cultured-butter,mvt,08.005,Smør,,dl,90.0,desiliter
+cultured-butter,usda,173410,"Butter, salted",,dl,95.9,kopp
+goose-fat,usda,173572,"Fat, goose",,dl,86.6,kopp
+lard,usda,171401,Lard,,dl,86.6,kopp
+light-margarine,usda,171415,"Margarine,spread, 35-39% fat, tub",,dl,98.1,kopp
+palm-oil,mvt,08.236,Palmeolje,,dl,90.0,desiliter
+palm-oil,usda,171015,"Oil, palm",,dl,91.3,kopp
+shortening,usda,173584,"Shortening, vegetable, household, composite",,dl,86.6,kopp
+crayfish-butter,mvt,08.005,Smør,1,dl,90.0,desiliter
+crayfish-butter,usda,173410,"Butter, salted",1,dl,95.9,kopp
+farm-butter,mvt,08.005,Smør,,dl,90.0,desiliter
+farm-butter,usda,173410,"Butter, salted",,dl,95.9,kopp
