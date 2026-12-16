@@ -146,6 +146,7 @@ const cases: UnitCase[] = [
         [edit("beer", { gPerDl: " 101" }), "wrong-type"],
         [edit("beer", { gPerDl: "101\n" }), "wrong-type"],
         [edit("beer", { units: "st:5\n" }), "wrong-type"],
+        [edit("beer", { units: "st:5\n;skiva:6" }), "wrong-type"],
         [edit("beer", { state: "-\t" }), "wrong-type"],
       ];
       const ps = bad.map(([e]) => q("beer", "edit", { edit: e }));

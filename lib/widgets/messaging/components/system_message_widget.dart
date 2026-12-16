@@ -6,6 +6,7 @@ import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
@@ -108,21 +109,24 @@ class SystemMessageWidget extends StatelessWidget {
                   constraints: const BoxConstraints(
                     minHeight: AppDimensions.minTouchTarget,
                   ),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onDismiss,
-                    // Both factors are load-bearing. A plain `Center`
-                    // EXPANDS to the loose constraints it is given, which
-                    // made this gesture cover almost the whole screen —
-                    // measured 768x584 in a widget test, i.e. a tap
-                    // anywhere on the row would have cleared the notice.
-                    // Sizing to the child keeps the hit region on the
-                    // pill, while the ConstrainedBox above still lifts it
-                    // to the house minimum height.
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: pill,
+                  child: AnimatedPressable(
+                    enableHapticFeedback: false,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onDismiss,
+                      // Both factors are load-bearing. A plain `Center`
+                      // EXPANDS to the loose constraints it is given, which
+                      // made this gesture cover almost the whole screen —
+                      // measured 768x584 in a widget test, i.e. a tap
+                      // anywhere on the row would have cleared the notice.
+                      // Sizing to the child keeps the hit region on the
+                      // pill, while the ConstrainedBox above still lifts it
+                      // to the house minimum height.
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: pill,
+                      ),
                     ),
                   ),
                 ),

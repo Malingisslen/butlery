@@ -7,6 +7,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -88,26 +89,29 @@ class EmojiSelector extends StatelessWidget {
                   label: context.l10n.a11yEmojiPicker,
                   button: true,
                   selected: isSelected,
-                  child: GestureDetector(
-                    onTap: () => onEmojiSelected(emoji),
-                    child: ButleryOutlinedBox(
-                      width: AppDimensions.minTouchTarget,
-                      height: AppDimensions.minTouchTarget,
-                      margin: const EdgeInsetsDirectional.only(
-                        end: AppDimensions.space4,
-                      ),
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : null,
-                      radius: AppDimensions.radiusControl,
-                      borderColor: isSelected
-                          ? Theme.of(context).colorScheme.onSurface
-                          : null,
-                      borderWidth: 2,
-                      child: Center(
-                        child: Text(
-                          emoji,
-                          style: AppTextStyles.groupTitle,
+                  child: AnimatedPressable(
+                    enableHapticFeedback: false,
+                    child: GestureDetector(
+                      onTap: () => onEmojiSelected(emoji),
+                      child: ButleryOutlinedBox(
+                        width: AppDimensions.minTouchTarget,
+                        height: AppDimensions.minTouchTarget,
+                        margin: const EdgeInsetsDirectional.only(
+                          end: AppDimensions.space4,
+                        ),
+                        color: isSelected
+                            ? Theme.of(context).colorScheme.primaryContainer
+                            : null,
+                        radius: AppDimensions.radiusControl,
+                        borderColor: isSelected
+                            ? Theme.of(context).colorScheme.onSurface
+                            : null,
+                        borderWidth: 2,
+                        child: Center(
+                          child: Text(
+                            emoji,
+                            style: AppTextStyles.groupTitle,
+                          ),
                         ),
                       ),
                     ),

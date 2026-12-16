@@ -104,8 +104,10 @@ class _AnimatedPressableState extends State<AnimatedPressable>
     }
   }
 
+  // A long press can rebuild the row into another widget while the finger is
+  // still down; the old render object still delivers the pointer-up.
   void _handlePointerUp(PointerUpEvent event) {
-    if (!widget.enabled) return;
+    if (!mounted) return;
 
     if (!_reduceMotion) {
       _controller.reverse();
@@ -113,7 +115,7 @@ class _AnimatedPressableState extends State<AnimatedPressable>
   }
 
   void _handlePointerCancel(PointerCancelEvent event) {
-    if (!_reduceMotion) {
+    if (mounted && !_reduceMotion) {
       _controller.reverse();
     }
   }

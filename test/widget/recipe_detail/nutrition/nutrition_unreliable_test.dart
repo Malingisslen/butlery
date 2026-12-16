@@ -240,6 +240,69 @@ void main() {
       expect(find.text(sv.nutritionSource('2026-01-01')), findsOneWidget);
     });
 
+    // Each hidden reason says its own sentence in place of "fill in".
+    NutritionSummary fourCountedAnd(NutritionLine extra) => NutritionSummary(
+      total: _total,
+      basePortions: 4,
+      lines: [
+        for (final n in ['Mjöl', 'Socker', 'Smör', 'Mjölk']) _counted(n),
+        extra,
+      ],
+    );
+
+    testWidgets('deep-fried says the soaked-up oil is unknown', (tester) async {
+      current = () => fourCountedAnd(
+        const NutritionLine(
+          name: 'olja',
+          storageKey: 'olja',
+          status: NutritionLineStatus.notIncluded,
+          minor: true,
+          text: '2 liter olja till fritering',
+        ),
+      );
+      await pumpSection(tester);
+      await openSheet(tester);
+
+      expect(find.text(sv.nutritionUnreliableDeepFried), findsOneWidget);
+      expect(find.text(sv.nutritionUnreliableBody), findsNothing);
+    });
+
+    testWidgets('a brine says its sugar cannot be counted', (tester) async {
+      current = () => fourCountedAnd(
+        const NutritionLine(
+          name: 'ättiksprit',
+          storageKey: 'attiksprit',
+          food: NutritionFood(
+            id: 3,
+            name: 'Ättiksprit 12%',
+            per100g: NutrientValues(kcal: 20),
+          ),
+          grams: 100,
+          status: NutritionLineStatus.counted,
+        ),
+      );
+      await pumpSection(tester);
+      await openSheet(tester);
+
+      expect(find.text(sv.nutritionUnreliableBrine), findsOneWidget);
+      expect(find.text(sv.nutritionUnreliableBody), findsNothing);
+    });
+
+    testWidgets('an implausible figure asks to check the amounts', (
+      tester,
+    ) async {
+      current = () => NutritionSummary(
+        total: const NutrientValues(kcal: 8000),
+        basePortions: 1,
+        lines: [_counted('Smör')],
+      );
+      await pumpSection(tester);
+      await openSheet(tester);
+
+      expect(find.text(sv.nutritionUnreliableImplausible), findsOneWidget);
+      expect(find.text(sv.nutritionUnreliableBody), findsNothing);
+    });
+
     testWidgets('a reliable figure shows the table and no band', (
       tester,
     ) async {

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/butlery_search_box.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -144,41 +145,44 @@ class ShareTargetSelectionEnhanced {
       label: context.l10n.a11yShareTabSwitch,
       button: true,
       selected: isSelected,
-      child: GestureDetector(
-        onTap: () => onTabChanged(type),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            vertical: AppDimensions.space12,
-            horizontal: AppDimensions.space16,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? Theme.of(context).colorScheme.primary
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ButleryIcon(
-                icon,
-                size: AppDimensions.iconSizeM,
-                color: isSelected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppDimensions.space4),
-              Text(
-                label,
-                style: isSelected
-                    ? AppTextStyles.bodyBold.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      )
-                    : AppTextStyles.contentLabel.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-              ),
-            ],
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        child: GestureDetector(
+          onTap: () => onTabChanged(type),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              vertical: AppDimensions.space12,
+              horizontal: AppDimensions.space16,
+            ),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ButleryIcon(
+                  icon,
+                  size: AppDimensions.iconSizeM,
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppDimensions.space4),
+                Text(
+                  label,
+                  style: isSelected
+                      ? AppTextStyles.bodyBold.copyWith(
+                          color: Theme.of(context).colorScheme.onPrimary,
+                        )
+                      : AppTextStyles.contentLabel.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

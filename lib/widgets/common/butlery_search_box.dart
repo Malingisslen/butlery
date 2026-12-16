@@ -7,6 +7,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/butlery_focus_ring.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -386,42 +387,45 @@ class _SearchTokenChip extends StatelessWidget {
       label: context.l10n.a11yRemoveIngredientChip(token.label),
       onTap: token.onRemove,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: token.onRemove,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppDimensions.minTouchTarget,
-            minWidth: AppDimensions.minTouchTarget,
-          ),
-          child: Center(
-            widthFactor: 1,
-            child: Material(
-              color: cs.onSurface,
-              borderRadius: pill,
-              child: PressFill(
-                surface: PressSurface.ink,
-                child: InkWell(
-                  onTap: token.onRemove,
-                  borderRadius: pill,
-                  child: Padding(
-                    padding: AppDimensions.chipCompactInFieldPadding,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          token.label,
-                          style: AppTextStyles.labelMedium.copyWith(
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: token.onRemove,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppDimensions.minTouchTarget,
+              minWidth: AppDimensions.minTouchTarget,
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: Material(
+                color: cs.onSurface,
+                borderRadius: pill,
+                child: PressFill(
+                  surface: PressSurface.ink,
+                  child: InkWell(
+                    onTap: token.onRemove,
+                    borderRadius: pill,
+                    child: Padding(
+                      padding: AppDimensions.chipCompactInFieldPadding,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            token.label,
+                            style: AppTextStyles.labelMedium.copyWith(
+                              color: cs.surface,
+                            ),
+                          ),
+                          const SizedBox(width: AppDimensions.space4),
+                          ButleryIcon(
+                            ButleryIcons.x,
+                            size: AppDimensions.iconSizeXs,
                             color: cs.surface,
                           ),
-                        ),
-                        const SizedBox(width: AppDimensions.space4),
-                        ButleryIcon(
-                          ButleryIcons.x,
-                          size: AppDimensions.iconSizeXs,
-                          color: cs.surface,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

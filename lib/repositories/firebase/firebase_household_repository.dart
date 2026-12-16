@@ -121,6 +121,129 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
       Household.pickActive(await getForUser(userId), userId);
 
   @override
+  Future<HouseholdShareStanding?> shareStanding(String userId) async {
+    final callerId = requireCurrentUserId();
+    if (callerId != userId) {
+      logPermissionCheck(
+        userId: callerId,
+        resource: collectionName,
+        operation: 'shareStanding',
+        granted: false,
+        details: 'asked for another account',
+        auditRepository: auditRepository,
+      );
+      return null;
+    }
+    final snap = await collection
+        .where('memberUserIds', arrayContains: userId)
+        .limit(_maxHouseholdsPerUser)
+        .get();
+    if (snap.docs.isEmpty) {
+      // An empty answer from the cache is no answer: the device may never
+      // have fetched the person's households.
+      if (snap.metadata.isFromCache) {
+        throw const HouseholdShareStandingUnknownException();
+      }
+      return null;
+    }
+    final active = Household.pickActive(snap.docs.map(fromFirestore), userId);
+    if (active == null) return null;
+    final raw = snap.docs.firstWhere((d) => d.id == active.id).data();
+    final mergedBy = raw['pantryMergedBy'];
+    return (
+      householdId: active.id,
+      shared: active.isLinkedToGroup && active.members.length >= 2,
+      pantryMerged: mergedBy is Map && mergedBy.containsKey(userId),
+    );
+  }
+
+  @override
+  Future<HouseholdPantryMergeResult> mergeOwnPantryIntoHousehold() async {
+    final callerId = requireCurrentUserId();
+    var moved = 0;
+    var merged = 0;
+    var skipped = 0;
+    // The server moves at most 400 rows a call and says how many are left;
+    // ten calls cover the 2 000 rows a household pantry may hold.
+    for (var call = 0; call < 10; call++) {
+      final Map<String, dynamic> data;
+      try {
+        final result = await _functions
+            .httpsCallable(
+              'mergeOwnPantryIntoHousehold',
+              options: HttpsCallableOptions(
+                timeout: const Duration(seconds: 90),
+              ),
+            )
+            .call<Map<String, dynamic>>(<String, dynamic>{});
+        data = Map<String, dynamic>.from(result.data);
+      } on FirebaseFunctionsException catch (e) {
+        if (e.code == 'failed-precondition' &&
+            e.message == 'household-pantry-too-large') {
+          // An earlier call may already have moved rows.
+          throw HouseholdPantryTooLargeException(movedBefore: moved + merged);
+        }
+        if (e.code == 'permission-denied') {
+          logPermissionCheck(
+            userId: callerId,
+            resource: collectionName,
+            operation: 'mergeOwnPantryIntoHousehold',
+            granted: false,
+            details: e.message,
+            auditRepository: auditRepository,
+          );
+        }
+        rethrow;
+      }
+      if (data['status'] == 'disabled') {
+        return const HouseholdPantryMergeResult.disabled();
+      }
+      moved += (data['moved'] as num?)?.toInt() ?? 0;
+      merged += (data['merged'] as num?)?.toInt() ?? 0;
+      skipped = (data['skipped'] as num?)?.toInt() ?? 0;
+      final remaining = (data['remaining'] as num?)?.toInt() ?? 0;
+      if (remaining <= 0) {
+        return _mergeLogged(
+          callerId,
+          HouseholdPantryMergeResult(
+            moved: moved,
+            merged: merged,
+            skipped: skipped,
+          ),
+        );
+      }
+    }
+    // Rows were still left after ten calls; the next start picks them up.
+    return _mergeLogged(
+      callerId,
+      HouseholdPantryMergeResult(
+        moved: moved,
+        merged: merged,
+        skipped: skipped,
+        complete: false,
+      ),
+    );
+  }
+
+  /// The move cannot be undone, so it leaves a trace like a refusal does.
+  HouseholdPantryMergeResult _mergeLogged(
+    String callerId,
+    HouseholdPantryMergeResult result,
+  ) {
+    logPermissionCheck(
+      userId: callerId,
+      resource: collectionName,
+      operation: 'mergeOwnPantryIntoHousehold',
+      granted: true,
+      details:
+          'moved ${result.moved}, merged ${result.merged}, '
+          'skipped ${result.skipped}, complete ${result.complete}',
+      auditRepository: auditRepository,
+    );
+    return result;
+  }
+
+  @override
   Future<Household> ensureForUser(String userId) async {
     final existing = await getActiveForUser(userId);
     if (existing != null) return existing;

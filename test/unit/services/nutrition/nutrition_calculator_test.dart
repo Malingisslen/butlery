@@ -110,7 +110,7 @@ void main() {
 
     test('a food named after the comma is still found', () {
       final summary = _calc().calculate(
-        ingredients: [_line(1, null, 'stor, fint skuren kycklingfilé')],
+        ingredients: [_line(1, null, 'tunn, fint skuren kycklingfilé')],
         portions: 1,
       );
       expect(summary.lines.single.food?.id, 11);

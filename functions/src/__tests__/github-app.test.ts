@@ -16,6 +16,8 @@ import {
   GitHubError,
   INGREDIENT_BOT_BRANCH,
   normalizePrivateKey,
+  NUTRITION_BOT_BRANCH,
+  OCCASION_BOT_BRANCH,
 } from "../admin/github-app";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
@@ -182,6 +184,10 @@ const cases: UnitCase[] = [
       assertEqual(last.method, "PATCH", "PATCH");
       assert(last.url.endsWith("/git/refs/heads/bot/ingredient-changes"), last.url);
       assertEqual(JSON.stringify(last.body), '{"sha":"c1","force":true}', "force body");
+      for (const ok of [OCCASION_BOT_BRANCH, NUTRITION_BOT_BRANCH]) {
+        await repo.forceUpdateBotBranch(ok, "c2");
+        assert(calls[calls.length - 1].url.endsWith(`/git/refs/heads/${ok}`), ok);
+      }
     },
   },
   {

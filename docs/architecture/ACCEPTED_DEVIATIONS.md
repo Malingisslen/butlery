@@ -8161,3 +8161,11 @@ transaction, the pantry router, the merge row) ships in PR 2 behind the app's fl
   in the app (Malin's 2026-12-07 call for the weeks, applied here). A household the requester
   left is not exported, as for the weeks: a default taken and put to Malin as a card;
   `docs/security/article-15-4-balancing-register.md` rows 29 and 30.
+- **RESOLVED 2026-12-16 — Malin chose "Nej, som veckorna" on the decision card.**
+  Retires "a default taken and put to Malin as a card" in the Art. 15 entry above; register
+  row 30.
+- **SUPERSEDES "Only two paths use a transaction" in the Firestore's queue entry above
+  (2026-12-16, app side).** A third path uses one: Återställ in a household's pantry
+  (`FirebasePantryRepository.updateFields(requireOwnLastChange: true)`) reads the row and
+  writes it in a transaction, and refuses with `PantryRowChangedByOtherException` when another
+  member wrote the row last or it is gone; offline it fails and the row says so.

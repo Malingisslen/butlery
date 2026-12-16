@@ -75,6 +75,8 @@ const _noMatchSaffron = NutritionLine(
   name: 'Saffran',
   storageKey: 'saffran',
   status: NutritionLineStatus.noMatch,
+  amount: 1,
+  amountUnit: 'krm',
 );
 
 // Four of five counted: reliable, with one line left to fill in.

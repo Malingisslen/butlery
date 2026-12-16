@@ -97,6 +97,26 @@ void main() {
     expect(find.byType(SingleChildScrollView), findsOneWidget);
   });
 
+  testWidgets('UnderlineTabs bring the chosen tab into view when they scroll', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      (_) => UnderlineTabs<int>(
+        values: const [0, 1, 2, 3],
+        labelOf: (v) => const ['Vuxen', 'Tonåring', 'Barn', 'Bebis'][v],
+        selected: 3,
+        onChanged: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    final chosen = tester.getRect(find.text('Bebis'));
+    expect(chosen.right, lessThanOrEqualTo(360));
+    expect(chosen.left, greaterThanOrEqualTo(0));
+  });
+
   testWidgets('UnderlineTabs share the width at normal text', (tester) async {
     await pump(
       tester,

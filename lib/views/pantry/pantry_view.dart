@@ -18,6 +18,7 @@ import 'package:butlery/viewmodels/pantry/meal_boxes_viewmodel.dart';
 import 'package:butlery/viewmodels/pantry/pantry_selection_manager.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/pantry/add_pantry_item_sheet.dart';
+import 'package:butlery/views/pantry/household_pantry_merge_row.dart';
 import 'package:butlery/views/pantry/pantry_item_card.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
@@ -146,8 +147,18 @@ class _PantryViewContent extends StatelessWidget {
         viewModel.items.isNotEmpty;
     // The block belongs to every pantry state, so it never sits inside the
     // state widget that replaces the body.
-    if (boxes != null && hasRows) {
-      return _PantrySections(header: MealBoxesBlock(viewModel: boxes));
+    if (hasRows) {
+      return _PantrySections(
+        header: boxes == null
+            ? const HouseholdPantryMergeRow()
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const HouseholdPantryMergeRow(),
+                  MealBoxesBlock(viewModel: boxes),
+                ],
+              ),
+      );
     }
     final state = LoadingStateBuilder<List<PantryItem>>(
       isLoading: viewModel.isLoading,
@@ -165,13 +176,30 @@ class _PantryViewContent extends StatelessWidget {
       ),
       builder: (context, items) => const _PantrySections(),
     );
-    if (boxes == null) return state;
+    // The merge offer matters most when the household pantry is still empty,
+    // so it sits above the empty state too.
+    if (boxes == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const HouseholdPantryMergeRow(),
+          Expanded(child: state),
+        ],
+      );
+    }
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.only(top: AppDimensions.space16),
-            child: MealBoxesBlock(viewModel: boxes),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const HouseholdPantryMergeRow(),
+                MealBoxesBlock(viewModel: boxes),
+              ],
+            ),
           ),
         ),
         Expanded(child: state),

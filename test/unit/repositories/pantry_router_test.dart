@@ -1,0 +1,269 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/repositories/interfaces/pantry_repository.dart';
+import 'package:butlery/repositories/pantry_router.dart';
+import 'package:butlery/core/exceptions/permission_exceptions.dart';
+
+void main() {
+  late FakeFirebaseFirestore db;
+  late bool weekOn;
+  late bool listOn;
+  late HouseholdShareStanding? standing;
+  late int lookups;
+  late Object? lookupError;
+  late HouseholdPantryScope scope;
+  late String me;
+  late PantryRouter router;
+
+  PantryItem item(String name) => PantryItem(
+    id: '',
+    ingredientName: name,
+    quantity: 1,
+    unit: 'st',
+    location: PantryLocation.pantry,
+    addedAt: DateTime(2026, 12, 16),
+  );
+
+  setUp(() {
+    db = FakeFirebaseFirestore();
+    me = 'u1';
+    weekOn = true;
+    listOn = true;
+    standing = (householdId: 'h1', shared: true, pantryMerged: false);
+    lookups = 0;
+    lookupError = null;
+    scope = HouseholdPantryScope(
+      weekEnabled: () => weekOn,
+      listEnabled: () => listOn,
+      standing: (_) async {
+        lookups++;
+        if (lookupError != null) throw lookupError!;
+        return standing;
+      },
+    );
+    router = PantryRouter(
+      personal: FirebasePantryRepository(firestore: db),
+      scope: () => scope,
+      household: (hid) => FirebasePantryRepository.household(
+        hid,
+        currentUserId: () => me,
+        firestore: db,
+      ),
+    );
+  });
+
+  Future<int> ownRows() async =>
+      (await db.collection('users/u1/pantry').get()).docs.length;
+  Future<List<Map<String, dynamic>>> householdRows() async => [
+    for (final d
+        in (await db.collection('households/h1/household_pantry').get()).docs)
+      d.data(),
+  ];
+
+  test(
+    'a shared household with both flags on uses its pantry, stamped',
+    () async {
+      await router.add('u1', item('Mjölk'));
+      expect(await ownRows(), 0);
+      final rows = await householdRows();
+      expect(rows, hasLength(1));
+      expect(rows.single['ingredientName'], 'Mjölk');
+      expect(rows.single['updatedBy'], 'u1');
+      expect(rows.single.containsKey('updatedAt'), isTrue);
+    },
+  );
+
+  test(
+    "Återställ in the household pantry leaves another member's change",
+    () async {
+      final id = await router.add('u1', item('Mjölk'));
+      me = 'u2';
+      await router.updateFields('u2', id, {'note': 'öppnad'});
+      me = 'u1';
+      await expectLater(
+        router.updateFields('u1', id, {'note': ''}, requireOwnLastChange: true),
+        throwsA(isA<PantryRowChangedByOtherException>()),
+      );
+      expect((await householdRows()).single['note'], 'öppnad');
+      me = 'u2';
+      await router.updateFields('u2', id, {
+        'note': '',
+      }, requireOwnLastChange: true);
+      expect((await householdRows()).single['note'], '');
+    },
+  );
+
+  test('a refused household write drops the kept standing', () async {
+    final denying = PantryRouter(
+      personal: FirebasePantryRepository(firestore: db),
+      scope: () => scope,
+      household: (hid) => _Denying(hid, db),
+    );
+    var changes = 0;
+    scope.changes.listen((_) => changes++);
+    await expectLater(
+      denying.add('u1', item('Mjölk')),
+      throwsA(isA<FirebaseException>()),
+    );
+    await pumpEventQueue();
+    expect(changes, 1);
+    await expectLater(denying.getAll('u1'), throwsA(isA<FirebaseException>()));
+    expect(lookups, 2);
+  });
+
+  test('a household write naming another account is refused', () async {
+    await expectLater(
+      router.add('u2', item('Mjölk')),
+      throwsA(isA<PermissionDeniedException>()),
+    );
+    expect(await householdRows(), isEmpty);
+  });
+
+  test('every write path to the household pantry names the writer', () async {
+    final id = await router.add('u1', item('Mjölk'));
+    me = 'u2';
+    await router.adjustQuantity('u2', id, 1);
+    me = 'u1';
+    expect((await householdRows()).single['updatedBy'], 'u2');
+    await router.updateFields('u1', id, {'note': 'öppnad'});
+    expect((await householdRows()).single['updatedBy'], 'u1');
+  });
+
+  test(
+    'the list flag off keeps an unmerged person on their own pantry',
+    () async {
+      listOn = false;
+      await router.add('u1', item('Mjölk'));
+      expect(await ownRows(), 1);
+      expect(await householdRows(), isEmpty);
+    },
+  );
+
+  test(
+    'after a merge the household pantry stays with the list flag off',
+    () async {
+      listOn = false;
+      standing = (householdId: 'h1', shared: false, pantryMerged: true);
+      await router.add('u1', item('Mjölk'));
+      expect(await householdRows(), hasLength(1));
+    },
+  );
+
+  test('a household of one that is not merged uses the own pantry', () async {
+    standing = (householdId: 'h1', shared: false, pantryMerged: false);
+    await router.add('u1', item('Mjölk'));
+    expect(await ownRows(), 1);
+  });
+
+  test(
+    'the household week off reads nothing and uses the own pantry',
+    () async {
+      weekOn = false;
+      standing = (householdId: 'h1', shared: true, pantryMerged: true);
+      await router.add('u1', item('Mjölk'));
+      expect(await ownRows(), 1);
+      expect(lookups, 0);
+    },
+  );
+
+  test('the standing is read once per session', () async {
+    await router.add('u1', item('Mjölk'));
+    await router.getAll('u1');
+    await router.getAll('u1');
+    expect(lookups, 1);
+  });
+
+  test('an unknown standing fails with the list flag on', () async {
+    lookupError = const HouseholdShareStandingUnknownException();
+    await expectLater(
+      router.getAll('u1'),
+      throwsA(isA<HouseholdShareStandingUnknownException>()),
+    );
+  });
+
+  test(
+    'an unknown standing falls back to the own pantry with the flag off',
+    () async {
+      listOn = false;
+      lookupError = const HouseholdShareStandingUnknownException();
+      await router.add('u1', item('Mjölk'));
+      expect(await ownRows(), 1);
+    },
+  );
+
+  test('a failed standing is not kept', () async {
+    lookupError = StateError('offline');
+    await expectLater(router.getAll('u1'), throwsStateError);
+    lookupError = null;
+    await router.getAll('u1');
+    expect(lookups, 2);
+  });
+
+  test('the export stays the own pantry', () async {
+    await db.collection('users/u1/pantry').add({'ingredientName': 'Salt'});
+    final exported = await router.exportAllByUser('u1');
+    expect(exported, hasLength(1));
+  });
+
+  test('a listener moves to the household pantry after invalidate', () async {
+    standing = (householdId: 'h1', shared: false, pantryMerged: false);
+    await db.collection('users/u1/pantry').add({
+      'ingredientName': 'Salt',
+      'addedAt': DateTime(2026),
+    });
+    await db.collection('households/h1/household_pantry').add({
+      'ingredientName': 'Mjölk',
+      'addedAt': DateTime(2026),
+    });
+    final seen = <List<String>>[];
+    final sub = router
+        .watchAll('u1')
+        .listen((items) => seen.add([for (final i in items) i.ingredientName]));
+    await pumpEventQueue();
+    expect(seen.last, ['Salt']);
+    standing = (householdId: 'h1', shared: true, pantryMerged: true);
+    scope.invalidate();
+    await pumpEventQueue();
+    expect(seen.last, ['Mjölk']);
+    await sub.cancel();
+  });
+
+  test('signed out (no scope) uses the own pantry', () async {
+    final signedOut = PantryRouter(
+      personal: FirebasePantryRepository(firestore: db),
+      scope: () => null,
+      household: (hid) => FirebasePantryRepository.household(
+        hid,
+        currentUserId: () => me,
+        firestore: db,
+      ),
+    );
+    await signedOut.add('u1', item('Mjölk'));
+    expect(await ownRows(), 1);
+    unawaited(Future<void>.value());
+  });
+}
+
+class _Denying extends FirebasePantryRepository {
+  _Denying(super.householdId, FirebaseFirestore db)
+    : super.household(currentUserId: () => 'u1', firestore: db);
+
+  static Never _deny() => throw FirebaseException(
+    plugin: 'cloud_firestore',
+    code: 'permission-denied',
+  );
+
+  @override
+  Future<String> add(String userId, PantryItem item) async => _deny();
+
+  @override
+  Future<List<PantryItem>> getAll(String userId) async => _deny();
+}

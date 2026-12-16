@@ -21,6 +21,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 
 /// Add or edit a non-account family member, with the two-tier GDPR consent UX:
 /// a required guardian consent for a minor (Art. 6) and a *separate, optional*
@@ -334,11 +335,11 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FormFieldLabel(l10n.familyAgeBandLabel),
-        FormTabs<DinerAgeBand>(
+        UnderlineTabs<DinerAgeBand>(
           values: DinerAgeBand.values.reversed.toList(),
           selected: _band,
           labelOf: (band) => ageBandLabel(l10n, band),
-          onSelected: (band) => setState(() => _band = band),
+          onChanged: (band) => setState(() => _band = band),
         ),
         Padding(
           padding: const EdgeInsets.only(top: AppDimensions.space8),

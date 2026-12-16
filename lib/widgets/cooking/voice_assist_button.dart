@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -208,9 +209,13 @@ class _VoiceAssistButtonState extends State<VoiceAssistButton>
       identifier: 'btn-cooking-voice',
       label: label,
       button: true,
-      child: GestureDetector(
-        onTap: state == VoiceAssistState.transcribing ? null : _handleTap,
-        child: pulsing,
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        enabled: state != VoiceAssistState.transcribing,
+        child: GestureDetector(
+          onTap: state == VoiceAssistState.transcribing ? null : _handleTap,
+          child: pulsing,
+        ),
       ),
     );
   }

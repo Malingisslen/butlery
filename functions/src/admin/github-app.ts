@@ -17,7 +17,8 @@ export const GITHUB_REPO = "butlery";
 export const BASE_BRANCH = "main";
 export const INGREDIENT_BOT_BRANCH = "bot/ingredient-changes";
 export const OCCASION_BOT_BRANCH = "bot/occasion-changes";
-const BOT_BRANCHES: readonly string[] = [INGREDIENT_BOT_BRANCH, OCCASION_BOT_BRANCH];
+export const NUTRITION_BOT_BRANCH = "bot/nutrition-changes";
+const BOT_BRANCHES: readonly string[] = [INGREDIENT_BOT_BRANCH, OCCASION_BOT_BRANCH, NUTRITION_BOT_BRANCH];
 
 // The "Butlery admin-bot" App, installed on this repository only. None of
 // these is a secret; the private key is (GITHUB_APP_PRIVATE_KEY).

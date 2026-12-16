@@ -8,6 +8,7 @@ import 'package:butlery/widgets/common/input/field_error_line.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// Opens the name sheet; the name it returns is the one [submit] accepted,
 /// null when the sheet is closed first.
@@ -120,13 +121,7 @@ class _PersonalTagNameSheetState extends State<PersonalTagNameSheet> {
                 title: widget.title,
                 closeLabel: context.l10n.commonClose,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppDimensions.layoutMargin,
-                  AppDimensions.space8,
-                  AppDimensions.layoutMargin,
-                  AppDimensions.space24,
-                ),
+              ButlerySheetBody(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
