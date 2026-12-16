@@ -14,6 +14,7 @@ import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -281,17 +282,20 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
           child: Semantics(
             label: context.l10n.a11yImagePickerRemove(index + 1),
             button: true,
-            child: GestureDetector(
-              onTap: () => _removeImage(imagePath, index),
-              child: ButleryDisc(
-                color: cs.error,
-                borderColor: cs.surfaceContainerHighest,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppDimensions.space4),
-                  child: ButleryIcon(
-                    ButleryIcons.x,
-                    size: AppDimensions.iconSizeS,
-                    color: cs.surfaceContainerHighest,
+            child: AnimatedPressable(
+              enableHapticFeedback: false,
+              child: GestureDetector(
+                onTap: () => _removeImage(imagePath, index),
+                child: ButleryDisc(
+                  color: cs.error,
+                  borderColor: cs.surfaceContainerHighest,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppDimensions.space4),
+                    child: ButleryIcon(
+                      ButleryIcons.x,
+                      size: AppDimensions.iconSizeS,
+                      color: cs.surfaceContainerHighest,
+                    ),
                   ),
                 ),
               ),

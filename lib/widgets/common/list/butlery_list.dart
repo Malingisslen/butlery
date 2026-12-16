@@ -1,9 +1,7 @@
 // lib/widgets/common/list/butlery_list.dart
 //
-// The one row and the one section every page under Mer draws (Mer, omtänkt,
-// 2026-10-10: "rader, inte kort, för inställningar och navigering" and "en
-// sorts avsnittsrubrik: den gröna överraden"). Grown out of MoreView's own
-// section and row so the hub and the pages under it cannot drift apart.
+// The one row and the one section every page under Mer draws, so the hub and
+// the pages under it cannot drift apart.
 library;
 
 import 'package:flutter/material.dart';
@@ -11,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/butlery_switch.dart';
@@ -296,19 +295,23 @@ class ButleryListRow extends StatelessWidget {
         container: true,
         button: true,
         identifier: identifier,
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppDimensions.minTouchTarget,
-              ),
-              child: Center(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodyBold.copyWith(color: labelColor),
+        child: AnimatedPressable(
+          enableHapticFeedback: false,
+          enabled: onTap != null,
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppDimensions.minTouchTarget,
+                ),
+                child: Center(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodyBold.copyWith(color: labelColor),
+                  ),
                 ),
               ),
             ),
@@ -443,6 +446,12 @@ class ButleryListRow extends StatelessWidget {
       );
     }
 
+    final effectiveOnTap = !enabled
+        ? null
+        : toggle
+        ? () => onChanged!(!checked)
+        : onTap;
+
     return Semantics(
       container: true,
       button: !toggle,
@@ -451,21 +460,16 @@ class ButleryListRow extends StatelessWidget {
       enabled: enabled,
       identifier: identifier,
       value: count > 0 ? countLabel : null,
-      // surface.selected behind the whole row; transparent otherwise so the
-      // page's own surface shows.
-      child: Material(
-        color: selected == true
-            ? cs.surfaceContainerHighest
-            : Colors.transparent,
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            onTap: !enabled
-                ? null
-                : toggle
-                ? () => onChanged!(!checked)
-                : onTap,
-            child: content,
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        enabled: effectiveOnTap != null,
+        child: Material(
+          color: selected == true
+              ? cs.surfaceContainerHighest
+              : Colors.transparent,
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(onTap: effectiveOnTap, child: content),
           ),
         ),
       ),
@@ -473,9 +477,8 @@ class ButleryListRow extends StatelessWidget {
   }
 }
 
-/// The chevron at the end of a row that leads somewhere: 12 px in
-/// text.secondary. Drawn, not
-/// read: the row it sits in is the control and carries the meaning.
+/// The chevron at the end of a row that leads somewhere, drawn not read: the
+/// row is the control.
 class ButleryChevron extends StatelessWidget {
   const ButleryChevron({this.color, super.key});
 

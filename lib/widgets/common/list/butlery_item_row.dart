@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
@@ -208,19 +209,25 @@ class ButleryItemRow extends StatelessWidget {
         child: body,
       );
     }
+    final effectiveOnTap = enabled ? onTap : null;
+    final effectiveOnLongPress = enabled ? onLongPress : null;
     return Semantics(
       container: true,
       button: true,
       selected: selected ? true : null,
       enabled: enabled,
-      child: Material(
-        color: selected ? cs.surfaceContainerHighest : Colors.transparent,
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            onTap: enabled ? onTap : null,
-            onLongPress: enabled ? onLongPress : null,
-            child: body,
+      child: AnimatedPressable(
+        enableHapticFeedback: false,
+        enabled: effectiveOnTap != null || effectiveOnLongPress != null,
+        child: Material(
+          color: selected ? cs.surfaceContainerHighest : Colors.transparent,
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              onTap: effectiveOnTap,
+              onLongPress: effectiveOnLongPress,
+              child: body,
+            ),
           ),
         ),
       ),
