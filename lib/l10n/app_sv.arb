@@ -20712,5 +20712,50 @@
         "type": "String"
       }
     }
+  },
+  "pantryMergeRowText": "{count, plural, =1{Du har 1 egen vara som inte är ihoplagd med hushållets skafferi.} other{Du har {count} egna varor som inte är ihoplagda med hushållets skafferi.}}",
+  "@pantryMergeRowText": {
+    "description": "Quiet row at the top of the Skafferiet tab offering to merge the person's own pantry into the household's.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pantryMergeAction": "Lägg ihop",
+  "@pantryMergeAction": {
+    "description": "Text button on the pantry merge row, and the confirm button of its dialog."
+  },
+  "pantryMergeConfirmTitle": "Lägga ihop skafferiet?",
+  "@pantryMergeConfirmTitle": {
+    "description": "Title of the confirmation before the own pantry is merged into the household's."
+  },
+  "pantryMergeConfirmBody": "Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.",
+  "@pantryMergeConfirmBody": {
+    "description": "Body of the merge confirmation; also appended to the household join confirmation when the shared pantry is on."
+  },
+  "pantryMergeDone": "Skafferiet är ihoplagt med hushållets.",
+  "@pantryMergeDone": {
+    "description": "Snackbar after a successful pantry merge."
+  },
+  "pantryMergeTooLarge": "Hushållets skafferi är fullt. Ta bort några varor där och försök igen.",
+  "@pantryMergeTooLarge": {
+    "description": "Snackbar when the household pantry has no room for the merge; no retry action."
+  },
+  "pantryMergeDisabled": "Det går inte att lägga ihop skafferiet just nu.",
+  "@pantryMergeDisabled": {
+    "description": "Snackbar when the server has the merge switched off."
+  },
+  "pantryMergeFailed": "Skafferiet kunde inte läggas ihop",
+  "@pantryMergeFailed": {
+    "description": "What-happened part of the failure snackbar when the pantry merge fails."
+  },
+  "pantryRestoreChangedByOther": "Någon i hushållet har redan ändrat varan.",
+  "@pantryRestoreChangedByOther": {
+    "description": "Shown in the pantry edit sheet when \u00c5terst\u00e4ll is refused because another household member changed the row last."
+  },
+  "householdJoinPantrySentence": "Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.",
+  "@householdJoinPantrySentence": {
+    "description": "Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining."
   }
 }

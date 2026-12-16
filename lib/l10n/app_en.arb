@@ -20698,5 +20698,50 @@
         "type": "String"
       }
     }
+  },
+  "pantryMergeRowText": "{count, plural, =1{You have 1 item of your own that is not combined with the household pantry.} other{You have {count} items of your own that are not combined with the household pantry.}}",
+  "@pantryMergeRowText": {
+    "description": "Quiet row at the top of the Skafferiet tab offering to merge the person's own pantry into the household's.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pantryMergeAction": "Combine",
+  "@pantryMergeAction": {
+    "description": "Text button on the pantry merge row, and the confirm button of its dialog."
+  },
+  "pantryMergeConfirmTitle": "Combine the pantry?",
+  "@pantryMergeConfirmTitle": {
+    "description": "Title of the confirmation before the own pantry is merged into the household's."
+  },
+  "pantryMergeConfirmBody": "Your pantry items are combined with the household's, and this can't be undone.",
+  "@pantryMergeConfirmBody": {
+    "description": "Body of the merge confirmation; also appended to the household join confirmation when the shared pantry is on."
+  },
+  "pantryMergeDone": "Your pantry is now combined with the household's.",
+  "@pantryMergeDone": {
+    "description": "Snackbar after a successful pantry merge."
+  },
+  "pantryMergeTooLarge": "The household pantry is full. Remove some items there and try again.",
+  "@pantryMergeTooLarge": {
+    "description": "Snackbar when the household pantry has no room for the merge; no retry action."
+  },
+  "pantryMergeDisabled": "The pantry can't be combined right now.",
+  "@pantryMergeDisabled": {
+    "description": "Snackbar when the server has the merge switched off."
+  },
+  "pantryMergeFailed": "Couldn't combine the pantry",
+  "@pantryMergeFailed": {
+    "description": "What-happened part of the failure snackbar when the pantry merge fails."
+  },
+  "pantryRestoreChangedByOther": "Someone in the household has already changed this item.",
+  "@pantryRestoreChangedByOther": {
+    "description": "Shown in the pantry edit sheet when \u00c5terst\u00e4ll is refused because another household member changed the row last."
+  },
+  "householdJoinPantrySentence": "Your pantry items are combined with the household's, and this can't be undone.",
+  "@householdJoinPantrySentence": {
+    "description": "Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining."
   }
 }

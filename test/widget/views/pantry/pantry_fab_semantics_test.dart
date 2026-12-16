@@ -45,6 +45,7 @@ void main() {
     await TestServiceLocator.initialize();
     ensureOfflineService();
     final vm = _MockPantryViewModel();
+    when(() => vm.ownRowsToMerge).thenReturn(0);
     when(() => vm.isLoading).thenReturn(false);
     when(() => vm.error).thenReturn(null);
     when(() => vm.hasError).thenReturn(false);

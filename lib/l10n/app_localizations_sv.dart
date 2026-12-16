@@ -24494,4 +24494,48 @@ class AppLocalizationsSv extends AppLocalizations {
   String reminderClockTime(String hour, String minute) {
     return '$hour.$minute';
   }
+
+  @override
+  String pantryMergeRowText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Du har $count egna varor som inte är ihoplagda med hushållets skafferi.',
+      one: 'Du har 1 egen vara som inte är ihoplagd med hushållets skafferi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pantryMergeAction => 'Lägg ihop';
+
+  @override
+  String get pantryMergeConfirmTitle => 'Lägga ihop skafferiet?';
+
+  @override
+  String get pantryMergeConfirmBody =>
+      'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.';
+
+  @override
+  String get pantryMergeDone => 'Skafferiet är ihoplagt med hushållets.';
+
+  @override
+  String get pantryMergeTooLarge =>
+      'Hushållets skafferi är fullt. Ta bort några varor där och försök igen.';
+
+  @override
+  String get pantryMergeDisabled =>
+      'Det går inte att lägga ihop skafferiet just nu.';
+
+  @override
+  String get pantryMergeFailed => 'Skafferiet kunde inte läggas ihop';
+
+  @override
+  String get pantryRestoreChangedByOther =>
+      'Någon i hushållet har redan ändrat varan.';
+
+  @override
+  String get householdJoinPantrySentence =>
+      'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.';
 }

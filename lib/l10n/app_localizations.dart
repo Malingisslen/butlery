@@ -37198,6 +37198,66 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{hour}.{minute}'**
   String reminderClockTime(String hour, String minute);
+
+  /// Quiet row at the top of the Skafferiet tab offering to merge the person's own pantry into the household's.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Du har 1 egen vara som inte är ihoplagd med hushållets skafferi.} other{Du har {count} egna varor som inte är ihoplagda med hushållets skafferi.}}'**
+  String pantryMergeRowText(int count);
+
+  /// Text button on the pantry merge row, and the confirm button of its dialog.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg ihop'**
+  String get pantryMergeAction;
+
+  /// Title of the confirmation before the own pantry is merged into the household's.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägga ihop skafferiet?'**
+  String get pantryMergeConfirmTitle;
+
+  /// Body of the merge confirmation; also appended to the household join confirmation when the shared pantry is on.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.'**
+  String get pantryMergeConfirmBody;
+
+  /// Snackbar after a successful pantry merge.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skafferiet är ihoplagt med hushållets.'**
+  String get pantryMergeDone;
+
+  /// Snackbar when the household pantry has no room for the merge; no retry action.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets skafferi är fullt. Ta bort några varor där och försök igen.'**
+  String get pantryMergeTooLarge;
+
+  /// Snackbar when the server has the merge switched off.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det går inte att lägga ihop skafferiet just nu.'**
+  String get pantryMergeDisabled;
+
+  /// What-happened part of the failure snackbar when the pantry merge fails.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skafferiet kunde inte läggas ihop'**
+  String get pantryMergeFailed;
+
+  /// Shown in the pantry edit sheet when Återställ is refused because another household member changed the row last.
+  ///
+  /// In sv, this message translates to:
+  /// **'Någon i hushållet har redan ändrat varan.'**
+  String get pantryRestoreChangedByOther;
+
+  /// Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.'**
+  String get householdJoinPantrySentence;
 }
 
 class _AppLocalizationsDelegate

@@ -24697,4 +24697,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String reminderClockTime(String hour, String minute) {
     return '$hour:$minute';
   }
+
+  @override
+  String pantryMergeRowText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You have $count items of your own that are not combined with the household pantry.',
+      one:
+          'You have 1 item of your own that is not combined with the household pantry.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pantryMergeAction => 'Combine';
+
+  @override
+  String get pantryMergeConfirmTitle => 'Combine the pantry?';
+
+  @override
+  String get pantryMergeConfirmBody =>
+      'Your pantry items are combined with the household\'s, and this can\'t be undone.';
+
+  @override
+  String get pantryMergeDone =>
+      'Your pantry is now combined with the household\'s.';
+
+  @override
+  String get pantryMergeTooLarge =>
+      'The household pantry is full. Remove some items there and try again.';
+
+  @override
+  String get pantryMergeDisabled => 'The pantry can\'t be combined right now.';
+
+  @override
+  String get pantryMergeFailed => 'Couldn\'t combine the pantry';
+
+  @override
+  String get pantryRestoreChangedByOther =>
+      'Someone in the household has already changed this item.';
+
+  @override
+  String get householdJoinPantrySentence =>
+      'Your pantry items are combined with the household\'s, and this can\'t be undone.';
 }

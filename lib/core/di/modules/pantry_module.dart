@@ -1,6 +1,10 @@
 library;
 
+import 'dart:async';
+
 import 'package:get_it/get_it.dart';
+
+import 'package:butlery/core/utils/logger.dart';
 
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/interfaces/service_health.dart';
@@ -13,7 +17,12 @@ import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/repositories/interfaces/meal_box_repository.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
+import 'package:butlery/repositories/pantry_router.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/pantry/household_pantry_merge_service.dart';
 import 'package:butlery/services/menu/meal_box_service.dart';
 
 import 'package:butlery/services/ingredient_match_service.dart';
@@ -37,6 +46,8 @@ class PantryModule implements DIModule {
     ShoppingCheckoffPantryService,
     MealBoxRepository,
     MealBoxService,
+    HouseholdPantryScope,
+    HouseholdPantryMergeService,
   ];
 
   // Priority between TaggingModule (5) and ContentModule (10) so the
@@ -48,6 +59,28 @@ class PantryModule implements DIModule {
   @override
   Future<void> configureUserScope(GetIt container) async {
     final app = GetIt.instance;
+
+    // BUT-2561 del 4: which pantry the person uses, kept for the session.
+    // HouseholdRepository registers in SocialModule (priority 20), after
+    // this module, so it is read at call time.
+    container.registerLazySingleton<HouseholdPantryScope>(() {
+      final flags = app<FeatureFlagService>();
+      return HouseholdPantryScope(
+        weekEnabled: () => flags.isEnabled(FeatureFlags.enableHouseholdWeek),
+        listEnabled: () => flags.isEnabled(FeatureFlags.enableHouseholdList),
+        standing: (userId) =>
+            container<HouseholdRepository>().shareStanding(userId),
+      );
+    });
+    container.registerLazySingleton<HouseholdPantryMergeService>(
+      () => HouseholdPantryMergeService(
+        scope: container<HouseholdPantryScope>(),
+        // The OWN pantry, whichever pantry the router has in scope.
+        countOwnRows: FirebasePantryRepository().countAll,
+        merge: () =>
+            container<HouseholdRepository>().mergeOwnPantryIntoHousehold(),
+      ),
+    );
 
     container.registerLazySingleton<IngredientMatchService>(
       () => IngredientMatchService(
@@ -90,8 +123,20 @@ class PantryModule implements DIModule {
     try {
       // PantryRepository is app-scoped — it takes an explicit userId on
       // every call so it doesn't need to be torn down on logout.
+      // BUT-2561 del 4: every pantry reader goes through the router, which
+      // picks the own pantry or the household's for the signed-in scope.
       container.registerLazySingleton<PantryRepository>(
-        () => FirebasePantryRepository(),
+        () => PantryRouter(
+          personal: FirebasePantryRepository(),
+          scope: () => container.isRegistered<HouseholdPantryScope>()
+              ? container<HouseholdPantryScope>()
+              : null,
+          household: (householdId) => FirebasePantryRepository.household(
+            householdId,
+            currentUserId: () => container<AuthRepository>().currentUserId,
+            auditRepository: container<FirebaseAuditRepository>(),
+          ),
+        ),
       );
       container.registerLazySingleton<MealBoxRepository>(
         () => FirebaseMealBoxRepository(
@@ -117,6 +162,19 @@ class PantryModule implements DIModule {
       // User-scoped service — only initialize if user session is active.
       if (container.isRegistered<PantryService>()) {
         await container<PantryService>().initialize();
+      }
+      // BUT-2561 del 4: own pantry rows written after a merge (an older app,
+      // an offline start) join the household's. One count read when merged.
+      final userId = container<AuthRepository>().currentUserId;
+      if (userId != null &&
+          container.isRegistered<HouseholdPantryMergeService>()) {
+        unawaited(
+          container<HouseholdPantryMergeService>()
+              .sweepLeftovers(userId)
+              .catchError(
+                (Object e) => AppLogger.warning('Pantry sweep failed: $e'),
+              ),
+        );
       }
     } catch (e) {
       throw DIModuleException(

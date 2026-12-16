@@ -2,6 +2,56 @@ import 'package:butlery/models/household.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/repositories/interfaces/repository.dart';
 
+/// See [HouseholdRepository.shareStanding].
+typedef HouseholdShareStanding = ({
+  String householdId,
+  bool shared,
+  bool pantryMerged,
+});
+
+/// What one merge of the own pantry did. [skipped] rows (no name) stay in
+/// the own pantry; [complete] is false when rows were still left to move.
+class HouseholdPantryMergeResult {
+  const HouseholdPantryMergeResult({
+    required this.moved,
+    required this.merged,
+    required this.skipped,
+    this.complete = true,
+  }) : disabled = false;
+
+  /// The server's own switch is off; nothing moved.
+  const HouseholdPantryMergeResult.disabled()
+    : moved = 0,
+      merged = 0,
+      skipped = 0,
+      complete = false,
+      disabled = true;
+
+  final int moved;
+  final int merged;
+  final int skipped;
+  final bool complete;
+  final bool disabled;
+}
+
+class HouseholdShareStandingUnknownException implements Exception {
+  const HouseholdShareStandingUnknownException();
+
+  @override
+  String toString() => 'HouseholdShareStandingUnknownException';
+}
+
+/// The household's pantry holds more rows than the merge accepts.
+/// [movedBefore] rows went in on earlier calls of the same merge.
+class HouseholdPantryTooLargeException implements Exception {
+  const HouseholdPantryTooLargeException({this.movedBefore = 0});
+
+  final int movedBefore;
+
+  @override
+  String toString() => 'HouseholdPantryTooLargeException';
+}
+
 /// Repository for the shared [Household] entity (top-level `households`
 /// collection). A household is the symmetric identity that scopes diner
 /// profiles and family ratings — both parents are members of the same doc.
@@ -14,6 +64,19 @@ abstract class HouseholdRepository extends Repository<Household> {
   /// The household [userId]'s menu, settings and family views use, picked by
   /// [Household.pickActive]; null when they are in none. Read-only.
   Future<Household?> getActiveForUser(String userId);
+
+  /// [userId]'s active household as the shared list and pantry see it (del 4):
+  /// whether it is shared (linked to a group, at least two members) and
+  /// whether [userId]'s own pantry has been merged into it. Null when they are
+  /// in none. Throws [HouseholdShareStandingUnknownException] when the device
+  /// cannot tell (offline, never fetched).
+  Future<HouseholdShareStanding?> shareStanding(String userId);
+
+  /// Moves the caller's own pantry into their active household's
+  /// (`mergeOwnPantryIntoHousehold`); the server picks the household. Cannot
+  /// be undone. Throws [HouseholdPantryTooLargeException] when the
+  /// household's pantry is full.
+  Future<HouseholdPantryMergeResult> mergeOwnPantryIntoHousehold();
 
   /// [userId]'s active household, creating a fresh single-member one if they
   /// are in none. Used to resolve the household id that scopes diner profiles.

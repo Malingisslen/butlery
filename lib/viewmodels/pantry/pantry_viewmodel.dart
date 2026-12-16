@@ -7,11 +7,18 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/mixins/debounce_mixin.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/repositories/interfaces/pantry_repository.dart';
+import 'package:butlery/services/pantry/household_pantry_merge_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
+
+/// How "Lägg ihop" ended, so the view can pick the message.
+enum PantryMergeOutcome { merged, tooLarge, disabled, failed }
 
 class PantryViewModel extends BaseViewModel with DebounceMixin {
   final PantryService _pantryService;
@@ -20,8 +27,23 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
   PantryViewModel({
     required PantryService pantryService,
     required IngredientRepository ingredientRepository,
+    HouseholdPantryMergeService? mergeService,
   }) : _pantryService = pantryService,
-       _ingredientRepository = ingredientRepository;
+       _ingredientRepository = ingredientRepository,
+       _mergeServiceOverride = mergeService;
+
+  final HouseholdPantryMergeService? _mergeServiceOverride;
+
+  // Resolved at use: the service is user-scoped and absent when the
+  // household feature is not registered.
+  HouseholdPantryMergeService? get _mergeService =>
+      _mergeServiceOverride ??
+      ServiceLocator.tryGet<HouseholdPantryMergeService>();
+
+  /// Own pantry rows still waiting for the person's "Lägg ihop"; 0 hides the
+  /// row.
+  int _ownRowsToMerge = 0;
+  int get ownRowsToMerge => _ownRowsToMerge;
 
   List<PantryItem> _items = [];
   List<PantryItem> get items => _items;
@@ -67,6 +89,43 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
       },
       errorPrefix: AppLocale.current.pantryLoadFailed,
     );
+    await _loadOwnRowsToMerge(userId);
+  }
+
+  // A failed check never blocks the pantry: the offer is simply not shown.
+  Future<void> _loadOwnRowsToMerge(String userId) async {
+    final service = _mergeService;
+    if (service == null) return;
+    var pending = 0;
+    try {
+      pending = await service.pendingOwnRows(userId);
+    } catch (e) {
+      AppLogger.warning('Could not check the own pantry for a merge: $e');
+    }
+    if (isDisposed || pending == _ownRowsToMerge) return;
+    _ownRowsToMerge = pending;
+    notifyListeners();
+  }
+
+  Future<PantryMergeOutcome> mergeOwnPantry() async {
+    final userId = _currentUserId();
+    final service = _mergeService;
+    if (userId == null || service == null) return PantryMergeOutcome.failed;
+    try {
+      final result = await service.merge(userId);
+      if (result.disabled) return PantryMergeOutcome.disabled;
+      // Rows the server skipped stay where they are, and the person is not
+      // offered them again.
+      _ownRowsToMerge = 0;
+      if (!isDisposed) notifyListeners();
+      await loadPantry();
+      return PantryMergeOutcome.merged;
+    } on HouseholdPantryTooLargeException {
+      return PantryMergeOutcome.tooLarge;
+    } catch (e) {
+      AppLogger.warning('Could not merge the own pantry: $e');
+      return PantryMergeOutcome.failed;
+    }
   }
 
   Future<void> addItemFromIngredient(
@@ -242,20 +301,29 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
   /// Återställ in the edit sheet (BUT-2140): swaps [item] with its previous
   /// version. Returns the item as it now is, which the snackbar's Ångra
   /// passes back here to swap again; null when the restore failed.
+  ///
+  /// Throws [PantryRowChangedByOtherException] when another household member
+  /// changed the row last: that is no failure to retry, and it sets no error.
   Future<PantryItem?> restorePrevious(PantryItem item) async {
     final userId = _currentUserId();
     if (userId == null) return null;
 
     PantryItem? restored;
+    var changedByOther = false;
     await executeAsyncVoid(
       () async {
-        final now = await _pantryService.restorePrevious(userId, item);
-        final idx = _items.indexWhere((i) => i.id == item.id);
-        if (idx >= 0) _items = [..._items]..[idx] = now;
-        restored = now;
+        try {
+          final now = await _pantryService.restorePrevious(userId, item);
+          final idx = _items.indexWhere((i) => i.id == item.id);
+          if (idx >= 0) _items = [..._items]..[idx] = now;
+          restored = now;
+        } on PantryRowChangedByOtherException {
+          changedByOther = true;
+        }
       },
       errorPrefix: AppLocale.current.pantryRestorePreviousFailed,
     );
+    if (changedByOther) throw const PantryRowChangedByOtherException();
     return restored;
   }
 

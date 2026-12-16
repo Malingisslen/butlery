@@ -123,6 +123,7 @@ _MockPantryViewModel _pantry({
   when(() => vm.error).thenReturn(null);
   when(() => vm.hasError).thenReturn(false);
   when(() => vm.items).thenReturn(items);
+  when(() => vm.ownRowsToMerge).thenReturn(0);
   when(() => vm.expiringItems).thenReturn(items);
   when(() => vm.itemsByLocation(any())).thenReturn(const []);
   when(() => vm.searchResults).thenReturn(const []);
