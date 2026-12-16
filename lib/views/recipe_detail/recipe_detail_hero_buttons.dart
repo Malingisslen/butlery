@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -65,7 +65,7 @@ class _RecipeHeroButtonState extends State<RecipeHeroButton> {
           onHighlightChanged: (value) => setState(() => _pressed = value),
           onHover: (value) => setState(() => _hovered = value),
           onTap: () {
-            HapticFeedback.lightImpact();
+            AppHaptics.light();
             widget.onPressed();
           },
           child: SizedBox(

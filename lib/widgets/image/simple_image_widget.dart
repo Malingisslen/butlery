@@ -1,7 +1,7 @@
 // lib/widgets/image/simple_image_widget.dart
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:butlery/core/utils/firebase_url_utils.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -159,7 +159,7 @@ class SimpleImageWidget extends StatelessWidget {
           onTap: onTap != null
               ? () {
                   if (config.enableHapticFeedback) {
-                    HapticFeedback.lightImpact();
+                    AppHaptics.light();
                   }
                   onTap!();
                 }
@@ -167,7 +167,7 @@ class SimpleImageWidget extends StatelessWidget {
           onLongPress: onLongPress != null
               ? () {
                   if (config.enableHapticFeedback) {
-                    HapticFeedback.mediumImpact();
+                    AppHaptics.medium();
                   }
                   onLongPress!();
                 }
@@ -283,7 +283,7 @@ class NetworkImageWidget extends StatelessWidget {
           onTap: onTap != null
               ? () {
                   if (enableHapticFeedback) {
-                    HapticFeedback.lightImpact();
+                    AppHaptics.light();
                   }
                   onTap!();
                 }
@@ -291,7 +291,7 @@ class NetworkImageWidget extends StatelessWidget {
           onLongPress: onLongPress != null
               ? () {
                   if (enableHapticFeedback) {
-                    HapticFeedback.mediumImpact();
+                    AppHaptics.medium();
                   }
                   onLongPress!();
                 }
@@ -391,7 +391,7 @@ class _ExpandableImageWidgetState extends State<ExpandableImageWidget>
   /// Toggle expansion
   void _toggleExpansion() {
     if (widget.config.enableHapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
 
     if (mounted) {
@@ -484,7 +484,7 @@ class _LazyImageWidgetState extends State<LazyImageWidget> {
   /// Load image
   void _loadImage() {
     if (widget.config.enableHapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
 
     if (mounted) {

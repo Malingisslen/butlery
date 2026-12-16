@@ -1,7 +1,7 @@
 // lib/widgets/image/recipe_image_widget.dart
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -231,7 +231,7 @@ class _RecipeImageWidgetState extends State<RecipeImageWidget> {
         child: GestureDetector(
           onTap: () {
             if (widget.config.enableHapticFeedback) {
-              HapticFeedback.lightImpact();
+              AppHaptics.light();
             }
             widget.onTap?.call();
             widget.onImageTap?.call(0);
@@ -269,7 +269,7 @@ class _RecipeImageWidgetState extends State<RecipeImageWidget> {
               child: GestureDetector(
                 onTap: () {
                   if (widget.config.enableHapticFeedback) {
-                    HapticFeedback.lightImpact();
+                    AppHaptics.light();
                   }
                   widget.onTap?.call();
                   widget.onImageTap?.call(index);
@@ -317,7 +317,7 @@ class _RecipeImageWidgetState extends State<RecipeImageWidget> {
 
   void _onDotTap(int index) {
     if (widget.config.enableHapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
 
     if (isReducedMotion(context)) {
@@ -401,7 +401,7 @@ class _ImageCarouselWidgetState extends State<ImageCarouselWidget> {
                   child: GestureDetector(
                     onTap: () {
                       if (widget.config.enableHapticFeedback) {
-                        HapticFeedback.lightImpact();
+                        AppHaptics.light();
                       }
                       widget.onImageTap?.call(index);
                     },
@@ -441,7 +441,7 @@ class _ImageCarouselWidgetState extends State<ImageCarouselWidget> {
 
   void _onDotTap(int index) {
     if (widget.config.enableHapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
 
     if (isReducedMotion(context)) {

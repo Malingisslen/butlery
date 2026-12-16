@@ -1,7 +1,7 @@
 // lib/widgets/image/avatar_image_widget.dart
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -232,7 +232,7 @@ class AvatarImageWidget extends StatelessWidget {
 
     try {
       if (config.enableHapticFeedback) {
-        HapticFeedback.lightImpact();
+        AppHaptics.light();
       }
 
       final imagePickerService = ServiceLocator.get<ImagePickerService>();

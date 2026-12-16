@@ -5,7 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/upload/upload_models.dart';
@@ -121,7 +121,7 @@ class ImageTileRow extends StatelessWidget {
       canRemove: config.showEditControls,
       status: uploadStatuses?[imageUrls[i]],
       onTap: () {
-        if (config.enableHapticFeedback) HapticFeedback.lightImpact();
+        if (config.enableHapticFeedback) AppHaptics.light();
         i == 0 ? onOpen(i) : onSetPrimary(i);
       },
       onRemove: () => onRemove(i),

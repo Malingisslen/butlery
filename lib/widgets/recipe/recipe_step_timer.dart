@@ -1,7 +1,7 @@
 // lib/widgets/recipe/recipe_step_timer.dart
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
@@ -106,7 +106,7 @@ void openRecipeTimerSheet(
       sourcePhrase: phrase,
       beforeStart: beforeStart,
       onExpired: () {
-        HapticFeedback.mediumImpact();
+        AppHaptics.medium();
         snackBars.showConfirmation(timerExpired);
       },
     ),

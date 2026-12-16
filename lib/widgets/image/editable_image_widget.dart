@@ -1,7 +1,7 @@
 // lib/widgets/image/editable_image_widget.dart
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/services/image_picker_service.dart';
 import 'package:image_picker/image_picker.dart' show ImageSource;
@@ -166,7 +166,7 @@ class _EditableImageWidgetState extends State<EditableImageWidget> {
 
     try {
       if (widget.config.enableHapticFeedback) {
-        HapticFeedback.lightImpact();
+        AppHaptics.light();
       }
 
       if (widget.onPickImage != null) {
@@ -212,7 +212,7 @@ class _EditableImageWidgetState extends State<EditableImageWidget> {
     if (index < 0 || index >= widget.imageUrls.length) return;
 
     if (widget.config.enableHapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
 
     final newUrls = List<String>.from(widget.imageUrls);
