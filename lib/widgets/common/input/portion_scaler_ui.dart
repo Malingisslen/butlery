@@ -229,7 +229,7 @@ class PortionScalerUI {
                           color: onPressed != null
                               ? cs.onSurface
                               : cs.outlineVariant,
-                          width: 2.0,
+                          width: AppDimensions.borderWidthEmphasis,
                         ),
                       ),
                       child: Align(

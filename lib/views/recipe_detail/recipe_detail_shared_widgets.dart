@@ -113,7 +113,12 @@ abstract final class RecipeDetailSharedWidgets {
       decoration: hasPhoto
           ? BoxDecoration(
               color: cs.surfaceContainerHighest,
-              border: Border(bottom: BorderSide(color: cs.secondary, width: 3)),
+              border: Border(
+                bottom: BorderSide(
+                  color: cs.secondary,
+                  width: AppDimensions.borderWidthAccentEdge,
+                ),
+              ),
             )
           : BoxDecoration(color: cs.surface),
       child: Column(

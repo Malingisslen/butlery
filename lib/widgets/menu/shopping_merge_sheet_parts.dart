@@ -286,7 +286,12 @@ class _UnresolvedRecipes extends StatelessWidget {
       key: ShoppingMergeSheet.unresolvedRecipesKey,
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
-        border: Border(left: BorderSide(color: cs.secondary, width: 3)),
+        border: Border(
+          left: BorderSide(
+            color: cs.secondary,
+            width: AppDimensions.borderWidthAccentEdge,
+          ),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppDimensions.space12),
@@ -320,7 +325,12 @@ class _PantryUnavailable extends StatelessWidget {
       // with a rust edge, cs.secondary in both modes.
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
-        border: Border(left: BorderSide(color: cs.secondary, width: 3)),
+        border: Border(
+          left: BorderSide(
+            color: cs.secondary,
+            width: AppDimensions.borderWidthAccentEdge,
+          ),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(

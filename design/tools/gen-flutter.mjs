@@ -108,6 +108,9 @@ function renderDart(t) {
   L.push('  static const double avatarStackRing = ' + c.avatarStackRing.width + ';');
   L.push('  static const double lineHairline = ' + c.lines.hairline + ';');
   L.push('  static const double lineOutlinedEdge = ' + c.lines.outlinedEdge + ';');
+  L.push('  static const double lineEmphasis = ' + c.lines.emphasis + ';');
+  L.push('  static const double lineAccentEdge = ' + c.lines.accentEdge + ';');
+  L.push('  static const double lineMarker = ' + c.lines.marker + ';');
   L.push('  static const double lineCellAccent = ' + c.lines.cellAccent + ';');
   L.push('  static const double lineCellUnderline = ' + c.lines.cellUnderline + ';');
   L.push('}');

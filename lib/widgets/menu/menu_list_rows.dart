@@ -198,7 +198,10 @@ class MenuListRow extends StatelessWidget {
         // The chosen row takes the border: it already sits on the page's
         // surface, the value of surface.selected, so a fill would not show.
         border: isOpenOnRight
-            ? Border.all(color: cs.onSurface, width: 1.5)
+            ? Border.all(
+                color: cs.onSurface,
+                width: AppDimensions.borderWidthOutlinedEdge,
+              )
             : Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
       child: Semantics(

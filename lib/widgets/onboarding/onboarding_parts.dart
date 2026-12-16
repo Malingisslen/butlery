@@ -303,7 +303,12 @@ class _Tick extends StatelessWidget {
       width: 24,
       height: 24,
       color: checked ? cs.onSurface : Colors.transparent,
-      border: checked ? null : Border.all(color: cs.outline, width: 1.5),
+      border: checked
+          ? null
+          : Border.all(
+              color: cs.outline,
+              width: AppDimensions.borderWidthOutlinedEdge,
+            ),
       radius: 6,
       child: checked
           ? ButleryIcon(

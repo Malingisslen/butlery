@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-16): Hela designsystemet modulärt
+
+Se `tasks/design-modular-plan.md` (tråden "Gör hela designsystemet modulärt"; skiva 1 klar i #1591, nu skiva 2/3: kantbredd som token).
+
 # Aktiv plan (2026-12-16): BUT-2499 del G2, fliken Näring i adminvyn
 
 Se `tasks/but-2499-adminvy-plan.md` (godkänd av Malin 16 dec 19:27). Del 1 byggs först.

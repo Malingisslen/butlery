@@ -67,6 +67,9 @@ void main() {
     expect(AppDimensions.focusRingOffset, _px(ring['offset'] as Object));
     expect(AppDimensions.borderWidthStandard, lines['hairline']);
     expect(AppDimensions.borderWidthOutlinedEdge, lines['outlinedEdge']);
+    expect(AppDimensions.borderWidthEmphasis, lines['emphasis']);
+    expect(AppDimensions.borderWidthAccentEdge, lines['accentEdge']);
+    expect(AppDimensions.borderWidthMarker, lines['marker']);
     expect(
       AppDimensions.checkboxRadius,
       (controls['checkbox'] as Map)['radius'],

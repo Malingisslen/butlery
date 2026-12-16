@@ -296,6 +296,15 @@ class AppDimensions {
   /// (tokens.json controls.lines.outlinedEdge).
   static const double borderWidthOutlinedEdge = 1.5;
 
+  /// Underlines and overlines (tokens.json controls.lines.emphasis).
+  static const double borderWidthEmphasis = 2.0;
+
+  /// The side edge of a notice or a quote (controls.lines.accentEdge).
+  static const double borderWidthAccentEdge = 3.0;
+
+  /// The heavy edge of a chosen or warned row (controls.lines.marker).
+  static const double borderWidthMarker = 4.0;
+
   /// Snackbar duration (3000ms)
   static const Duration snackbarDuration = Duration(milliseconds: 3000);
 

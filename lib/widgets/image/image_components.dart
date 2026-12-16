@@ -197,7 +197,8 @@ class ImageComponents {
           border: config.borderColor != null
               ? Border.all(
                   color: config.borderColor!,
-                  width: config.borderWidth ?? 1.0,
+                  width:
+                      config.borderWidth ?? AppDimensions.borderWidthStandard,
                 )
               : null,
           borderRadius: config.effectiveBorderRadius,

@@ -44,7 +44,12 @@ class _PwaInstallBannerState extends State<PwaInstallBanner> {
       ),
       decoration: BoxDecoration(
         color: cs.primaryContainer,
-        border: Border(top: BorderSide(color: cs.onSurface, width: 2)),
+        border: Border(
+          top: BorderSide(
+            color: cs.onSurface,
+            width: AppDimensions.borderWidthEmphasis,
+          ),
+        ),
       ),
       child: Row(
         children: [

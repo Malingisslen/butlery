@@ -156,7 +156,10 @@ class ReplyPreviewWidget extends StatelessWidget {
           : cs.surface,
       radius: AppDimensions.radiusControl,
       border: Border(
-        left: BorderSide(color: cs.secondary, width: 3),
+        left: BorderSide(
+          color: cs.secondary,
+          width: AppDimensions.borderWidthAccentEdge,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

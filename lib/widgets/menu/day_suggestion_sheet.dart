@@ -199,7 +199,9 @@ class _SheetContentState extends State<_SheetContent> {
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
         side: BorderSide(
           color: selected ? cs.primary : cs.outlineVariant,
-          width: selected ? 2 : 1,
+          width: selected
+              ? AppDimensions.borderWidthEmphasis
+              : AppDimensions.borderWidthStandard,
         ),
       ),
       child: PressFill(

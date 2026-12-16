@@ -52,7 +52,7 @@ const variantCeilings = {
   'raw_elevated_button': 0,
   'raw_alert_dialog': 0,
   'raw_card': 0,
-  'border_width_literals': 33,
+  'border_width_literals': 0,
   'size_literals': 23,
   'spacing_beyond_scale': 15,
   'constraint_literals': 15,
@@ -134,7 +134,7 @@ void main() {
     'own_bordered_boxes':
         'final _p = BoxDecoration(border: b, borderRadius: r);',
     'own_circle_boxes': 'final _p = BoxDecoration(shape: BoxShape.circle);',
-    'border_width_literals': 'final _p = Border.all(width: 3);',
+    'border_width_literals': 'final _p = Border.all(width: a ? 1.5 : 1);',
     'size_literals': 'final _p = PulseDot(size: 11);',
     'spacing_beyond_scale': 'final _p = SizedBox(height: 99);',
     'constraint_literals': 'final _p = BoxConstraints(minHeight: 77);',

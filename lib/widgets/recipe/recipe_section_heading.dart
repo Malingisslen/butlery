@@ -36,7 +36,10 @@ class RecipeSectionHeading extends StatelessWidget {
         padding: const EdgeInsetsDirectional.only(bottom: AppDimensions.space4),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: cs.secondary, width: 2), // rust
+            bottom: BorderSide(
+              color: cs.secondary,
+              width: AppDimensions.borderWidthEmphasis,
+            ), // rust
           ),
         ),
         child: Text(

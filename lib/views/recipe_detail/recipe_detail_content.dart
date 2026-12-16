@@ -825,7 +825,9 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                   color: cs.surface,
                   border: Border.all(
                     color: isUserAdded ? cs.onSurface : cs.outlineVariant,
-                    width: isUserAdded ? 1.5 : 1,
+                    width: isUserAdded
+                        ? AppDimensions.borderWidthOutlinedEdge
+                        : AppDimensions.borderWidthStandard,
                   ),
                 ),
                 child: Text(

@@ -200,7 +200,10 @@ class SectionedIngredientListBuilder extends StatelessWidget {
           decoration: BoxDecoration(
             color: cs.primaryContainer,
             border: BorderDirectional(
-              start: BorderSide(color: cs.onSurface, width: 4),
+              start: BorderSide(
+                color: cs.onSurface,
+                width: AppDimensions.borderWidthMarker,
+              ),
             ),
           ),
           child: _withSubtitle(
@@ -368,7 +371,10 @@ class SectionedIngredientListBuilder extends StatelessWidget {
           decoration: BoxDecoration(
             border: unread
                 ? BorderDirectional(
-                    start: BorderSide(color: warningColor, width: 4),
+                    start: BorderSide(
+                      color: warningColor,
+                      width: AppDimensions.borderWidthMarker,
+                    ),
                   )
                 : null,
           ),

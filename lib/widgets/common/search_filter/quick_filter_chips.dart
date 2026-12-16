@@ -244,7 +244,7 @@ class _QuickChipState extends State<_QuickChip> {
                   ),
                   border: Border.all(
                     color: isSelected ? cs.onSurface : cs.outlineVariant,
-                    width: 1.5,
+                    width: AppDimensions.borderWidthOutlinedEdge,
                   ),
                 ),
                 child: Row(

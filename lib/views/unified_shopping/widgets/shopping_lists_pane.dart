@@ -174,7 +174,10 @@ class _ShoppingListCard extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
           side: isActive
-              ? BorderSide(color: cs.onSurface, width: 1.5)
+              ? BorderSide(
+                  color: cs.onSurface,
+                  width: AppDimensions.borderWidthOutlinedEdge,
+                )
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,

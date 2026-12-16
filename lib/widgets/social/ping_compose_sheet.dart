@@ -277,7 +277,12 @@ class _TypeChip extends StatelessWidget {
                   vertical: AppDimensions.space16,
                 ),
                 decoration: BoxDecoration(
-                  border: Border.all(color: border, width: selected ? 2 : 1),
+                  border: Border.all(
+                    color: border,
+                    width: selected
+                        ? AppDimensions.borderWidthEmphasis
+                        : AppDimensions.borderWidthStandard,
+                  ),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

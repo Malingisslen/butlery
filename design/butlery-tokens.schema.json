@@ -1018,6 +1018,24 @@
               "maximum": 400,
               "description": "dp"
             },
+            "emphasis": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 400,
+              "description": "dp"
+            },
+            "accentEdge": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 400,
+              "description": "dp"
+            },
+            "marker": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 400,
+              "description": "dp"
+            },
             "cellAccent": {
               "type": "number",
               "exclusiveMinimum": 0,

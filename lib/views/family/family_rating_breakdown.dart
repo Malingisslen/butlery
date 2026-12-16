@@ -121,7 +121,12 @@ class _FamilyRatingBreakdownState extends State<FamilyRatingBreakdown> {
             child: Container(
               padding: AppDimensions.paddingVertical8,
               decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: cs.outline, width: 3)),
+                border: Border(
+                  left: BorderSide(
+                    color: cs.outline,
+                    width: AppDimensions.borderWidthAccentEdge,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
@@ -326,7 +331,12 @@ class _FamilyRatingBreakdownState extends State<FamilyRatingBreakdown> {
       margin: AppDimensions.paddingOnlyTop12,
       padding: AppDimensions.paddingOnlyTop12,
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: cs.outlineVariant, width: 2)),
+        border: Border(
+          top: BorderSide(
+            color: cs.outlineVariant,
+            width: AppDimensions.borderWidthEmphasis,
+          ),
+        ),
       ),
       child: Column(
         children: [

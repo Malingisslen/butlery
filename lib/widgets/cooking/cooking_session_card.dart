@@ -111,7 +111,10 @@ class CookingSessionCard extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   border: Border(
-                    left: BorderSide(color: starGold, width: 3),
+                    left: BorderSide(
+                      color: starGold,
+                      width: AppDimensions.borderWidthAccentEdge,
+                    ),
                   ),
                 ),
                 padding: const EdgeInsets.symmetric(

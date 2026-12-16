@@ -45,7 +45,7 @@ class ReplyBanner extends StatelessWidget {
         border: Border(
           left: BorderSide(
             color: context.modeColors.success,
-            width: 4,
+            width: AppDimensions.borderWidthMarker,
           ),
         ),
       ),

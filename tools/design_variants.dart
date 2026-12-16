@@ -515,7 +515,7 @@ countVariants(CensusSource src) {
           final close = _matchingParen(code, m.end - 1);
           if (close < 0) continue;
           final width = namedArgument(code.substring(m.end, close), 'width');
-          if (width != null && RegExp(r'^\d').hasMatch(width)) {
+          if (width != null && _numberLiteral.hasMatch(width)) {
             add('border_width_literals', path);
           }
         }

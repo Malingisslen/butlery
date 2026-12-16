@@ -237,7 +237,7 @@ class _GridCell extends StatelessWidget {
             color: present ? cs.primary : Colors.transparent,
             border: Border.all(
               color: present ? cs.primary : cs.outlineVariant,
-              width: 1.5,
+              width: AppDimensions.borderWidthOutlinedEdge,
             ),
           ),
           child: present

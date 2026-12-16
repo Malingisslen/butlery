@@ -24,7 +24,12 @@ class HouseholdRecipeNotice extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: cs.surfaceContainerHighest,
-          border: Border(left: BorderSide(color: cs.primary, width: 3)),
+          border: Border(
+            left: BorderSide(
+              color: cs.primary,
+              width: AppDimensions.borderWidthAccentEdge,
+            ),
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppDimensions.space16),

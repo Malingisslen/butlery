@@ -110,7 +110,10 @@ class ButlerySegmentSwitch<T> extends StatelessWidget {
       selectedForegroundColor: cs.surface,
       selectedBackgroundColor: cs.onSurface,
       disabledForegroundColor: AppModeColors.textDisabled(cs.brightness),
-      side: BorderSide(color: cs.onSurface, width: 1.5),
+      side: BorderSide(
+        color: cs.onSurface,
+        width: AppDimensions.borderWidthOutlinedEdge,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
       ),
