@@ -24,12 +24,14 @@ import {
 } from "../admin/create-ingredient-change-pr";
 import { GITHUB_APP_BOT_LOGIN, INGREDIENT_BOT_BRANCH, PullRequest, RepoClient } from "../admin/github-app";
 import { csvRowToDoc, parseCsvFile } from "../admin/ingredient-csv-writer";
+import { buildNutritionTable, csvSha256, encodeTable, FOODS_PATH, NUTRITION_CSV_PATH, TABLE_PATH } from "../admin/nutrition-table";
 import { hashUid } from "../shared/hash-uid";
 import { RUN_UID_HASH_FIELD } from "../account/cascade/ingredient-change-requests";
 import { FakeFirestore } from "./_fake-firestore";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
-const REAL = fs.readFileSync(path.resolve(__dirname, "../../..", CSV_PATH), "utf-8");
+const repoFile = (p: string) => fs.readFileSync(path.resolve(__dirname, "../../..", p), "utf-8");
+const REAL = repoFile(CSV_PATH);
 const FILE = parseCsvFile(REAL);
 const ID = FILE.header.indexOf("id");
 const [A, B, C] = FILE.rows.slice(0, 3).map((r) => r.values[ID]);
@@ -47,6 +49,8 @@ interface FakeCommit {
   parents: string[];
   tree: string;
   text: string;
+  // The other files it wrote (the rebuilt nutrition files).
+  extra?: Record<string, string>;
   author: string;
   committer?: string;
   verified?: boolean;
@@ -69,8 +73,11 @@ class FakeRepo implements RepoClient {
     const c = this.commits.get(sha)!;
     return { treeSha: c.tree, parents: c.parents };
   }
-  async getFile(_path: string, ref: string) {
-    return { text: this.commits.get(this.refs.get(ref) ?? ref)!.text, blobSha: "b" };
+  async getFile(p: string, ref: string) {
+    const c = this.commits.get(this.refs.get(ref) ?? ref)!;
+    if (p === CSV_PATH) return { text: c.text, blobSha: "b" };
+    // Every other file is main's as the repo holds it, unless this commit wrote it.
+    return { text: c.extra?.[p] ?? repoFile(p), blobSha: "b" };
   }
   async commitFile(args: { parent: string; baseTree: string; path: string; text: string; message: string }) {
     const sha = `c${++this.n}`;
@@ -83,8 +90,13 @@ class FakeRepo implements RepoClient {
     this.log.push("commit");
     return { commitSha: sha, treeSha: `t-${sha}` };
   }
-  async commitFiles(): Promise<{ commitSha: string; treeSha: string }> {
-    throw new Error("the ingredient PR commits one file");
+  async commitFiles(args: { parent: string; baseTree: string; files: Array<{ path: string; text: string }>; message: string }) {
+    const csv = args.files.find((f) => f.path === CSV_PATH);
+    if (!csv) throw new Error("the ingredient PR always writes the ingredient CSV");
+    const extra = Object.fromEntries(args.files.filter((f) => f !== csv).map((f) => [f.path, f.text]));
+    const written = await this.commitFile({ ...args, path: CSV_PATH, text: csv.text });
+    this.commits.get(written.commitSha)!.extra = extra;
+    return written;
   }
   async createBotBranch(branch: string, sha: string) {
     this.refs.set(branch, sha);
@@ -238,6 +250,18 @@ const cases: UnitCase[] = [
       const head = w.repo.commits.get(w.repo.refs.get(INGREDIENT_BOT_BRANCH)!)!;
       assertEqual(JSON.stringify(head.parents), '["m0"]', "built on main");
       assert(head.text.includes("Ny anteckning.") && !head.text.includes("@cmd"), "only the applied change");
+    },
+  },
+  {
+    name: "the ingredient PR rebuilds the nutrition table the list feeds, in the same commit",
+    fn: async () => {
+      const w = world();
+      seedProposal(w.store, "ok", A, notes(A, "Ny anteckning."));
+      await handleCreateIngredientChangePr(request(ADMIN), w.deps);
+      const head = w.repo.commits.get(w.repo.refs.get(INGREDIENT_BOT_BRANCH)!)!;
+      const table = head.extra?.[TABLE_PATH] ?? "";
+      assert(table.includes(`"ingredientsCsvSha256": "${csvSha256(head.text)}"`), "table names the new list");
+      assertEqual(table, encodeTable(buildNutritionTable(repoFile(NUTRITION_CSV_PATH), head.text, repoFile(FOODS_PATH)).json), "as the builder writes it");
     },
   },
   {

@@ -129,6 +129,10 @@
   PATCH and aborts on either moving; the residual window is named, not claimed closed. Errors from
   a token-bearing client carry method + path TEMPLATE + status only — a fetch error message or a
   401 body can echo the credential (`admin/github-app.ts`).
+- **A bot-PR fake (`_fake-bot-repo.ts`) logs WRITES only**, so "makes no GitHub call" needs a
+  counter on the reads (`getRefSha`/`getFile`/`findOpenPull`) too. A case named for a shared
+  `readBotBranch` guard (foreign commits) must stage the guard's input: seed a commit on the
+  branch with a non-App author and expect `foreign-commits` in that part's error.
 - **An orphan-Storage KEEP-SET fails toward "orphan", so a hand-named source list is the
   defect.** Denormalised copies keep a replaced photo's URL alive: `shared_content`
   (`recipeImageUrl`, menu dish `imageUrls`), `recipe_suggestions.suggestion`, menu snapshots,

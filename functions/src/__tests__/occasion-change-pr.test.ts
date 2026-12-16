@@ -15,11 +15,14 @@ import * as fs from "fs";
 import * as path from "path";
 import { Timestamp } from "firebase-admin/firestore";
 import type { CallableRequest } from "firebase-functions/v2/https";
-import { CSV_PATH, handleCreateIngredientChangePr, IngredientChangePrResult } from "../admin/create-ingredient-change-pr";
-import { GITHUB_APP_BOT_LOGIN, INGREDIENT_BOT_BRANCH, OCCASION_BOT_BRANCH, PullRequest, RepoClient } from "../admin/github-app";
+import { CSV_PATH, handleCreateIngredientChangePr, IngredientChangePrResult, MAX_QUEUE } from "../admin/create-ingredient-change-pr";
+import { MAX_NUTRITION_QUEUE } from "../admin/nutrition-change-pr";
+import { MAX_OCCASION_QUEUE } from "../admin/occasion-change-pr";
+import { INGREDIENT_BOT_BRANCH, OCCASION_BOT_BRANCH } from "../admin/github-app";
 import { markAppliedProposals } from "../admin/mark-applied-core";
 import { OCCASIONS_PATH, parseOccasions, readList, VOCABULARY_PATH } from "../admin/occasion-vocabulary";
 import { csvRowToDoc, parseCsvFile } from "../admin/ingredient-csv-writer";
+import { FakeRepo } from "./_fake-bot-repo";
 import { FakeFirestore } from "./_fake-firestore";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
@@ -43,111 +46,6 @@ function assert(cond: boolean, msg: string): void {
   if (!cond) throw new Error(msg);
 }
 
-interface FakeCommit {
-  parents: string[];
-  tree: string;
-  files: Record<string, string>;
-  author: string;
-  committer?: string;
-  verified?: boolean;
-}
-
-type FakePull = PullRequest & { body: string; title: string; branch: string };
-
-class FakeRepo implements RepoClient {
-  botLogin = GITHUB_APP_BOT_LOGIN;
-  refs = new Map<string, string>([["main", "m0"]]);
-  commits = new Map<string, FakeCommit>([["m0", {
-    parents: [], tree: "t-m0", author: "Malin",
-    files: { [CSV_PATH]: CSV, [OCCASIONS_PATH]: JSON_TEXT, [VOCABULARY_PATH]: DART_TEXT },
-  }]]);
-  pulls: FakePull[] = [];
-  log: string[] = [];
-  failOn: string | null = null;
-  private n = 0;
-
-  private fail(op: string) {
-    if (this.failOn === op) throw new Error(`staged failure in ${op}`);
-  }
-  async getRefSha(branch: string) {
-    return this.refs.get(branch) ?? null;
-  }
-  async getCommitTree(sha: string) {
-    const c = this.commits.get(sha)!;
-    return { treeSha: c.tree, parents: c.parents };
-  }
-  async getFile(p: string, ref: string) {
-    this.fail(`getFile:${p}`);
-    const text = this.commits.get(this.refs.get(ref) ?? ref)!.files[p];
-    if (text === undefined) throw new Error(`no ${p}`);
-    return { text, blobSha: "b" };
-  }
-  async commitFile(args: { parent: string; baseTree: string; path: string; text: string; message: string }) {
-    return this.commitFiles({ parent: args.parent, baseTree: args.baseTree, files: [{ path: args.path, text: args.text }], message: args.message });
-  }
-  async commitFiles(args: { parent: string; baseTree: string; files: Array<{ path: string; text: string }>; message: string }) {
-    const sha = `c${++this.n}`;
-    const files = { ...this.commits.get(args.parent)!.files };
-    for (const f of args.files) files[f.path] = f.text;
-    this.commits.set(sha, {
-      parents: [args.parent], tree: `t-${sha}`, files,
-      author: GITHUB_APP_BOT_LOGIN, committer: "web-flow", verified: true,
-    });
-    this.log.push(`commit:${args.files.map((f) => path.basename(f.path)).join("+")}`);
-    return { commitSha: sha, treeSha: `t-${sha}` };
-  }
-  async createBotBranch(branch: string, sha: string) {
-    this.refs.set(branch, sha);
-    this.log.push(`create-branch:${branch}`);
-  }
-  async forceUpdateBotBranch(branch: string, sha: string) {
-    this.refs.set(branch, sha);
-    this.log.push(`force-update:${branch}`);
-  }
-  async branchCommits(branch: string) {
-    const head = this.refs.get(branch);
-    const c = head ? this.commits.get(head)! : null;
-    return c
-      ? [{ sha: head!, authorLogin: c.author, committerLogin: c.committer ?? c.author, verified: c.verified === true }]
-      : [];
-  }
-  async findOpenPull(branch: string) {
-    return this.pulls.find((p) => p.state === "open" && p.branch === branch) ?? null;
-  }
-  // An open PR's head follows its branch; a merged one keeps the head it was merged with.
-  async getPull(n: number) {
-    const pull = this.pulls.find((p) => p.number === n)!;
-    return { ...pull, headSha: pull.headSha ?? this.refs.get(pull.branch) ?? null };
-  }
-  merge(n: number) {
-    const pull = this.pulls.find((p) => p.number === n)!;
-    pull.state = "closed";
-    pull.merged = true;
-    pull.headSha = this.refs.get(pull.branch)!;
-    this.refs.set("main", pull.headSha);
-  }
-  async createPull(args: { branch: string; title: string; body: string }) {
-    const pull: FakePull = { number: 200 + this.pulls.length, url: `https://github.com/x/pull/${200 + this.pulls.length}`, state: "open", merged: false, headSha: null, ...args };
-    this.pulls.push(pull);
-    this.log.push(`create-pull:${args.branch}`);
-    return pull;
-  }
-  async updatePull(n: number, args: { title: string; body: string }) {
-    const pull = this.pulls.find((p) => p.number === n)!;
-    Object.assign(pull, args);
-    this.log.push(`update-pull:${pull.branch}`);
-    return pull;
-  }
-  async closePull(n: number) {
-    const pull = this.pulls.find((p) => p.number === n)!;
-    pull.state = "closed";
-    this.log.push(`close-pull:${pull.branch}`);
-  }
-  head(branch: string): FakeCommit {
-    return this.commits.get(this.refs.get(branch)!)!;
-  }
-}
-
 function request(uid: string): CallableRequest<unknown> {
   return { auth: { uid, token: { admin: true } }, data: {} } as unknown as CallableRequest<unknown>;
 }
@@ -155,7 +53,7 @@ function request(uid: string): CallableRequest<unknown> {
 function world() {
   const store = new FakeFirestore({ now: Timestamp.fromDate(NOW) });
   store.seed(`admins/${ADMIN}`, { addedAt: 1 });
-  const repo = new FakeRepo();
+  const repo = new FakeRepo({ [CSV_PATH]: CSV, [OCCASIONS_PATH]: JSON_TEXT, [VOCABULARY_PATH]: DART_TEXT });
   let run = 0;
   const deps = {
     db: store.db,
@@ -208,7 +106,7 @@ const cases: UnitCase[] = [
       assertEqual(
         w.repo.log.join(","),
         [
-          "commit:Butlery_Ingredients_INGREDIENTS.csv", `create-branch:${INGREDIENT_BOT_BRANCH}`, `create-pull:${INGREDIENT_BOT_BRANCH}`,
+          "commit:Butlery_Ingredients_INGREDIENTS.csv+naring_matchning.json", `create-branch:${INGREDIENT_BOT_BRANCH}`, `create-pull:${INGREDIENT_BOT_BRANCH}`,
           "commit:occasions.json+occasion_vocabulary.g.dart", `create-branch:${OCCASION_BOT_BRANCH}`, `create-pull:${OCCASION_BOT_BRANCH}`,
         ].join(","),
         "calls",
@@ -332,7 +230,7 @@ const cases: UnitCase[] = [
     name: "word-list proposals that fill the shared read make the ingredient part refuse, not truncate",
     fn: async () => {
       const w = world();
-      for (let i = 0; i < 701; i++) seedWords(w.store, `f${i}`, TITLE, TITLE_NOW, [`w${i}`]);
+      for (let i = 0; i < MAX_QUEUE + MAX_OCCASION_QUEUE + MAX_NUTRITION_QUEUE + 1; i++) seedWords(w.store, `f${i}`, TITLE, TITLE_NOW, [`w${i}`]);
       let code = "";
       await w.call().catch((err: { message: string }) => { code = err.message; });
       assertEqual(code, "too-many-proposals", "refused");

@@ -41,6 +41,7 @@ import { CsvWriteError } from "./ingredient-csv-writer";
 import { buildPrBody, BodyConflict, BodyProposal, PR_TITLE } from "./ingredient-pr-body";
 import { OccasionFileError } from "./occasion-vocabulary";
 import { MAX_OCCASION_QUEUE, OccasionChangePrResult, runOccasionChangePr } from "./occasion-change-pr";
+import { MAX_NUTRITION_QUEUE, NutritionChangePrResult, rebuiltNutritionFiles, runNutritionChangePr } from "./nutrition-change-pr";
 
 export const RATE_LIMIT_KEY = "createIngredientChangePr";
 export const GLOBAL_RATE_LIMIT_KEY = "createIngredientChangePrGlobal";
@@ -73,7 +74,12 @@ export interface IngredientChangePrResult {
   // when that part failed; `occasionError` then holds its error code.
   occasion: OccasionChangePrResult | null;
   occasionError: string | null;
+  // The nutrition review's PR, likewise on its own branch.
+  nutrition: NutritionChangePrResult | null;
+  nutritionError: string | null;
 }
+
+type IngredientPart = Omit<IngredientChangePrResult, "occasion" | "occasionError" | "nutrition" | "nutritionError">;
 
 export interface CreateIngredientChangePrDeps {
   db: Firestore;
@@ -100,11 +106,13 @@ export async function handleCreateIngredientChangePr(
   await acquireLock(deps.db, runId, deps.now());
   let occasion: OccasionChangePrResult | null = null;
   let occasionError: string | null = null;
+  let nutrition: NutritionChangePrResult | null = null;
+  let nutritionError: string | null = null;
   try {
     const github = await deps.connect();
-    // The two PRs are independent: a failure in one never stops the other.
+    // The three PRs are independent: a failure in one never stops the others.
     let ingredientFailure: unknown = null;
-    let ingredient: Omit<IngredientChangePrResult, "occasion" | "occasionError"> | null = null;
+    let ingredient: IngredientPart | null = null;
     try {
       ingredient = await runIngredientChangePr(deps.db, github, deps.now());
     } catch (err) {
@@ -115,14 +123,19 @@ export async function handleCreateIngredientChangePr(
     } catch (err) {
       occasionError = toHttpsError(err, uid, "occasion").message;
     }
+    try {
+      nutrition = await runNutritionChangePr(deps.db, github, deps.now());
+    } catch (err) {
+      nutritionError = toHttpsError(err, uid, "nutrition").message;
+    }
     if (ingredient === null) throw ingredientFailure;
-    const result: IngredientChangePrResult = { ...ingredient, occasion, occasionError };
+    const result: IngredientChangePrResult = { ...ingredient, occasion, occasionError, nutrition, nutritionError };
     await writeRunRecord(deps.db, uid, { outcome: "ok", result }, deps.now());
     logger.info("ingredient_change_pr", { admin_hash: hashUid(uid), ...result });
     return result;
   } catch (err) {
     const failure = toHttpsError(err, uid, "ingredient");
-    await writeRunRecord(deps.db, uid, { outcome: "failed", errorCode: failure.message, occasion, occasionError }, deps.now());
+    await writeRunRecord(deps.db, uid, { outcome: "failed", errorCode: failure.message, occasion, occasionError, nutrition, nutritionError }, deps.now());
     throw failure;
   } finally {
     await releaseLock(deps.db, runId).catch((err) =>
@@ -135,7 +148,7 @@ export async function handleCreateIngredientChangePr(
 }
 
 /** Every error leaves as a code; a message from GitHub or Firestore never does. */
-function toHttpsError(err: unknown, uid: string, part: "ingredient" | "occasion"): HttpsError {
+function toHttpsError(err: unknown, uid: string, part: "ingredient" | "occasion" | "nutrition"): HttpsError {
   if (err instanceof HttpsError) return err;
   let code = "internal-error";
   let kind: "unavailable" | "internal" | "failed-precondition" = "internal";
@@ -207,17 +220,18 @@ export async function releaseLock(db: Firestore, runId: string): Promise<void> {
 }
 
 // Ingredient proposals carry no `kind`; a word-list proposal (step D) is
-// left to occasion-change-pr.ts.
+// left to occasion-change-pr.ts and a nutrition proposal to
+// nutrition-change-pr.ts.
 const isIngredientProposal = (d: QueryDocumentSnapshot) => d.get("kind") == null;
 
 async function byStatus(db: Firestore, status: string) {
-  // Word-list proposals share the collection, so the read leaves room for
-  // them before the cap is judged on ingredient proposals alone.
+  // Word-list and nutrition proposals share the collection, so the read
+  // leaves room for them before the cap is judged on ingredient proposals alone.
   const snap = await db.collection(Collections.ingredientChangeRequests)
     .where("status", "==", status)
-    .limit(MAX_QUEUE + MAX_OCCASION_QUEUE + 1)
+    .limit(MAX_QUEUE + MAX_OCCASION_QUEUE + MAX_NUTRITION_QUEUE + 1)
     .get();
-  if (snap.size > MAX_QUEUE + MAX_OCCASION_QUEUE) throw new HttpsError("failed-precondition", "too-many-proposals");
+  if (snap.size > MAX_QUEUE + MAX_OCCASION_QUEUE + MAX_NUTRITION_QUEUE) throw new HttpsError("failed-precondition", "too-many-proposals");
   return snap.docs.filter(isIngredientProposal);
 }
 
@@ -236,7 +250,7 @@ export async function runIngredientChangePr(
   db: Firestore,
   github: RepoClient,
   now: Date,
-): Promise<Omit<IngredientChangePrResult, "occasion" | "occasionError">> {
+): Promise<IngredientPart> {
   const branch = await readBotBranch(github, INGREDIENT_BOT_BRANCH);
   const { mainSha, openPull } = branch;
 
@@ -282,7 +296,9 @@ export async function runIngredientChangePr(
       branch: INGREDIENT_BOT_BRANCH,
       state: branch,
       mainTreeSha: main.treeSha,
-      files: [{ path: CSV_PATH, text: plan.text }],
+      // The nutrition table reads this list's names and aliases, so both
+      // generated nutrition files are rebuilt in the same commit.
+      files: [{ path: CSV_PATH, text: plan.text }, ...await rebuiltNutritionFiles(github, mainSha, plan.text)],
       title: PR_TITLE,
       body: buildPrBody(bodyInput(plan, queued)),
       message: `${PR_TITLE}\n\n${plan.appliedIds.length} förslag.`,
@@ -371,7 +387,11 @@ function bodyInput(plan: ChangePlan, queued: QueuedProposal[]) {
 
 type RunRecord =
   | { outcome: "ok"; result: IngredientChangePrResult }
-  | { outcome: "failed"; errorCode: string; occasion: OccasionChangePrResult | null; occasionError: string | null };
+  | {
+    outcome: "failed"; errorCode: string;
+    occasion: OccasionChangePrResult | null; occasionError: string | null;
+    nutrition: NutritionChangePrResult | null; nutritionError: string | null;
+  };
 
 /** Best-effort: never throws, so it cannot mask the run's own result or error. */
 async function writeRunRecord(
@@ -383,6 +403,8 @@ async function writeRunRecord(
   const r = record.outcome === "ok" ? record.result : null;
   const occasion = r ? r.occasion : record.outcome === "failed" ? record.occasion : null;
   const occasionError = r ? r.occasionError : record.outcome === "failed" ? record.occasionError : null;
+  const nutrition = r ? r.nutrition : record.outcome === "failed" ? record.nutrition : null;
+  const nutritionError = r ? r.nutritionError : record.outcome === "failed" ? record.nutritionError : null;
   try {
     await db.collection(Collections.ingredientChangeRuns).doc().set({
       adminUidHash: hashUid(uid),
@@ -401,6 +423,14 @@ async function writeRunRecord(
         }
         : null,
       occasionErrorCode: occasionError,
+      nutritionPrNumber: nutrition ? nutrition.prNumber : null,
+      nutritionCounts: nutrition
+        ? {
+          applied: nutrition.applied, conflicts: nutrition.conflicts, rejected: nutrition.rejected,
+          reopened: nutrition.reopened, merged: nutrition.merged, skipped: nutrition.skipped,
+        }
+        : null,
+      nutritionErrorCode: nutritionError,
       expireAt: Timestamp.fromMillis(now.getTime() + RUN_RETENTION_MS),
     });
   } catch (err) {
