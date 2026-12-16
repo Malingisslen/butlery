@@ -4,6 +4,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// The one confirmation before something is deleted, removed or left
@@ -110,7 +111,7 @@ class DestructiveConfirmationDialog extends BaseDialog<bool> {
     String? secondaryActionText,
     IconData primaryActionIcon = ButleryIcons.trash2,
   }) {
-    return showDialog<bool>(
+    return showButleryDialog<bool>(
       context: context,
       // A tap outside while onConfirm runs would close the dialog with null
       // and leave the caller without the outcome of work still in progress.

@@ -7,6 +7,7 @@ import 'package:butlery/theme/component_themes.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/error_sanitizer.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
@@ -250,7 +251,7 @@ class ConfirmationDialog extends BaseDialog<bool> {
     String? secondaryActionText,
     IconData? primaryActionIcon,
   }) {
-    return showDialog<bool>(
+    return showButleryDialog<bool>(
       context: context,
       builder: (context) => ConfirmationDialog(
         title: title,
@@ -438,7 +439,7 @@ class LoadingDialog extends StatelessWidget {
     required String message,
     bool canCancel = false,
   }) {
-    showDialog(
+    showButleryDialog<void>(
       context: context,
       barrierDismissible: canCancel,
       builder: (context) => LoadingDialog(

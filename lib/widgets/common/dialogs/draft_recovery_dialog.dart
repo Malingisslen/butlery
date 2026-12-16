@@ -35,7 +35,7 @@ class DraftRecoveryDialog extends StatelessWidget {
   }) async {
     if (availableDrafts.isEmpty) return null;
 
-    return showDialog<String?>(
+    return showButleryDialog<String?>(
       context: context,
       barrierDismissible: false, // Force user to make choice
       builder: (context) => DraftRecoveryDialog(
