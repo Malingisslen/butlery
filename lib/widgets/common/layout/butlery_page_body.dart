@@ -31,8 +31,8 @@ class ButleryPageBody extends StatelessWidget {
   final PageWidth width;
   final AlignmentDirectional alignment;
 
-  /// The page's side margin as padding: tokens.json space.layoutMargin, 20
-  /// under 360 dp and 24 from there. Put it on the scrolling list rather
+  /// The page's side margin as padding: tokens.json space.layoutMargin.
+  /// Put it on the scrolling list rather
   /// than around it, so the scrollbar stays at the edge.
   static EdgeInsetsDirectional margin(
     BuildContext context, {

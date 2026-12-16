@@ -294,8 +294,7 @@ class _PantrySection extends StatefulWidget {
   final List<PantryItem> items;
   final bool initiallyExpanded;
 
-  /// "Utgår snart" takes the saffron bar and the warning tone; the places do
-  /// not.
+  /// "Utgår snart" takes the warning tone; the places do not.
   final bool urgent;
 
   @override

@@ -90,8 +90,8 @@ void main() {
   );
 
   for (final dark in [false, true]) {
-    testWidgets('a standard band has no bar and a warning band keeps a saffron '
-        'one in ${dark ? 'dark' : 'light'} mode', (tester) async {
+    testWidgets('a standard band has no frame and a warning band has a saffron '
+        'hairline frame in ${dark ? 'dark' : 'light'} mode', (tester) async {
       final brightness = dark ? Brightness.dark : Brightness.light;
       Color? barOf(WidgetTester tester) {
         final border = tester
@@ -100,7 +100,7 @@ void main() {
             .whereType<BoxDecoration>()
             .map((d) => d.border)
             .whereType<Border>()
-            .where((b) => b.left.width == 3)
+            .where((b) => b.isUniform && b.left.width == 1)
             .firstOrNull;
         return border?.left.color;
       }

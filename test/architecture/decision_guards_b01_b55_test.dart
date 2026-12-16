@@ -42,10 +42,11 @@ void main() {
     expect(AppDimensions.minTouchTarget, 48);
   });
 
-  test('B-36 rumsskalan har sex steg och 20 som layoutmarginal', () {
+  test('B-36 rumsskalan har sex steg och 16 som layoutmarginal', () {
     final space = tokens['space'] as Map<String, dynamic>;
     expect(space['scale'], [4, 8, 12, 16, 24, 32]);
-    expect((space['layoutMargin'] as Map)['320'], 20);
+    expect((space['layoutMargin'] as Map)['320'], 16);
+    expect((space['layoutMargin'] as Map)['360-430'], 16);
   });
 
   test('B-38 radieskalan är 0 · 2 · 8 · 12 · 999', () {

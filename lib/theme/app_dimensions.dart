@@ -15,7 +15,6 @@ class AppDimensions {
   // of these or is retired by a later migration package.
 
   /// The canonical spacing scale: six steps, nothing between them.
-  /// `space20` is deliberately absent — 20 is the layout margin, not a step.
   static const double space4 = 4.0;
   static const double space8 = 8.0;
   static const double space12 = 12.0;
@@ -23,21 +22,11 @@ class AppDimensions {
   static const double space24 = 24.0;
   static const double space32 = 32.0;
 
-  /// Layout margin, by viewport width. Not part of the spacing scale.
-  static const double layoutMarginNarrow = 20.0; // 320dp
-  static const double layoutMargin = 24.0; // 360-430dp
+  /// The page's side margin (tokens.json space.layoutMargin).
+  static const double layoutMargin = 16.0;
 
-  /// The width where the layout margin goes from 20 to 24 (tokens.json
-  /// space.layoutMargin, "320" and "360-430").
-  static const double layoutMarginWideFrom = 360.0;
-
-  /// The page's side margin for [context]: 20 below 360 dp, 24 from there
-  /// (tokens.json:464-467, space.layoutMargin). This is the only place 20
-  /// survives: it is a margin, never a step on the spacing scale.
-  static double layoutMarginOf(BuildContext context) =>
-      MediaQuery.sizeOf(context).width < layoutMarginWideFrom
-      ? layoutMarginNarrow
-      : layoutMargin;
+  /// The page's side margin for [context].
+  static double layoutMarginOf(BuildContext context) => layoutMargin;
 
   /// The canonical radius scale.
   /// sharp 0 — editorial surfaces (tables, calendar, step cards)

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -227,6 +228,42 @@ void main() {
         tester.getSize(drawn.first).height,
         AppDimensions.underlineTabHeight,
       );
+    });
+
+    testWidgets('the bar under the chosen tab is the action colour', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Column(
+            children: [
+              UnderlineTabs<String>(
+                values: const ['a', 'b'],
+                labelOf: (v) => 'Flik $v',
+                selected: 'a',
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      );
+
+      Color barOf(String label) {
+        final box = tester.widget<Container>(
+          find
+              .ancestor(of: find.text(label), matching: find.byType(Container))
+              .first,
+        );
+        return ((box.decoration! as BoxDecoration).border! as Border)
+            .bottom
+            .color;
+      }
+
+      final brightness = Theme.of(
+        tester.element(find.text('Flik a')),
+      ).brightness;
+      expect(barOf('Flik a'), AppModeColors.actionPrimary(brightness));
+      expect(barOf('Flik b'), isNot(barOf('Flik a')));
     });
 
     testWidgets('ButlerySegmentSwitch is a radio group', (tester) async {

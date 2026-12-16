@@ -80,7 +80,7 @@ void main() {
 
   group('the top bar margin is space.layoutMargin (Q-P4-14)', () {
     for (final (width, margin) in [
-      (320.0, AppDimensions.layoutMarginNarrow),
+      (320.0, AppDimensions.layoutMargin),
       (400.0, AppDimensions.layoutMargin),
     ]) {
       testWidgets('title and content share a left edge at $width dp', (
