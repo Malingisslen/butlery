@@ -1617,15 +1617,6 @@
   "tagDetailDeleteTagConfirm": "Radera taggen?",
   "tagDetailDeleted": "Taggen raderad",
   "tagDetailCouldNotDelete": "Kunde inte radera taggen",
-  "tagDetailRuleCalculating": "Beräknar …",
-  "tagDetailRuleMatches": "{count, plural, =1{1 recept matchar} other{{count} recept matchar}}",
-  "@tagDetailRuleMatches": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "tagDetailRuleNoConditions": "Inga villkor",
   "tagDetailRuleOperatorAnd": " och ",
   "tagDetailRuleOperatorOr": " eller ",
@@ -1719,27 +1710,18 @@
     }
   },
   "ruleEditTitle": "Redigera regel",
-  "ruleCreateTitle": "Skapa regel",
   "ruleNewTitle": "Ny regel",
   "ruleNameLabel": "Regelnamn",
   "ruleNameHint": "Till exempel ”Fiskrecept”",
   "ruleNameRequired": "Ange ett regelnamn",
-  "ruleApplyToTag": "Tillämpa på tagg",
-  "ruleSelectTag": "Välj en tagg",
   "ruleMatchModeLabel": "Matchningsläge",
-  "ruleMatchModeAllConditions": "Alla villkor (AND)",
-  "ruleMatchModeAnyCondition": "Något villkor (OR)",
   "ruleMatchModeAllShort": "Alla villkor",
   "ruleMatchModeAnyShort": "Något villkor",
   "ruleConditionsLabel": "Villkor",
   "ruleEnabledTitle": "Regel aktiverad",
-  "ruleEnabledSubtitle": "Regeln tillämpas på recept",
   "ruleEnabledNewRecipes": "Regeln tillämpas på nya recept",
   "rulePausedSubtitle": "Regeln är pausad",
-  "ruleApplyToExisting": "Applicera på befintliga recept",
-  "ruleTagMatchingImmediately": "Tagga matchande recept omedelbart",
   "ruleRemoveCondition": "Ta bort villkor",
-  "ruleSelectProperty": "Välj egenskap …",
   "ruleAllConditionsNeedValue": "Alla villkor måste ha ett värde",
   "ruleHintIngredient": "Till exempel ”kyckling”, ”lax”",
   "ruleHintProperty": "Till exempel ”seafood”, ”meat”, ”dairy”",
@@ -1747,30 +1729,12 @@
   "ruleHintSourceUrl": "Till exempel ”bbc.com”, ”reddit.com”",
   "ruleHintCuisine": "Till exempel ”italian”, ”asian”",
   "ruleHintDietary": "Till exempel ”vegetarian”, ”vegan”",
-  "ruleHintTime": "Tid att laga, i minuter",
   "ruleHintTimeShort": "Tid i minuter",
   "ruleHintRating": "Betyg (1-5)",
-  "ruleHintRecency": "Antal dagar sedan receptet lades till",
   "ruleHintRecencyShort": "Antal dagar",
   "ruleHintOwnership": "Till exempel ”personal”, ”shared”, ”collaborative”",
   "ruleHintHasImage": "true eller false",
   "ruleHintCompleteness": "Till exempel ”description”, ”ingredients”",
-  "ruleCategoryAllergens": "Allergener",
-  "ruleCategoryLactose": "Laktos",
-  "ruleCategoryMeat": "Kött",
-  "ruleCategorySeafood": "Fisk & skaldjur",
-  "ruleCategoryAnimal": "Animaliskt",
-  "ruleCategoryDiet": "Kost",
-  "ruleCategoryOther": "Övrigt",
-  "rulePropertyRetired": "{property} – inte längre giltig",
-  "@rulePropertyRetired": {
-    "description": "Dropdown entry for a rule's stored property value that is no longer in the valid vocabulary (e.g. retired 'wheat')",
-    "placeholders": {
-      "property": {
-        "type": "String"
-      }
-    }
-  },
   "tagResultNoAllergens": "Inga av dina allergener hittades",
   "tagResultOutdated": "Taggarna kan uppdateras",
   "tagResultCoverage": "Täckning",

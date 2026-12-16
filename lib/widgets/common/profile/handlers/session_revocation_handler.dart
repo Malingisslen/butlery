@@ -10,9 +10,9 @@ import 'package:butlery/services/auth/session_revocation_service.dart';
 import 'package:butlery/services/auth/sessions_revoked_notice.dart';
 import 'package:butlery/utils/shared_preferences_safe.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// "Logga ut från alla enheter" (BUT-2481): confirm, sign in again with the
 /// provider, ask the server, then this device keeps its own session.
@@ -98,21 +98,22 @@ class SessionRevocationHandler {
     required String body,
     required String action,
   }) async {
-    final result = await showDialog<bool>(
+    final result = await showButleryDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
+      builder: (dialogContext) => ButleryDialog(
+        title: title,
+        scrollable: false,
         content: Text(body),
-        actions: stackedDialogActions([
+        actions: [
           DialogCancelButton(
             onPressed: () => Navigator.pop(dialogContext, false),
           ),
           // Not error red: nothing is deleted, other devices just sign in again.
-          FilledButton(
+          ButleryDialogPrimary(
+            label: action,
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(action),
           ),
-        ]),
+        ],
       ),
     );
     return result ?? false;

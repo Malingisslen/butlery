@@ -13,7 +13,6 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
-import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -28,11 +27,9 @@ import 'package:butlery/widgets/import/platform_badge_widget.dart';
 import 'package:butlery/widgets/import/text_line_selector.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
-import 'package:butlery/widgets/tagging/personal_tag_rule_dialog.dart';
 import 'package:butlery/widgets/tagging/personal_tag_selector.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
-import '../../infrastructure/builders/personal_tag_builder.dart';
 import '../../infrastructure/helpers/tagging_test_helper.dart';
 
 class _EmptyViewModel extends ChangeNotifier implements PersonalTagViewModel {
@@ -482,118 +479,6 @@ void main() {
           _glyphColor(tester, find.byIcon(ButleryIcons.refreshCw)),
           AppModeColors.textWarning(theme.brightness),
         );
-      });
-
-      testWidgets('the rule dialog error is the danger tint with '
-          'onErrorContainer and no border', (tester) async {
-        final tag = PersonalTag(
-          id: 't1',
-          name: 'Favoriter',
-          createdAt: DateTime(2026, 1, 1),
-          updatedAt: DateTime(2026, 1, 1),
-        );
-        await tester.binding.setSurfaceSize(const Size(900, 1600));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        // The condition dropdowns overflow the dialog's width in a test
-        // viewport; this test reads the notice, not the condition card.
-        final originalHandler = FlutterError.onError;
-        FlutterError.onError = (details) {
-          if (details.exceptionAsString().contains('overflowed')) return;
-          originalHandler?.call(details);
-        };
-        addTearDown(() => FlutterError.onError = originalHandler);
-        await _pump(
-          tester,
-          theme,
-          Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => PersonalTagRuleDialog(
-                  availableTags: [tag],
-                  preselectedTagId: 't1',
-                ),
-              ),
-              child: const Text('Öppna'),
-            ),
-          ),
-        );
-        await tester.tap(find.text('Öppna'));
-        await tester.pumpAndSettle();
-
-        await tester.enterText(find.byType(TextFormField).first, 'Regel');
-        await tester.tap(find.text('Skapa'));
-        await tester.pump();
-
-        final decoration = _decorationAbove(
-          tester,
-          find.byIcon(ButleryIcons.triangleAlert),
-        );
-        expect(decoration.color, modeColors.surfaceTintDanger);
-        expect(decoration.border, isNull);
-        expect(
-          _glyphColor(tester, find.byIcon(ButleryIcons.triangleAlert)),
-          cs.onErrorContainer,
-        );
-        expect(
-          _labelColorBeside(tester, find.byIcon(ButleryIcons.triangleAlert)),
-          cs.onErrorContainer,
-        );
-      });
-
-      testWidgets('the rule dialog saves and closes with its busy button '
-          'drawn in the row', (tester) async {
-        final tag = PersonalTag(
-          id: 't1',
-          name: 'Favoriter',
-          createdAt: DateTime(2026, 1, 1),
-          updatedAt: DateTime(2026, 1, 1),
-        );
-        final rule = PersonalTagRuleBuilder()
-            .withTagId('t1')
-            .withName('Regel')
-            .withIngredientCondition('kyckling')
-            .build();
-        await tester.binding.setSurfaceSize(const Size(900, 1600));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final originalHandler = FlutterError.onError;
-        FlutterError.onError = (details) {
-          if (details.exceptionAsString().contains('overflowed')) return;
-          originalHandler?.call(details);
-        };
-        addTearDown(() => FlutterError.onError = originalHandler);
-        Object? popped;
-        await _pump(
-          tester,
-          theme,
-          Builder(
-            builder: (context) => TextButton(
-              onPressed: () async {
-                popped = await showDialog<Object?>(
-                  context: context,
-                  builder: (_) => PersonalTagRuleDialog(
-                    availableTags: [tag],
-                    existingRule: rule,
-                  ),
-                );
-              },
-              child: const Text('Öppna'),
-            ),
-          ),
-        );
-        await tester.tap(find.text('Öppna'));
-        await tester.pumpAndSettle();
-
-        // Saving pops in the same step that sets the busy style, so the
-        // exit animation is what draws the busy button.
-        await tester.tap(find.text('Spara'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byType(PersonalTagRuleDialog), findsNothing);
-        expect(popped, isNotNull);
       });
     });
 

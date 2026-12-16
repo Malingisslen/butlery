@@ -42,11 +42,7 @@ enum DigestFrequency {
   /// value reads as "still subscribed", never as a silent unsubscribe.
   ///
   /// `'daily'` therefore becomes [weekly] rather than being shown as a retired
-  /// option. BUT-1618 (`personal_tag_rule_dialog.dart`) does the opposite for a
-  /// retired tag property, and rightly: there the system cannot name an
-  /// equivalent, so only the user can decide. Here it can — both consumers
-  /// treat `'daily'` and `'weekly'` identically, so a "Dagligen" option would
-  /// promise a cadence that does not exist.
+  /// option.
   ///
   /// Do NOT tighten the backend to `=== "weekly"` (BUT-1844). Every value it
   /// does not recognise would then stop meaning "send", which is a silent

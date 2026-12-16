@@ -7,7 +7,6 @@ export 'tag_result_display.dart';
 export 'tag_editor_dialog.dart';
 
 // Personal tags
-export 'personal_tag_rule_dialog.dart';
 export 'personal_tag_selector.dart';
 
 // Tag detail sub-widgets

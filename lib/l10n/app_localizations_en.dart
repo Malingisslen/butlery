@@ -2293,20 +2293,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagDetailCouldNotDelete => 'Could not delete tag';
 
   @override
-  String get tagDetailRuleCalculating => 'Calculating …';
-
-  @override
-  String tagDetailRuleMatches(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes match',
-      one: '1 recipe matches',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get tagDetailRuleNoConditions => 'No conditions';
 
   @override
@@ -2462,9 +2448,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleEditTitle => 'Edit rule';
 
   @override
-  String get ruleCreateTitle => 'Create rule';
-
-  @override
   String get ruleNewTitle => 'New rule';
 
   @override
@@ -2477,19 +2460,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleNameRequired => 'Enter a rule name';
 
   @override
-  String get ruleApplyToTag => 'Apply to tag';
-
-  @override
-  String get ruleSelectTag => 'Select a tag';
-
-  @override
   String get ruleMatchModeLabel => 'Match mode';
-
-  @override
-  String get ruleMatchModeAllConditions => 'All conditions (AND)';
-
-  @override
-  String get ruleMatchModeAnyCondition => 'Any condition (OR)';
 
   @override
   String get ruleMatchModeAllShort => 'All conditions';
@@ -2504,25 +2475,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleEnabledTitle => 'Rule enabled';
 
   @override
-  String get ruleEnabledSubtitle => 'Rule is applied to recipes';
-
-  @override
   String get ruleEnabledNewRecipes => 'Rule is applied to new recipes';
 
   @override
   String get rulePausedSubtitle => 'Rule is paused';
 
   @override
-  String get ruleApplyToExisting => 'Apply to existing recipes';
-
-  @override
-  String get ruleTagMatchingImmediately => 'Tag matching recipes immediately';
-
-  @override
   String get ruleRemoveCondition => 'Remove condition';
-
-  @override
-  String get ruleSelectProperty => 'Select property …';
 
   @override
   String get ruleAllConditionsNeedValue => 'All conditions must have a value';
@@ -2546,16 +2505,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleHintDietary => 'E.g. “vegetarian”, “vegan”';
 
   @override
-  String get ruleHintTime => 'Cooking time in minutes';
-
-  @override
   String get ruleHintTimeShort => 'Time in minutes';
 
   @override
   String get ruleHintRating => 'Rating (1-5)';
-
-  @override
-  String get ruleHintRecency => 'Days since recipe was added';
 
   @override
   String get ruleHintRecencyShort => 'Number of days';
@@ -2568,32 +2521,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ruleHintCompleteness => 'E.g. “description”, “ingredients”';
-
-  @override
-  String get ruleCategoryAllergens => 'Allergens';
-
-  @override
-  String get ruleCategoryLactose => 'Lactose';
-
-  @override
-  String get ruleCategoryMeat => 'Meat';
-
-  @override
-  String get ruleCategorySeafood => 'Fish & seafood';
-
-  @override
-  String get ruleCategoryAnimal => 'Animal';
-
-  @override
-  String get ruleCategoryDiet => 'Diet';
-
-  @override
-  String get ruleCategoryOther => 'Other';
-
-  @override
-  String rulePropertyRetired(String property) {
-    return '$property – no longer valid';
-  }
 
   @override
   String get tagResultNoAllergens => 'None of your allergens were found';

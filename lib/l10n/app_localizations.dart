@@ -3482,18 +3482,6 @@ abstract class AppLocalizations {
   /// **'Kunde inte radera taggen'**
   String get tagDetailCouldNotDelete;
 
-  /// No description provided for @tagDetailRuleCalculating.
-  ///
-  /// In sv, this message translates to:
-  /// **'Beräknar …'**
-  String get tagDetailRuleCalculating;
-
-  /// No description provided for @tagDetailRuleMatches.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept matchar} other{{count} recept matchar}}'**
-  String tagDetailRuleMatches(int count);
-
   /// No description provided for @tagDetailRuleNoConditions.
   ///
   /// In sv, this message translates to:
@@ -3776,12 +3764,6 @@ abstract class AppLocalizations {
   /// **'Redigera regel'**
   String get ruleEditTitle;
 
-  /// No description provided for @ruleCreateTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapa regel'**
-  String get ruleCreateTitle;
-
   /// No description provided for @ruleNewTitle.
   ///
   /// In sv, this message translates to:
@@ -3806,35 +3788,11 @@ abstract class AppLocalizations {
   /// **'Ange ett regelnamn'**
   String get ruleNameRequired;
 
-  /// No description provided for @ruleApplyToTag.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tillämpa på tagg'**
-  String get ruleApplyToTag;
-
-  /// No description provided for @ruleSelectTag.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj en tagg'**
-  String get ruleSelectTag;
-
   /// No description provided for @ruleMatchModeLabel.
   ///
   /// In sv, this message translates to:
   /// **'Matchningsläge'**
   String get ruleMatchModeLabel;
-
-  /// No description provided for @ruleMatchModeAllConditions.
-  ///
-  /// In sv, this message translates to:
-  /// **'Alla villkor (AND)'**
-  String get ruleMatchModeAllConditions;
-
-  /// No description provided for @ruleMatchModeAnyCondition.
-  ///
-  /// In sv, this message translates to:
-  /// **'Något villkor (OR)'**
-  String get ruleMatchModeAnyCondition;
 
   /// No description provided for @ruleMatchModeAllShort.
   ///
@@ -3860,12 +3818,6 @@ abstract class AppLocalizations {
   /// **'Regel aktiverad'**
   String get ruleEnabledTitle;
 
-  /// No description provided for @ruleEnabledSubtitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Regeln tillämpas på recept'**
-  String get ruleEnabledSubtitle;
-
   /// No description provided for @ruleEnabledNewRecipes.
   ///
   /// In sv, this message translates to:
@@ -3878,29 +3830,11 @@ abstract class AppLocalizations {
   /// **'Regeln är pausad'**
   String get rulePausedSubtitle;
 
-  /// No description provided for @ruleApplyToExisting.
-  ///
-  /// In sv, this message translates to:
-  /// **'Applicera på befintliga recept'**
-  String get ruleApplyToExisting;
-
-  /// No description provided for @ruleTagMatchingImmediately.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tagga matchande recept omedelbart'**
-  String get ruleTagMatchingImmediately;
-
   /// No description provided for @ruleRemoveCondition.
   ///
   /// In sv, this message translates to:
   /// **'Ta bort villkor'**
   String get ruleRemoveCondition;
-
-  /// No description provided for @ruleSelectProperty.
-  ///
-  /// In sv, this message translates to:
-  /// **'Välj egenskap …'**
-  String get ruleSelectProperty;
 
   /// No description provided for @ruleAllConditionsNeedValue.
   ///
@@ -3944,12 +3878,6 @@ abstract class AppLocalizations {
   /// **'Till exempel ”vegetarian”, ”vegan”'**
   String get ruleHintDietary;
 
-  /// No description provided for @ruleHintTime.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tid att laga, i minuter'**
-  String get ruleHintTime;
-
   /// No description provided for @ruleHintTimeShort.
   ///
   /// In sv, this message translates to:
@@ -3961,12 +3889,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Betyg (1-5)'**
   String get ruleHintRating;
-
-  /// No description provided for @ruleHintRecency.
-  ///
-  /// In sv, this message translates to:
-  /// **'Antal dagar sedan receptet lades till'**
-  String get ruleHintRecency;
 
   /// No description provided for @ruleHintRecencyShort.
   ///
@@ -3991,54 +3913,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Till exempel ”description”, ”ingredients”'**
   String get ruleHintCompleteness;
-
-  /// No description provided for @ruleCategoryAllergens.
-  ///
-  /// In sv, this message translates to:
-  /// **'Allergener'**
-  String get ruleCategoryAllergens;
-
-  /// No description provided for @ruleCategoryLactose.
-  ///
-  /// In sv, this message translates to:
-  /// **'Laktos'**
-  String get ruleCategoryLactose;
-
-  /// No description provided for @ruleCategoryMeat.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kött'**
-  String get ruleCategoryMeat;
-
-  /// No description provided for @ruleCategorySeafood.
-  ///
-  /// In sv, this message translates to:
-  /// **'Fisk & skaldjur'**
-  String get ruleCategorySeafood;
-
-  /// No description provided for @ruleCategoryAnimal.
-  ///
-  /// In sv, this message translates to:
-  /// **'Animaliskt'**
-  String get ruleCategoryAnimal;
-
-  /// No description provided for @ruleCategoryDiet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kost'**
-  String get ruleCategoryDiet;
-
-  /// No description provided for @ruleCategoryOther.
-  ///
-  /// In sv, this message translates to:
-  /// **'Övrigt'**
-  String get ruleCategoryOther;
-
-  /// Dropdown entry for a rule's stored property value that is no longer in the valid vocabulary (e.g. retired 'wheat')
-  ///
-  /// In sv, this message translates to:
-  /// **'{property} – inte längre giltig'**
-  String rulePropertyRetired(String property);
 
   /// No description provided for @tagResultNoAllergens.
   ///
