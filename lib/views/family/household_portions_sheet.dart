@@ -104,7 +104,7 @@ class _PortionsContent extends StatelessWidget {
         margin,
         0,
         margin,
-        AppDimensions.layoutMargin,
+        AppDimensions.space24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -47,7 +47,7 @@ class _ArchiveFilterSheet extends StatelessWidget {
         AppDimensions.layoutMarginOf(context),
         0,
         AppDimensions.layoutMarginOf(context),
-        AppDimensions.layoutMargin,
+        AppDimensions.space24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
