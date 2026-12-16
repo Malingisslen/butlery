@@ -2,7 +2,7 @@
 
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -327,7 +327,7 @@ class _ImageGalleryWidgetState extends State<ImageGalleryWidget> {
   /// Handle image tap
   void _handleImageTap(String imageUrl, int index) {
     if (widget.config.enableHapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
 
     if (_isSelectionMode) {
@@ -340,7 +340,7 @@ class _ImageGalleryWidgetState extends State<ImageGalleryWidget> {
   /// Handle image long press
   void _handleImageLongPress(String imageUrl, int index) {
     if (widget.config.enableHapticFeedback) {
-      HapticFeedback.mediumImpact();
+      AppHaptics.medium();
     }
 
     if (widget.onImageLongPress != null) {
@@ -460,13 +460,13 @@ class StaggeredImageGalleryWidget extends StatelessWidget {
           child: GestureDetector(
             onTap: () {
               if (config.enableHapticFeedback) {
-                HapticFeedback.lightImpact();
+                AppHaptics.light();
               }
               onImageTap?.call(index);
             },
             onLongPress: () {
               if (config.enableHapticFeedback) {
-                HapticFeedback.mediumImpact();
+                AppHaptics.medium();
               }
               onImageLongPress?.call(imageUrl);
             },

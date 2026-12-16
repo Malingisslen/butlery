@@ -8,6 +8,7 @@ import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -1202,7 +1203,7 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
         beforeStart: gate?.beforeStart,
         sourcePhrase: parsed != null ? instruction : null,
         onExpired: () {
-          HapticFeedback.mediumImpact();
+          AppHaptics.medium();
           // The messenger is captured before the sheet opens.
           snackBars.showConfirmation(timerExpired);
         },
@@ -1317,7 +1318,7 @@ class CookingStepNavigation extends StatelessWidget {
                       AppDimensions.minTouchTarget,
                     ),
                     onPressed: () {
-                      HapticFeedback.lightImpact();
+                      AppHaptics.light();
                       onFinish!();
                     },
                     icon: ButleryIcons.check,
@@ -1332,7 +1333,7 @@ class CookingStepNavigation extends StatelessWidget {
                     ),
                     onPressed: vm.hasNextStep
                         ? () {
-                            HapticFeedback.lightImpact();
+                            AppHaptics.light();
                             vm.nextStep();
                           }
                         : null,
@@ -1361,7 +1362,7 @@ class _NavButton extends StatelessWidget {
     return TappableWrapper(
       onTap: enabled
           ? () {
-              HapticFeedback.lightImpact();
+              AppHaptics.light();
               onPressed!();
             }
           : null,

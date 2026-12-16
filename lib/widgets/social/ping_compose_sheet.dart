@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -104,7 +104,7 @@ class _PingComposeSheetState extends State<PingComposeSheet> {
       // Haptic is fire-and-forget — awaiting the platform channel hangs in
       // widget tests (no handler registered), and the user doesn't need us
       // to block on the buzz anyway.
-      HapticFeedback.mediumImpact();
+      AppHaptics.medium();
 
       // Capture the messenger + localized string BEFORE popping — once the
       // sheet is gone its context is deactivated and can't walk the

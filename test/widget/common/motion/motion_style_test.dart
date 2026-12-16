@@ -40,6 +40,7 @@ void main() {
           expect(style.duration, AppMotion.standard);
           expect(style.reverseDuration, AppMotion.micro);
           expect(style.curve, AppMotion.curve);
+          expect(style.reverseCurve, AppMotion.exitCurve);
         }
       });
 
@@ -104,6 +105,53 @@ void main() {
           route!.transitionDuration,
           reduced ? Duration.zero : AppMotion.standard,
         );
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('dialog closes on the exit curve, at once under reduced', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _app(
+            reduced,
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showButleryDialog<void>(
+                  context: context,
+                  builder: (_) => const AlertDialog(content: Text('d')),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        Navigator.of(tester.element(find.text('d'))).pop();
+        await tester.pump();
+        // Half of the dialog route's reverse time (the route keeps its
+        // opening time when it closes, since showDialog has no reverse time).
+        await tester.pump(AppMotion.standard ~/ 2);
+        if (reduced) {
+          expect(find.text('d'), findsNothing);
+        } else {
+          final opacity = tester
+              .widget<FadeTransition>(
+                find
+                    .ancestor(
+                      of: find.text('d'),
+                      matching: find.byType(FadeTransition),
+                    )
+                    .first,
+              )
+              .opacity
+              .value;
+          expect(opacity, closeTo(AppMotion.exitCurve.transform(0.5), 0.02));
+          expect(
+            opacity,
+            isNot(closeTo(Curves.easeOut.transform(0.5), 0.02)),
+          );
+        }
         await tester.pumpAndSettle();
       });
 

@@ -2,7 +2,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:butlery/core/utils/animation_utils.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/widgets/common/input/portion_scaler_logic.dart';
@@ -150,7 +150,7 @@ class _PortionScalerState extends State<PortionScaler>
       });
     }
 
-    HapticFeedback.lightImpact();
+    AppHaptics.light();
     widget.onPortionChanged(_currentPortions, _scaledIngredients);
   }
 
@@ -162,7 +162,7 @@ class _PortionScalerState extends State<PortionScaler>
       });
     }
 
-    HapticFeedback.mediumImpact();
+    AppHaptics.medium();
     widget.onPortionChanged(_currentPortions, _scaledIngredients);
   }
 

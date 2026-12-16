@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:butlery/core/utils/animation_utils.dart';
 import 'package:butlery/theme/app_motion.dart';
 
@@ -96,7 +96,7 @@ class _AnimatedPressableState extends State<AnimatedPressable>
     if (!widget.enabled) return;
 
     if (widget.enableHapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
 
     if (!_reduceMotion) {

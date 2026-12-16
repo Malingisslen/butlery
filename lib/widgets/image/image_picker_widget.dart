@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:butlery/core/utils/firebase_url_utils.dart';
@@ -336,7 +336,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
 
     try {
       if (widget.config.enableHapticFeedback) {
-        HapticFeedback.lightImpact();
+        AppHaptics.light();
       }
 
       final imagePickerService = ServiceLocator.get<ImagePickerService>();
@@ -396,7 +396,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
   /// Remove image
   void _removeImage(String imagePath, int index) {
     if (widget.config.enableHapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
 
     final newImages = List<String>.from(widget.selectedImages);

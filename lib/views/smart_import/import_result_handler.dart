@@ -4,7 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/router/manual_entry_route.dart';
 import 'package:butlery/core/constants/routes.dart';
@@ -257,7 +257,7 @@ abstract final class ImportResultHandler {
       AllergenSetupBanner.show(context);
     }
 
-    HapticFeedback.mediumImpact();
+    AppHaptics.medium();
 
     Navigator.of(context).pushReplacementNamed(
       Routes.manualEntry,

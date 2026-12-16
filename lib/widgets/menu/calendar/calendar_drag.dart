@@ -7,7 +7,7 @@ library;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -84,7 +84,7 @@ Widget wrapAsDraggable({
     delay: kIsWeb
         ? const Duration(milliseconds: 150)
         : const Duration(milliseconds: 500),
-    onDragStarted: kIsWeb ? null : HapticFeedback.selectionClick,
+    onDragStarted: AppHaptics.selection,
     feedback: feedback,
     childWhenDragging: ghost,
     child: child,
@@ -111,7 +111,7 @@ Widget wrapAsDropTarget({
       return true;
     },
     onAcceptWithDetails: (details) async {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
       final p = details.data;
       if (p is MovePayload) {
         await moveDishWithUndo(

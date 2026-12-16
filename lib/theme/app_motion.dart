@@ -15,6 +15,12 @@ class AppMotion {
   /// motion.durations.standard
   static const Duration standard = Duration(milliseconds: 240);
 
+  /// motion.durations.clocheLift: the cloche rising.
+  static const Duration clocheLift = Duration(milliseconds: 400);
+
+  /// motion.durations.clocheReturn: the cloche coming back down.
+  static const Duration clocheReturn = Duration(milliseconds: 200);
+
   /// motion.durations.splashLoop: one loop of the start screen.
   static const Duration splashLoop = Duration(milliseconds: 5000);
 
@@ -36,4 +42,10 @@ class AppMotion {
 
   /// motion.easing.standard: cubic-bezier(0.3, 0.9, 0.3, 1).
   static const Curve curve = Cubic(0.3, 0.9, 0.3, 1);
+
+  /// motion.easing.exit: cubic-bezier(0.4, 0, 1, 1), for what leaves.
+  static const Curve exitCurve = Cubic(0.4, 0, 1, 1);
+
+  /// motion.easing.ceremony: cubic-bezier(0.3, 0, 0.15, 1).
+  static const Curve ceremonyCurve = Cubic(0.3, 0, 0.15, 1);
 }

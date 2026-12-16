@@ -5,7 +5,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
+import 'package:butlery/core/utils/haptics.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -246,7 +246,7 @@ class MinaReceptRecipeCard extends StatelessWidget {
           key: Key('recipe-${recipe.id}'),
           direction: DismissDirection.horizontal,
           confirmDismiss: (direction) async {
-            HapticFeedback.mediumImpact();
+            AppHaptics.medium();
             SwipeHintBanner.markUsed(SwipeHintBanner.recipeSwipeSeenKey);
             if (direction == DismissDirection.endToStart) {
               await _confirmDelete(context);

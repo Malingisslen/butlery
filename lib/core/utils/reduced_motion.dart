@@ -59,13 +59,13 @@ extension ReducedMotionDuration on Duration {
 }
 
 /// How a sheet or dialog opens and closes: the motion tokens, or no
-/// animation at all under reduced motion. There is no exit token, so closing
-/// takes [AppMotion.micro].
+/// animation at all under reduced motion.
 AnimationStyle motionStyle(BuildContext context) {
   if (isReducedMotion(context)) return AnimationStyle.noAnimation;
   return const AnimationStyle(
     duration: AppMotion.standard,
     reverseDuration: AppMotion.micro,
     curve: AppMotion.curve,
+    reverseCurve: AppMotion.exitCurve,
   );
 }

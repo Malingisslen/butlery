@@ -93,22 +93,34 @@ void main() {
     expect(AppMotion.fast.inMilliseconds, d['fast']);
     expect(AppMotion.micro.inMilliseconds, d['micro']);
     expect(AppMotion.standard.inMilliseconds, d['standard']);
+    expect(AppMotion.clocheLift.inMilliseconds, d['clocheLift']);
+    expect(AppMotion.clocheReturn.inMilliseconds, d['clocheReturn']);
     expect(AppMotion.splashLoop.inMilliseconds, d['splashLoop']);
     expect(AppMotion.pulse.inMilliseconds, d['pulse']);
     expect(AppMotion.pressScale, motion['pressScale']);
     expect(AppMotion.pressScalePhoto, motion['pressScalePhoto']);
 
-    final bezier = RegExp(
-      r'^cubic-bezier\(([^)]*)\)$',
-    ).firstMatch(((motion['easing'] as Map)['standard'] as String).trim());
-    expect(bezier, isNotNull);
-    final p = bezier!
-        .group(1)!
-        .split(',')
-        .map((s) => double.parse(s.trim()))
-        .toList();
-    final curve = AppMotion.curve as Cubic;
-    expect([curve.a, curve.b, curve.c, curve.d], p);
+    final easing = motion['easing'] as Map<String, dynamic>;
+    List<double> points(String key) {
+      final bezier = RegExp(
+        r'^cubic-bezier\(([^)]*)\)$',
+      ).firstMatch((easing[key] as String).trim());
+      expect(bezier, isNotNull, reason: key);
+      return bezier!
+          .group(1)!
+          .split(',')
+          .map((s) => double.parse(s.trim()))
+          .toList();
+    }
+
+    for (final (key, curve) in [
+      ('standard', AppMotion.curve),
+      ('exit', AppMotion.exitCurve),
+      ('ceremony', AppMotion.ceremonyCurve),
+    ]) {
+      final c = curve as Cubic;
+      expect([c.a, c.b, c.c, c.d], points(key), reason: key);
+    }
   });
 
   // One loop of a reverse-repeating pulse is AppMotion.pulse (R7-4, R8-9).
