@@ -1,0 +1,221 @@
+{
+  "addByAdultA": {
+    "payload": {
+      "id": "row-1",
+      "name": "Mjölk",
+      "amount": 1.0,
+      "unit": "l",
+      "category": "other",
+      "bought": false,
+      "addedByUserId": "adult-a",
+      "addedByDisplayName": "Namn adult-a",
+      "addedAt": {
+        "__timestamp": "2026-12-16T12:00:00.000Z"
+      },
+      "purchasedByUserId": null,
+      "purchasedByDisplayName": null,
+      "purchasedAt": null,
+      "lastModifiedByUserId": null,
+      "lastModifiedByDisplayName": null,
+      "lastModifiedAt": null,
+      "note": null,
+      "estimatedPrice": null,
+      "priority": 3,
+      "assignedToUserId": null,
+      "assignedToDisplayName": null,
+      "assignedAt": null,
+      "ingredientId": null,
+      "generatedFrom": null,
+      "generatedAs": null,
+      "origins": null,
+      "pantryMark": null,
+      "updatedAt": {
+        "__serverTimestamp": true
+      }
+    },
+    "merge": false
+  },
+  "editByAdultBOfAdultAsRow": {
+    "payload": {
+      "id": "row-1",
+      "name": "Mjölk",
+      "amount": 1.0,
+      "unit": "l",
+      "category": "other",
+      "bought": false,
+      "addedByUserId": "adult-a",
+      "addedByDisplayName": "Namn adult-a",
+      "addedAt": {
+        "__timestamp": "2026-12-15T08:00:00.000Z"
+      },
+      "purchasedByUserId": null,
+      "purchasedByDisplayName": null,
+      "purchasedAt": null,
+      "lastModifiedByUserId": "adult-b",
+      "lastModifiedByDisplayName": "Namn adult-b",
+      "lastModifiedAt": {
+        "__timestamp": "2026-12-16T12:00:00.000Z"
+      },
+      "note": "ekologisk",
+      "estimatedPrice": null,
+      "priority": 3,
+      "assignedToUserId": null,
+      "assignedToDisplayName": null,
+      "assignedAt": null,
+      "ingredientId": null,
+      "generatedFrom": null,
+      "generatedAs": null,
+      "origins": null,
+      "pantryMark": null,
+      "updatedAt": {
+        "__serverTimestamp": true
+      }
+    },
+    "merge": false
+  },
+  "tickByAdultBOfAdultAsRow": {
+    "payload": {
+      "id": "row-1",
+      "name": "Mjölk",
+      "amount": 1.0,
+      "unit": "l",
+      "category": "other",
+      "bought": true,
+      "addedByUserId": "adult-a",
+      "addedByDisplayName": "Namn adult-a",
+      "addedAt": {
+        "__timestamp": "2026-12-15T08:00:00.000Z"
+      },
+      "purchasedByUserId": "adult-b",
+      "purchasedByDisplayName": "Namn adult-b",
+      "purchasedAt": {
+        "__timestamp": "2026-12-16T12:00:00.000Z"
+      },
+      "lastModifiedByUserId": "adult-b",
+      "lastModifiedByDisplayName": "Namn adult-b",
+      "lastModifiedAt": {
+        "__timestamp": "2026-12-16T12:00:00.000Z"
+      },
+      "note": null,
+      "estimatedPrice": null,
+      "priority": 3,
+      "assignedToUserId": null,
+      "assignedToDisplayName": null,
+      "assignedAt": null,
+      "ingredientId": null,
+      "generatedFrom": null,
+      "generatedAs": null,
+      "origins": null,
+      "pantryMark": null,
+      "updatedAt": {
+        "__serverTimestamp": true
+      }
+    },
+    "merge": false
+  },
+  "untickByAdultAOfRowAdultBTicked": {
+    "payload": {
+      "id": "row-1",
+      "name": "Mjölk",
+      "amount": 1.0,
+      "unit": "l",
+      "category": "other",
+      "bought": false,
+      "addedByUserId": "adult-a",
+      "addedByDisplayName": "Namn adult-a",
+      "addedAt": {
+        "__timestamp": "2026-12-15T08:00:00.000Z"
+      },
+      "purchasedByUserId": null,
+      "purchasedByDisplayName": null,
+      "purchasedAt": null,
+      "lastModifiedByUserId": "adult-a",
+      "lastModifiedByDisplayName": "Namn adult-a",
+      "lastModifiedAt": {
+        "__timestamp": "2026-12-16T12:00:00.000Z"
+      },
+      "note": null,
+      "estimatedPrice": null,
+      "priority": 3,
+      "assignedToUserId": null,
+      "assignedToDisplayName": null,
+      "assignedAt": null,
+      "ingredientId": null,
+      "generatedFrom": null,
+      "generatedAs": null,
+      "origins": null,
+      "pantryMark": null,
+      "updatedAt": {
+        "__serverTimestamp": true
+      }
+    },
+    "merge": false
+  },
+  "syncCreatesWeekRow": {
+    "payload": {
+      "id": "hh-fixture",
+      "name": "Mjölk",
+      "amount": 1.0,
+      "unit": "l",
+      "category": "other",
+      "bought": false,
+      "addedByUserId": "adult-a",
+      "addedByDisplayName": "Namn adult-a",
+      "addedAt": {
+        "__timestamp": "2026-12-16T12:00:00.000Z"
+      },
+      "purchasedByUserId": null,
+      "purchasedByDisplayName": null,
+      "purchasedAt": null,
+      "lastModifiedByUserId": null,
+      "lastModifiedByDisplayName": null,
+      "lastModifiedAt": null,
+      "note": null,
+      "estimatedPrice": null,
+      "priority": 3,
+      "assignedToUserId": null,
+      "assignedToDisplayName": null,
+      "assignedAt": null,
+      "ingredientId": null,
+      "generatedFrom": null,
+      "generatedAs": null,
+      "origins": {
+        "entries": [],
+        "more": 0,
+        "dishes": 0,
+        "extraAmounts": [],
+        "week": "2026-W51"
+      },
+      "pantryMark": null,
+      "updatedAt": {
+        "__serverTimestamp": true
+      }
+    },
+    "merge": false
+  },
+  "syncUpdatesWeekRow": {
+    "payload": {
+      "id": "hh-fixture",
+      "name": "Mjölk",
+      "amount": 1.0,
+      "unit": "l",
+      "category": "other",
+      "note": null,
+      "ingredientId": null,
+      "generatedFrom": null,
+      "generatedAs": null,
+      "origins": {
+        "entries": [],
+        "more": 0,
+        "dishes": 0,
+        "extraAmounts": [],
+        "week": "2026-W51"
+      },
+      "pantryMark": null,
+      "updatedAt": {
+        "__serverTimestamp": true
+      }
+    },
+    "merge": true
+  }
+}
