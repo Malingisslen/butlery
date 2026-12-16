@@ -50,6 +50,48 @@ const validStates = {
   '-',
 };
 const validChecks = {'v1', 'utkast', 'agent', 'malin'};
+
+/// Words that say how a food is prepared, never which food it is.
+const preparationWords = {
+  'tärnat',
+  'tärnad',
+  'tärnade',
+  'hackat',
+  'hackad',
+  'hackade',
+  'finhackad',
+  'finhackade',
+  'skivat',
+  'skivad',
+  'skivade',
+  'strimlat',
+  'strimlad',
+  'strimlade',
+  'rivet',
+  'riven',
+  'rivna',
+  'mald',
+  'malet',
+  'malda',
+  'kokt',
+  'kokta',
+  'stekt',
+  'stekta',
+  'avrunna',
+  'skalad',
+  'skalade',
+  'färsk',
+  'färska',
+  'fryst',
+  'frysta',
+  'rökt',
+  'rökta',
+  'torkad',
+  'torkade',
+  'grillad',
+  'rostad',
+  'rostade',
+};
 const minGPerDl = 5;
 const maxGPerDl = 150;
 
@@ -267,6 +309,12 @@ BuildResult buildNutritionTable({
     }
     if (negAB.contains(key)) {
       warnings.add('$label: alias "$key" hoppad, namnet är försumbart');
+      continue;
+    }
+    // The calculator tries the last words of a line on their own, so an alias
+    // that only says how a food is cut ("bacon, tärnat") would name a food.
+    if (preparationWords.contains(key)) {
+      warnings.add('$label: alias "$key" hoppad, ordet beskriver tillagning');
       continue;
     }
     final entry = tierA[target]!;

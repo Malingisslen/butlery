@@ -1,6 +1,6 @@
 /// The generated v2 table must answer every name the hand-kept v1 table
-/// answered, with the same weights, so moving to the dictionary-keyed CSV
-/// changes nothing for a name that already matched.
+/// answered, with the same food and weights, so moving to the dictionary-keyed
+/// CSV changes no figure for a name that already matched.
 library;
 
 import 'dart:convert';
@@ -53,24 +53,18 @@ void main() {
         diffs.add('$name: missing in v2');
         continue;
       }
+      // The new table may fill in what v1 lacked (a volume weight, another
+      // piece unit) but never changes a value v1 already had.
+      final unitsKept = a.gramsPerUnit.entries.every(
+        (e) => b.gramsPerUnit[e.key] == e.value,
+      );
       final same =
           a.foodId == b.foodId &&
-          a.gramsPerDl == b.gramsPerDl &&
+          (a.gramsPerDl == null || a.gramsPerDl == b.gramsPerDl) &&
           a.toTaste == b.toTaste &&
           a.defaultAmount?.amount == b.defaultAmount?.amount &&
           a.defaultAmount?.unit == b.defaultAmount?.unit &&
-          jsonEncode(
-                Map.fromEntries(
-                  a.gramsPerUnit.entries.toList()
-                    ..sort((x, y) => x.key.compareTo(y.key)),
-                ),
-              ) ==
-              jsonEncode(
-                Map.fromEntries(
-                  b.gramsPerUnit.entries.toList()
-                    ..sort((x, y) => x.key.compareTo(y.key)),
-                ),
-              );
+          unitsKept;
       if (!same) diffs.add('$name: differs');
     }
     expect(diffs, isEmpty);

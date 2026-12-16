@@ -96,6 +96,9 @@ class _Row {
     final out = excludedNarrow + (broad ? excludedBroad : 0);
     final denominator = countable - out;
     if (denominator <= 0) return 0;
+    // The app shows "Kunde inte räkna ut näringen" when more than a third of
+    // the lines are left out, so such a recipe never reaches 90 %.
+    if (out * 3 > countable) return 0;
     return (counted + (countedOnly ? 0 : estimated)) / denominator;
   }
 }
