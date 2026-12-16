@@ -5,7 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/theme/brand_colors.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -39,10 +39,8 @@ class PlatformBadgeWidget extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return AnimatedOpacity(
-      duration: AnimationUtils.getDuration(
-        context,
-        AppMotion.micro,
-      ),
+      duration: AppMotion.micro.respectingMotion(context),
+      curve: AppMotion.curve,
       opacity: isVisible ? 1.0 : 0.0,
       child: ButleryOutlinedBox(
         color: colorScheme.surfaceContainerHighest,

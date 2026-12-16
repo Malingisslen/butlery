@@ -17,7 +17,6 @@ const _handWritten = <String, int>{
   'lib/core/utils/retry_helper.dart': 6,
   'lib/core/utils/snackbar_utils.dart': 9,
   'lib/core/utils/undo_window.dart': 1,
-  'lib/services/performance/optimized_image_loader.dart': 3,
   'lib/services/performance/performance_monitoring_service/performance_models.dart':
       3,
   'lib/views/account/data_export_helpers/download_web.dart': 2,
@@ -36,7 +35,6 @@ const _handWritten = <String, int>{
   'lib/views/sync/sync_queue_view.dart': 1,
   'lib/widgets/common/animations/animated_list_item.dart': 3,
   'lib/widgets/common/brand/butlery_cloche_lift.dart': 1,
-  'lib/widgets/common/brand/start_splash.dart': 1,
   'lib/widgets/common/first_recipe_celebration_overlay.dart': 1,
   'lib/widgets/common/profile/utils/result_displayer.dart': 1,
   'lib/widgets/common/state/delayed_skeleton.dart': 1,

@@ -4,7 +4,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -231,10 +231,8 @@ class _QuickChipState extends State<_QuickChip> {
             borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
             child: ButleryControlFocus.box(
               child: AnimatedContainer(
-                duration: AnimationUtils.getDuration(
-                  context,
-                  AppMotion.micro,
-                ),
+                duration: AppMotion.micro.respectingMotion(context),
+                curve: AppMotion.curve,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppDimensions.space16,
                   vertical: AppDimensions.space8,

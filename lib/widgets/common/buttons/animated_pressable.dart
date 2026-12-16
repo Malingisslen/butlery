@@ -46,7 +46,7 @@ class AnimatedPressable extends StatefulWidget {
     this.enabled = true,
     this.pressedScale = 0.95,
     this.duration = AppMotion.micro,
-    this.curve = Curves.easeOut,
+    this.curve = AppMotion.curve,
     this.enableHapticFeedback = true,
   });
 

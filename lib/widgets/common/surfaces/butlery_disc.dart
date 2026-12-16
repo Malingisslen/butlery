@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/theme/app_motion.dart';
+
 /// The one filled circle: a dot, a numbered step, a round button body or a
 /// placeholder avatar that has no component of its own. People use
 /// `AvatarCircle`; this is for everything round that is not a person.
@@ -69,7 +71,7 @@ class ButleryAnimatedDisc extends StatelessWidget {
   const ButleryAnimatedDisc({
     super.key,
     required this.duration,
-    this.curve = Curves.linear,
+    this.curve = AppMotion.curve,
     this.size,
     this.color,
     this.borderColor,

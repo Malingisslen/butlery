@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -37,19 +37,17 @@ class RealtimeStatusWidget extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AnimatedSwitcher(
-              duration: AnimationUtils.getDuration(
-                context,
-                AppMotion.standard,
-              ),
+              duration: AppMotion.standard.respectingMotion(context),
+              switchInCurve: AppMotion.curve,
+              switchOutCurve: AppMotion.curve,
               child: ConnectionDot(key: ValueKey(status), status: status),
             ),
             if (showText) ...[
               const SizedBox(width: AppDimensions.space4),
               AnimatedSwitcher(
-                duration: AnimationUtils.getDuration(
-                  context,
-                  AppMotion.standard,
-                ),
+                duration: AppMotion.standard.respectingMotion(context),
+                switchInCurve: AppMotion.curve,
+                switchOutCurve: AppMotion.curve,
                 child: Text(
                   statusDescription,
                   key: ValueKey(statusDescription),
