@@ -56,6 +56,12 @@ class ShoppingPermissionModule {
         orElse: () => throw StateError('List not found'),
       );
 
+      // Del 4: firestore.rules checks household membership on each row
+      // read and write. Keyed on the id the household repository routes on.
+      if (list.isHousehold && list.id == UnifiedShoppingList.householdListId) {
+        return true;
+      }
+
       // Check ownership first
       if (list.ownerId == currentUserId) return true;
 
@@ -93,6 +99,12 @@ class ShoppingPermissionModule {
         (list) => list.id == listId,
         orElse: () => throw StateError('List not found'),
       );
+
+      // Del 4: firestore.rules checks household membership on each row
+      // read and write. Keyed on the id the household repository routes on.
+      if (list.isHousehold && list.id == UnifiedShoppingList.householdListId) {
+        return true;
+      }
 
       // Check ownership first - owners can always edit
       if (list.ownerId == currentUserId) {
