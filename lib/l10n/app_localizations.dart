@@ -21803,6 +21803,42 @@ abstract class AppLocalizations {
   /// **'Med mina ingredienser'**
   String get filterWithMyIngredients;
 
+  /// Name of the household's shared shopping list (del 4)
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets lista'**
+  String get shoppingHouseholdListName;
+
+  /// Subtitle of the household list in the list picker: how many rows are ticked of all rows.
+  ///
+  /// In sv, this message translates to:
+  /// **'{done} av {total} klara'**
+  String shoppingHouseholdListProgress(int done, int total);
+
+  /// Suffix of the household list in the list picker: everyone in the household shares it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delas av alla i hushållet'**
+  String get shoppingHouseholdListShared;
+
+  /// Empty state of the household's shared shopping list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckans varor hamnar här när ni har en meny.'**
+  String get shoppingHouseholdListEmpty;
+
+  /// Grey line on a ticked row of the household list: who bought it last.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt av {name}'**
+  String shoppingBoughtBy(String name);
+
+  /// Display name of the person's default personal list while the household list exists; the stored name is not changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Egna saker'**
+  String get shoppingOwnItemsListName;
+
   /// No description provided for @shoppingTabLists.
   ///
   /// In sv, this message translates to:

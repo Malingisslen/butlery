@@ -112,6 +112,11 @@ impossible anyway — a user-scoped parent path needs the very uid being resolve
   state unique docs AND literal call sites against BOTH caps (10 single-write, 20 in a
   transaction — check whether the live writer is `runTransaction`, which adds the read
   limb's own accesses).
+- A rules refusal used as a CONCURRENCY control (a deterministic-id create whose second
+  writer is denied because `addedByUserId` differs) refuses the WHOLE batch it rides in,
+  not the one row: grade every other write in that batch as lost too, and ask what re-runs
+  it. The same holds for a `merge` leg against a row another member deleted meanwhile (the
+  create limb sees no creator and denies).
 - `allow list`/`allow get` are evaluated SEPARATELY (a `get` grant doesn't pass `list`);
   `auth.uid in resource.data.someMap` checks MAP KEYS, not values; self-only set edits need
   symmetric-difference CEL + `affectedKeys().hasOnly([...])`, and a self-leave needs

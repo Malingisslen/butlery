@@ -40,6 +40,8 @@ import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/unified/modules/shopping_initialization_module.dart';
 import 'package:butlery/services/unified/modules/shopping_list_management_module.dart';
 import 'package:butlery/services/unified/modules/shopping_item_management_module.dart';
+import 'package:butlery/services/unified/modules/shopping_household_list_module.dart';
+import 'package:butlery/services/shopping/household_list_feed.dart';
 import 'package:butlery/services/unified/modules/shopping_restore_module.dart';
 import 'package:butlery/services/unified/shopping_failure_message.dart';
 import 'package:butlery/services/unified/modules/shopping_category_preferences_module.dart';
@@ -119,6 +121,16 @@ class UnifiedShoppingService
   late final ShoppingRestoreModule _restore;
   late final ShoppingCategoryPreferencesModule _categoryPreferences;
   late final ShoppingFirebaseSync _firebaseSync;
+  final HouseholdListFeed? _householdListFeed;
+  late final ShoppingHouseholdListModule _household =
+      ShoppingHouseholdListModule(
+        feed: _householdListFeed,
+        lists: _lists,
+        getActiveListId: () => _activeListId,
+        setActiveList: setActiveList,
+        notifyListeners: notifyListeners,
+        getCacheHelper: () => cacheHelper,
+      );
 
   UnifiedShoppingService({
     required FirestoreRepository firestoreRepository,
@@ -133,7 +145,9 @@ class UnifiedShoppingService
     required ShortUrlGenerator generateShortUrl,
     required ShareRecipientFilter filterShareRecipients,
     AnalyticsService? Function()? getAnalyticsService,
-  }) : _firestoreRepository = firestoreRepository,
+    HouseholdListFeed? householdListFeed,
+  }) : _householdListFeed = householdListFeed,
+       _firestoreRepository = firestoreRepository,
        _authRepository = authRepository,
        _shoppingRepository = shoppingRepository,
        _permissionService = permissionService,
@@ -411,7 +425,9 @@ class UnifiedShoppingService
         _categoryPreferences.load(),
       ]);
       if (!_initialization.isCurrent(generation)) return;
+      _household.reinsert();
       _startCollaborativeStream();
+      _household.start();
     } catch (e) {
       // Record the error so _emitState can surface a ShoppingStateError when
       // there are no cached lists to fall back on. Without this the failure
@@ -456,6 +472,7 @@ class UnifiedShoppingService
     notifyListeners();
     try {
       await _initialization.loadLists();
+      _household.reinsert();
     } catch (e) {
       AppLogger.error('Failed to load shopping lists', e);
       if (_initialization.isCurrent(generation)) {
@@ -744,6 +761,10 @@ class UnifiedShoppingService
     return await _itemManagement.toggleItemBought(itemId);
   }
 
+  /// On the household list: false when another member's tick of [itemId]
+  /// reached the server first, so the pantry is already filled for it.
+  bool householdTickCounted(String itemId) => _household.tickCounted(itemId);
+
   /// Update a single item on a collaborative list (BUT-238 claim/unclaim).
   /// Goes through the repository's updateItem which enforces permission rules
   /// and refreshes local cache via the collaborative stream. Returns true
@@ -898,6 +919,7 @@ class UnifiedShoppingService
     _isLoading = false;
     _collaborativeStreamSub?.cancel();
     _collaborativeStreamSub = null;
+    _household.stop();
     stopFirebaseSync();
     _lists.clear();
     _activeListId = null;
@@ -910,6 +932,7 @@ class UnifiedShoppingService
 
   void dispose() {
     _collaborativeStreamSub?.cancel();
+    _household.stop();
     stopFirebaseSync();
     _stateSubject.close();
   }

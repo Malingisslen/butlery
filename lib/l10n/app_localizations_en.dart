@@ -14251,6 +14251,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterWithMyIngredients => 'With my ingredients';
 
   @override
+  String get shoppingHouseholdListName => 'Household list';
+
+  @override
+  String shoppingHouseholdListProgress(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get shoppingHouseholdListShared =>
+      'Shared with everyone in the household';
+
+  @override
+  String get shoppingHouseholdListEmpty =>
+      'This week\'s groceries land here once you have a menu.';
+
+  @override
+  String shoppingBoughtBy(String name) {
+    return 'Bought by $name';
+  }
+
+  @override
+  String get shoppingOwnItemsListName => 'My own items';
+
+  @override
   String get shoppingTabLists => 'Shopping lists';
 
   @override

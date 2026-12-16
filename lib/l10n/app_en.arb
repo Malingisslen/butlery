@@ -9458,6 +9458,43 @@
   "pantryNoteLabel": "Note (optional)",
   "pantryAddAction": "Add",
   "filterWithMyIngredients": "With my ingredients",
+  "shoppingHouseholdListName": "Household list",
+  "@shoppingHouseholdListName": {
+    "description": "Name of the household's shared shopping list (del 4)"
+  },
+  "shoppingHouseholdListProgress": "{done} of {total} done",
+  "@shoppingHouseholdListProgress": {
+    "description": "Subtitle of the household list in the list picker: how many rows are ticked of all rows.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingHouseholdListShared": "Shared with everyone in the household",
+  "@shoppingHouseholdListShared": {
+    "description": "Suffix of the household list in the list picker: everyone in the household shares it."
+  },
+  "shoppingHouseholdListEmpty": "This week's groceries land here once you have a menu.",
+  "@shoppingHouseholdListEmpty": {
+    "description": "Empty state of the household's shared shopping list."
+  },
+  "shoppingBoughtBy": "Bought by {name}",
+  "@shoppingBoughtBy": {
+    "description": "Grey line on a ticked row of the household list: who bought it last.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingOwnItemsListName": "My own items",
+  "@shoppingOwnItemsListName": {
+    "description": "Display name of the person's default personal list while the household list exists; the stored name is not changed."
+  },
   "shoppingTabLists": "Shopping lists",
   "shoppingTabPantry": "Pantry",
   "recipeCardPantryMatchA11y": "You have {percent}% of the recipe's ingredients",

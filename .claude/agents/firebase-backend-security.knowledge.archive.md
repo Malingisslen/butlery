@@ -11793,3 +11793,119 @@ Re-review same day: H1 closed. `.household(hid, currentUserId:, auditRepository:
 `permission-denied` as a refusal under `households/{hid}/household_pantry`; DI wires
 `AuthRepository.currentUserId` and `FirebaseAuditRepository`. I1 superseded in both deviation
 files. Verdict pass.
+
+## 2026-12-16 — BUT-2561 del 4 PR 2b, household shopping list repository (gate review)
+
+Files: `lib/repositories/firebase/household_shopping_repository.dart`,
+`lib/repositories/firebase/modules/household_list_row_payload.dart` (+ payload test).
+Payload paths (`added`, `changed`, `generated`) checked against `householdListItemValid`:
+creator pinned via `exists`, buyer/modifier unchanged/null/writer, claim nulled, `updatedAt`
+server-stamped on every path. Tick runs in a transaction online, `unavailable` falls back to
+a queued set (accepted, del 4). Finding M1: `writeSync` puts the deterministic-id creates in
+one batch with updates and deletes, so the second phone's refused create (accepted as
+"refused and logged") also refuses every other write in that sync; likewise a `generated`
+merge on a row deleted meanwhile is denied by the create limb (no `addedByUserId`) and takes
+the batch down. Fail-closed, self-heals only if the sync re-runs. M2: both `watch()`
+listeners unbounded (no `.limit`), rules bound no row count; household pantry sibling has the
+same shape. Verdict pass (0 blocking).
+Re-review same day: M1 closed. `writeSync` issues each row as its own write through
+`awaitOrLeaveQueued`; a `permission-denied` row is logged (`_noteRefused` + warning) and
+skipped, the first other failure is rethrown after all settle. M2/L1/L2 left by the
+coordinator (row count unbounded is decided in del 4; refusal-only audit follows the
+pantry sibling). Verdict pass.
+
+## 2026-12-16 — BUT-2561 del 4 PR 2b: HouseholdListFeed + ShoppingHouseholdListModule (commit gate)
+Staged: `lib/services/shopping/household_list_feed.dart`,
+`lib/services/unified/modules/shopping_household_list_module.dart`, feed unit test. DI and
+`UnifiedShoppingService` wiring were unstaged at review time. Flag-off and non-member paths
+read nothing (the `listEnabled` check comes before `standingFor`, and the test pins it). The
+data-source rule holds: the uid comes from `AuthRepository`, the display name from
+`UserService.profileDisplayName`. H1 (blocking): `_resolve` checks the generation, then runs
+`await _rowsSub?.cancel()` (which waits on the repository's async `onCancel` over two
+Firestore cancels), then `_rowsSub = null` and installs. A resolve started during that await
+(scope `changes`, or `stop()`/`watch()`) can (a) install after `stop()`, writing the
+household list into a newer `_out` after the flag-off resolve already returned early on
+`null == null`, or (b) null out the subscription an older resolve installed, leaving a live
+orphaned listener. Fix: capture-then-null before the await, with no await between the check
+and the install. M: after a permission-denied the dead subscription is kept when the
+re-read standing names the same household (early return on `householdId ==
+_repository?.householdId`), so the list freezes. L: `_preselect` has no uid fence across its
+awaits. L: preselect does not fire on a direct move from one household to another. Info:
+the repository's two listeners have no `.limit()` (already decided in del 4). Verdict fail
+(1 blocking).
+Re-review same day (feed, module, both test files reopened): H1 closed. `_detach()` clears
+the field before an unawaited cancel, and nothing between the generation check and
+`_rowsSub = sub` awaits. The `identical(sub, _rowsSub)` guard keeps a superseded
+listener's error out. Module lows closed (owner-id fence after the cache read; preselect
+on a move from A to B). New H2 (blocking), introduced by the Medium fix: the first-denial
+branch calls `_detach()`, which sets `_repository = null` and emits nothing. When the
+person really left, the re-resolve's standing is null, `householdId ==
+_repository?.householdId` reads `null == null`, and it returns before `_out?.add(null)`.
+The module keeps `_current`, so the household list stays on screen with no listener and
+no repository. Before the fix this path emitted null. No test drives denial followed by
+a null standing. Verdict fail (1 blocking).
+Third pass same day (feed and its test reopened whole): H2 closed. The early return now needs
+a non-null `householdId`, and a null resolve emits null when `_showing` is set (set at
+install, cleared on a null emit and on `stop()`). The regression test "a person who left
+after a permission-denied loses the list still on screen" drives denial, then a null
+standing; the coordinator reports a revert probe reddens it. Info: `_showing` is set at
+install, before any data, so a null resolve in that gap emits a harmless null. Verdict pass.
+Fourth pass (code-review follow-ups): `_preselect` now reads the active list after the cache
+await and saves the seen-household only when `_setActiveList` returns true. The listener
+builds the list from `repository.householdId`, the same value the repository was made with.
+The class doc changed only in wording. No security effect. Verdict pass.
+
+## 2026-12-16 — BUT-2561 del 4 PR 2b: HouseholdAwareShoppingRepository + HouseholdListMerge (gate review)
+Staged: `lib/repositories/household_aware_shopping_repository.dart`,
+`lib/repositories/firebase/modules/household_list_merge.dart` and their two unit suites.
+Neighbours opened: `FirebaseHouseholdShoppingRepository` (writeSync, batches),
+`HouseholdListRowPayload`, `HouseholdListFeed.repositoryFor`, `WeekListReconciler`,
+`PantryRouter` (sibling router, also mixin-less, pure delegation). Fails closed: the household
+id with no shown repository throws `StateError` before any delegate; list-level calls throw
+`UnsupportedError`. No cross-household write path in the router beyond the feed's current
+repository; rules bind membership. M (non-blocking): `undo` filters `addedIds` by the live
+row's `bought`, but `restore` (removed + changed rows) goes to `updateBatch` whole, and
+`HouseholdListRowPayload.changed` reads stored-bought + item-unbought as an UNTICK, clearing
+`purchasedBy*` on a row another member ticked inside the Ångra window. M (non-blocking):
+`_idFor`'s `taken` set holds only this batch's new ids, so a re-added second row of a
+same-key pair can compute the id of a row still on the list; `writeSync` then merge-sets
+`generated()` over it (name/amount of a row the reconciler left alone because the user edited
+it). Reachable only when one sync emits two fresh rows with one name|unit key. L: the merge
+result reports a refused concurrent create as `added`, so the refused phone's Ångra deletes
+the row the other phone created. L: no `base.ownerId == household.householdId` fence. Verdict
+pass (0 blocking).
+Re-review same day (merge module and both suites reopened whole; worktree equals index):
+both Mediums and the household-fence Low closed. `undo` now filters `restore` through
+`putBack` (`byId[row.id]?.bought != true`, so a removed row absent from the live list still
+comes back); test "a row to bring back that someone has ticked in the live list since is not
+written over" discriminates. `_newRows` seeds `taken` with `base.items` ids; test "a new row
+whose computed id is already on the list gets a suffixed id" reddens without the seed.
+`_sameHousehold` throws `StateError` on `base.ownerId != repository.householdId` before any
+write, in apply and undo, each with a no-write test. The `take(2)` key is now pinned. Left by
+the coordinator: refused concurrent create reported as `added` (Low). Residual not new: a row
+outside the 14-day window is not in `base`, so the seed cannot see it. Verdict pass.
+Third pass same day (merge module reopened whole, worktree equals index): only change is `row.generatedFrom ?? ''` to `.orEmpty()` (defined as `this ?? ''`), so generated ids are unchanged. Verdict pass.
+
+## 2026-12-16 — BUT-2561 del 4 PR 2b: ShoppingPermissionModule grants view/edit on `list.isHousehold`
+
+Verified clean (pass). `canViewShoppingList`/`canEditShoppingList` return true for
+`ListType.household`; `canManage`/`canDelete` still key on `ownerId` (household id), so false.
+Probe of the forgery path: `UnifiedShoppingList.fromMap`/`fromJson` parse `type: 'household'`
+from a stored doc, and the `unified_shared_shopping_lists` owner arm puts no constraint on
+`type`, so a shared-list OWNER can store `type: 'household'` and a VIEW-only member's client
+then answers canEdit true. Not an escalation: writes route by LIST ID
+(`HouseholdAwareShoppingRepository` keys on `UnifiedShoppingList.householdListId`), so that
+list still goes through the shared-list repository and the member arm of the rules refuses a
+view member's item write; the only effect is an edit affordance that fails on save, caused by
+the list's own owner. Rule kept from this: a client permission predicate keyed on an enum
+parsed from a client-writable doc is a UI affordance; grade it by what ROUTES the write and
+which server rule governs that route, and prefer pinning the grant to the in-memory id too.
+Second pass same day (both files reopened whole; worktree equals index for them): grants now `list.isHousehold && list.id == UnifiedShoppingList.householdListId`. New comment checked against `firestore.rules`: `household_list_items` read, create, update and delete all require `isHouseholdMember(householdId)` (writes via `householdShareWriter()`), so "on each row read and write" holds. New forged-type test (another id, view-only member) reddens if the id conjunct is dropped. Verdict pass.
+
+## 2026-12-16 — BUT-2561 del 4 PR 2b: household list wiring (collaboration_module, unified_shopping_service) — verified clean
+
+Gate review of the DI wiring for `HouseholdListFeed` and `UnifiedShoppingService`'s household module. Lifecycle: the feed is a user-scope lazy singleton with `dispose: feed.stop`; the service's `resetForLogout` and `dispose` both reach `ShoppingHouseholdListModule.stop` → `feed.stop` (it bumps the generation, detaches before any await, closes the output); `stop` can run twice safely, so GetIt's disposal order does not matter. `HouseholdPantryScope` is user-scoped (PantryModule.configureUserScope) and keys its standing cache by uid, so no standing carries into the next account. With the flag off: `_resolve` checks `scope.listEnabled` (week && list flags) before `standingFor`, so no read happens; `HouseholdAwareShoppingRepository` passes everything through to the own repository except the household id. Data sources: uid from `AuthRepository.currentUserId` and display name from `UserService.profileDisplayName`, both re-read at write time. Residual (Low, not blocking): switching the flag off mid-session does not fire `scope.changes`, so an open household listener stays until the next `initialize`/sign-out; `firestore.rules` ignores the flag anyway (accepted deviation).
+
+## 2026-12-16 — BUT-2561 del 4: household list `_tick` through `runTransactionWithNativeErrors` — verified clean
+
+`FirebaseHouseholdShoppingRepository._tick` now runs its transaction through `runTransactionWithNativeErrors` (`firestore_transaction_boundary.dart`). Native behaviour is unchanged: a `FirebaseException` is rethrown as itself, no timeout is passed, and the platform's own budget and retry still apply. On the web, an error thrown inside the handler (`tx.get`) now comes out as itself, so the `unavailable` arm of the offline fallback can match, and `_noteRefused` can see a `permission-denied` it used to miss. A spent budget becomes `deadline-exceeded`. That is not `unavailable`, so it is rethrown and falls back to nothing, the same as the bare `TimeoutException` did before. The wrapper clears the recorded handler error at the start of each attempt, so a retried attempt does not inherit an earlier failure.

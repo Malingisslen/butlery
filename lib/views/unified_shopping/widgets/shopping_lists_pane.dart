@@ -11,6 +11,7 @@ import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/views/unified_shopping/widgets/shopping_list_display_name.dart';
 
 /// BUT-723: Inköp on a tablet in landscape, the lists on the left and the
 /// active list or the pantry on the right under its own [bar].
@@ -124,6 +125,11 @@ class ShoppingListsPane extends StatelessWidget {
                     _ShoppingListCard(
                       key: ValueKey('shopping-pane-list-${list.id}'),
                       list: list,
+                      displayName: shoppingListDisplayName(
+                        context.l10n,
+                        list,
+                        lists,
+                      ),
                       isActive: list.id == viewModel.activeList?.id,
                       onTap: () => onPickList(list.id),
                     ),
@@ -148,12 +154,14 @@ class ShoppingListsPane extends StatelessWidget {
 class _ShoppingListCard extends StatelessWidget {
   const _ShoppingListCard({
     required this.list,
+    required this.displayName,
     required this.isActive,
     required this.onTap,
     super.key,
   });
 
   final UnifiedShoppingList list;
+  final String displayName;
   final bool isActive;
   final VoidCallback onTap;
 
@@ -163,6 +171,7 @@ class _ShoppingListCard extends StatelessWidget {
     final detail = [
       context.l10n.shoppingItemCount(list.items.length),
       if (list.isCollaborative) context.l10n.shoppingPermissionShared,
+      if (list.isHousehold) context.l10n.shoppingHouseholdListShared,
     ].join(' · ');
 
     return Padding(
@@ -198,7 +207,7 @@ class _ShoppingListCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      list.name,
+                      displayName,
                       style: AppTextStyles.titleMedium,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

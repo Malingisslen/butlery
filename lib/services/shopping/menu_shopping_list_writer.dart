@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart'
@@ -45,6 +46,11 @@ class MenuShoppingListWriter {
 
   UnifiedShoppingList? weekList(DateTime week) {
     final weekKey = IsoWeekUtils.weekKeyOf(week);
+    final household = _household();
+    if (household != null) {
+      final view = _householdWeek(household, weekKey);
+      return view.menuItemIds!.isEmpty ? null : view;
+    }
     return _links
         .shopping()
         .personalLists
@@ -54,10 +60,13 @@ class MenuShoppingListWriter {
 
   /// Read from the lists in memory, so opening the sheet costs no read.
   MenuShoppingListTargets targetsFor(DateTime week) {
-    final current = weekList(week);
+    final household = _household();
+    final current = household == null
+        ? weekList(week)
+        : _householdWeek(household, IsoWeekUtils.weekKeyOf(week));
     return MenuShoppingListTargets(
       weekList: current,
-      newWeekListName: _weekListName(week),
+      newWeekListName: household?.name ?? _weekListName(week),
       // The week's own list is stamped, so it is never among them.
       others: List.unmodifiable(
         _links.shopping().personalLists.where(
@@ -66,6 +75,24 @@ class MenuShoppingListWriter {
       ),
     );
   }
+
+  /// Del 4: in a household the week's rows go to the household's one list.
+  UnifiedShoppingList? _household() =>
+      _links.shopping().lists.where((l) => l.isHousehold).firstOrNull;
+
+  /// The household list seen as [weekKey]'s list: `menuItemIds` names the
+  /// rows written for that week, so the follow and the sheet treat them as a
+  /// week list's rows and nothing else on the list.
+  static UnifiedShoppingList _householdWeek(
+    UnifiedShoppingList household,
+    String weekKey,
+  ) => household.copyWith(
+    generatedForWeek: weekKey,
+    menuItemIds: [
+      for (final item in household.items)
+        if (item.origins?.week == weekKey) item.id,
+    ],
+  );
 
   static String _weekListName(DateTime week) => AppLocale.current
       .menuGeneratedShoppingListName(IsoWeekUtils.isoWeekNumber(week));
@@ -79,6 +106,11 @@ class MenuShoppingListWriter {
   }) async {
     final shoppingService = _links.shopping();
     final weekKey = IsoWeekUtils.weekKeyOf(merge.source.week);
+    final household = _household();
+    if (household != null &&
+        (targetListId == null || targetListId == household.id)) {
+      return _intoHousehold(household, merge, weekKey, activate: activate);
+    }
     final chosen = targetListId == null
         ? null
         : _chosenList(shoppingService, targetListId, weekKey);
@@ -150,6 +182,54 @@ class MenuShoppingListWriter {
       changedItems: List.unmodifiable(result.changedFrom),
       previousMenuItemIds: previousMenuIds,
       createdList: createdList,
+      concurrentChange: result.concurrentChange,
+    );
+  }
+
+  /// The week's sync into the household's list. The fresh rows carry the
+  /// week before they are compared, so a row the sync wrote reads unchanged.
+  Future<MenuShoppingMergeReceipt> _intoHousehold(
+    UnifiedShoppingList household,
+    MenuShoppingMergePreview merge,
+    String weekKey, {
+    required bool activate,
+  }) async {
+    final shoppingService = _links.shopping();
+    if (activate) unawaited(_optionsMemory.write(merge.options));
+    final origin = merge.source.origin;
+    final fresh = [
+      for (final item in WeekListReconciler.stamp(
+        _rows(shoppingService, merge),
+        origin,
+      ))
+        item.copyWith(
+          origins: (item.origins ?? ShoppingItemOrigins.of(const [])).withWeek(
+            weekKey,
+          ),
+        ),
+    ];
+    final result = await shoppingService.applyPersonalMerge(
+      household.id,
+      PersonalMergeRequest(
+        sync: (listRows) => WeekListReconciler.reconcile(
+          listRows: listRows,
+          fresh: fresh,
+          origin: origin,
+        ),
+        generatedForWeek: weekKey,
+      ),
+    );
+    if (activate) await shoppingService.setActiveList(household.id);
+    return MenuShoppingMergeReceipt(
+      listId: household.id,
+      listName: result.list.name,
+      addedItemIds: List.unmodifiable([
+        for (final item in result.added) item.id,
+      ]),
+      removedItems: List.unmodifiable(result.removed),
+      changedItems: List.unmodifiable(result.changedFrom),
+      previousMenuItemIds: _householdWeek(household, weekKey).menuItemIds,
+      createdList: false,
       concurrentChange: result.concurrentChange,
     );
   }
