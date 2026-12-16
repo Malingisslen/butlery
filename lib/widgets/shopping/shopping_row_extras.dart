@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -46,13 +47,25 @@ class ShoppingRowExtras {
 
   /// Null for a row that does not know its dishes: it is drawn as it was
   /// before BUT-2485.
-  static ShoppingRowExtras? of(BuildContext context, UnifiedShoppingItem item) {
+  ///
+  /// [showBoughtBy] adds "Köpt av {name}" last in the line when the row knows
+  /// who bought it; a row with no dishes then still gets a line.
+  static ShoppingRowExtras? of(
+    BuildContext context,
+    UnifiedShoppingItem item, {
+    bool showBoughtBy = false,
+  }) {
     final origins = item.origins;
-    if (origins == null || origins.entries.isEmpty) return null;
     final l10n = context.l10n;
+    final buyer = showBoughtBy
+        ? knownStoredName(item.purchasedByDisplayName)
+        : null;
+    final hasOrigins = origins != null && origins.entries.isNotEmpty;
+    if (!hasOrigins && buyer == null) return null;
     final line = [
       item.quantityText,
-      shoppingDishLine(l10n, origins),
+      if (hasOrigins) shoppingDishLine(l10n, origins),
+      if (buyer != null) l10n.shoppingBoughtBy(buyer),
     ].where((part) => part.isNotEmpty).join(' · ');
     return ShoppingRowExtras(line: line, badge: _badgeFor(l10n, item));
   }

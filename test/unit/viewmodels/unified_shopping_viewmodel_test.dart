@@ -1176,6 +1176,49 @@ void main() {
           ),
         );
       });
+
+      for (final counted in [false, true]) {
+        test('on the household list the row goes to the pantry '
+            '${counted ? 'when' : 'not when'} another phone ticked it '
+            '${counted ? 'after' : 'first'}', () async {
+          when(
+            () => mockShoppingService.householdTickCounted('item-1'),
+          ).thenReturn(counted);
+          mockShoppingService.setShoppingState(
+            lists: [
+              ShoppingListFactory.build(
+                id: UnifiedShoppingList.householdListId,
+                ownerId: testUserId,
+                type: ListType.household,
+                items: [
+                  ShoppingListFactory.buildItem(
+                    id: 'item-1',
+                    name: 'Mjolk',
+                    bought: true,
+                  ),
+                ],
+              ),
+            ],
+            activeListId: UnifiedShoppingList.householdListId,
+            isInitialized: true,
+            currentUserId: testUserId,
+          );
+
+          await viewModel.acceptPantryAutoAdd('item-1');
+
+          verify(() => mockUserService.setAutoAddToPantry(true)).called(1);
+          Future<void> pantry() => mockCheckoff.onItemCheckedOff(
+            testUserId,
+            any(),
+            wasBought: false,
+          );
+          if (counted) {
+            verify(pantry).called(1);
+          } else {
+            verifyNever(pantry);
+          }
+        });
+      }
     });
 
     test('markPantryAutoAddPrompted persists and notifies listeners', () async {

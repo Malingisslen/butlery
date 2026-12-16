@@ -549,6 +549,10 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     final item = activeList?.items.where((i) => i.id == itemId).firstOrNull;
     final userId = currentUserId;
     if (item == null || !item.bought || userId == null) return;
+    if (activeList?.isHousehold == true &&
+        !_shoppingService.householdTickCounted(itemId)) {
+      return;
+    }
     await _addToPantry(userId, item, wasBought: false);
   }
 

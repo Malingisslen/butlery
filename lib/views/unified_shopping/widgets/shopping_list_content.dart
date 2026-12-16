@@ -234,10 +234,13 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
     if (!viewModel.hasItems) {
       // A list exists but is empty — distinct from "no list at all" above, so
       // the copy must say "list is empty", not "no list to derive from".
+      final isHousehold = viewModel.activeList?.isHousehold == true;
       return StateWidget(
         type: StateType.empty,
         title: context.l10n.shoppingEmptyTitle,
-        subtitle: context.l10n.shoppingEmptyBody,
+        subtitle: isHousehold
+            ? context.l10n.shoppingHouseholdListEmpty
+            : context.l10n.shoppingEmptyBody,
         customAction: Wrap(
           alignment: WrapAlignment.center,
           spacing: AppDimensions.space8,
@@ -408,6 +411,7 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
           ? () => _showCategoryPicker(context, item)
           : null,
       visualIndex: visualIndex,
+      showBoughtBy: widget.viewModel.activeList?.isHousehold == true,
     );
   }
 

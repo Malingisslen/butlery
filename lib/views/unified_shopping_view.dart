@@ -38,6 +38,7 @@ import 'package:butlery/views/social/collaborative_shopping/collaborative_shoppi
 import 'package:butlery/views/unified_shopping/widgets/list_picker_sheet.dart';
 import 'package:butlery/views/unified_shopping/widgets/week_list_follow_notice_bar.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_content.dart';
+import 'package:butlery/views/unified_shopping/widgets/shopping_list_display_name.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_lists_pane.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_dialogs.dart';
 import 'package:butlery/views/unified_shopping/widgets/store_bar.dart';
@@ -211,11 +212,15 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
                     RestoreItemsSheet.show(context, viewModel),
                 onClearBought: () =>
                     _clearBoughtItemsWithConfirmation(viewModel),
-                onRenameList: () => _showRenameListDialog(viewModel),
+                onRenameList: activeList?.isHousehold == true
+                    ? null
+                    : () => _showRenameListDialog(viewModel),
                 onConvertList: _canConvertActiveList(viewModel)
                     ? () => _convertActiveList(viewModel)
                     : null,
-                onDeleteList: () => _showDeleteListConfirmation(viewModel),
+                onDeleteList: activeList?.isHousehold == true
+                    ? null
+                    : () => _showDeleteListConfirmation(viewModel),
               ),
           ];
     final twoPanes = useDetailPane(MediaQuery.sizeOf(context));
@@ -235,7 +240,11 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
         title: selecting
             ? context.l10n.bulkSelectedCount(selectedCount)
             : listIsTitle
-            ? activeList.name
+            ? shoppingListDisplayName(
+                context.l10n,
+                activeList,
+                viewModel.lists,
+              )
             : context.l10n.shoppingRootTitle,
         titleStyle: titleStyle,
         titleAction: listIsTitle ? () => _showListPicker(viewModel) : null,
@@ -265,7 +274,13 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
         title: selecting
             ? context.l10n.bulkSelectedCount(selectedCount)
             : isShoppingTab
-            ? (activeList?.name ?? context.l10n.shoppingRootTitle)
+            ? (activeList == null
+                  ? context.l10n.shoppingRootTitle
+                  : shoppingListDisplayName(
+                      context.l10n,
+                      activeList,
+                      viewModel.lists,
+                    ))
             : context.l10n.shoppingTabPantry,
         titleStyle: titleStyle,
         leading: leading,
@@ -741,7 +756,7 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   /// Collaborative lists owned by the user can become personal.
   bool _canConvertActiveList(UnifiedShoppingViewModel viewModel) {
     final list = viewModel.activeList;
-    if (list == null) return false;
+    if (list == null || list.isHousehold) return false;
     final currentUserId = viewModel.currentUserId;
     if (currentUserId == null) return false;
     // Only owner can convert

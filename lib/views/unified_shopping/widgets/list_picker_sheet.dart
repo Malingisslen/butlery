@@ -79,10 +79,14 @@ class ShoppingListPickerSheet extends StatelessWidget {
     UnifiedShoppingList list,
     String? activeId,
   ) {
-    final option = ShoppingListHeader.listOption(context, list);
+    final option = ShoppingListHeader.listOption(
+      context,
+      list,
+      allLists: viewModel.lists,
+    );
     final suffix = option.subtitleSuffix;
     return ButleryItemRow(
-      title: list.name,
+      title: option.label,
       subtitle: suffix == null
           ? option.subtitle
           : '${option.subtitle} · $suffix',
