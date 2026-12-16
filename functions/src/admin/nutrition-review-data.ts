@@ -13,6 +13,8 @@ export const REVIEW_PATH = "docs/tagging/data/nutrition_malin_review.csv";
 export const REVIEW_HEADER = "key,sig,status,comment,at";
 export const REFS_PATH = "docs/tagging/data/nutrition_weight_refs.csv";
 export const REVIEW_DATA_PATH = "docs/tagging/data/naring_granskning.json";
+/** Corpus recipes per row (`key,uses`); a row it does not name has 0. */
+export const USES_PATH = "docs/tagging/data/nutrition_row_uses.csv";
 
 /** Livsmedelsverket's weights have no open licence and are never in the repo. */
 export const PUBLIC_REF_SOURCES = ["mvt", "usda"];
@@ -120,7 +122,13 @@ function byGroupNameKey(a: Map<string, DartJson>, b: Map<string, DartJson>): num
 
 const NOT_COMPARABLE = new Set(["paket", "burk", "påse", "tub", "kruka"]);
 
-export function buildReviewData(nutritionCsv: string, ingredientsCsv: string, refsCsv: string, reviewCsv: string): string {
+export function buildReviewData(
+  nutritionCsv: string, ingredientsCsv: string, refsCsv: string, reviewCsv: string, usesCsv: string,
+): string {
+  const uses = new Map(parseCsv(usesCsv).map((u): [string, number] => {
+    if (!/^\d+$/.test(u.uses)) throw new Error(`uses for "${u.key}" is not a whole number`);
+    return [u.key, Number(u.uses)];
+  }));
   const rows = parseCsv(nutritionCsv);
   const groups = new Map<string, Row>();
   for (const r of parseCsv(ingredientsCsv)) groups.set(r.id.trim(), r);
@@ -170,6 +178,7 @@ export function buildReviewData(nutritionCsv: string, ingredientsCsv: string, re
       ["review", e === undefined ? null : new Map<string, DartJson>([
         ["status", e.status], ["comment", e.comment], ["at", e.at], ["current", current],
       ])],
+      ["uses", uses.get(key) ?? 0],
     ]));
   }
   out.sort(byGroupNameKey);

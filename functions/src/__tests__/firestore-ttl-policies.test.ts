@@ -327,6 +327,35 @@ const TARGETS: {
     writer: "functions/src/admin/create-ingredient-change-pr.ts",
     stamp: /status: "rejected",(?:(?!return \{)[\s\S])*?expireAt:\s*Timestamp\.fromMillis\(now\.getTime\(\) \+ REJECTED_RETENTION_MS\)/,
   },
+  // Nutrition-review proposals (`kind: nutrition`): the same statuses from their own writer.
+  {
+    group: "ingredient_change_requests",
+    field: "expireAt",
+    retention: "90d",
+    writer: "functions/src/admin/nutrition-change-pr.ts",
+    stamp: /const review = Timestamp\.fromMillis\(now\.getTime\(\) \+ REVIEW_RETENTION_MS\);[\s\S]*?status: "inReview",(?:(?!return \{)[\s\S])*?expireAt:\s*review\b/,
+  },
+  {
+    group: "ingredient_change_requests",
+    field: "expireAt",
+    retention: "90d",
+    writer: "functions/src/admin/nutrition-change-pr.ts",
+    stamp: /const review = Timestamp\.fromMillis\(now\.getTime\(\) \+ REVIEW_RETENTION_MS\);[\s\S]*?status: "conflict",(?:(?!return \{)[\s\S])*?expireAt:\s*review\b/,
+  },
+  {
+    group: "ingredient_change_requests",
+    field: "expireAt",
+    retention: "365d",
+    writer: "functions/src/admin/nutrition-change-pr.ts",
+    stamp: /status: "rejected",(?:(?!return \{)[\s\S])*?expireAt:\s*Timestamp\.fromMillis\(now\.getTime\(\) \+ REJECTED_RETENTION_MS\)/,
+  },
+  {
+    group: "ingredient_change_requests",
+    field: "expireAt",
+    retention: "365d",
+    writer: "functions/src/admin/nutrition-change-pr.ts",
+    stamp: /status: "applied",(?:(?!return \{)[\s\S])*?expireAt:\s*Timestamp\.fromMillis\(now\.getTime\(\) \+ APPLIED_RETENTION_MS\)/,
+  },
   // The sync job's `applied` stamp, 365 days.
   {
     group: "ingredient_change_requests",

@@ -23,7 +23,7 @@ export const CASES_2: SectionCase[] = [
   {
     section: "ingredient_change_requests",
     idKey: "id",
-    rows: ["icr1", "icr2", "icr3"],
+    rows: ["icr1", "icr2", "icr3", "icr5", "icr6"],
     seed: (db) => {
       db.seed("ingredient_change_requests/icr1", {
         ingredientId: "tomat", status: "withdrawn", createdBy: UID, withdrawnBy: OTHER,
@@ -45,8 +45,18 @@ export const CASES_2: SectionCase[] = [
         csvValue: { swedish: "Gurka", properties: ["plant-based", 4], verified_by: "x", ...STRAY },
       });
       db.seed("ingredient_change_requests/icr4", { ingredientId: "x", createdBy: OTHER });
+      db.seed("ingredient_change_requests/icr5", {
+        kind: "nutrition", rowKey: "fake-food|dl", sig: "0123456789ab", action: "edit", comment: "min text",
+        edit: { foodId: "12", state: "ra", gPerDl: "140", units: "st:60", ...STRAY },
+        status: "conflict", reason: "row-changed", csvValue: { "fake-food|dl": "ba9876543210", nested: { a: 1 } },
+        createdBy: UID, createdAt: T0, ...STRAY,
+      });
+      db.seed("ingredient_change_requests/icr6", {
+        kind: "nutrition", rowKey: "other-food|st", sig: "0123456789ab", action: "fel", comment: "deras text",
+        status: "withdrawn", createdBy: OTHER, withdrawnBy: UID, withdrawnAt: T0, ...STRAY,
+      });
     },
-    check: ([own, theirs, both]) => {
+    check: ([own, theirs, both, nutrition, theirNutrition]) => {
       expect(own.created_by_you === true && own.withdrawn_by_you === false, "own flags");
       expect(own.note === "rätta allergen" && own.createdAt === T0_ISO, "own fields");
       expect(!("createdBy" in own) && !("withdrawnBy" in own), "no uid fields");
@@ -65,6 +75,20 @@ export const CASES_2: SectionCase[] = [
         JSON.stringify(both.csvValue) === '{"swedish":"Gurka","properties":["plant-based"]}',
         `csvValue keeps rules columns only: ${JSON.stringify(both.csvValue)}`,
       );
+      expect(
+        JSON.stringify(nutrition) ===
+          '{"id":"icr5","kind":"nutrition","rowKey":"fake-food|dl","sig":"0123456789ab","action":"edit",' +
+            `"comment":"min text","status":"conflict","createdAt":"${T0_ISO}","reason":"row-changed",` +
+            '"edit":{"foodId":"12","state":"ra","gPerDl":"140","units":"st:60"},' +
+            '"csvValue":{"fake-food|dl":"ba9876543210"},"created_by_you":true,"withdrawn_by_you":false}',
+        `a nutrition proposal exports its verdict and the conflict's signature: ${JSON.stringify(nutrition)}`,
+      );
+      expect(
+        JSON.stringify(theirNutrition) ===
+          `{"id":"icr6","kind":"nutrition","rowKey":"other-food|st","status":"withdrawn","withdrawnAt":"${T0_ISO}",` +
+            '"created_by_you":false,"withdrawn_by_you":true}',
+        `a withdrawn nutrition proposal names its row, not the other admin's verdict: ${JSON.stringify(theirNutrition)}`,
+      );
     },
     overCap: (db) => many(db, ROWS, (i) => `ingredient_change_requests/x${i}`, { createdBy: UID }),
   },
@@ -76,6 +100,8 @@ export const CASES_2: SectionCase[] = [
       db.seed("ingredient_change_runs/run1", {
         adminUidHash: hashUid(UID), ranAt: T0, prNumber: 7, ...STRAY,
         counts: { applied: 2, conflicts: 1, rejected: 0, reopened: 0, skipped: 0, ...STRAY },
+        nutritionPrNumber: 11, nutritionErrorCode: null,
+        nutritionCounts: { applied: 1, conflicts: 0, rejected: 0, reopened: 0, merged: 2, skipped: 0, ...STRAY },
       });
       db.seed("ingredient_change_runs/run2", { adminUidHash: hashUid(OTHER), prNumber: 8 });
     },
@@ -83,6 +109,11 @@ export const CASES_2: SectionCase[] = [
       expect(!("adminUidHash" in run), "no hash exported");
       expect(run.prNumber === 7 && run.ranAt === T0_ISO, "run fields");
       expect(JSON.stringify(run.counts) === '{"applied":2,"conflicts":1,"rejected":0,"reopened":0,"skipped":0}', "counts");
+      expect(run.nutritionPrNumber === 11 && run.nutritionErrorCode === null, "nutrition run fields");
+      expect(
+        JSON.stringify(run.nutritionCounts) === '{"applied":1,"conflicts":0,"rejected":0,"reopened":0,"merged":2,"skipped":0}',
+        "nutrition counts",
+      );
     },
     overCap: (db) => many(db, ROWS, (i) => `ingredient_change_runs/x${i}`, { adminUidHash: hashUid(UID) }),
   },

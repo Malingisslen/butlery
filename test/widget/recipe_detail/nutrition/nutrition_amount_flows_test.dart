@@ -433,10 +433,19 @@ void main() {
 
     testWidgets('the buttons announce the action they take', (tester) async {
       final handle = tester.ensureSemantics();
-      // Four counted of five keeps the figure reliable, so the table and the
-      // counted list are shown beside the line still missing an amount.
+      // Four counted of five, the fifth too small to weigh much, keeps the
+      // figure reliable, so the table and the counted list are shown beside
+      // the line still missing an amount.
       await openWith(tester, [
-        _chicken,
+        const NutritionLine(
+          name: 'Kycklingfilé',
+          storageKey: 'kycklingfile',
+          food: _food,
+          status: NutritionLineStatus.noAmount,
+          amount: 1,
+          amountUnit: 'msk',
+          enterableUnits: ['g', 'kg'],
+        ),
         _saltLine(NutritionAmountSource.usual),
         for (final other in ['Peppar', 'Chili', 'Dill'])
           _saltLine(NutritionAmountSource.usual, name: other),

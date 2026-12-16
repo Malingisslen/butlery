@@ -19308,6 +19308,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'A large part of the recipe is missing. Fill it in and the app recalculates.';
 
   @override
+  String get nutritionUnreliableDeepFried =>
+      'The food is deep-fried, and how much oil it soaks up cannot be known.';
+
+  @override
+  String get nutritionUnreliableBrine =>
+      'Most of the brine is not eaten, so its sugar cannot be counted.';
+
+  @override
+  String get nutritionUnreliableImplausible =>
+      'The figure came out implausibly high. Check the amounts in the recipe.';
+
+  @override
   String get nutritionFillInHeading => 'Fill in to calculate';
 
   @override

@@ -29,7 +29,7 @@ import {
 import { APPLIED_RETENTION_MS } from "./mark-applied-core";
 import { NUTRITION_KIND, NutritionPlan, planNutritionChanges, QueuedNutritionProposal } from "./nutrition-change-plan";
 import { buildNutritionPrBody, NUTRITION_PR_TITLE } from "./nutrition-pr-body";
-import { buildReviewData, REFS_PATH, REVIEW_DATA_PATH, REVIEW_PATH } from "./nutrition-review-data";
+import { buildReviewData, REFS_PATH, REVIEW_DATA_PATH, REVIEW_PATH, USES_PATH } from "./nutrition-review-data";
 import { buildNutritionTable, encodeTable, FOODS_PATH, INGREDIENTS_CSV_PATH, NUTRITION_CSV_PATH, TABLE_PATH } from "./nutrition-table";
 
 // One review sitting: Malin goes through about 370 rows before launch
@@ -131,6 +131,7 @@ export async function runNutritionChangePr(
     foodsJson: await read(FOODS_PATH),
     refsCsv: await read(REFS_PATH),
     reviewCsv: await read(REVIEW_PATH),
+    usesCsv: await read(USES_PATH),
   }, queued, now);
 
   let headSha: string | null = null;
@@ -215,7 +216,7 @@ export async function rebuiltNutritionFiles(
   if (table.errors.length > 0) return [];
   const next = [
     { path: TABLE_PATH, text: encodeTable(table.json) },
-    { path: REVIEW_DATA_PATH, text: buildReviewData(nutritionCsv, ingredientsCsv, await read(REFS_PATH), await read(REVIEW_PATH)) },
+    { path: REVIEW_DATA_PATH, text: buildReviewData(nutritionCsv, ingredientsCsv, await read(REFS_PATH), await read(REVIEW_PATH), await read(USES_PATH)) },
   ];
   const out: Array<{ path: string; text: string }> = [];
   for (const f of next) if (f.text !== await read(f.path)) out.push(f);

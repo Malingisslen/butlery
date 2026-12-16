@@ -143,8 +143,9 @@ class NutritionNotIncludedSection extends StatelessWidget {
 }
 
 /// The counted ingredients with the food each was matched to, and a way for
-/// the household to change that food. A line counted as a nearest relative is
-/// marked "Uppskattad" and offers another food; a line with an estimated
+/// the household to change that food. A line counted as a nearest relative, or
+/// as the edible part of a weight with bone or shell, is marked "Uppskattad";
+/// a nearest relative offers another food; a line with an estimated
 /// amount offers a change of its amount instead.
 class NutritionIngredientsSection extends StatelessWidget {
   const NutritionIngredientsSection({
@@ -188,7 +189,7 @@ class NutritionIngredientsSection extends StatelessWidget {
                         color: cs.onSurface,
                       ),
                     ),
-                    if (line.relative)
+                    if (line.isEstimatedFood)
                       Semantics(
                         label: l10n.a11yNutritionCountedAsRelative(
                           line.food!.name,

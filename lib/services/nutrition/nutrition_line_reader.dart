@@ -256,7 +256,9 @@ class NutritionLineReader {
       r'^(?:[\wåäö]+\s+)?vitlöksklyft(a|or)(?=\s|$)',
       caseSensitive: false,
     ).firstMatch(derived.name);
-    if (clove != null && derived.unit == null && derived.amount != null) {
+    // The import parser may already have filled in "st" for the bare count.
+    final pieces = derived.unit == null || derived.unit!.toLowerCase() == 'st';
+    if (clove != null && pieces && derived.amount != null) {
       return _make('vitlök', text, derived.amount!, 'klyfta');
     }
     return derived;

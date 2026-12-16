@@ -231,8 +231,32 @@ void main() {
           ingredientsCsv: _read(build.ingredientsCsvPath),
           refsCsv: _read(data.refsPath),
           reviewCsv: _read(data.reviewPath),
+          usesCsv: _read(data.usesPath),
         ),
         reason: 'run dart run tools/nutrition_table_build.dart',
+      );
+    });
+
+    // A recount must not turn Malin's approvals and queued proposals into
+    // "the row has changed": the counts sit beside the signature, not in it.
+    test('a row\'s use count is not part of its signature', () {
+      String built(String usesCsv) => data.buildReviewData(
+        nutritionCsv: _read(build.nutritionCsvPath),
+        ingredientsCsv: _read(build.ingredientsCsvPath),
+        refsCsv: _read(data.refsPath),
+        reviewCsv: _read(data.reviewPath),
+        usesCsv: usesCsv,
+      );
+      List<Map<String, dynamic>> rows(String json) =>
+          ((jsonDecode(json) as Map<String, dynamic>)['rows'] as List)
+              .cast<Map<String, dynamic>>();
+      final counted = rows(built(_read(data.usesPath)));
+      final zero = rows(built('key,uses\n'));
+      expect(counted.where((r) => r['uses'] != 0), isNotEmpty);
+      expect(zero.every((r) => r['uses'] == 0), isTrue);
+      expect(
+        {for (final r in counted) r['id']: r['sig']},
+        {for (final r in zero) r['id']: r['sig']},
       );
     });
 

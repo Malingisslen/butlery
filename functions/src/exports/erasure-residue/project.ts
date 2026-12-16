@@ -24,6 +24,8 @@ export type FieldSpec =
   | { map: Allowlist }
   /** A map keyed by ids, each value allowlisted. */
   | { mapOf: Allowlist }
+  /** A map keyed by ids, each value a scalar. */
+  | "scalarMap"
   /** An array of maps, each allowlisted. */
   | { list: Allowlist };
 
@@ -95,6 +97,15 @@ export function exportValue(value: unknown): unknown {
 
 function exportField(value: unknown, spec: FieldSpec): unknown {
   if (spec === "scalar") return exportValue(value);
+  if (spec === "scalarMap") {
+    if (!isPlainObject(value)) return undefined;
+    const out: Row = {};
+    for (const [key, entry] of Object.entries(value)) {
+      const scalar = exportValue(entry);
+      if (scalar !== undefined) out[key] = scalar;
+    }
+    return out;
+  }
   if (spec === "strings") {
     return Array.isArray(value)
       ? value.filter((v): v is string => typeof v === "string")
