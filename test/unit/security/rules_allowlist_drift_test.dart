@@ -158,6 +158,21 @@ const _knowinglyUncovered = <_Uncovered>[
     'match /user_moderation/{userId}',
   ),
   _Uncovered('recipe_comments/{id}/likes', 'match /likes/{userId}'),
+  // BUT-2561 del 4 PR 1 ships the rules before any app writer; the app's
+  // writers arrive in PR 2, which moves these into allowlists.
+  _Uncovered(
+    'households/{hid}/lists/main head — no app writer yet',
+    'function householdListHeadValid()',
+  ),
+  _Uncovered(
+    'household_list_items — no app writer yet',
+    'function householdListItemValid()',
+  ),
+  _Uncovered(
+    'household_pantry — written by mergeOwnPantryIntoHousehold (Admin SDK); '
+        'no app writer yet',
+    'function householdPantryItemValid()',
+  ),
   _Uncovered(
     'recipe_cook_events — CookEvent.toFirestore',
     'match /recipe_cook_events/{userId}/events/{eventId}',
@@ -663,9 +678,11 @@ void main() {
     // `lineChoices` map, guarded in allowlists.
     // BUT-2483 del B added one: the keys().hasOnly over a week's `variants`
     // row, guarded in allowlists.
+    // BUT-2561 del 4 added three keys().hasOnly: the household list head, its
+    // rows and the household pantry (all in _knowinglyUncovered).
     expect(
       'hasOnly('.allMatches(rules).length,
-      78,
+      81,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '
