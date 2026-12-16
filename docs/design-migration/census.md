@@ -10,7 +10,7 @@ Q8-01 = A: package 8 is done when the tests are green and every known failure ha
 - **Migration complete:** YES
 - Known failures: 0 ()
   Each list counts at its own grain (a transition, a control state, a check, a view case), so one cause can appear in more than one list.
-- Accepted failures, counted apart (D5 = B): 12
+- Accepted failures, counted apart (D5 = B): 10
 - Resting transition requirements, counted apart: 4
 - Tickets: 0 registered in Linear
 - Failures without a ticket: 0
@@ -54,15 +54,15 @@ Declared pairs: 39. Measured in both modes: 39, of which under their floor: 0; u
 
 Known findings: 0 (ceiling 0) in 0 cases (view, state, mode, width, text scale).
 - Host-bound text contrast (glyph rasteriser): linux 0, windows 0
-- Accepted findings, not known failures: 12 (ceiling 12; BUT-2196 12)
+- Accepted findings, not known failures: 10 (ceiling 10; BUT-2196 10)
 - By check: 
 - By view: 
 
 ## Token parity
 
-tokens.json 1.13 (sha256 `e51c70eb92da6c8da0661275d33de8e8fb999a1e75eae9fe4084d38e765425b3`); generated files say tokens 1.13 (light) and 1.13 (dark).
-- Semantic keys: 58; with a generated member: 58
-- Translucent semantic values on the opacityLadder: 19; off it: 0 ()
+tokens.json 1.13 (sha256 `b262e2ba21d4f4611d08bb4c11a077e684b864d305fb4dffe212606c293f4f54`); generated files say tokens 1.13 (light) and 1.13 (dark).
+- Semantic keys: 59; with a generated member: 59
+- Translucent semantic values on the opacityLadder: 18; off it: 0 ()
 
 | Semantic key without a member | Ticket |
 | --- | --- |
@@ -98,11 +98,11 @@ Total counts every entry (a count where the list holds one); Live leaves out ent
 | `package4_adoption_test.dart` | `_barResidue` | RESIDUE | RETIRED | 0 | 0 | 0 |
 | `package4_adoption_test.dart` | `_exclusiveHeroFiles` | ALLOWANCE | LIVE | 3 | 3 | 3 |
 | `package4_adoption_test.dart` | `_snackBarResidue` | RESIDUE | RETIRED | 0 | 0 | 0 |
-| `package4_t3_adoption_test.dart` | `_plateLineFiles` | ADOPTION | LIVE | 15 | 15 | 15 |
+| `package4_t3_adoption_test.dart` | `_plateLineFiles` | ADOPTION | LIVE | 14 | 14 | 14 |
 | `package4_t3_adoption_test.dart` | `_topBarFiles` | ADOPTION | LIVE | 15 | 15 | 15 |
-| `package4_t3_adoption_test.dart` | `_inkSnackbarFiles` | ADOPTION | LIVE | 10 | 10 | 10 |
-| `package4_social_account_adoption_test.dart` | `_files` | ADOPTION | LIVE | 79 | 79 | 79 |
-| `p4_recipe_views_loading_test.dart` | `_files` | ADOPTION | LIVE | 23 | 23 | 23 |
+| `package4_t3_adoption_test.dart` | `_inkSnackbarFiles` | ADOPTION | LIVE | 9 | 9 | 9 |
+| `package4_social_account_adoption_test.dart` | `_files` | ADOPTION | LIVE | 80 | 80 | 80 |
+| `p4_recipe_views_loading_test.dart` | `_files` | ADOPTION | LIVE | 22 | 22 | 22 |
 | `p4_recipe_views_loading_test.dart` | `_forbidden` | BAN | LIVE | 4 | 4 | 4 |
 | `icon_census_test.dart` | `_residue` | RESIDUE | LIVE | 0 | 0 | 0 |
 | `icon_census_test.dart` | `_deletedByClosingTrack` | RESIDUE | RETIRED | 0 | 0 | 0 |
