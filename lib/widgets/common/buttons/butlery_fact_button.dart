@@ -1,6 +1,7 @@
 // lib/widgets/common/buttons/butlery_fact_button.dart
 //
-// A recipe fact that is also a button: a pill on a tinted surface.
+// A recipe fact that is also a button: a pill on a tinted surface, or the
+// same fact as quiet text or an underlined link.
 library;
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,9 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 /// Which colour the glyph takes. The words always stay on the ink colour.
 enum ButleryFactButtonTone { neutral, rating, success }
 
+/// How the fact is drawn: a filled pill, plain text, or underlined text.
+enum ButleryFactButtonStyle { pill, text, link }
+
 class ButleryFactButton extends StatelessWidget {
   const ButleryFactButton({
     required this.label,
@@ -21,6 +25,7 @@ class ButleryFactButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.tone = ButleryFactButtonTone.neutral,
+    this.style = ButleryFactButtonStyle.pill,
     super.key,
   });
 
@@ -33,12 +38,14 @@ class ButleryFactButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final ButleryFactButtonTone tone;
+  final ButleryFactButtonStyle style;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final modeColors = context.modeColors;
     final enabled = onPressed != null;
+    final isPill = style == ButleryFactButtonStyle.pill;
     final glyphColor = !enabled
         ? cs.onSurfaceVariant
         : switch (tone) {
@@ -46,38 +53,40 @@ class ButleryFactButton extends StatelessWidget {
             ButleryFactButtonTone.rating => modeColors.starGold,
             ButleryFactButtonTone.success => modeColors.success,
           };
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space12,
-        vertical: AppDimensions.space8,
-      ),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            ButleryIcon(
-              icon!,
-              size: AppDimensions.iconSizeS,
-              color: glyphColor,
-            ),
-            const SizedBox(width: AppDimensions.space4),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: enabled ? cs.onSurface : cs.onSurfaceVariant,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          ButleryIcon(icon!, size: AppDimensions.iconSizeS, color: glyphColor),
+          const SizedBox(width: AppDimensions.space4),
         ],
-      ),
+        Flexible(
+          child: Text(
+            label,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: enabled ? cs.onSurface : cs.onSurfaceVariant,
+              decoration: style == ButleryFactButtonStyle.link
+                  ? TextDecoration.underline
+                  : null,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
+    final pill = isPill
+        ? Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space12,
+              vertical: AppDimensions.space8,
+            ),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+            ),
+            child: row,
+          )
+        : row;
     // The label and the visible words are concatenated by a screen reader, so
     // a label that is the visible text must not be read twice.
     final content = semanticLabel == label
@@ -87,8 +96,36 @@ class ButleryFactButton extends StatelessWidget {
     return ButleryTapTarget(
       semanticLabel: semanticLabel,
       onTap: onPressed!,
-      borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+      borderRadius: BorderRadius.circular(
+        isPill ? AppDimensions.radiusPill : AppDimensions.radiusControl,
+      ),
       child: content,
+    );
+  }
+}
+
+/// Facts in one running line, a dot between each.
+class ButleryFactLine extends StatelessWidget {
+  const ButleryFactLine({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dot = Text(
+      '\u00b7',
+      style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
+    );
+    return Wrap(
+      spacing: AppDimensions.space8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) ExcludeSemantics(child: dot),
+          children[i],
+        ],
+      ],
     );
   }
 }
