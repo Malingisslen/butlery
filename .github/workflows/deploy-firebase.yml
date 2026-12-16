@@ -375,6 +375,7 @@ jobs:
           set -euo pipefail
           PROJECT="$FIREBASE_PROJECT_ID"
           : > reached-targets.txt
+          bash tools/compact_firestore_rules.sh firestore.rules
           # The functions read these from `functions/.env.<project>`, which is
           # gitignored and so absent in CI. Without it `onFeedbackCreated` skips
           # every mail and logs only at info level (BUT-2420).
@@ -683,6 +684,7 @@ jobs:
           # 2. Rules / indexes / storage — re-release the prior committed config.
           if [ -n "${PREV_DEPLOY_REF:-}" ]; then
             git checkout "$PREV_DEPLOY_REF" -- firestore.rules firestore.indexes.json storage.rules 2>/dev/null || true
+            bash tools/compact_firestore_rules.sh firestore.rules || echo "::warning::rules compaction failed"
             case "$DEPLOY_TARGET" in
               rules)    firebase deploy --only firestore:rules --project "$PROJECT" --non-interactive || echo "::warning::rules rollback failed" ;;
               indexes)  firebase deploy --only firestore:indexes --project "$PROJECT" --non-interactive || echo "::warning::indexes rollback failed" ;;
