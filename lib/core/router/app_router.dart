@@ -603,22 +603,9 @@ class AppRouter {
         );
 
       case RouteAnimationType.slideFromRight:
-        return PageRouteBuilder(
+        return MaterialPageRoute<dynamic>(
           settings: settings,
-          pageBuilder: (context, animation, secondaryAnimation) => page,
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            if (!AnimationUtils.shouldAnimate(context)) return child;
-            const begin = Offset(1.0, 0.0);
-            const end = Offset.zero;
-            const curve = AppMotion.curve;
-            final tween = Tween(
-              begin: begin,
-              end: end,
-            ).chain(CurveTween(curve: curve));
-            final offsetAnimation = animation.drive(tween);
-            return SlideTransition(position: offsetAnimation, child: child);
-          },
-          transitionDuration: AppMotion.standard,
+          builder: (context) => page,
         );
 
       case RouteAnimationType.scale:

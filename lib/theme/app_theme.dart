@@ -1,11 +1,11 @@
 /// Application theme orchestrator providing unified design system.
 
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/component_themes.dart';
+import 'package:butlery/theme/components/page_transition_theme.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -101,10 +101,10 @@ class AppTheme {
         highlightColor: ModeColors.of(colorScheme.brightness).pressedOnRaised,
         hoverColor: ModeColors.of(colorScheme.brightness).pressedOnRaised,
 
-        pageTransitionsTheme: const PageTransitionsTheme(
+        pageTransitionsTheme: PageTransitionsTheme(
           builders: {
-            TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+            for (final platform in TargetPlatform.values)
+              platform: const ButleryPageTransitionsBuilder(),
           },
         ),
       ),

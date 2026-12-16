@@ -13,6 +13,7 @@ import 'package:butlery/theme/app_motion.dart';
 const _routeFiles = [
   'lib/core/router/app_router.dart',
   'lib/core/router/async_route_builder.dart',
+  'lib/theme/components/page_transition_theme.dart',
 ];
 
 String _code(String path) => File(path)
