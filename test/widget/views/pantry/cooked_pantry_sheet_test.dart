@@ -78,6 +78,18 @@ void main() {
     expect(find.text('Hoppa över'), findsOneWidget);
   });
 
+  testWidgets('the buttons line up with the title, as in every sheet', (
+    tester,
+  ) async {
+    await open(tester);
+
+    final title = tester.getRect(find.text('Dra av från skafferiet?'));
+    expect(
+      tester.getRect(find.byType(OutlinedButton).first).left,
+      title.left,
+    );
+  });
+
   testWidgets('unticking a row lowers the count; none left disables confirm', (
     tester,
   ) async {

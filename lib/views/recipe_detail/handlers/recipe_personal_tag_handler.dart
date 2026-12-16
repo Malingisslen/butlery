@@ -31,6 +31,7 @@ import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// Handler for personal tag operations from recipe detail view.
 class RecipePersonalTagHandler {
@@ -276,10 +277,7 @@ class _PersonalTagQuickSelectorState extends State<_PersonalTagQuickSelector> {
 
     return ListView(
       controller: scrollController,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.layoutMargin,
-        vertical: AppDimensions.space24,
-      ),
+      padding: ButlerySheetBody.listPadding(top: AppDimensions.space24),
       children: [
         // Selected count
         if (_selectedTagIds.isNotEmpty) ...[

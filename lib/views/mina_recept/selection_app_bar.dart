@@ -43,6 +43,7 @@ import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// "Avbryt", which leaves selection mode, in Hem's library header row.
 Widget buildMinaReceptSelectionCancel(
@@ -493,10 +494,7 @@ class _BulkTagPickerState extends State<_BulkTagPicker> {
     }
     return ListView(
       controller: scrollController,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.layoutMargin,
-        vertical: AppDimensions.space24,
-      ),
+      padding: ButlerySheetBody.listPadding(top: AppDimensions.space24),
       children: [
         Wrap(
           spacing: AppDimensions.space8,
