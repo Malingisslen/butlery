@@ -194,7 +194,7 @@ class CalendarPresenceMark extends StatelessWidget {
               size: AppDimensions.iconSizeXs,
               color: color,
             ),
-            const SizedBox(width: AppDimensions.space4 / 2),
+            const SizedBox(width: AppDimensions.markerCountGap),
             Text(
               '$count',
               style: AppTextStyles.labelSmall.copyWith(color: color),

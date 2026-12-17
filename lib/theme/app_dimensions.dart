@@ -781,4 +781,112 @@ class AppDimensions {
       desktop: 256,
     );
   }
+
+  // ── Role-named sizes (values are fixed layout measures, not scale steps) ──
+
+  /// Small filled dot marking status: unread, priority, shopper, live pulse.
+  static const double statusDotSize = 8.0;
+
+  /// The leading marker disc on a home-screen row.
+  static const double hemMarkerDiscSize = 7.0;
+
+  /// The pulsing dot on a running cooking session.
+  static const double pulseDotSize = 10.0;
+
+  /// The online indicator on a conversation avatar.
+  static const double onlineStatusDotSize = 10.0;
+
+  /// One dot of the typing indicator.
+  static const double typingDotSize = 4.0;
+
+  /// The bullet disc in an onboarding list row.
+  static const double onboardingBulletSize = 14.0;
+
+  /// Avatar in a rating breakdown row.
+  static const double ratingRowAvatarSize = 34.0;
+
+  /// Avatar in the rating entry header.
+  static const double ratingEntryAvatarSize = 64.0;
+
+  /// Avatar in compact member rows (who-is-eating, eater chips).
+  static const double familyAvatarCompactSize = 28.0;
+
+  /// Avatar disc in chat system messages and the typing indicator.
+  static const double messagingAvatarSize = 32.0;
+
+  /// The vegetable illustration in the seasonal hero header.
+  static const double seasonalIllustrationSize = 28.0;
+
+  /// The cloche on the start splash.
+  static const double splashClocheSize = 150.0;
+
+  /// The state circle over a photo while uploading.
+  static const double uploadStateCircleSize = 60.0;
+
+  /// The numbered step disc in import progress.
+  static const double importStepDiscSize = 28.0;
+
+  /// The select/deselect circle on an import text line.
+  static const double selectionIndicatorSize = 24.0;
+
+  // ── Role-named constraints ───────────────────────────────────────────────
+
+  /// Minimum height of a sheet row.
+  static const double sheetRowMinHeight = 56.0;
+
+  /// Minimum height of a tall row (pantry sheet, empty-state action).
+  static const double tallRowMinHeight = 64.0;
+
+  /// Maximum height of the heirloom section on the tablet recipe layout.
+  static const double heirloomTabletMaxHeight = 420.0;
+
+  /// Maximum height of the draft list in the draft recovery dialog.
+  static const double draftListMaxHeight = 300.0;
+
+  /// Minimum width of the draft list in the draft recovery dialog.
+  static const double draftDialogMinWidth = 280.0;
+
+  /// Maximum height of the list in the add-recipe-to-list dialog.
+  static const double addToListMaxHeight = 220.0;
+
+  /// Maximum height of the ingredient suggestion list.
+  static const double suggestionListMaxHeight = 180.0;
+
+  /// Minimum height of the share dialog's target area.
+  static const double shareTargetsMinHeight = 100.0;
+
+  /// Maximum height of the share dialog's target area.
+  static const double shareTargetsMaxHeight = 300.0;
+
+  /// Minimum width of the leading gutter in the week list.
+  static const double weekListGutterMinWidth = 40.0;
+
+  /// Maximum height of an image in a chat bubble.
+  static const double chatImageMaxHeight = 300.0;
+
+  /// Maximum height of the pending invitees list.
+  static const double pendingInviteesMaxHeight = 132.0;
+
+  /// Maximum height of the friend picker in the create-group dialog.
+  static const double friendPickerMaxHeight = 200.0;
+
+  // ── Role-named gaps and column widths ────────────────────────────────────
+
+  /// Gap between the sync icon and its text in the more-view sync band.
+  static const double syncBandIconGap = 10.0;
+
+  /// Width of the day-name column in the calendar at text scale 1.
+  static const double dayColumnBaseWidth = 48.0;
+
+  /// Width of the field-name column in a diff row.
+  static const double diffFieldNameWidth = 72.0;
+
+  /// Width of the name column in the presence overview.
+  static const double presenceNameColumnWidth = 92.0;
+
+  /// Corner radius of the short accent bar in a page rule.
+  static const double ruleAccentRadius = 2.0;
+
+  /// Gap between a calendar marker's icon and its count.
+  static const double markerCountGap = 2.0;
 }

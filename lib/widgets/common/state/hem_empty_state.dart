@@ -196,7 +196,9 @@ class _ShortcutRow extends StatelessWidget {
           key: ValueKey('hem-shortcut-$route'),
           onTap: () => Navigator.pushNamed(context, route),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 64),
+            constraints: const BoxConstraints(
+              minHeight: AppDimensions.tallRowMinHeight,
+            ),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: cs.outlineVariant)),
             ),

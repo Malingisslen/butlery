@@ -125,7 +125,7 @@ class _PulsingDotState extends State<_PulsingDot>
       animation: _animation,
       builder: (context, child) {
         return ButleryDisc(
-          size: 8,
+          size: AppDimensions.statusDotSize,
           color: widget.color.withValues(alpha: _animation.value),
         );
       },

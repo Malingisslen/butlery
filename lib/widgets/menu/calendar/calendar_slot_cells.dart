@@ -60,7 +60,7 @@ class CalendarCellWidth extends InheritedWidget {
 
 /// What a cell's frame takes of its width: padding and the thicker edge.
 const double kCalendarCellChrome =
-    AppDimensions.space8 * 2 + AppDimensions.borderWidthOutlinedEdge * 2;
+    AppDimensions.space16 + AppDimensions.borderWidthOutlinedEdge * 2;
 
 /// What every cell of the table shares: the border, the radius and the chosen
 /// state. A cell never draws its own frame.

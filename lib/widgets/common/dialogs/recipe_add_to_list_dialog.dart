@@ -221,7 +221,9 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
     final onSurface = Theme.of(context).colorScheme.onSurface;
     return [
       ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 220),
+        constraints: const BoxConstraints(
+          maxHeight: AppDimensions.addToListMaxHeight,
+        ),
         child: ListView.builder(
           shrinkWrap: true,
           itemCount: widget.items.length,

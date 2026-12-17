@@ -253,7 +253,7 @@ class MessageContentBuilder {
     return Container(
       constraints: const BoxConstraints(
         maxWidth: AppDimensions.messageAttachmentMaxWidth,
-        maxHeight: 300,
+        maxHeight: AppDimensions.chatImageMaxHeight,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

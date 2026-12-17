@@ -61,8 +61,8 @@ class ShareTargetSelectionEnhanced {
         // Content based on selected tab with adaptive height
         Container(
           constraints: const BoxConstraints(
-            minHeight: 100,
-            maxHeight: 300,
+            minHeight: AppDimensions.shareTargetsMinHeight,
+            maxHeight: AppDimensions.shareTargetsMaxHeight,
           ),
           decoration: BoxDecoration(
             border: Border.all(

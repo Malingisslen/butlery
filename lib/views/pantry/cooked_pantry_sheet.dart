@@ -225,7 +225,9 @@ class _CookedPantryRow extends StatelessWidget {
                 child: InkWell(
                   onTap: onToggle,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 64),
+                    constraints: const BoxConstraints(
+                      minHeight: AppDimensions.tallRowMinHeight,
+                    ),
                     child: Row(
                       children: [
                         IgnorePointer(

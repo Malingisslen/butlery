@@ -210,7 +210,7 @@ class MessageAvatarWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return ButleryDisc(
-      size: 32,
+      size: AppDimensions.messagingAvatarSize,
       color: cs.surfaceContainerHighest,
       child: avatarImage ?? _buildFallback(cs),
     );

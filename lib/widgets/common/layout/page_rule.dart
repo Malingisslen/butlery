@@ -65,7 +65,9 @@ class AccentRule extends StatelessWidget {
               height: AppDimensions.space4,
               decoration: BoxDecoration(
                 color: cs.secondary,
-                borderRadius: BorderRadius.circular(AppDimensions.space4 / 2),
+                borderRadius: BorderRadius.circular(
+                  AppDimensions.ruleAccentRadius,
+                ),
               ),
             ),
             const SizedBox(width: AppDimensions.space12),

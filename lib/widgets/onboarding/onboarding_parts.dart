@@ -283,7 +283,7 @@ class _ActiveDot extends StatelessWidget {
       height: 24,
       child: Center(
         child: ButleryDisc(
-          size: 14,
+          size: AppDimensions.onboardingBulletSize,
           color: Theme.of(context).colorScheme.secondary,
         ),
       ),

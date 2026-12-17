@@ -414,7 +414,7 @@ class UploadProgressWidgets {
   /// it is.
   static Widget _stateCircle(BuildContext context, IconData icon) {
     return ButleryDisc(
-      size: 60,
+      size: AppDimensions.uploadStateCircleSize,
       color: AppModeColors.surfacePaperOnPhoto(),
       child: ButleryIcon(
         icon,

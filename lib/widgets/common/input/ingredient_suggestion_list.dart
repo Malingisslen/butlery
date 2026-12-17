@@ -23,7 +23,9 @@ class IngredientSuggestionList extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(top: AppDimensions.space4),
-      constraints: const BoxConstraints(maxHeight: 180),
+      constraints: const BoxConstraints(
+        maxHeight: AppDimensions.suggestionListMaxHeight,
+      ),
       decoration: BoxDecoration(
         color: cs.surface,
         border: Border.all(color: cs.outlineVariant),

@@ -26,7 +26,7 @@ typedef CalendarCellBuilder =
 /// is never cut, and no further, so the cells keep their room.
 double _dayColumnWidth(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
-  return AppDimensions.space16 * 3 * scale;
+  return AppDimensions.dayColumnBaseWidth * scale;
 }
 
 class CalendarWeekGrid extends StatelessWidget {

@@ -71,9 +71,8 @@ class _VisibilityOptionTile extends StatelessWidget {
     required this.onTap,
   });
 
-  /// Tile inner padding and indicator-to-text gap (16px; between spacingSm
-  /// and spacingMd — matches the approved square-dialog preview).
-  static const double _gap = AppDimensions.space8 + 4;
+  /// Tile inner padding and indicator-to-text gap.
+  static const double _gap = AppDimensions.space12;
 
   final String title;
   final String? subtitle;

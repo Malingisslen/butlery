@@ -152,7 +152,7 @@ class PresenceOverview extends StatelessWidget {
             padding: AppDimensions.paddingOnlyBottom4,
             child: Row(
               children: [
-                const SizedBox(width: 92),
+                const SizedBox(width: AppDimensions.presenceNameColumnWidth),
                 for (final day in DayOfWeek.values)
                   Expanded(
                     child: Text(
@@ -172,7 +172,7 @@ class PresenceOverview extends StatelessWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 92,
+                    width: AppDimensions.presenceNameColumnWidth,
                     child: Row(
                       children: [
                         FamilyAvatar(
