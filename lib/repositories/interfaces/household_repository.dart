@@ -118,6 +118,13 @@ abstract class HouseholdRepository extends Repository<Household> {
     required int maxDocuments,
   });
 
+  /// [householdId]'s fridge and freezer boxes (`household_meal_boxes`), as
+  /// [exportListItems] reads the list.
+  Future<List<({String id, Map<String, dynamic> data})>> exportMealBoxes(
+    String householdId, {
+    required int maxDocuments,
+  });
+
   /// Saves the household's nutrition food choice for one ingredient [key]
   /// (`NutritionKey.storageKey`), or clears it when [foodId] is null
   /// (BUT-643). Allowed for an admin or edit member.

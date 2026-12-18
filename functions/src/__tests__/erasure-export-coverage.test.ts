@@ -146,6 +146,7 @@ const COVERAGE: Record<string, Coverage[]> = {
   household_list_pantry: [
     { client: "family" },
     { decided: "Household list and pantry (BUT-2561, BUT-2491, del 4, 2026-12-16)" },
+    { decided: "Household meal boxes (BUT-2561, BUT-2486, del 4 matlådor, 2026-12-18)" },
   ],
   account_deletion_request: [{ residue: ["account_deletion_request"] }],
   preferences: [{ client: "preferences" }],

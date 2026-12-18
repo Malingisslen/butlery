@@ -21,6 +21,7 @@ import { joinGroupHousehold } from "../family/join-group-household";
 import { startHouseholdWeek } from "../family/start-household-week";
 import { setHouseholdRecipeShare } from "../family/set-household-recipe-share";
 import { mergeOwnPantryIntoHousehold } from "../family/merge-own-pantry";
+import { mergeOwnMealBoxesIntoHousehold } from "../family/merge-own-meal-boxes";
 import * as rateLimiter from "../middleware/rate_limiter";
 import { RATE_LIMIT_CONFIGS } from "../middleware/rate_limiter";
 
@@ -36,7 +37,8 @@ type GatedCallable =
   | typeof joinGroupHousehold
   | typeof startHouseholdWeek
   | typeof setHouseholdRecipeShare
-  | typeof mergeOwnPantryIntoHousehold;
+  | typeof mergeOwnPantryIntoHousehold
+  | typeof mergeOwnMealBoxesIntoHousehold;
 
 /**
  * Runs a callable's body with `enforceRateLimit` swapped for a recorder that
@@ -79,6 +81,8 @@ const runShare = (auth: CallerAuth) =>
   runGated(setHouseholdRecipeShare, auth, { householdId: "household", on: true });
 const runMerge = (auth: CallerAuth) =>
   runGated(mergeOwnPantryIntoHousehold, auth, {});
+const runMergeBoxes = (auth: CallerAuth) =>
+  runGated(mergeOwnMealBoxesIntoHousehold, auth, {});
 
 /**
  * The limiter was asked about the caller under the callable's own key, and
@@ -270,6 +274,35 @@ const cases: UnitCase[] = [
       assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
       assertEqual(limiterCalls, 1, "limiter calls");
       assertOwnLimiterKey(limiterArgs, "mergeOwnPantryIntoHousehold");
+    },
+  },
+  {
+    name: "mergeOwnMealBoxesIntoHousehold refuses a guest holding ageCompliant:true before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runMergeBoxes(anonymousWithClaim);
+      assertEqual(err?.code, "permission-denied", "code");
+      assertEqual(err?.message, "guest-not-allowed", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "mergeOwnMealBoxesIntoHousehold refuses a non-guest without ageCompliant before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runMergeBoxes({
+        uid: "u",
+        token: { firebase: { sign_in_provider: "password" } },
+      });
+      assertEqual(err?.message, "Account is not age-verified for social features.", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "control: mergeOwnMealBoxesIntoHousehold lets a password caller with the claim through to the rate limiter, under its own key",
+    fn: async () => {
+      const { err, limiterCalls, limiterArgs } = await runMergeBoxes(passwordWithClaim);
+      assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
+      assertEqual(limiterCalls, 1, "limiter calls");
+      assertOwnLimiterKey(limiterArgs, "mergeOwnMealBoxesIntoHousehold");
     },
   },
   {

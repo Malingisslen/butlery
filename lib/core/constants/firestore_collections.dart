@@ -53,6 +53,9 @@ abstract final class FirestoreCollections {
   static const String householdMainList = 'main';
   static const String householdListItems = 'household_list_items';
   static const String householdPantry = 'household_pantry';
+  // `households/{hid}/household_meal_boxes/{boxId}`, the household's fridge
+  // and freezer. The server spelling is `Collections.householdMealBoxes`.
+  static const String householdMealBoxes = 'household_meal_boxes';
   static const String dinerProfiles = 'diner_profiles';
 
   /// One household member's own allergen list, shared with their household by

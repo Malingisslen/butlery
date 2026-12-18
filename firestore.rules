@@ -1848,6 +1848,7 @@ service cloud.firestore {
         && !('nutritionAmountKey' in request.resource.data)
         && !('recipeSharerIds' in request.resource.data)
         && !('pantryMergedBy' in request.resource.data)
+        && !('mealBoxesMergedBy' in request.resource.data)
         && hasRequiredFields(['name', 'members', 'memberUserIds',
              'memberPermissions', 'createdBy', 'createdAt', 'updatedAt']);
 
@@ -1860,7 +1861,7 @@ service cloud.firestore {
         && cannotModify(['createdBy', 'createdAt', 'members', 'memberUserIds',
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
              'conversationId', 'householdWeekStartedAt', 'recipeSharerIds',
-             'pantryMergedBy'])
+             'pantryMergedBy', 'mealBoxesMergedBy'])
         && (!nutritionChoicesTouched() || nutritionChoiceWriteValid())
         && (!nutritionAmountsTouched() || nutritionAmountWriteValid());
 
@@ -2058,6 +2059,40 @@ service cloud.firestore {
         allow read: if isHouseholdMember(householdId);
         allow create, update: if householdShareWriter()
           && householdPantryItemValid();
+        allow delete: if householdShareWriter();
+      }
+
+      // The household's fridge and freezer boxes: the own box's keys and
+      // bounds (`mealBoxWriteValid`) plus `updatedBy`, which every write
+      // binds to the writer as in the pantry. `updatedAt` is the server time
+      // on a create and either the server time or left as stored on an
+      // update, so a tidy can leave it and not make the household look in
+      // use. The rules bound neither how many boxes there are nor `takes`'
+      // values.
+      match /household_meal_boxes/{boxId} {
+        function householdMealBoxValid() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['recipeId', 'recipeTitle', 'location',
+                'storedOn', 'count', 'takes', 'updatedAt', 'updatedBy'])
+            && (!('recipeId' in d)
+                || (d.recipeId is string && d.recipeId.size() <= 128))
+            && d.recipeTitle is string
+            && d.recipeTitle.size() >= 1 && d.recipeTitle.size() <= 200
+            && d.location in ['fridge', 'freezer']
+            && d.storedOn is timestamp
+            && (!('count' in d)
+                || (d.count is int && d.count >= 0 && d.count <= 99))
+            && (!('takes' in d) || (d.takes is map && d.takes.size() <= 60))
+            && d.get('updatedBy', null) == request.auth.uid
+            && (d.get('updatedAt', null) == request.time
+                || (resource != null
+                    && d.get('updatedAt', null)
+                         == resource.data.get('updatedAt', null)));
+        }
+
+        allow read: if isHouseholdMember(householdId);
+        allow create, update: if householdShareWriter()
+          && householdMealBoxValid();
         allow delete: if householdShareWriter();
       }
     }

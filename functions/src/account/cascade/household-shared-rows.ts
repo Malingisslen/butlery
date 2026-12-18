@@ -1,7 +1,8 @@
 /**
  * Hushållet del 4: account deletion for the household's list rows
- * (`households/{hid}/lists/main/household_list_items/{id}`) and pantry
- * (`households/{hid}/household_pantry/{id}`).
+ * (`households/{hid}/lists/main/household_list_items/{id}`), pantry
+ * (`households/{hid}/household_pantry/{id}`) and meal boxes
+ * (`households/{hid}/household_meal_boxes/{id}`).
  *
  * The rows belong to the household and stay. Erasure takes the person off
  * them: each uid field that names them, with the display name beside it.
@@ -13,6 +14,8 @@
  * The walk goes by cursor, never by "what is left", and each row is rewritten
  * in its own transaction from a fresh read, removing only the fields that
  * still name the uid. A re-run finds only the rows that still name them.
+ * `updatedAt` is never written, so erasure does not make a dormant household
+ * look in use.
  */
 
 import {
@@ -46,6 +49,11 @@ export const PANTRY_PERSON_FIELDS: readonly PersonField[] = [
   { uid: "updatedBy", name: null },
 ];
 
+/** The uid field `firestore.rules` allows on a meal box. */
+export const MEAL_BOX_PERSON_FIELDS: readonly PersonField[] = [
+  { uid: "updatedBy", name: null },
+];
+
 /** True for a row directly under `households/{hid}/lists/{listId}/household_list_items`. */
 export function isHouseholdListItemPath(path: string): boolean {
   const parts = path.split("/");
@@ -61,6 +69,14 @@ export function isHouseholdPantryPath(path: string): boolean {
   return parts.length === 4 &&
     parts[0] === Collections.households &&
     parts[2] === Collections.householdPantry;
+}
+
+/** True for a box directly under `households/{hid}/household_meal_boxes`. */
+export function isHouseholdMealBoxPath(path: string): boolean {
+  const parts = path.split("/");
+  return parts.length === 4 &&
+    parts[0] === Collections.households &&
+    parts[2] === Collections.householdMealBoxes;
 }
 
 interface Leg {
@@ -82,6 +98,12 @@ const LEGS: readonly Leg[] = [
     field: f.uid,
     fields: PANTRY_PERSON_FIELDS,
     isPath: isHouseholdPantryPath,
+  })),
+  ...MEAL_BOX_PERSON_FIELDS.map((f) => ({
+    collection: Collections.householdMealBoxes,
+    field: f.uid,
+    fields: MEAL_BOX_PERSON_FIELDS,
+    isPath: isHouseholdMealBoxPath,
   })),
 ];
 
@@ -157,7 +179,8 @@ async function eraseLeg(db: Firestore, uid: string, leg: Leg): Promise<number> {
 }
 
 /**
- * Takes [uid] off every household list row and pantry row that names them.
+ * Takes [uid] off every household list row, pantry row and meal box that
+ * names them.
  * False when a leg failed or [uid] is empty; every leg is still attempted.
  */
 export async function eraseUidFromHouseholdRows(
@@ -181,9 +204,9 @@ export async function eraseUidFromHouseholdRows(
 }
 
 /**
- * Residual probe: household list and pantry rows whose uid fields still name
- * [uid]. A failed count counts as one, as in the other probes, so a missing
- * index reads as residue rather than an all-clear.
+ * Residual probe: household list rows, pantry rows and meal boxes whose uid
+ * fields still name [uid]. A failed count counts as one, as in the other
+ * probes, so a missing index reads as residue rather than an all-clear.
  */
 export async function probeHouseholdRows(
   db: Firestore,

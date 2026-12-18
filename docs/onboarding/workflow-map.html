@@ -648,6 +648,18 @@
       "path": "functions/src/family/merge-own-pantry.ts, functions/src/index.ts"
     },
     {
+      "id": "ds-household-meal-boxes",
+      "label": "households/{hid}/household_meal_boxes",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "cf-merge-own-meal-boxes",
+      "label": "mergeOwnMealBoxesIntoHousehold (callable)",
+      "context": "cloud-function",
+      "path": "functions/src/family/merge-own-meal-boxes.ts, functions/src/family/meal-box-merge-plan.ts, functions/src/index.ts"
+    },
+    {
       "id": "cf-on-user-deleted",
       "label": "onUserDeleted (Auth-trigger)",
       "context": "cloud-function",
@@ -3777,7 +3789,7 @@
         {
           "from": "svc-export-managers",
           "to": "ds-users",
-          "payload": "~36 collections/subcollections läses direkt klientsidigt (regelstyrt): recept, menyer, notiser, consent_records, users/{uid}/canonical_rating_events (Increment 5), unified_shared_shopping_lists (BUT-1732, tre frågor: ägd/medlem/bidragit till), realtime_resources (BUT-2151, ägd/deltagare; andras visningsnamn stryps), users/{uid}/meal_boxes (BUT-2486 del 5, högst 200), hushållets lista och skafferi (households/{hid}/lists/main/household_list_items och household_pantry, Hushållet del 4: hushåll man är medlem i nu, medlemskollen i HouseholdRepository, sidor om 500 upp till 2000 respektive 1000 rader med trunkeringsflagga; ett lämnat hushåll ingår inte) m.fl. Regelstyrt betyder också en gräns: group_weekly_menu_plans för veckor användaren lämnat nås inte alls härifrån — läsregeln grindar på memberPermissions och Firestore nekar hela frågan, så paketet anger luckan i text i stället. Planens contributorUserIds är ett raderingshandtag och stryps ur paketet (BUT-1971).",
+          "payload": "~36 collections/subcollections läses direkt klientsidigt (regelstyrt): recept, menyer, notiser, consent_records, users/{uid}/canonical_rating_events (Increment 5), unified_shared_shopping_lists (BUT-1732, tre frågor: ägd/medlem/bidragit till), realtime_resources (BUT-2151, ägd/deltagare; andras visningsnamn stryps), users/{uid}/meal_boxes (BUT-2486 del 5, högst 200), hushållets lista och skafferi (households/{hid}/lists/main/household_list_items och household_pantry, Hushållet del 4: hushåll man är medlem i nu, medlemskollen i HouseholdRepository, sidor om 500 upp till 2000 respektive 1000 rader med trunkeringsflagga; ett lämnat hushåll ingår inte), hushållets matlådor (households/{hid}/household_meal_boxes, samma villkor, upp till 300 lådor per hushåll med trunkeringsflagga) m.fl. Regelstyrt betyder också en gräns: group_weekly_menu_plans för veckor användaren lämnat nås inte alls härifrån — läsregeln grindar på memberPermissions och Firestore nekar hela frågan, så paketet anger luckan i text i stället. Planens contributorUserIds är ett raderingshandtag och stryps ur paketet (BUT-1971).",
           "transport": "Firestore reads",
           "verified": true
         },
@@ -3915,6 +3927,13 @@
           "from": "cf-request-deletion",
           "to": "ds-household-list-pantry",
           "payload": "kaskadsteget household_list_pantry (efter tier 1, vars familjesteg raderar en ensam medlems hushåll med lista och skafferi): collectionGroup per uid-fält (addedByUserId, purchasedByUserId, lastModifiedByUserId, skafferiets updatedBy) i nuvarande och lämnade hushåll, sidor om 500, en transaktion per rad tar bort uid och namnet bredvid; raderna står kvar. Slutkontrollen räknar rader som fortfarande nämner uid",
+          "transport": "Admin SDK collectionGroup + write",
+          "verified": true
+        },
+        {
+          "from": "cf-request-deletion",
+          "to": "ds-household-meal-boxes",
+          "payload": "samma kaskadsteg household_list_pantry: collectionGroup på matlådornas updatedBy i nuvarande och lämnade hushåll tar bort uid och lämnar lådan och dess updatedAt; slutkontrollen räknar lådor som fortfarande nämner uid. Familjesteget raderar en ensam medlems hushåll med dess lådor",
           "transport": "Admin SDK collectionGroup + write",
           "verified": true
         },
@@ -9091,6 +9110,20 @@
           "from": "cf-merge-own-pantry",
           "to": "ds-household-list-pantry",
           "payload": "en transaktion per rad: raden slås ihop med hushållets rad som avbockningen skulle lägga till, eller blir en ny, och den egna raden tas bort; svaret anger remaining/skipped, ett för stort hushållsskafferi nekas före första raden, och pantryMergedBy.{uid} stämplas när inget återstår",
+          "transport": "Admin SDK transaction write + delete",
+          "verified": true
+        },
+        {
+          "from": "cf-merge-own-meal-boxes",
+          "to": "ds-meal-boxes",
+          "payload": "läser den anropandes egna lådor (users/{uid}/meal_boxes); stängd om system/config.householdListEnabled inte är sann, och kräver App Check, ej gäst, åldersgodkänd och medlem i hushållet. Appen anropar den ännu inte (matlådornas app-del)",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-merge-own-meal-boxes",
+          "to": "ds-household-meal-boxes",
+          "payload": "en transaktion per låda med samma id: en låda som redan finns hos hushållet slås ihop (antal summeras upp till 99, större uttag per datum), annars flyttas den; den egna lådan tas bort, updatedAt följer med lådan. Lådor utanför regelns gränser stannar (skipped); fler än 300 lådor tillsammans nekas före första flytten, högst 200 per anrop (remaining), och mealBoxesMergedBy.{uid} stämplas när inget återstår",
           "transport": "Admin SDK transaction write + delete",
           "verified": true
         }

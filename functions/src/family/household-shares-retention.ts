@@ -1,16 +1,17 @@
 /**
- * Hushållet del 4: the household's list and pantry in the dormant-household
- * purge (`purge-dormant-family-data.ts`). They are purged with the family
- * data, and their newest row is a sign the household is in use.
+ * Hushållet del 4: the household's list, pantry and meal boxes in the
+ * dormant-household purge (`purge-dormant-family-data.ts`). They are purged
+ * with the family data, and their newest row is a sign the household is in
+ * use.
  */
 
 import { DocumentReference, Timestamp } from "firebase-admin/firestore";
 import { Collections, HOUSEHOLD_MAIN_LIST } from "../shared/collections";
 
 export interface HouseholdShareActivity {
-  /** The household has a list or pantry to purge. */
+  /** The household has a list, pantry or meal box to purge. */
   exists: boolean;
-  /** Millis of the newest list or pantry row's `updatedAt`, or 0. */
+  /** Millis of the newest list row's, pantry row's or meal box's `updatedAt`, or 0. */
   newestMs: number;
 }
 
@@ -21,9 +22,9 @@ function millisOf(v: unknown): number {
 }
 
 /**
- * Whether [household] has a list or pantry, and when a row of either last
- * changed: one read each for the newest list row and pantry row, and up to
- * two more only when neither ordered read found a row.
+ * Whether [household] has a list, pantry or meal box, and when a row of any
+ * of them last changed: one read each for the newest list row, pantry row
+ * and meal box, and up to two more only when no ordered read found a row.
  */
 export async function householdShareActivity(
   household: DocumentReference,
@@ -32,16 +33,19 @@ export async function householdShareActivity(
   const items = lists.doc(HOUSEHOLD_MAIN_LIST)
     .collection(Collections.householdListItems);
   const pantry = household.collection(Collections.householdPantry);
-  const [newestItem, newestPantry] = await Promise.all([
+  const boxes = household.collection(Collections.householdMealBoxes);
+  const [newestItem, newestPantry, newestBox] = await Promise.all([
     items.orderBy("updatedAt", "desc").limit(1).get(),
     pantry.orderBy("updatedAt", "desc").limit(1).get(),
+    boxes.orderBy("updatedAt", "desc").limit(1).get(),
   ]);
   const newestMs = Math.max(
     0,
     ...newestItem.docs.map((d) => millisOf(d.data().updatedAt)),
     ...newestPantry.docs.map((d) => millisOf(d.data().updatedAt)),
+    ...newestBox.docs.map((d) => millisOf(d.data().updatedAt)),
   );
-  if (!newestItem.empty || !newestPantry.empty) {
+  if (!newestItem.empty || !newestPantry.empty || !newestBox.empty) {
     return { exists: true, newestMs };
   }
   // A list row's `updatedAt` is optional in `firestore.rules`, and an ordered

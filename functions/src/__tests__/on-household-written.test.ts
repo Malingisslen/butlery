@@ -16,6 +16,9 @@
  *   after the page read is kept.
  * - A deleted household's weeks are deleted and its chat link removed,
  *   unless the household exists again when the event runs.
+ * - A leaver's keys in `pantryMergedBy` and `mealBoxesMergedBy` come off the
+ *   household in one write planned from a fresh read; a retry, a rejoined
+ *   member's stamp and a gone household are not written.
  *
  * The store double below is local: it models only the verbs this trigger
  * calls and counts reads. It has no isolation.
@@ -103,7 +106,17 @@ class WeeksStore {
     const current = this.docs.get(path);
     if (current === undefined) throw new Error(`update on missing ${path}`);
     for (const [k, v] of Object.entries(data)) {
-      if (v instanceof FieldValue && v.isEqual(FieldValue.delete())) delete current[k];
+      const isDelete = v instanceof FieldValue && v.isEqual(FieldValue.delete());
+      // A dotted key is a field path, as in Firestore; only a delete one map
+      // down is modelled.
+      if (k.includes(".")) {
+        const [head, key, ...rest] = k.split(".");
+        if (!isDelete || rest.length > 0) throw new Error(`unmodelled field path ${k}`);
+        const map = current[head];
+        if (map !== null && typeof map === "object") delete (map as Doc)[key];
+        continue;
+      }
+      if (isDelete) delete current[k];
       else if (v instanceof FieldValue) throw new Error(`unmodelled sentinel at ${k}`);
       else current[k] = JSON.parse(JSON.stringify(v));
     }
@@ -169,11 +182,15 @@ class WeeksStore {
     return query;
   }
 
+  /** Every path a transaction read, in order. */
+  readonly txReads: string[] = [];
+
   async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
     const pending: { path: string; data: Doc }[] = [];
     const tx = {
       get: async (ref: { path: string }) => {
         this.reads++;
+        this.txReads.push(ref.path);
         return this.snap(ref.path);
       },
       update: (ref: { path: string }, data: Doc) => void pending.push({ path: ref.path, data }),
@@ -452,19 +469,22 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "trigger: a deleted household's list, rows and pantry are deleted with it (del 4)",
+    name: "trigger: a deleted household's list, rows, pantry and meal boxes are deleted with it (del 4)",
     fn: async () => {
       const store = new WeeksStore();
       store.seed(`households/${HID}/lists/main`, { name: "Lista" });
       store.seed(`households/${HID}/lists/main/household_list_items/i1`, { name: "Lök", addedByUserId: A });
       store.seed(`households/${HID}/household_pantry/p1`, { ingredientName: "Mjölk", updatedBy: B });
+      store.seed(`households/${HID}/household_meal_boxes/b1`, { recipeTitle: "Soppa", updatedBy: B });
       store.seed("households/other/household_pantry/p1", { ingredientName: "Mjölk", updatedBy: A });
+      store.seed("households/other/household_meal_boxes/b1", { recipeTitle: "Soppa", updatedBy: A });
 
       await handleHouseholdWritten(store.db, HID, household([A, B]), undefined);
 
       const left = [...store.docs.keys()].filter((p) => p.startsWith(`households/${HID}/`));
       assertEqual(json(left), json([]), "nothing left under the household");
       assertEqual(store.docs.has("households/other/household_pantry/p1"), true, "another household's pantry kept");
+      assertEqual(store.docs.has("households/other/household_meal_boxes/b1"), true, "another household's meal box kept");
     },
   },
   {
@@ -489,19 +509,87 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "trigger: a leaver's list rows and pantry rows are left as they are (del 4)",
+    name: "trigger: a leaver's list rows, pantry rows and meal boxes are left as they are (del 4)",
     fn: async () => {
       const store = new WeeksStore();
       const row = { name: "Lök", addedByUserId: B, addedByDisplayName: "B", purchasedByUserId: B, lastModifiedByUserId: B };
       const stock = { ingredientName: "Mjölk", updatedBy: B };
+      const box = { recipeTitle: "Soppa", location: "freezer", count: 2, takes: { "2026-12-21": 1 }, updatedBy: B, updatedAt: "box-stamp" };
       store.seed(`households/${HID}/lists/main/household_list_items/i1`, row);
       store.seed(`households/${HID}/household_pantry/p1`, stock);
+      store.seed(`households/${HID}/household_meal_boxes/b1`, box);
 
       await handleHouseholdWritten(store.db, HID, household([A, B]), household([A]));
 
       assertEqual(json(store.docs.get(`households/${HID}/lists/main/household_list_items/i1`)), json(row), "list row untouched");
       assertEqual(json(store.docs.get(`households/${HID}/household_pantry/p1`)), json(stock), "pantry row untouched");
+      assertEqual(json(store.docs.get(`households/${HID}/household_meal_boxes/b1`)), json(box), "meal box untouched, updatedAt and updatedBy included");
       assertEqual(store.updates.length, 0, "no write");
+    },
+  },
+  {
+    name: "trigger: a leaver's pantry and meal box merge stamps come off the household in one write, a retry writes nothing",
+    fn: async () => {
+      const store = new WeeksStore();
+      const hh = `households/${HID}`;
+      const stamps = {
+        pantryMergedBy: { [A]: "a-stamp", [B]: "b-stamp" },
+        mealBoxesMergedBy: { [B]: "b-stamp" },
+        updatedAt: "hh-stamp",
+      };
+      store.seed(hh, household([A], stamps));
+      const after = household([A], stamps);
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), after);
+
+      const stored = store.docs.get(hh) as Doc;
+      assertEqual(json(stored.pantryMergedBy), json({ [A]: "a-stamp" }), "the remaining member's pantry stamp stays");
+      assertEqual(json(stored.mealBoxesMergedBy), json({}), "the leaver's meal box stamp is gone");
+      assertEqual(stored.updatedAt, "hh-stamp", "updatedAt untouched");
+      const writes = store.updates.filter((u) => u.path === hh);
+      assertEqual(writes.length, 1, "one write to the household");
+      assertEqual(
+        json(Object.keys(writes[0].data).sort()),
+        json([`mealBoxesMergedBy.${B}`, `pantryMergedBy.${B}`]),
+        "only the leaver's two keys are written",
+      );
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), after);
+
+      assertEqual(store.updates.filter((u) => u.path === hh).length, 1, "the retry writes nothing more");
+    },
+  },
+  {
+    name: "trigger: a leave whose after-state holds no merge stamp of theirs does not read the household",
+    fn: async () => {
+      const store = new WeeksStore();
+      const stamps = { pantryMergedBy: { [A]: "a-stamp" } };
+      store.seed(`households/${HID}`, household([A], stamps));
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), household([A], stamps));
+
+      assertEqual(store.txReads.includes(`households/${HID}`), false, "no household read");
+      assertEqual(store.updates.length, 0, "no write");
+    },
+  },
+  {
+    name: "trigger: a late retry keeps the stamp of a leaver who has rejoined, and a gone household is not written",
+    fn: async () => {
+      const store = new WeeksStore();
+      const hh = `households/${HID}`;
+      const stale = household([A], { pantryMergedBy: { [B]: "old-stamp" } });
+      store.seed(hh, household([A, B], { pantryMergedBy: { [B]: "new-stamp" } }));
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), stale);
+
+      assertEqual(json((store.docs.get(hh) as Doc).pantryMergedBy), json({ [B]: "new-stamp" }), "rejoined member's stamp kept");
+      assertEqual(store.updates.filter((u) => u.path === hh).length, 0, "no write to the household");
+
+      store.docs.delete(hh);
+      await handleHouseholdWritten(store.db, HID, household([A, B]), stale);
+
+      assertEqual(store.txReads.filter((p) => p === hh).length, 2, "the household was re-read both times");
+      assertEqual(store.updates.filter((u) => u.path === hh).length, 0, "a gone household is not written");
     },
   },
   {

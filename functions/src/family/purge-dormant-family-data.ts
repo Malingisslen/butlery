@@ -20,10 +20,10 @@
  *
  * Dormancy signal: the newest of the household's `updatedAt`, its diner
  * profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
- * `updatedAt` and its list and pantry rows' `updatedAt`.
+ * `updatedAt` and its list rows', pantry rows' and meal boxes' `updatedAt`.
  *
- * Hushållet del 4: a purge also deletes the household's list and pantry
- * (`household-shares-retention.ts`), and a household with only those to
+ * Hushållet del 4: a purge also deletes the household's list, pantry and
+ * meal boxes (`household-shares-retention.ts`), and a household with only those to
  * purge goes through the same warn and grace steps.
  *
  * BUT-2561: each household visited also loses its weeks older than two years
@@ -260,7 +260,7 @@ async function processHousehold(
   liveRatings.forEach((r) => {
     lastActivityMs = Math.max(lastActivityMs, millisOf(r.data().lastUpdatedAt));
   });
-  // Hushållet del 4: the list and pantry, read only for a household that
+  // Hushållet del 4: the list, pantry and meal boxes, read only for a household that
   // otherwise looks dormant. Without family data they are all there is to
   // purge, so they are read before the weeks.
   const familyEmpty = diners.empty && liveRatings.length === 0;
@@ -341,7 +341,7 @@ async function processHousehold(
   result.purged++;
   const purgedWhat = [
     ...(childDocs.length > 0 ? [`${childDocs.length} family docs`] : []),
-    ...(shares?.exists === true ? ["the list and pantry"] : []),
+    ...(shares?.exists === true ? ["the list, pantry and meal boxes"] : []),
   ].join(" and ");
   logger.info(`family-retention: purged ${purgedWhat} for household ${hid}`);
 }

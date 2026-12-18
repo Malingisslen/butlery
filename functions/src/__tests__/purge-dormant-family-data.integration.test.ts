@@ -116,13 +116,26 @@ async function seedShares(
   }
 }
 
+/** Hushållet del 4 (matlådorna): one household meal box. */
+async function seedBox(id: string, at: Timestamp): Promise<void> {
+  await db.doc(`households/${id}/household_meal_boxes/b1`).set({
+    recipeTitle: "Linssoppa",
+    location: "freezer",
+    storedOn: dormant,
+    count: 2,
+    updatedBy: "someone",
+    updatedAt: at,
+  });
+}
+
 async function sharesLeft(id: string): Promise<number> {
-  const [lists, items, pantry] = await Promise.all([
+  const [lists, items, pantry, boxes] = await Promise.all([
     db.collection(`households/${id}/lists`).listDocuments(),
     db.collection(`households/${id}/lists/main/household_list_items`).get(),
     db.collection(`households/${id}/household_pantry`).get(),
+    db.collection(`households/${id}/household_meal_boxes`).get(),
   ]);
-  return lists.length + items.size + pantry.size;
+  return lists.length + items.size + pantry.size + boxes.size;
 }
 
 // BUT-1600: an ACTIVE household (never purged) with a valid in-roster rating,
@@ -367,6 +380,24 @@ async function main(): Promise<void> {
     member: `m-ae-${RUN}`,
   });
   await seedShares(allElapsed, dormant, dormant);
+  await seedBox(allElapsed, dormant);
+  // Hushållet del 4 (matlådorna).
+  const boxesElapsed = `hh-boxes-elapsed-${RUN}`;
+  await seedBareHousehold(boxesElapsed, `m-be-${RUN}`, ts(-1 * DAY));
+  await seedBox(boxesElapsed, dormant);
+  const oldBoxOnly = `hh-old-box-${RUN}`;
+  await seedBareHousehold(oldBoxOnly, `m-ob-${RUN}`);
+  await seedBox(oldBoxOnly, dormant);
+  const newBoxInUse = `hh-new-box-${RUN}`;
+  await seedHousehold(newBoxInUse, {
+    activity: dormant,
+    scheduledAt: ts(-1 * DAY),
+    member: `m-nb-${RUN}`,
+  });
+  await seedBox(newBoxInUse, recent);
+  const oldBoxDormant = `hh-old-box-family-${RUN}`;
+  await seedHousehold(oldBoxDormant, { activity: dormant, member: `m-obf-${RUN}` });
+  await seedBox(oldBoxDormant, dormant);
 
   const firstRun = await runDormantFamilyPurge(db, NOW);
   assert(
@@ -524,7 +555,28 @@ async function main(): Promise<void> {
   assert(
     !(await exists("family_ratings", `${allElapsed}|fr`)) &&
       (await sharesLeft(allElapsed)) === 0,
-    "family data, list and pantry, grace elapsed: all purged"
+    "family data, list, pantry and a meal box, grace elapsed: all purged"
+  );
+  assert(
+    (await sharesLeft(boxesElapsed)) === 0 &&
+      (await hhData(boxesElapsed))?.familyDataPurgedAt !== undefined,
+    "meal boxes only, grace elapsed: the boxes purged, household kept"
+  );
+  assert(
+    (await sharesLeft(oldBoxOnly)) === 1 &&
+      (await hhData(oldBoxOnly))?.familyDataPurgeScheduledAt !== undefined,
+    "an old meal box only: dormant, purge scheduled, nothing deleted yet"
+  );
+  assert(
+    (await exists("family_ratings", `${newBoxInUse}|fr`)) &&
+      (await sharesLeft(newBoxInUse)) === 1 &&
+      (await hhData(newBoxInUse))?.familyDataPurgeScheduledAt === undefined,
+    "a recently changed meal box keeps the household in use and cancels a pending purge"
+  );
+  assert(
+    (await exists("family_ratings", `${oldBoxDormant}|fr`)) &&
+      (await hhData(oldBoxDormant))?.familyDataPurgeScheduledAt !== undefined,
+    "an old meal box does not keep a household with family data in use"
   );
 
   await cursorScenario();

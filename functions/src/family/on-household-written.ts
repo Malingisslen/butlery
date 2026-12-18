@@ -6,14 +6,16 @@
  *
  * - The household is deleted: every collection in `HOUSEHOLD_SUBCOLLECTIONS`
  *   is deleted with it, and the chat it was linked to loses the link. A
- *   member who leaves takes nothing from the list or pantry (del 4).
+ *   member who leaves takes nothing from the list, pantry or meal boxes
+ *   (del 4).
  * - A member is no longer in `memberUserIds`: they are taken out of every
  *   week's role fields (`presenceBySlot`, `awayBySlot`, the lunchboxes'
  *   `takerIds`), since they no longer eat in this household, and out of its
  *   change stamps (`entries[].changedBy`/`changedAt`, `lastChangedBy`/
  *   `lastChangedAt`) in the same write. Their name on a dish (`proposedBy`,
  *   `votedInBy`) and in `contributorUserIds` stays, as in a group's weeks
- *   (BUT-1971, Malin 2026-08-30).
+ *   (BUT-1971, Malin 2026-08-30). Their keys in `pantryMergedBy` and
+ *   `mealBoxesMergedBy` come off the household.
  * - Members change (del 3a): every recipe grant naming the household takes
  *   its readers from the new members, and a leaver's own recipes leave it.
  *   A deleted household is taken out of every grant.
@@ -209,6 +211,59 @@ export function planDepartedWeekScrub(
   };
 }
 
+/** The household fields the two merges stamp per member (`{uid: time}`). */
+const MERGE_STAMP_FIELDS = ["pantryMergedBy", "mealBoxesMergedBy"] as const;
+
+/**
+ * The `update()` fields that take [uids]' merge stamps off [household], or
+ * null when it holds none of them.
+ */
+export function mergeStampDeletes(
+  household: DocumentData | undefined,
+  uids: string[],
+): Record<string, FieldValue> | null {
+  const out: Record<string, FieldValue> = {};
+  for (const field of MERGE_STAMP_FIELDS) {
+    const stamps = household?.[field];
+    if (stamps === null || typeof stamps !== "object" || Array.isArray(stamps)) {
+      continue;
+    }
+    for (const uid of uids) {
+      if (Object.prototype.hasOwnProperty.call(stamps, uid)) {
+        out[`${field}.${uid}`] = FieldValue.delete();
+      }
+    }
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
+ * Takes [departed]'s merge stamps off the household in one update. Reads
+ * nothing when [after] holds none; otherwise re-reads the household in a
+ * transaction, so a retry writes nothing once they are gone and a stamp of
+ * someone who has rejoined since stays.
+ */
+async function dropDepartedMergeStamps(
+  db: Firestore,
+  householdId: string,
+  after: DocumentData,
+  departed: string[],
+): Promise<boolean> {
+  if (mergeStampDeletes(after, departed) === null) return false;
+  const ref = db.collection(Collections.households).doc(householdId);
+  return db.runTransaction(async (tx) => {
+    const fresh = await tx.get(ref);
+    if (!fresh.exists) return false;
+    const current = fresh.data();
+    const members = new Set(memberIdsOf(current));
+    const deletes = mergeStampDeletes(
+      current, departed.filter((id) => !members.has(id)));
+    if (deletes === null) return false;
+    tx.update(ref, deletes);
+    return true;
+  });
+}
+
 function weeksOf(db: Firestore, householdId: string) {
   return db.collection(Collections.households).doc(householdId)
     .collection(Collections.householdWeeks);
@@ -301,8 +356,13 @@ export async function handleHouseholdWritten(
       scanned,
       changed,
     });
+    if (await dropDepartedMergeStamps(db, householdId, after, departed)) {
+      logger.info("[onHouseholdWritten] departed members' merge stamps removed", {
+        householdId,
+      });
+    }
   }
-  if (departed.length > 0 || departedMembers(after, before).length > 0) {
+  if (departed.length > 0 ||departedMembers(after, before).length > 0) {
     const recipes = await syncHouseholdMembers(
       db, householdId, memberIdsOf(after), new Date());
     logger.info("[onHouseholdWritten] recipe readers follow the members", {

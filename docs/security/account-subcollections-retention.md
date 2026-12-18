@@ -150,6 +150,7 @@ them. Full record: `family-data-retention.md`.
 | `households/{hid}/lists/main` | The household list's head: a name and `updatedAt` | Holds the household's one shopping list (BUT-2561) | Any member (`firestore.rules`); no client delete | Not exported: it names nobody |
 | `households/{hid}/lists/main/household_list_items` | One row per item: name, amount, unit, category, note, bought, the dishes it came from, and who added, bought and last changed it (uid and display name) | The household's shared shopping list | Any member who is signed in, not a guest and age-compliant, teens included | **Exported** in `family` for households the requester is a current member of, paged with a truncation flag, other members' names kept; not for a household they left (`article-15-4-balancing-register.md` rows 29, 30) |
 | `households/{hid}/household_pantry` | One row per product: name, amount, unit, place, expiry date, note, staple flag, and the last writer (`updatedBy`) | What the household has at home (BUT-2491) | Any member as above, and `mergeOwnPantryIntoHousehold` | **Exported** as the list rows above |
+| `households/{hid}/household_meal_boxes` | One box per cooked dish in the fridge or freezer: dish name, recipe id, place, date stored, count, planned takes, and the last writer (`updatedBy`) | What the household has cooked and kept (BUT-2486) | Any member as above, and `mergeOwnMealBoxesIntoHousehold` | **Exported** as the list rows above, at most 300 per household (`article-15-4-balancing-register.md` rows 31, 32) |
 
 ## The invariant, and what holds it
 

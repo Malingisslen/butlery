@@ -589,8 +589,9 @@ export async function runAccountDeletionWithDeps(
     return true;
   });
 
-  // Hushållet del 4: the uid on the household list's rows and in its pantry,
-  // in households the user is in and ones they left; the rows stay. After
+  // Hushållet del 4: the uid on the household list's rows, in its pantry and
+  // on its meal boxes, in households the user is in and ones they left; the
+  // rows stay. After
   // tier 1, whose `family_data` deletes a sole member's household with its
   // rows. Ships with its probe legs.
   await runStep("household_list_pantry", result, () =>

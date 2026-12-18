@@ -1003,6 +1003,22 @@ void main() {
               ),
             ],
           );
+          when(
+            () => householdRepo.exportMealBoxes(
+              any(),
+              maxDocuments: any(named: 'maxDocuments'),
+            ),
+          ).thenAnswer(
+            (_) async => [
+              (
+                id: 'box-1',
+                data: <String, dynamic>{
+                  'recipeTitle': 'Linssoppa',
+                  'updatedAt': Timestamp.fromDate(DateTime(2026, 1, 9, 12)),
+                },
+              ),
+            ],
+          );
           final dinerRepo = _MockDinerProfileRepository();
           when(() => dinerRepo.getByHousehold(any())).thenAnswer(
             (_) async => [
@@ -1116,6 +1132,7 @@ void main() {
               '/family/weeks[0]/updatedAt',
               '/family/household_list_items[0]/addedAt',
               '/family/household_pantry[0]/updatedAt',
+              '/family/household_meal_boxes[0]/updatedAt',
               '$ownSettingsPath/pinnedAt',
               '$ownSettingsPath/archivedAt',
               '/recipes/recipes[0]/data/core/sourceArtefact/fetchedAt',

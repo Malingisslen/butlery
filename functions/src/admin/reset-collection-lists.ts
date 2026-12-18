@@ -172,7 +172,7 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
   { name: "activity_events" },
   { name: "cook_snaps" },
   // `lists/{listId}` owns `household_list_items` one level further down.
-  { name: "households", subcollections: ["weeks", "lists", "household_pantry"] },
+  { name: "households", subcollections: ["weeks", "lists", "household_pantry", "household_meal_boxes"] },
   { name: "recipe_household_access", subcollections: ["household_recipe_grants"] },
   { name: "recipe_household_share" },
   { name: "recipe_household_index" },
@@ -582,6 +582,7 @@ export const KNOWN_SUBCOLLECTION_NAMES = new Set<string>([
   "weeks", // households/{hid} (Hushållet del 1)
   "lists", // households/{hid} (Hushållet del 4)
   "household_pantry", // households/{hid} (Hushållet del 4)
+  "household_meal_boxes", // households/{hid} (Hushållet del 4, matlådor)
   "household_recipe_grants", // recipe_household_access/{ownerId} (Hushållet del 3a)
   // The PRE-RENAME personal shopping-list subcollection under users/{uid}
   // (BUT-1697). The live one is `unified_shopping_lists`, which IS top-level as
