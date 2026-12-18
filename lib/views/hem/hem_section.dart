@@ -298,7 +298,10 @@ class HemTonightCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            ButleryDisc(size: 7, color: cs.secondary),
+            ButleryDisc(
+              size: AppDimensions.hemMarkerDiscSize,
+              color: cs.secondary,
+            ),
             const SizedBox(width: AppDimensions.space8),
             Expanded(
               child: Text(

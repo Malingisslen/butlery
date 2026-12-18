@@ -120,7 +120,7 @@ class DiffFieldRow extends StatelessWidget {
       _marker(v),
       const SizedBox(width: AppDimensions.space8),
       SizedBox(
-        width: AppDimensions.space32 * 2 + AppDimensions.space8,
+        width: AppDimensions.diffFieldNameWidth,
         child: _name(context, v),
       ),
       Expanded(child: _text(context, v)),

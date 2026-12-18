@@ -123,7 +123,7 @@ class CookingSessionCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    PulseDot(color: starGold, size: 10),
+                    PulseDot(color: starGold, size: AppDimensions.pulseDotSize),
                     const SizedBox(width: AppDimensions.space16),
                     Expanded(
                       child: Column(

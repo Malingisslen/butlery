@@ -64,7 +64,7 @@ class CookSnapGallery extends StatelessWidget {
                 labelStyle.height!)
             .ceilToDouble();
     final galleryHeight =
-        _SnapThumbnail.imageSize + AppDimensions.space4 + 2 * labelLine;
+        _SnapThumbnail.imageSize + AppDimensions.space4 + labelLine * 2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -338,7 +338,7 @@ class ButleryListRow extends StatelessWidget {
       if (value == null || !isLargeText(context)) return false;
       final valueWidth = singleLineWidth(context, value!, valueStyle);
       final chrome =
-          AppDimensions.space12 * 2 +
+          AppDimensions.space24 +
           AppDimensions.minTouchTarget +
           (leading != null ? AppDimensions.minTouchTarget : 0) +
           (trailing != null ? AppDimensions.minTouchTarget : 0) +

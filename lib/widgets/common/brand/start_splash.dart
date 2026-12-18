@@ -131,7 +131,7 @@ class _StartSplashState extends State<StartSplash>
                     AnimatedBuilder(
                       animation: _controller,
                       builder: (_, _) => ButleryCloche(
-                        size: 150,
+                        size: AppDimensions.splashClocheSize,
                         color: BrandColors.markInk,
                         steamColor: AppColors.neutralMedium,
                         pose: reduced

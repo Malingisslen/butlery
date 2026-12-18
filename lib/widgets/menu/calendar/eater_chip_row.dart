@@ -104,7 +104,7 @@ class _EaterChip extends StatelessWidget {
                     name: member.displayName,
                     initials: initials,
                     color: parseAvatarColor(context, member.avatarColor),
-                    size: 28,
+                    size: AppDimensions.familyAvatarCompactSize,
                     round: true,
                   ),
                   const SizedBox(width: AppDimensions.space8),

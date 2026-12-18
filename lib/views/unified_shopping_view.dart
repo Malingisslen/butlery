@@ -291,7 +291,7 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   }
 
   /// Material's own horizontal label padding on a tab.
-  static const double _tabLabelPadding = AppDimensions.space16 * 2;
+  static const double _tabLabelPadding = AppDimensions.space32;
 
   Widget _buildTabBar(BuildContext context) {
     final names = [

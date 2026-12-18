@@ -285,7 +285,7 @@ class _DinerRatingRow extends StatelessWidget {
                 name: member.displayName,
                 color: parseAvatarColor(context, member.avatarColor),
                 initials: initials,
-                size: AppDimensions.space32 * 2,
+                size: AppDimensions.ratingEntryAvatarSize,
                 round: true,
               ),
               const SizedBox(width: AppDimensions.space16),

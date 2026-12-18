@@ -94,7 +94,9 @@ class _PendingInviteesSectionState extends State<PendingInviteesSection> {
         Text(l10n.listInvitePendingHeading, style: AppTextStyles.titleMedium),
         const SizedBox(height: AppDimensions.space8),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 132),
+          constraints: const BoxConstraints(
+            maxHeight: AppDimensions.pendingInviteesMaxHeight,
+          ),
           child: ListView(
             shrinkWrap: true,
             children: [

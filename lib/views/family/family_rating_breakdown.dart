@@ -252,7 +252,7 @@ class _FamilyRatingBreakdownState extends State<FamilyRatingBreakdown> {
                   FamilyAvatar(
                     name: row.member.displayName,
                     color: parseAvatarColor(context, row.member.avatarColor),
-                    size: 34,
+                    size: AppDimensions.ratingRowAvatarSize,
                     round: true,
                     initials: initials,
                   ),

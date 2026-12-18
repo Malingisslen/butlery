@@ -122,7 +122,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
           children: [
             // Avatar placeholder
             ButleryDisc(
-              size: 32,
+              size: AppDimensions.messagingAvatarSize,
               color: cs.surfaceContainerHighest,
               child: Center(
                 child: ButleryIcon(
@@ -188,7 +188,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
     // Show static dots when reduced motion is enabled
     if (_reduceMotion) {
       return ButleryDisc(
-        size: 4,
+        size: AppDimensions.typingDotSize,
         color: cs.onSurfaceVariant,
       );
     }
@@ -204,7 +204,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
         final opacity = (AppMotion.curve.transform(progress) * 0.8 + 0.2);
 
         return ButleryDisc(
-          size: 4,
+          size: AppDimensions.typingDotSize,
           color: cs.onSurfaceVariant.withValues(alpha: opacity),
         );
       },

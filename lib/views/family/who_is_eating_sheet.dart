@@ -236,14 +236,16 @@ class DinerToggleRow extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: const BoxConstraints(
+                minHeight: AppDimensions.sheetRowMinHeight,
+              ),
               child: Row(
                 children: [
                   FamilyAvatar(
                     name: member.displayName,
                     initials: initials,
                     color: parseAvatarColor(context, member.avatarColor),
-                    size: 28,
+                    size: AppDimensions.familyAvatarCompactSize,
                     round: true,
                   ),
                   const SizedBox(width: AppDimensions.space12),

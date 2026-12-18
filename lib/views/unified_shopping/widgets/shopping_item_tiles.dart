@@ -261,7 +261,7 @@ class _PriorityDot extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppDimensions.space4),
       child: ButleryDisc(
-        size: 8,
+        size: AppDimensions.statusDotSize,
         color: priority >= 4 ? cs.onSurface : cs.onSurfaceVariant,
       ),
     );
