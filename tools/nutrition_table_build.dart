@@ -14,7 +14,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:butlery/services/nutrition/nutrition_key.dart';
-import 'nutrition_row_rules.dart';
+import 'package:butlery/services/nutrition/nutrition_row_rules.dart';
 import 'package:crypto/crypto.dart';
 import 'package:csv/csv.dart';
 

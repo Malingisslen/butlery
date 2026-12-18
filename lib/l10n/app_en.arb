@@ -20759,5 +20759,175 @@
   "householdJoinPantrySentence": "Your pantry items are combined with the household's, and this can't be undone.",
   "@householdJoinPantrySentence": {
     "description": "Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining."
-  }
+  },
+  "adminNavNutrition": "Nutrition",
+  "adminNutritionTitle": "Nutrition",
+  "adminNutritionLoading": "Loading the nutrition list …",
+  "adminNutritionLoadFailed": "The nutrition list could not be loaded",
+  "adminNutritionQueueFailed": "The proposal could not be queued",
+  "adminNutritionSearchHint": "Search ingredient or food",
+  "adminNutritionFilterQueue": "To review",
+  "adminNutritionFilterFlagged": "Flagged",
+  "adminNutritionFilterDisagree": "Sources disagree",
+  "adminNutritionFilterAll": "All",
+  "adminNutritionStatRows": "Rows",
+  "adminNutritionStatFlagged": "Flagged",
+  "adminNutritionStatMissing": "Without a row",
+  "adminNutritionShownOf": "Showing {shown} of {total}",
+  "@adminNutritionShownOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "adminNutritionShowMore": "Show more",
+  "adminNutritionNoMatches": "No rows match",
+  "adminNutritionLvFailed": "The Livsmedelsverket weights could not be read",
+  "adminNutritionRowFood": "{food} · {state}",
+  "@adminNutritionRowFood": {
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionRowWeight": "{gPerDl} g/dl",
+  "@adminNutritionRowWeight": {
+    "placeholders": {
+      "gPerDl": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionRowUnits": "Units: {units}",
+  "@adminNutritionRowUnits": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionRowUses": "Used in {count} recipes",
+  "@adminNutritionRowUses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminNutritionVerdictFlag": "Flagged",
+  "adminNutritionVerdictDisagree": "Sources disagree",
+  "adminNutritionQueuedMark": "Queued",
+  "adminNutritionCompareMvt": "Norway: {theirs} g/dl against our {ours} ({dev} %)",
+  "@adminNutritionCompareMvt": {
+    "placeholders": {
+      "theirs": {
+        "type": "String"
+      },
+      "ours": {
+        "type": "String"
+      },
+      "dev": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionCompareUsda": "USA: {theirs} g/dl against our {ours} ({dev} %)",
+  "@adminNutritionCompareUsda": {
+    "placeholders": {
+      "theirs": {
+        "type": "String"
+      },
+      "ours": {
+        "type": "String"
+      },
+      "dev": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionCompareLv": "Sweden (check only): {grams} g per {unit}, {name}",
+  "@adminNutritionCompareLv": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionSources": "Sources: Matvaretabellen (Mattilsynet, CC BY 4.0), USDA (public domain), Livsmedelsverket (check only, nutrient values CC BY 4.0).",
+  "adminNutritionApprove": "Correct",
+  "adminNutritionWrong": "Wrong …",
+  "adminNutritionEdit": "Change …",
+  "adminNutritionApproveQueued": "Queued: correct",
+  "adminNutritionWrongQueued": "Queued: wrong",
+  "adminNutritionEditQueued": "Queued: change",
+  "adminNutritionWrongTitle": "What is wrong with {name}?",
+  "@adminNutritionWrongTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionCommentLabel": "Comment",
+  "adminNutritionCommentHelp": "Say what is wrong and Claude will fix the row.",
+  "adminNutritionCommentRequired": "A comment is required",
+  "adminNutritionEditTitle": "Change {name}",
+  "@adminNutritionEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionFieldFood": "Food",
+  "adminNutritionPickFood": "Change food",
+  "adminNutritionFieldState": "State",
+  "adminNutritionFieldGPerDl": "Grams per dl",
+  "adminNutritionFieldUnits": "Units (name:grams;name:grams)",
+  "adminNutritionIssueGPerDl": "Grams per dl must be a number from 5 to 150",
+  "adminNutritionIssueUnits": "Units are written name:grams, at most 12, grams above 0",
+  "adminNutritionIssueState": "The state is not one of the allowed ones",
+  "adminNutritionNothingChanged": "Nothing is changed",
+  "adminNutritionFoodSearchHint": "Search food",
+  "adminNutritionFoodNone": "No foods found",
+  "adminNutritionFoodPicked": "Chosen: {food}",
+  "@adminNutritionFoodPicked": {
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProposalNutritionTitle": "Nutrition: {name}",
+  "@adminProposalNutritionTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProposalNutritionOk": "Correct",
+  "adminProposalNutritionWrong": "Wrong: {comment}",
+  "@adminProposalNutritionWrong": {
+    "placeholders": {
+      "comment": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProposalNutritionEdit": "Change"
 }

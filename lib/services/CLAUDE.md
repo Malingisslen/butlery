@@ -89,6 +89,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
   page a phone photo catches at the frame's edge; same category as `glyph_metrics.dart`)
 - `lib/services/voice/voice_capture_service.dart` (device I/O: mic capture + on-device whisper.cpp FFI inference — no Firebase user data; same category as the two ONNX services)
 - `lib/services/voice/tts_service.dart` (3rd-party OS TTS wrapper — Android `TextToSpeech`/iOS `AVSpeechSynthesizer` passthrough, no Firebase ops; same category as the ONNX services)
+- `lib/services/nutrition/nutrition_review_service.dart` (admin-only reader of the nutrition review file over HTTP and one admin document, once per tab visit; no state, no lifecycle)
 - `lib/services/monitoring/app_monitoring_service.dart`
 - `lib/services/auth/password_reset_service.dart` (runs signed OUT, which
   `executeServiceOperation`'s auth pre-flight refuses, and its callers need the failure

@@ -37282,6 +37282,336 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.'**
   String get householdJoinPantrySentence;
+
+  /// No description provided for @adminNavNutrition.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näring'**
+  String get adminNavNutrition;
+
+  /// No description provided for @adminNutritionTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näring'**
+  String get adminNutritionTitle;
+
+  /// No description provided for @adminNutritionLoading.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar näringslistan …'**
+  String get adminNutritionLoading;
+
+  /// No description provided for @adminNutritionLoadFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näringslistan kunde inte hämtas'**
+  String get adminNutritionLoadFailed;
+
+  /// No description provided for @adminNutritionQueueFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslaget kunde inte köas'**
+  String get adminNutritionQueueFailed;
+
+  /// No description provided for @adminNutritionSearchHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök ingrediens eller livsmedel'**
+  String get adminNutritionSearchHint;
+
+  /// No description provided for @adminNutritionFilterQueue.
+  ///
+  /// In sv, this message translates to:
+  /// **'Att granska'**
+  String get adminNutritionFilterQueue;
+
+  /// No description provided for @adminNutritionFilterFlagged.
+  ///
+  /// In sv, this message translates to:
+  /// **'Flaggade'**
+  String get adminNutritionFilterFlagged;
+
+  /// No description provided for @adminNutritionFilterDisagree.
+  ///
+  /// In sv, this message translates to:
+  /// **'Källorna oense'**
+  String get adminNutritionFilterDisagree;
+
+  /// No description provided for @adminNutritionFilterAll.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla'**
+  String get adminNutritionFilterAll;
+
+  /// No description provided for @adminNutritionStatRows.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rader'**
+  String get adminNutritionStatRows;
+
+  /// No description provided for @adminNutritionStatFlagged.
+  ///
+  /// In sv, this message translates to:
+  /// **'Flaggade'**
+  String get adminNutritionStatFlagged;
+
+  /// No description provided for @adminNutritionStatMissing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Utan näringsrad'**
+  String get adminNutritionStatMissing;
+
+  /// No description provided for @adminNutritionShownOf.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visar {shown} av {total}'**
+  String adminNutritionShownOf(int shown, int total);
+
+  /// No description provided for @adminNutritionShowMore.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa fler'**
+  String get adminNutritionShowMore;
+
+  /// No description provided for @adminNutritionNoMatches.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga rader matchar'**
+  String get adminNutritionNoMatches;
+
+  /// No description provided for @adminNutritionLvFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Livsmedelsverkets vikter kunde inte läsas'**
+  String get adminNutritionLvFailed;
+
+  /// No description provided for @adminNutritionRowFood.
+  ///
+  /// In sv, this message translates to:
+  /// **'{food} · {state}'**
+  String adminNutritionRowFood(String food, String state);
+
+  /// No description provided for @adminNutritionRowWeight.
+  ///
+  /// In sv, this message translates to:
+  /// **'{gPerDl} g/dl'**
+  String adminNutritionRowWeight(String gPerDl);
+
+  /// No description provided for @adminNutritionRowUnits.
+  ///
+  /// In sv, this message translates to:
+  /// **'Enheter: {units}'**
+  String adminNutritionRowUnits(String units);
+
+  /// No description provided for @adminNutritionRowUses.
+  ///
+  /// In sv, this message translates to:
+  /// **'Används i {count} recept'**
+  String adminNutritionRowUses(int count);
+
+  /// No description provided for @adminNutritionVerdictFlag.
+  ///
+  /// In sv, this message translates to:
+  /// **'Flaggad'**
+  String get adminNutritionVerdictFlag;
+
+  /// No description provided for @adminNutritionVerdictDisagree.
+  ///
+  /// In sv, this message translates to:
+  /// **'Källorna oense'**
+  String get adminNutritionVerdictDisagree;
+
+  /// No description provided for @adminNutritionQueuedMark.
+  ///
+  /// In sv, this message translates to:
+  /// **'I kön'**
+  String get adminNutritionQueuedMark;
+
+  /// No description provided for @adminNutritionCompareMvt.
+  ///
+  /// In sv, this message translates to:
+  /// **'Norge: {theirs} g/dl mot våra {ours} ({dev} %)'**
+  String adminNutritionCompareMvt(String theirs, String ours, String dev);
+
+  /// No description provided for @adminNutritionCompareUsda.
+  ///
+  /// In sv, this message translates to:
+  /// **'USA: {theirs} g/dl mot våra {ours} ({dev} %)'**
+  String adminNutritionCompareUsda(String theirs, String ours, String dev);
+
+  /// No description provided for @adminNutritionCompareLv.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sverige (kontroll): {grams} g per {unit}, {name}'**
+  String adminNutritionCompareLv(String grams, String unit, String name);
+
+  /// No description provided for @adminNutritionSources.
+  ///
+  /// In sv, this message translates to:
+  /// **'Källor: Matvaretabellen (Mattilsynet, CC BY 4.0), USDA (fri), Livsmedelsverket (bara som kontroll, näringsvärden CC BY 4.0).'**
+  String get adminNutritionSources;
+
+  /// No description provided for @adminNutritionApprove.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stämmer'**
+  String get adminNutritionApprove;
+
+  /// No description provided for @adminNutritionWrong.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fel …'**
+  String get adminNutritionWrong;
+
+  /// No description provided for @adminNutritionEdit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra …'**
+  String get adminNutritionEdit;
+
+  /// No description provided for @adminNutritionApproveQueued.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köat: stämmer'**
+  String get adminNutritionApproveQueued;
+
+  /// No description provided for @adminNutritionWrongQueued.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köat: fel'**
+  String get adminNutritionWrongQueued;
+
+  /// No description provided for @adminNutritionEditQueued.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köat: ändring'**
+  String get adminNutritionEditQueued;
+
+  /// No description provided for @adminNutritionWrongTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad är fel med {name}?'**
+  String adminNutritionWrongTitle(String name);
+
+  /// No description provided for @adminNutritionCommentLabel.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kommentar'**
+  String get adminNutritionCommentLabel;
+
+  /// No description provided for @adminNutritionCommentHelp.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv vad som är fel, så rättar Claude raden.'**
+  String get adminNutritionCommentHelp;
+
+  /// No description provided for @adminNutritionCommentRequired.
+  ///
+  /// In sv, this message translates to:
+  /// **'En kommentar krävs'**
+  String get adminNutritionCommentRequired;
+
+  /// No description provided for @adminNutritionEditTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra {name}'**
+  String adminNutritionEditTitle(String name);
+
+  /// No description provided for @adminNutritionFieldFood.
+  ///
+  /// In sv, this message translates to:
+  /// **'Livsmedel'**
+  String get adminNutritionFieldFood;
+
+  /// No description provided for @adminNutritionPickFood.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt livsmedel'**
+  String get adminNutritionPickFood;
+
+  /// No description provided for @adminNutritionFieldState.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillstånd'**
+  String get adminNutritionFieldState;
+
+  /// No description provided for @adminNutritionFieldGPerDl.
+  ///
+  /// In sv, this message translates to:
+  /// **'Gram per dl'**
+  String get adminNutritionFieldGPerDl;
+
+  /// No description provided for @adminNutritionFieldUnits.
+  ///
+  /// In sv, this message translates to:
+  /// **'Enheter (namn:gram;namn:gram)'**
+  String get adminNutritionFieldUnits;
+
+  /// No description provided for @adminNutritionIssueGPerDl.
+  ///
+  /// In sv, this message translates to:
+  /// **'Gram per dl ska vara ett tal mellan 5 och 150'**
+  String get adminNutritionIssueGPerDl;
+
+  /// No description provided for @adminNutritionIssueUnits.
+  ///
+  /// In sv, this message translates to:
+  /// **'Enheter skrivs namn:gram, högst 12, gram över 0'**
+  String get adminNutritionIssueUnits;
+
+  /// No description provided for @adminNutritionIssueState.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillståndet är inte ett av de tillåtna'**
+  String get adminNutritionIssueState;
+
+  /// No description provided for @adminNutritionNothingChanged.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget är ändrat'**
+  String get adminNutritionNothingChanged;
+
+  /// No description provided for @adminNutritionFoodSearchHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök livsmedel'**
+  String get adminNutritionFoodSearchHint;
+
+  /// No description provided for @adminNutritionFoodNone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga livsmedel hittades'**
+  String get adminNutritionFoodNone;
+
+  /// No description provided for @adminNutritionFoodPicked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Valt: {food}'**
+  String adminNutritionFoodPicked(String food);
+
+  /// No description provided for @adminProposalNutritionTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näring: {name}'**
+  String adminProposalNutritionTitle(String name);
+
+  /// No description provided for @adminProposalNutritionOk.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stämmer'**
+  String get adminProposalNutritionOk;
+
+  /// No description provided for @adminProposalNutritionWrong.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fel: {comment}'**
+  String adminProposalNutritionWrong(String comment);
+
+  /// No description provided for @adminProposalNutritionEdit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändring'**
+  String get adminProposalNutritionEdit;
 }
 
 class _AppLocalizationsDelegate

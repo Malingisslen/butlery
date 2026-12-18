@@ -24757,4 +24757,202 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get householdJoinPantrySentence =>
       'Your pantry items are combined with the household\'s, and this can\'t be undone.';
+
+  @override
+  String get adminNavNutrition => 'Nutrition';
+
+  @override
+  String get adminNutritionTitle => 'Nutrition';
+
+  @override
+  String get adminNutritionLoading => 'Loading the nutrition list …';
+
+  @override
+  String get adminNutritionLoadFailed =>
+      'The nutrition list could not be loaded';
+
+  @override
+  String get adminNutritionQueueFailed => 'The proposal could not be queued';
+
+  @override
+  String get adminNutritionSearchHint => 'Search ingredient or food';
+
+  @override
+  String get adminNutritionFilterQueue => 'To review';
+
+  @override
+  String get adminNutritionFilterFlagged => 'Flagged';
+
+  @override
+  String get adminNutritionFilterDisagree => 'Sources disagree';
+
+  @override
+  String get adminNutritionFilterAll => 'All';
+
+  @override
+  String get adminNutritionStatRows => 'Rows';
+
+  @override
+  String get adminNutritionStatFlagged => 'Flagged';
+
+  @override
+  String get adminNutritionStatMissing => 'Without a row';
+
+  @override
+  String adminNutritionShownOf(int shown, int total) {
+    return 'Showing $shown of $total';
+  }
+
+  @override
+  String get adminNutritionShowMore => 'Show more';
+
+  @override
+  String get adminNutritionNoMatches => 'No rows match';
+
+  @override
+  String get adminNutritionLvFailed =>
+      'The Livsmedelsverket weights could not be read';
+
+  @override
+  String adminNutritionRowFood(String food, String state) {
+    return '$food · $state';
+  }
+
+  @override
+  String adminNutritionRowWeight(String gPerDl) {
+    return '$gPerDl g/dl';
+  }
+
+  @override
+  String adminNutritionRowUnits(String units) {
+    return 'Units: $units';
+  }
+
+  @override
+  String adminNutritionRowUses(int count) {
+    return 'Used in $count recipes';
+  }
+
+  @override
+  String get adminNutritionVerdictFlag => 'Flagged';
+
+  @override
+  String get adminNutritionVerdictDisagree => 'Sources disagree';
+
+  @override
+  String get adminNutritionQueuedMark => 'Queued';
+
+  @override
+  String adminNutritionCompareMvt(String theirs, String ours, String dev) {
+    return 'Norway: $theirs g/dl against our $ours ($dev %)';
+  }
+
+  @override
+  String adminNutritionCompareUsda(String theirs, String ours, String dev) {
+    return 'USA: $theirs g/dl against our $ours ($dev %)';
+  }
+
+  @override
+  String adminNutritionCompareLv(String grams, String unit, String name) {
+    return 'Sweden (check only): $grams g per $unit, $name';
+  }
+
+  @override
+  String get adminNutritionSources =>
+      'Sources: Matvaretabellen (Mattilsynet, CC BY 4.0), USDA (public domain), Livsmedelsverket (check only, nutrient values CC BY 4.0).';
+
+  @override
+  String get adminNutritionApprove => 'Correct';
+
+  @override
+  String get adminNutritionWrong => 'Wrong …';
+
+  @override
+  String get adminNutritionEdit => 'Change …';
+
+  @override
+  String get adminNutritionApproveQueued => 'Queued: correct';
+
+  @override
+  String get adminNutritionWrongQueued => 'Queued: wrong';
+
+  @override
+  String get adminNutritionEditQueued => 'Queued: change';
+
+  @override
+  String adminNutritionWrongTitle(String name) {
+    return 'What is wrong with $name?';
+  }
+
+  @override
+  String get adminNutritionCommentLabel => 'Comment';
+
+  @override
+  String get adminNutritionCommentHelp =>
+      'Say what is wrong and Claude will fix the row.';
+
+  @override
+  String get adminNutritionCommentRequired => 'A comment is required';
+
+  @override
+  String adminNutritionEditTitle(String name) {
+    return 'Change $name';
+  }
+
+  @override
+  String get adminNutritionFieldFood => 'Food';
+
+  @override
+  String get adminNutritionPickFood => 'Change food';
+
+  @override
+  String get adminNutritionFieldState => 'State';
+
+  @override
+  String get adminNutritionFieldGPerDl => 'Grams per dl';
+
+  @override
+  String get adminNutritionFieldUnits => 'Units (name:grams;name:grams)';
+
+  @override
+  String get adminNutritionIssueGPerDl =>
+      'Grams per dl must be a number from 5 to 150';
+
+  @override
+  String get adminNutritionIssueUnits =>
+      'Units are written name:grams, at most 12, grams above 0';
+
+  @override
+  String get adminNutritionIssueState =>
+      'The state is not one of the allowed ones';
+
+  @override
+  String get adminNutritionNothingChanged => 'Nothing is changed';
+
+  @override
+  String get adminNutritionFoodSearchHint => 'Search food';
+
+  @override
+  String get adminNutritionFoodNone => 'No foods found';
+
+  @override
+  String adminNutritionFoodPicked(String food) {
+    return 'Chosen: $food';
+  }
+
+  @override
+  String adminProposalNutritionTitle(String name) {
+    return 'Nutrition: $name';
+  }
+
+  @override
+  String get adminProposalNutritionOk => 'Correct';
+
+  @override
+  String adminProposalNutritionWrong(String comment) {
+    return 'Wrong: $comment';
+  }
+
+  @override
+  String get adminProposalNutritionEdit => 'Change';
 }

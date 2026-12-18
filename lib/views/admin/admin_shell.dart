@@ -11,6 +11,7 @@ import 'package:butlery/views/admin/feedback_inbox_view.dart';
 import 'package:butlery/views/admin/ingredient_review_view.dart';
 import 'package:butlery/views/admin/acquisition_view.dart';
 import 'package:butlery/views/admin/metric_tab_view.dart';
+import 'package:butlery/views/admin/nutrition_review_view.dart';
 import 'package:butlery/views/admin/ops_log_view.dart';
 import 'package:butlery/views/admin/overview_view.dart';
 import 'package:butlery/views/admin/parsing_details_view.dart';
@@ -78,14 +79,14 @@ class _AdminShellState extends State<AdminShell>
       OverviewTarget.engagement => 6,
       OverviewTarget.recipes => 7,
       OverviewTarget.ingredients => 8,
-      OverviewTarget.tagRules => 9,
-      OverviewTarget.guestList => 10,
+      OverviewTarget.tagRules => 10,
+      OverviewTarget.guestList => 11,
     },
     duration: AppMotion.standard.respectingMotion(context),
     curve: AppMotion.curve,
   );
 
-  static const int _poolTab = 12;
+  static const int _poolTab = 13;
 
   void _reviewPool(String poolKey) {
     setState(() => _reviewPoolKey = poolKey);
@@ -130,6 +131,7 @@ class _AdminShellState extends State<AdminShell>
       keys: const [MetricKey.recipeTotal, MetricKey.recipeByMethod],
     ),
     const IngredientReviewView(),
+    const NutritionReviewView(),
     const TagRulesView(),
     const SignupAllowlistView(),
     const AcquisitionView(),
@@ -158,6 +160,7 @@ class _AdminShellState extends State<AdminShell>
               l10n.adminNavEngagement,
               l10n.adminNavRecipes,
               l10n.adminNavIngredients,
+              l10n.adminNavNutrition,
               l10n.adminNavTagRules,
               l10n.adminNavGuestList,
               l10n.adminNavAcquisition,
