@@ -56,7 +56,7 @@ const variantCeilings = {
   'size_literals': 0,
   'spacing_beyond_scale': 0,
   'constraint_literals': 0,
-  'raw_tab_bar': 3,
+  'raw_tab_bar': 0,
   'raw_box_shadow': 0,
   'raw_text_field': 0,
 };
