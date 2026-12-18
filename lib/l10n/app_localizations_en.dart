@@ -24854,7 +24854,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String adminNutritionRowUses(int count) {
-    return 'Used in $count recipes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Used in $count recipes',
+      one: 'Used in 1 recipe',
+    );
+    return '$_temp0';
   }
 
   @override

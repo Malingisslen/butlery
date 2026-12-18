@@ -20851,7 +20851,7 @@
       }
     }
   },
-  "adminNutritionRowUses": "Used in {count} recipes",
+  "adminNutritionRowUses": "{count, plural, =1{Used in 1 recipe} other{Used in {count} recipes}}",
   "@adminNutritionRowUses": {
     "placeholders": {
       "count": {

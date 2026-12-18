@@ -13,6 +13,7 @@ import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 
 /// "Fel …": a comment saying what is wrong. Resolves to true once queued.
 Future<bool?> showNutritionWrongDialog(
@@ -380,9 +381,9 @@ class _FoodPickerDialogState extends State<_FoodPickerDialog> {
                     )
                   : ListView.builder(
                       itemCount: _results.length,
-                      itemBuilder: (context, i) => ListTile(
+                      itemBuilder: (context, i) => ButleryListRow(
                         key: ValueKey('nutrition-food-${_results[i].id}'),
-                        title: Text(_results[i].name),
+                        label: _results[i].name,
                         onTap: () => Navigator.of(context).pop(_results[i]),
                       ),
                     ),
