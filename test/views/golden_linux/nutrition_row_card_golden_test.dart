@@ -89,28 +89,31 @@ void main() {
                   alignment: Alignment.topLeft,
                   child: RepaintBoundary(
                     key: _boundary,
-                    child: SizedBox(
-                      width: 390,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          NutritionRowCard(
-                            row: _flagged,
-                            lv: _lv,
-                            queued: false,
-                            onApprove: () {},
-                            onWrong: () {},
-                            onEdit: () {},
-                          ),
-                          NutritionRowCard(
-                            row: _flagged,
-                            lv: null,
-                            queued: true,
-                            onApprove: () {},
-                            onWrong: () {},
-                            onEdit: () {},
-                          ),
-                        ],
+                    child: ColoredBox(
+                      color: Theme.of(context).colorScheme.surface,
+                      child: SizedBox(
+                        width: 390,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            NutritionRowCard(
+                              row: _flagged,
+                              lv: _lv,
+                              queued: false,
+                              onApprove: () {},
+                              onWrong: () {},
+                              onEdit: () {},
+                            ),
+                            NutritionRowCard(
+                              row: _flagged,
+                              lv: null,
+                              queued: true,
+                              onApprove: () {},
+                              onWrong: () {},
+                              onEdit: () {},
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
