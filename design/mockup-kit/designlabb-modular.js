@@ -41,9 +41,12 @@ function modularScope(p) {
   return 'delad';
 }
 function modularParts(st) {
-  const groups = { delad: [], envy: [], enstaka: [] };
-  for (const p of Object.values(st.parts)) {
-    if (Object.keys(p.props).length) groups[modularScope(p)].push(p);
+  const groups = { delad: [], envy: [], enstaka: [], nyModul: [] };
+  for (const [key, p] of Object.entries(st.parts)) {
+    if (!Object.keys(p.props).length) continue;
+    const namn = st.nyModul?.[key];
+    if (namn && modularScope(p) !== 'delad') groups.nyModul.push({ p, namn });
+    else groups[modularScope(p)].push(p);
   }
   return groups;
 }
@@ -55,6 +58,11 @@ function modularitySummary(st, out) {
   const utanModul = shared.filter(x => !x.m.mod).map(x => x.p.sel);
   if (delade.length) (out.modularitet ||= {}).delade = delade;
   if (utanModul.length) (out.modularitet ||= {}).utanKandModul = utanModul;
+  if (g.nyModul.length) {
+    (out.modularitet ||= {}).nyModul = g.nyModul.map(({ p, namn }) => ({
+      namn, kitKlass: moduleOf(p.sel)?.cls ?? null, vy: p.view ?? null, selektor: p.sel,
+    }));
+  }
   if (!g.envy.length && !g.enstaka.length && !moved) return;
   out.modularitet = {
     ...out.modularitet,
@@ -66,21 +74,57 @@ function modularitySummary(st, out) {
     ],
   };
 }
+// Only one request row is open at a time; it is view state, not part of the saved lab state.
+let modOpenKey = null;
+function modularMakeButton(key) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ghost mod-make';
+  b.textContent = 'Gör till egen modul';
+  b.onclick = () => { modOpenKey = modOpenKey === key ? null : key; renderModular(); };
+  return b;
+}
+function modularRequestRow(key) {
+  const row = document.createElement('div');
+  row.className = 'mod-new';
+  const label = document.createElement('span');
+  label.textContent = 'Skapar en ny modul i exporten:';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.setAttribute('aria-label', 'Namn på modulen');
+  const ok = document.createElement('button');
+  ok.type = 'button';
+  ok.textContent = 'Skapa';
+  const create = () => {
+    const namn = input.value.trim();
+    if (!namn) { input.focus(); return; }
+    (state.nyModul ||= {})[key] = namn;
+    modOpenKey = null;
+    render();
+    scheduleSnapshot();
+  };
+  ok.onclick = create;
+  input.onkeydown = e => { if (e.key === 'Enter') create(); };
+  row.append(label, input, ok);
+  return row;
+}
 function renderModular() {
   const box = document.getElementById('modular');
   if (!box) return;
   const g = modularParts(state);
   const moved = (state.moves?.length || 0) + freeGroups(Object.values(state.free || {})).length;
+  const keyOf = p => Object.keys(state.parts).find(k => state.parts[k] === p);
   const rows = [];
-  const add = (tone, text) => rows.push([tone, text]);
+  const add = (tone, text, p) => rows.push([tone, text, p && keyOf(p)]);
   if (g.delad.length) add('ok', `${g.delad.length} ändringar gäller alla likadana delar. De förs in i den delade komponenten eller som token.`);
   for (const p of g.delad) {
     const m = moduleOf(p.sel);
     if (m?.mod) add('ok', `${m.cls} hör till ${m.mod[0]}.`);
     else if (m) add('warn', `${m.cls} har ingen känd modul i appen. Det kan kräva en ny modul; Claude frågar dig först.`);
   }
-  if (g.envy.length) add('warn', `${g.envy.length} gäller bara en vy. Claude frågar dig om de ska bli en variant av komponenten.`);
-  if (g.enstaka.length) add('warn', `${g.enstaka.length} gäller bara en enda del. Claude frågar dig innan något hårdkodas.`);
+  for (const { namn } of g.nyModul) add('ok', `ny modul: ${namn}`);
+  for (const p of g.envy) add('warn', `1 gäller bara en vy. Claude frågar dig om de ska bli en variant av komponenten.`, p);
+  for (const p of g.enstaka) add('warn', `1 gäller bara en enda del. Claude frågar dig innan något hårdkodas.`, p);
   if (moved) add('warn', `${moved} flyttade delar ändrar layouten i en vy, inte komponenten.`);
   box.textContent = '';
   if (!rows.length) {
@@ -90,11 +134,19 @@ function renderModular() {
     box.append(p);
     return;
   }
-  for (const [tone, text] of rows) {
+  for (const [tone, text, key] of rows) {
     const p = document.createElement('p');
     p.className = `hint mod-${tone}`;
     p.textContent = text;
     box.append(p);
+    if (!key) continue;
+    const sel = document.createElement('div');
+    sel.className = 'mod-sel';
+    const code = document.createElement('code');
+    code.textContent = state.parts[key].sel;
+    sel.append(code, modularMakeButton(key));
+    box.append(sel);
+    if (modOpenKey === key) box.append(modularRequestRow(key));
   }
   const rule = document.createElement('p');
   rule.className = 'hint';
