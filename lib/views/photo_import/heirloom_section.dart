@@ -12,7 +12,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/input/labeled_field.dart';
+import 'package:butlery/widgets/common/input/styled_input.dart';
 
 /// BUT-410 heirloom toggle + metadata form.
 ///
@@ -105,52 +105,53 @@ class _HeirloomSectionState extends State<HeirloomSection> {
                 ],
               ),
             ),
-          LabeledField(
+          StyledInput(
             label: context.l10n.heirloomWriterLabel,
-            child: TextField(
-              controller: _writerCtrl,
-              maxLength: 100,
-              onChanged: (v) => vm.heirloomWriterName = v,
-            ),
+            controller: _writerCtrl,
+            baseTextStyle: AppTextStyles.bodyLarge,
+            maxLength: 100,
+            onChanged: (v) => vm.heirloomWriterName = v,
           ),
           const SizedBox(height: AppDimensions.space8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: LabeledField(
+                child: StyledInput(
                   label: context.l10n.heirloomYearLabel,
-                  child: TextField(
-                    controller: _yearCtrl,
-                    maxLength: 4,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: (v) {
-                      // Silently clear out-of-range — HeirloomMetadata's ctor
-                      // would throw otherwise, and we don't want to block
-                      // typing.
-                      final parsed = int.tryParse(v);
-                      vm.heirloomYear =
-                          (parsed == null ||
-                              parsed < 1800 ||
-                              parsed > currentYear)
-                          ? null
-                          : parsed;
-                    },
-                  ),
+                  controller: _yearCtrl,
+                  baseTextStyle: AppTextStyles.bodyLarge,
+                  maxLength: 4,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (v) {
+                    // Silently clear out-of-range — HeirloomMetadata's ctor
+                    // would throw otherwise, and we don't want to block
+                    // typing.
+                    final parsed = int.tryParse(v);
+                    vm.heirloomYear =
+                        (parsed == null ||
+                            parsed < 1800 ||
+                            parsed > currentYear)
+                        ? null
+                        : parsed;
+                  },
                 ),
               ),
               const SizedBox(width: AppDimensions.space12),
               Expanded(
                 flex: 2,
-                child: LabeledField(
+                child: StyledInput(
                   label: context.l10n.heirloomNoteLabel,
-                  child: TextField(
-                    controller: _noteCtrl,
-                    maxLength: 200,
-                    maxLines: 3,
-                    onChanged: (v) => vm.heirloomNote = v,
+                  controller: _noteCtrl,
+                  baseTextStyle: AppTextStyles.bodyLarge,
+                  maxLength: 200,
+                  maxLines: 3,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.space16,
+                    vertical: AppDimensions.fieldVisualPaddingY,
                   ),
+                  onChanged: (v) => vm.heirloomNote = v,
                 ),
               ),
             ],

@@ -17,7 +17,7 @@ import 'package:butlery/views/more/account_form_parts.dart';
 import 'package:butlery/widgets/common/layout/tinted_note.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 import 'package:butlery/widgets/common/input/butlery_password_field.dart';
-import 'package:butlery/widgets/common/input/labeled_field.dart';
+import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
@@ -194,17 +194,16 @@ class _AccountEmailSheetState extends State<AccountEmailSheet> {
                   ),
                 },
                 const SizedBox(height: AppDimensions.space16),
-                LabeledField(
+                StyledInput(
+                  key: const ValueKey('accountEmail.newEmail'),
                   label: l10n.accountSecurityNewEmail,
-                  child: TextField(
-                    key: const ValueKey('accountEmail.newEmail'),
-                    controller: _newEmailController,
-                    focusNode: _newEmailFocus,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submit(),
-                  ),
+                  controller: _newEmailController,
+                  focusNode: _newEmailFocus,
+                  baseTextStyle: AppTextStyles.bodyLarge,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
                 ),
                 AccountSheetFailureLine(failure: _failure, onRetry: _submit),
                 AccountFormButton(

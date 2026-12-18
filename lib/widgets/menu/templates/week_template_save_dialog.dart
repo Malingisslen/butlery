@@ -2,13 +2,11 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/field_text_style.dart';
 import 'package:butlery/viewmodels/menu/week_template_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
-import 'package:butlery/widgets/common/input/field_error_line.dart';
-import 'package:butlery/widgets/common/input/labeled_field.dart';
+import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:flutter/material.dart';
 
 /// BUT-2522: "Spara som mall" for the week the calendar shows. Part 1 saves
@@ -83,21 +81,18 @@ class _WeekTemplateSaveDialogState extends State<WeekTemplateSaveDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              LabeledField(
+              StyledInput(
+                key: const ValueKey('week-template-name'),
                 label: l.menuNameLabel,
-                child: TextFormField(
-                  key: const ValueKey('week-template-name'),
-                  controller: _name,
-                  autofocus: true,
-                  enabled: !_saving,
-                  maxLength: 50,
-                  style: fieldTextStyle(context, enabled: !_saving),
-                  errorBuilder: FieldErrorLine.builder,
-                  validator: (v) => (v?.trim().isEmpty ?? true)
-                      ? l.weekTemplateNameRequired
-                      : null,
-                  onFieldSubmitted: (_) => _save(),
-                ),
+                controller: _name,
+                autofocus: true,
+                enabled: !_saving,
+                maxLength: 50,
+                baseTextStyle: AppTextStyles.bodyLarge,
+                validator: (v) => (v?.trim().isEmpty ?? true)
+                    ? l.weekTemplateNameRequired
+                    : null,
+                onSubmitted: (_) => _save(),
               ),
               const SizedBox(height: AppDimensions.space16),
               Text(l.weekTemplateWholeWeek, style: AppTextStyles.bodyLargeBold),

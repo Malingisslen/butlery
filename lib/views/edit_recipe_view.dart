@@ -74,8 +74,6 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/keyboard/keyboard_submittable_form.dart';
 import 'package:butlery/widgets/recipe/related_recipes_editor.dart';
-import 'package:butlery/widgets/common/input/field_error_line.dart';
-import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 
 /// Comprehensive recipe editing view with all components inlined.
@@ -475,71 +473,62 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
       ],
 
       // Title field
-      LabeledField(
+      StyledInput(
         label: context.l10n.recipeTitle,
-        child: TextFormField(
-          initialValue: viewModel.title,
-          errorBuilder: FieldErrorLine.builder,
-          style: AppTextStyles.bodyMedium,
-          textInputAction: TextInputAction.next,
-          onChanged: viewModel.setTitle,
-          validator: FormValidators.combine([
-            FormValidators.required(context.l10n.recipeTitle),
-            FormValidators.minLength(3, context.l10n.recipeTitle),
-            FormValidators.maxLength(100, context.l10n.recipeTitle),
-            // BUT-517: block profanity at validator level (BEFORE the API call).
-            FormValidators.contentFilter(context.l10n.recipeTitle),
-          ]),
-        ),
+        initialValue: viewModel.title,
+        textInputAction: TextInputAction.next,
+        onChanged: viewModel.setTitle,
+        validator: FormValidators.combine([
+          FormValidators.required(context.l10n.recipeTitle),
+          FormValidators.minLength(3, context.l10n.recipeTitle),
+          FormValidators.maxLength(100, context.l10n.recipeTitle),
+          // BUT-517: block profanity at validator level (BEFORE the API call).
+          FormValidators.contentFilter(context.l10n.recipeTitle),
+        ]),
       ),
       const SizedBox(height: AppDimensions.formBlockGap),
 
       // Description field
-      LabeledField(
+      StyledInput(
         label: context.l10n.recipeDescription,
-        child: TextFormField(
-          initialValue: viewModel.description,
-          maxLines: 2,
-          errorBuilder: FieldErrorLine.builder,
-          style: AppTextStyles.bodyMedium,
-          textInputAction: TextInputAction.next,
-          onChanged: viewModel.setDescription,
-          validator: FormValidators.combine([
-            FormValidators.maxLength(500, context.l10n.recipeDescription),
-            // BUT-517
-            FormValidators.contentFilter(context.l10n.recipeDescription),
-          ]),
+        initialValue: viewModel.description,
+        maxLines: 2,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.space16,
+          vertical: AppDimensions.fieldVisualPaddingY,
         ),
+        textInputAction: TextInputAction.next,
+        onChanged: viewModel.setDescription,
+        validator: FormValidators.combine([
+          FormValidators.maxLength(500, context.l10n.recipeDescription),
+          // BUT-517
+          FormValidators.contentFilter(context.l10n.recipeDescription),
+        ]),
       ),
       const SizedBox(height: AppDimensions.formBlockGap),
 
       // Portions field
-      LabeledField(
+      StyledInput(
         label: context.l10n.recipePortions,
-        child: TextFormField(
-          initialValue: (viewModel.portions?.toString()).orEmpty(),
-          errorBuilder: FieldErrorLine.builder,
-          style: AppTextStyles.bodyMedium,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          onChanged: (value) => viewModel.setPortions(int.tryParse(value)),
-          validator: FormValidators.portions(),
-        ),
+        initialValue: (viewModel.portions?.toString()).orEmpty(),
+        keyboardType: TextInputType.number,
+        // Empty list: StyledInput's digits-only default is not applied here.
+        inputFormatters: const [],
+        textInputAction: TextInputAction.next,
+        onChanged: (value) => viewModel.setPortions(int.tryParse(value)),
+        validator: FormValidators.portions(),
       ),
       const SizedBox(height: AppDimensions.formBlockGap),
 
       // Time field
-      LabeledField(
+      StyledInput(
         label: context.l10n.recipeTimeMinutes,
-        child: TextFormField(
-          initialValue: (viewModel.timeMinutes?.toString()).orEmpty(),
-          errorBuilder: FieldErrorLine.builder,
-          style: AppTextStyles.bodyMedium,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          onChanged: (value) => viewModel.setTimeMinutes(int.tryParse(value)),
-          validator: FormValidators.cookingTime(),
-        ),
+        initialValue: (viewModel.timeMinutes?.toString()).orEmpty(),
+        keyboardType: TextInputType.number,
+        inputFormatters: const [],
+        textInputAction: TextInputAction.next,
+        onChanged: (value) => viewModel.setTimeMinutes(int.tryParse(value)),
+        validator: FormValidators.cookingTime(),
       ),
       const SizedBox(height: AppDimensions.formBlockGap),
 
@@ -637,24 +626,19 @@ class _EditRecipeViewContentState extends State<_EditRecipeViewContent> {
         const SizedBox(height: AppDimensions.formBlockGap),
 
         // Rating field
-        LabeledField(
+        StyledInput(
           label: context.l10n.recipeRating,
-          child: TextFormField(
-            // BUT-1910. The TWIN of the field in `skriv_sjalv_recept_view.dart`.
-            // Fixing one without the other leaves the bug on the other screen, and
-            // this is the one reached by editing a saved recipe.
-            initialValue: viewModel.rating == null
-                ? ''
-                : formatSwedishDecimal(viewModel.rating!),
-            errorBuilder: FieldErrorLine.builder,
-            style: AppTextStyles.bodyMedium,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: const [SwedishDecimalInputFormatter()],
-            textInputAction: TextInputAction.next,
-            onChanged: (value) =>
-                viewModel.setRating(parseSwedishDecimal(value)),
-            validator: FormValidators.rating(),
-          ),
+          // BUT-1910. The TWIN of the field in `skriv_sjalv_recept_view.dart`.
+          // Fixing one without the other leaves the bug on the other screen, and
+          // this is the one reached by editing a saved recipe.
+          initialValue: viewModel.rating == null
+              ? ''
+              : formatSwedishDecimal(viewModel.rating!),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: const [SwedishDecimalInputFormatter()],
+          textInputAction: TextInputAction.next,
+          onChanged: (value) => viewModel.setRating(parseSwedishDecimal(value)),
+          validator: FormValidators.rating(),
         ),
         const SizedBox(height: AppDimensions.formBlockGap),
 
