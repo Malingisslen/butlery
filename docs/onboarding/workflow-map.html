@@ -2794,6 +2794,78 @@
       "label": "HouseholdPantryMergeService — lägg ihop eget skafferi med hushållets",
       "context": "service",
       "path": "lib/services/pantry/household_pantry_merge_service.dart, lib/views/pantry/household_pantry_merge_row.dart, lib/widgets/social/groups/group_household_join_tile.dart"
+    },
+    {
+      "id": "v-admin-nutrition",
+      "label": "Adminvyn: fliken Näring",
+      "context": "view",
+      "path": "lib/views/admin/nutrition_review_view.dart"
+    },
+    {
+      "id": "v-admin-proposals",
+      "label": "Adminvyn: fliken Förslag (skicka-raden)",
+      "context": "view",
+      "path": "lib/views/admin/proposals_view.dart"
+    },
+    {
+      "id": "vm-admin-nutrition",
+      "label": "NutritionReviewViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/admin/nutrition_review_viewmodel.dart"
+    },
+    {
+      "id": "vm-pending-proposals",
+      "label": "PendingProposalsViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/admin/pending_proposals_viewmodel.dart"
+    },
+    {
+      "id": "svc-nutrition-review",
+      "label": "NutritionReviewService",
+      "context": "service",
+      "path": "lib/services/nutrition/nutrition_review_service.dart"
+    },
+    {
+      "id": "svc-ingredient-change-pr",
+      "label": "IngredientChangePrService",
+      "context": "service",
+      "path": "lib/services/tagging/ingredient_change_pr_service.dart"
+    },
+    {
+      "id": "repo-ingredient-change-requests",
+      "label": "FirebaseIngredientChangeRequestRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_ingredient_change_request_repository.dart"
+    },
+    {
+      "id": "cf-create-ingredient-change-pr",
+      "label": "createIngredientChangePr (näringsdelen: runNutritionChangePr)",
+      "context": "cloud-function",
+      "path": "functions/src/admin/create-ingredient-change-pr.ts"
+    },
+    {
+      "id": "cf-seed-nutrition-lv",
+      "label": "seed-nutrition-lv (manuellt jobb)",
+      "context": "cloud-function",
+      "path": "functions/src/admin/seed-nutrition-lv.ts"
+    },
+    {
+      "id": "ds-ingredient-change-requests",
+      "label": "ingredient_change_requests (kind nutrition)",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ds-admin-data-naring-lv",
+      "label": "admin_data/naring_lv (Livsmedelsverkets vikter, bara admin)",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ext-github-repo",
+      "label": "GitHub: main (naring_granskning.json) och boten bot/nutrition-changes",
+      "context": "external",
+      "path": "GitHub"
     }
   ],
   "actions": [
@@ -9049,6 +9121,108 @@
         "MENU-10"
       ],
       "area": "meny & inköp"
+    },
+    {
+      "id": "flow-admin-nutrition",
+      "label": "Granska näringen i adminvyn",
+      "description": "Malin går igenom näringsraderna i fliken Näring (flaggade först, sedan vanligast först) och svarar Stämmer, Fel eller Ändra. Svaren läggs som förslag med kind nutrition i samma kö som ingrediensförslagen och skickas med samma knapp i fliken Förslag. Funktionen skriver näringstabellen, granskningsfilen och de byggda filerna i en commit på en egen rullande PR; när PR:en mergats med samma commit blir förslagen applied vid nästa körning (BUT-2499, ADR-0050).",
+      "features": [
+        "SET-15"
+      ],
+      "steps": [
+        {
+          "from": "v-admin-nutrition",
+          "to": "vm-admin-nutrition",
+          "payload": "öppnar fliken → load()",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-admin-nutrition",
+          "to": "svc-nutrition-review",
+          "payload": "loadReview() och loadLvRefs(), en gång per flikbesök",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-nutrition-review",
+          "to": "ext-github-repo",
+          "payload": "hämtar docs/tagging/data/naring_granskning.json från main (rader med sig och uses)",
+          "transport": "HTTPS (raw.githubusercontent.com)",
+          "verified": true
+        },
+        {
+          "from": "svc-nutrition-review",
+          "to": "ds-admin-data-naring-lv",
+          "payload": "läser fältet refs (läs bara admin, ingen ström)",
+          "transport": "Firestore read",
+          "verified": true
+        },
+        {
+          "from": "cf-seed-nutrition-lv",
+          "to": "ds-admin-data-naring-lv",
+          "payload": "seed-nutrition-lv.yml skriver hela dokumentet ur en maskad hemlighet och räknar 103 rader efteråt; loggar bara antalet",
+          "transport": "Admin SDK (WIF)",
+          "verified": true
+        },
+        {
+          "from": "vm-admin-nutrition",
+          "to": "repo-ingredient-change-requests",
+          "payload": "Stämmer / Fel (kommentar krävs) / Ändra → IngredientChangeRequest.nutritionVerdict med radens sig",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-ingredient-change-requests",
+          "to": "ds-ingredient-change-requests",
+          "payload": "create, status pending; reglerna kräver nutritionCreateOk()",
+          "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-admin-proposals",
+          "to": "vm-pending-proposals",
+          "payload": "skicka-knappen → createReview()",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-pending-proposals",
+          "to": "svc-ingredient-change-pr",
+          "payload": "createPr()",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-ingredient-change-pr",
+          "to": "cf-create-ingredient-change-pr",
+          "payload": "createIngredientChangePr: ingrediensdelen, ordlistedelen och näringsdelen var för sig; ett fel i en del fäller inte de andra",
+          "transport": "callable (timeout 310 s)",
+          "verified": true
+        },
+        {
+          "from": "cf-create-ingredient-change-pr",
+          "to": "ds-ingredient-change-requests",
+          "payload": "läser pending och inReview med kind nutrition; kontrollerar varje fält och signaturen mot main igen",
+          "transport": "Firestore read",
+          "verified": true
+        },
+        {
+          "from": "cf-create-ingredient-change-pr",
+          "to": "ext-github-repo",
+          "payload": "en commit på bot/nutrition-changes med NUTRITION.csv, nutrition_malin_review.csv, naring_matchning.json och naring_granskning.json; en rullande PR",
+          "transport": "GitHub API (appen)",
+          "verified": true
+        },
+        {
+          "from": "cf-create-ingredient-change-pr",
+          "to": "ds-ingredient-change-requests",
+          "payload": "status inReview/conflict/rejected med expireAt; vid merge med samma commit applied, annars tillbaka till pending",
+          "transport": "Firestore write",
+          "verified": true
+        }
+      ],
+      "area": "inställningar & motor"
     }
   ]
 }</script>

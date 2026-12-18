@@ -112,6 +112,7 @@ SET-11,Legal documents,Settings/Legal/Admin,Untested,"User reads terms, privacy 
 SET-12,FAQ / help,Settings/Legal/Admin,Untested,"User reads common-question answers without contacting support","Hardcoded Swedish, not l10n"
 SET-13,My reports (status tracking),Settings/Legal/Admin,Verified,"User who reported content sees its lifecycle status (UGC policy)",
 SET-14,Content moderation queue (admin),Settings/Legal/Admin,Verified,"Moderator works a queue of open reports with state-machine actions",
+SET-15,Nutrition review tab (admin),Settings/Legal/Admin,Verified,"Admin reviews each nutrition row (ok, wrong, edit) and sends the answers as one GitHub change list",
 ENG-01,Automatic recipe tagging (5-phase),Engine & Background,Verified,"Recipes auto-labeled with allergen/dietary/method/mood/cuisine tags",
 ENG-02,Allergen/dietary status detection,Engine & Background,Verified,"Each recipe marked FREE/CONTAINS/UNKNOWN per allergen","Safety-critical core"
 ENG-03,Quick phase-1 tag preview,Engine & Background,Partial,"Import preview shows allergen/dietary status immediately","No dedicated preview test"
