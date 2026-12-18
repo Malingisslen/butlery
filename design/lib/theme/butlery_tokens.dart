@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:112716555331e7948c94c6a85480331a3231e6b1fc7acc8d7db7d7b0246df456 (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:8cab5c32936b27ca3dc53dfa0c14e586ce3ef6db2c7ba6768dfe394c472e2e39 (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -225,7 +225,7 @@ class ButleryMotion {
   static const fast = Duration(milliseconds: 100);
   static const micro = Duration(milliseconds: 180);
   static const standard = Duration(milliseconds: 240);
-  static const clocheLift = Duration(milliseconds: 400);
+  static const clocheLift = Duration(milliseconds: 550);
   static const clocheReturn = Duration(milliseconds: 200);
   static const splashLoop = Duration(milliseconds: 5000);
   static const pulse = Duration(milliseconds: 1200);

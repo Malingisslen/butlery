@@ -34,7 +34,6 @@ const _handWritten = <String, int>{
   'lib/views/social/user_profile_edit_view.dart': 1,
   'lib/views/sync/sync_queue_view.dart': 1,
   'lib/widgets/common/animations/animated_list_item.dart': 3,
-  'lib/widgets/common/brand/butlery_cloche_lift.dart': 1,
   'lib/widgets/common/first_recipe_celebration_overlay.dart': 1,
   'lib/widgets/common/profile/utils/result_displayer.dart': 1,
   'lib/widgets/common/state/delayed_skeleton.dart': 1,

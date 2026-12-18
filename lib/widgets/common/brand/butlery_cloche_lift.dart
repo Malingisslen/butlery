@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/utils/animation_utils.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/widgets/common/brand/butlery_cloche.dart';
 
 /// The cloche that lifts its cover when [lifted] turns true, the one motion
@@ -19,13 +20,16 @@ class ButleryClocheLift extends StatelessWidget {
   /// Called when the cover has reached the end of the animation.
   final VoidCallback? onEnd;
 
-  static const Duration duration = Duration(milliseconds: 700);
+  static const Duration duration = AppMotion.clocheLift;
 
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(end: lifted ? 1 : 0),
-      duration: AnimationUtils.getDuration(context, duration),
+      duration: AnimationUtils.getDuration(
+        context,
+        lifted ? duration : AppMotion.clocheReturn,
+      ),
       curve: Curves.easeInOut,
       onEnd: onEnd,
       builder: (_, lift, _) => ButleryCloche(size: size, lift: lift),
