@@ -4,6 +4,7 @@
 
 const MODULAR_RULE = 'Delade ändringar förs in som token eller i den delade komponenten, aldrig i en enskild vy. Enstaka ändringar (en enda del, en enda vy, flyttade eller fritt flyttade delar) hårdkodas inte i vyn: fråga Malin om de ska bli en ny variant av komponenten, ändra layouten i vyns egen struktur eller hoppas över.';
 
+// BEGIN GENERATED COMPONENT_MAP (tools/mockup_kit.dart, from design/component-registry.json)
 // Kit class -> the Flutter module that draws it. A class that is missing here has no known module.
 const COMPONENT_MAP = {
   'b-btn': ['FormButton', 'lib/widgets/common/buttons/hero_button.dart'],
@@ -27,6 +28,7 @@ const COMPONENT_MAP = {
   'b-avatar': ['AvatarCircle', 'lib/widgets/common/avatar_circle.dart'],
   'b-pill': ['UnifiedBadge / ButleryBetygPill', 'lib/widgets/common/badges/unified_badge.dart'],
 };
+// END GENERATED COMPONENT_MAP
 function moduleOf(sel) {
   const m = /\.(b-[a-z0-9-]+)/.exec(sel);
   if (!m) return null;
