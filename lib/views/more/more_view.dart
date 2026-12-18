@@ -385,7 +385,7 @@ class _SyncBand extends StatelessWidget {
                           color: cs.onSurface,
                         ),
                       ),
-                      const SizedBox(width: AppDimensions.space8 + 2),
+                      const SizedBox(width: AppDimensions.syncBandIconGap),
                       Expanded(
                         child: Text(
                           l10n.moreSyncBand(waiting),

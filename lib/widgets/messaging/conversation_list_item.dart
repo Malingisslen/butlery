@@ -211,7 +211,7 @@ class ConversationListItem extends StatelessWidget {
             bottom: 0,
             right: 0,
             child: ButleryDisc(
-              size: 10,
+              size: AppDimensions.onlineStatusDotSize,
               color: context.modeColors.success,
               borderColor: Theme.of(context).colorScheme.surface,
               borderWidth: 1.5,

@@ -69,7 +69,10 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
             ),
             const SizedBox(height: AppDimensions.space16),
             if (recipe.heirloom != null) ...[
-              HeirloomSection(heirloom: recipe.heirloom!, maxHeight: 420),
+              HeirloomSection(
+                heirloom: recipe.heirloom!,
+                maxHeight: AppDimensions.heirloomTabletMaxHeight,
+              ),
               const SizedBox(height: AppDimensions.space16),
             ],
             ...RecipeDetailSharedWidgets.buildBodyBlock(

@@ -597,6 +597,127 @@ test("rows: the same merge-set with the writer's `addedByUserId` is allowed", as
   ));
 });
 
+// --- app writes: the maps the app sends ------------------------------------------
+
+// The fixture is written by test/unit/repositories/household_list_row_payload_test.dart
+// from the repository's real write path, so these send the app's exact maps
+// rather than `itemBody`'s hand copy.
+type AppWrite = { payload: Record<string, unknown>; merge: boolean };
+type AppCase =
+  | "addByAdultA"
+  | "editByAdultBOfAdultAsRow"
+  | "tickByAdultBOfAdultAsRow"
+  | "untickByAdultAOfRowAdultBTicked"
+  | "syncCreatesWeekRow"
+  | "syncUpdatesWeekRow";
+
+// `uids` maps the fixture's "adult-a"/"adult-b" to seeded members.
+function appWrite(
+  name: AppCase,
+  uids: Record<string, string> = { "adult-a": ADULT, "adult-b": OWNER },
+): AppWrite {
+  const raw = fs.readFileSync(
+    path.resolve(__dirname, "fixtures/household-list-writes.json"),
+    "utf8",
+  );
+  const all = JSON.parse(raw, (_key, value) => {
+    if (value && typeof value === "object") {
+      if (typeof value.__timestamp === "string") return ts(value.__timestamp);
+      if (value.__serverTimestamp === true) return serverTime();
+    }
+    if (typeof value === "string" && value in uids) return uids[value];
+    return value;
+  }) as Record<string, AppWrite>;
+  const c = all[name];
+  if (!c) throw new Error(`fixture case missing: ${name}`);
+  return c;
+}
+
+function appRowId(name: AppCase): string {
+  return appWrite(name).payload.id as string;
+}
+
+function sendAs(uid: string, w: AppWrite, extra: Record<string, unknown> = {}) {
+  const ref = itemAs(uid, w.payload.id as string);
+  const body = { ...w.payload, ...extra };
+  return w.merge ? ref.set(body, { merge: true }) : ref.set(body);
+}
+
+// Stores a case's payload as the row the next case is written onto.
+async function storeAppRow(name: AppCase): Promise<void> {
+  const w = appWrite(name);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore()
+      .doc(`${LIST}/household_list_items/${w.payload.id as string}`)
+      .set(w.payload);
+  });
+}
+
+test("app writes: the fixture's row ids are the ids written to", async () => {
+  if (appRowId("addByAdultA") !== "row-1" || appRowId("syncCreatesWeekRow") !== "hh-fixture") {
+    throw new Error("fixture row ids changed; the cases below assume one id per sequence");
+  }
+});
+
+test("app writes: an adult adds a row (addByAdultA)", async () => {
+  await seed();
+  await assertSucceeds(sendAs(ADULT, appWrite("addByAdultA")));
+});
+
+test("app writes: another adult edits that row (editByAdultBOfAdultAsRow)", async () => {
+  await seed();
+  await storeAppRow("addByAdultA");
+  await assertSucceeds(sendAs(OWNER, appWrite("editByAdultBOfAdultAsRow")));
+});
+
+test("app writes: another adult ticks that row (tickByAdultBOfAdultAsRow)", async () => {
+  await seed();
+  await storeAppRow("editByAdultBOfAdultAsRow");
+  await assertSucceeds(sendAs(OWNER, appWrite("tickByAdultBOfAdultAsRow")));
+});
+
+test("app writes: the creator unticks a row the other adult ticked (untickByAdultAOfRowAdultBTicked)", async () => {
+  await seed();
+  await storeAppRow("tickByAdultBOfAdultAsRow");
+  await assertSucceeds(sendAs(ADULT, appWrite("untickByAdultAOfRowAdultBTicked")));
+});
+
+test("app writes: the sync creates a week row, another adult's sync merges onto it", async () => {
+  await seed();
+  await assertSucceeds(sendAs(ADULT, appWrite("syncCreatesWeekRow")));
+  await assertSucceeds(sendAs(OWNER, appWrite("syncUpdatesWeekRow")));
+});
+
+test("app writes: a non-member's add is denied (control: an adult member's add)", async () => {
+  await seed();
+  await assertFails(sendAs(OUTSIDER, appWrite("addByAdultA", { "adult-a": OUTSIDER })));
+});
+
+test("app writes: an edit that names the writer as `addedByUserId` is denied", async () => {
+  await seed();
+  await storeAppRow("addByAdultA");
+  await assertFails(sendAs(OWNER, appWrite("editByAdultBOfAdultAsRow"), { addedByUserId: OWNER }));
+});
+
+test("app writes: a tick naming a member other than the writer as buyer is denied", async () => {
+  await seed();
+  await storeAppRow("editByAdultBOfAdultAsRow");
+  await assertFails(sendAs(OWNER, appWrite("tickByAdultBOfAdultAsRow"), { purchasedByUserId: TEEN }));
+});
+
+test("app writes: an add that claims the row for someone is denied", async () => {
+  await seed();
+  await assertFails(sendAs(ADULT, appWrite("addByAdultA"), { assignedToUserId: ADULT }));
+});
+
+test("app writes: a second phone's sync create onto a row another adult created is denied", async () => {
+  await seed();
+  await assertSucceeds(sendAs(ADULT, appWrite("syncCreatesWeekRow")));
+  // The same generated row, built on OWNER's phone before it saw ADULT's: a
+  // whole-row set naming OWNER as creator lands on update and is refused.
+  await assertFails(sendAs(OWNER, appWrite("syncCreatesWeekRow", { "adult-a": OWNER })));
+});
+
 // --- pantry -----------------------------------------------------------------
 
 test("pantry: an adult and a teen member add rows", async () => {

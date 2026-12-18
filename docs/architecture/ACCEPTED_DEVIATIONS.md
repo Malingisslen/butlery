@@ -8169,3 +8169,20 @@ transaction, the pantry router, the merge row) ships in PR 2 behind the app's fl
   (`FirebasePantryRepository.updateFields(requireOwnLastChange: true)`) reads the row and
   writes it in a transaction, and refuses with `PantryRowChangedByOtherException` when another
   member wrote the row last or it is gone; offline it fails and the row says so.
+- **The household list in the app (2026-12-16, PR 2b).** The list's listener loads the rows not
+  ticked and the rows ticked in the last 14 days (`purchasedAt`), two single-field queries; an
+  older ticked row stays stored and is not shown. Återställ varor, "Tar jag", rename, delete
+  and sharing are not offered on it (no list document, `assignedTo*` null). A week's sync gives
+  a new row the id `hh-` + a hash of week, source and ingredient, so two phones syncing the same
+  week write one row; when both create it at once, the second create is refused by the rules
+  (it names its own writer as creator) and only logged, and the row exists once. The sync and
+  its Ångra never write `bought` or `purchasedBy*`, and take off only rows the last snapshot
+  shows unticked. A personal list named "Inköpslista" is shown as "Egna saker" while the
+  household list is there; its stored name is unchanged (BUT-2561, 2026-12-16).
+- **The last member to send the week decides its untouched rows (2026-12-16, PR 2b, default
+  taken, awaiting Malin).** A week's "till inköpslistan" or follow on the household list hands
+  the reconciler every row of that week and source, so it takes off or rewrites an untouched,
+  unticked row whichever member wrote it. The amounts follow the sending phone's own options
+  (pantry deduction, staples). A row someone ticked or edited is kept. The plan's one list per
+  home reconciles on the week, not per member; the alternative, adding only, would leave a
+  replaced menu's rows on the list (BUT-2561, 2026-12-16).

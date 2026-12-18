@@ -16,6 +16,11 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
+import 'package:butlery/repositories/firebase/household_shopping_repository.dart';
+import 'package:butlery/repositories/household_aware_shopping_repository.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
+import 'package:butlery/services/shopping/household_list_feed.dart';
 import 'package:butlery/repositories/firebase/firebase_shopping_repository.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_category_preferences_repository.dart';
@@ -64,6 +69,8 @@ class CollaborationModule implements DIModule {
     RecipeSuggestionService,
     RealtimeMenuService,
     UnifiedShoppingService,
+    // BUT-2561 del 4: the household's shared list.
+    HouseholdListFeed,
     ShoppingRepository,
     CategoryPreferencesRepository,
     MenuVotingRepository,
@@ -171,11 +178,35 @@ class CollaborationModule implements DIModule {
       ),
     );
 
+    // BUT-2561 del 4: the household's shared list, when the person has one.
+    // HouseholdPantryScope comes from PantryModule (priority 7).
+    container.registerLazySingleton<HouseholdListFeed>(
+      () => HouseholdListFeed(
+        scope: () => container.isRegistered<HouseholdPantryScope>()
+            ? container<HouseholdPantryScope>()
+            : null,
+        currentUserId: () => app<AuthRepository>().currentUserId,
+        repositoryFor: (householdId) => FirebaseHouseholdShoppingRepository(
+          householdId,
+          currentUserId: () => app<AuthRepository>().currentUserId,
+          currentUserDisplayName: () => app<UserService>().profileDisplayName,
+          auditRepository: app.isRegistered<FirebaseAuditRepository>()
+              ? app<FirebaseAuditRepository>()
+              : null,
+        ),
+      ),
+      dispose: (feed) => feed.stop(),
+    );
+
     container.registerLazySingleton<UnifiedShoppingService>(
       () => UnifiedShoppingService(
         firestoreRepository: app<FirestoreRepository>(),
         authRepository: app<AuthRepository>(),
-        shoppingRepository: app<ShoppingRepository>(),
+        shoppingRepository: HouseholdAwareShoppingRepository(
+          own: app<ShoppingRepository>(),
+          household: container<HouseholdListFeed>().repositoryFor,
+        ),
+        householdListFeed: container<HouseholdListFeed>(),
         permissionService: app<PermissionService>(),
         categoryPreferencesRepository: app<CategoryPreferencesRepository>(),
         userService: app<UserService>(),

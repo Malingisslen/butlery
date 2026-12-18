@@ -52,8 +52,12 @@ class ShoppingAppBar {
     // BUT-2140: the row exists only while something from the last 30 days can
     // be put back, and only for someone who may edit the list.
     final activeList = viewModel.activeList;
+    // The household list has no list document: nothing that renames, deletes,
+    // converts, shares with friends or restores rows applies to it.
+    final isHousehold = activeList?.isHousehold == true;
     final canRestore =
         onRestoreItems != null &&
+        !isHousehold &&
         activeList != null &&
         RestorableRows.hasRestorable(activeList, DateTime.now()) &&
         viewModel.canEditActiveList;
@@ -128,14 +132,14 @@ class ShoppingAppBar {
               dividerBefore: true,
             ),
           // Listan
-          if (hasActiveList && onRenameList != null)
+          if (hasActiveList && !isHousehold && onRenameList != null)
             ButleryMenuChoice<_ShoppingRootAction>(
               value: _ShoppingRootAction.renameList,
               icon: ButleryIcons.pencil,
               label: context.l10n.shoppingRenameList,
               dividerBefore: true,
             ),
-          if (hasActiveList && onConvertList != null)
+          if (hasActiveList && !isHousehold && onConvertList != null)
             ButleryMenuChoice<_ShoppingRootAction>(
               value: _ShoppingRootAction.convertList,
               icon: ButleryIcons.swapHorizontal,
@@ -143,14 +147,14 @@ class ShoppingAppBar {
                   ? context.l10n.shoppingConvertToCollaborative
                   : context.l10n.shoppingConvertToPersonal,
             ),
-          if (hasActiveList && onDeleteList != null)
+          if (hasActiveList && !isHousehold && onDeleteList != null)
             ButleryMenuChoice<_ShoppingRootAction>(
               value: _ShoppingRootAction.deleteList,
               icon: ButleryIcons.trash2,
               label: context.l10n.shoppingDeleteList,
               danger: true,
             ),
-          if (canShare)
+          if (canShare && !isHousehold)
             ButleryMenuChoice<_ShoppingRootAction>(
               value: _ShoppingRootAction.shareWithFriends,
               icon: ButleryIcons.users,
@@ -221,6 +225,8 @@ class ShoppingAppBar {
                 ? ButleryIcons.crown
                 : ButleryIcons.users;
         }
+      case ListType.household:
+        return ButleryIcons.users;
       case ListType.template:
         return ButleryIcons.savedTemplate;
     }
@@ -271,6 +277,8 @@ class ShoppingAppBar {
           memberCount,
           permissionText,
         );
+      case ListType.household:
+        return context.l10n.shoppingHouseholdListShared;
       case ListType.template:
         return context.l10n.shoppingTemplateList;
     }

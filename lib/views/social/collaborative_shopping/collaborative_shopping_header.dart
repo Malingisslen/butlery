@@ -110,7 +110,10 @@ class CollaborativeShoppingHeader extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ButleryDisc(size: 8, color: cs.onSurface),
+              ButleryDisc(
+                size: AppDimensions.statusDotSize,
+                color: cs.onSurface,
+              ),
               const SizedBox(width: AppDimensions.space4),
               Text(
                 context.l10n.handlarNu(

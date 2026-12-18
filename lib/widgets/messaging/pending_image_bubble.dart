@@ -104,7 +104,7 @@ class _PendingImageBubbleState extends State<PendingImageBubble> {
     return Container(
       constraints: const BoxConstraints(
         maxWidth: AppDimensions.messageAttachmentMaxWidth,
-        maxHeight: 300,
+        maxHeight: AppDimensions.chatImageMaxHeight,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppDimensions.radiusControl),

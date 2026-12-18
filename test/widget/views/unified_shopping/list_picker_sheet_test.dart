@@ -98,6 +98,39 @@ void main() {
     expect(tickIn('Veckans inköp'), findsNothing);
   });
 
+  testWidgets('beside the household list the default personal list reads '
+      'Egna saker', (tester) async {
+    final sv = AppLocalizationsSv();
+    final household = ShoppingListFactory.build(
+      id: UnifiedShoppingList.householdListId,
+      name: 'Hushållets lista',
+      type: ListType.household,
+    );
+    final personal = ShoppingListFactory.build(id: 'p', name: 'Inköpslista');
+    await openSheet(tester, [household, personal], household);
+
+    expect(find.text(sv.shoppingOwnItemsListName), findsOneWidget);
+    expect(find.text('Hushållets lista'), findsOneWidget);
+    expect(find.text('Inköpslista'), findsNothing);
+    expect(
+      find.textContaining(sv.shoppingHouseholdListShared),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('without a household list the default name stays', (
+    tester,
+  ) async {
+    final personal = ShoppingListFactory.build(id: 'p', name: 'Inköpslista');
+    await openSheet(tester, [personal], personal);
+
+    expect(find.text('Inköpslista'), findsOneWidget);
+    expect(
+      find.text(AppLocalizationsSv().shoppingOwnItemsListName),
+      findsNothing,
+    );
+  });
+
   testWidgets('ends in Ny lista, which closes the sheet and creates', (
     tester,
   ) async {

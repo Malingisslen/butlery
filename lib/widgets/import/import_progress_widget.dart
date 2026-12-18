@@ -141,7 +141,7 @@ class _PhaseRow extends StatelessWidget {
         children: [
           ButleryAnimatedDisc(
             duration: AppMotion.micro.respectingMotion(context),
-            size: 28,
+            size: AppDimensions.importStepDiscSize,
             color: isComplete ? colorScheme.primary : colorScheme.surface,
             borderColor: isComplete
                 ? colorScheme.primary

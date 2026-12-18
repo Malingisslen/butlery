@@ -64,8 +64,9 @@ class DraftRecoveryDialog extends StatelessWidget {
           // Draft list
           Container(
             constraints: const BoxConstraints(
-              maxHeight: 300, // Limit height for many drafts
-              minWidth: 280,
+              maxHeight: AppDimensions
+                  .draftListMaxHeight, // Limit height for many drafts
+              minWidth: AppDimensions.draftDialogMinWidth,
             ),
             child: SingleChildScrollView(
               child: Column(

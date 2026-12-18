@@ -71,7 +71,7 @@ class StepProgressIndicator extends StatelessWidget {
     }
 
     return ButleryDisc(
-      size: 28,
+      size: AppDimensions.importStepDiscSize,
       color: backgroundColor,
       child: Center(
         child: isCompleted

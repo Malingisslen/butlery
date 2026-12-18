@@ -1,25 +1,19 @@
 // lib/views/recipe_detail/recipe_detail_metadata.dart
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/core/utils/time_format_utils.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
-import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
-import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
 import 'package:butlery/widgets/recipe/butlery_betyg_pill.dart';
-import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
@@ -29,6 +23,7 @@ import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/recipe/recipe_fact_row.dart';
 
 /// Recipe detail metadata widget — inline row with time, portions, rating,
 /// and "Lagat idag" chip. Source URL is shown as subtitle in the parent view.
@@ -132,91 +127,6 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
   }
 
   Widget _buildMetadata(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final recipe = widget.viewModel.recipe;
-    final l10n = context.l10n;
-
-    final pills = <Widget>[];
-    if (widget.currentPortions > 0) {
-      pills.add(
-        ButleryFactButton(
-          icon: ButleryIcons.user,
-          label:
-              '${widget.currentPortions} ${widget.currentPortions == 1 ? l10n.recipePortionSingular : l10n.recipePortionAbbreviation}',
-          semanticLabel: l10n.nutritionButton,
-          onPressed: () => _openNutrition(context),
-        ),
-      );
-    }
-    if (!widget.publicCopy) {
-      final rating = recipe.rating ?? 0;
-      pills.add(
-        ButleryFactButton(
-          icon: rating > 0 ? ButleryIcons.star : ButleryIcons.starOutline,
-          tone: rating > 0
-              ? ButleryFactButtonTone.rating
-              : ButleryFactButtonTone.neutral,
-          label: rating > 0
-              ? TextFormatting.formatFractional(rating)
-              : l10n.recipeRatingUnrated,
-          semanticLabel: l10n.recipeRatingSheetTitle,
-          onPressed: () => _openRatingSheet(context),
-        ),
-      );
-      // "Lagat idag" — disabled after first tap per calendar day.
-      // BUT-403: `btn-mark-cooked` identifier for browser a11y tree queries.
-      final cookedToday = widget.viewModel.wasCookedToday;
-      final cookCount = recipe.cookCount;
-      pills.add(
-        Semantics(
-          identifier: 'btn-mark-cooked',
-          button: true,
-          enabled: !cookedToday,
-          child: ButleryFactButton(
-            key: const ValueKey('test-recipe-detail-mark-cooked'),
-            icon: ButleryIcons.circleCheck,
-            tone: ButleryFactButtonTone.success,
-            label: cookCount > 0
-                ? l10n.recipeCookedCount(cookCount)
-                : l10n.recipeCookedToday,
-            semanticLabel: l10n.recipeCookedToday,
-            onPressed: cookedToday ? null : () => _markAsCooked(context),
-          ),
-        ),
-      );
-    }
-
-    final lastCooked = recipe.lastCookedAt;
-    final metaParts = <String>[
-      if ((recipe.timeMinutes ?? 0) > 0)
-        TimeFormatUtils.formatCookingTime(recipe.timeMinutes!),
-    ];
-    final showLastCooked =
-        !widget.publicCopy && recipe.cookCount > 0 && lastCooked != null;
-    if (showLastCooked) {
-      metaParts.add(
-        l10n.recipeLastCookedMeta(
-          DateFormat.MMMd(l10n.localeName).format(lastCooked),
-        ),
-      );
-    }
-
-    final metaStyle = AppTextStyles.bodySmall.copyWith(
-      color: cs.onSurfaceVariant,
-    );
-    final metaRow = metaParts.isEmpty
-        ? null
-        : showLastCooked
-        ? ButleryTapTarget(
-            semanticLabel: l10n.cookHistoryRecipeSummary(
-              recipe.cookCount,
-              DateFormat.MMMd(l10n.localeName).format(lastCooked),
-            ),
-            onTap: () => Navigator.of(context).pushNamed(Routes.cookHistory),
-            child: Text(metaParts.join(' · '), style: metaStyle),
-          )
-        : Text(metaParts.join(' · '), style: metaStyle);
-
     // Community pooled score leads (tinted green), the household's own number
     // follows as context — both labelled, per the approved design. Absent below
     // the floor / flag-off / loading, leaving the pills untouched.
@@ -229,13 +139,14 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
           pooled,
           const SizedBox(height: AppDimensions.space16),
         ],
-        Wrap(
-          spacing: AppDimensions.space8,
-          runSpacing: AppDimensions.space4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: pills,
+        RecipeFactRow(
+          viewModel: widget.viewModel,
+          currentPortions: widget.currentPortions,
+          publicCopy: widget.publicCopy,
+          onOpenNutrition: () => _openNutrition(context),
+          onOpenRating: () => _openRatingSheet(context),
+          onMarkCooked: () => _markAsCooked(context),
         ),
-        ?metaRow,
       ],
     );
   }

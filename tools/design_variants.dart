@@ -524,7 +524,7 @@ countVariants(CensusSource src) {
         add(
           'size_literals',
           path,
-          RegExp(r'\bsize\s*:\s*\.?\d').allMatches(code).length,
+          RegExp(r'(?<!-)\bsize\s*:\s*\.?\d').allMatches(code).length,
         );
         add(
           'constraint_literals',

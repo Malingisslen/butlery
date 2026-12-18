@@ -35,7 +35,7 @@ class UnderlineTabs<T> extends StatelessWidget {
   final Color? activeBarColor;
 
   static const double _bar = 2.5;
-  static const double _tabPadding = AppDimensions.space12 * 2;
+  static const double _tabPadding = AppDimensions.space24;
 
   @override
   Widget build(BuildContext context) {

@@ -415,7 +415,7 @@ class _NotificationTile extends StatelessWidget {
             ExcludeSemantics(
               child: ButleryDisc(
                 key: const ValueKey('notification-unread-dot'),
-                size: 8,
+                size: AppDimensions.statusDotSize,
                 color: AppModeColors.actionPrimary(cs.brightness),
               ),
             ),

@@ -373,7 +373,9 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             ),
             const SizedBox(height: AppDimensions.space8),
             Container(
-              constraints: const BoxConstraints(maxHeight: 200),
+              constraints: const BoxConstraints(
+                maxHeight: AppDimensions.friendPickerMaxHeight,
+              ),
               child: ListView.builder(
                 itemCount: availableFriends.length,
                 itemBuilder: (context, index) {

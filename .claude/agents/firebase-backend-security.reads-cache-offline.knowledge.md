@@ -174,6 +174,15 @@
   revoke) reads the pre-write answer that a fresh VM used to re-fetch, and the VM may
   then hold it for its own TTL. Grep the DI scope of both layers, and require every
   WRITER of the cached fact to invalidate, or dedupe inside the one call that asks twice.
+- A re-resolving listener (`_resolve` on every scope change) that writes `await
+  _sub?.cancel(); _sub = null;` AFTER its generation check orphans a NEWER resolve's
+  subscription: the field read after the await may already hold another call's listener,
+  and nulling it leaves a live Firestore listener nothing can cancel. Capture-then-null
+  BEFORE any await (`final old = _sub; _sub = null; unawaited(old?.cancel());`) and keep
+  the check-to-install span free of awaits, or re-check the generation after each one.
+  A detach that also clears the "unchanged?" comparison key (`_repository`) without
+  emitting turns "gone" into "unchanged" for the next resolve (`null == null`, early
+  return): compare against what was last EMITTED, not what is currently held.
 - A listener that LATCHES a `permission-denied` (stops listening to that parent until a reset)
   is safe only while the read rule is PATH-gated: a rule dereferencing `resource.data` denies
   an absent document, so the first empty week/day would latch the whole parent shut. Open

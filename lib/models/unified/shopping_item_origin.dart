@@ -86,6 +86,7 @@ class ShoppingItemOrigins {
     required this.more,
     required this.dishCount,
     required this.extraAmounts,
+    this.week,
   });
 
   static const int maxEntries = 8;
@@ -109,6 +110,23 @@ class ShoppingItemOrigins {
   /// Amounts in units that could not join the row's own unit ("+ 2 dl"),
   /// after scaling and the pantry.
   final List<({double amount, String unit})> extraAmounts;
+
+  /// The ISO week (`2026-W51`) a row on the household's list was written
+  /// for. The household has one list for every week, so a week's follow
+  /// tells its own rows from another week's by this; null on a person's own
+  /// list, where the list itself carries the week.
+  final String? week;
+
+  static final _weekKey = RegExp(r'^\d{4}-W\d{2}$');
+
+  /// This with [week] set; a value that is not a week key is dropped.
+  ShoppingItemOrigins withWeek(String? week) => ShoppingItemOrigins._(
+    entries: entries,
+    more: more,
+    dishCount: dishCount,
+    extraAmounts: extraAmounts,
+    week: week != null && _weekKey.hasMatch(week) ? week : null,
+  );
 
   /// [all] bounded. When there are more than [maxEntries], every dish gets
   /// one entry before any dish gets a second, so the names a row can show are
@@ -169,6 +187,7 @@ class ShoppingItemOrigins {
     final storedDishes = raw['dishes'];
     final more = storedMore is int ? storedMore : 0;
     final dishes = storedDishes is int ? storedDishes : 0;
+    final week = raw['week'];
     return ShoppingItemOrigins._(
       entries: bounded.entries,
       more: _count(bounded.more + more),
@@ -176,6 +195,7 @@ class ShoppingItemOrigins {
         dishes < bounded.dishCount ? bounded.dishCount : dishes,
       ),
       extraAmounts: bounded.extraAmounts,
+      week: week is String && _weekKey.hasMatch(week) ? week : null,
     );
   }
 
@@ -210,6 +230,7 @@ class ShoppingItemOrigins {
       more: _count(joined.more + a.more + b.more),
       dishCount: _count(joined.dishCount + a._leftOutDishes + b._leftOutDishes),
       extraAmounts: joined.extraAmounts,
+      week: a.week ?? b.week,
     );
   }
 
@@ -226,6 +247,7 @@ class ShoppingItemOrigins {
       for (final extra in extraAmounts)
         {'amount': extra.amount, 'unit': extra.unit},
     ],
+    'week': ?week,
   };
 
   static ShoppingItemOrigin? _parseEntry(Object? raw) {
@@ -327,6 +349,7 @@ class ShoppingItemOrigins {
       other is ShoppingItemOrigins &&
       other.more == more &&
       other.dishCount == dishCount &&
+      other.week == week &&
       listEquals(other.entries, entries) &&
       listEquals(other.extraAmounts, extraAmounts);
 
@@ -334,6 +357,7 @@ class ShoppingItemOrigins {
   int get hashCode => Object.hash(
     more,
     dishCount,
+    week,
     Object.hashAll(entries),
     Object.hashAll(extraAmounts),
   );

@@ -58,7 +58,9 @@ import 'package:butlery/models/category_preferences.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/repositories/firebase/household_shopping_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/services/shopping/household_list_feed.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart';
 import 'package:butlery/services/offline_service.dart';
@@ -308,6 +310,11 @@ class _MockCacheDao extends Mock implements CacheDao {}
 class _MockFirebaseAuthRepository extends Mock implements AuthRepository {}
 
 class _MockUserService extends Mock implements UserService {}
+
+class _MockHouseholdListFeed extends Mock implements HouseholdListFeed {}
+
+class _MockHouseholdRepository extends Mock
+    implements FirebaseHouseholdShoppingRepository {}
 
 // ---------------------------------------------------------------------------
 // Test entry
@@ -1391,6 +1398,111 @@ void main() {
       // Second dispose / late notify must not throw.
       expect(() => service.notifyListeners(), returnsNormally);
     });
+  });
+
+  group('household list (del 4)', () {
+    late _MockHouseholdListFeed feed;
+    late StreamController<UnifiedShoppingList?> fromFeed;
+    late UnifiedShoppingService withHousehold;
+
+    UnifiedShoppingList household() => UnifiedShoppingList(
+      id: UnifiedShoppingList.householdListId,
+      name: 'Hushållet',
+      ownerId: 'household-1',
+      ownerDisplayName: '',
+      type: ListType.household,
+    );
+
+    setUp(() {
+      feed = _MockHouseholdListFeed();
+      fromFeed = StreamController<UnifiedShoppingList?>();
+      when(() => feed.watch()).thenAnswer((_) => fromFeed.stream);
+      when(() => feed.stop()).thenReturn(null);
+      withHousehold = UnifiedShoppingService(
+        firestoreRepository: fakeFirestoreRepo,
+        authRepository: mockAuthRepository,
+        shoppingRepository: fakeRepo,
+        permissionService: fakePermissionService,
+        categoryPreferencesRepository: fakePrefsRepo,
+        userService: mockUserService,
+        getFriendsService: () => throw StateError('not used here'),
+        getOfflineService: () => mockOfflineService,
+        getLookupService: () => lookup,
+        generateShortUrl: (url) async => url,
+        filterShareRecipients: (ids) async => ids,
+        householdListFeed: feed,
+      );
+    });
+
+    tearDown(() async {
+      withHousehold.dispose();
+      // Some tests never listen, and close() then does not complete.
+      unawaited(fromFeed.close());
+    });
+
+    /// Proves: the household's list sits first among the lists and survives
+    /// a reload, which rebuilds the list set from storage.
+    test('household list is first and stays first after loadLists', () async {
+      fakeRepo.seed(
+        UnifiedShoppingList(
+          id: 'own',
+          name: 'Egen',
+          ownerId: 'u',
+          ownerDisplayName: 'U',
+        ),
+      );
+      await withHousehold.initialize();
+      fromFeed.add(household());
+      await pumpEventQueue();
+      expect(withHousehold.lists.map((l) => l.id), [
+        UnifiedShoppingList.householdListId,
+        'own',
+      ]);
+
+      await withHousehold.loadLists();
+
+      expect(withHousehold.lists.map((l) => l.id), [
+        UnifiedShoppingList.householdListId,
+        'own',
+      ]);
+    });
+
+    /// Proves: signing out takes the household's list out of memory and
+    /// stops listening, so a late feed event cannot show it to the next
+    /// account.
+    test(
+      'resetForLogout removes the household list and stops the feed',
+      () async {
+        await withHousehold.initialize();
+        fromFeed.add(household());
+        await pumpEventQueue();
+        expect(withHousehold.lists.any((l) => l.isHousehold), isTrue);
+
+        withHousehold.resetForLogout();
+        fromFeed.add(household());
+        await pumpEventQueue();
+
+        expect(withHousehold.lists.any((l) => l.isHousehold), isFalse);
+        verify(() => feed.stop()).called(greaterThanOrEqualTo(1));
+      },
+    );
+
+    /// Proves: the checkbox asks the household repository whether another
+    /// member's tick reached the server first, and a service with no feed
+    /// counts the tick.
+    test(
+      'householdTickCounted follows the repository, true without a feed',
+      () {
+        final repo = _MockHouseholdRepository();
+        when(() => repo.tookTick('lost')).thenReturn(false);
+        when(
+          () => feed.repositoryFor(UnifiedShoppingList.householdListId),
+        ).thenReturn(repo);
+
+        expect(withHousehold.householdTickCounted('lost'), isFalse);
+        expect(service.householdTickCounted('lost'), isTrue);
+      },
+    );
   });
 
   // -------------------------------------------------------------------------

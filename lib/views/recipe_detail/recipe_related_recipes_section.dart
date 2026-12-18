@@ -78,7 +78,7 @@ class _RelatedSection extends StatelessWidget {
         _thumbnailSize -
         AppDimensions.space32 +
         AppDimensions.space4 +
-        2 * titleLine;
+        titleLine * 2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

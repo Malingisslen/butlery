@@ -87,6 +87,10 @@ enum ListType {
   collaborative, // Delad med andra, real-time sync
   /// Template shopping list for reuse and duplication across users.
   template, // Template list for reuse
+  /// The household's one shared list (del 4). Built in memory from
+  /// `households/{hid}/lists/main/household_list_items`; never written as a
+  /// list document.
+  household,
 }
 
 /// Alias for backward compatibility with legacy code.
@@ -374,6 +378,11 @@ class UnifiedShoppingList {
   /// Returns true if the list type is personal, indicating individual usage without member management.
   bool get isPersonal => type == ListType.personal;
   bool get isCollaborative => type == ListType.collaborative;
+  bool get isHousehold => type == ListType.household;
+
+  /// The id the household's shared list has in memory (del 4): there is one
+  /// per household, and a person is in at most one.
+  static const householdListId = 'household-main';
   bool get needsSync => syncStatus == SyncStatus.pending;
   bool get isOnline => syncStatus == SyncStatus.synced;
   bool get hasError => syncStatus == SyncStatus.error;

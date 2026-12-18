@@ -130,7 +130,9 @@ class _WeekMealListState extends State<WeekMealList> {
               key: ValueKey('week-list-${day.name}'),
               child: ButleryItemRow(
                 leading: ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 40),
+                  constraints: const BoxConstraints(
+                    minWidth: AppDimensions.weekListGutterMinWidth,
+                  ),
                   // The gutter keeps its width, so a large text size must not
                   // squeeze the dish title into breaking mid-word.
                   child: MediaQuery.withClampedTextScaling(

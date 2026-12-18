@@ -38,6 +38,7 @@ class ShoppingItemTiles {
     Function(UnifiedShoppingItem) onDeleteItem, {
     VoidCallback? onMoveToCategory,
     int? visualIndex,
+    bool showBoughtBy = false,
   }) {
     return ShoppingItemTile(
       key: ValueKey('shopping-item-${item.id}'),
@@ -48,6 +49,7 @@ class ShoppingItemTiles {
       onDeleteItem: onDeleteItem,
       onMoveToCategory: onMoveToCategory,
       visualIndex: visualIndex,
+      showBoughtBy: showBoughtBy,
     );
   }
 
@@ -102,6 +104,7 @@ class ShoppingItemTile extends StatelessWidget {
     required this.onDeleteItem,
     this.onMoveToCategory,
     this.visualIndex,
+    this.showBoughtBy = false,
   });
 
   final UnifiedShoppingItem item;
@@ -115,6 +118,9 @@ class ShoppingItemTile extends StatelessWidget {
   /// stable a11y identifiers (`item-toggle-{index}`).
   final int? visualIndex;
 
+  /// The household list names who bought a ticked row, last in the grey line.
+  final bool showBoughtBy;
+
   @override
   Widget build(BuildContext context) {
     // Nullable: a tile rendered outside a selection context (e.g. in isolation
@@ -122,11 +128,16 @@ class ShoppingItemTile extends StatelessWidget {
     final selection = context.watch<ShoppingSelectionManager?>();
     final selectionMode = selection?.isSelectionMode ?? false;
     final selected = selection?.isSelected(item.id) ?? false;
-    final extras = ShoppingRowExtras.of(context, item);
+    final extras = ShoppingRowExtras.of(
+      context,
+      item,
+      showBoughtBy: showBoughtBy && isCompleted,
+    );
+    final hasOrigins = item.origins?.entries.isNotEmpty == true;
 
     final row = ShoppingRow(
       extras: extras,
-      onShowDetails: extras == null
+      onShowDetails: extras == null || !hasOrigins
           ? null
           : () => showShoppingOriginsSheet(context, item),
       name: item.name,
@@ -200,7 +211,7 @@ class ShoppingItemTile extends StatelessWidget {
       context,
       itemName: item.name,
       canMove: onMoveToCategory != null && !isCompleted,
-      hasOrigins: extras != null,
+      hasOrigins: item.origins?.entries.isNotEmpty == true,
     );
     if (action == null || !context.mounted) return;
     switch (action) {
@@ -250,7 +261,7 @@ class _PriorityDot extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppDimensions.space4),
       child: ButleryDisc(
-        size: 8,
+        size: AppDimensions.statusDotSize,
         color: priority >= 4 ? cs.onSurface : cs.onSurfaceVariant,
       ),
     );

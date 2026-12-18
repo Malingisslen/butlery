@@ -55,7 +55,10 @@ class SeasonalHeroHeader extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              VegetableIllustration(type: month.vegetableType, size: 28),
+              VegetableIllustration(
+                type: month.vegetableType,
+                size: AppDimensions.seasonalIllustrationSize,
+              ),
               const SizedBox(width: AppDimensions.space8),
               Expanded(
                 child: Column(

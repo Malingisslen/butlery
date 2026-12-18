@@ -8,6 +8,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/views/unified_shopping/widgets/shopping_list_display_name.dart';
 
 /// How a list is described where lists are chosen: icon, count and the
 /// signed-in user's permission. The choosing itself is
@@ -16,8 +17,9 @@ class ShoppingListHeader {
   /// Build enhanced dropdown item with sharing status indicators
   static ButleryDropdownOption<String> listOption(
     BuildContext context,
-    UnifiedShoppingList list,
-  ) {
+    UnifiedShoppingList list, {
+    Iterable<UnifiedShoppingList> allLists = const [],
+  }) {
     final cs = Theme.of(context).colorScheme;
     final permissionService = ServiceLocator.get<PermissionService>();
     final currentUserId = permissionService.currentUser?.uid;
@@ -72,6 +74,11 @@ class ShoppingListHeader {
           permissionText = context.l10n.shoppingPermissionShared;
         }
         break;
+      case ListType.household:
+        sharingIcon = ButleryIcons.users;
+        sharingColor = cs.onSurface;
+        permissionText = context.l10n.shoppingHouseholdListShared;
+        break;
       case ListType.template:
         sharingIcon = ButleryIcons.savedTemplate;
         sharingColor = cs.onSurfaceVariant;
@@ -81,10 +88,15 @@ class ShoppingListHeader {
 
     return ButleryDropdownOption<String>(
       value: list.id,
-      label: list.name,
+      label: shoppingListDisplayName(context.l10n, list, allLists),
       icon: sharingIcon,
       iconColor: sharingColor,
-      subtitle: context.l10n.shoppingItemCount(list.items.length),
+      subtitle: list.isHousehold
+          ? context.l10n.shoppingHouseholdListProgress(
+              list.items.where((i) => i.bought).length,
+              list.items.length,
+            )
+          : context.l10n.shoppingItemCount(list.items.length),
       subtitleSuffix: permissionText,
       subtitleSuffixColor: permissionTextColor ?? sharingColor,
     );

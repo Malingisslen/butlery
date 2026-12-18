@@ -299,7 +299,7 @@ class _LineItem extends StatelessWidget {
                   children: [
                     // Selection indicator
                     ButleryDisc(
-                      size: 24,
+                      size: AppDimensions.selectionIndicatorSize,
                       color: isSelected ? modeColor : Colors.transparent,
                       borderColor: isSelected ? modeColor : colorScheme.outline,
                       borderWidth: 2,
