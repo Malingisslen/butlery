@@ -24576,4 +24576,189 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get householdJoinPantrySentence =>
       'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.';
+
+  @override
+  String get adminNavNutrition => 'Näring';
+
+  @override
+  String get adminNutritionTitle => 'Näring';
+
+  @override
+  String get adminNutritionLoading => 'Hämtar näringslistan …';
+
+  @override
+  String get adminNutritionLoadFailed => 'Näringslistan kunde inte hämtas';
+
+  @override
+  String get adminNutritionQueueFailed => 'Förslaget kunde inte köas';
+
+  @override
+  String get adminNutritionSearchHint => 'Sök ingrediens eller livsmedel';
+
+  @override
+  String get adminNutritionFilterQueue => 'Att granska';
+
+  @override
+  String get adminNutritionFilterFlagged => 'Flaggade';
+
+  @override
+  String get adminNutritionFilterDisagree => 'Källorna oense';
+
+  @override
+  String get adminNutritionFilterAll => 'Alla';
+
+  @override
+  String get adminNutritionStatRows => 'Rader';
+
+  @override
+  String get adminNutritionStatFlagged => 'Flaggade';
+
+  @override
+  String get adminNutritionStatMissing => 'Utan näringsrad';
+
+  @override
+  String adminNutritionShownOf(int shown, int total) {
+    return 'Visar $shown av $total';
+  }
+
+  @override
+  String get adminNutritionShowMore => 'Visa fler';
+
+  @override
+  String get adminNutritionNoMatches => 'Inga rader matchar';
+
+  @override
+  String get adminNutritionLvFailed =>
+      'Livsmedelsverkets vikter kunde inte läsas';
+
+  @override
+  String adminNutritionRowFood(String food, String state) {
+    return '$food · $state';
+  }
+
+  @override
+  String adminNutritionRowWeight(String gPerDl) {
+    return '$gPerDl g/dl';
+  }
+
+  @override
+  String adminNutritionRowUnits(String units) {
+    return 'Enheter: $units';
+  }
+
+  @override
+  String adminNutritionRowUses(int count) {
+    return 'Används i $count recept';
+  }
+
+  @override
+  String get adminNutritionVerdictFlag => 'Flaggad';
+
+  @override
+  String get adminNutritionVerdictDisagree => 'Källorna oense';
+
+  @override
+  String get adminNutritionQueuedMark => 'I kön';
+
+  @override
+  String adminNutritionCompareMvt(String theirs, String ours, String dev) {
+    return 'Norge: $theirs g/dl mot våra $ours ($dev %)';
+  }
+
+  @override
+  String adminNutritionCompareUsda(String theirs, String ours, String dev) {
+    return 'USA: $theirs g/dl mot våra $ours ($dev %)';
+  }
+
+  @override
+  String adminNutritionCompareLv(String grams, String unit, String name) {
+    return 'Sverige (kontroll): $grams g per $unit, $name';
+  }
+
+  @override
+  String get adminNutritionSources =>
+      'Källor: Matvaretabellen (Mattilsynet, CC BY 4.0), USDA (fri), Livsmedelsverket (bara som kontroll, näringsvärden CC BY 4.0).';
+
+  @override
+  String get adminNutritionApprove => 'Stämmer';
+
+  @override
+  String get adminNutritionWrong => 'Fel …';
+
+  @override
+  String get adminNutritionEdit => 'Ändra …';
+
+  @override
+  String get adminNutritionApproveQueued => 'Köat: stämmer';
+
+  @override
+  String get adminNutritionWrongQueued => 'Köat: fel';
+
+  @override
+  String get adminNutritionEditQueued => 'Köat: ändring';
+
+  @override
+  String adminNutritionWrongTitle(String name) {
+    return 'Vad är fel med $name?';
+  }
+
+  @override
+  String get adminNutritionCommentLabel => 'Kommentar';
+
+  @override
+  String get adminNutritionCommentHelp =>
+      'Skriv vad som är fel, så rättar Claude raden.';
+
+  @override
+  String adminNutritionEditTitle(String name) {
+    return 'Ändra $name';
+  }
+
+  @override
+  String get adminNutritionFieldFood => 'Livsmedel';
+
+  @override
+  String get adminNutritionPickFood => 'Byt livsmedel';
+
+  @override
+  String get adminNutritionFieldState => 'Tillstånd';
+
+  @override
+  String get adminNutritionFieldGPerDl => 'Gram per dl';
+
+  @override
+  String get adminNutritionFieldUnits => 'Enheter (namn:gram;namn:gram)';
+
+  @override
+  String get adminNutritionIssueGPerDl =>
+      'Gram per dl ska vara ett tal mellan 5 och 150';
+
+  @override
+  String get adminNutritionIssueUnits =>
+      'Enheter skrivs namn:gram, högst 12, gram över 0';
+
+  @override
+  String get adminNutritionNothingChanged => 'Inget är ändrat';
+
+  @override
+  String get adminNutritionFoodSearchHint => 'Sök livsmedel';
+
+  @override
+  String get adminNutritionFoodNone => 'Inga livsmedel hittades';
+
+  @override
+  String adminProposalNutritionTitle(String name) {
+    return 'Näring: $name';
+  }
+
+  @override
+  String get adminProposalNutritionOk => 'Stämmer';
+
+  @override
+  String adminProposalNutritionWrong(String comment) {
+    return 'Fel: $comment';
+  }
+
+  @override
+  String get adminProposalNutritionEdit => 'Ändring';
 }

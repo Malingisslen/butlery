@@ -20810,5 +20810,165 @@
   "householdJoinPantrySentence": "Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.",
   "@householdJoinPantrySentence": {
     "description": "Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining."
-  }
+  },
+  "adminNavNutrition": "Näring",
+  "adminNutritionTitle": "Näring",
+  "adminNutritionLoading": "Hämtar näringslistan …",
+  "adminNutritionLoadFailed": "Näringslistan kunde inte hämtas",
+  "adminNutritionQueueFailed": "Förslaget kunde inte köas",
+  "adminNutritionSearchHint": "Sök ingrediens eller livsmedel",
+  "adminNutritionFilterQueue": "Att granska",
+  "adminNutritionFilterFlagged": "Flaggade",
+  "adminNutritionFilterDisagree": "Källorna oense",
+  "adminNutritionFilterAll": "Alla",
+  "adminNutritionStatRows": "Rader",
+  "adminNutritionStatFlagged": "Flaggade",
+  "adminNutritionStatMissing": "Utan näringsrad",
+  "adminNutritionShownOf": "Visar {shown} av {total}",
+  "@adminNutritionShownOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "adminNutritionShowMore": "Visa fler",
+  "adminNutritionNoMatches": "Inga rader matchar",
+  "adminNutritionLvFailed": "Livsmedelsverkets vikter kunde inte läsas",
+  "adminNutritionRowFood": "{food} · {state}",
+  "@adminNutritionRowFood": {
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionRowWeight": "{gPerDl} g/dl",
+  "@adminNutritionRowWeight": {
+    "placeholders": {
+      "gPerDl": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionRowUnits": "Enheter: {units}",
+  "@adminNutritionRowUnits": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionRowUses": "Används i {count} recept",
+  "@adminNutritionRowUses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminNutritionVerdictFlag": "Flaggad",
+  "adminNutritionVerdictDisagree": "Källorna oense",
+  "adminNutritionQueuedMark": "I kön",
+  "adminNutritionCompareMvt": "Norge: {theirs} g/dl mot våra {ours} ({dev} %)",
+  "@adminNutritionCompareMvt": {
+    "placeholders": {
+      "theirs": {
+        "type": "String"
+      },
+      "ours": {
+        "type": "String"
+      },
+      "dev": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionCompareUsda": "USA: {theirs} g/dl mot våra {ours} ({dev} %)",
+  "@adminNutritionCompareUsda": {
+    "placeholders": {
+      "theirs": {
+        "type": "String"
+      },
+      "ours": {
+        "type": "String"
+      },
+      "dev": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionCompareLv": "Sverige (kontroll): {grams} g per {unit}, {name}",
+  "@adminNutritionCompareLv": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionSources": "Källor: Matvaretabellen (Mattilsynet, CC BY 4.0), USDA (fri), Livsmedelsverket (bara som kontroll, näringsvärden CC BY 4.0).",
+  "adminNutritionApprove": "Stämmer",
+  "adminNutritionWrong": "Fel …",
+  "adminNutritionEdit": "Ändra …",
+  "adminNutritionApproveQueued": "Köat: stämmer",
+  "adminNutritionWrongQueued": "Köat: fel",
+  "adminNutritionEditQueued": "Köat: ändring",
+  "adminNutritionWrongTitle": "Vad är fel med {name}?",
+  "@adminNutritionWrongTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionCommentLabel": "Kommentar",
+  "adminNutritionCommentHelp": "Skriv vad som är fel, så rättar Claude raden.",
+  "adminNutritionEditTitle": "Ändra {name}",
+  "@adminNutritionEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNutritionFieldFood": "Livsmedel",
+  "adminNutritionPickFood": "Byt livsmedel",
+  "adminNutritionFieldState": "Tillstånd",
+  "adminNutritionFieldGPerDl": "Gram per dl",
+  "adminNutritionFieldUnits": "Enheter (namn:gram;namn:gram)",
+  "adminNutritionIssueGPerDl": "Gram per dl ska vara ett tal mellan 5 och 150",
+  "adminNutritionIssueUnits": "Enheter skrivs namn:gram, högst 12, gram över 0",
+  "adminNutritionNothingChanged": "Inget är ändrat",
+  "adminNutritionFoodSearchHint": "Sök livsmedel",
+  "adminNutritionFoodNone": "Inga livsmedel hittades",
+  "adminProposalNutritionTitle": "Näring: {name}",
+  "@adminProposalNutritionTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProposalNutritionOk": "Stämmer",
+  "adminProposalNutritionWrong": "Fel: {comment}",
+  "@adminProposalNutritionWrong": {
+    "placeholders": {
+      "comment": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProposalNutritionEdit": "Ändring"
 }

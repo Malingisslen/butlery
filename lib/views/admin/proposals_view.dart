@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
+import 'package:butlery/models/tagging/nutrition_verdict.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/admin/pending_proposals_viewmodel.dart';
@@ -227,11 +229,17 @@ class ProposalCard extends StatelessWidget {
                 child: Text(
                   proposal.isWordList
                       ? occasionListLabel(l10n, proposal.listKey)
+                      : proposal.isNutrition
+                      ? l10n.adminProposalNutritionTitle(
+                          (proposal.nutrition?.rowKey).orEmpty(),
+                        )
                       : proposal.ingredientId,
                   style: AppTextStyles.titleSmall,
                 ),
               ),
-              if (!proposal.isWordList && proposal.affectsAllergens)
+              if (!proposal.isWordList &&
+                  !proposal.isNutrition &&
+                  proposal.affectsAllergens)
                 StatusPill(
                   key: const ValueKey('allergen-mark'),
                   label: l10n.adminProposalAffectsAllergens,
@@ -268,6 +276,8 @@ class ProposalCard extends StatelessWidget {
             ),
           if (proposal.isWordList)
             WordListProposalTile(proposal: proposal)
+          else if (proposal.isNutrition)
+            _nutritionLine(l10n)
           else
             for (final c in proposal.changes)
               proposal.status == IngredientChangeStatus.conflict
@@ -276,6 +286,28 @@ class ProposalCard extends StatelessWidget {
           if (proposal.note.isNotEmpty)
             Text(proposal.note, style: AppTextStyles.bodySmall),
         ],
+      ),
+    );
+  }
+
+  Widget _nutritionLine(AppLocalizations l10n) {
+    final v = proposal.nutrition;
+    if (v == null) return const SizedBox.shrink();
+    final text = switch (v.action) {
+      NutritionVerdictAction.ok => l10n.adminProposalNutritionOk,
+      NutritionVerdictAction.wrong => l10n.adminProposalNutritionWrong(
+        v.comment,
+      ),
+      NutritionVerdictAction.edit => l10n.adminProposalNutritionEdit,
+    };
+    final e = v.edit;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppDimensions.space4),
+      child: SelectableText(
+        e == null
+            ? text
+            : '$text: ${e.foodId} · ${e.state} · ${e.gPerDl} g/dl · ${e.units}',
+        key: const ValueKey('nutrition-proposal-line'),
       ),
     );
   }

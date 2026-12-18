@@ -70,6 +70,12 @@ class PendingProposalsViewModel extends BaseViewModel {
     ...inReview,
   ].where((p) => p.isWordList).length;
 
+  /// Row keys of the nutrition verdicts waiting or in review.
+  Set<String> get pendingNutritionKeys => {
+    for (final p in _proposals)
+      if (p.isNutrition && p.nutrition != null) p.nutrition!.rowKey,
+  };
+
   bool get canCreateReview => waitingCount > 0 && !_creating;
   bool get isCreatingReview => _creating;
   IngredientChangePrResult? get lastReview => _lastReview;
@@ -91,7 +97,7 @@ class PendingProposalsViewModel extends BaseViewModel {
 
   Set<String> get pendingIngredientIds => {
     for (final p in _proposals)
-      if (!p.isWordList) p.ingredientId,
+      if (!p.isWordList && !p.isNutrition) p.ingredientId,
   };
 
   static List<IngredientChangeRequest> _with(
