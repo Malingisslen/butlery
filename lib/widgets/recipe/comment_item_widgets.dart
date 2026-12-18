@@ -105,7 +105,7 @@ class CommentItemWidgets {
                       border: Border(
                         left: BorderSide(
                           color: cs.outlineVariant,
-                          width: AppDimensions.borderWidthEmphasis,
+                          width: AppDimensions.borderWidthAccentEdge,
                         ),
                       ),
                     ),
