@@ -53,7 +53,7 @@ const FONTS = {
 const LAB_BASE = '2026-12-16.5';
 const defaults = () => ({
   font: 'ButlerySans', fontHead: '', typeRatio: '', scale: 100, lh: 100, card: 12, control: 8, margin: 16,
-  hue: 0, sat: 100, light: 100, colors: {}, roles: {}, parts: {}, pause: false,
+  hue: 0, sat: 100, light: 100, colors: {}, roles: {}, parts: {}, nyModul: {}, pause: false,
   moves: [], free: {}, removed: {}, copies: [], adds: [], texts: {}, notes: [], roleColors: {}, viewSpace: {}, ...SPACE_DEFAULTS,
 });
 let state = defaults();
