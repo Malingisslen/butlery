@@ -7,6 +7,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/navigation/butlery_tab_bar.dart';
 
 /// The admin panel's one dark bar: the name, the tabs and who is signed in
 /// The tabs are a [TabBar] of [ButleryTab]s, so they
@@ -72,20 +73,12 @@ class AdminTopBar extends StatelessWidget {
               ),
             ],
           ),
-          Theme(
-            data: ButleryControlFocus.themeWithoutFocusTint(Theme.of(context)),
-            child: TabBar(
-              controller: controller,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              dividerColor: Colors.transparent,
-              overlayColor: ButleryControlFocus.withoutFocusTint(null),
-              labelColor: cs.onPrimary,
-              unselectedLabelColor: AppModeColors.textDisabledOnInk(),
-              indicatorColor: context.modeColors.accentOnInk,
-              indicatorWeight: AppDimensions.borderWidthThick,
-              tabs: [for (final label in labels) ButleryTab(text: label)],
-            ),
+          ButleryTabBar(
+            controller: controller,
+            tone: ButleryTabBarTone.ink,
+            scrollable: true,
+            startAligned: true,
+            tabs: [for (final label in labels) ButleryTab(text: label)],
           ),
         ],
       ),
