@@ -90,7 +90,7 @@ export interface NutritionPlan {
   files: NutritionFiles | null;
 }
 
-/** One line, no control characters, a spreadsheet formula prefix defused (tools/nutrition_review_apply.dart). */
+/** One line, no control characters, a spreadsheet formula prefix defused. */
 export function cleanComment(text: string): string {
   const flat = text.replace(/[\x00-\x1f\x7f]+/g, " ").replace(/ +/g, " ").trim();
   return /^[=+\-@]/.test(flat) ? `'${flat}` : flat;

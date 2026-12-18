@@ -61,23 +61,6 @@ String rowSig(Map<String, String> r) => sha256
     .toString()
     .substring(0, 12);
 
-/// The signature the private review page put on its marks before the
-/// Nutrition tab existed: food, state, weights and kind only.
-String legacyRowSig(Map<String, String> r) => sha256
-    .convert(
-      utf8.encode(
-        [
-          r['lv_food_id'],
-          r['state'],
-          r['g_per_dl'],
-          r['units'],
-          r['kind'],
-        ].join('|'),
-      ),
-    )
-    .toString()
-    .substring(0, 12);
-
 /// One CSV cell, quoted only when it has to be.
 String csvCell(String v) => RegExp(r'[",\r\n]').hasMatch(v) || v != v.trim()
     ? '"${v.replaceAll('"', '""')}"'

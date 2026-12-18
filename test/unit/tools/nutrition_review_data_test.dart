@@ -138,7 +138,6 @@ void main() {
         final row = (c['row'] as Map).cast<String, String>();
         expect(data.rowKey(row), c['key']);
         expect(data.rowSig(row), c['sig']);
-        expect(data.legacyRowSig(row), c['legacySig']);
       }
     });
   });
@@ -296,5 +295,73 @@ void main() {
             f.path,
     ];
     expect(hits, isEmpty);
+  });
+
+  group('the reference check', () {
+    Map<String, String> ref(String grams, [String variant = '']) => {
+      'grams': grams,
+      'source_name': 'Onions, raw',
+      'variant': variant,
+      'approx': '',
+    };
+
+    test('the variant closest to our weight decides the deviation', () {
+      final c = data.compareUnit('dl', '66', 'usda', [
+        ref('67.6', 'hackad'),
+        ref('48.6', 'skivad'),
+      ]);
+      expect(c['g'], '67.6');
+      expect(c['variant'], 'hackad');
+      expect(c['flag'], isFalse);
+    });
+
+    test('exactly 15 % off is not flagged, just over is', () {
+      expect(
+        data.compareUnit('dl', '115', 'usda', [ref('100')])['flag'],
+        isFalse,
+      );
+      expect(
+        data.compareUnit('dl', '116', 'usda', [ref('100')])['flag'],
+        isTrue,
+      );
+      expect(
+        data.compareUnit('dl', '84', 'usda', [ref('100')])['flag'],
+        isTrue,
+      );
+      expect(data.compareUnit('dl', '116', 'usda', [ref('100')])['dev'], 16);
+    });
+
+    test(
+      'a row is flagged only when every source with the unit agrees it is off',
+      () {
+        Map<String, Object?> c(String unit, int dev) => {
+          'unit': unit,
+          'dev': dev,
+          'flag': dev.abs() > 15,
+        };
+        expect(data.rowVerdict([c('st', 30), c('st', 20)]), 'flag');
+        expect(data.rowVerdict([c('st', 30), c('st', 5)]), 'mixed');
+        expect(data.rowVerdict([c('st', 30), c('st', -30)]), 'mixed');
+        expect(data.rowVerdict([c('dl', 5), c('st', 40)]), 'flag');
+        expect(data.rowVerdict([c('dl', 5)]), 'ok');
+        expect(data.rowVerdict([]), 'ok');
+      },
+    );
+
+    test('every row the refs file names is still in the nutrition table', () {
+      final keys = {for (final r in rows) data.rowKey(r)};
+      final refs = build.parseCsv(_read(data.refsPath));
+      expect(refs, isNotEmpty);
+      final orphans = {
+        for (final r in refs)
+          if (!keys.contains(r['ingredient_id'])) r['ingredient_id'],
+      };
+      expect(
+        orphans,
+        isEmpty,
+        reason:
+            'regenerate the refs (scripts in project files but-2499/granskning)',
+      );
+    });
   });
 }

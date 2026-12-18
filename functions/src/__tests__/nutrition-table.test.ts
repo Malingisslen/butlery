@@ -15,7 +15,7 @@ import {
   parseCsv, units,
 } from "../admin/nutrition-rules";
 import {
-  buildReviewData, legacyRowSig, REFS_PATH, REVIEW_DATA_PATH, REVIEW_PATH, reviewViolations, roundHalfAway, USES_PATH,
+  buildReviewData, REFS_PATH, REVIEW_DATA_PATH, REVIEW_PATH, reviewViolations, roundHalfAway, USES_PATH,
   rowKey, rowSig,
 } from "../admin/nutrition-review-data";
 import {
@@ -91,7 +91,6 @@ const cases: UnitCase[] = [
       for (const c of fixture("row_sig_cases.json").cases) {
         assertEqual(rowKey(c.row), c.key, "key");
         assertEqual(rowSig(c.row), c.sig, `sig ${JSON.stringify(c.row)}`);
-        assertEqual(legacyRowSig(c.row), c.legacySig, `legacy sig ${JSON.stringify(c.row)}`);
       }
     },
   },
