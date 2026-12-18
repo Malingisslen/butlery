@@ -1,0 +1,104 @@
+{
+  "components": [
+    {
+      "kitClass": "b-btn",
+      "widget": "FormButton",
+      "path": "lib/widgets/common/buttons/hero_button.dart"
+    },
+    {
+      "kitClass": "b-iconbtn",
+      "widget": "AppIconButton",
+      "path": "lib/widgets/common/buttons/app_icon_button.dart"
+    },
+    {
+      "kitClass": "b-chip",
+      "widget": "ButleryFilterChip / ButleryActionChip",
+      "path": "lib/widgets/common/chips/"
+    },
+    {
+      "kitClass": "b-row",
+      "widget": "ButleryListRow",
+      "path": "lib/widgets/common/list/butlery_list.dart"
+    },
+    {
+      "kitClass": "b-section",
+      "widget": "ButleryListSection",
+      "path": "lib/widgets/common/list/butlery_list.dart"
+    },
+    {
+      "kitClass": "b-card",
+      "widget": "StyledCard",
+      "path": "lib/widgets/common/cards/styled_card.dart"
+    },
+    {
+      "kitClass": "b-empty",
+      "widget": "EmptyNoticeCard",
+      "path": "lib/widgets/common/cards/empty_notice_card.dart"
+    },
+    {
+      "kitClass": "b-input",
+      "widget": "StyledInput",
+      "path": "lib/widgets/common/input/styled_input.dart"
+    },
+    {
+      "kitClass": "b-field",
+      "widget": "ButleryRowField",
+      "path": "lib/widgets/common/input/butlery_row_field.dart"
+    },
+    {
+      "kitClass": "b-field-error",
+      "widget": "FieldErrorLine",
+      "path": "lib/widgets/common/input/field_error_line.dart"
+    },
+    {
+      "kitClass": "b-checkbox",
+      "widget": "ButleryCheckbox",
+      "path": "lib/widgets/common/input/butlery_checkbox.dart"
+    },
+    {
+      "kitClass": "b-switch",
+      "widget": "ButlerySwitch",
+      "path": "lib/widgets/common/input/butlery_switch.dart"
+    },
+    {
+      "kitClass": "b-stepper",
+      "widget": "PortionScaler",
+      "path": "lib/widgets/common/input/portion_scaler.dart"
+    },
+    {
+      "kitClass": "b-dialog",
+      "widget": "ButleryDialog",
+      "path": "lib/widgets/common/dialogs/butlery_dialog.dart"
+    },
+    {
+      "kitClass": "b-sheet",
+      "widget": "ButlerySheetHeader / ButleryAddSheet",
+      "path": "lib/widgets/common/sheets/"
+    },
+    {
+      "kitClass": "b-topbar-root",
+      "widget": "ButleryTopBar",
+      "path": "lib/widgets/common/butlery_top_bar.dart"
+    },
+    {
+      "kitClass": "b-topbar-sub",
+      "widget": "ButleryTopBar",
+      "path": "lib/widgets/common/butlery_top_bar.dart"
+    },
+    {
+      "kitClass": "b-bottomnav",
+      "widget": "ButleryBottomNavigation",
+      "path": "lib/widgets/common/navigation/butlery_bottom_navigation.dart"
+    },
+    {
+      "kitClass": "b-avatar",
+      "widget": "AvatarCircle",
+      "path": "lib/widgets/common/avatar_circle.dart"
+    },
+    {
+      "kitClass": "b-pill",
+      "widget": "UnifiedBadge / ButleryBetygPill",
+      "path": "lib/widgets/common/badges/unified_badge.dart"
+    }
+  ]
+}

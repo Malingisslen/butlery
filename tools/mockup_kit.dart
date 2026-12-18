@@ -16,6 +16,11 @@ import 'dart:convert';
 import 'dart:io';
 
 const _kitDir = 'design/mockup-kit';
+const _modularJs = '$_kitDir/designlabb-modular.js';
+const _mapBegin =
+    '// BEGIN GENERATED COMPONENT_MAP (tools/mockup_kit.dart, '
+    'from design/component-registry.json)';
+const _mapEnd = '// END GENERATED COMPONENT_MAP';
 const _pages = ['kit.html', 'examples.html', 'designlabb.html'];
 
 const _begin =
@@ -57,7 +62,53 @@ void main(List<String> args) {
       failed = true;
     }
   }
+  if (!_syncComponentMap(check)) failed = true;
   if (failed) exit(1);
+}
+
+bool _syncComponentMap(bool check) {
+  final file = File(_modularJs);
+  final text = file.readAsStringSync();
+  final start = text.indexOf(_mapBegin);
+  final stop = text.indexOf(_mapEnd);
+  if (start < 0 || stop < start) {
+    stderr.writeln('KIT-CHECK ${file.path}: component map markers missing');
+    return false;
+  }
+  final registry =
+      jsonDecode(File('design/component-registry.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final map = StringBuffer()
+    ..writeln(_mapBegin)
+    ..writeln(
+      '// Kit class -> the Flutter module that draws it. A class that is '
+      'missing here has no known module.',
+    )
+    ..writeln('const COMPONENT_MAP = {');
+  for (final c in registry['components'] as List) {
+    map.writeln("  '${c['kitClass']}': ['${c['widget']}', '${c['path']}'],");
+  }
+  map
+    ..writeln('};')
+    ..write(_mapEnd);
+  final want =
+      text.substring(0, start) +
+      map.toString() +
+      text.substring(stop + _mapEnd.length);
+  if (!check) {
+    file.writeAsStringSync(want);
+    print('wrote ${file.path}');
+    return true;
+  }
+  if (want == text) {
+    print('KIT-CHECK ok ${file.path}');
+    return true;
+  }
+  stderr.writeln(
+    'KIT-CHECK drift ${file.path}: COMPONENT_MAP does not match '
+    'design/component-registry.json. Run dart run tools/mockup_kit.dart.',
+  );
+  return false;
 }
 
 String _generatedBlock() {
