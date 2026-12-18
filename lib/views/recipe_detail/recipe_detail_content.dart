@@ -787,11 +787,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        border: Border.all(color: cs.outlineVariant),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

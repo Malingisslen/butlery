@@ -16,7 +16,7 @@ class AppMotion {
   static const Duration standard = Duration(milliseconds: 240);
 
   /// motion.durations.clocheLift: the cloche rising.
-  static const Duration clocheLift = Duration(milliseconds: 400);
+  static const Duration clocheLift = Duration(milliseconds: 550);
 
   /// motion.durations.clocheReturn: the cloche coming back down.
   static const Duration clocheReturn = Duration(milliseconds: 200);

@@ -2,7 +2,7 @@
   GENERERAD FIL — ändra källan, inte den här.
   system 2.1 · tokens 1.13
   generator tools/gen-css.mjs v1.3
-  källfingeravtryck sha256:6d1c4f89528c4df4afb23495b583d926b94db133d0efc17648198bb3c19e6e76 (4 indatafiler, generatorns källa inräknad)
+  källfingeravtryck sha256:24546fa420833939d5808e9744fbdc5f014155083e463ebaf0b70fcac9c3f717 (4 indatafiler, generatorns källa inräknad)
   genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 */
 
@@ -34,7 +34,7 @@
   --butlery-focus-offset: 3px;
   --butlery-focus-ring: #24382C;
   --butlery-focus-width: 2px;
-  --butlery-motion-cloche-lift: 400ms;
+  --butlery-motion-cloche-lift: 550ms;
   --butlery-motion-cloche-return: 200ms;
   --butlery-motion-easing: cubic-bezier(0.3,0.9,0.3,1);
   --butlery-motion-fast: 100ms;

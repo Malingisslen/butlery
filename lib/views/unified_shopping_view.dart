@@ -23,6 +23,7 @@ import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/navigation/butlery_tab_bar.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 
@@ -301,11 +302,11 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     return ColoredBox(
       color: Theme.of(context).colorScheme.surface,
       child: LayoutBuilder(
-        builder: (context, constraints) => TabBar(
+        builder: (context, constraints) => ButleryTabBar(
           controller: _tabController,
           // Large text: tabs that cannot each hold their widest word at half
           // the width take their own width and scroll, instead of clipping.
-          isScrollable:
+          scrollable:
               widestWord(
                     context,
                     names,

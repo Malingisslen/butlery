@@ -8,6 +8,7 @@ import 'package:butlery/viewmodels/admin/moderator_review_viewmodel.dart';
 import 'package:butlery/views/admin/moderator_appeals_tab.dart';
 import 'package:butlery/views/admin/moderator_closed_tab.dart';
 import 'package:butlery/views/admin/moderator_frozen_tab.dart';
+import 'package:butlery/widgets/common/navigation/butlery_tab_bar.dart';
 
 /// "Rapporter", "Överklaganden", "Stängda" and "Sparade" under one top bar. Only the open tab is
 /// built, so the other list does no work.
@@ -37,9 +38,9 @@ class ModeratorReviewTabs extends StatelessWidget {
             children: [
               // Scrolls rather than cut a label: four labels do not
               // fit a 360-wide phone.
-              TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
+              ButleryTabBar(
+                scrollable: true,
+                startAligned: true,
                 tabs: [
                   Tab(text: l10n.moderatorTabReports(reportCount)),
                   Tab(text: l10n.moderatorTabAppeals(appealCount)),
