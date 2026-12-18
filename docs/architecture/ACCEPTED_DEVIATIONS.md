@@ -8186,3 +8186,6 @@ transaction, the pantry router, the merge row) ships in PR 2 behind the app's fl
   (pantry deduction, staples). A row someone ticked or edited is kept. The plan's one list per
   home reconciles on the week, not per member; the alternative, adding only, would leave a
   replaced menu's rows on the list (BUT-2561, 2026-12-16).
+- **RESOLVED 2026-12-18 — Malin ("Ja, sist skickad gäller").** The last member to send the
+  week decides its untouched rows on the household list. Retires "default taken, awaiting
+  Malin" in the entry above (BUT-2561).
