@@ -7,12 +7,11 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/field_text_style.dart';
 import 'package:butlery/viewmodels/menu_wishes_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
-import 'package:butlery/widgets/common/input/labeled_field.dart';
+import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -277,18 +276,16 @@ class _RenameWishDialogState extends State<_RenameWishDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LabeledField(
+          StyledInput(
+            key: const ValueKey('menu-wish-name'),
             label: l10n.menuWishNameLabel,
-            child: TextField(
-              key: const ValueKey('menu-wish-name'),
-              controller: _name,
-              autofocus: true,
-              enabled: !_saving,
-              maxLength: MenuWishes.maxNameLength,
-              style: fieldTextStyle(context, enabled: !_saving),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => unawaited(_submit()),
-            ),
+            controller: _name,
+            autofocus: true,
+            enabled: !_saving,
+            maxLength: MenuWishes.maxNameLength,
+            baseTextStyle: AppTextStyles.bodyLarge,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => unawaited(_submit()),
           ),
           if (_error != null)
             Padding(

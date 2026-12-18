@@ -70,6 +70,10 @@ class StyledInput extends StatelessWidget {
   /// The keyboard's action key (done, search, send).
   final ValueChanged<String>? onSubmitted;
 
+  /// The style the typed text starts from; bodyMedium when null. A field that
+  /// types in the theme's own body size passes AppTextStyles.bodyLarge.
+  final TextStyle? baseTextStyle;
+
   const StyledInput({
     super.key,
     this.label,
@@ -105,6 +109,7 @@ class StyledInput extends StatelessWidget {
     this.square = false,
     this.suffixText,
     this.counterText,
+    this.baseTextStyle,
   });
 
   /// Standard text input
@@ -130,6 +135,7 @@ class StyledInput extends StatelessWidget {
        square = false,
        suffixText = null,
        counterText = null,
+       baseTextStyle = null,
        onTap = null,
        enabled = true,
        readOnly = false,
@@ -164,6 +170,7 @@ class StyledInput extends StatelessWidget {
        square = false,
        suffixText = null,
        counterText = null,
+       baseTextStyle = null,
        onTap = null,
        readOnly = false,
        autofocus = false,
@@ -198,6 +205,7 @@ class StyledInput extends StatelessWidget {
        square = false,
        suffixText = null,
        counterText = null,
+       baseTextStyle = null,
        onTap = null,
        enabled = true,
        readOnly = false,
@@ -234,6 +242,7 @@ class StyledInput extends StatelessWidget {
        square = false,
        suffixText = null,
        counterText = null,
+       baseTextStyle = null,
        onTap = null,
        validText = null,
        enabled = true,
@@ -274,6 +283,7 @@ class StyledInput extends StatelessWidget {
        square = false,
        suffixText = null,
        counterText = null,
+       baseTextStyle = null,
        onTap = null,
        validText = null,
        enabled = true,
@@ -308,6 +318,7 @@ class StyledInput extends StatelessWidget {
        square = false,
        suffixText = null,
        counterText = null,
+       baseTextStyle = null,
        onTap = null,
        validText = null,
        enabled = true,
@@ -384,7 +395,7 @@ class StyledInput extends StatelessWidget {
       style: fieldTextStyle(
         context,
         enabled: enabled,
-        base: AppTextStyles.bodyMedium,
+        base: baseTextStyle ?? AppTextStyles.bodyMedium,
       ),
       decoration: InputDecoration(
         hintText: hint,

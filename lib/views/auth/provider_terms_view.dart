@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:butlery/theme/field_text_style.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/validators/form_validators.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -10,7 +9,7 @@ import 'package:butlery/viewmodels/auth/provider_terms_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/input/field_error_line.dart';
-import 'package:butlery/widgets/common/input/labeled_field.dart';
+import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/auth/terms_consent_row.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
@@ -105,18 +104,15 @@ class _ProviderTermsContentState extends State<_ProviderTermsContent> {
                     ),
                   ),
                   const SizedBox(height: AppDimensions.space32),
-                  LabeledField(
+                  StyledInput(
+                    key: const ValueKey('providerTerms.name'),
                     label: l10n.authYourName,
-                    child: TextFormField(
-                      key: const ValueKey('providerTerms.name'),
-                      controller: _name,
-                      enabled: !vm.isLoading,
-                      style: fieldTextStyle(context, enabled: !vm.isLoading),
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.givenName],
-                      validator: FormValidators.authName(),
-                      errorBuilder: FieldErrorLine.builder,
-                    ),
+                    controller: _name,
+                    enabled: !vm.isLoading,
+                    baseTextStyle: AppTextStyles.bodyLarge,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.givenName],
+                    validator: FormValidators.authName(),
                   ),
                   const SizedBox(height: AppDimensions.space8),
                   Text(

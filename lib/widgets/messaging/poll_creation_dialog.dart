@@ -12,7 +12,6 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/butlery_switch.dart';
@@ -170,14 +169,11 @@ class _PollCreationDialogState extends State<PollCreationDialog> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: LabeledField(
-                          label: context.l10n.pollOptionLabel(
-                            index + 1,
-                          ),
-                          child: TextField(
-                            controller: _optionControllers[index],
-                            onChanged: (_) => setState(() {}),
-                          ),
+                        child: StyledInput(
+                          label: context.l10n.pollOptionLabel(index + 1),
+                          controller: _optionControllers[index],
+                          baseTextStyle: AppTextStyles.bodyLarge,
+                          onChanged: (_) => setState(() {}),
                         ),
                       ),
                       if (_optionControllers.length > 2)
