@@ -35,10 +35,6 @@ const sha12 = (text: string) => createHash("sha256").update(text, "utf8").digest
 
 export const rowSig = (r: Row): string => sha12(JSON.stringify(SIG_COLUMNS.map((c) => r[c] ?? "")));
 
-/** The private review page's signature (food, state, weights, kind). */
-export const legacyRowSig = (r: Row): string =>
-  sha12([r.lv_food_id, r.state, r.g_per_dl, r.units, r.kind].map((v) => (v === undefined ? "null" : v)).join("|"));
-
 export function csvCell(v: string): string {
   return /[",\r\n]/.test(v) || v !== v.trim() ? `"${v.split('"').join('""')}"` : v;
 }

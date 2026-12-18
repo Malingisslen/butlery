@@ -17,8 +17,7 @@
     "check": "agent"
    },
    "key": "onion",
-   "sig": "e0b1444e96d6",
-   "legacySig": "753a003a8e96"
+   "sig": "e0b1444e96d6"
   },
   {
    "row": {
@@ -34,8 +33,7 @@
     "to_taste": "1"
    },
    "key": "namn-crème \"fraiche\" | 34%",
-   "sig": "dfa4b3f3c9da",
-   "legacySig": "f23f4386b045"
+   "sig": "dfa4b3f3c9da"
   },
   {
    "row": {
@@ -51,8 +49,7 @@
     "to_taste": ""
    },
    "key": "x",
-   "sig": "2cb99771aef3",
-   "legacySig": "c7dd8640ebab"
+   "sig": "2cb99771aef3"
   }
  ]
 }
