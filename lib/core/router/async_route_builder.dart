@@ -64,7 +64,11 @@ class AsyncRouteBuilder {
         };
 
       case RouteAnimationType.slideFromRight:
-        return _noTransition;
+        // MaterialPageRoute carries the theme's page transition, so this
+        // type never reaches a PageRouteBuilder.
+        throw UnsupportedError(
+          'slideFromRight is built as a MaterialPageRoute',
+        );
 
       case RouteAnimationType.scale:
         return (context, animation, secondaryAnimation, child) {
@@ -81,15 +85,6 @@ class AsyncRouteBuilder {
         };
     }
   }
-
-  /// The slide from the right is the theme's page transition, reached
-  /// through [MaterialPageRoute], so a route built here never asks for it.
-  static Widget _noTransition(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) => child;
 
   /// Get the transition duration for the animation type
   static Duration _getTransitionDuration(RouteAnimationType animationType) {
