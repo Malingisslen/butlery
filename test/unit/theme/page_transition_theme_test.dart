@@ -12,18 +12,21 @@ Widget _app({
   required TargetPlatform platform,
   bool reduced = false,
   required GlobalKey<NavigatorState> navigator,
+  ThemeData? theme,
 }) {
   return MaterialApp(
     navigatorKey: navigator,
-    theme: ThemeData(
-      platform: platform,
-      pageTransitionsTheme: PageTransitionsTheme(
-        builders: {
-          for (final p in TargetPlatform.values)
-            p: const ButleryPageTransitionsBuilder(),
-        },
-      ),
-    ),
+    theme:
+        theme ??
+        ThemeData(
+          platform: platform,
+          pageTransitionsTheme: PageTransitionsTheme(
+            builders: {
+              for (final p in TargetPlatform.values)
+                p: const ButleryPageTransitionsBuilder(),
+            },
+          ),
+        ),
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
       child: child!,
@@ -76,6 +79,29 @@ void main() {
       expect(builders[platform], isA<ButleryPageTransitionsBuilder>());
     }
   });
+
+  testWidgets(
+    'a MaterialPageRoute under the app theme slides in from the right '
+    'over AppMotion.standard',
+    (tester) async {
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        _app(
+          platform: TargetPlatform.android,
+          navigator: nav,
+          theme: AppTheme.lightTheme.copyWith(platform: TargetPlatform.android),
+        ),
+      );
+      await _pushDetail(tester, nav);
+      await tester.pump();
+      await tester.pump(AppMotion.standard ~/ 4);
+      final mid = _detailLeft(tester);
+      await tester.pump(AppMotion.standard);
+      final end = _detailLeft(tester);
+      expect(mid, greaterThan(end));
+      expect(tester.hasRunningAnimations, isFalse);
+    },
+  );
 
   test('the route takes AppMotion.standard', () {
     expect(

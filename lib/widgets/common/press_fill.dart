@@ -109,7 +109,7 @@ class _SaffronPressState extends State<SaffronPress> {
   }
 }
 
-/// A tappable photo: it scales to 97 % while pressed, with no colour and no
+/// A tappable photo: it scales while pressed, with no colour and no
 /// opacity, and stands still under reduced motion. Hover changes nothing but
 /// the cursor (produktbeslut R8-4 = C).
 class PressScale extends StatefulWidget {

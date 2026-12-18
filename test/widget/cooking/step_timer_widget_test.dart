@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/cooking/step_timer_widget.dart';
@@ -232,6 +233,70 @@ void main() {
         .singleWhere((c) => c.duration == AppMotion.pulseHalf);
     expect(pulse.isAnimating, isFalse);
     expect(pulse.value, 1.0);
+
+    service.reset();
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    await service.dispose();
+  });
+
+  Color displayColor(WidgetTester tester) => tester
+      .widget<ColoredBox>(
+        find
+            .ancestor(
+              of: find.text('00:00'),
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      )
+      .color;
+
+  testWidgets('expired: the background pulses from surface towards starGold', (
+    tester,
+  ) async {
+    final service = StepTimerService();
+
+    await tester.pumpWidget(
+      harness(service, initialDuration: const Duration(seconds: 1)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+
+    final context = tester.element(find.text('00:00'));
+    final surface = Theme.of(context).colorScheme.surface;
+    final gold = context.modeColors.starGold;
+    expect(displayColor(tester), surface);
+
+    await tester.pump(AppMotion.pulseHalf);
+    expect(displayColor(tester), gold);
+
+    await tester.pump(AppMotion.pulseHalf);
+    expect(displayColor(tester), surface);
+
+    service.reset();
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    await service.dispose();
+  });
+
+  testWidgets('expired with reduced motion: the colour rests on starGold', (
+    tester,
+  ) async {
+    final service = StepTimerService();
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: harness(service, initialDuration: const Duration(seconds: 1)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+
+    final gold = tester.element(find.text('00:00')).modeColors.starGold;
+    expect(displayColor(tester), gold);
+    await tester.pump(AppMotion.pulseHalf * 3);
+    expect(displayColor(tester), gold);
 
     service.reset();
     await tester.pumpWidget(const MaterialApp(home: Scaffold()));
