@@ -20921,7 +20921,6 @@
   },
   "adminNutritionCommentLabel": "Comment",
   "adminNutritionCommentHelp": "Say what is wrong and Claude will fix the row.",
-  "adminNutritionCommentRequired": "A comment is required",
   "adminNutritionEditTitle": "Change {name}",
   "@adminNutritionEditTitle": {
     "placeholders": {
@@ -20937,18 +20936,9 @@
   "adminNutritionFieldUnits": "Units (name:grams;name:grams)",
   "adminNutritionIssueGPerDl": "Grams per dl must be a number from 5 to 150",
   "adminNutritionIssueUnits": "Units are written name:grams, at most 12, grams above 0",
-  "adminNutritionIssueState": "The state is not one of the allowed ones",
   "adminNutritionNothingChanged": "Nothing is changed",
   "adminNutritionFoodSearchHint": "Search food",
   "adminNutritionFoodNone": "No foods found",
-  "adminNutritionFoodPicked": "Chosen: {food}",
-  "@adminNutritionFoodPicked": {
-    "placeholders": {
-      "food": {
-        "type": "String"
-      }
-    }
-  },
   "adminProposalNutritionTitle": "Nutrition: {name}",
   "@adminProposalNutritionTitle": {
     "placeholders": {

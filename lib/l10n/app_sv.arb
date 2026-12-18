@@ -20935,7 +20935,6 @@
   },
   "adminNutritionCommentLabel": "Kommentar",
   "adminNutritionCommentHelp": "Skriv vad som är fel, så rättar Claude raden.",
-  "adminNutritionCommentRequired": "En kommentar krävs",
   "adminNutritionEditTitle": "Ändra {name}",
   "@adminNutritionEditTitle": {
     "placeholders": {
@@ -20951,18 +20950,9 @@
   "adminNutritionFieldUnits": "Enheter (namn:gram;namn:gram)",
   "adminNutritionIssueGPerDl": "Gram per dl ska vara ett tal mellan 5 och 150",
   "adminNutritionIssueUnits": "Enheter skrivs namn:gram, högst 12, gram över 0",
-  "adminNutritionIssueState": "Tillståndet är inte ett av de tillåtna",
   "adminNutritionNothingChanged": "Inget är ändrat",
   "adminNutritionFoodSearchHint": "Sök livsmedel",
   "adminNutritionFoodNone": "Inga livsmedel hittades",
-  "adminNutritionFoodPicked": "Valt: {food}",
-  "@adminNutritionFoodPicked": {
-    "placeholders": {
-      "food": {
-        "type": "String"
-      }
-    }
-  },
   "adminProposalNutritionTitle": "Näring: {name}",
   "@adminProposalNutritionTitle": {
     "placeholders": {

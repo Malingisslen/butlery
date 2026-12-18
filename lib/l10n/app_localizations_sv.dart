@@ -24710,9 +24710,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Skriv vad som är fel, så rättar Claude raden.';
 
   @override
-  String get adminNutritionCommentRequired => 'En kommentar krävs';
-
-  @override
   String adminNutritionEditTitle(String name) {
     return 'Ändra $name';
   }
@@ -24741,10 +24738,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Enheter skrivs namn:gram, högst 12, gram över 0';
 
   @override
-  String get adminNutritionIssueState =>
-      'Tillståndet är inte ett av de tillåtna';
-
-  @override
   String get adminNutritionNothingChanged => 'Inget är ändrat';
 
   @override
@@ -24752,11 +24745,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get adminNutritionFoodNone => 'Inga livsmedel hittades';
-
-  @override
-  String adminNutritionFoodPicked(String food) {
-    return 'Valt: $food';
-  }
 
   @override
   String adminProposalNutritionTitle(String name) {

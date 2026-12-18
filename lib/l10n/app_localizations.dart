@@ -37541,12 +37541,6 @@ abstract class AppLocalizations {
   /// **'Skriv vad som är fel, så rättar Claude raden.'**
   String get adminNutritionCommentHelp;
 
-  /// No description provided for @adminNutritionCommentRequired.
-  ///
-  /// In sv, this message translates to:
-  /// **'En kommentar krävs'**
-  String get adminNutritionCommentRequired;
-
   /// No description provided for @adminNutritionEditTitle.
   ///
   /// In sv, this message translates to:
@@ -37595,12 +37589,6 @@ abstract class AppLocalizations {
   /// **'Enheter skrivs namn:gram, högst 12, gram över 0'**
   String get adminNutritionIssueUnits;
 
-  /// No description provided for @adminNutritionIssueState.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tillståndet är inte ett av de tillåtna'**
-  String get adminNutritionIssueState;
-
   /// No description provided for @adminNutritionNothingChanged.
   ///
   /// In sv, this message translates to:
@@ -37618,12 +37606,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Inga livsmedel hittades'**
   String get adminNutritionFoodNone;
-
-  /// No description provided for @adminNutritionFoodPicked.
-  ///
-  /// In sv, this message translates to:
-  /// **'Valt: {food}'**
-  String adminNutritionFoodPicked(String food);
 
   /// No description provided for @adminProposalNutritionTitle.
   ///

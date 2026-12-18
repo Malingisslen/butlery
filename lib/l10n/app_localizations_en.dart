@@ -24916,9 +24916,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Say what is wrong and Claude will fix the row.';
 
   @override
-  String get adminNutritionCommentRequired => 'A comment is required';
-
-  @override
   String adminNutritionEditTitle(String name) {
     return 'Change $name';
   }
@@ -24947,10 +24944,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Units are written name:grams, at most 12, grams above 0';
 
   @override
-  String get adminNutritionIssueState =>
-      'The state is not one of the allowed ones';
-
-  @override
   String get adminNutritionNothingChanged => 'Nothing is changed';
 
   @override
@@ -24958,11 +24951,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminNutritionFoodNone => 'No foods found';
-
-  @override
-  String adminNutritionFoodPicked(String food) {
-    return 'Chosen: $food';
-  }
 
   @override
   String adminProposalNutritionTitle(String name) {
