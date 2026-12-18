@@ -81,6 +81,7 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "startHouseholdWeek", // family/start-household-week.ts — BUT-2561 move the group's coming weeks into the household's week (enforceAppCheck: true)
   "setHouseholdRecipeShare", // family/set-household-recipe-share.ts — BUT-2561 del 3b share one's recipes with a household (enforceAppCheck: true)
   "mergeOwnPantryIntoHousehold", // family/merge-own-pantry.ts — BUT-2561 del 4 move one's own pantry into the household's (enforceAppCheck: true)
+  "mergeOwnMealBoxesIntoHousehold", // family/merge-own-meal-boxes.ts — BUT-2561 del 4 move one's own meal boxes into the household's (enforceAppCheck: true)
   "handOverGroup", // groups/hand-over-group.ts — BUT-2321 owner hands a group to a member (enforceAppCheck: true)
   "setProfileSearchability", // social/set-profile-searchability.ts — minor search opt-in (enforceAppCheck: true)
   // BUT-1838: the chat-group membership callables. They replaced

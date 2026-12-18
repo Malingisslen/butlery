@@ -1,13 +1,15 @@
 /**
- * Hushållet del 4: account deletion reaches the household's list rows and
- * pantry (`account/cascade/household-shared-rows.ts`, and the teardown in
- * `account/cascade/family.ts`).
+ * Hushållet del 4: account deletion reaches the household's list rows,
+ * pantry and meal boxes (`account/cascade/household-shared-rows.ts`, and the
+ * teardown in `account/cascade/family.ts`).
  *
  * - The planner removes each uid field naming the user, with its name field,
  *   and nothing else; an empty uid plans nothing.
  * - Teardown of a sole member's household deletes its weeks, list (rows two
- *   levels down included) and pantry before the household, and keeps the
+ *   levels down included), pantry and meal boxes before the household, and keeps the
  *   household when something is left.
+ * - In a household others stay in, the user's `pantryMergedBy` and
+ *   `mealBoxesMergedBy` keys go in the membership update.
  * - In a household the user is in, and in one they left, rows naming them
  *   are kept with the user taken off; other members' fields stay. Every page
  *   is walked; a same-named collection outside `households` is not touched,
@@ -31,8 +33,10 @@ import {
 import {
   HOUSEHOLD_ROW_PAGE_SIZE,
   LIST_ITEM_PERSON_FIELDS,
+  MEAL_BOX_PERSON_FIELDS,
   PANTRY_PERSON_FIELDS,
   isHouseholdListItemPath,
+  isHouseholdMealBoxPath,
   isHouseholdPantryPath,
   planHouseholdRowScrub,
   probeHouseholdRows,
@@ -115,6 +119,23 @@ function pantry(over: Doc = {}): Doc {
   };
 }
 
+/** A household meal box as the rules allow it. */
+function box(over: Doc = {}): Doc {
+  return {
+    recipeId: "r1",
+    recipeTitle: "Linssoppa",
+    location: "freezer",
+    storedOn: "stored-stamp",
+    count: 3,
+    takes: { "2026-12-21": 1 },
+    updatedBy: UID,
+    updatedAt: "updated-stamp",
+    ...over,
+  };
+}
+
+const boxPath = (hid: string, id: string) =>
+  `households/${hid}/household_meal_boxes/${id}`;
 const itemPath = (hid: string, id: string) =>
   `households/${hid}/lists/main/household_list_items/${id}`;
 const pantryPath = (hid: string, id: string) =>
@@ -149,6 +170,11 @@ function scenario_planner(): void {
       json(["updatedBy"]),
   );
   check(
+    "planner: a meal box stamped by the user loses `updatedBy` only",
+    json(planHouseholdRowScrub(box(), UID, MEAL_BOX_PERSON_FIELDS)) ===
+      json(["updatedBy"]),
+  );
+  check(
     "planner: an empty uid plans nothing, even on a row with empty uid fields",
     planHouseholdRowScrub(item({ addedByUserId: "", purchasedByUserId: "" }), "",
       LIST_ITEM_PERSON_FIELDS) === null,
@@ -168,6 +194,13 @@ function scenario_paths(): void {
       !isHouseholdPantryPath("users/h/household_pantry/p") &&
       !isHouseholdPantryPath("households/h/household_pantry/p/x/y"),
   );
+  check(
+    "path: only boxes under households/{hid}/household_meal_boxes count",
+    isHouseholdMealBoxPath("households/h/household_meal_boxes/b") &&
+      !isHouseholdMealBoxPath("users/h/household_meal_boxes/b") &&
+      !isHouseholdMealBoxPath("users/h/meal_boxes/b") &&
+      !isHouseholdMealBoxPath("households/h/household_meal_boxes/b/x/y"),
+  );
 }
 
 async function scenario_teardownDeletesListAndPantry(): Promise<void> {
@@ -179,14 +212,37 @@ async function scenario_teardownDeletesListAndPantry(): Promise<void> {
   // A row whose list head is gone is still under `lists`.
   db.set("households/solo/lists/old/household_list_items/i2", item());
   db.set(pantryPath("solo", "p1"), pantry());
+  db.set(boxPath("solo", "b1"), box());
 
   const ok = await deleteFamilyData(asDb(db), UID, noAccounts);
 
   check(
-    "teardown: the household, its weeks, list, rows and pantry are gone",
+    "teardown: the household, its weeks, list, rows, pantry and meal boxes are gone",
     ok === true && !db.has("households/solo") &&
       db.pathsUnder("households/solo").length === 0,
     `ok=${ok}; left: ${db.pathsUnder("households/solo").join(", ")}`,
+  );
+}
+
+async function scenario_mergeStampsLeaveWithTheMember(): Promise<void> {
+  const db = new FakeFirestore();
+  db.set("households/shared", {
+    ...household([OTHER, UID]),
+    pantryMergedBy: { [OTHER]: "other-stamp", [UID]: "uid-stamp" },
+    mealBoxesMergedBy: { [UID]: "uid-stamp" },
+    updatedAt: "hh-stamp",
+  });
+
+  const ok = await deleteFamilyData(asDb(db), UID, noAccounts);
+
+  const hh = db.get("households/shared") as Doc;
+  check(
+    "others remain: the user's pantry and meal box merge stamps go with their membership; another member's stays",
+    ok === true && !names(hh, UID) &&
+      json(hh.pantryMergedBy) === json({ [OTHER]: "other-stamp" }) &&
+      json(hh.mealBoxesMergedBy) === json({}) &&
+      json(hh.memberUserIds) === json([OTHER]) && hh.updatedAt === "hh-stamp",
+    json(hh),
   );
 }
 
@@ -216,8 +272,12 @@ async function scenario_currentAndFormerHouseholds(): Promise<void> {
   db.set("households/left", household([OTHER]));
   db.set(itemPath("left", "i1"), item({ addedByUserId: OTHER, purchasedByUserId: UID }));
   db.set(pantryPath("left", "p1"), pantry());
+  db.set(boxPath("shared", "b1"), box());
+  db.set(boxPath("shared", "b2"), box({ updatedBy: OTHER }));
+  db.set(boxPath("left", "b1"), box());
   // Same collection names outside `households` are not the household's.
   db.set("elsewhere/x/household_pantry/p", { updatedBy: UID });
+  db.set("elsewhere/x/household_meal_boxes/b", { updatedBy: UID });
 
   const ok = await eraseUidFromHouseholdRows(asDb(db), UID);
 
@@ -248,13 +308,61 @@ async function scenario_currentAndFormerHouseholds(): Promise<void> {
     "former household: the pantry row loses `updatedBy`",
     !names(db.get(pantryPath("left", "p1")), UID),
   );
+  const sharedBox = db.get(boxPath("shared", "b1")) as Doc;
+  check(
+    "current household: a meal box loses `updatedBy` and keeps everything else, `updatedAt` included",
+    json(sharedBox) === json(Object.fromEntries(
+      Object.entries(box()).filter(([k]) => k !== "updatedBy"))),
+    json(sharedBox),
+  );
+  check(
+    "current household: another member's meal box is untouched",
+    json(db.get(boxPath("shared", "b2"))) === json(box({ updatedBy: OTHER })),
+  );
+  const leftBox = db.get(boxPath("left", "b1")) as Doc;
+  check(
+    "former household: the meal box stays and loses `updatedBy`, `updatedAt` unchanged",
+    !names(leftBox, UID) && leftBox.recipeTitle === "Linssoppa" &&
+      leftBox.updatedAt === "updated-stamp",
+    json(leftBox),
+  );
   check(
     "a same-named collection outside households is untouched",
-    names(db.get("elsewhere/x/household_pantry/p"), UID),
+    names(db.get("elsewhere/x/household_pantry/p"), UID) &&
+      names(db.get("elsewhere/x/household_meal_boxes/b"), UID),
   );
+
   check(
     "membership is not this step's: the household still lists the user",
     ((db.get("households/shared") as Doc).memberUserIds as string[]).includes(UID),
+  );
+}
+
+async function scenario_probeZeroAfterErasure(): Promise<void> {
+  const db = new FakeFirestore();
+  db.set("households/now", household([OTHER, UID]));
+  db.set("households/before", household([OTHER]));
+  for (const hid of ["now", "before"]) {
+    db.set(itemPath(hid, "i1"), item());
+    db.set(pantryPath(hid, "p1"), pantry());
+    db.set(boxPath(hid, "b1"), box());
+    db.set(boxPath(hid, "b2"), box({ count: 0, takes: {} }));
+  }
+  const before = await probeHouseholdRows(asDb(db), UID);
+
+  const ok = await eraseUidFromHouseholdRows(asDb(db), UID);
+
+  const after = await probeHouseholdRows(asDb(db), UID);
+  check(
+    "probe: 0 rows name the user after erasure, in the current and the former household",
+    before === 10 && ok === true && after === 0,
+    `before=${before}; ok=${ok}; after=${after}`,
+  );
+  check(
+    "probe: every meal box is kept, with its `updatedAt`",
+    ["now", "before"].every((hid) =>
+      (db.get(boxPath(hid, "b1")) as Doc).updatedAt === "updated-stamp" &&
+      (db.get(boxPath(hid, "b2")) as Doc).updatedAt === "updated-stamp"),
   );
 }
 
@@ -389,12 +497,21 @@ async function scenario_probe(): Promise<void> {
   db.set(pantryPath("h", "p1"), pantry());
   check("probe: a pantry row still naming the user counts too",
     (await probeHouseholdRows(asDb(db), UID)) === 2);
+  db.set(boxPath("h", "b1"), box());
+  check("probe: a meal box still naming the user counts too",
+    (await probeHouseholdRows(asDb(db), UID)) === 3);
 
   const failing = new FakeFirestore();
   failing.countFailures.add(Collections.householdPantry);
   check(
     "probe: a failed count on a clean store counts as residue",
     (await probeHouseholdRows(asDb(failing), UID)) === 1,
+  );
+  const failingBoxes = new FakeFirestore();
+  failingBoxes.countFailures.add(Collections.householdMealBoxes);
+  check(
+    "probe: a failed meal box count on a clean store counts as residue",
+    (await probeHouseholdRows(asDb(failingBoxes), UID)) === 1,
   );
 }
 
@@ -433,15 +550,17 @@ async function main(): Promise<void> {
   scenario_planner();
   scenario_paths();
   await scenario_teardownDeletesListAndPantry();
+  await scenario_mergeStampsLeaveWithTheMember();
   await scenario_rowLeftAfterTeardownKeepsHousehold();
   await scenario_currentAndFormerHouseholds();
+  await scenario_probeZeroAfterErasure();
   await scenario_everyPageIsWalked();
   await scenario_skippedPageIsPassedByCursor();
   await scenario_failedRowReportsIncomplete();
   await scenario_emptyUidErasesNothing();
   await scenario_probe();
   await scenario_residualProbeSeesRows();
-  finishSuite("Hushållet del 4: household list and pantry in the deletion cascade");
+  finishSuite("Hushållet del 4: household list, pantry and meal boxes in the deletion cascade");
 }
 
 main().catch((err) => {

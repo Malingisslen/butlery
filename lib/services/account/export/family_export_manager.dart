@@ -234,9 +234,9 @@ class FamilyExportManager {
             ),
           },
       ],
-      // Hushållet del 4: the household's list and pantry. Other members'
-      // names and uids on the rows stay, as the household sees them in the
-      // app (BUT-2561).
+      // Hushållet del 4: the household's list, pantry and meal boxes. Other
+      // members' names and uids on the rows stay, as the household sees them
+      // in the app (BUT-2561).
       'household_list_note': householdListNote,
       ...await _sharedRows(
         'household_list_items',
@@ -245,6 +245,10 @@ class FamilyExportManager {
       ...await _sharedRows(
         'household_pantry',
         (max) => _households.exportPantry(householdId, maxDocuments: max),
+      ),
+      ...await _sharedRows(
+        'household_meal_boxes',
+        (max) => _households.exportMealBoxes(householdId, maxDocuments: max),
       ),
     };
   }
@@ -279,13 +283,14 @@ class FamilyExportManager {
 
   static bool _hasFailedRead(Map<String, dynamic> section) =>
       section.containsKey('household_list_items_error_code') ||
-      section.containsKey('household_pantry_error_code');
+      section.containsKey('household_pantry_error_code') ||
+      section.containsKey('household_meal_boxes_error_code');
 
   static const String householdListNote =
-      'household_list_items and household_pantry are the shared list and '
-      'pantry of a household you are a member of now. Names and ids of other '
-      'members on the rows are shown as stored. A household you have left is '
-      'not included.';
+      'household_list_items, household_pantry and household_meal_boxes are '
+      'the shared list, pantry and fridge and freezer boxes of a household you '
+      'are a member of now. Names and ids of other members on the rows are '
+      'shown as stored. A household you have left is not included.';
 
   static Map<String, dynamic> _withoutRecipeOwners(Map<String, dynamic> week) {
     final entries = week['entries'];
@@ -335,5 +340,6 @@ class FamilyExportManager {
     'household_list_note': householdListNote,
     'household_list_items': const [],
     'household_pantry': const [],
+    'household_meal_boxes': const [],
   };
 }

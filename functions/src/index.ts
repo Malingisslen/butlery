@@ -248,6 +248,7 @@ export { joinGroupHousehold } from "./family/join-group-household";
 export { startHouseholdWeek } from "./family/start-household-week";
 // Hushållet del 4: a member's own pantry moves into the household's pantry.
 export { mergeOwnPantryIntoHousehold } from "./family/merge-own-pantry";
+export { mergeOwnMealBoxesIntoHousehold } from "./family/merge-own-meal-boxes";
 export { handOverGroup } from "./groups/hand-over-group";
 export { onHouseholdGroupWritten } from "./family/on-household-group-written";
 // Hushållet del 1: a household's weeks follow the household document; a

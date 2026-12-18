@@ -412,6 +412,18 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
     maxDocuments,
   );
 
+  @override
+  Future<List<({String id, Map<String, dynamic> data})>> exportMealBoxes(
+    String householdId, {
+    required int maxDocuments,
+  }) => _exportRows(
+    householdId,
+    'household_meal_boxes',
+    (household) =>
+        household.collection(FirestoreCollections.householdMealBoxes),
+    maxDocuments,
+  );
+
   Future<List<({String id, Map<String, dynamic> data})>> _exportRows(
     String householdId,
     String resource,

@@ -399,6 +399,17 @@ const cases: UnitCase[] = [
       );
     },
   },
+  // The meal boxes' merge, beside the pantry's: the same two numbers.
+  {
+    name: "RATE_LIMIT_CONFIGS: mergeOwnMealBoxesIntoHousehold is ten a minute, fifty a day",
+    fn: async () => {
+      const cfg = RATE_LIMIT_CONFIGS.mergeOwnMealBoxesIntoHousehold;
+      assertEqual(cfg.dailyLimit, 50, "mergeOwnMealBoxesIntoHousehold.dailyLimit");
+      assertEqual(cfg.maxTokens, 10, "mergeOwnMealBoxesIntoHousehold.maxTokens");
+      assertEqual(cfg.refillRate, 10, "mergeOwnMealBoxesIntoHousehold.refillRate");
+      assertEqual(cfg.refillIntervalMs, 60000, "mergeOwnMealBoxesIntoHousehold.refillIntervalMs");
+    },
+  },
   {
     name: "RATE_LIMIT_CONFIGS: findUserByEmail daily cap is 100",
     fn: async () => {
@@ -531,6 +542,7 @@ const cases: UnitCase[] = [
         "findUserByEmail",
         "setHouseholdRecipeShare",
         "mergeOwnPantryIntoHousehold",
+        "mergeOwnMealBoxesIntoHousehold",
         "exportSharedResidue",
         "exportCommentReactions",
         "getMyReportOutcomes",

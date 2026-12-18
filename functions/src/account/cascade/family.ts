@@ -106,7 +106,7 @@ async function eraseFromHousehold(
         { label: "deleteFamilyHousehold", strict: true },
       );
     }
-    // Weeks, list and pantry before the household: once it is gone, nothing
+    // Its subcollections before the household: once it is gone, nothing
     // points the retry at them.
     await deleteHouseholdSubcollections(db, hhDoc.ref);
     await hhDoc.ref.delete();
@@ -139,7 +139,8 @@ async function eraseFromHousehold(
   // 1-4. Throw on any failure, so the membership update below does not run.
   await scrubErasedUidFromHousehold(db, hid, uid, rehomeTo);
 
-  // 5. LAST: remove them from the household; re-point createdBy if theirs.
+  // 5. LAST: remove them and their merge stamps from the household; re-point
+  // createdBy if theirs.
   // This is the only mutation that changes the re-entry query, so it runs claim-lint:ok moved unchanged, BUT-2113
   // after all child cleanup — a transient failure above leaves uid in
   // memberUserIds and the retry re-discovers everything.
@@ -166,6 +167,8 @@ async function eraseFromHousehold(
       members,
       memberUserIds: FieldValue.arrayRemove(uid),
       [`memberPermissions.${uid}`]: FieldValue.delete(),
+      [`pantryMergedBy.${uid}`]: FieldValue.delete(),
+      [`mealBoxesMergedBy.${uid}`]: FieldValue.delete(),
       ...(owner !== undefined ? { createdBy: owner.uid } : {}),
       ...(admin ? { [`memberPermissions.${owner.uid}`]: "admin" } : {}),
     });

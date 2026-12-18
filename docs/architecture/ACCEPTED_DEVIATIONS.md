@@ -8189,3 +8189,76 @@ transaction, the pantry router, the merge row) ships in PR 2 behind the app's fl
 - **RESOLVED 2026-12-18 — Malin ("Ja, sist skickad gäller").** The last member to send the
   week decides its untouched rows on the household list. Retires "default taken, awaiting
   Malin" in the entry above (BUT-2561).
+
+## Household meal boxes (BUT-2561, BUT-2486, del 4 matlådor, 2026-12-18)
+
+`households/{hid}/household_meal_boxes/{boxId}`, the household's fridge and freezer. Plan:
+`tasks/hushallet-matlador-plan.md`; the panel's conditions are its "Acceptanskriterier från
+panelen". PR A holds the rules, the index, the server steps, the callable and the export; the
+app ships in PR B behind the app's flags.
+
+- **Reached through membership, as the household pantry.** Every member reads; a member who is
+  signed in, not a guest and age-compliant writes and deletes, teens included
+  (`householdShareWriter()`, one `get()` per write). The keys and bounds are the own box's
+  (`mealBoxWriteValid`) plus `updatedBy`, which every write binds to the writer: a write that
+  leaves it out keeps the stored uid and passes only when that uid is the writer's own. No owner
+  or `addedBy` is stored; a box is the household's.
+- **No bound on how many.** The rules do not bound the number of boxes, as for the pantry.
+  `mergeOwnMealBoxesIntoHousehold` refuses
+  (`household-meal-boxes-too-large`) before the first move when the household's and the
+  caller's boxes together are more than 300.
+- **`takes` and `recipeId` are bounded, not checked.** `takes` holds at most 60 keys and its
+  values are not checked; `recipeId` is a string of at most 128 characters that is not checked
+  to name a recipe. This is the own box's call in the BUT-2486 part 5 line ("`takes` entries are
+  bounded, not checked") applied to the household's boxes; it does not supersede that line.
+- **No rate stamp.** Household box writes carry no `rateLimitWrite` stamp, as the household
+  pantry's writes carry none.
+- **The dish's name is read by the household.** `recipeTitle` and `recipeId` are read by every
+  member, teens included, also when the recipe is private to the member who put the box in.
+- **`updatedAt` is activity, not housekeeping.** A client create sets the server time; a client
+  update sets the server time or leaves the stored value, so a tidy that folds past lunches need
+  not move it. Erasure takes `updatedBy` off a box without touching `updatedAt`; the merge
+  carries the moved box's own `updatedAt` (the later of the two when it joins a box with the
+  same id), so an old box moved in does not make a dormant household look in use. The dormant
+  purge reads the newest box's `updatedAt` beside the list and pantry rows, and deletes the
+  boxes with them.
+- **The merge.** `mergeOwnMealBoxesIntoHousehold` moves the caller's own boxes
+  (`users/{uid}/meal_boxes`) into their active household's under the same id, one transaction
+  per box, and cannot be undone. A box with the same id already there is joined: counts summed
+  up to 99, the larger take per date, the household's name, recipe, place and date kept; above
+  60 dates the oldest are dropped and only their number is logged. A box outside the rule's
+  bounds stays and is counted as skipped. It has the pantry merge's server switch
+  (`system/config.householdListEnabled`), App Check, and its own rate-limit bucket (10 a minute,
+  50 a day). Its logs carry counts only: no uid, household id, dish name or recipe id. A write
+  to an own box while it moves is carried with the box or refused as not found, never
+  half-applied (`merge-own-meal-boxes.test.ts`, emulator). `mealBoxesMergedBy.{uid}` on the
+  household is written by the server only, once no box is left to move and the caller is still
+  a member. Own boxes written after that (an older app, another phone offline) stay own boxes:
+  the daily check that would move them is deferred to a follow-up (panel condition 7).
+- **Leaving and erasure.** A member who leaves keeps their `updatedBy` on the boxes until their
+  account is erased; the leave trigger does not touch the boxes. Erasure (step
+  `household_list_pantry`) removes `updatedBy` where it names them, in households they are in
+  and households they left, and keeps the box; the residual probe counts what is left. A
+  household's deletion takes its boxes.
+- **Merge stamps (2026-12-18, default taken, awaiting Malin).** `pantryMergedBy.{uid}` and
+  `mealBoxesMergedBy.{uid}` on `households/{hid}` hold the server time of that member's merge.
+  A member who leaves loses both keys in `onHouseholdWritten`, in one update planned from a
+  fresh read of the household, so a retry writes nothing and a member who has rejoined keeps
+  their new key. Erasure removes both keys in the update that takes the user out of
+  `memberUserIds`, so a household where that update did not run is still counted by the
+  probe's `memberUserIds` leg. A household the user left before the leave trigger removed the
+  keys (a pantry key from before this change, or a leave whose trigger never succeeded) keeps
+  them until the household is deleted: erasure removes the keys only in households the user is
+  in, and the probe has no leg for the keys, since a leg would count keys no erasure step clears.
+- **Art. 15.** The family section carries `household_meal_boxes` for every household the
+  requester is a current member of, at most 300 per household with `household_meal_boxes_truncated`
+  when more exist. Other members' `updatedBy` stays as stored, as for the pantry. A household
+  the requester left is not exported, as for the weeks and the list (Malin, "Nej, som veckorna",
+  2026-12-16); `docs/security/article-15-4-balancing-register.md` rows 31 and 32.
+- **Two switches.** The app's flags decide whether the app shows and writes the household's
+  boxes; `firestore.rules` consults no flag, so a member's hand-rolled client can write boxes
+  with them off (the BUT-1693 shape).
+- **A week's takes in one batch.** A teen's household-week save with a take is refused whole,
+  since the week needs an adult. An adult's save with 25 takes, and one with 499, went through
+  in the Firestore emulator (`household-meal-boxes-rules.test.ts`); the limit on document reads
+  in one batch has not been measured against a deployed project.

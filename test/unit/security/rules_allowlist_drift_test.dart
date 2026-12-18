@@ -173,6 +173,14 @@ const _knowinglyUncovered = <_Uncovered>[
         'no app writer yet',
     'function householdPantryItemValid()',
   ),
+  // The household's meal boxes: the rules and the merge ship before the
+  // app's writer, which arrives with the app half and moves this into an
+  // allowlist.
+  _Uncovered(
+    'household_meal_boxes — written by mergeOwnMealBoxesIntoHousehold '
+        '(Admin SDK); no app writer yet',
+    'function householdMealBoxValid()',
+  ),
   _Uncovered(
     'recipe_cook_events — CookEvent.toFirestore',
     'match /recipe_cook_events/{userId}/events/{eventId}',
@@ -682,9 +690,11 @@ void main() {
     // rows and the household pantry (all in _knowinglyUncovered).
     // BUT-2499 added two: a nutrition verdict's create and its `edit` map,
     // both guarded in allowlists.
+    // BUT-2561 del 4 (matlådorna) added one keys().hasOnly: the household
+    // meal box (in _knowinglyUncovered).
     expect(
       'hasOnly('.allMatches(rules).length,
-      83,
+      84,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

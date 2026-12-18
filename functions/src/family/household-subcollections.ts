@@ -5,10 +5,11 @@
 import { DocumentReference, Firestore } from "firebase-admin/firestore";
 import { Collections, HOUSEHOLD_SUBCOLLECTIONS } from "../shared/collections";
 
-/** The household's list (with its rows) and its pantry. */
+/** The household's list (with its rows), its pantry and its meal boxes. */
 export const HOUSEHOLD_SHARED_SUBCOLLECTIONS = [
   Collections.householdLists,
   Collections.householdPantry,
+  Collections.householdMealBoxes,
 ] as const;
 
 /**

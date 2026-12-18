@@ -586,6 +586,14 @@
       ]
     },
     {
+      "collectionGroup": "household_meal_boxes",
+      "fieldPath": "updatedBy",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "household_recipe_grants",
       "fieldPath": "expireAt",
       "ttl": true,

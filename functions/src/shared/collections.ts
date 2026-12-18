@@ -68,6 +68,10 @@ export const Collections = {
   householdLists: "lists",
   householdListItems: "household_list_items",
   householdPantry: "household_pantry",
+  // The household's fridge and freezer boxes,
+  // `households/{hid}/household_meal_boxes/{boxId}`. The Dart spelling is
+  // `FirestoreCollections.householdMealBoxes`.
+  householdMealBoxes: "household_meal_boxes",
   // Hushållet del 3a: server-only read grants for recipes in a household's
   // week, at `recipe_household_access/{ownerId}/household_recipe_grants/{recipeId}`.
   recipeHouseholdAccess: "recipe_household_access",
@@ -160,4 +164,5 @@ export const HOUSEHOLD_SUBCOLLECTIONS = [
   Collections.householdWeeks,
   Collections.householdLists,
   Collections.householdPantry,
+  Collections.householdMealBoxes,
 ] as const;

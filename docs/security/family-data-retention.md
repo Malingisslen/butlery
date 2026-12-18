@@ -113,6 +113,24 @@ left is not exported (`article-15-4-balancing-register.md` rows 29 and 30).
 | Pantry row: `updatedBy` | The member who last wrote the row; finds it for that member's erasure | Art. 6(1)(b) | No (a uid) |
 | `addedAt` / `purchasedAt` / `lastModifiedAt` / `updatedAt` | Lifecycle; `updatedAt` contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
 
+## Per-field record (Art. 30) — the household's meal boxes (BUT-2561, BUT-2486)
+
+`households/{hid}/household_meal_boxes/{boxId}`, the household's fridge and freezer. Written
+by every member who is signed in, not a guest and age-compliant, teens included
+(`firestore.rules`), and by `mergeOwnMealBoxesIntoHousehold`, which moves a member's own boxes
+in under the same id. Retention as the list and pantry above: deleted with the household and by
+the dormant-household purge; a member who leaves takes nothing with them; account erasure
+removes the person's `updatedBy` and keeps the box, without touching `updatedAt`. Art. 15:
+exported in the family section for the households the requester is a current member of, at
+most 300 per household with a truncation flag; a household they left is not exported
+(`article-15-4-balancing-register.md` rows 31 and 32).
+
+| Field | Purpose | Lawful basis | Special category? |
+|---|---|---|---|
+| `recipeTitle`, `recipeId`, `location`, `storedOn`, `count`, `takes` | Which cooked dishes the household has in the fridge or freezer, how many, since when, and which planned meals take from them | Art. 6(1)(b) — contract | No |
+| `updatedBy` | The member who last wrote the box; finds it for that member's erasure | Art. 6(1)(b) | No (a uid) |
+| `updatedAt` | Lifecycle; contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
+
 ## Disclosure / portability note
 
 Per Art. 15/20, the data export (`FamilyExportManager`, Phase 5 item 14) gives a
@@ -131,8 +149,8 @@ never purged the instant it becomes eligible:
 1. **Dormancy signal** = newest of the household's `updatedAt`, its diner
    profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
    `updatedAt` (`households/{hid}/weeks`, read only when the others are older
-   than the line), and its newest list row's and pantry row's `updatedAt`
-   (read only when the household otherwise looks dormant). Each household
+   than the line), and its newest list row's, pantry row's and meal box's
+   `updatedAt` (read only when the household otherwise looks dormant). Each household
    visited also loses its weeks older than two years (`purgeOldHouseholdWeeks`,
    below).
 2. **Warn pass** — a household crossing the 24-month line gets an in-app
@@ -142,8 +160,8 @@ never purged the instant it becomes eligible:
 3. **Purge pass** — once the grace window elapses and the household is still
    dormant, its `diner_profiles` + `family_ratings` are deleted (strict batch:
    a failed chunk throws → run recorded failed, never a silent partial
-   purge), and then its list and pantry; a household with only a list or
-   pantry goes through the same warning and grace. The household doc +
+   purge), and then its list, pantry and meal boxes; a household with only a
+   list, pantry or meal boxes goes through the same warning and grace. The household doc +
    member accounts are **not** deleted here.
 4. **Reactivation** at any point clears the scheduled purge.
 

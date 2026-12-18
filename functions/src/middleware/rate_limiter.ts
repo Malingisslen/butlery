@@ -216,6 +216,14 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillIntervalMs: 60000,
     dailyLimit: 50,
   },
+  // The meal boxes' own merge, called beside the pantry's from the same
+  // tap, so it gets its own bucket with the same numbers.
+  mergeOwnMealBoxesIntoHousehold: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 60000,
+    dailyLimit: 50,
+  },
   // Hushållet del 3b. Turning sharing on reads every recipe the caller has to
   // build the index, so the toggle gets a daily cap besides its burst bucket.
   setHouseholdRecipeShare: {
