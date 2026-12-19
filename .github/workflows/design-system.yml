@@ -55,3 +55,27 @@ jobs:
           node tools/test-generated.mjs
           node tools/test-generated-dark.mjs
           node tools/lab-defaults-check.mjs
+
+  # The lab's example screens against the app's Linux goldens. A screen may not drift
+  # further from its golden than design/tools/lab-golden-baseline.json plus half a point.
+  lab-golden:
+    name: Labbet mot goldens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Playwright with Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm i playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/pw/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: No screen is worse than its baseline
+        run: node design/tools/lab-golden-compare.mjs "$RUNNER_TEMP/lab-golden" --check
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: lab-golden-diffs
+          path: ${{ runner.temp }}/lab-golden
