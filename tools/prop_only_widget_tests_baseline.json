@@ -40,7 +40,6 @@
     "test/widget/common/dialogs/dialog_form_fields_test.dart :: subtitle omitted → no subtitle rendered",
     "test/widget/common/dialogs/retag_progress_dialog_test.dart :: the plate line is indeterminate when total=0",
     "test/widget/common/dialogs/retag_progress_dialog_test.dart :: the plate line value updates as progress reports",
-    "test/widget/common/illustrations/vegetable_illustration_test.dart :: default size = 120 on the inner illustration",
     "test/widget/common/indicators/progress_overlay_test.dart :: custom colours pass through",
     "test/widget/common/indicators/progress_overlay_test.dart :: scrim is ink, the card is paper, text and line are ink in ",
     "test/widget/common/indicators/realtime_indicators_test.dart :: constructs a RealtimeStatusBanner with forwarded props",

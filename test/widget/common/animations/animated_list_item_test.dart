@@ -1,4 +1,4 @@
-/// Widget tests for AnimatedListItem + AnimatedListBuilder.
+/// Widget tests for AnimatedListItem.
 library;
 
 import 'package:flutter/material.dart';
@@ -153,82 +153,6 @@ void main() {
       await tester.pumpWidget(_wrap(const SizedBox.shrink()));
       // No "Timer outlasted its widget" exception means dispose handled it.
       expect(tester.takeException(), isNull);
-    });
-  });
-
-  group('AnimatedListBuilder', () {
-    testWidgets('renders all items', (tester) async {
-      await tester.pumpWidget(
-        _wrap(
-          AnimatedListBuilder(
-            itemCount: 3,
-            itemBuilder: (_, i) => SizedBox(
-              height: 50,
-              child: Text('item$i', textDirection: TextDirection.ltr),
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('item0'), findsOneWidget);
-      expect(find.text('item1'), findsOneWidget);
-      expect(find.text('item2'), findsOneWidget);
-    });
-
-    testWidgets('uses ListView.builder under the hood', (tester) async {
-      await tester.pumpWidget(
-        _wrap(
-          AnimatedListBuilder(
-            itemCount: 2,
-            itemBuilder: (_, i) => SizedBox(
-              height: 50,
-              child: Text('row$i', textDirection: TextDirection.ltr),
-            ),
-          ),
-        ),
-      );
-      expect(find.byType(ListView), findsOneWidget);
-    });
-
-    testWidgets('each item gets wrapped in an AnimatedListItem', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrap(
-          AnimatedListBuilder(
-            itemCount: 3,
-            itemBuilder: (_, i) => SizedBox(
-              height: 50,
-              child: Text('r$i', textDirection: TextDirection.ltr),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      expect(find.byType(AnimatedListItem), findsNWidgets(3));
-    });
-
-    testWidgets('shrinkWrap / padding / physics parameters forward', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrap(
-          AnimatedListBuilder(
-            itemCount: 1,
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(8),
-            physics: const NeverScrollableScrollPhysics(),
-            itemBuilder: (_, i) => SizedBox(
-              height: 50,
-              child: Text('r$i', textDirection: TextDirection.ltr),
-            ),
-          ),
-        ),
-      );
-      final list = tester.widget<ListView>(find.byType(ListView));
-      expect(list.shrinkWrap, isTrue);
-      expect(list.padding, const EdgeInsets.all(8));
-      expect(list.physics, isA<NeverScrollableScrollPhysics>());
     });
   });
 }

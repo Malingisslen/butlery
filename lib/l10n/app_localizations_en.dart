@@ -5785,9 +5785,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navigationGoHome => 'Go home';
 
   @override
-  String get navigationSubtitle => 'Your recipe collection';
-
-  @override
   String get permissionCopy => 'Copy';
 
   @override
