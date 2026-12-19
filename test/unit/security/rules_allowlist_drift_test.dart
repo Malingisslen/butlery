@@ -681,9 +681,11 @@ void main() {
     // both guarded in allowlists.
     // BUT-2561 del 4 (matlådorna) added one keys().hasOnly: the household
     // meal box, guarded in allowlists.
+    // H-56/H-57 added one: the keys().hasOnly over a household week's
+    // `variants` row, guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      84,
+      85,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

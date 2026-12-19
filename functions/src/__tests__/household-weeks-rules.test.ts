@@ -3,7 +3,7 @@
  *  - `households/{hid}/weeks/{YYYY-Www}`: every member reads; only an adult,
  *    non-guest, age-compliant member writes; `revId` required and chained
  *    through `baseRevId`; `contributorUserIds` holds the writer, only grows,
- *    at most 200; no `variants`; `userId`/`householdId` pinned; no delete.
+ *    at most 200; `userId`/`householdId` pinned; no delete.
  *  - `households/{hid}`: no client delete; `conversationId`, `householdWeekStartedAt` server-only.
  *  - `conversations/{cid}`: `householdId` is server-only.
  *
@@ -349,35 +349,111 @@ test("update: changing createdAt is denied (control: unchanged)", async () => {
   await assertSucceeds(weekAs(ADULT).set(update(ADULT)));
 });
 
-test("create: `variants` is denied (control: without)", async () => {
-  await seed({ week: null });
-  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: {} })));
-  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
-});
-
-// The row a person's own week accepts (`EntryVariant.toFirestore`), so the
-// denies below hold only while the household rule refuses the key itself.
-const APP_VARIANTS = [{
+// The row the app writes (`EntryVariant.toFirestore`). On a household week a
+// row names no person and its `reasonKey` is an allergen or diet key
+// (H-56/H-57, `householdWeekVariantsOk`).
+const APP_ROW = {
   entryId: "e1",
   ingredientIndex: 0,
   lineHash: "0123456789abcdef",
-  chosen: "margarin",
+  chosen: "havremjölk",
   kind: "choice",
   reasonKey: "mjölk",
   auto: true,
   personId: null,
-}];
+};
+const APP_VARIANTS = [APP_ROW];
+const row = (extra: Record<string, unknown>) => [{ ...APP_ROW, ...extra }];
 
-test("create: an app-shaped `variants` list is denied (control: without)", async () => {
+test("create: an app-shaped `variants` list is allowed", async () => {
   await seed({ week: null });
-  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: APP_VARIANTS })));
-  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT)));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: APP_VARIANTS })));
 });
 
-test("update: an app-shaped `variants` list is denied (control: without)", async () => {
+test("update: an app-shaped `variants` list is allowed", async () => {
   await seed();
-  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: APP_VARIANTS })));
-  await assertSucceeds(weekAs(ADULT).set(update(ADULT)));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: APP_VARIANTS })));
+});
+
+test("create: a row without `personId` is allowed (control for the null case)", async () => {
+  await seed({ week: null });
+  const { personId: _omit, ...noPerson } = APP_ROW;
+  void _omit;
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: [noPerson] })));
+});
+
+test("create: a row naming a person is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ personId: ADULT }) })));
+});
+
+test("update: a row naming a person is denied", async () => {
+  await seed();
+  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: row({ personId: "elsa" }) })));
+});
+
+test("create: a `reasonKey` outside the allergen and diet keys is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ reasonKey: "elsa" }) })));
+});
+
+test("create: a diet `reasonKey` is allowed", async () => {
+  await seed({ week: null });
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ reasonKey: "vegansk" }) })));
+});
+
+test("create: a missing `reasonKey` is denied", async () => {
+  await seed({ week: null });
+  const { reasonKey: _omit, ...noReason } = APP_ROW;
+  void _omit;
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: [noReason] })));
+});
+
+test("create: a null `reasonKey` is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ reasonKey: null }) })));
+});
+
+test("create: a row with a key outside the eight is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ personName: "Elsa" }) })));
+});
+
+test("create: a 61-character `chosen` is denied (control: 60 allowed)", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ chosen: "x".repeat(61) }) })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ chosen: "x".repeat(60) }) })));
+});
+
+test("create: a list as `chosen` is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ chosen: ["havremjölk"] }) })));
+});
+
+test("create: a row that is not a map is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: ["havremjölk"] })));
+});
+
+test("create: a `variants` map instead of a list is denied", async () => {
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: {} })));
+});
+
+test("create: 9 rows are denied (control: 8 allowed)", async () => {
+  await seed({ week: null });
+  const rows = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ ...APP_ROW, entryId: `e${i}`, ingredientIndex: i }));
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: rows(9) })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: rows(8) })));
+});
+
+test("update: 9 rows are denied (control: 8 allowed, the update limb costs most)", async () => {
+  await seed();
+  const rows = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ ...APP_ROW, entryId: `e${i}`, ingredientIndex: i }));
+  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: rows(9) })));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: rows(8) })));
 });
 
 test("create: a key that is not an ISO week is denied (controls: W51, W53)", async () => {

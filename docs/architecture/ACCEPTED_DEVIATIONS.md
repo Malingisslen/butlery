@@ -8319,3 +8319,23 @@ app ships in PR B behind the app's flags.
   the server's pantry and meal-box merges and the 5a handover pick the home.
 - **Cost.** The 5a handover reads the settings document once per member who may have lost the week;
   the two merge callables read it once per call; the app reads nothing new.
+
+## Household weeks accept allergy choices without a person (H-56/H-57, 2026-12-20)
+
+SUPERSEDES "`variants` refused" in the BUT-2561 household-weeks writer entry, and "a household
+week refuses the key, and choices there wait for BUT-2494's sharing consent" in the BUT-2483
+week-choices entry.
+
+- `firestore.rules` (`householdWeekVariantsOk`, `_householdVariantRowOk`) accepts `variants` on
+  `households/{hid}/weeks/{weekKey}`: a list of at most 8 rows (`kMaxHouseholdWeekVariants`), each a map with only the eight
+  `EntryVariant` keys, `chosen` at most 60 characters, `personId` absent or null, and `reasonKey`
+  one of the keys in `AllergenConfig.all` and `DietaryConfig.all`.
+  `household_variant_reason_keys_test.dart` keeps the rule's list equal to the configs.
+- Not checked in the rule: `entryId`, `lineHash`, `kind`, `ingredientIndex`, `auto`. With them,
+  and with twelve rows, the week's update rule hit the 1000-expression cap in the emulator; the
+  model reader drops a malformed row, so the bound is storage hygiene as on a person's own week.
+  A person's own week keeps 12 rows; the app keeps at most 8 on a household week.
+- Every household member reads the rows, teens included. A row names an allergen or diet, never a
+  person, and stays after a member leaves or is erased; nothing on the server removes it.
+- Decided: Malin 2026-12-06 (with name in the household's week), sketch approved 2026-12-19;
+  DPIA `docs/legal/dpia-household-allergen-sharing.md` R13 and decision 8.
