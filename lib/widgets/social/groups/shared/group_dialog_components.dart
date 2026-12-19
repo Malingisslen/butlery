@@ -6,7 +6,8 @@ import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -237,7 +238,6 @@ class DialogFooter extends StatelessWidget {
   final VoidCallback? onPrimaryAction;
   final VoidCallback onSecondaryAction;
   final bool isLoading;
-  final IconData primaryActionIcon;
 
   const DialogFooter({
     super.key,
@@ -246,7 +246,6 @@ class DialogFooter extends StatelessWidget {
     required this.onPrimaryAction,
     required this.onSecondaryAction,
     required this.isLoading,
-    required this.primaryActionIcon,
   });
 
   @override
@@ -260,22 +259,19 @@ class DialogFooter extends StatelessWidget {
           bottom: Radius.circular(AppDimensions.radiusControl),
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: stackedDialogActions([
           ButleryTextButton(
             label: secondaryActionText,
             onPressed: isLoading ? null : onSecondaryAction,
           ),
-          const SizedBox(width: AppDimensions.space8),
-          ActionButtons.primaryButton(
-            context,
+          ButleryDialogPrimary(
             label: primaryActionText,
-            icon: primaryActionIcon,
-            isLoading: isLoading,
+            busy: isLoading,
             onPressed: onPrimaryAction,
           ),
-        ],
+        ]),
       ),
     );
   }
