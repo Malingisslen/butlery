@@ -233,6 +233,30 @@ void main() {
       expect(s.hiddenReason, NutritionHiddenReason.implausible);
     });
 
+    test('a very light dish with every line counted is shown', () {
+      final s = _calc([
+        '100 g gurka',
+        '100 g gurka',
+        '100 g gurka',
+        '100 g gurka',
+      ]);
+      expect(s.perPortion!.kcal, lessThan(40));
+      expect(s.isReliable, isTrue);
+    });
+
+    test('a very light dish with a left-out line is hidden as missing', () {
+      final s = _calc([
+        '100 g gurka',
+        '100 g gurka',
+        '100 g gurka',
+        '100 g gurka',
+        missingSmallUnit,
+      ]);
+      expect(s.perPortion!.kcal, lessThan(40));
+      expect(s.isReliable, isFalse);
+      expect(s.hiddenReason, NutritionHiddenReason.missing);
+    });
+
     test('too much missing asks the user to fill in', () {
       final s = _calc([counted, '500 g drakfrukt']);
       expect(s.hiddenReason, NutritionHiddenReason.missing);
