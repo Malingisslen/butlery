@@ -72,9 +72,8 @@ class AppIconButton extends StatelessWidget {
             onFill: filled,
           )
         : own;
-    // The name sits inside the button node as its label, as in
-    // FloatingActionButtonWidget; IconButton's own tooltip would name it
-    // through the tooltip field instead.
+    // The name sits inside the button node as its label; IconButton's own
+    // tooltip would name it through the tooltip field instead.
     return Tooltip(
       message: semanticLabel,
       excludeFromSemantics: true,

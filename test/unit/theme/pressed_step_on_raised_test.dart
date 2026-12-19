@@ -13,7 +13,6 @@ import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
@@ -239,35 +238,6 @@ void main() {
       expect(fill(), const Color(0xFF9A5C14));
       expect(ink(), const Color(0xFFF5F4ED));
       expect(paintsInkFill(tester, glyph, theme.hoverColor), isFalse);
-    });
-
-    // A FloatingActionButton rests on ink.
-    testWidgets('a pressed floating action button takes the step on ink '
-        '($mode)', (tester) async {
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: Theme(
-            data: theme,
-            child: Center(
-              child: FloatingActionButtonWidget.message(
-                onPressed: () {},
-                semanticLabel: 'Ny konversation',
-              ),
-            ),
-          ),
-        ),
-      );
-      final glyph = find.descendant(
-        of: find.byType(FloatingActionButton),
-        matching: find.byWidgetPredicate((w) => w is Icon),
-      );
-      final gesture = await holdPress(tester, glyph);
-      expect(paintsInkFill(tester, glyph, modeColors.pressedOnInk), isTrue);
-      if (theme.brightness == Brightness.light) {
-        expect(paintsInkFill(tester, glyph, step), isFalse);
-      }
-      await gesture.up();
-      await tester.pumpAndSettle();
     });
   }
 

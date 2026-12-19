@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -349,70 +348,6 @@ void main() {
           },
         );
       }
-    });
-
-    group('FloatingActionButtonWidget', () {
-      testWidgets('should render basic FAB', (tester) async {
-        await tester.pumpWidget(
-          createLocalizedTestApp(
-            child: const FloatingActionButtonWidget(
-              onPressed: null,
-              semanticLabel: 'Lagg till',
-              child: ButleryIcon(ButleryIcons.plus),
-            ),
-          ),
-        );
-
-        expect(find.byType(FloatingActionButton), findsOneWidget);
-        expect(find.byIcon(ButleryIcons.plus), findsOneWidget);
-      });
-
-      testWidgets('should render message FAB with default styling', (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          createLocalizedTestApp(
-            child: const FloatingActionButtonWidget.message(
-              onPressed: null,
-              semanticLabel: 'Ny konversation',
-            ),
-          ),
-        );
-
-        expect(find.byType(FloatingActionButton), findsOneWidget);
-        expect(find.byIcon(ButleryIcons.messageSquare), findsOneWidget);
-
-        final fab = tester.widget<FloatingActionButton>(
-          find.byType(FloatingActionButton),
-        );
-        // FAB is the action.fill with onActionFill on it: ink and paper in
-        // light mode, which is the canonical scheme's primary and onPrimary.
-        expect(fab.backgroundColor, equals(AppColors.lightColorScheme.primary));
-        expect(
-          fab.foregroundColor,
-          equals(AppColors.lightColorScheme.onPrimary),
-        );
-      });
-
-      testWidgets('should handle custom colors', (tester) async {
-        await tester.pumpWidget(
-          createLocalizedTestApp(
-            child: FloatingActionButtonWidget(
-              onPressed: () {},
-              semanticLabel: 'Favorit',
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-              child: const ButleryIcon(ButleryIcons.heart),
-            ),
-          ),
-        );
-
-        final fab = tester.widget<FloatingActionButton>(
-          find.byType(FloatingActionButton),
-        );
-        expect(fab.backgroundColor, equals(Colors.red));
-        expect(fab.foregroundColor, equals(Colors.white));
-      });
     });
 
     group('Swedish Localization', () {

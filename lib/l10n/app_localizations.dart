@@ -1274,12 +1274,6 @@ abstract class AppLocalizations {
   /// **'Meddelanden'**
   String get messagingTitle;
 
-  /// No description provided for @messagingNewConversation.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny konversation'**
-  String get messagingNewConversation;
-
   /// No description provided for @messagingLoadingConversations.
   ///
   /// In sv, this message translates to:

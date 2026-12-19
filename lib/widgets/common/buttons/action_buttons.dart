@@ -8,9 +8,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/buttons/square_button_style.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 
 export 'package:butlery/widgets/common/buttons/app_icon_button.dart';
@@ -429,68 +427,6 @@ class ActionButtons {
 
     if (!enablePressAnimation) return sized;
     return AnimatedPressable(enabled: effectiveOnPressed != null, child: sized);
-  }
-}
-
-/// Floating Action Button Widget
-/// Provides consistent FAB styling across the app following design separation principles.
-class FloatingActionButtonWidget extends StatelessWidget {
-  final VoidCallback? onPressed;
-  final Widget child;
-  final Color? backgroundColor;
-  final Color? foregroundColor;
-
-  /// Semantic label for screen readers. Required for accessibility.
-  final String semanticLabel;
-
-  /// Whether to show press animation feedback.
-  final bool enablePressAnimation;
-
-  const FloatingActionButtonWidget({
-    super.key,
-    required this.onPressed,
-    required this.child,
-    required this.semanticLabel,
-    this.backgroundColor,
-    this.foregroundColor,
-    this.enablePressAnimation = true,
-  });
-
-  /// Message FAB for conversations. `semanticLabel` is required so the caller
-  /// supplies a localized string (e.g. `context.l10n.messagingNewConversation`)
-  /// — a const default here would lock the screen-reader label to one language.
-  const FloatingActionButtonWidget.message({
-    super.key,
-    required this.onPressed,
-    required this.semanticLabel,
-    this.enablePressAnimation = true,
-  }) : child = const ButleryIcon(ButleryIcons.messageSquare),
-       backgroundColor = null,
-       foregroundColor = null;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    // FloatingActionButton puts its tooltip on a node above its button node,
-    // leaving the button unnamed; the name goes inside the button instead.
-    final result = Tooltip(
-      message: semanticLabel,
-      excludeFromSemantics: true,
-      child: PressFill(
-        surface: PressSurface.ink,
-        child: FloatingActionButton(
-          onPressed: onPressed,
-          backgroundColor:
-              backgroundColor ?? AppModeColors.actionFill(brightness),
-          foregroundColor:
-              foregroundColor ?? AppModeColors.onActionFill(brightness),
-          child: Semantics(label: semanticLabel, child: child),
-        ),
-      ),
-    );
-
-    if (!enablePressAnimation) return result;
-    return AnimatedPressable(enabled: onPressed != null, child: result);
   }
 }
 

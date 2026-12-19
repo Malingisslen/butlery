@@ -858,9 +858,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagingTitle => 'Messages';
 
   @override
-  String get messagingNewConversation => 'New conversation';
-
-  @override
   String get messagingLoadingConversations => 'Loading conversations …';
 
   @override
