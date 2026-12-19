@@ -23,6 +23,10 @@
  *   `recipeSharerIds` gets their share's readers from the new members, and a
  *   leaver stops sharing with it (`household-recipe-share-store.ts`).
  *
+ * - The household week stops applying to a member (del 5a): they get its
+ *   dishes for this and coming weeks as their own week
+ *   (`household-week-handover.ts`).
+ *
  * Who departed is read from the event's before and after, so a retry finds
  * the same uids, and a write that removes nobody reads nothing. Each changed
  * week is rewritten in its own transaction with a new `revId` and the old one
@@ -51,6 +55,7 @@ import { syncHouseholdChatLink } from "./household-chat-link";
 import { deleteHouseholdSubcollections } from "./household-subcollections";
 import { syncHouseholdMembers } from "./household-recipe-access-store";
 import { syncHouseholdShares } from "./household-recipe-share-store";
+import { handOverHouseholdWeek } from "./household-week-handover";
 
 export const WEEK_PAGE_SIZE = 50;
 /** About twenty years of weeks; a household holding more is planted. */
@@ -324,18 +329,21 @@ export async function handleHouseholdWritten(
   householdId: string,
   before: DocumentData | undefined,
   after: DocumentData | undefined,
+  now: Date = new Date(),
 ): Promise<void> {
   if (after === undefined) {
     if (before === undefined) return;
     // A retried delete may run after the group re-created the household
     // under the same id; what lies under it is then the new household's.
     const householdRef = db.collection(Collections.households).doc(householdId);
-    const now = await householdRef.get();
-    if (now.exists) return;
+    const current = await householdRef.get();
+    if (current.exists) return;
     // Access goes first, so a delete that fails and is retried does not keep
     // recipes open to the household meanwhile.
     await syncHouseholdMembers(db, householdId, [], new Date());
     await syncHouseholdShares(db, before, undefined, new Date());
+    // Before the weeks go with the household.
+    await handOverHouseholdWeek(db, householdId, before, undefined, now);
     await deleteHouseholdSubcollections(db, householdRef);
     const linked = before.conversationId;
     if (isValidDocId(linked)) {
@@ -377,6 +385,9 @@ export async function handleHouseholdWritten(
       });
     }
   }
+  // After access, so a failed copy that is retried does not keep recipes open
+  // to a leaver; the copy takes only dishes, which the scrub leaves alone.
+  await handOverHouseholdWeek(db, householdId, before, after, now);
 }
 
 export const onHouseholdWritten = onDocumentWritten(

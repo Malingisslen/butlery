@@ -8550,6 +8550,10 @@
       }
     }
   },
+  "householdLeaveWeekCopyNote": "If you share a week, you get a copy of this week's and coming weeks' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.",
+  "@householdLeaveWeekCopyNote": {
+    "description": "Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks."
+  },
   "groupLeaveAction": "Leave group",
   "recipeDeleteWarning": "The recipe moves to the trash and stays there for 30 days.",
   "commentEditHint": "Edit your comment",

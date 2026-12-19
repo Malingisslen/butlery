@@ -105,11 +105,13 @@ class CommonDialogActions {
   static Future<bool?> showLeaveGroupConfirmation({
     required BuildContext context,
     required String groupName,
+    String? extra,
   }) {
+    final base = context.l10n.groupLeaveMessage(groupName);
     return showActionConfirmation(
       context: context,
       title: context.l10n.groupLeaveTitle,
-      message: context.l10n.groupLeaveMessage(groupName),
+      message: extra == null ? base : '$base\n\n$extra',
       confirmText: context.l10n.groupLeaveAction,
       isDangerous: true,
     );
