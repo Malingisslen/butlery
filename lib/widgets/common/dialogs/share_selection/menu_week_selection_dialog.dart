@@ -1,7 +1,7 @@
 // lib/widgets/common/dialogs/share_selection/menu_week_selection_dialog.dart
 
 import 'package:clock/clock.dart';
-import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -62,14 +62,9 @@ class _MenuWeekSelectionDialogState extends State<MenuWeekSelectionDialog> {
             mainAxisSize: MainAxisSize.min,
             children: _weekStarts
                 .map(
-                  // Each week is a 48 dp row with the canonical focus ring
-                  // around it, never a saffron tint (
-                  // block288 CSR::ROLE::radio::FOCUSED).
-                  (weekStart) => ButleryControlFocus(
-                    child: RadioListTile<DateTime>(
-                      value: weekStart,
-                      title: Text(_label(context, weekStart)),
-                    ),
+                  (weekStart) => ButleryRadioRow<DateTime>(
+                    value: weekStart,
+                    title: _label(context, weekStart),
                   ),
                 )
                 .toList(),

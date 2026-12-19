@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/list/hairline_tile.dart';
 
 class ButleryCheckbox extends StatelessWidget {
   const ButleryCheckbox({
@@ -167,15 +168,17 @@ class ButleryCheckboxTile extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         checked: value,
-        child: ListTile(
-          enabled: onChanged != null,
-          onTap: onChanged == null ? null : () => onChanged(!value),
-          dense: dense,
-          contentPadding: contentPadding,
-          leading: boxFirst ? box : secondary,
-          trailing: boxFirst ? secondary : box,
-          title: title,
-          subtitle: subtitle,
+        child: HairlineTile(
+          child: ListTile(
+            enabled: onChanged != null,
+            onTap: onChanged == null ? null : () => onChanged(!value),
+            dense: dense,
+            contentPadding: contentPadding,
+            leading: boxFirst ? box : secondary,
+            trailing: boxFirst ? secondary : box,
+            title: title,
+            subtitle: subtitle,
+          ),
         ),
       ),
     );

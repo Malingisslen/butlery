@@ -99,6 +99,11 @@
       "kitClass": "b-pill",
       "widget": "UnifiedBadge / ButleryBetygPill",
       "path": "lib/widgets/common/badges/unified_badge.dart"
+    },
+    {
+      "kitClass": "b-hairline-tile",
+      "widget": "HairlineTile",
+      "path": "lib/widgets/common/list/hairline_tile.dart"
     }
   ]
 }

@@ -20,6 +20,7 @@ import 'package:butlery/views/admin/widgets/admin_top_bar.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/butlery_focus_ring.dart';
 import 'package:butlery/widgets/common/dialogs/share_selection/menu_week_selection_dialog.dart';
+import 'package:butlery/widgets/common/list/hairline_tile.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 
 class _TopBarHarness extends StatefulWidget {
@@ -120,7 +121,8 @@ void main() {
         matching: find.byWidgetPredicate(
           (w) =>
               w is ButleryControlFocus &&
-              w.child is RadioListTile<ReportReason>,
+              w.child is HairlineTile &&
+              (w.child as HairlineTile).child is RadioListTile<ReportReason>,
         ),
       );
       expect(rows, findsNWidgets(5));

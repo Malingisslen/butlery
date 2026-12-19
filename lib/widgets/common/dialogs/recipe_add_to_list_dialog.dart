@@ -12,7 +12,7 @@ import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
@@ -283,8 +283,6 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
     ];
   }
 
-  // Rows are chosen by list id; the focus ring and 48 dp come from
-  // ButleryControlFocus like the other radio rows (P4-U10, P4-U16).
   static const _createNewValue = '\u0000new';
 
   List<Widget> _buildListChoices(BuildContext context) {
@@ -305,49 +303,45 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final list in _availableLists)
-              ButleryControlFocus(
-                child: RadioListTile<String>(
-                  key: ValueKey('recipeListChoice_${list.id}'),
-                  value: list.id,
-                  title: Text(list.name),
-                  subtitle: Text(
-                    '${l10n.shoppingItemCount(list.totalItems)} · ${list.type == ListType.collaborative ? l10n.dialogShared : l10n.dialogPrivate}',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
+              ButleryRadioRow<String>(
+                key: ValueKey('recipeListChoice_${list.id}'),
+                value: list.id,
+                title: list.name,
+                subtitleWidget: Text(
+                  '${l10n.shoppingItemCount(list.totalItems)} · ${list.type == ListType.collaborative ? l10n.dialogShared : l10n.dialogPrivate}',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: cs.onSurfaceVariant,
                   ),
                 ),
               ),
-            ButleryControlFocus(
-              child: RadioListTile<String>(
-                key: const ValueKey('recipeListChoice_new'),
-                value: _createNewValue,
-                title: Text(l10n.shoppingCreateList),
-                subtitle: _isCreatingNew
-                    ? Form(
-                        key: _formKey,
-                        child: Padding(
-                          padding: const EdgeInsets.only(
-                            top: AppDimensions.space4,
-                          ),
-                          child: StyledInput(
-                            controller: _newListNameController,
-                            label: l10n.shoppingListName,
-                            hint: l10n.dialogShoppingListNameHint,
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return l10n.dialogEnterListName;
-                              }
-                              if (value.trim().length < 2) {
-                                return l10n.dialogNameMinTwoChars;
-                              }
-                              return null;
-                            },
-                          ),
+            ButleryRadioRow<String>(
+              key: const ValueKey('recipeListChoice_new'),
+              value: _createNewValue,
+              title: l10n.shoppingCreateList,
+              subtitleWidget: _isCreatingNew
+                  ? Form(
+                      key: _formKey,
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          top: AppDimensions.space4,
                         ),
-                      )
-                    : Text(l10n.dialogCreateNewListForIngredients),
-              ),
+                        child: StyledInput(
+                          controller: _newListNameController,
+                          label: l10n.shoppingListName,
+                          hint: l10n.dialogShoppingListNameHint,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return l10n.dialogEnterListName;
+                            }
+                            if (value.trim().length < 2) {
+                              return l10n.dialogNameMinTwoChars;
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                    )
+                  : Text(l10n.dialogCreateNewListForIngredients),
             ),
           ],
         ),
