@@ -25023,9 +25023,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminProposalNutritionEdit => 'Change';
 
   @override
-  String get weekEditLabel => 'What do you want to change?';
-
-  @override
   String get weekEditHint =>
       'What do you want to change? Write in Swedish, e.g. byt tisdag till pasta';
 

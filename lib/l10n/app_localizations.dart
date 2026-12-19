@@ -37667,12 +37667,6 @@ abstract class AppLocalizations {
   /// **'Ändring'**
   String get adminProposalNutritionEdit;
 
-  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): field label
-  ///
-  /// In sv, this message translates to:
-  /// **'Vad vill du ändra?'**
-  String get weekEditLabel;
-
   /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so
   ///
   /// In sv, this message translates to:

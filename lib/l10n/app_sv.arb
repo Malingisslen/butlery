@@ -21017,8 +21017,6 @@
     }
   },
   "adminProposalNutritionEdit": "Ändring",
-  "weekEditLabel": "Vad vill du ändra?",
-  "@weekEditLabel": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): field label"},
   "weekEditHint": "Vad vill du ändra? Till exempel: byt tisdag till pasta",
   "@weekEditHint": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so"},
   "weekEditExampleSwap": "Byt tisdag till pasta",
