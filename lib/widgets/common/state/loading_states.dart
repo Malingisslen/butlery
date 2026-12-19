@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/state/delayed_skeleton.dart';
 import 'package:butlery/widgets/common/state/state_enums.dart';
@@ -93,7 +94,11 @@ class LoadingStates {
         horizontal: AppDimensions.space4,
         vertical: AppDimensions.space4,
       ),
-      child: Card(
+      child: StyledCard(
+        margin: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.space16,
+          vertical: AppDimensions.space8,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(AppDimensions.space4),
           child: Row(

@@ -8,6 +8,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_auto_save_manager.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -115,7 +116,7 @@ class DraftRecoveryDialog extends StatelessWidget {
     final draftTitle = draft.title.isEmpty
         ? context.l10n.draftUnnamedRecipe
         : draft.title;
-    return Card(
+    return StyledCard(
       margin: const EdgeInsets.only(bottom: AppDimensions.space4),
       child: Semantics(
         label: context.l10n.a11yDraftRecoverTile,
