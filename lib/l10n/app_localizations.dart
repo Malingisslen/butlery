@@ -19556,7 +19556,7 @@ abstract class AppLocalizations {
   /// Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks.
   ///
   /// In sv, this message translates to:
-  /// **'Du får en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.'**
+  /// **'Har ni en gemensam vecka får du en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.'**
   String get householdLeaveWeekCopyNote;
 
   /// No description provided for @groupLeaveAction.

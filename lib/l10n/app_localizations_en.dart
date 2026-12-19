@@ -12823,7 +12823,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdLeaveWeekCopyNote =>
-      'You get a copy of this week\'s and coming weeks\' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.';
+      'If you share a week, you get a copy of this week\'s and coming weeks\' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.';
 
   @override
   String get groupLeaveAction => 'Leave group';

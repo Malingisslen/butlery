@@ -12737,7 +12737,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get householdLeaveWeekCopyNote =>
-      'Du får en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.';
+      'Har ni en gemensam vecka får du en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.';
 
   @override
   String get groupLeaveAction => 'Lämna grupp';
