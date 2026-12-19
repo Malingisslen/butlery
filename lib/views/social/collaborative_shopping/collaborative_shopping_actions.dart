@@ -193,7 +193,6 @@ class CollaborativeShoppingActions extends BaseActionHandler
         completedItems.length,
       ),
       confirmActionText: context.l10n.collaborativeClearAll,
-      confirmationIcon: ButleryIcons.listX,
       isDangerous: true,
       successMessage: context.l10n.collaborativeCompletedItemsCleared(
         completedItems.length,

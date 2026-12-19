@@ -1,5 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/social/groups/shared/group_dialog_components.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -16,11 +17,42 @@ void main() {
           onPrimaryAction: () {},
           onSecondaryAction: () {},
           isLoading: false,
-          primaryActionIcon: ButleryIcons.check,
         ),
       ),
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('DialogFooter stacks Avbryt under a full-width primary with no '
+      'glyph', (tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: DialogFooter(
+          primaryActionText: 'Spara',
+          secondaryActionText: 'Avbryt',
+          onPrimaryAction: () {},
+          onSecondaryAction: () {},
+          isLoading: false,
+        ),
+      ),
+    );
+
+    final primary = find.widgetWithText(FilledButton, 'Spara');
+    final cancel = find.text('Avbryt');
+    expect(
+      tester.getTopLeft(cancel).dy,
+      greaterThan(tester.getBottomLeft(primary).dy),
+    );
+    expect(
+      tester.getSize(primary).width,
+      greaterThan(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio - 64,
+      ),
+    );
+    expect(
+      find.descendant(of: primary, matching: find.byType(ButleryIcon)),
+      findsNothing,
+    );
   });
 }

@@ -14,7 +14,6 @@ import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -110,7 +109,6 @@ class _TestActionDialog extends BaseActionDialog<int> {
     this.titleText = 'Action',
     this.actionLabel = 'Go',
     this.cancelLabel,
-    this.icon,
     this.validateOk = true,
     this.destructive = false,
     this.actionStyle,
@@ -123,7 +121,6 @@ class _TestActionDialog extends BaseActionDialog<int> {
   final String titleText;
   final String actionLabel;
   final String? cancelLabel;
-  final Widget? icon;
   final bool validateOk;
   final bool destructive;
   final ButtonStyle? actionStyle;
@@ -137,9 +134,6 @@ class _TestActionDialog extends BaseActionDialog<int> {
 
   @override
   String? get cancelButtonText => cancelLabel;
-
-  @override
-  Widget get actionButtonIcon => icon ?? const ButleryIcon(ButleryIcons.check);
 
   @override
   bool validateBeforeAction() => validateOk;
@@ -252,7 +246,7 @@ void main() {
       expect(find.text('OK'), findsNothing);
     });
 
-    testWidgets('isDangerous → the caller-named label, delete icon and onError '
+    testWidgets('isDangerous → the caller-named label, no icon and onError '
         'text on the error fill', (tester) async {
       await tester.pumpWidget(_wrap(_trigger(() {})));
       final ctx = tester.element(find.byType(ElevatedButton));
@@ -266,7 +260,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Radera receptet'), findsOneWidget);
-      expect(find.byIcon(ButleryIcons.trash2), findsOneWidget);
+      expect(find.byIcon(ButleryIcons.trash2), findsNothing);
       // BUT-2366: the label sits on the error fill in onError, not in
       // surfaceContainerHighest.
       final button = tester.widget<ButtonStyleButton>(

@@ -14,7 +14,6 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/views/messaging/chat_view/chat_view_facade.dart';
 
@@ -147,7 +146,6 @@ class SharedContentActions {
         ),
       ),
       confirmText: context.l10n.commonHide,
-      icon: ButleryIcons.eyeOff,
     );
 
     if (shouldDismiss == true) {
@@ -190,7 +188,6 @@ class SharedContentActions {
         ),
       ),
       confirmText: context.l10n.commonHide,
-      icon: ButleryIcons.eyeOff,
     );
 
     if (shouldDismiss == true) {
@@ -232,7 +229,6 @@ class SharedContentActions {
         ),
       ),
       confirmText: context.l10n.commonHide,
-      icon: ButleryIcons.eyeOff,
     );
 
     if (shouldDismiss == true) {
@@ -268,7 +264,6 @@ class SharedContentActions {
       title: context.l10n.unshareRecipeTitle,
       message: context.l10n.unshareRecipeConfirm(sharedRecipe.recipeTitle),
       confirmText: context.l10n.unshareButton,
-      icon: ButleryIcons.x,
       isDangerous: true,
     );
 
@@ -310,7 +305,6 @@ class SharedContentActions {
       title: context.l10n.unshareMenuTitle,
       message: context.l10n.unshareMenuConfirm(sharedMenu.menuTitle),
       confirmText: context.l10n.unshareButton,
-      icon: ButleryIcons.x,
       isDangerous: true,
     );
 
@@ -343,7 +337,6 @@ class SharedContentActions {
         sharedShoppingList.listName,
       ),
       confirmText: context.l10n.unshareButton,
-      icon: ButleryIcons.x,
       isDangerous: true,
     );
 

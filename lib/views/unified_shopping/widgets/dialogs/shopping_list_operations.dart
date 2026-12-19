@@ -15,7 +15,6 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/views/unified_shopping/widgets/dialogs/no_friends_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/core/utils/validation_utils.dart';
@@ -324,7 +323,6 @@ class ShoppingListOperations {
       message: context.l10n.shoppingConvertToPersonalWarning,
       confirmText: context.l10n.shoppingConvertToPersonal,
       isDangerous: true,
-      dangerIcon: ButleryIcons.lock,
     );
 
     if (confirmed != true) return;

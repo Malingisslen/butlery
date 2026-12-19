@@ -276,7 +276,6 @@ class _FriendProfileViewState extends State<FriendProfileView> {
       context,
       title: context.l10n.friendRemoveConfirmTitle(friend.displayName),
       primaryActionText: context.l10n.friendProfileRemoveFriend,
-      primaryActionIcon: ButleryIcons.userMinus,
     );
 
     if (shouldRemove == true && context.mounted) {

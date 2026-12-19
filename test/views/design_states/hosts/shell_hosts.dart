@@ -17,7 +17,6 @@ import 'package:butlery/views/admin/feedback_inbox_view.dart';
 import 'package:butlery/views/auth/email_verification_view.dart';
 import 'package:butlery/views/legal/community_guidelines_view.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
@@ -94,7 +93,6 @@ final shellHosts = <String, StateHost>{
           context,
           title: sv.householdAllergenShareConfirmTitle,
           message: sv.householdAllergenShareConfirmBody,
-          primaryActionIcon: ButleryIcons.lock,
           primaryActionText: sv.householdAllergenShareConfirmAction,
         ),
       ),

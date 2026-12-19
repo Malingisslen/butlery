@@ -10,7 +10,6 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 
 // ViewModels
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// Refactored FriendRequestActions using BaseActionHandler
 /// This class provides standardized friend request operations with:
@@ -53,7 +52,6 @@ class FriendRequestActions extends BaseActionHandler with ActionStateMixin {
         requestIds.length,
       ),
       confirmActionText: context.l10n.socialAcceptAll,
-      confirmationIcon: ButleryIcons.circleCheck,
       errorMessage: context.l10n.socialCouldNotAcceptAllRequests,
       metadata: {
         'request_count': requestIds.length,
@@ -105,7 +103,6 @@ class FriendRequestActions extends BaseActionHandler with ActionStateMixin {
         requestIds.length,
       ),
       confirmActionText: context.l10n.socialRejectAll,
-      confirmationIcon: ButleryIcons.userMinus,
       isDangerous: true,
       errorMessage: context.l10n.socialCouldNotRejectAllRequests,
       metadata: {
@@ -158,7 +155,6 @@ class FriendRequestActions extends BaseActionHandler with ActionStateMixin {
         requestIds.length,
       ),
       confirmActionText: context.l10n.socialCancelAll,
-      confirmationIcon: ButleryIcons.x,
       isDangerous: true,
       errorMessage: context.l10n.socialCouldNotCancelAllRequests,
       metadata: {

@@ -138,8 +138,7 @@ class _HouseholdAllergenFilterTileState
           : '$body\n\n${l10n.householdAllergenRosterIncomplete}',
       // The red confirm: this is the one settings toggle whose wrong tap has
       // a child-safety consequence, so it should carry gravity. But it is NOT
-      // a delete, so the warning icon replaces the default trash icon.
-      primaryActionIcon: ButleryIcons.triangleAlert,
+      // a delete.
       primaryActionText: l10n.commonTurnOff,
       secondaryActionText: l10n.commonCancel,
     );

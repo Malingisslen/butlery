@@ -1307,7 +1307,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
       title: context.l10n.recipeSourceReextractConfirmTitle,
       message: context.l10n.recipeSourceReextractConfirmMessage,
       confirmText: context.l10n.recipeSourceReextractConfirmAction,
-      icon: ButleryIcons.refreshCw,
       isDangerous: true,
     );
     if (confirmed != true || !context.mounted) return;

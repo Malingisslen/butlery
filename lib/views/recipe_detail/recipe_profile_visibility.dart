@@ -98,7 +98,6 @@ Future<void> changeProfileVisibility(
       message: l10n.recipeProfileVisibilityConfirmBody,
       confirmText: l10n.recipeProfileVisibilityConfirmAction,
       cancelText: l10n.recipeProfileVisibilityCancel,
-      icon: ButleryIcons.eye,
     );
     if (confirmed != true || !context.mounted) return;
   }

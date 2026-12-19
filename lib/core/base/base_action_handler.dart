@@ -79,7 +79,6 @@ abstract class BaseActionHandler {
     required String confirmationMessage,
     required String confirmActionText,
     String? cancelActionText,
-    IconData? confirmationIcon,
     bool isDangerous = false,
     String? successMessage,
     String? errorMessage,
@@ -95,7 +94,6 @@ abstract class BaseActionHandler {
       message: confirmationMessage,
       confirmText: confirmActionText,
       cancelText: cancelActionText ?? context.l10n.commonCancel,
-      icon: confirmationIcon,
       isDangerous: isDangerous,
     );
 

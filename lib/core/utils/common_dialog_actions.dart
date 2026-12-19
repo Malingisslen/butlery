@@ -8,7 +8,6 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 class CommonDialogActions {
   /// Asks before content stops existing or is lifted out of a list.
@@ -76,15 +75,13 @@ class CommonDialogActions {
   }
 
   /// A confirmation with a caller-named action. [isDangerous] draws the
-  /// destructive dialog with [icon] on its button; otherwise [icon] sits on the button
-  /// too.
+  /// destructive dialog.
   static Future<bool?> showActionConfirmation({
     required BuildContext context,
     required String title,
     required String message,
     required String confirmText,
     String? cancelText,
-    IconData? icon,
     bool isDangerous = false,
   }) {
     if (isDangerous) {
@@ -94,7 +91,6 @@ class CommonDialogActions {
         message: message,
         primaryActionText: confirmText,
         secondaryActionText: cancelText,
-        primaryActionIcon: icon ?? ButleryIcons.trash2,
       );
     }
     return ConfirmationDialog.show(
@@ -103,7 +99,6 @@ class CommonDialogActions {
       message: message,
       primaryActionText: confirmText,
       secondaryActionText: cancelText,
-      primaryActionIcon: icon,
     );
   }
 
@@ -116,7 +111,6 @@ class CommonDialogActions {
       title: context.l10n.groupLeaveTitle,
       message: context.l10n.groupLeaveMessage(groupName),
       confirmText: context.l10n.groupLeaveAction,
-      icon: ButleryIcons.logOut,
       isDangerous: true,
     );
   }
@@ -129,7 +123,6 @@ class CommonDialogActions {
       title: context.l10n.unsavedChangesTitle,
       message: context.l10n.unsavedChangesMessage,
       confirmText: context.l10n.cancelWithoutSaving,
-      icon: ButleryIcons.x,
       isDangerous: true,
     );
   }
