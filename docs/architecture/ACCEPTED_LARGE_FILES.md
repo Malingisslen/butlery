@@ -196,7 +196,6 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `smart_import_view.dart` | 463 | Facade-extracted to `lib/views/smart_import/` per BUT-1154 (was 817, now 383 — well under 500; kept in table for history) |
 | `recipe_form_viewmodel.dart` | 1045 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. Refreshed 2026-12-05: 942 before BUT-2518 del 4 and 953 after it compared baked-in parts in `hasUnsavedChanges`, 971 after del 5c added the related-from-import link after save and the typed-part draft hooks. Refreshed 2026-12-09: 980 before the källtext follow-ups and 999 after they delegated the stored page text to `stored_source_text.dart`. Refreshed 2026-12-11: the Original tab added two getters for the source text and the unsure lines. |
 | `personal_tag_selector.dart` | 577 | Tag picker widget |
-| `adaptive_navigation.dart` | 341 | Bottom nav / side nav adaptive widget |
 | `universal_image_manager.dart` | 590 | Image management widget |
 | `friends_invitations_operations.dart` | 706 | Invitation operations |
 | `chat_viewmodel.dart` | 791 | Chat screen VM. |

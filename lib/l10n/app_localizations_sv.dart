@@ -5700,9 +5700,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get navigationGoHome => 'Till start';
 
   @override
-  String get navigationSubtitle => 'Din receptsamling';
-
-  @override
   String get permissionCopy => 'Kopia';
 
   @override

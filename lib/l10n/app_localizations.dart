@@ -8924,12 +8924,6 @@ abstract class AppLocalizations {
   /// **'Till start'**
   String get navigationGoHome;
 
-  /// No description provided for @navigationSubtitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Din receptsamling'**
-  String get navigationSubtitle;
-
   /// No description provided for @permissionCopy.
   ///
   /// In sv, this message translates to:
