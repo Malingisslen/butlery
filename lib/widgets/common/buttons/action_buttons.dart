@@ -52,11 +52,7 @@ class ActionButtons {
   ) {
     final semantics = isLoading ? null : semanticLabel;
     if (!isExpanded || !isLargeText(context)) {
-      return Text(
-        text,
-        semanticsLabel: semantics,
-        textAlign: TextAlign.center,
-      );
+      return Text(text, semanticsLabel: semantics, textAlign: TextAlign.center);
     }
     return WholeWordText(
       text,
@@ -115,8 +111,7 @@ class ActionButtons {
     final theme = Theme.of(context);
     final filled =
         style != ActionButtonStyle.outlined &&
-        style != ActionButtonStyle.outlinedOnInk &&
-        style != ActionButtonStyle.danger;
+        style != ActionButtonStyle.outlinedOnInk;
     // The secondary button rests on the raised surface behind an outline, so
     // its busy line takes the text colour, not the filled button's.
     final onFill = filled && style != ActionButtonStyle.secondary;
@@ -131,7 +126,7 @@ class ActionButtons {
       ),
       ActionButtonStyle.outlinedOnInk =>
         ComponentThemes.outlinedOnInkButtonStyle(theme.colorScheme),
-      ActionButtonStyle.danger => ComponentThemes.deleteButtonStyle(
+      ActionButtonStyle.danger => ComponentThemes.dangerButtonStyle(
         theme.colorScheme,
       ),
     };
@@ -190,10 +185,7 @@ class ActionButtons {
     // (`semanticsLabel` on its text); a Semantics wrapper here would read it
     // twice (BUT-2253, ui-conventions rule 6).
     if (!enablePressAnimation) return sized;
-    return AnimatedPressable(
-      enabled: effectiveOnPressed != null,
-      child: sized,
-    );
+    return AnimatedPressable(enabled: effectiveOnPressed != null, child: sized);
   }
 
   /// Primary action button convenience method
@@ -276,10 +268,7 @@ class ActionButtons {
         : button;
 
     if (!enablePressAnimation || isLoading) return result;
-    return AnimatedPressable(
-      enabled: true,
-      child: result,
-    );
+    return AnimatedPressable(enabled: true, child: result);
   }
 
   /// Secondary action button convenience method
@@ -338,8 +327,8 @@ class ActionButtons {
     );
   }
 
-  /// The red outlined button of a destructive action that sits in a page
-  /// rather than a dialog (Radera konto, Radera innehåll).
+  /// The destructive action that sits in a page rather than a dialog
+  /// (Radera konto, Radera innehåll).
   static Widget dangerButton(
     BuildContext context, {
     Key? key,
@@ -399,10 +388,7 @@ class ActionButtons {
           Flexible(
             // BUT-2193: a label wraps rather than ellipsising; a button
             // never cuts its own name (systemtextstorlek).
-            child: Text(
-              effectiveLabel,
-              textAlign: TextAlign.center,
-            ),
+            child: Text(effectiveLabel, textAlign: TextAlign.center),
           ),
           if (icon != null && !isLoading && iconAtEnd)
             Padding(
@@ -442,10 +428,7 @@ class ActionButtons {
     }
 
     if (!enablePressAnimation) return sized;
-    return AnimatedPressable(
-      enabled: effectiveOnPressed != null,
-      child: sized,
-    );
+    return AnimatedPressable(enabled: effectiveOnPressed != null, child: sized);
   }
 }
 
@@ -507,18 +490,13 @@ class FloatingActionButtonWidget extends StatelessWidget {
     );
 
     if (!enablePressAnimation) return result;
-    return AnimatedPressable(
-      enabled: onPressed != null,
-      child: result,
-    );
+    return AnimatedPressable(enabled: onPressed != null, child: result);
   }
 }
 
 /// Button style enumeration
 /// [onInk] and [outlinedOnInk] are for a button that sits on surface.ink
 /// (the Hem hero band, an ink overlay), where the ink primary would vanish.
-///
-/// [danger] is the red outlined button of a destructive action.
 enum ActionButtonStyle {
   primary,
   secondary,

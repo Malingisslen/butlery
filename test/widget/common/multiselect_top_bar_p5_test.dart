@@ -409,9 +409,13 @@ void main() {
         final label = tester.widget<RichText>(
           find.descendant(of: button, matching: find.byType(RichText)).first,
         );
+        // The delete button is a filled danger button, so its disabled label
+        // is the filled-button disabled ink, not the outlined one.
         expect(
           label.text.style?.color,
-          AppModeColors.textSecondaryOnRaised(Brightness.light),
+          key == 'mina-recept-bulk-delete'
+              ? AppTheme.lightTheme.colorScheme.onSurface
+              : AppModeColors.textSecondaryOnRaised(Brightness.light),
           reason: key,
         );
         expect(
