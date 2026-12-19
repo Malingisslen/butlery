@@ -1,8 +1,11 @@
+import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/viewmodels/menu/week_template_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/menu/templates/week_template_preview_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_dialogs.dart';
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:flutter/material.dart';
 
 /// BUT-2522: the week menu's "Mallar och sparade menyer" sheet, with the
@@ -25,6 +28,19 @@ Future<void> showTemplatesAndSavedMenus(
         calendar: calendar,
         name: template.name,
         entries: entries,
+      );
+    },
+    // Hushållet del 5a-ii: an own week kept under the household week is put
+    // on the shown week the way a template is.
+    onUseOwnWeek: (week) {
+      if (!context.mounted) return;
+      showWeekTemplatePreview(
+        context,
+        calendar: calendar,
+        name: context.l10n.ownWeekRowTitle(
+          IsoWeekUtils.isoWeekNumber(week.weekStartDate),
+        ),
+        entries: WeekTemplateEntry.fromPlan(week),
       );
     },
     onRenameWeekTemplate: (menuId, name) async {

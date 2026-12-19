@@ -36,6 +36,8 @@ import {
   MAX_CONTRIBUTOR_UIDS,
 } from "../groups/remove-chat-group-member";
 import * as path from "path";
+import firebase from "firebase/compat/app";
+import "firebase/compat/firestore";
 import {
   initializeTestEnvironment,
   RulesTestEnvironment,
@@ -1503,6 +1505,48 @@ test("V9: someone else cannot write variants on a person's week", async () => {
     env.authenticatedContext(STRANGER_UID).firestore()
       .doc(`weekly_menu_plans/${OWNER_UID}_2026-W43`)
       .set(planBody(OWNER_UID, { variants: [variantRow()] })),
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Hushållet del 5a-ii: "Dina egna veckor" reads the owner's coming weeks one
+// document at a time (`fetchOwnUpcomingWeeks`), because the read rule is a
+// regex on `planId`, which a list query cannot satisfy. Measured here.
+// ---------------------------------------------------------------------------
+
+test("MEASUREMENT: an id-range list query is refused even to the owner", async () => {
+  await env.withSecurityRulesDisabled(async (admin) => {
+    await admin
+      .firestore()
+      .doc(`weekly_menu_plans/${OWNER_UID}_2026-W52`)
+      .set(planBody(OWNER_UID));
+  });
+  const ctx = env.authenticatedContext(OWNER_UID);
+  await assertFails(
+    ctx
+      .firestore()
+      .collection("weekly_menu_plans")
+      .where(firebase.firestore.FieldPath.documentId(), ">=", `${OWNER_UID}_2026-W52`)
+      .where(firebase.firestore.FieldPath.documentId(), "<", `${OWNER_UID}_\uf8ff`)
+      .limit(12)
+      .get()
+  );
+});
+
+test("the owner reads a coming week by id, and a missing one too", async () => {
+  const ctx = env.authenticatedContext(OWNER_UID);
+  const db = ctx.firestore();
+  const found = await assertSucceeds(
+    db.doc(`weekly_menu_plans/${OWNER_UID}_2026-W52`).get()
+  );
+  if (!found.exists) throw new Error("seeded week not found");
+  await assertSucceeds(db.doc(`weekly_menu_plans/${OWNER_UID}_2027-W01`).get());
+});
+
+test("someone else cannot read the owner's coming week by id", async () => {
+  const ctx = env.authenticatedContext(STRANGER_UID);
+  await assertFails(
+    ctx.firestore().doc(`weekly_menu_plans/${OWNER_UID}_2026-W52`).get()
   );
 });
 

@@ -24569,6 +24569,21 @@ class AppLocalizationsSv extends AppLocalizations {
       'Någon i hushållet har redan ändrat varan.';
 
   @override
+  String get householdJoinOwnWeeksSentence =>
+      'Dina egna veckor finns kvar under Mallar och sparade menyer.';
+
+  @override
+  String get ownWeeksSectionTitle => 'Dina egna veckor';
+
+  @override
+  String get ownWeeksLoadFailed => 'Dina egna veckor gick inte att hämta.';
+
+  @override
+  String ownWeekRowTitle(int week) {
+    return 'Vecka $week';
+  }
+
+  @override
   String get householdJoinPantrySentence =>
       'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.';
 

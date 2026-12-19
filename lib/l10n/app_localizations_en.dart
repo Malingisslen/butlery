@@ -24774,6 +24774,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Someone in the household has already changed this item.';
 
   @override
+  String get householdJoinOwnWeeksSentence =>
+      'Your own weeks stay under Templates and saved menus.';
+
+  @override
+  String get ownWeeksSectionTitle => 'Your own weeks';
+
+  @override
+  String get ownWeeksLoadFailed => 'Your own weeks could not be loaded.';
+
+  @override
+  String ownWeekRowTitle(int week) {
+    return 'Week $week';
+  }
+
+  @override
   String get householdJoinPantrySentence =>
       'Your pantry items are combined with the household\'s, and this can\'t be undone.';
 
