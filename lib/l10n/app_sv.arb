@@ -4508,7 +4508,6 @@
   },
   "sharedShowImported": "Visa importerade",
   "sharedShowingImported": "Visar importerade",
-  "sharedTapToSeeAllItems": "Tryck för att se alla varor",
   "sharedByName": "Delad av {name}",
   "@sharedByName": {
     "placeholders": {

@@ -10622,12 +10622,6 @@ abstract class AppLocalizations {
   /// **'Visar importerade'**
   String get sharedShowingImported;
 
-  /// No description provided for @sharedTapToSeeAllItems.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tryck för att se alla varor'**
-  String get sharedTapToSeeAllItems;
-
   /// No description provided for @sharedByName.
   ///
   /// In sv, this message translates to:

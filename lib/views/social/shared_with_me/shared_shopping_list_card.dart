@@ -135,8 +135,6 @@ class SharedShoppingListCard {
                 title: context.l10n.shoppingItemCountText(
                   sharedShoppingList.itemCount,
                 ),
-                subtitle: context.l10n.sharedTapToSeeAllItems,
-                showChevron: true,
               );
             },
           ),
