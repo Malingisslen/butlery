@@ -207,6 +207,9 @@ void main() {
       h.seedWeek(7);
       await open(tester);
 
+      // The "Vad vill du ändra?" field above the calendar pushes the button
+      // below the fold of the test screen.
+      await tester.ensureVisible(find.byKey(_replanKey));
       await tester.tap(find.byKey(_replanKey));
       await tester.pumpAndSettle();
 
@@ -241,6 +244,27 @@ void main() {
 
       expect(h.repository.saves, hasLength(saved), reason: 'nothing saved');
       expect(find.text(_sv.menuUndoWeekChanged), findsOneWidget);
+    });
+  });
+
+  group('"Vad vill du ändra?" field', () {
+    testWidgetsOnMonday('is mounted over a partly filled Kalender week, and '
+        'gone in Lista and while the wish box is open', (tester) async {
+      h.seedWeek(3);
+      await open(tester);
+      final hint = find.text(_sv.weekEditHint);
+      expect(hint, findsOneWidget, reason: 'Kalender, week partly filled');
+
+      await tester.tap(find.text('Lista'));
+      await tester.pumpAndSettle();
+      expect(hint, findsNothing, reason: 'Lista');
+
+      await tester.tap(find.text('Kalender'));
+      await tester.pumpAndSettle();
+      expect(hint, findsOneWidget, reason: 'back in Kalender');
+
+      await h.openWish(tester);
+      expect(hint, findsNothing, reason: 'the wish box is open');
     });
   });
 

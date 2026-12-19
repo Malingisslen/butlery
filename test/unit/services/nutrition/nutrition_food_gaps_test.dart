@@ -56,6 +56,10 @@ void main() {
         'counted Hönsbuljong pasta el. pulver storhushåll 10.0',
     '2 tärningar svampbuljong':
         'counted Grönsaksbuljong pasta el. pulver storhushåll 20.0',
+    '2 dl syrad grädde': 'counted Crème fraiche fett 32% 200.0',
+    '2 dl lätt syrad grädde': 'counted Crème fraiche lätt fett 13% 200.0',
+    '1 laxsida': 'noAmount Lax odlad Norge fjordlax rå null',
+    '1 laxsida (ca 800 g)': 'counted Lax odlad Norge fjordlax rå 800.0',
     '0,5 förp körsbärstomat': 'counted Tomat körsbärstomat röd 125.0',
     '1 knippe rädisor': 'counted Rädisa 150.0',
     '1 dl haricots verts': 'counted Gröna bönor 45.0',
@@ -65,6 +69,8 @@ void main() {
     '1 förp färdigkokta svarta bönor (à 380 g)':
         'counted Svarta bönor konserv. u. lag 380.0',
     '1 msk vitvinsvinager': 'counted Vinäger ättiksyra 7% 15.0',
+    '1 hel vitlök delad på mitten': 'counted Vitlök 50.0',
+    '100 g Kvibille Ädel': 'counted Ädelost blågrön mögelost fett 30% 100.0',
   };
 
   for (final MapEntry(key: raw, value: expected) in cases.entries) {

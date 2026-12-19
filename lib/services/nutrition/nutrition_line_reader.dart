@@ -131,6 +131,7 @@ class NutritionLineReader {
     }
     final wrapped = _wrapped.firstMatch(s);
     if (wrapped != null) s = wrapped.group(1)!.trim();
+    s = NutritionLineShapes.dropSubstitute(s);
     final noNumber = !RegExp(r'\d').hasMatch(s);
     final garnish = _optional.hasMatch(s);
     final optional =
