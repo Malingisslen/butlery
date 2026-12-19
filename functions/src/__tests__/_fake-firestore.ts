@@ -110,6 +110,8 @@ export interface FakeColRef extends FakeQuery {
   path: string;
   doc(id?: string): FakeDocRef;
   add(data: FakeDoc): Promise<FakeDocRef>;
+  /** Direct children, including a gone document that still has rows below. */
+  listDocuments(): Promise<FakeDocRef[]>;
 }
 
 interface Pending {
@@ -484,8 +486,24 @@ export class FakeFirestore {
         this.apply({ op: "set", path: ref.path, data });
         return ref;
       },
+      listDocuments: async () => {
+        const prefix = `${path}/`;
+        const ids = new Set<string>();
+        for (const p of this.docs.keys()) {
+          if (p.startsWith(prefix)) ids.add(p.slice(prefix.length).split("/")[0]);
+        }
+        return [...ids].sort().map((id) => this.docRef(`${path}/${id}`));
+      },
       ...this.query(() => this.childPaths(path)),
     };
+  }
+
+  /** Deletes every document at or below [ref]'s path, each as a recorded write. */
+  async recursiveDelete(ref: { path: string }): Promise<void> {
+    const prefix = `${ref.path}/`;
+    for (const p of [...this.docs.keys()].sort()) {
+      if (p === ref.path || p.startsWith(prefix)) this.apply({ op: "delete", path: p });
+    }
   }
 
   /** A query over the paths `candidates` yields, filtered and limited. */

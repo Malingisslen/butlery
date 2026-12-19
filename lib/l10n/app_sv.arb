@@ -8605,6 +8605,10 @@
       }
     }
   },
+  "householdLeaveWeekCopyNote": "Du får en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.",
+  "@householdLeaveWeekCopyNote": {
+    "description": "Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks."
+  },
   "groupLeaveAction": "Lämna grupp",
   "recipeDeleteWarning": "Receptet flyttas till papperskorgen och ligger kvar där i 30 dagar.",
   "commentEditHint": "Redigera din kommentar",

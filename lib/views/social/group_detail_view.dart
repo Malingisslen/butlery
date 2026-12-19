@@ -296,6 +296,7 @@ class _GroupDetailViewState extends State<GroupDetailView>
       final shouldLeave = await CommonDialogActions.showLeaveGroupConfirmation(
         context: context,
         groupName: group.name,
+        extra: _householdLeaveNote(),
       );
       if (shouldLeave != true || !mounted) return;
 
@@ -338,6 +339,7 @@ class _GroupDetailViewState extends State<GroupDetailView>
     final shouldLeave = await CommonDialogActions.showLeaveGroupConfirmation(
       context: context,
       groupName: group.name,
+      extra: _householdLeaveNote(),
     );
 
     if (shouldLeave == true && mounted) {
@@ -374,6 +376,18 @@ class _GroupDetailViewState extends State<GroupDetailView>
             .currentUserProfile
             ?.isAccountAdult ??
         false;
+  }
+
+  /// Leaving a household group hands the household week over as the leaver's
+  /// own weeks (`onHouseholdWritten`), so the confirmation says what stays.
+  String? _householdLeaveNote() {
+    final flags = ServiceLocator.tryGet<FeatureFlagService>();
+    if (!_viewModel.isHousehold ||
+        flags == null ||
+        !flags.isEnabled(FeatureFlags.enableHouseholdWeek)) {
+      return null;
+    }
+    return context.l10n.householdLeaveWeekCopyNote;
   }
 
   @override
