@@ -22,7 +22,7 @@ import 'package:butlery/widgets/common/badges/unified_badge.dart';
 import 'package:butlery/widgets/common/butlery_link.dart';
 import 'package:butlery/widgets/common/layout/layout_containers.dart';
 import 'package:butlery/widgets/common/layout/tinted_note.dart';
-import 'package:butlery/widgets/common/list/status_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/utility_components.dart';
 
@@ -247,18 +247,33 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
             const SizedBox(height: AppDimensions.space16),
             SectionHeading(l10n.importPreviewUnreadHeading),
             for (final row in unreadRows)
-              StatusRow(
+              ButleryItemRow(
                 key: ValueKey('batch-import-unread-${_rows.indexOf(row)}'),
-                leading: ButleryIcon(
-                  ButleryIcons.triangleAlert,
-                  size: AppDimensions.iconSizeS,
-                  color: cs.error,
+                padded: false,
+                hairline: true,
+                leading: SizedBox(
+                  width: AppDimensions.iconSizeM,
+                  child: Center(
+                    child: ButleryIcon(
+                      ButleryIcons.triangleAlert,
+                      size: AppDimensions.iconSizeS,
+                      color: cs.error,
+                    ),
+                  ),
                 ),
                 title: row.recipe.title,
-                detail: row.opened
-                    ? l10n.importPreviewOpenedForReview
-                    : l10n.importPreviewUnreadLines(row.unread),
-                detailColor: row.opened ? null : cs.error,
+                subtitleWidget: Text(
+                  row.opened
+                      ? l10n.importPreviewOpenedForReview
+                      : l10n.importPreviewUnreadLines(row.unread),
+                  style:
+                      (row.opened
+                              ? AppTextStyles.bodySmall
+                              : AppTextStyles.bodySmallBold)
+                          .copyWith(
+                            color: row.opened ? cs.onSurfaceVariant : cs.error,
+                          ),
+                ),
                 onTap: () => _openForReview(row),
               ),
           ],
@@ -281,16 +296,23 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
               ],
             ),
             for (final row in readyRows)
-              StatusRow(
-                leading: _selected.contains(row)
-                    ? ButleryIcon(
-                        ButleryIcons.check,
-                        size: AppDimensions.iconSizeS,
-                        color: context.modeColors.success,
-                      )
-                    : const SizedBox.shrink(),
+              ButleryItemRow(
+                padded: false,
+                hairline: true,
+                leading: SizedBox(
+                  width: AppDimensions.iconSizeM,
+                  child: Center(
+                    child: _selected.contains(row)
+                        ? ButleryIcon(
+                            ButleryIcons.check,
+                            size: AppDimensions.iconSizeS,
+                            color: context.modeColors.success,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
                 title: row.recipe.title,
-                detail: l10n.importPreviewSubtitle(
+                subtitle: l10n.importPreviewSubtitle(
                   row.recipe.ingredients.length,
                   row.recipe.instructions.length,
                 ),

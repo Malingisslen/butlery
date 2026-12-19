@@ -14,7 +14,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/views/social/friends_list/group_invitation_card.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -190,14 +190,15 @@ class GroupsTab {
 
   static Widget _groupRow(BuildContext context, FriendCategory group) {
     final description = group.description;
-    return ButleryMediaRow(
+    return ButleryItemRow(
       key: ValueKey(group.id),
+      padded: false,
       leading: AvatarCircle(glyph: group.emoji ?? '👥'),
       title: group.name,
       subtitle: description?.isNotEmpty == true
           ? '$description\n${group.summary}'
           : group.summary,
-      chevron: true,
+      showChevron: true,
       onTap: () =>
           Navigator.pushNamed(context, Routes.groupDetail, arguments: group.id),
     );

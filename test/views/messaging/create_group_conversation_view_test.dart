@@ -5,7 +5,7 @@
 /// The twin of test/views/social/add_members_to_group_view_test.dart.
 library;
 
-import 'dart:ui' show Tristate;
+import 'dart:ui' show CheckedState;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -90,25 +90,25 @@ void main() {
     var data = _friendNode(_anna).getSemanticsData();
     expect(data.label, _anna);
     expect(data.flagsCollection.isButton, isTrue);
-    expect(data.flagsCollection.isSelected, Tristate.isFalse);
+    expect(data.flagsCollection.isChecked, CheckedState.isFalse);
 
     // The screen reader's own activation, not a pointer tap.
     tester.semantics.tap(_friendFinder(_anna));
     await tester.pump();
 
     data = _friendNode(_anna).getSemanticsData();
-    expect(data.flagsCollection.isSelected, Tristate.isTrue);
+    expect(data.flagsCollection.isChecked, CheckedState.isTrue);
     expect(
-      _friendNode(_cecilia).getSemanticsData().flagsCollection.isSelected,
-      Tristate.isFalse,
+      _friendNode(_cecilia).getSemanticsData().flagsCollection.isChecked,
+      CheckedState.isFalse,
     );
 
     tester.semantics.tap(_friendFinder(_anna));
     await tester.pump();
 
     expect(
-      _friendNode(_anna).getSemanticsData().flagsCollection.isSelected,
-      Tristate.isFalse,
+      _friendNode(_anna).getSemanticsData().flagsCollection.isChecked,
+      CheckedState.isFalse,
     );
     handle.dispose();
   });

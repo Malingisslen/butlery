@@ -22,7 +22,8 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
-import 'package:butlery/widgets/common/list/recipe_thumb_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/stat_row.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
@@ -361,9 +362,15 @@ class _RecipeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return RecipeThumbRow(
-      recipe: recipe,
-      note: note,
+    return ButleryItemRow(
+      padded: false,
+      hairline: true,
+      leading: RecipeThumbnail(
+        imageUrls: recipe.imageUrls,
+        size: AppDimensions.minTouchTarget,
+      ),
+      title: recipe.title,
+      subtitle: note,
       onTap: reordering ? null : onOpen,
       // BUT-948 exception: long-press writes the book's note for the recipe;
       // the list is not a multi-select surface.

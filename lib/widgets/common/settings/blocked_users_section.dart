@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -265,11 +265,13 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
             DateFormat.yMMMd(l10n.localeName).format(blockedAt),
           );
     if (!_selectionMode) {
-      return ButleryMediaRow(
+      return ButleryItemRow(
         key: ValueKey('blocked-user-$userId'),
+        padded: false,
         leading: leading,
         title: displayName,
         subtitle: date,
+        stackTrailingAtLargeText: true,
         trailing: ButleryTextButton(
           label: l10n.blockedUsersUnblock,
           dense: true,
@@ -278,12 +280,14 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
       );
     }
     final picked = _selectedIds.contains(userId);
-    return ButleryMediaRow(
+    return ButleryItemRow(
       key: ValueKey('blocked-user-$userId'),
+      padded: false,
       leading: leading,
       title: displayName,
       subtitle: date,
-      selected: picked,
+      checked: picked,
+      stackTrailingAtLargeText: true,
       trailing: ButleryIcon(
         picked ? ButleryIcons.checkSquare : ButleryIcons.square,
       ),

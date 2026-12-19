@@ -176,7 +176,7 @@ void main() {
     test('varje importvy bygger på sina delade komponenter', () {
       _usesAll('B-59', {
         'lib/views/importera_fran_arkiv_view.dart': ['CheckRow'],
-        'lib/widgets/import/batch_import_preview.dart': ['StatusRow'],
+        'lib/widgets/import/batch_import_preview.dart': ['ButleryItemRow'],
         'lib/widgets/import/voice_section_card.dart': ['VoiceMicButton'],
         'lib/views/photo_import_view.dart': ['ImageSourceButtons'],
         'lib/widgets/image/editable_image_widget.dart': ['ImageTileRow'],

@@ -14,6 +14,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
@@ -40,6 +41,14 @@ class ButleryItemRow extends StatelessWidget {
     this.enabled = true,
     this.padded = true,
     this.titleMaxLines,
+    this.titleSuffix,
+    this.meta,
+    this.extraLine,
+    this.muted = false,
+    this.hairline = false,
+    this.semanticLabel,
+    this.checked,
+    this.stackTrailingAtLargeText = false,
     super.key,
   }) : assert(
          leading == null || leadingIcon == null,
@@ -48,6 +57,10 @@ class ButleryItemRow extends StatelessWidget {
        assert(
          subtitle == null || subtitleWidget == null,
          'Give a subtitle string or a subtitle widget, not both.',
+       ),
+       assert(
+         meta == null || (subtitle == null && subtitleWidget == null),
+         'A meta line replaces the subtitle.',
        );
 
   final String title;
@@ -104,6 +117,35 @@ class ButleryItemRow extends StatelessWidget {
 
   final int? titleMaxLines;
 
+  /// Quiet words after the name on the same line, such as "· du".
+  final String? titleSuffix;
+
+  /// A line of its own making where words are not enough, such as time and
+  /// a star with the rating. Drawn in caption style in place of the subtitle.
+  final Widget? meta;
+
+  /// A third line in italics: what the sender wrote with a share.
+  final String? extraLine;
+
+  /// A row for something no longer there: the title in secondary ink.
+  final bool muted;
+
+  /// A hairline under the row, for rows in a plain list with no container.
+  final bool hairline;
+
+  /// What a screen reader says for the whole row when the title and the line
+  /// under it do not say which row it is.
+  final String? semanticLabel;
+
+  /// Non-null for a row that is ticked or not, as in a list to choose from;
+  /// a screen reader says the state with the name.
+  final bool? checked;
+
+  /// Drops [trailing] to a line under the name at large text. For a control
+  /// wide enough to leave the name a sliver; a stepper, drag handle or
+  /// checkbox keeps its place at the end.
+  final bool stackTrailingAtLargeText;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -111,7 +153,81 @@ class ButleryItemRow extends StatelessWidget {
         ? AppModeColors.textDisabled(cs.brightness)
         : danger
         ? cs.error
+        : muted
+        ? cs.onSurfaceVariant
         : cs.onSurface;
+    final titleStyle =
+        (selected || emphasised
+                ? AppTextStyles.bodyBold
+                : AppTextStyles.bodyMedium)
+            .copyWith(color: titleColour);
+    final textColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(
+          excluding: excludeTitleSemantics,
+          child: titleSuffix == null
+              ? Text(
+                  title,
+                  maxLines: titleMaxLines,
+                  overflow: titleMaxLines == null
+                      ? null
+                      : TextOverflow.ellipsis,
+                  style: titleStyle,
+                )
+              : Text.rich(
+                  TextSpan(
+                    text: title,
+                    style: titleStyle,
+                    children: [
+                      TextSpan(
+                        text: ' · $titleSuffix',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: titleMaxLines,
+                  overflow: titleMaxLines == null
+                      ? null
+                      : TextOverflow.ellipsis,
+                ),
+        ),
+        if (meta != null)
+          DefaultTextStyle(
+            style: AppTextStyles.captionBase.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+            child: meta!,
+          )
+        else if (subtitleWidget != null)
+          subtitleWidget!
+        else if (subtitle != null)
+          Text(
+            subtitle!,
+            style: AppTextStyles.captionBase.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        if (extraLine != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space4),
+            child: Text(
+              extraLine!,
+              style: AppTextStyles.captionBase.copyWith(
+                color: cs.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+      ],
+    );
+    // At large text the end control would leave the name a sliver, so it
+    // drops to a line of its own under the name.
+    final end = trailing;
+    final stackEnd =
+        end != null && stackTrailingAtLargeText && isLargeText(context);
     final content = ConstrainedBox(
       constraints: const BoxConstraints(
         minHeight: AppDimensions.minTouchTarget,
@@ -122,6 +238,9 @@ class ButleryItemRow extends StatelessWidget {
           vertical: AppDimensions.space8,
         ),
         child: Row(
+          crossAxisAlignment: stackEnd
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: [
             if (leading != null) ...[
               ExcludeSemantics(child: leading!),
@@ -136,39 +255,20 @@ class ButleryItemRow extends StatelessWidget {
               const SizedBox(width: AppDimensions.space12),
             ],
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExcludeSemantics(
-                    excluding: excludeTitleSemantics,
-                    child: Text(
-                      title,
-                      maxLines: titleMaxLines,
-                      overflow: titleMaxLines == null
-                          ? null
-                          : TextOverflow.ellipsis,
-                      style:
-                          (selected || emphasised
-                                  ? AppTextStyles.bodyBold
-                                  : AppTextStyles.bodyMedium)
-                              .copyWith(color: titleColour),
-                    ),
-                  ),
-                  if (subtitleWidget != null)
-                    subtitleWidget!
-                  else if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      style: AppTextStyles.captionBase.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
+              child: stackEnd
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        textColumn,
+                        const SizedBox(height: AppDimensions.space8),
+                        end,
+                      ],
+                    )
+                  : textColumn,
             ),
-            if (trailing != null) ...[
+            if (end != null && !stackEnd) ...[
               const SizedBox(width: AppDimensions.space8),
-              trailing!,
+              end,
             ],
             if (selected && showCheck) ...[
               const SizedBox(width: AppDimensions.space8),
@@ -189,8 +289,16 @@ class ButleryItemRow extends StatelessWidget {
       ButleryItemRowEdge.selected => cs.onSurface,
       ButleryItemRowEdge.error => cs.error,
     };
+    final ruled = hairline
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+            ),
+            child: content,
+          )
+        : content;
     final body = edgeColour == null
-        ? content
+        ? ruled
         : DecoratedBox(
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
@@ -199,12 +307,14 @@ class ButleryItemRow extends StatelessWidget {
                 width: AppDimensions.borderWidthOutlinedEdge,
               ),
             ),
-            child: content,
+            child: ruled,
           );
 
     if (onTap == null && onLongPress == null) {
       return Semantics(
         container: true,
+        label: semanticLabel,
+        checked: checked,
         selected: selected ? true : null,
         child: body,
       );
@@ -214,7 +324,10 @@ class ButleryItemRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      label: semanticLabel,
+      checked: checked,
       selected: selected ? true : null,
+      onLongPress: effectiveOnLongPress,
       enabled: enabled,
       child: AnimatedPressable(
         enableHapticFeedback: false,

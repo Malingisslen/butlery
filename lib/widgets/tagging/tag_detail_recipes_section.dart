@@ -13,7 +13,8 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
-import 'package:butlery/widgets/common/list/recipe_thumb_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 
 class TagDetailRecipesSection extends StatefulWidget {
   const TagDetailRecipesSection({
@@ -95,9 +96,15 @@ class _TagDetailRecipesSectionState extends State<TagDetailRecipesSection> {
                   ),
                 ),
               for (final recipe in snapshot.data ?? const <Recipe>[])
-                RecipeThumbRow(
+                ButleryItemRow(
                   key: ValueKey('tag-recipe-${recipe.id}'),
-                  recipe: recipe,
+                  padded: false,
+                  hairline: true,
+                  leading: RecipeThumbnail(
+                    imageUrls: recipe.imageUrls,
+                    size: AppDimensions.minTouchTarget,
+                  ),
+                  title: recipe.title,
                   onTap: () => Navigator.of(context).pushNamed(
                     Routes.recipeDetail,
                     arguments: <String, dynamic>{'recipe': recipe},

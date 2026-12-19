@@ -15,7 +15,7 @@ import 'package:butlery/widgets/common/butlery_link.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
@@ -211,7 +211,8 @@ class _CookRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final recipe = this.recipe;
-    return ButleryMediaRow(
+    return ButleryItemRow(
+      padded: false,
       leading: RecipeThumbnail(
         imageUrls: recipe?.imageUrls ?? const [],
         size: AppDimensions.minTouchTarget,
@@ -219,6 +220,7 @@ class _CookRow extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       muted: recipe == null,
+      stackTrailingAtLargeText: true,
       trailing: recipe == null
           ? null
           : ButleryLink(
