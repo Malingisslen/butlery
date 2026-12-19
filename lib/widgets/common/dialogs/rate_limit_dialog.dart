@@ -82,10 +82,10 @@ class RateLimitDialog extends StatelessWidget {
       actions: stackedDialogActions([
         const DialogCancelButton(),
         if (rateLimitResult.suggestedAction == FallbackAction.retryLater)
-          FilledButton(
+          ButleryDialogPrimary(
+            label: context.l10n.dialogRetryLater,
             onPressed: () =>
                 Navigator.of(context).pop(FallbackAction.retryLater),
-            child: Text(context.l10n.dialogRetryLater),
           ),
       ]),
     );

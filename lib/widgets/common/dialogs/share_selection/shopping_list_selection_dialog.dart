@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/share_selection/shopping_list_selection_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -64,9 +65,9 @@ class _ShoppingListSelectionDialogState
       actions: stackedDialogActions([
         const DialogCancelButton(),
         if (_selected != null)
-          FilledButton(
+          ButleryDialogPrimary(
+            label: context.l10n.commonShare,
             onPressed: () => Navigator.pop(context, _selected),
-            child: Text(context.l10n.commonShare),
           ),
       ]),
     );
