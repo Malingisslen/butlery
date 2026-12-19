@@ -186,10 +186,13 @@ class NutritionSummary {
 
   /// A figure above this per portion is more likely a misread line (a litre
   /// of frying oil, a whole bag counted as eaten) than a real dish, so it is
-  /// not shown. There is no lower bound: pickles and broths are real dishes
-  /// under 50 kcal, and a figure too low from a missing food is caught line
-  /// by line ([_isLight]).
+  /// not shown.
   static const double maxKcalPerPortion = 1600;
+
+  /// Below this per portion a figure is shown only when every line counted:
+  /// a broth or a pickle can really be this light, but a left-out food would
+  /// look the same (Malin 19 Dec).
+  static const double minKcalPerPortionWithGaps = 40;
 
   static const double maxNotIncludedShare = 1 / 3;
 
@@ -209,6 +212,11 @@ class NutritionSummary {
     }
     if (soaksUpFat || hasBrine) return false;
     final kcal = perPortion?.kcal;
+    if (kcal != null &&
+        kcal < minKcalPerPortionWithGaps &&
+        missing.isNotEmpty) {
+      return false;
+    }
     return kcal == null || kcal <= maxKcalPerPortion;
   }
 
