@@ -468,7 +468,6 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .mer-rows .b-section:nth-of-type(3) { padding-top: 16px; }
 .phone .mer-rows .b-section:nth-of-type(4) { padding-top: 16px; }
 .phone .mer-rows .b-overline { padding-bottom: 2px; }
-.phone .b-bottomnav.nav-all .tab { color: var(--cs-on-ink); font-weight: 700; }
 .phone[data-theme="dark"].ml-phone, [data-theme="dark"] .phone.ml-phone { background: var(--butlery-palette-ink-deep, #17251D) !important; }
 .phone[data-theme="dark"] .ml-mic, [data-theme="dark"] .phone .ml-mic { background: rgba(0, 0, 0, .12); }
 .golden-frame { display: none; }
