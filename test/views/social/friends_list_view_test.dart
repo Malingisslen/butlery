@@ -40,7 +40,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -414,15 +414,15 @@ void main() {
 
       expect(
         tester
-            .widget<ButleryMediaRow>(
-              find.widgetWithText(ButleryMediaRow, 'Anna'),
+            .widget<ButleryItemRow>(
+              find.widgetWithText(ButleryItemRow, 'Anna'),
             )
             .subtitle,
         'Bakar surdeg',
       );
       expect(
         tester
-            .widget<ButleryMediaRow>(find.widgetWithText(ButleryMediaRow, 'Bo'))
+            .widget<ButleryItemRow>(find.widgetWithText(ButleryItemRow, 'Bo'))
             .subtitle,
         isNull,
       );

@@ -12,7 +12,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
@@ -228,14 +228,16 @@ class _CreateGroupConversationViewState
     final isSelected = viewModel.isMemberSelected(friend.uid);
     // One node per friend: the row carries the name, the selected state and
     // the tap.
-    return ButleryMediaRow(
+    return ButleryItemRow(
+      padded: false,
       leading: AvatarCircle(
         imageUrl: friend.avatarUrl,
         displayName: friend.displayName,
       ),
       title: friend.displayName,
-      selected: isSelected,
+      checked: isSelected,
       onTap: () => viewModel.toggleMemberSelection(friend.uid),
+      stackTrailingAtLargeText: true,
       trailing: ExcludeSemantics(child: _CheckBox(checked: isSelected)),
     );
   }
