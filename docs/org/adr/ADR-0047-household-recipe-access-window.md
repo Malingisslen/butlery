@@ -26,3 +26,6 @@ dagen" for such a dish, computed from the week key without a read.
 ## Consequence
 A dish planned more than eight weeks ahead opens only once its week is within eight weeks, at most a
 week late because the sweep runs on Sundays.
+
+**SUPERSEDES, 2026-12-19:** the pass runs on Mondays at 03:00 Stockholm time
+(`activate-household-recipe-access.ts`, `schedule: "0 3 * * 1"`). Retired: "because the sweep runs on Sundays".

@@ -229,5 +229,88 @@ void main() {
         expect((await stored('r1'))!['purchasedByUserId'], _a);
       });
     });
+
+    test('with no connection the tick is written as a plain write and this '
+        'phone counts it', () async {
+      final offline = _OfflineTransactions();
+      await withClock(Clock.fixed(_now), () async {
+        final row = _item('r1', addedBy: _a);
+        final rowRef = offline
+            .collection(FirestoreCollections.households)
+            .doc(_hid)
+            .collection(FirestoreCollections.householdLists)
+            .doc(FirestoreCollections.householdMainList)
+            .collection(FirestoreCollections.householdListItems)
+            .doc('r1');
+        await rowRef.set(row.toFirestore());
+        final repo = FirebaseHouseholdShoppingRepository(
+          _hid,
+          currentUserId: () => _b,
+          currentUserDisplayName: () => 'Namn $_b',
+          firestore: offline,
+        );
+        await repo.watch().first;
+
+        await repo.update(row.copyWith(bought: true));
+
+        expect(offline.transactionsTried, 1);
+        final data = (await rowRef.get()).data();
+        expect(data!['bought'], isTrue);
+        expect(data['purchasedByUserId'], _b);
+        expect(repo.tookTick('r1'), isTrue);
+      });
+    });
+
+    test('a transaction failure other than no connection is not swallowed', () {
+      final broken = _OfflineTransactions(code: 'permission-denied');
+      return withClock(Clock.fixed(_now), () async {
+        final row = _item('r1', addedBy: _a);
+        await broken
+            .collection(FirestoreCollections.households)
+            .doc(_hid)
+            .collection(FirestoreCollections.householdLists)
+            .doc(FirestoreCollections.householdMainList)
+            .collection(FirestoreCollections.householdListItems)
+            .doc('r1')
+            .set(row.toFirestore());
+        final repo = FirebaseHouseholdShoppingRepository(
+          _hid,
+          currentUserId: () => _b,
+          currentUserDisplayName: () => 'Namn $_b',
+          firestore: broken,
+        );
+        await repo.watch().first;
+
+        await expectLater(
+          repo.update(row.copyWith(bought: true)),
+          throwsA(
+            isA<FirebaseException>().having(
+              (e) => e.code,
+              'code',
+              'permission-denied',
+            ),
+          ),
+        );
+      });
+    });
   });
+}
+
+/// A Firestore whose transactions fail as they do with no connection, while
+/// plain writes go through (in production they wait in Firestore's queue).
+class _OfflineTransactions extends FakeFirebaseFirestore {
+  _OfflineTransactions({this.code = 'unavailable'});
+
+  final String code;
+  int transactionsTried = 0;
+
+  @override
+  Future<T> runTransaction<T>(
+    TransactionHandler<T> transactionHandler, {
+    Duration timeout = const Duration(seconds: 30),
+    int maxAttempts = 5,
+  }) async {
+    transactionsTried++;
+    throw FirebaseException(plugin: 'cloud_firestore', code: code);
+  }
 }

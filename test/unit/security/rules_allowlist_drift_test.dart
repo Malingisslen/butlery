@@ -158,19 +158,16 @@ const _knowinglyUncovered = <_Uncovered>[
     'match /user_moderation/{userId}',
   ),
   _Uncovered('recipe_comments/{id}/likes', 'match /likes/{userId}'),
-  // BUT-2561 del 4 PR 1 ships the rules before any app writer; the app's
-  // writers arrive in PR 2, which moves these into allowlists.
   _Uncovered(
     'households/{hid}/lists/main head — no app writer yet',
     'function householdListHeadValid()',
   ),
   _Uncovered(
-    'household_list_items — no app writer yet',
+    'household_list_items',
     'function householdListItemValid()',
   ),
   _Uncovered(
-    'household_pantry — written by mergeOwnPantryIntoHousehold (Admin SDK); '
-        'no app writer yet',
+    'household_pantry',
     'function householdPantryItemValid()',
   ),
   _Uncovered(
