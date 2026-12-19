@@ -1,6 +1,8 @@
 // Draws every example screen of designlabb.html, light and dark, next to the app's Linux golden of the same screen
 // and reports how far apart they are. The goldens are test/views/golden_linux/goldens/*.png.
 //   node design/tools/lab-golden-compare.mjs [outDir] [screen,screen]   writes <screen>-<mode>.png (golden | lab | difference)
+//   --check   fails when a screen's diff has grown more than SLACK points past design/tools/lab-golden-baseline.json
+//   --stamp   writes the current diffs as the baseline (run it when the lab moves closer to the goldens, never to hide a regression)
 //   PLAYWRIGHT_MODULE=<path to playwright/index.mjs>   when playwright is not resolvable from here
 // "strict" counts every pixel that differs by more than 24/255, with no tolerance for text edges.
 // "diff" is the share of pixels that differ by more than 24/255 in some channel AND have no pixel of that colour within
@@ -10,8 +12,12 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('../../', import.meta.url).pathname;
-const out = process.argv[2] ?? '/tmp/lab-golden';
-const only = process.argv[3]?.split(',');
+const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const flags = process.argv.slice(2).filter(a => a.startsWith('--'));
+const out = args[0] ?? '/tmp/lab-golden';
+const only = args[1]?.split(',');
+const BASELINE = join(root, 'design/tools/lab-golden-baseline.json');
+const SLACK = 0.5;
 mkdirSync(out, { recursive: true });
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 
@@ -78,3 +84,18 @@ for (const mode of ['light', 'dark']) {
 }
 await browser.close();
 for (const r of results) console.log(`${r.name.padEnd(20)} ${r.mode.padEnd(6)} ${String(r.diff).padStart(6)} %  strict ${String(r.strict).padStart(6)} %${r.size ? '  ' + r.size : ''}`);
+
+const key = r => `${r.name}-${r.mode}`;
+if (flags.includes('--stamp')) {
+  writeFileSync(BASELINE, JSON.stringify(Object.fromEntries(results.map(r => [key(r), r.diff])), null, 2) + '\n');
+  console.log(`stamped ${results.length} screens`);
+}
+if (flags.includes('--check')) {
+  const base = JSON.parse(readFileSync(BASELINE, 'utf8'));
+  const bad = results.filter(r => !(key(r) in base) || r.diff > base[key(r)] + SLACK || r.size);
+  const missing = Object.keys(base).filter(k => !only && !results.some(r => key(r) === k));
+  for (const r of bad) console.error(`WORSE ${key(r)}: ${r.diff} % against baseline ${base[key(r)] ?? 'none'} % (+${SLACK} allowed)${r.size ? ' ' + r.size : ''}`);
+  for (const k of missing) console.error(`MISSING ${k}`);
+  if (bad.length || missing.length) process.exit(1);
+  console.log('lab against goldens: no screen is worse than its baseline');
+}
