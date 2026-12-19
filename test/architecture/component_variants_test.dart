@@ -57,6 +57,7 @@ const variantCeilings = {
   'spacing_beyond_scale': 0,
   'constraint_literals': 0,
   'raw_tab_bar': 0,
+  'elevation_literals': 0,
   'raw_box_shadow': 0,
   'raw_text_field': 0,
 };
@@ -139,6 +140,7 @@ void main() {
     'spacing_beyond_scale': 'final _p = SizedBox(height: 99);',
     'constraint_literals': 'final _p = BoxConstraints(minHeight: 77);',
     'raw_tab_bar': 'final _p = TabBar(tabs: t);',
+    'elevation_literals': 'final _p = Material(elevation: 4);',
     'raw_box_shadow': 'final _p = BoxShadow(blurRadius: 3);',
     'raw_text_field': 'final _p = TextField();',
     for (final r in rawWidgetSpecs) r.key: 'final _p = ${r.names.first}();',

@@ -33,7 +33,7 @@ class SelectionBulkBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Material(
       color: cs.primaryContainer,
-      elevation: 8,
+      elevation: AppDimensions.elevationHigh,
       child: SafeArea(
         top: false,
         child: Padding(

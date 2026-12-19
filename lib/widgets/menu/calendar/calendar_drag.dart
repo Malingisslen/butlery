@@ -56,7 +56,7 @@ Widget wrapAsDraggable({
   };
   final cs = Theme.of(context).colorScheme;
   final feedback = Material(
-    elevation: 4,
+    elevation: AppDimensions.elevationMedium,
     borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
     child: ButleryOutlinedBox(
       color: cs.surface,
