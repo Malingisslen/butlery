@@ -208,8 +208,28 @@ async function testRetryWindowAndFailureCause(): Promise<void> {
     failedLine);
 }
 
+/** Cloud Scheduler refuses the short "name@" account form with a 400 (staging, 2026-12-19). */
+function testFullServiceAccountEmail(): void {
+  const before = process.env.GCLOUD_PROJECT;
+  process.env.GCLOUD_PROJECT = "demo-project";
+  const path = require.resolve("../scheduled/scheduler-tick");
+  delete require.cache[path];
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const mod = require(path) as { schedulerTick: { __endpoint: { serviceAccountEmail?: unknown } } };
+    const email = mod.schedulerTick.__endpoint.serviceAccountEmail;
+    record("the clock job's account is a full email in the deploy manifest",
+      email === "scheduler-tick@demo-project.iam.gserviceaccount.com", String(email));
+  } finally {
+    if (before === undefined) delete process.env.GCLOUD_PROJECT;
+    else process.env.GCLOUD_PROJECT = before;
+    delete require.cache[path];
+  }
+}
+
 async function main(): Promise<void> {
   console.log("scheduler-tick tests\n");
+  testFullServiceAccountEmail();
   testEachTaskFiresAsOftenAsItsJob();
   testExactTimesInWinter();
   testStockholmFollowsSummerTime();
