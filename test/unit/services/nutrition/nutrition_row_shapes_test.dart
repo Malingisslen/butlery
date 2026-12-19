@@ -1,0 +1,184 @@
+/// Row shapes that made the figure wrong or hidden on real recipes: several
+/// ingredients on one line, a food to serve with, a name the table matched to
+/// another food. Amounts are worked out by hand from the food table.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/services/nutrition/nutrition_calculator.dart';
+import 'package:butlery/services/nutrition/nutrition_table.dart';
+
+void main() {
+  late NutritionCalculator calculator;
+  setUpAll(() {
+    calculator = NutritionCalculator(
+      table: NutritionTable.fromJsonStrings(
+        foodsJson: File('assets/data/livsmedel_naring.json').readAsStringSync(),
+        matchingJson: File(
+          'assets/data/naring_matchning.json',
+        ).readAsStringSync(),
+      ),
+    );
+  });
+
+  NutritionSummary sum(List<RecipeIngredient> rows) =>
+      calculator.calculate(ingredients: rows, portions: 4);
+  RecipeIngredient row(String raw, {String? section}) =>
+      RecipeIngredient(name: '', raw: raw, section: section);
+  List<NutritionLine> read(String raw) => sum([row(raw)]).lines;
+
+  group('several ingredients on one line, a dot between them', () {
+    test('each food gets its own amount and a trailing amount is dropped', () {
+      final summary = sum([
+        row('350 g potatis • 250 g lök • 3 msk smör • 1½ l'),
+      ]);
+      expect(
+        [for (final l in summary.lines) '${l.food?.name} ${l.grams}'],
+        ['Potatis rå 350.0', 'Lök gul 250.0', 'Smör fett 80% 42.75'],
+      );
+      // 350 g × 79 + 250 g × 39 + 42.75 g × 766 kcal per 100 g.
+      expect(summary.total.kcal, closeTo(701.465, 0.01));
+    });
+
+    test('a row the import already split into amount and name is split', () {
+      for (final dot in ['•', '·']) {
+        final lines = sum([
+          RecipeIngredient(
+            name: 'potatis $dot 250 g lök',
+            raw: '350 g potatis $dot 250 g lök',
+            amount: 350,
+            unit: 'g',
+          ),
+        ]).lines;
+        expect(
+          [for (final l in lines) '${l.food?.name} ${l.grams}'],
+          ['Potatis rå 350.0', 'Lök gul 250.0'],
+          reason: dot,
+        );
+      }
+    });
+
+    test('a dash before an amount separates foods on such a line', () {
+      final lines = read('köttbuljong • 1¼ dl gräddfil - 150 g ris');
+      expect(
+        [for (final l in lines) '${l.status.name} ${l.food?.name} ${l.grams}'],
+        [
+          'notIncluded Köttbuljong ätf. null',
+          'counted Gräddfil fett 12% 125.0',
+          'counted Ris långkornigt okokt 150.0',
+        ],
+      );
+    });
+  });
+
+  group('a food to serve with, no amount given', () {
+    test('"till servering" in the row lists it as a minor line', () {
+      final line = read('surdegsbröd, till servering').single;
+      expect(line.status, NutritionLineStatus.notIncluded);
+      expect(line.minor, isTrue);
+    });
+
+    test('a row under the heading Servering is a minor line', () {
+      final served = sum([row('surdegsbröd', section: 'Servering')]).lines;
+      expect(served.single.status, NutritionLineStatus.notIncluded);
+      expect(served.single.minor, isTrue);
+      expect(read('surdegsbröd').single.minor, isFalse);
+    });
+
+    test('an unknown food under Till servering is a minor line', () {
+      final line = sum([
+        row('husets blandning', section: 'Till servering'),
+      ]).lines.single;
+      expect(line.food, isNull);
+      expect(line.status, NutritionLineStatus.notIncluded);
+      expect(line.minor, isTrue);
+    });
+
+    test('with an amount it is counted like any row', () {
+      final line = read('2 skivor surdegsbröd till servering').single;
+      expect(line.status, NutritionLineStatus.counted);
+      expect(line.grams, 80);
+    });
+
+    test('rows to serve with do not hide the figure', () {
+      List<RecipeIngredient> dish(String? section) => [
+        row('400 g potatis'),
+        row('2 dl gräddfil'),
+        row('surdegsbröd', section: section),
+        row('isbergssallad', section: section),
+      ];
+      expect(sum(dish('Servering')).tooMuchNotIncluded, isFalse);
+      expect(sum(dish('Servering')).isReliable, isTrue);
+      expect(sum(dish(null)).tooMuchNotIncluded, isTrue);
+    });
+  });
+
+  group('the food a name means', () {
+    test('the name before a comma wins over a word after it', () {
+      final line = read('8 tortillabröd, majs').single;
+      expect(line.food?.name, 'Bröd vitt vetetortilla');
+      expect(line.grams, 320);
+    });
+
+    test('a describing word before the comma is not taken as the food', () {
+      final line = read('500 g stor, mjölig potatis').single;
+      expect(line.food?.name, 'Potatis rå');
+      expect(line.grams, 500);
+    });
+
+    test('a food given as an example after the comma is the food', () {
+      final line = read('350 g fiskfilé, t.ex. gös').single;
+      expect(line.food?.name, 'Gös rå');
+      expect(line.grams, 350);
+    });
+
+    test('a compound written apart is read as the compound', () {
+      // Lemon juice is on the negligible list; "saft" alone is cordial.
+      expect(
+        read('1 msk citron saft').single.status,
+        NutritionLineStatus.skipped,
+      );
+    });
+
+    test('a cut named with its animal is that animal', () {
+      for (final raw in [
+        '400 g ytterfilé av ren',
+        '400 g inner- eller ytterfilé av ren, som varit fryst i minst 2 dygn',
+      ]) {
+        final line = read(raw).single;
+        expect(line.food?.name, 'Ren kött rå', reason: raw);
+        expect(line.grams, 400, reason: raw);
+      }
+    });
+
+    test('the word after a brand mark is tried when nothing else is known', () {
+      final line = read('200 g Arla® Vitost krämig hel').single;
+      expect(line.food?.name, 'Salladsost fett 22%');
+      expect(line.grams, 200);
+    });
+  });
+
+  group('amount shapes', () {
+    test('"(à ca 150 g)" gives the weight of one package', () {
+      final line = read('1 förp salladsmix (à ca 150 g)').single;
+      expect(line.food?.name, 'Isbergssallat');
+      expect(line.grams, 150);
+    });
+
+    test('"i olika färger" describes the food and is not its name', () {
+      // As the import stores the row: the words after "i" taken as the name.
+      final line = sum([
+        const RecipeIngredient(
+          name: 'olika färger',
+          raw: '3 paprikor i olika färger',
+          amount: 3,
+        ),
+      ]).lines.single;
+      expect(line.food?.name, 'Paprika grön gul röd');
+      expect(line.grams, 480);
+    });
+  });
+}
