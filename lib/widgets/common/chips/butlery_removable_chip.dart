@@ -8,7 +8,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
+import 'package:butlery/widgets/common/chips/chip_press_shell.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -40,8 +40,7 @@ class ButleryRemovableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chip = AnimatedPressable(
-      enableHapticFeedback: false,
+    final chip = ChipPressShell(
       enabled: onRemove != null,
       child: PressFill(
         surface: PressSurface.base,

@@ -67,7 +67,7 @@ celeriac,rotselleri,food,292,Rotselleri,-,,st:500,,,,v1,v1,
 celery,stjälkselleri,food,321,Stjälkselleri,-,,stjälk:40;st:40,,,selleristjälk,v1,v1,
 chard,mangold,food,348,Mangold,-,,knippe:250,,,,v1,v1,
 cheddar,cheddar,food,97,Ost hårdost fett 31%,-,40,skiva:10,,,,v1,v1,
-cheese-adelost,ädelost,food,82,Ädelost blågrön mögelost fett 30%,-,,bit:100,,,,v1,v1,
+cheese-adelost,ädelost,food,82,Ädelost blågrön mögelost fett 30%,-,,bit:100,,,kvibille ädel;kvibille,v1,v1,
 cheese-blue,blåmögelost,food,82,Ädelost blågrön mögelost fett 30%,-,,bit:100,,,,v1,v1,
 cheese-grated,riven ost,food,96,Ost hårdost fett 28%,-,40,paket:150;skiva:10,,,,v1,v1,
 cheese-herrgard,herrgårdsost,food,96,Ost hårdost fett 28%,-,40,skiva:10,,,,v1,v1,
@@ -1958,3 +1958,6 @@ farm-butter,bondsmör,food,29,Smör fett 80%,-,95,paket:500,,,,butlery,agent,
 ,rösti,food,281,Schweizisk potatiskaka rösti värmd frysvara,-,,paket:750,,,klassiska rösti,butlery,agent,paket 750 g enligt förpackning
 ,risotto,food,6705,Risotto m. kyckling spenat,tillagad,,,,,,butlery,agent,närmaste: färdiglagad risotto
 ,späda skott och blad,food,7053,Ärtskott,-,15,,,,skott och blad,butlery,agent,närmaste: ärtskott
+,syrad grädde,food,7137,Crème fraiche fett 32%,-,100,,,,syrad grädde 30%,butlery,agent,närmaste: crème fraiche 32 %; syrad grädde är 30 % hos Arla
+,lätt syrad grädde,food,7139,Crème fraiche lätt fett 13%,-,100,,,,syrad grädde lätt;syrad grädde 15%,butlery,agent,närmaste: lätt crème fraiche 13 %; lätt syrad grädde är 15 % hos Arla
+,laxsida,food,1255,Lax odlad Norge fjordlax rå,-,,,,,laxsidor;sida lax,butlery,agent,en hel sida väger flera hundra gram och kan inte gissas; vikten måste stå i receptet

@@ -21,6 +21,7 @@ import 'package:butlery/widgets/menu/menu_content_widgets.dart';
 import 'package:butlery/widgets/menu/recurring_rules_entry_band.dart';
 import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 import 'package:butlery/widgets/menu/veckomeny_planning_cancel_footer.dart';
+import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/voice/voice_prompt_button.dart';
 import 'package:butlery/widgets/menu/veckomeny_wish_top.dart';
@@ -296,6 +297,11 @@ class VeckomenyBody extends StatelessWidget {
                             // week overview), not a separate strip.
                             child: Column(
                               children: [
+                                WeekEditComposer(
+                                  asList: viewMode == VeckomenyViewMode.lista,
+                                  liveMenu: realtimeMenuId != null,
+                                  hidden: wishOpen,
+                                ),
                                 CalendarWeeklyMenuWidget(
                                   onRefinePrompt: promptFocusNode.requestFocus,
                                   asList: viewMode == VeckomenyViewMode.lista,

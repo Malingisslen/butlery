@@ -14,6 +14,7 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
@@ -43,6 +44,7 @@ export 'package:butlery/viewmodels/menu/week_conflict_manager.dart'
 
 part 'weekly_menu_plan_tray_dishes.dart';
 part 'weekly_menu_plan_place_self.dart';
+part 'weekly_menu_plan_week_edit.dart';
 
 /// P6-U02: the re-entrancy sentinel of [WeeklyMenuPlanViewModel
 /// .applyShoppingMerge]. Compare with [identical].

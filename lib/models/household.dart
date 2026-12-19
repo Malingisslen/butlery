@@ -160,11 +160,23 @@ class Household {
   /// The household [userId]'s menu, settings and family views use when they
   /// belong to several. Every reader picks through here, so they all agree.
   ///
-  /// In order: a household linked to the user's own household-marked group;
-  /// then one linked to a group they joined; then an unlinked one. Ties go to
-  /// the oldest, then the lowest id, so the answer does not depend on the
-  /// order a query returned them in.
-  static Household? pickActive(Iterable<Household> households, String userId) {
+  /// The household named by [homeHouseholdId] ("Mitt hem") wins while the
+  /// user is a member of it. Otherwise, in order: a household linked to the
+  /// user's own household-marked group; then one linked to a group they
+  /// joined; then an unlinked one. Ties go to the oldest, then the lowest id,
+  /// so the answer does not depend on the order a query returned them in.
+  /// `pickActiveHousehold` in functions/src/family/active-household.ts picks
+  /// the same way.
+  static Household? pickActive(
+    Iterable<Household> households,
+    String userId, {
+    String? homeHouseholdId,
+  }) {
+    if (homeHouseholdId != null) {
+      for (final h in households) {
+        if (h.id == homeHouseholdId && h.isMember(userId)) return h;
+      }
+    }
     int rank(Household h) {
       if (h.isLinkedToGroup && h.createdBy == userId) return 0;
       if (h.isLinkedToGroup) return 1;

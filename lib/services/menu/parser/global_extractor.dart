@@ -264,15 +264,26 @@ String extractAllergenNegations(
         final tok = readWord(result, cursor);
         if (tok == null) break;
         // Check allergen nouns first, then format/theme tags
+        final nounKey = nouns[tok] ?? inflectedAllergenNoun(tok, lexicon);
+        final freeKey = nounKey == null ? allergenFreeKey(tok, lexicon) : null;
         final allergenKey =
-            nouns[tok] ??
-            inflectedAllergenNoun(tok, lexicon) ??
-            allergenFreeKey(tok, lexicon) ??
-            allergyCompoundKey(tok, lexicon);
+            nounKey ?? freeKey ?? allergyCompoundKey(tok, lexicon);
         final formatKey = formats[tok];
         final themeKey = themes[tok];
         if (allergenKey == null && sep != null && endsList(tok, sep)) break;
-        if (allergenKey != null) {
+        // "utan fisk, nötfritt": after a comma the free-word starts a wish
+        // of its own and is read there.
+        if (freeKey != null && sep == ',') break;
+        if (freeKey != null && doubts != null) {
+          // "utan nötfritt", "inga nötfria": a negated free-word says no
+          // twice, so the app asks rather than pick a reading (Malin
+          // 2026-12-19). Nothing is kept out until the user answers.
+          if (!doubts.any((d) => d.suggestedAllergen == freeKey)) {
+            doubts.add(
+              AllergyDoubt(phrase: '$neg $tok', suggestedAllergen: freeKey),
+            );
+          }
+        } else if (allergenKey != null) {
           avoid.add(allergenKey);
           understood.add(
             TraceEntry(

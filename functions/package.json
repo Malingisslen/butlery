@@ -254,6 +254,7 @@
     "test:household-chat-link": "ts-node src/__tests__/household-chat-link.test.ts",
     "test:on-household-written": "ts-node src/__tests__/on-household-written.test.ts",
     "test:household-week-handover": "ts-node src/__tests__/household-week-handover.test.ts",
+    "test:set-home-household": "ts-node src/__tests__/set-home-household.test.ts",
     "test:household-recipe-share": "ts-node src/__tests__/household-recipe-share.test.ts",
     "test:start-household-week": "ts-node src/__tests__/start-household-week.test.ts",
     "test:signup-allowlist": "ts-node src/__tests__/signup-allowlist.test.ts",
