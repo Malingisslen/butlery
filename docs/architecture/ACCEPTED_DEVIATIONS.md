@@ -8262,3 +8262,21 @@ app ships in PR B behind the app's flags.
   since the week needs an adult. An adult's save with 25 takes, and one with 499, went through
   in the Firestore emulator (`household-meal-boxes-rules.test.ts`); the limit on document reads
   in one batch has not been measured against a deployed project.
+
+### Household list: ticked rows deleted 30 days after the tick (BUT-2561, Malin 2026-12-19)
+
+- **Decision.** Malin chose "Ja, efter 30 dagar" (card 2026-12-19): the app loads a ticked row for
+  14 days only, so after that no member can clear it, yet it keeps who added and bought it.
+  `purgeBoughtHouseholdListRows` runs inside the weekly family sweep (`runHouseholdRetention`,
+  `purgeDormantFamilyData`), no new scheduled job.
+- **What it deletes.** Rows of `households/{hid}/lists/main/household_list_items` found by
+  `purchasedAt < now − 30 days` (the ticking phone's clock, single-field index) and deleted only when
+  `bought == true` and the server's `updatedAt` is also before that cut, so a phone clock that runs
+  behind cannot get a fresh tick deleted. A ticked row whose `purchasedAt` is not a Timestamp is not
+  found and stays until the household is deleted or dormant.
+- **When.** At the first sweep that reaches the household after the 30 days; a pass that spans
+  several runs (`SWEEP_DEADLINE_MS`) reaches it later. A failure is counted (`boughtRowsFailed`),
+  logged and fails the run, and the other step and the pass go on.
+- **Dormancy.** The dormancy signal reads the newest list row's `updatedAt`, so deleting old ticked
+  rows that were a household's newest activity brings its dormancy warning forward, as for old weeks.
+
