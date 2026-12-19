@@ -29,7 +29,7 @@ void main() {
   );
 
   group('ActionButtons', () {
-    testWidgets('dangerButton is an outlined button in the error colour', (
+    testWidgets('dangerButton is a filled button in the error colour', (
       tester,
     ) async {
       late ColorScheme cs;
@@ -47,8 +47,10 @@ void main() {
           },
         ),
       );
-      final button = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
-      expect(button.style!.foregroundColor!.resolve({}), cs.error);
+      final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+      expect(button.style!.backgroundColor!.resolve({}), cs.error);
+      expect(button.style!.foregroundColor!.resolve({}), cs.onError);
+      expect(find.byType(OutlinedButton), findsNothing);
     });
 
     testWidgets('square draws square corners and an ink edge when outlined', (
@@ -73,10 +75,7 @@ void main() {
       final style = tester
           .widget<OutlinedButton>(find.byType(OutlinedButton))
           .style!;
-      expect(
-        style.shape!.resolve({}),
-        const RoundedRectangleBorder(),
-      );
+      expect(style.shape!.resolve({}), const RoundedRectangleBorder());
       expect(style.side!.resolve({})!.color, cs.onSurface);
       expect(
         tester.getSize(find.byType(OutlinedButton)).height,
@@ -255,9 +254,7 @@ void main() {
   });
 
   group('ButleryItemRow', () {
-    testWidgets('emphasised bolds the title', (
-      tester,
-    ) async {
+    testWidgets('emphasised bolds the title', (tester) async {
       await pump(
         tester,
         Column(

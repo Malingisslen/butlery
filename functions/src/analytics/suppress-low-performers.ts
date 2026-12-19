@@ -182,9 +182,12 @@ export async function runSuppressLowPerformers(deps: RunDeps = {}): Promise<{
   return { evaluated, flipped };
 }
 
+/** The body of `suppressLowPerformers`, called by its schedule and by `suppressLowPerformersTask`. */
+export async function suppressLowPerformersJob(): Promise<void> {
+  await runSuppressLowPerformers();
+}
+
 export const suppressLowPerformers = onSchedule(
   { schedule: "0 3 * * 0", timeZone: "UTC" },
-  async () => {
-    await runSuppressLowPerformers();
-  }
+  suppressLowPerformersJob,
 );

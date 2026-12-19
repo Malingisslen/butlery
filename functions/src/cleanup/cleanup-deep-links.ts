@@ -100,12 +100,15 @@ export async function pruneExpiredDeepLinks(
 /** Daily at 03:30 UTC. */
 export const cleanupExpiredDeepLinks = onSchedule(
   { schedule: "30 3 * * *", timeZone: "UTC", timeoutSeconds: 540 },
-  async () => {
-    try {
-      await pruneExpiredDeepLinks(getFirestore());
-    } catch (e) {
-      logger.error("deep_links retention failed", e);
-      throw e;
-    }
-  },
+  cleanupExpiredDeepLinksJob,
 );
+
+/** The body of `cleanupExpiredDeepLinks`, called by its schedule and by `cleanupExpiredDeepLinksTask`. */
+export async function cleanupExpiredDeepLinksJob(): Promise<void> {
+  try {
+    await pruneExpiredDeepLinks(getFirestore());
+  } catch (e) {
+    logger.error("deep_links retention failed", e);
+    throw e;
+  }
+}

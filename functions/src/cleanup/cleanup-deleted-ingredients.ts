@@ -30,53 +30,56 @@ const BATCH_SIZE = 500; // Firestore batch limit
  */
 export const cleanupDeletedIngredients = onSchedule(
   { schedule: "0 4 * * 1", timeZone: "UTC" },
-  async () => {
-    const db = getFirestore();
-
-    logger.info("Starting deleted ingredient cleanup...");
-
-    try {
-      // Calculate cutoff date for permanent deletion
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - SOFT_DELETE_GRACE_PERIOD_DAYS);
-      const cutoffTimestamp = Timestamp.fromDate(cutoffDate);
-
-      logger.info(
-        `Deleting ingredients soft-deleted before ${cutoffDate.toISOString()}`
-      );
-
-      // Step 1: Find and hard-delete old soft-deleted ingredients
-      const deletedIngredientsCount = await hardDeleteOldIngredients(
-        db,
-        cutoffTimestamp
-      );
-
-      // Step 2: Find recipes with stale ingredient tags
-      const staleRecipesCount = await countStaleRecipes(db);
-
-      // Log cleanup event for monitoring
-      const cleanupLog = {
-        type: "ingredient_cleanup",
-        ingredientsHardDeleted: deletedIngredientsCount,
-        staleRecipesFound: staleRecipesCount,
-        gracePeriodDays: SOFT_DELETE_GRACE_PERIOD_DAYS,
-        cutoffDate: cutoffDate.toISOString(),
-        executedAt: FieldValue.serverTimestamp(),
-      };
-
-      await db.collection("system_events").add(cleanupLog);
-
-      logger.info(
-        `Ingredient cleanup complete: hard-deleted ${deletedIngredientsCount} ingredients, ` +
-          `found ${staleRecipesCount} recipes with stale tags`
-      );
-
-    } catch (e) {
-      logger.error("Ingredient cleanup failed", e);
-      throw e; // Let Cloud Functions retry
-    }
-  }
+  cleanupDeletedIngredientsJob,
 );
+
+/** The body of `cleanupDeletedIngredients`, called by its schedule and by `cleanupDeletedIngredientsTask`. */
+export async function cleanupDeletedIngredientsJob(): Promise<void> {
+  const db = getFirestore();
+
+  logger.info("Starting deleted ingredient cleanup...");
+
+  try {
+    // Calculate cutoff date for permanent deletion
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - SOFT_DELETE_GRACE_PERIOD_DAYS);
+    const cutoffTimestamp = Timestamp.fromDate(cutoffDate);
+
+    logger.info(
+      `Deleting ingredients soft-deleted before ${cutoffDate.toISOString()}`
+    );
+
+    // Step 1: Find and hard-delete old soft-deleted ingredients
+    const deletedIngredientsCount = await hardDeleteOldIngredients(
+      db,
+      cutoffTimestamp
+    );
+
+    // Step 2: Find recipes with stale ingredient tags
+    const staleRecipesCount = await countStaleRecipes(db);
+
+    // Log cleanup event for monitoring
+    const cleanupLog = {
+      type: "ingredient_cleanup",
+      ingredientsHardDeleted: deletedIngredientsCount,
+      staleRecipesFound: staleRecipesCount,
+      gracePeriodDays: SOFT_DELETE_GRACE_PERIOD_DAYS,
+      cutoffDate: cutoffDate.toISOString(),
+      executedAt: FieldValue.serverTimestamp(),
+    };
+
+    await db.collection("system_events").add(cleanupLog);
+
+    logger.info(
+      `Ingredient cleanup complete: hard-deleted ${deletedIngredientsCount} ingredients, ` +
+        `found ${staleRecipesCount} recipes with stale tags`
+    );
+
+  } catch (e) {
+    logger.error("Ingredient cleanup failed", e);
+    throw e; // Let Cloud Functions retry
+  }
+}
 
 /**
  * Hard-delete ingredients that have been soft-deleted past the grace period.

@@ -97,15 +97,21 @@ void main() {
       ],
     );
     await _pump(tester, 1, row);
-    final first = tester.getTopLeft(find.byType(OutlinedButton).first);
-    final second = tester.getTopLeft(find.byType(OutlinedButton).last);
+    final nextStep = find.ancestor(
+      of: find.text('Nästa steg'),
+      matching: find.byType(OutlinedButton),
+    );
+    final danger = find.ancestor(
+      of: find.text('Radera innehåll'),
+      matching: find.byType(ElevatedButton),
+    );
+    final first = tester.getTopLeft(nextStep);
+    final second = tester.getTopLeft(danger);
     expect(second.dx, greaterThan(first.dx), reason: 'side by side at 1.0');
 
     await _pump(tester, 2, row);
-    final stackedFirst = tester.getBottomLeft(
-      find.byType(OutlinedButton).first,
-    );
-    final stackedSecond = tester.getTopLeft(find.byType(OutlinedButton).last);
+    final stackedFirst = tester.getBottomLeft(nextStep);
+    final stackedSecond = tester.getTopLeft(danger);
     expect(stackedSecond.dy, greaterThan(stackedFirst.dy - 1));
     expect(findMidWordBreaks(tester), isEmpty);
   });

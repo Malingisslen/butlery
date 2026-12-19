@@ -179,6 +179,11 @@ export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
   { name: "quarantineSweep", run: () => runQuarantineSweep(), timeoutMs: TASK_TIMEOUT_MS },
 ];
 
+/** The body of `dailyAnalytics`, called by its schedule and by `dailyAnalyticsTask`. */
+export async function dailyAnalyticsJob(): Promise<void> {
+  await runTaskChain(DAILY_ANALYTICS_TASKS, "dailyAnalytics");
+}
+
 export const dailyAnalytics = onSchedule(
   {
     schedule: "0 6 * * *",
@@ -194,10 +199,13 @@ export const dailyAnalytics = onSchedule(
     // — the insurance is free.
     memory: "512MiB",
   },
-  async () => {
-    await runTaskChain(DAILY_ANALYTICS_TASKS, "dailyAnalytics");
-  },
+  dailyAnalyticsJob,
 );
+
+/** The body of `weeklyReports`, called by its schedule and by `weeklyReportsTask`. */
+export async function weeklyReportsJob(): Promise<void> {
+  await runTaskChain(WEEKLY_REPORT_TASKS, "weeklyReports");
+}
 
 export const weeklyReports = onSchedule(
   {
@@ -206,9 +214,7 @@ export const weeklyReports = onSchedule(
     timeoutSeconds: CHAIN_TIMEOUT_SECONDS,
     retryCount: 0,
   },
-  async () => {
-    await runTaskChain(WEEKLY_REPORT_TASKS, "weeklyReports");
-  },
+  weeklyReportsJob,
 );
 
 /**
@@ -222,65 +228,68 @@ export const weeklyReports = onSchedule(
  * carried before; the index pass starts no owner after its own
  * `REFRESH_BUDGET_MS` and defers a full build when time runs short.
  */
+/** The body of `drainAggregations`, called by its schedule and by `drainAggregationsTask`. */
+export async function drainAggregationsJob(): Promise<void> {
+  let ratingDocsRead = 0;
+  const [rating, pool, household] = await Promise.allSettled([
+    drainRatingAggregationQueue({
+      aggregate: async (recipeId) => {
+        const { docsRead } = await updateRecipeRatingStats(recipeId);
+        ratingDocsRead += docsRead;
+      },
+    }),
+    drainPoolAggregationQueue({ aggregate: updatePooledRatingStats }),
+    refreshDirtyIndexes(getFirestore(), new Date()),
+  ]);
+
+  if (rating.status === "fulfilled") {
+    logger.info("rating_aggregation.drain_complete", {
+      event: "rating_aggregation.drain_complete",
+      processed: rating.value.processed,
+      failed: rating.value.failed,
+      durationMs: rating.value.durationMs,
+      docsRead: ratingDocsRead,
+    });
+  } else {
+    logDrainRejection("rating_aggregation.drain_failed", rating.reason);
+  }
+
+  if (pool.status === "fulfilled") {
+    logger.info("pool_aggregation.drain_complete", {
+      event: "pool_aggregation.drain_complete",
+      processed: pool.value.processed,
+      failed: pool.value.failed,
+      durationMs: pool.value.durationMs,
+    });
+  } else {
+    logDrainRejection("pool_aggregation.drain_failed", pool.reason);
+  }
+
+  if (household.status === "fulfilled") {
+    // With nothing marked the pass is one empty query: no log line. A pass
+    // that deferred a build or ran out of time warns.
+    const pass = household.value;
+    const payload = { event: "household_index.drain_complete", ...pass };
+    if (pass.deferred > 0 || pass.outOfTime) {
+      logger.warn("household_index.drain_complete", payload);
+    } else if (pass.owners > 0) {
+      logger.info("household_index.drain_complete", payload);
+    }
+  } else {
+    logDrainRejection("household_index.drain_failed", household.reason);
+  }
+
+  await recordRatingReads(ratingDocsRead);
+
+  const dead = deadDrainQueues(rating.status, pool.status, household.status);
+  if (dead.length > 0) {
+    throw new Error(`drainAggregations: ${dead.join(", ")} queue(s) failed`);
+  }
+}
+
 export const drainAggregations = onSchedule(
   { schedule: "every 1 minutes", timeoutSeconds: 120, retryCount: 0 },
-  async () => {
-    let ratingDocsRead = 0;
-    const [rating, pool, household] = await Promise.allSettled([
-      drainRatingAggregationQueue({
-        aggregate: async (recipeId) => {
-          const { docsRead } = await updateRecipeRatingStats(recipeId);
-          ratingDocsRead += docsRead;
-        },
-      }),
-      drainPoolAggregationQueue({ aggregate: updatePooledRatingStats }),
-      refreshDirtyIndexes(getFirestore(), new Date()),
-    ]);
-
-    if (rating.status === "fulfilled") {
-      logger.info("rating_aggregation.drain_complete", {
-        event: "rating_aggregation.drain_complete",
-        processed: rating.value.processed,
-        failed: rating.value.failed,
-        durationMs: rating.value.durationMs,
-        docsRead: ratingDocsRead,
-      });
-    } else {
-      logDrainRejection("rating_aggregation.drain_failed", rating.reason);
-    }
-
-    if (pool.status === "fulfilled") {
-      logger.info("pool_aggregation.drain_complete", {
-        event: "pool_aggregation.drain_complete",
-        processed: pool.value.processed,
-        failed: pool.value.failed,
-        durationMs: pool.value.durationMs,
-      });
-    } else {
-      logDrainRejection("pool_aggregation.drain_failed", pool.reason);
-    }
-
-    if (household.status === "fulfilled") {
-      // With nothing marked the pass is one empty query: no log line. A pass
-      // that deferred a build or ran out of time warns.
-      const pass = household.value;
-      const payload = { event: "household_index.drain_complete", ...pass };
-      if (pass.deferred > 0 || pass.outOfTime) {
-        logger.warn("household_index.drain_complete", payload);
-      } else if (pass.owners > 0) {
-        logger.info("household_index.drain_complete", payload);
-      }
-    } else {
-      logDrainRejection("household_index.drain_failed", household.reason);
-    }
-
-    await recordRatingReads(ratingDocsRead);
-
-    const dead = deadDrainQueues(rating.status, pool.status, household.status);
-    if (dead.length > 0) {
-      throw new Error(`drainAggregations: ${dead.join(", ")} queue(s) failed`);
-    }
-  },
+  drainAggregationsJob,
 );
 
 /**

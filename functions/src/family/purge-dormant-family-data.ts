@@ -27,7 +27,8 @@
  * purge goes through the same warn and grace steps.
  *
  * BUT-2561: each household visited also loses its weeks older than two years
- * (`purgeOldHouseholdWeeks`), after its dormancy is judged.
+ * and its list's ticked rows older than 30 days (`runHouseholdRetention`),
+ * after its dormancy is judged.
  *
  * BUT-1600 — orphan reconciliation (runs first, every household, every sweep,
  * regardless of dormancy): a `family_ratings` doc whose `memberId` is no longer
@@ -48,7 +49,7 @@ import { FieldPath, FieldValue, Firestore, QueryDocumentSnapshot, QuerySnapshot,
 import { commitInChunks } from "../shared/batch-update";
 import { Collections } from "../shared/collections";
 import { recomputeDenormalisedAverages } from "./family-card-averages";
-import { purgeOldHouseholdWeeks } from "./purge-old-household-weeks";
+import { runHouseholdRetention } from "./household-retention-pass";
 import {
   HouseholdShareActivity,
   householdShareActivity,
@@ -96,6 +97,10 @@ export interface PurgeRunResult {
   weeksDeleted: number;
   /** Households whose old-weeks deletion threw. */
   weeksFailed: number;
+  /** Ticked household-list rows deleted for being older than 30 days. */
+  boughtRowsDeleted: number;
+  /** Households whose ticked-row deletion threw. */
+  boughtRowsFailed: number;
   /** True when this run reached the end of the collection. */
   passComplete: boolean;
   /** Whole days since the current pass started. */
@@ -371,6 +376,8 @@ export async function runDormantFamilyPurge(
     failed: 0,
     weeksDeleted: 0,
     weeksFailed: 0,
+    boughtRowsDeleted: 0,
+    boughtRowsFailed: 0,
     passComplete: false,
     passAgeDays: 0,
     overdue: false,
@@ -423,17 +430,7 @@ export async function runDormantFamilyPurge(
           errCode: (err as { code?: number | string })?.code,
         });
       }
-      try {
-        result.weeksDeleted += await purgeOldHouseholdWeeks(db, hh.ref, now);
-      } catch (err) {
-        result.weeksFailed++;
-        logger.error("family-retention.weeks_failed", {
-          event: "family-retention.weeks_failed",
-          householdId: hh.id,
-          errName: err instanceof Error ? err.name : typeof err,
-          errCode: (err as { code?: number | string })?.code,
-        });
-      }
+      await runHouseholdRetention(db, hh.ref, now, result);
       lastHouseholdId = hh.id;
     }
     if (deferred) break;
@@ -470,7 +467,12 @@ export async function runDormantFamilyPurge(
 
 /** Why the run must be recorded as failed, or null when it need not be. */
 export function purgeRunFailure(result: PurgeRunResult): string | null {
-  if (result.failed === 0 && result.weeksFailed === 0 && !result.overdue) {
+  if (
+    result.failed === 0 &&
+    result.weeksFailed === 0 &&
+    result.boughtRowsFailed === 0 &&
+    !result.overdue
+  ) {
     return null;
   }
   return (
@@ -478,16 +480,22 @@ export function purgeRunFailure(result: PurgeRunResult): string | null {
     (result.weeksFailed > 0
       ? `, old weeks of ${result.weeksFailed} not deleted`
       : "") +
+    (result.boughtRowsFailed > 0
+      ? `, bought list rows of ${result.boughtRowsFailed} not deleted`
+      : "") +
     (result.overdue ? `, pass is ${result.passAgeDays} days old` : "")
   );
 }
 
 /** Weekly scheduled sweep (region pinned via setGlobalOptions in index.ts). */
+/** The body of `purgeDormantFamilyData`, called by its schedule and by `purgeDormantFamilyDataTask`. */
+export async function purgeDormantFamilyDataJob(): Promise<void> {
+  const result = await runDormantFamilyPurge(getFirestore(), new Date());
+  const failure = purgeRunFailure(result);
+  if (failure) throw new Error(failure);
+}
+
 export const purgeDormantFamilyData = onSchedule(
   { schedule: "30 3 * * 0", timeZone: "UTC", timeoutSeconds: 300 },
-  async () => {
-    const result = await runDormantFamilyPurge(getFirestore(), new Date());
-    const failure = purgeRunFailure(result);
-    if (failure) throw new Error(failure);
-  }
+  purgeDormantFamilyDataJob,
 );

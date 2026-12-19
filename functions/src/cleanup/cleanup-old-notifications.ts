@@ -94,45 +94,48 @@ export async function cleanupCollection(
  */
 export const cleanupOldNotifications = onSchedule(
   { schedule: "0 4 * * 0", timeZone: "UTC" },
-  async () => {
-    const db = getFirestore();
+  cleanupOldNotificationsJob,
+);
 
-    const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - RETENTION_DAYS);
-    const cutoffTimestamp = Timestamp.fromDate(cutoffDate);
+/** The body of `cleanupOldNotifications`, called by its schedule and by `cleanupOldNotificationsTask`. */
+export async function cleanupOldNotificationsJob(): Promise<void> {
+  const db = getFirestore();
+
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - RETENTION_DAYS);
+  const cutoffTimestamp = Timestamp.fromDate(cutoffDate);
+
+  logger.info(
+    `Starting notification cleanup — deleting records older than ${cutoffDate.toISOString()}`
+  );
+
+  try {
+    const results = await Promise.all([
+      cleanupCollection(db, "notification_history", "sentAt", cutoffTimestamp),
+      cleanupCollection(db, "notification_delivery", "sentAt", cutoffTimestamp),
+      cleanupCollection(db, "notification_engagement", "timestamp", cutoffTimestamp),
+    ]);
+
+    const totalDeleted = results.reduce((sum, r) => sum + r.deletedCount, 0);
+
+    if (totalDeleted > 0) {
+      await db.collection("system_events").add({
+        type: "notification_cleanup",
+        results,
+        totalDeleted,
+        retentionDays: RETENTION_DAYS,
+        cutoffDate: cutoffDate.toISOString(),
+        executedAt: FieldValue.serverTimestamp(),
+      });
+    }
 
     logger.info(
-      `Starting notification cleanup — deleting records older than ${cutoffDate.toISOString()}`
+      `Notification cleanup complete: ${totalDeleted} total records deleted`,
+      { results }
     );
 
-    try {
-      const results = await Promise.all([
-        cleanupCollection(db, "notification_history", "sentAt", cutoffTimestamp),
-        cleanupCollection(db, "notification_delivery", "sentAt", cutoffTimestamp),
-        cleanupCollection(db, "notification_engagement", "timestamp", cutoffTimestamp),
-      ]);
-
-      const totalDeleted = results.reduce((sum, r) => sum + r.deletedCount, 0);
-
-      if (totalDeleted > 0) {
-        await db.collection("system_events").add({
-          type: "notification_cleanup",
-          results,
-          totalDeleted,
-          retentionDays: RETENTION_DAYS,
-          cutoffDate: cutoffDate.toISOString(),
-          executedAt: FieldValue.serverTimestamp(),
-        });
-      }
-
-      logger.info(
-        `Notification cleanup complete: ${totalDeleted} total records deleted`,
-        { results }
-      );
-
-    } catch (e) {
-      logger.error("Notification cleanup failed", e);
-      throw e;
-    }
+  } catch (e) {
+    logger.error("Notification cleanup failed", e);
+    throw e;
   }
-);
+}

@@ -132,6 +132,41 @@ void main() {
     );
   });
 
+  test(
+    'the privacy policy names the household list, pantry and meal boxes '
+    'and the 30 days for bought items',
+    () {
+      final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+      final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+      expect(
+        sv,
+        contains('**Hushållets inköpslista, skafferi och matlådor:**'),
+      );
+      expect(sv, contains('det går inte att ångra'));
+      expect(
+        sv,
+        contains(
+          '| Hushållets inköpslista (varor, rätten de kommer från, vem som lade '
+          'till, ändrade och köpte dem, med namn) | En köpt vara: raderas vid den '
+          'veckovisa städningen när köpet är mer än 30 dagar gammalt.',
+        ),
+      );
+      expect(
+        en,
+        contains("**The household's shopping list, pantry and meal boxes:**"),
+      );
+      expect(
+        en,
+        contains(
+          "| The household's shopping list (items, the dish they come from, who "
+          'added, changed and bought them, with names) | A bought item: deleted '
+          'by the weekly clean-up once the purchase is more than 30 days old.',
+        ),
+      );
+    },
+  );
+
   test('the privacy policy names the page text a link import keeps', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
     final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();

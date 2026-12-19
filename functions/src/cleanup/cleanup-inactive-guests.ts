@@ -175,6 +175,18 @@ export async function cleanupInactiveGuestsWithDeps(
   return summary;
 }
 
+/** The body of `cleanupInactiveGuests`, called by its schedule and by `cleanupInactiveGuestsTask`. */
+export async function cleanupInactiveGuestsJob(): Promise<void> {
+  await cleanupInactiveGuestsWithDeps(
+    productionGuestSweepDeps({
+      db: getFirestore(),
+      auth: getAuth(),
+      storage: getStorage(),
+    }),
+    Date.now(),
+  );
+}
+
 export const cleanupInactiveGuests = onSchedule(
   {
     schedule: "every 60 minutes",
@@ -183,14 +195,5 @@ export const cleanupInactiveGuests = onSchedule(
     memory: "512MiB",
     retryCount: 0,
   },
-  async () => {
-    await cleanupInactiveGuestsWithDeps(
-      productionGuestSweepDeps({
-        db: getFirestore(),
-        auth: getAuth(),
-        storage: getStorage(),
-      }),
-      Date.now(),
-    );
-  },
+  cleanupInactiveGuestsJob,
 );

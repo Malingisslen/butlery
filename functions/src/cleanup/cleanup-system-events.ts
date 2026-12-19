@@ -187,12 +187,15 @@ export async function runSystemEventsCleanup(
  */
 export const cleanupOldSystemEvents = onSchedule(
   { schedule: "0 4 * * 0", timeZone: "UTC", timeoutSeconds: 540 },
-  async () => {
-    try {
-      await runSystemEventsCleanup(getFirestore());
-    } catch (e) {
-      logger.error("system_events retention failed", e);
-      throw e;
-    }
-  }
+  cleanupOldSystemEventsJob,
 );
+
+/** The body of `cleanupOldSystemEvents`, called by its schedule and by `cleanupOldSystemEventsTask`. */
+export async function cleanupOldSystemEventsJob(): Promise<void> {
+  try {
+    await runSystemEventsCleanup(getFirestore());
+  } catch (e) {
+    logger.error("system_events retention failed", e);
+    throw e;
+  }
+}
