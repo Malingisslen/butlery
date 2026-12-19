@@ -10,10 +10,10 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/layout/tinted_note.dart';
 
 class InlineDestructiveConfirmation extends StatelessWidget {
@@ -52,10 +52,7 @@ class InlineDestructiveConfirmation extends StatelessWidget {
             const SizedBox(height: AppDimensions.space12),
             Row(
               children: [
-                TextButton(
-                  onPressed: onCancel,
-                  child: Text(context.l10n.commonCancel),
-                ),
+                DialogCancelButton(onPressed: onCancel),
                 const SizedBox(width: AppDimensions.space8),
                 Expanded(
                   child: ButleryDialogPrimary(
