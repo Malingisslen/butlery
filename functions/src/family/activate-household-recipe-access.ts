@@ -22,15 +22,18 @@ import { getFirestore } from "firebase-admin/firestore";
 import { activateDueGrants } from "./household-recipe-access-store";
 import { reconcileShares } from "./household-recipe-share-store";
 
+/** The body of `activateHouseholdRecipeAccess`, called by its schedule and by `activateHouseholdRecipeAccessTask`. */
+export async function activateHouseholdRecipeAccessJob(): Promise<void> {
+  const db = getFirestore();
+  const grants = await activateDueGrants(db, new Date());
+  logger.info("[activateHouseholdRecipeAccess] done", grants);
+  const shares = await reconcileShares(db, new Date());
+  logger.info("[activateHouseholdRecipeAccess] shares reconciled", shares);
+}
+
 export const activateHouseholdRecipeAccess = onSchedule(
   // Two budgets run one after the other: ACTIVATE_BUDGET_MS and
   // SHARE_RECONCILE_BUDGET_MS, each with a page's room to finish.
   { schedule: "0 3 * * 1", timeZone: "Europe/Stockholm", timeoutSeconds: 540 },
-  async () => {
-    const db = getFirestore();
-    const grants = await activateDueGrants(db, new Date());
-    logger.info("[activateHouseholdRecipeAccess] done", grants);
-    const shares = await reconcileShares(db, new Date());
-    logger.info("[activateHouseholdRecipeAccess] shares reconciled", shares);
-  },
+  activateHouseholdRecipeAccessJob,
 );

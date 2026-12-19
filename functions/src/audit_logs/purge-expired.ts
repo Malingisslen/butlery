@@ -190,84 +190,87 @@ function cutoffFor(daysAgo: number): Timestamp {
   return Timestamp.fromDate(date);
 }
 
+/** The body of `purgeExpiredAuditLogs`, called by its schedule and by `purgeExpiredAuditLogsTask`. */
+export async function purgeExpiredAuditLogsJob(): Promise<void> {
+  const db = getFirestore();
+
+  const consentCutoff = cutoffFor(CONSENT_RETENTION_DAYS);
+  const generalCutoff = cutoffFor(GENERAL_RETENTION_DAYS);
+  const shortCutoff = cutoffFor(SHORT_RETENTION_DAYS);
+
+  logger.info(
+    `[purgeExpiredAuditLogs] starting — consentCutoff=${consentCutoff
+      .toDate()
+      .toISOString()} generalCutoff=${generalCutoff.toDate().toISOString()} shortCutoff=${shortCutoff
+      .toDate()
+      .toISOString()}`
+  );
+
+  const results: PurgeCategoryResult[] = [];
+
+  try {
+    // Sequential rather than `Promise.all` so a failing first leg cannot
+    // leave the second one deleting regulated rows that no run record will
+    // ever account for.
+    const generalDeleted = await purgeAuditCategoryWithDb(
+      db,
+      "general",
+      generalCutoff
+    );
+    results.push({
+      category: "general",
+      deleted: generalDeleted,
+      cutoffIso: generalCutoff.toDate().toISOString(),
+      truncated: generalDeleted >= MAX_DOCS_PER_RUN_PER_CATEGORY,
+    });
+
+    const shortDeleted = await purgeAuditCategoryWithDb(
+      db,
+      "short",
+      shortCutoff
+    );
+    results.push({
+      category: "short",
+      deleted: shortDeleted,
+      cutoffIso: shortCutoff.toDate().toISOString(),
+      truncated: shortDeleted >= MAX_DOCS_PER_RUN_PER_CATEGORY,
+    });
+
+    const consentDeleted = await purgeAuditCategoryWithDb(
+      db,
+      "consent",
+      consentCutoff
+    );
+    results.push({
+      category: "consent",
+      deleted: consentDeleted,
+      cutoffIso: consentCutoff.toDate().toISOString(),
+      truncated: consentDeleted >= MAX_DOCS_PER_RUN_PER_CATEGORY,
+    });
+
+    // Observability — one row in system_events per run.
+    await db.collection("system_events").add({
+      type: "audit_log_retention_purge",
+      results,
+      executedAt: FieldValue.serverTimestamp(),
+    });
+
+    for (const r of results) {
+      logger.info(
+        `[purgeExpiredAuditLogs] category=${r.category} deleted=${r.deleted} cutoff=${r.cutoffIso} truncated=${r.truncated}`
+      );
+    }
+  } catch (e) {
+    logger.error("[purgeExpiredAuditLogs] failed", e);
+    throw e;
+  }
+}
+
 export const purgeExpiredAuditLogs = onSchedule(
   {
     schedule: "0 5 * * 0",
     timeZone: "UTC",
     region: "europe-west1",
   },
-  async () => {
-    const db = getFirestore();
-
-    const consentCutoff = cutoffFor(CONSENT_RETENTION_DAYS);
-    const generalCutoff = cutoffFor(GENERAL_RETENTION_DAYS);
-    const shortCutoff = cutoffFor(SHORT_RETENTION_DAYS);
-
-    logger.info(
-      `[purgeExpiredAuditLogs] starting — consentCutoff=${consentCutoff
-        .toDate()
-        .toISOString()} generalCutoff=${generalCutoff.toDate().toISOString()} shortCutoff=${shortCutoff
-        .toDate()
-        .toISOString()}`
-    );
-
-    const results: PurgeCategoryResult[] = [];
-
-    try {
-      // Sequential rather than `Promise.all` so a failing first leg cannot
-      // leave the second one deleting regulated rows that no run record will
-      // ever account for.
-      const generalDeleted = await purgeAuditCategoryWithDb(
-        db,
-        "general",
-        generalCutoff
-      );
-      results.push({
-        category: "general",
-        deleted: generalDeleted,
-        cutoffIso: generalCutoff.toDate().toISOString(),
-        truncated: generalDeleted >= MAX_DOCS_PER_RUN_PER_CATEGORY,
-      });
-
-      const shortDeleted = await purgeAuditCategoryWithDb(
-        db,
-        "short",
-        shortCutoff
-      );
-      results.push({
-        category: "short",
-        deleted: shortDeleted,
-        cutoffIso: shortCutoff.toDate().toISOString(),
-        truncated: shortDeleted >= MAX_DOCS_PER_RUN_PER_CATEGORY,
-      });
-
-      const consentDeleted = await purgeAuditCategoryWithDb(
-        db,
-        "consent",
-        consentCutoff
-      );
-      results.push({
-        category: "consent",
-        deleted: consentDeleted,
-        cutoffIso: consentCutoff.toDate().toISOString(),
-        truncated: consentDeleted >= MAX_DOCS_PER_RUN_PER_CATEGORY,
-      });
-
-      // Observability — one row in system_events per run.
-      await db.collection("system_events").add({
-        type: "audit_log_retention_purge",
-        results,
-        executedAt: FieldValue.serverTimestamp(),
-      });
-
-      for (const r of results) {
-        logger.info(
-          `[purgeExpiredAuditLogs] category=${r.category} deleted=${r.deleted} cutoff=${r.cutoffIso} truncated=${r.truncated}`
-        );
-      }
-    } catch (e) {
-      logger.error("[purgeExpiredAuditLogs] failed", e);
-      throw e;
-    }
-  }
+  purgeExpiredAuditLogsJob,
 );
