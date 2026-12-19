@@ -113,7 +113,6 @@ void main() {
         for (final style in [
           t.outlinedButtonTheme.style!,
           ButtonThemes.outlinedButtonStyleNamed(t.colorScheme),
-          ButtonThemes.deleteButtonStyle(t.colorScheme),
         ]) {
           final side = style.side!.resolve(_disabled)!;
           expect(side.color, m.surfaceDisabled);

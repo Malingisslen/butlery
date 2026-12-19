@@ -6,20 +6,13 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
-/// BUT-2276: AppIconButton and FloatingActionButtonWidget are one button node
-/// each for a screen reader, carrying their name, also under an interactive
-/// ancestor.
+/// BUT-2276: AppIconButton is one button node for a screen reader, carrying
+/// its name, also under an interactive ancestor.
 void main() {
   Widget iconButton({VoidCallback? onPressed}) => AppIconButton(
     icon: ButleryIcons.close,
     semanticLabel: 'Stäng',
     onPressed: onPressed,
-  );
-
-  Widget fab() => FloatingActionButtonWidget(
-    semanticLabel: 'Nytt recept',
-    onPressed: () {},
-    child: const Icon(ButleryIcons.plus),
   );
 
   final cases = <(String, Widget, String, bool)>[
@@ -44,7 +37,6 @@ void main() {
       'Stäng',
       true,
     ),
-    ('FloatingActionButtonWidget', fab(), 'Nytt recept', true),
   ];
 
   for (final (name, widget, label, enabled) in cases) {

@@ -11,7 +11,6 @@ import 'package:butlery/theme/app_colors_dark.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/theme/components/button_themes.dart';
 import 'package:butlery/views/family/profile_colors.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 
 double _contrast(Color fg, Color bg) {
   final a = Color.alphaBlend(fg, bg).computeLuminance();
@@ -52,25 +51,9 @@ void main() {
     variant: TargetPlatformVariant.desktop(),
   );
 
-  testWidgets('L1-03 the create button on a dark page is the light fill', (
-    tester,
-  ) async {
+  test('L1-03 the create button on a dark page is the light fill', () {
     final dark = AppTheme.darkTheme;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: dark,
-        home: const Scaffold(
-          body: FloatingActionButtonWidget.message(
-            onPressed: null,
-            semanticLabel: 'Ny konversation',
-          ),
-        ),
-      ),
-    );
-    final fab = tester.widget<FloatingActionButton>(
-      find.byType(FloatingActionButton),
-    );
-    expect(fab.backgroundColor, dark.floatingActionButtonTheme.backgroundColor);
+    final fab = dark.floatingActionButtonTheme;
     expect(
       _contrast(fab.backgroundColor!, dark.colorScheme.surface),
       greaterThanOrEqualTo(3),

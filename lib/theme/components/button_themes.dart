@@ -520,26 +520,6 @@ class ButtonThemes {
         ),
       );
 
-  /// Delete button style
-  static ButtonStyle deleteButtonStyle(ColorScheme cs) =>
-      OutlinedButton.styleFrom(
-        foregroundColor: cs.error,
-        disabledForegroundColor: _outlinedDisabledForeground(cs),
-        backgroundColor: Colors.transparent,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space16,
-          vertical: AppDimensions.space12,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-        ),
-      ).copyWith(
-        side: _outlineWithDisabled(
-          cs,
-          BorderSide(color: cs.error, width: 1.5),
-        ),
-      );
-
   /// Extended FAB style
   static ButtonStyle extendedFabStyle(ColorScheme cs) =>
       ElevatedButton.styleFrom(

@@ -91,7 +91,6 @@ FilterChipsWidget
 FilterToggleButton
 FiltersPanelWidget
 FirstRecipeCelebrationOverlay
-FloatingActionButtonWidget
 FriendCard
 FriendRecipeSharingDialog
 FullscreenCloseButton
