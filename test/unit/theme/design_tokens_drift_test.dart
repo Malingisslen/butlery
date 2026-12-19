@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_shadows.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
 
 Map<String, dynamic> _tokens() =>
     jsonDecode(File('design/tokens.json').readAsStringSync())
@@ -72,11 +73,13 @@ void main() {
   );
   final scale = (space['scale'] as List).cast<num>();
   final radius = space['radius'] as Map<String, dynamic>;
+  final avatarScale = (controls['avatarScale'] as List).cast<num>();
 
   // AppDimensions name -> (Dart value, tokens.json value). The guard below
   // requires every other constant to be in [_allowed].
   final pinned = <String, (Object, Object)>{
     'space4': (AppDimensions.space4, scale[0]),
+    'avatarSizeM': (AppDimensions.avatarSizeM, avatarScale[1]),
     'space8': (AppDimensions.space8, scale[1]),
     'space12': (AppDimensions.space12, scale[2]),
     'space16': (AppDimensions.space16, scale[3]),
@@ -168,6 +171,12 @@ void main() {
       reason: 'An allowlisted name no longer exists: remove it.',
     );
     expect(_allowed.intersection(pinned.keys.toSet()), isEmpty);
+  });
+
+  test('AvatarCircle steps are steps of the avatarScale token', () {
+    for (final step in AvatarCircleSize.values) {
+      expect(avatarScale, contains(step.pixels), reason: step.name);
+    }
   });
 
   test('shadow layers equal tokens.json shadows', () {
@@ -302,11 +311,6 @@ const _allowedList = <String>[
   'strokeWidth2',
   'dotSize',
   'iconSizeEmptyState',
-  'avatarSizeXs',
-  'avatarSizeM',
-  'avatarSizeMedium',
-  'avatarSizeLg',
-  'avatarSizeXl',
   'imageSizeThumbnail',
   'recipeImageHeight',
   'thumbnailLargeSize',

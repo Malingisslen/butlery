@@ -177,20 +177,8 @@ class AppDimensions {
 
   // Removed redundant numeric aliases - use semantic names instead
 
-  /// Extra small avatar size (24px)
-  static const double avatarSizeXs = 24.0;
-
   /// Small/Medium avatar size (32px)
   static const double avatarSizeM = 32.0;
-
-  /// Medium avatar size (alias)
-  static const double avatarSizeMedium = avatarSizeM;
-
-  /// Large avatar size (48px)
-  static const double avatarSizeLg = 48.0;
-
-  /// Extra large avatar size (64px)
-  static const double avatarSizeXl = 64.0;
 
   /// Thumbnail image size
   static const double imageSizeThumbnail = 80.0;
