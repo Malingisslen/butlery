@@ -54,6 +54,20 @@
   `request-account-deletion` needs `admin.initializeApp` BEFORE its `require`
   (module-level `admin.firestore()`), or the suite dies with `app/no-app` at load.
 
+- **While an old `onSchedule` job and `schedulerTick` both live, every task without a
+  day claim (`SCHEDULED_TASK_CLAIMS`) can run twice at once in its slot.** Safe only where
+  each side effect is claimed in a transaction (`deliverScheduledNotifications` flips
+  pending→delivered, `runDueAccountDeletions` leases) or is a recompute/delete; a bare
+  `add()` is not — `purgeDormantFamilyData`'s `warnMembers` writes one
+  `user_notifications` row per run. Pause the old job before the tick's first slot for it.
+
+- **An `onSchedule` `serviceAccount` must be the FULL email** — firebase-tools 15.13.0
+  passes it unexpanded to the Cloud Scheduler job's `oidcToken.serviceAccountEmail`, and
+  the short `name@` form is refused with HTTP 400 at deploy (the function is created, the
+  job is not). Write `name@${process.env.GCLOUD_PROJECT}.iam.gserviceaccount.com`
+  (discovery env carries GCLOUD_PROJECT from `--project`) and pin
+  `__endpoint.serviceAccountEmail` by re-requiring the module under a set env.
+
 ### Auth-context triggers (`onDocumentWrittenWithAuthContext`)
 - **`authType` is not a person/server classifier you can deny-list from the SDK docs** — a
   signed-in end user's own REST write (ID token + web API key) reached the trigger as

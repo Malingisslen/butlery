@@ -132,8 +132,10 @@ export const schedulerTick = onSchedule(
     retryCount: 0,
     maxInstances: 3,
     // Its own account, which runs nothing else and alone may publish to the
-    // `sched-*` topics (plan condition 1).
-    serviceAccount: "scheduler-tick@",
+    // `sched-*` topics (plan condition 1). Written out in full: firebase-tools
+    // 15.13.0 passes this value unexpanded to the Cloud Scheduler job, which
+    // refuses the short "scheduler-tick@" form with a 400.
+    serviceAccount: `scheduler-tick@${process.env.GCLOUD_PROJECT}.iam.gserviceaccount.com`,
   },
   async (event) => {
     const projectId = process.env.GCLOUD_PROJECT ?? getApp().options.projectId ?? "";
