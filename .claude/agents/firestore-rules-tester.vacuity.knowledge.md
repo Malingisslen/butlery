@@ -211,3 +211,10 @@
   ALLOWED under that mutant and DENIED under the real rules. When a gate has two pre-state
   conjuncts, ask which ones the caller can satisfy with an earlier allowed write. Seed the
   fixture in that state, or reach it with the real allowed write first.
+- **A LIST-query deny is graded by an OPEN-READ mutant; the error class is checked by the
+  library.** `assertFails` in `@firebase/rules-unit-testing` 6.0.0 rejects any error that is
+  not permission-denied, so a malformed query (invalid-argument) reddens instead of passing.
+  What remains is "denied by the rule, not the engine": rewrite the read limb to
+  `if isAuthenticated()` and the query must flip to ALLOW. Measured on `weekly_menu_plans`
+  (hushållet 5a-ii): a `documentId()` range query is refused to the owner under the
+  path-regex read limb, and the open mutant flips it.

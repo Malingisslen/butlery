@@ -34,6 +34,8 @@ const COMPONENT_MAP = {
   'b-snackbar-action': ['InkSnackBarAction', 'lib/widgets/common/feedback/ink_snack_bar_action.dart'],
   'b-topbar-select': ['ButleryTopBar', 'lib/widgets/common/butlery_top_bar.dart'],
   'b-stepper-toggle': ['PortionScaler', 'lib/widgets/common/input/portion_scaler.dart'],
+  'b-own-weeks': ['OwnWeeksSection', 'lib/widgets/common/menu_persistence/own_weeks_section.dart'],
+  'b-saved-menus-head': ['SavedMenusSheetHeader', 'lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart'],
 };
 // END GENERATED COMPONENT_MAP
 function moduleOf(sel) {

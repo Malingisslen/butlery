@@ -1123,6 +1123,112 @@ void main() {
       },
     );
   });
+  group('fetchOwnUpcomingWeeks (hushållet del 5a-ii)', () {
+    final w51 = DateTime(2026, 12, 14);
+    final w52 = DateTime(2026, 12, 21);
+    final w53 = DateTime(2026, 12, 28);
+    final nextYearW01 = DateTime(2027, 1, 4);
+
+    Future<FakeFirebaseFirestore> seeded() async {
+      final firestore = FakeFirebaseFirestore();
+      for (final date in [w51, w52, w53, nextYearW01]) {
+        await _seed(
+          firestore,
+          _plan(userId: _alice, date: date, withSharedRecipe: true),
+        );
+      }
+      await _seed(
+        firestore,
+        _plan(userId: _bob, date: w52, withSharedRecipe: true),
+      );
+      return firestore;
+    }
+
+    List<String> ids(List<WeeklyMenuPlan> plans) =>
+        plans.map((p) => p.id).toList();
+
+    test('returns only the person\'s own weeks from this week on, across '
+        'the new year, oldest first', () async {
+      final repo = _repo(await seeded());
+
+      final weeks = await repo.fetchOwnUpcomingWeeks(
+        userId: _alice,
+        fromWeekStart: w52,
+      );
+
+      expect(ids(weeks), [
+        '${_alice}_2026-W52',
+        '${_alice}_2026-W53',
+        '${_alice}_2027-W01',
+      ]);
+    });
+
+    test(
+      'limit is the number of weeks looked at, from the first one',
+      () async {
+        final repo = _repo(await seeded());
+
+        final fromW51 = await repo.fetchOwnUpcomingWeeks(
+          userId: _alice,
+          fromWeekStart: w51,
+          limit: 2,
+        );
+        final fromW52 = await repo.fetchOwnUpcomingWeeks(
+          userId: _alice,
+          fromWeekStart: w52,
+          limit: 2,
+        );
+
+        expect(ids(fromW51), ['${_alice}_2026-W51', '${_alice}_2026-W52']);
+        expect(ids(fromW52), ['${_alice}_2026-W52', '${_alice}_2026-W53']);
+      },
+    );
+
+    test('a week that was never saved is skipped, the later ones still '
+        'come', () async {
+      final firestore = FakeFirebaseFirestore();
+      for (final date in [w52, nextYearW01]) {
+        await _seed(
+          firestore,
+          _plan(userId: _alice, date: date, withSharedRecipe: true),
+        );
+      }
+      final repo = _repo(firestore);
+
+      final weeks = await repo.fetchOwnUpcomingWeeks(
+        userId: _alice,
+        fromWeekStart: w52,
+      );
+
+      expect(ids(weeks), ['${_alice}_2026-W52', '${_alice}_2027-W01']);
+    });
+
+    test('leaves out a week with no dish', () async {
+      final firestore = await seeded();
+      await _seed(
+        firestore,
+        _plan(userId: _alice, date: DateTime(2027, 1, 11)),
+      );
+      final repo = _repo(firestore);
+
+      final weeks = await repo.fetchOwnUpcomingWeeks(
+        userId: _alice,
+        fromWeekStart: w52,
+      );
+
+      expect(ids(weeks), isNot(contains('${_alice}_2027-W02')));
+      expect(weeks, hasLength(3));
+    });
+
+    test('refuses to read another user\'s weeks', () async {
+      final repo = _repo(await seeded());
+
+      await expectLater(
+        repo.fetchOwnUpcomingWeeks(userId: _bob, fromWeekStart: w52),
+        throwsA(isA<PermissionDeniedException>()),
+      );
+    });
+  });
 }
 
 FirebaseWeeklyMenuPlanRepository _mockedRepo(_MockCollectionRef col) {

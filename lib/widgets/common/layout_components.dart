@@ -1,3 +1,4 @@
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
@@ -64,6 +65,7 @@ class LayoutComponents {
     ValueChanged<String>? onTemplateSelected,
     ValueChanged<SavedMenuInfo>? onUseWeekTemplate,
     Future<bool> Function(String menuId, String name)? onRenameWeekTemplate,
+    ValueChanged<WeeklyMenuPlan>? onUseOwnWeek,
   }) {
     return showButlerySheet<void>(
       context: context,
@@ -72,6 +74,7 @@ class LayoutComponents {
         onTemplateSelected: onTemplateSelected,
         onUseWeekTemplate: onUseWeekTemplate,
         onRenameWeekTemplate: onRenameWeekTemplate,
+        onUseOwnWeek: onUseOwnWeek,
       ),
     );
   }

@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 
@@ -23,7 +24,7 @@ import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 /// a list against the stored owner, and refuses a doc-ID range (BUT-2581).
 class FirebaseWeeklyMenuPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
-    implements WeeklyMenuPlanRepository {
+    implements WeeklyMenuPlanRepository, OwnUpcomingWeeksReader {
   FirebaseWeeklyMenuPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -344,5 +345,39 @@ class FirebaseWeeklyMenuPlanRepository
     );
     final mine = collection.where('userId', isEqualTo: userId);
     return (limit == null ? mine : mine.limit(limit)).get();
+  }
+
+  @override
+  Future<List<WeeklyMenuPlan>> fetchOwnUpcomingWeeks({
+    required String userId,
+    required DateTime fromWeekStart,
+    int limit = 12,
+  }) async {
+    await validateOwnership(
+      currentUserId: requireCurrentUserId(),
+      resourceOwnerId: userId,
+      resourceType: collectionName,
+    );
+
+    // One get per week. A missing week costs a read.
+    final docs = await Future.wait([
+      for (var i = 0; i < limit; i++)
+        collection
+            .doc(
+              IsoWeekUtils.weekIdFor(
+                userId,
+                DateTime(
+                  fromWeekStart.year,
+                  fromWeekStart.month,
+                  fromWeekStart.day + 7 * i,
+                ),
+              ),
+            )
+            .get(),
+    ]);
+    return [
+      for (final doc in docs)
+        if (doc.exists) fromFirestore(doc),
+    ].where((plan) => plan.entries.isNotEmpty).toList();
   }
 }
