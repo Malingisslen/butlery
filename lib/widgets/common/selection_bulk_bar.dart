@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
@@ -57,20 +57,11 @@ class SelectionBulkBar extends StatelessWidget {
                   ),
                 ),
               ),
-              TextButton.icon(
+              ButleryTextButton(
                 onPressed: count == 0 ? null : onDelete,
-                style: TextButton.styleFrom(
-                  foregroundColor: cs.onPrimaryContainer,
-                  // Off at zero with the name readable,
-                  // in the disabled role on surface.raised rather than the
-                  // 38 % fade styleFrom would give (tokens.json:71-74, :198):
-                  // text.disabled.onRaised, #788477 light, #93A48D dark.
-                  disabledForegroundColor: AppModeColors.textDisabled(
-                    cs.brightness,
-                  ),
-                ),
-                icon: const ButleryIcon(ButleryIcons.trash2),
-                label: Text(context.l10n.commonDelete),
+                tone: ButleryTextButtonTone.onSelectionBanner,
+                icon: ButleryIcons.trash2,
+                label: context.l10n.commonDelete,
               ),
             ],
           ),

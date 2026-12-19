@@ -98,12 +98,10 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
         content: Text(message),
         actions: stackedDialogActions([
           DialogCancelButton(onPressed: () => Navigator.pop(ctx, false)),
-          TextButton(
+          ButleryTextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.onSurface,
-            ),
-            child: Text(context.l10n.blockedUsersUnblock),
+            tone: ButleryTextButtonTone.neutral,
+            label: context.l10n.blockedUsersUnblock,
           ),
         ]),
       ),

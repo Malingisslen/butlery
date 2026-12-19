@@ -34,6 +34,7 @@ import 'package:flutter/semantics.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
@@ -77,7 +78,6 @@ class InlineError extends StatelessWidget {
     final cs = theme.colorScheme;
     final danger = cs.error;
     final bodyColor = AppModeColors.textBody(theme.brightness);
-    final actionColor = context.modeColors.textLink;
     final preserved = this.preserved;
     final actionLabel = this.actionLabel;
     final onAction = this.onAction;
@@ -148,11 +148,11 @@ class InlineError extends StatelessWidget {
               ],
             ),
             action: actionLabel != null && onAction != null
-                ? TextButton(
+                ? ButleryTextButton(
                     key: actionKey,
                     onPressed: onAction,
-                    style: TextButton.styleFrom(foregroundColor: actionColor),
-                    child: Text(actionLabel),
+                    tone: ButleryTextButtonTone.link,
+                    label: actionLabel,
                   )
                 : null,
           ),

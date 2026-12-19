@@ -272,6 +272,48 @@ void main() {
         cs.onErrorContainer,
       );
     });
+
+    testWidgets('neutral reads in onSurface', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          ButleryTextButton(
+            label: 'Avblockera',
+            tone: ButleryTextButtonTone.neutral,
+            onPressed: () {},
+          ),
+        ),
+      );
+      final cs = Theme.of(tester.element(find.text('Avblockera'))).colorScheme;
+      final button = tester.widget<TextButton>(find.byType(TextButton));
+      expect(
+        button.style?.foregroundColor?.resolve(<WidgetState>{}),
+        cs.onSurface,
+      );
+    });
+
+    testWidgets('onSelectionBanner keeps its name in text.disabled when off', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const ButleryTextButton(
+            label: 'Ta bort',
+            tone: ButleryTextButtonTone.onSelectionBanner,
+            onPressed: null,
+          ),
+        ),
+      );
+      final cs = Theme.of(tester.element(find.text('Ta bort'))).colorScheme;
+      final style = tester.widget<TextButton>(find.byType(TextButton)).style;
+      expect(
+        style?.foregroundColor?.resolve(<WidgetState>{WidgetState.disabled}),
+        AppModeColors.textDisabled(cs.brightness),
+      );
+      expect(
+        style?.foregroundColor?.resolve(<WidgetState>{}),
+        cs.onPrimaryContainer,
+      );
+    });
   });
 
   group('ButleryProgressDialog', () {
