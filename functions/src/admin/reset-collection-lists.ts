@@ -456,6 +456,11 @@ export const COLLECTIONS_DELIBERATELY_UNTOUCHED: Record<string, string> = {
     "checksums (storage/safe-search.ts), with no uid or path. Deleting it would " +
     "only pay Vision again for the same bytes.",
 
+  scheduled_task_claims:
+    "Which days dailyAnalytics and weeklyReports already ran, keyed by task " +
+    "and UTC day (scheduled/scheduled-task-subscribers.ts), with no uid. " +
+    "Deleting it would let a redelivered message run that day's task again.",
+
   metrics:
     "North-star weekly snapshots (scheduled/north-star-weekly.ts), keyed by " +
     "ISO week under metrics/weekly_north_star/snapshots. Aggregates " +
