@@ -35,14 +35,31 @@ export function isLinkedToGroup(data: DocumentData): boolean {
 }
 
 /**
- * `Household.pickActive`: among the households [uid] is a member of, one
+ * The person's "Mitt hem" choice from their settings document, or null when it
+ * is missing or not a usable id. Clients can write the field directly, so
+ * anything else is read as no choice.
+ */
+export function homeHouseholdIdOf(settings: DocumentData | undefined): string | null {
+  const v = settings?.homeHouseholdId;
+  return typeof v === "string" && v.length > 0 && v.length <= 1500 && !v.includes("/") ? v : null;
+}
+
+/**
+ * `Household.pickActive`: the household named by [homeHouseholdId] when [uid]
+ * is a member of it; otherwise, among the households [uid] is a member of, one
  * linked to their own group first, then one linked to a group they joined,
  * then an unlinked one; ties go to the oldest, then the lowest id.
  */
 export function pickActiveHousehold<T extends HouseholdChoice>(
   households: T[],
   uid: string,
+  homeHouseholdId: string | null = null,
 ): T | null {
+  if (homeHouseholdId !== null) {
+    const home = households.find((h) => h.id === homeHouseholdId &&
+      membersOf(h.data).some((m) => m.userId === uid));
+    if (home !== undefined) return home;
+  }
   const rank = (h: T) => {
     if (isLinkedToGroup(h.data) && h.data.createdBy === uid) return 0;
     if (isLinkedToGroup(h.data)) return 1;
@@ -66,17 +83,29 @@ export function pickActiveHousehold<T extends HouseholdChoice>(
   return best;
 }
 
-/** One query on `memberUserIds`, as the app's household repository makes. */
+/** `users/{uid}/settings/preferences`, where the app keeps owner-only settings. */
+export function userSettingsRef(db: Firestore, uid: string): DocumentReference {
+  return db.collection(Collections.users).doc(uid).collection("settings").doc("preferences");
+}
+
+/**
+ * One query on `memberUserIds`, as the app's household repository makes, and
+ * the person's settings for their "Mitt hem" choice.
+ */
 export async function activeHouseholdFor(
   db: Firestore,
   uid: string,
 ): Promise<(HouseholdChoice & { ref: DocumentReference }) | null> {
-  const snap = await db.collection(Collections.households)
-    .where("memberUserIds", "array-contains", uid)
-    .limit(MAX_HOUSEHOLDS_PER_USER)
-    .get();
+  const [snap, settings] = await Promise.all([
+    db.collection(Collections.households)
+      .where("memberUserIds", "array-contains", uid)
+      .limit(MAX_HOUSEHOLDS_PER_USER)
+      .get(),
+    userSettingsRef(db, uid).get(),
+  ]);
   return pickActiveHousehold(
     snap.docs.map((d) => ({ id: d.id, data: d.data(), ref: d.ref })),
     uid,
+    homeHouseholdIdOf(settings.data()),
   );
 }

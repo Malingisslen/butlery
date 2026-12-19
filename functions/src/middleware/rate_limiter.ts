@@ -216,6 +216,15 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillIntervalMs: 60000,
     dailyLimit: 50,
   },
+  // Hushållet del 5c, "Mitt hem". A switch can copy up to 26 household weeks
+  // into the caller's own weeks and is made a few times a year, so a tight
+  // bucket with a daily cap.
+  setHomeHousehold: {
+    maxTokens: 5,
+    refillRate: 5,
+    refillIntervalMs: 60000,
+    dailyLimit: 20,
+  },
   // The meal boxes' own merge, called beside the pantry's from the same
   // tap, so it gets its own bucket with the same numbers.
   mergeOwnMealBoxesIntoHousehold: {

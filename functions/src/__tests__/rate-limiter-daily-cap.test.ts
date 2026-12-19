@@ -543,6 +543,7 @@ const cases: UnitCase[] = [
         "setHouseholdRecipeShare",
         "mergeOwnPantryIntoHousehold",
         "mergeOwnMealBoxesIntoHousehold",
+        "setHomeHousehold",
         "exportSharedResidue",
         "exportCommentReactions",
         "getMyReportOutcomes",
