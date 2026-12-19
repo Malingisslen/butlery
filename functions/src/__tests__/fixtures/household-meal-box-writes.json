@@ -1,0 +1,1097 @@
+{
+  "householdId": "hh-fixture",
+  "writers": [
+    "adult-a",
+    "adult-b"
+  ],
+  "cases": {
+    "add": {
+      "seed": [],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/auto-1",
+              "data": {
+                "count": 3,
+                "location": "freezer",
+                "recipeId": "r2",
+                "recipeTitle": "Linssoppa",
+                "storedOn": {
+                  "__timestamp": "2026-01-09T00:00:00.000Z"
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            }
+          ]
+        }
+      ]
+    },
+    "adjustCountUp": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "update",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "fields": [
+                {
+                  "field": [
+                    "count"
+                  ],
+                  "value": {
+                    "__increment": 1
+                  }
+                },
+                {
+                  "field": [
+                    "updatedAt"
+                  ],
+                  "value": {
+                    "__serverTimestamp": true
+                  }
+                },
+                {
+                  "field": [
+                    "updatedBy"
+                  ],
+                  "value": "adult-a"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "adjustCountDown": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "update",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "fields": [
+                {
+                  "field": [
+                    "count"
+                  ],
+                  "value": {
+                    "__increment": -1
+                  }
+                },
+                {
+                  "field": [
+                    "updatedAt"
+                  ],
+                  "value": {
+                    "__serverTimestamp": true
+                  }
+                },
+                {
+                  "field": [
+                    "updatedBy"
+                  ],
+                  "value": "adult-a"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "setCount": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "update",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "fields": [
+                {
+                  "field": [
+                    "count"
+                  ],
+                  "value": 2
+                },
+                {
+                  "field": [
+                    "updatedAt"
+                  ],
+                  "value": {
+                    "__serverTimestamp": true
+                  }
+                },
+                {
+                  "field": [
+                    "updatedBy"
+                  ],
+                  "value": "adult-a"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "setStoredOn": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "update",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "fields": [
+                {
+                  "field": [
+                    "storedOn"
+                  ],
+                  "value": {
+                    "__timestamp": "2026-01-03T00:00:00.000Z"
+                  }
+                },
+                {
+                  "field": [
+                    "updatedAt"
+                  ],
+                  "value": {
+                    "__serverTimestamp": true
+                  }
+                },
+                {
+                  "field": [
+                    "updatedBy"
+                  ],
+                  "value": "adult-a"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "delete",
+              "path": "households/hh-fixture/household_meal_boxes/b1"
+            }
+          ]
+        }
+      ]
+    },
+    "foldTakes": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 5,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "takes": {
+              "2026-01-05": 2,
+              "2026-01-20": 1
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "update",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "fields": [
+                {
+                  "field": [
+                    "count"
+                  ],
+                  "value": 3
+                },
+                {
+                  "field": [
+                    "takes",
+                    "2026-01-05"
+                  ],
+                  "value": {
+                    "__delete": true
+                  }
+                },
+                {
+                  "field": [
+                    "updatedBy"
+                  ],
+                  "value": "adult-a"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "tidyFold": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 5,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "takes": {
+              "2026-01-05": 2,
+              "2026-01-20": 1
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "transaction",
+          "reads": [
+            "households/hh-fixture/household_meal_boxes/b1"
+          ],
+          "ops": [
+            {
+              "op": "update",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "fields": [
+                {
+                  "field": [
+                    "count"
+                  ],
+                  "value": 3
+                },
+                {
+                  "field": [
+                    "takes",
+                    "2026-01-05"
+                  ],
+                  "value": {
+                    "__delete": true
+                  }
+                },
+                {
+                  "field": [
+                    "updatedBy"
+                  ],
+                  "value": "adult-a"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "tidyDelete": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 0,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "transaction",
+          "reads": [
+            "households/hh-fixture/household_meal_boxes/b1"
+          ],
+          "ops": [
+            {
+              "op": "delete",
+              "path": "households/hh-fixture/household_meal_boxes/b1"
+            }
+          ]
+        }
+      ]
+    },
+    "moveKeepingSource": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "takes": {
+              "2026-01-20": 1
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "batch",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/auto-1",
+              "data": {
+                "count": 3,
+                "location": "freezer",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-10T00:00:00.000Z"
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            },
+            {
+              "op": "update",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "fields": [
+                {
+                  "field": [
+                    "count"
+                  ],
+                  "value": 1
+                },
+                {
+                  "field": [
+                    "updatedAt"
+                  ],
+                  "value": {
+                    "__serverTimestamp": true
+                  }
+                },
+                {
+                  "field": [
+                    "updatedBy"
+                  ],
+                  "value": "adult-a"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "moveWholeBox": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "batch",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/auto-1",
+              "data": {
+                "count": 4,
+                "location": "freezer",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-10T00:00:00.000Z"
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            },
+            {
+              "op": "delete",
+              "path": "households/hh-fixture/household_meal_boxes/b1"
+            }
+          ]
+        }
+      ]
+    },
+    "deleteThenRestore": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "takes": {
+              "2026-01-20": 1
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "delete",
+              "path": "households/hh-fixture/household_meal_boxes/b1"
+            }
+          ]
+        },
+        {
+          "kind": "transaction",
+          "reads": [
+            "households/hh-fixture/household_meal_boxes/b1"
+          ],
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "data": {
+                "count": 4,
+                "location": "fridge",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-02T00:00:00.000Z"
+                },
+                "takes": {
+                  "2026-01-20": 1
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            }
+          ]
+        }
+      ]
+    },
+    "restoreOverOwn": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-a"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "transaction",
+          "reads": [
+            "households/hh-fixture/household_meal_boxes/b1"
+          ],
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "data": {
+                "count": 4,
+                "location": "fridge",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-02T00:00:00.000Z"
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            }
+          ]
+        }
+      ]
+    },
+    "moveThenUndo": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "takes": {
+              "2026-01-20": 1
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "batch",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/auto-1",
+              "data": {
+                "count": 3,
+                "location": "freezer",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-10T00:00:00.000Z"
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            },
+            {
+              "op": "update",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "fields": [
+                {
+                  "field": [
+                    "count"
+                  ],
+                  "value": 1
+                },
+                {
+                  "field": [
+                    "updatedAt"
+                  ],
+                  "value": {
+                    "__serverTimestamp": true
+                  }
+                },
+                {
+                  "field": [
+                    "updatedBy"
+                  ],
+                  "value": "adult-a"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "transaction",
+          "reads": [
+            "households/hh-fixture/household_meal_boxes/auto-1",
+            "households/hh-fixture/household_meal_boxes/b1"
+          ],
+          "ops": [
+            {
+              "op": "delete",
+              "path": "households/hh-fixture/household_meal_boxes/auto-1"
+            },
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "data": {
+                "count": 4,
+                "location": "fridge",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-02T00:00:00.000Z"
+                },
+                "takes": {
+                  "2026-01-20": 1
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            }
+          ]
+        }
+      ]
+    },
+    "moveWholeBoxThenUndo": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "batch",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/auto-1",
+              "data": {
+                "count": 4,
+                "location": "freezer",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-10T00:00:00.000Z"
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            },
+            {
+              "op": "delete",
+              "path": "households/hh-fixture/household_meal_boxes/b1"
+            }
+          ]
+        },
+        {
+          "kind": "transaction",
+          "reads": [
+            "households/hh-fixture/household_meal_boxes/auto-1",
+            "households/hh-fixture/household_meal_boxes/b1"
+          ],
+          "ops": [
+            {
+              "op": "delete",
+              "path": "households/hh-fixture/household_meal_boxes/auto-1"
+            },
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "data": {
+                "count": 4,
+                "location": "fridge",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-02T00:00:00.000Z"
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            }
+          ]
+        }
+      ]
+    },
+    "weekTake": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "batch",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/weeks/2026-W03",
+              "data": {
+                "contributorUserIds": [
+                  "adult-a"
+                ],
+                "createdAt": {
+                  "__timestamp": "2026-01-09T09:00:00.000Z"
+                },
+                "entries": [],
+                "householdId": "hh-fixture",
+                "lastChangedAt": {
+                  "__timestamp": "2026-01-10T12:00:00.000Z"
+                },
+                "lastChangedBy": "adult-a",
+                "lunchboxes": {
+                  "tue": {
+                    "fromPreviousWeek": true,
+                    "mealBoxId": "b1",
+                    "mealBoxLocation": "fridge",
+                    "mealBoxStoredOn": "2026-01-02",
+                    "portions": 1,
+                    "recipeId": "r1",
+                    "recipeTitle": "Köttbullar",
+                    "source": "leftovers",
+                    "takerIds": [
+                      "adult-a"
+                    ]
+                  }
+                },
+                "revId": "rev-mb-1",
+                "schemaVersion": 1,
+                "updatedAt": {
+                  "__timestamp": "2026-01-10T12:00:00.000Z"
+                },
+                "userId": "hh-fixture",
+                "weekStartDate": {
+                  "__timestamp": "2026-01-12T00:00:00.000Z"
+                }
+              },
+              "merge": false
+            },
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "data": {
+                "location": "fridge",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-02T00:00:00.000Z"
+                },
+                "takes": {
+                  "2026-01-13": 1
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": true
+            }
+          ]
+        }
+      ]
+    },
+    "weekTakeThenUntake": {
+      "seed": [
+        {
+          "path": "households/hh-fixture/household_meal_boxes/b1",
+          "data": {
+            "count": 4,
+            "location": "fridge",
+            "recipeId": "r1",
+            "recipeTitle": "Köttbullar",
+            "storedOn": {
+              "__timestamp": "2026-01-02T00:00:00.000Z"
+            },
+            "updatedAt": {
+              "__timestamp": "2025-11-01T00:00:00.000Z"
+            },
+            "updatedBy": "adult-b"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "kind": "batch",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/weeks/2026-W03",
+              "data": {
+                "contributorUserIds": [
+                  "adult-a"
+                ],
+                "createdAt": {
+                  "__timestamp": "2026-01-09T09:00:00.000Z"
+                },
+                "entries": [],
+                "householdId": "hh-fixture",
+                "lastChangedAt": {
+                  "__timestamp": "2026-01-10T12:00:00.000Z"
+                },
+                "lastChangedBy": "adult-a",
+                "lunchboxes": {
+                  "tue": {
+                    "fromPreviousWeek": true,
+                    "mealBoxId": "b1",
+                    "mealBoxLocation": "fridge",
+                    "mealBoxStoredOn": "2026-01-02",
+                    "portions": 1,
+                    "recipeId": "r1",
+                    "recipeTitle": "Köttbullar",
+                    "source": "leftovers",
+                    "takerIds": [
+                      "adult-a"
+                    ]
+                  }
+                },
+                "revId": "rev-mb-1",
+                "schemaVersion": 1,
+                "updatedAt": {
+                  "__timestamp": "2026-01-10T12:00:00.000Z"
+                },
+                "userId": "hh-fixture",
+                "weekStartDate": {
+                  "__timestamp": "2026-01-12T00:00:00.000Z"
+                }
+              },
+              "merge": false
+            },
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "data": {
+                "location": "fridge",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-02T00:00:00.000Z"
+                },
+                "takes": {
+                  "2026-01-13": 1
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": true
+            }
+          ]
+        },
+        {
+          "kind": "batch",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/weeks/2026-W03",
+              "data": {
+                "baseRevId": "rev-mb-1",
+                "contributorUserIds": [
+                  "adult-a"
+                ],
+                "createdAt": {
+                  "__timestamp": "2026-01-09T09:00:00.000Z"
+                },
+                "entries": [],
+                "householdId": "hh-fixture",
+                "lastChangedAt": {
+                  "__timestamp": "2026-01-10T12:00:00.000Z"
+                },
+                "lastChangedBy": "adult-a",
+                "revId": "rev-mb-2",
+                "schemaVersion": 1,
+                "updatedAt": {
+                  "__timestamp": "2026-01-10T12:00:00.000Z"
+                },
+                "userId": "hh-fixture",
+                "weekStartDate": {
+                  "__timestamp": "2026-01-12T00:00:00.000Z"
+                }
+              },
+              "merge": false
+            },
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/b1",
+              "data": {
+                "location": "fridge",
+                "recipeId": "r1",
+                "recipeTitle": "Köttbullar",
+                "storedOn": {
+                  "__timestamp": "2026-01-02T00:00:00.000Z"
+                },
+                "takes": {
+                  "2026-01-13": {
+                    "__delete": true
+                  }
+                },
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -6,6 +6,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/household_meal_box_merge_call.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 
 /// Firestore implementation of [HouseholdRepository].
@@ -150,10 +151,13 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
     if (active == null) return null;
     final raw = snap.docs.firstWhere((d) => d.id == active.id).data();
     final mergedBy = raw['pantryMergedBy'];
+    final boxesMergedBy = raw['mealBoxesMergedBy'];
     return (
       householdId: active.id,
       shared: active.isLinkedToGroup && active.members.length >= 2,
       pantryMerged: mergedBy is Map && mergedBy.containsKey(userId),
+      mealBoxesMerged:
+          boxesMergedBy is Map && boxesMergedBy.containsKey(userId),
     );
   }
 
@@ -223,6 +227,35 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
         complete: false,
       ),
     );
+  }
+
+  @override
+  Future<HouseholdMealBoxMergeResult> mergeOwnMealBoxesIntoHousehold() async {
+    final callerId = requireCurrentUserId();
+    final result = await callMergeOwnMealBoxes(
+      _functions,
+      onDenied: (message) => logPermissionCheck(
+        userId: callerId,
+        resource: collectionName,
+        operation: 'mergeOwnMealBoxesIntoHousehold',
+        granted: false,
+        details: message,
+        auditRepository: auditRepository,
+      ),
+    );
+    if (result.disabled) return result;
+    // The move cannot be undone, so it leaves a trace, as the pantry's does.
+    logPermissionCheck(
+      userId: callerId,
+      resource: collectionName,
+      operation: 'mergeOwnMealBoxesIntoHousehold',
+      granted: true,
+      details:
+          'moved ${result.moved}, merged ${result.merged}, '
+          'skipped ${result.skipped}, remaining ${result.remaining}',
+      auditRepository: auditRepository,
+    );
+    return result;
   }
 
   /// The move cannot be undone, so it leaves a trace like a refusal does.

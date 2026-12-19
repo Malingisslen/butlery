@@ -22,8 +22,12 @@ class _MockRepository extends Mock
 
 const _hid = 'hh1';
 
-HouseholdShareStanding _standing({bool shared = true, bool merged = false}) =>
-    (householdId: _hid, shared: shared, pantryMerged: merged);
+HouseholdShareStanding _standing({bool shared = true, bool merged = false}) => (
+  householdId: _hid,
+  shared: shared,
+  pantryMerged: merged,
+  mealBoxesMerged: false,
+);
 
 void main() {
   late _MockScope scope;

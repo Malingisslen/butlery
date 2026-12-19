@@ -79,6 +79,12 @@ void main() {
         options: any(named: 'options'),
       ),
     ).thenReturn(callable);
+    when(
+      () => functions.httpsCallable(
+        'mergeOwnMealBoxesIntoHousehold',
+        options: any(named: 'options'),
+      ),
+    ).thenReturn(callable);
     when(() => callable.call<Map<String, dynamic>>(any())).thenAnswer((
       _,
     ) async {
@@ -149,6 +155,26 @@ void main() {
         'pantryMergedBy.$_malin': true,
       });
       expect((await repo.shareStanding(_malin))?.pantryMerged, isTrue);
+    });
+
+    test('the boxes are merged per member, by their own key', () async {
+      await seed(
+        _household(members: [_malin, _johan]),
+        mergedBy: {_malin: true},
+      );
+      var s = await repo.shareStanding(_malin);
+      expect(s?.pantryMerged, isTrue);
+      expect(s?.mealBoxesMerged, isFalse);
+      await fs.collection('households').doc('hh-1').update({
+        'mealBoxesMergedBy.$_johan': true,
+      });
+      s = await repo.shareStanding(_malin);
+      expect(s?.mealBoxesMerged, isFalse);
+      await fs.collection('households').doc('hh-1').update({
+        'mealBoxesMergedBy.$_malin': true,
+      });
+      s = await repo.shareStanding(_malin);
+      expect(s?.mealBoxesMerged, isTrue);
     });
 
     test('in no household the answer is null', () async {
@@ -306,5 +332,121 @@ void main() {
         ).called(1);
       },
     );
+  });
+
+  group('mergeOwnMealBoxesIntoHousehold', () {
+    test('one call reports what the server moved and what remains', () async {
+      answers = [
+        {
+          'status': 'merged',
+          'moved': 200,
+          'merged': 3,
+          'skipped': 1,
+          'remaining': 40,
+        },
+      ];
+      final r = await repo.mergeOwnMealBoxesIntoHousehold();
+      expect(calls, 1);
+      expect(r.moved, 200);
+      expect(r.merged, 3);
+      expect(r.skipped, 1);
+      expect(r.remaining, 40);
+      expect(r.complete, isFalse);
+    });
+
+    test('a full household is its own type and is not retried', () async {
+      answers = [
+        FirebaseFunctionsException(
+          message: 'household-meal-boxes-too-large',
+          code: 'failed-precondition',
+        ),
+        {'status': 'merged', 'moved': 1, 'merged': 0, 'remaining': 0},
+      ];
+      await expectLater(
+        repo.mergeOwnMealBoxesIntoHousehold(),
+        throwsA(isA<HouseholdMealBoxesTooLargeException>()),
+      );
+      expect(calls, 1);
+    });
+
+    test('another failed-precondition is not "too large"', () async {
+      answers = [
+        FirebaseFunctionsException(
+          message: 'something-else',
+          code: 'failed-precondition',
+        ),
+      ];
+      await expectLater(
+        repo.mergeOwnMealBoxesIntoHousehold(),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+    });
+
+    test('a switched-off server is disabled and logs no grant', () async {
+      answers = [
+        {'status': 'disabled'},
+      ];
+      final r = await repo.mergeOwnMealBoxesIntoHousehold();
+      expect(r.disabled, isTrue);
+      await pumpEventQueue();
+      verifyNever(
+        () => audit.logPermissionCheck(
+          userId: any(named: 'userId'),
+          operation: any(named: 'operation'),
+          resourceType: any(named: 'resourceType'),
+          resourceId: any(named: 'resourceId'),
+          granted: true,
+          metadata: any(named: 'metadata'),
+        ),
+      );
+    });
+
+    test('a finished call logs counts only, with no box names', () async {
+      answers = [
+        {
+          'status': 'merged',
+          'moved': 2,
+          'merged': 1,
+          'skipped': 0,
+          'remaining': 0,
+        },
+      ];
+      await repo.mergeOwnMealBoxesIntoHousehold();
+      await pumpEventQueue();
+      final md =
+          verify(
+                () => audit.logPermissionCheck(
+                  userId: _malin,
+                  operation: 'mergeOwnMealBoxesIntoHousehold',
+                  resourceType: any(named: 'resourceType'),
+                  resourceId: any(named: 'resourceId'),
+                  granted: true,
+                  metadata: captureAny(named: 'metadata'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(md['details'], 'moved 2, merged 1, skipped 0, remaining 0');
+    });
+
+    test('a permission-denied is logged and rethrown', () async {
+      answers = [
+        FirebaseFunctionsException(message: 'no', code: 'permission-denied'),
+      ];
+      await expectLater(
+        repo.mergeOwnMealBoxesIntoHousehold(),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      await pumpEventQueue();
+      verify(
+        () => audit.logPermissionCheck(
+          userId: _malin,
+          operation: 'mergeOwnMealBoxesIntoHousehold',
+          resourceType: any(named: 'resourceType'),
+          resourceId: any(named: 'resourceId'),
+          granted: false,
+          metadata: any(named: 'metadata'),
+        ),
+      ).called(1);
+    });
   });
 }

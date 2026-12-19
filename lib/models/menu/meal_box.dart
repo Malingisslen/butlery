@@ -19,7 +19,8 @@ enum MealBoxLocation {
       );
 }
 
-/// One dish in the fridge or freezer, stored at `users/{uid}/meal_boxes/{id}`.
+/// One dish in the fridge or freezer, stored at `users/{uid}/meal_boxes/{id}`
+/// or, shared, `households/{hid}/household_meal_boxes/{id}`.
 ///
 /// One box is one portion. [count] is what the user put in or corrected to;
 /// [takes] holds one entry per date the week takes from it, keyed by the
@@ -46,6 +47,10 @@ class MealBox {
   final Map<String, int> takes;
   final DateTime? updatedAt;
 
+  /// Who last wrote a household's box. Read only: the repository stamps it on
+  /// each write; a box's own value is never written back.
+  final String? updatedBy;
+
   const MealBox({
     required this.id,
     this.recipeId,
@@ -55,6 +60,7 @@ class MealBox {
     this.count = 0,
     this.takes = const {},
     this.updatedAt,
+    this.updatedBy,
   });
 
   int get taken => takes.values.fold(0, (total, n) => total + n);
@@ -87,6 +93,7 @@ class MealBox {
               e.key as String: e.value as int,
       },
       updatedAt: SerializationUtils.safeDateTime(data, 'updatedAt'),
+      updatedBy: SerializationUtils.safeNullableString(data, 'updatedBy'),
     );
   }
 

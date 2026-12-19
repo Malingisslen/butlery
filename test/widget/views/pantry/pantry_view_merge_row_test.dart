@@ -67,7 +67,8 @@ void main() {
   testWidgets('waiting own rows put the merge row on the pantry tab', (
     tester,
   ) async {
-    when(() => vm.ownRowsToMerge).thenReturn(2);
+    when(() => vm.ownItemsToMerge).thenReturn(2);
+    when(() => vm.ownBoxesToMerge).thenReturn(0);
     await tester.pumpWidget(createLocalizedTestApp(child: const PantryView()));
     await tester.pumpAndSettle();
 
@@ -82,7 +83,8 @@ void main() {
   });
 
   testWidgets('with none waiting the tab shows no offer', (tester) async {
-    when(() => vm.ownRowsToMerge).thenReturn(0);
+    when(() => vm.ownItemsToMerge).thenReturn(0);
+    when(() => vm.ownBoxesToMerge).thenReturn(0);
     await tester.pumpWidget(createLocalizedTestApp(child: const PantryView()));
     await tester.pumpAndSettle();
 
@@ -98,7 +100,8 @@ void main() {
     // person's own rows wait: the offer must not hide behind the empty state.
     when(() => vm.items).thenReturn(const []);
     when(() => vm.itemsByLocation(any())).thenReturn(const []);
-    when(() => vm.ownRowsToMerge).thenReturn(3);
+    when(() => vm.ownItemsToMerge).thenReturn(3);
+    when(() => vm.ownBoxesToMerge).thenReturn(0);
     await tester.pumpWidget(createLocalizedTestApp(child: const PantryView()));
     await tester.pumpAndSettle();
 

@@ -59,20 +59,22 @@ void main() {
       );
 
   test('the count is read after the pantry loads', () async {
-    when(() => merge.pendingOwnRows(any())).thenAnswer((_) async => 4);
+    when(
+      () => merge.pendingOwnRows(any()),
+    ).thenAnswer((_) async => (items: 4, boxes: 0));
     final vm = build(service: merge);
 
     await vm.loadPantry();
 
     expect(userId(), isNotNull);
-    expect(vm.ownRowsToMerge, 4);
+    expect(vm.ownItemsToMerge, 4);
     vm.dispose();
   });
 
   test('without the service there is nothing to offer', () async {
     final vm = build();
     await vm.loadPantry();
-    expect(vm.ownRowsToMerge, 0);
+    expect(vm.ownItemsToMerge, 0);
     vm.dispose();
   });
 
@@ -82,17 +84,47 @@ void main() {
 
     await vm.loadPantry();
 
-    expect(vm.ownRowsToMerge, 0);
+    expect(vm.ownItemsToMerge, 0);
     expect(vm.hasError, isFalse);
     vm.dispose();
   });
 
+  test('boxes are counted beside the rows', () async {
+    when(
+      () => merge.pendingOwnRows(any()),
+    ).thenAnswer((_) async => (items: 4, boxes: 2));
+    final vm = build(service: merge);
+
+    await vm.loadPantry();
+
+    expect(vm.ownItemsToMerge, 4);
+    expect(vm.ownBoxesToMerge, 2);
+    vm.dispose();
+  });
+
   group('mergeOwnPantry', () {
-    Future<PantryViewModel> withRows() async {
-      when(() => merge.pendingOwnRows(any())).thenAnswer((_) async => 2);
+    test('a full household fridge is boxesTooLarge, and says so', () async {
+      when(
+        () => merge.pendingOwnRows(any()),
+      ).thenAnswer((_) async => (items: 0, boxes: 2));
       final vm = build(service: merge);
       await vm.loadPantry();
-      expect(vm.ownRowsToMerge, 2);
+      when(
+        () => merge.merge(any()),
+      ).thenThrow(const HouseholdMealBoxesTooLargeException());
+
+      expect(await vm.mergeOwnPantry(), PantryMergeOutcome.boxesTooLarge);
+      expect(vm.ownBoxesToMerge, 2);
+      vm.dispose();
+    });
+
+    Future<PantryViewModel> withRows() async {
+      when(
+        () => merge.pendingOwnRows(any()),
+      ).thenAnswer((_) async => (items: 2, boxes: 0));
+      final vm = build(service: merge);
+      await vm.loadPantry();
+      expect(vm.ownItemsToMerge, 2);
       return vm;
     }
 
@@ -103,14 +135,16 @@ void main() {
             const HouseholdPantryMergeResult(moved: 2, merged: 0, skipped: 0),
       );
       // The server now holds the rows, so the reload finds none.
-      when(() => merge.pendingOwnRows(any())).thenAnswer((_) async => 0);
+      when(
+        () => merge.pendingOwnRows(any()),
+      ).thenAnswer((_) async => (items: 0, boxes: 0));
       var notified = 0;
       vm.addListener(() => notified++);
 
       final outcome = await vm.mergeOwnPantry();
 
       expect(outcome, PantryMergeOutcome.merged);
-      expect(vm.ownRowsToMerge, 0);
+      expect(vm.ownItemsToMerge, 0);
       expect(notified, greaterThan(0));
       vm.dispose();
     });
@@ -122,7 +156,7 @@ void main() {
       ).thenThrow(const HouseholdPantryTooLargeException());
 
       expect(await vm.mergeOwnPantry(), PantryMergeOutcome.tooLarge);
-      expect(vm.ownRowsToMerge, 2);
+      expect(vm.ownItemsToMerge, 2);
       vm.dispose();
     });
 
@@ -133,7 +167,7 @@ void main() {
       ).thenAnswer((_) async => const HouseholdPantryMergeResult.disabled());
 
       expect(await vm.mergeOwnPantry(), PantryMergeOutcome.disabled);
-      expect(vm.ownRowsToMerge, 2);
+      expect(vm.ownItemsToMerge, 2);
       vm.dispose();
     });
 
@@ -142,7 +176,7 @@ void main() {
       when(() => merge.merge(any())).thenThrow(StateError('boom'));
 
       expect(await vm.mergeOwnPantry(), PantryMergeOutcome.failed);
-      expect(vm.ownRowsToMerge, 2);
+      expect(vm.ownItemsToMerge, 2);
       expect(vm.hasError, isFalse);
       vm.dispose();
     });

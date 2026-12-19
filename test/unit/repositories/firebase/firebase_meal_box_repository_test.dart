@@ -430,4 +430,104 @@ void main() {
       expect(docs.single.data()['count'], 3);
     });
   });
+
+  group('adjustCount and tidy (own boxes)', () {
+    final today = DateTime(2026, 1, 10, 12);
+    const grace = Duration(days: 30);
+
+    Future<MealBox> seed(
+      String id, {
+      int count = 5,
+      Map<String, int> takes = const {},
+      DateTime? updatedAt,
+    }) async {
+      final data = {
+        'recipeTitle': 'Köttbullar',
+        'location': 'fridge',
+        'storedOn': Timestamp.fromDate(DateTime(2025, 12, 1)),
+        'count': count,
+        if (takes.isNotEmpty) 'takes': takes,
+        if (updatedAt != null) 'updatedAt': Timestamp.fromDate(updatedAt),
+      };
+      await _boxes(firestore).doc(id).set(data);
+      return MealBox.fromMap(id, data);
+    }
+
+    test('adjustCount adds the delta to the stored count', () async {
+      await seed('b1', count: 5);
+
+      await repo.adjustCount('b1', -2);
+      await repo.adjustCount('b1', 1);
+
+      final data = (await _boxes(firestore).doc('b1').get()).data()!;
+      expect(data['count'], 4);
+      expect(data.containsKey('updatedBy'), isFalse);
+    });
+
+    test('tidy folds past lunches and keeps the box for a new grace', () async {
+      final box = await seed(
+        'b1',
+        count: 1,
+        takes: {'2026-01-05': 1},
+        updatedAt: DateTime(2025, 10, 1),
+      );
+
+      final tidied = await repo.tidy(box, today: today, emptyGrace: grace);
+
+      expect(tidied!.count, 0);
+      expect(tidied.updatedAt, today);
+      expect(
+        (await _boxes(firestore).doc('b1').get()).data()!['count'],
+        0,
+      );
+    });
+
+    test('tidy deletes a box empty for longer than the grace', () async {
+      final box = await seed('b1', count: 0, updatedAt: DateTime(2025, 11, 1));
+
+      expect(await repo.tidy(box, today: today, emptyGrace: grace), isNull);
+      expect((await _boxes(firestore).doc('b1').get()).exists, isFalse);
+    });
+
+    test(
+      'tidy deletes an empty box 31 days old, keeps one 29 days old',
+      () async {
+        final stale = await seed(
+          'stale',
+          count: 0,
+          updatedAt: today.subtract(const Duration(days: 31)),
+        );
+        final recent = await seed(
+          'recent',
+          count: 0,
+          updatedAt: today.subtract(const Duration(days: 29)),
+        );
+
+        expect(await repo.tidy(stale, today: today, emptyGrace: grace), isNull);
+        expect(
+          await repo.tidy(recent, today: today, emptyGrace: grace),
+          recent,
+        );
+        expect((await _boxes(firestore).doc('stale').get()).exists, isFalse);
+        expect((await _boxes(firestore).doc('recent').get()).exists, isTrue);
+      },
+    );
+
+    test('tidy keeps a recently emptied box and a box with food', () async {
+      final recent = await seed(
+        'r',
+        count: 0,
+        updatedAt: today.subtract(const Duration(days: 29)),
+      );
+      final full = await seed(
+        'f',
+        count: 1,
+        updatedAt: today.subtract(const Duration(days: 90)),
+      );
+
+      expect(await repo.tidy(recent, today: today, emptyGrace: grace), recent);
+      expect(await repo.tidy(full, today: today, emptyGrace: grace), full);
+      expect((await _boxes(firestore).get()).docs, hasLength(2));
+    });
+  });
 }

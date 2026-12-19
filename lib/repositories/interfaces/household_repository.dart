@@ -7,6 +7,8 @@ typedef HouseholdShareStanding = ({
   String householdId,
   bool shared,
   bool pantryMerged,
+  // Stamped by its own call, so the pantry can be merged without the boxes.
+  bool mealBoxesMerged,
 });
 
 /// What one merge of the own pantry did. [skipped] rows (no name) stay in
@@ -32,6 +34,45 @@ class HouseholdPantryMergeResult {
   final int skipped;
   final bool complete;
   final bool disabled;
+}
+
+/// What one call of the own fridge and freezer boxes' merge did. [skipped]
+/// boxes (outside the household rule's bounds) stay among the own boxes;
+/// [remaining] boxes were not reached and need another call.
+class HouseholdMealBoxMergeResult {
+  const HouseholdMealBoxMergeResult({
+    required this.moved,
+    required this.merged,
+    required this.skipped,
+    this.remaining = 0,
+  }) : disabled = false;
+
+  /// The server's own switch is off; nothing moved.
+  const HouseholdMealBoxMergeResult.disabled()
+    : moved = 0,
+      merged = 0,
+      skipped = 0,
+      remaining = 0,
+      disabled = true;
+
+  final int moved;
+  final int merged;
+  final int skipped;
+  final int remaining;
+  final bool disabled;
+
+  bool get complete => !disabled && remaining <= 0;
+}
+
+/// The household's fridge and freezer hold more boxes than the merge accepts.
+/// [movedBefore] boxes went in on earlier calls of the same merge.
+class HouseholdMealBoxesTooLargeException implements Exception {
+  const HouseholdMealBoxesTooLargeException({this.movedBefore = 0});
+
+  final int movedBefore;
+
+  @override
+  String toString() => 'HouseholdMealBoxesTooLargeException';
 }
 
 class HouseholdShareStandingUnknownException implements Exception {
@@ -77,6 +118,15 @@ abstract class HouseholdRepository extends Repository<Household> {
   /// be undone. Throws [HouseholdPantryTooLargeException] when the
   /// household's pantry is full.
   Future<HouseholdPantryMergeResult> mergeOwnPantryIntoHousehold();
+
+  /// Moves the caller's own fridge and freezer boxes into their active
+  /// household's (`mergeOwnMealBoxesIntoHousehold`), same ids. Cannot be
+  /// undone. Throws [HouseholdMealBoxesTooLargeException] when the
+  /// household's boxes would pass the limit; the server refuses before any
+  /// box moves, and the call is not repeated. One call moves at most what the
+  /// server allows; [HouseholdMealBoxMergeResult.remaining] says whether to
+  /// call again.
+  Future<HouseholdMealBoxMergeResult> mergeOwnMealBoxesIntoHousehold();
 
   /// [userId]'s active household, creating a fresh single-member one if they
   /// are in none. Used to resolve the household id that scopes diner profiles.

@@ -26,6 +26,7 @@ import 'package:butlery/models/tagging/ingredient_column.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
+import 'package:butlery/repositories/firebase/household_meal_box_writes.dart';
 import 'package:butlery/repositories/firebase/firebase_signup_allowlist_repository.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
@@ -226,6 +227,18 @@ const allowlists = <Allowlist>[
     writer:
         'lib/repositories/firebase/firebase_meal_box_repository.dart '
         'FirebaseMealBoxRepository.toFirestore and takeWriteMap',
+  ),
+  // BUT-2561: the household's boxes, the own box's keys plus the writer's
+  // `updatedBy`.
+  Allowlist(
+    label: 'households/{hid}/household_meal_boxes',
+    mustContain: 'updatedBy',
+    anchor: 'function householdMealBoxValid',
+    writer:
+        'lib/repositories/firebase/firebase_meal_box_repository.dart '
+        'FirebaseMealBoxRepository.toFirestore, restoreWriteMap and '
+        'takeWriteMap; household_meal_box_writes.dart '
+        'HouseholdMealBoxWrites.stamp',
   ),
   // Källtext: the owner-only page text of a link-imported recipe.
   Allowlist(
@@ -527,6 +540,45 @@ Map<String, Set<String>> writtenKeys() => {
         authRepository: auth,
       ).toFirestore(box).keys,
       ...FirebaseMealBoxRepository.takeWriteMap(take).keys,
+    };
+  }(),
+  // The household form: the add, a restore with its planned lunches and a
+  // lunch's take, each with the writer's stamp. `recipeId` and `takes` are
+  // set so a writer that drops an absent key still sends them.
+  'households/{hid}/household_meal_boxes': () {
+    final auth = FakeAuthRepository()
+      ..setAuthState(
+        user: FakeUser(uid: 'a', displayName: 'A'),
+        userId: 'a',
+        isAuthenticated: true,
+      );
+    final box = MealBox(
+      id: 'b',
+      recipeId: 'r',
+      recipeTitle: 'T',
+      location: MealBoxLocation.fridge,
+      storedOn: DateTime.utc(2026),
+      count: 1,
+      takes: const {'2026-01-01': 1},
+    );
+    final take = MealBoxTake(
+      boxId: 'b',
+      key: '2026-01-01',
+      portions: 1,
+      recipeId: 'r',
+      recipeTitle: 'T',
+      location: MealBoxLocation.fridge,
+      storedOn: DateTime.utc(2026),
+    );
+    return {
+      ...FirebaseMealBoxRepository.household(
+        'h',
+        firestore: FakeFirebaseFirestore(),
+        authRepository: auth,
+      ).toFirestore(box).keys,
+      ...FirebaseMealBoxRepository.restoreWriteMap(box).keys,
+      ...HouseholdMealBoxWrites.stamp('a').keys,
+      ...FirebaseMealBoxRepository.takeWriteMap(take, writerId: 'a').keys,
     };
   }(),
   // The one map the page text is written with.

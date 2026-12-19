@@ -18,7 +18,13 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 
 /// How "Lägg ihop" ended, so the view can pick the message.
-enum PantryMergeOutcome { merged, tooLarge, disabled, failed }
+enum PantryMergeOutcome {
+  merged,
+  tooLarge,
+  boxesTooLarge,
+  disabled,
+  failed,
+}
 
 class PantryViewModel extends BaseViewModel with DebounceMixin {
   final PantryService _pantryService;
@@ -40,10 +46,12 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
       _mergeServiceOverride ??
       ServiceLocator.tryGet<HouseholdPantryMergeService>();
 
-  /// Own pantry rows still waiting for the person's "Lägg ihop"; 0 hides the
-  /// row.
-  int _ownRowsToMerge = 0;
-  int get ownRowsToMerge => _ownRowsToMerge;
+  /// Own pantry rows and own fridge and freezer boxes still waiting for the
+  /// person's "Lägg ihop"; 0 and 0 hides the row.
+  int _ownItemsToMerge = 0;
+  int _ownBoxesToMerge = 0;
+  int get ownItemsToMerge => _ownItemsToMerge;
+  int get ownBoxesToMerge => _ownBoxesToMerge;
 
   List<PantryItem> _items = [];
   List<PantryItem> get items => _items;
@@ -96,14 +104,19 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
   Future<void> _loadOwnRowsToMerge(String userId) async {
     final service = _mergeService;
     if (service == null) return;
-    var pending = 0;
+    OwnRowsToMerge pending = (items: 0, boxes: 0);
     try {
       pending = await service.pendingOwnRows(userId);
     } catch (e) {
       AppLogger.warning('Could not check the own pantry for a merge: $e');
     }
-    if (isDisposed || pending == _ownRowsToMerge) return;
-    _ownRowsToMerge = pending;
+    if (isDisposed ||
+        (pending.items == _ownItemsToMerge &&
+            pending.boxes == _ownBoxesToMerge)) {
+      return;
+    }
+    _ownItemsToMerge = pending.items;
+    _ownBoxesToMerge = pending.boxes;
     notifyListeners();
   }
 
@@ -116,12 +129,17 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
       if (result.disabled) return PantryMergeOutcome.disabled;
       // Rows the server skipped stay where they are, and the person is not
       // offered them again.
-      _ownRowsToMerge = 0;
+      _ownItemsToMerge = 0;
+      _ownBoxesToMerge = 0;
       if (!isDisposed) notifyListeners();
       await loadPantry();
       return PantryMergeOutcome.merged;
     } on HouseholdPantryTooLargeException {
       return PantryMergeOutcome.tooLarge;
+    } on HouseholdMealBoxesTooLargeException {
+      // The pantry went in before the boxes were refused.
+      await loadPantry();
+      return PantryMergeOutcome.boxesTooLarge;
     } catch (e) {
       AppLogger.warning('Could not merge the own pantry: $e');
       return PantryMergeOutcome.failed;

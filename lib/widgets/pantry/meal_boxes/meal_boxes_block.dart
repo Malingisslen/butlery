@@ -9,6 +9,7 @@ import 'package:butlery/core/keyboard/app_actions.dart'
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/repositories/interfaces/meal_box_repository.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/pantry/meal_boxes_viewmodel.dart';
@@ -173,8 +174,12 @@ class _MealBoxCard extends StatelessWidget {
               ? l10n.mealBoxMovedFreezer(box.recipeTitle)
               : l10n.mealBoxMovedFridge(box.recipeTitle),
           onUndo: () async {
-            if (!await viewModel.undoMove(box, id)) {
-              snackBars.showFailure(what: l10n.mealBoxMoveUndoFailed);
+            try {
+              if (!await viewModel.undoMove(box, id)) {
+                snackBars.showFailure(what: l10n.mealBoxMoveUndoFailed);
+              }
+            } on MealBoxChangedByOtherException {
+              snackBars.showFailure(what: l10n.mealBoxChangedByOther);
             }
           },
         );
@@ -186,8 +191,12 @@ class _MealBoxCard extends StatelessWidget {
         undo.show(
           l10n.mealBoxRemovedUndo(box.recipeTitle),
           onUndo: () async {
-            if (!await viewModel.restore(box)) {
-              snackBars.showFailure(what: l10n.mealBoxRestoreFailed);
+            try {
+              if (!await viewModel.restore(box)) {
+                snackBars.showFailure(what: l10n.mealBoxRestoreFailed);
+              }
+            } on MealBoxChangedByOtherException {
+              snackBars.showFailure(what: l10n.mealBoxChangedByOther);
             }
           },
         );

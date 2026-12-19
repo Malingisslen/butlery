@@ -1,7 +1,8 @@
 /// The quiet row at the top of the pantry that offers to merge a person's own
-/// pantry into their household's (BUT-2561 del 4). The merge cannot be undone,
-/// so it asks first; the row is there only while the view model counts own
-/// rows waiting.
+/// pantry, and fridge and freezer boxes, into their household's (BUT-2561
+/// del 4). One tap moves both. The merge cannot be undone, so it asks first;
+/// the row is there only while the view model counts something of their own
+/// waiting.
 library;
 
 import 'package:flutter/material.dart';
@@ -29,10 +30,15 @@ class _HouseholdPantryMergeRowState extends State<HouseholdPantryMergeRow> {
   Future<void> _merge() async {
     final l10n = context.l10n;
     final viewModel = context.read<PantryViewModel>();
+    final withBoxes = viewModel.ownBoxesToMerge > 0;
     final confirmed = await ConfirmationDialog.show(
       context,
-      title: l10n.pantryMergeConfirmTitle,
-      message: l10n.pantryMergeConfirmBody,
+      title: withBoxes
+          ? l10n.pantryMergeConfirmTitleWithBoxes
+          : l10n.pantryMergeConfirmTitle,
+      message: withBoxes
+          ? l10n.pantryMergeConfirmBodyWithBoxes
+          : l10n.pantryMergeConfirmBody,
       primaryActionText: l10n.pantryMergeAction,
       secondaryActionText: l10n.commonCancel,
     );
@@ -45,9 +51,14 @@ class _HouseholdPantryMergeRowState extends State<HouseholdPantryMergeRow> {
     setState(() => _busy = false);
     switch (outcome) {
       case PantryMergeOutcome.merged:
-        SnackBarUtils.showSuccess(context, l10n.pantryMergeDone);
+        SnackBarUtils.showSuccess(
+          context,
+          withBoxes ? l10n.pantryMergeDoneWithBoxes : l10n.pantryMergeDone,
+        );
       case PantryMergeOutcome.tooLarge:
         SnackBarUtils.showFailure(context, what: l10n.pantryMergeTooLarge);
+      case PantryMergeOutcome.boxesTooLarge:
+        SnackBarUtils.showFailure(context, what: l10n.mealBoxMergeTooLarge);
       case PantryMergeOutcome.disabled:
         SnackBarUtils.showFailure(context, what: l10n.pantryMergeDisabled);
       case PantryMergeOutcome.failed:
@@ -61,11 +72,16 @@ class _HouseholdPantryMergeRowState extends State<HouseholdPantryMergeRow> {
 
   @override
   Widget build(BuildContext context) {
-    final count = context.select<PantryViewModel, int>(
-      (vm) => vm.ownRowsToMerge,
+    final (items, boxes) = context.select<PantryViewModel, (int, int)>(
+      (vm) => (vm.ownItemsToMerge, vm.ownBoxesToMerge),
     );
-    if (count <= 0) return const SizedBox.shrink();
+    if (items <= 0 && boxes <= 0) return const SizedBox.shrink();
     final l10n = context.l10n;
+    final text = boxes <= 0
+        ? l10n.pantryMergeRowText(items)
+        : items <= 0
+        ? l10n.mealBoxMergeRowText(boxes)
+        : l10n.pantryMergeRowBothText(items, boxes);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -78,7 +94,7 @@ class _HouseholdPantryMergeRowState extends State<HouseholdPantryMergeRow> {
         children: [
           Expanded(
             child: Text(
-              l10n.pantryMergeRowText(count),
+              text,
               style: AppTextStyles.bodyMedium.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),

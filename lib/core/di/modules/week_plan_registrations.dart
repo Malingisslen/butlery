@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/household_week_owner_resolver.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
@@ -20,16 +21,24 @@ abstract final class WeekPlanRegistrations {
   /// Concrete types for the two stores; only the router is registered under
   /// [WeeklyMenuPlanRepository], so every reader of the week goes through it.
   static void register(GetIt container) {
+    // The boxes the person's picker shows, asked at save time: the pantry's
+    // scope registers per signed-in scope, after this module.
+    Future<String?> mealBoxHousehold(String userId) async =>
+        container.isRegistered<HouseholdPantryScope>()
+        ? container<HouseholdPantryScope>().mealBoxHouseholdIdFor(userId)
+        : null;
     container.registerLazySingleton<FirebaseWeeklyMenuPlanRepository>(
       () => FirebaseWeeklyMenuPlanRepository(
         authRepository: container<AuthRepository>(),
         auditRepository: container<FirebaseAuditRepository>(),
+        mealBoxHousehold: mealBoxHousehold,
       ),
     );
     container.registerLazySingleton<FirebaseHouseholdWeekPlanRepository>(
       () => FirebaseHouseholdWeekPlanRepository(
         authRepository: container<AuthRepository>(),
         auditRepository: container<FirebaseAuditRepository>(),
+        mealBoxHousehold: mealBoxHousehold,
       ),
     );
     container.registerLazySingleton<HouseholdWeekScope>(

@@ -6,13 +6,12 @@ import 'package:meta/meta.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
-import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
-import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
+import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/household_week_attribution.dart';
 import 'package:butlery/repositories/household_week_base_copies.dart';
 import 'package:butlery/repositories/household_week_live.dart';
@@ -64,7 +63,12 @@ class FirebaseHouseholdWeekPlanRepository
     super.auditRepository,
     super.timestampProvider,
     FirebaseFunctions? functions,
-  }) : _injectedFunctions = functions;
+    MealBoxHouseholdLookup? mealBoxHousehold,
+  }) : _injectedFunctions = functions,
+       _boxTakes = WeekMealBoxTakes(mealBoxHousehold);
+
+  /// Where the week's lunch takes go, read at save time.
+  final WeekMealBoxTakes _boxTakes;
 
   /// The revisions a save's stamps and a merge are compared against.
   final HouseholdWeekBaseCopies baseCopies = HouseholdWeekBaseCopies();
@@ -342,19 +346,22 @@ class FirebaseHouseholdWeekPlanRepository
       now: clock.now(),
     );
     final data = toFirestore(stamped);
-    final ownTakes = await _ownBoxTakes(actorId, takes);
+    final boxWrites = await _boxTakes.resolve(
+      firestore: firestore,
+      readCacheFirst: getDocCacheFirst,
+      actorId: actorId,
+      ownerId: actorId,
+      weekHouseholdId: householdId,
+      takes: takes,
+    );
     baseCopies.recordPending(actorId, stamped);
     try {
-      if (ownTakes.isEmpty) {
+      if (boxWrites.isEmpty) {
         await ref.set(data);
       } else {
         final batch = firestore.batch()..set(ref, data);
-        for (final take in ownTakes) {
-          batch.set(
-            FirebaseMealBoxRepository.takeRef(firestore, actorId, take),
-            FirebaseMealBoxRepository.takeWriteMap(take),
-            SetOptions(merge: true),
-          );
+        for (final write in boxWrites) {
+          batch.set(write.ref, write.data, SetOptions(merge: true));
         }
         await batch.commit();
       }
@@ -393,27 +400,6 @@ class FirebaseHouseholdWeekPlanRepository
     };
     if (all.length <= maxContributors) return all.toList();
     return <String>{...plan.contributorUserIds, actorId}.toList();
-  }
-
-  /// The takes whose box is the actor's own: a box in a household week can
-  /// be another member's, and only its owner may write `users/{uid}/meal_boxes`.
-  /// Read from the cache where the fridge list has been opened.
-  Future<List<MealBoxTake>> _ownBoxTakes(
-    String actorId,
-    List<MealBoxTake> takes,
-  ) async {
-    final own = <MealBoxTake>[];
-    for (final take in takes) {
-      try {
-        final snap = await getDocCacheFirst(
-          FirebaseMealBoxRepository.takeRef(firestore, actorId, take),
-        );
-        if (snap.exists) own.add(take);
-      } on FirebaseException catch (e) {
-        AppLogger.warning('Box take ${take.boxId} skipped: ${e.code}');
-      }
-    }
-    return own;
   }
 
   /// How many weeks from the current one a recipe deletion looks at. Older

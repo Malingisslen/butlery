@@ -87,6 +87,7 @@ void main() {
     List<Household> mine = const [],
     bool week = false,
     bool list = false,
+    bool boxes = false,
   }) {
     households = _MockHouseholdRepository();
     final flags = _MockFeatureFlags();
@@ -101,6 +102,9 @@ void main() {
     when(
       () => flags.isEnabled(FeatureFlags.enableHouseholdList),
     ).thenReturn(list);
+    when(
+      () => flags.isEnabled(FeatureFlags.enableMealBoxes),
+    ).thenReturn(boxes);
     pantryMerge = _MockMergeService();
     when(() => pantryMerge.merge(any())).thenAnswer(
       (_) async =>
@@ -289,6 +293,40 @@ void main() {
       expect(find.text(sv.householdJoinedTitle), findsOneWidget);
       expect(
         find.textContaining('Hushållets skafferi är fullt.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with the meal boxes on the sentence names them too', (
+      tester,
+    ) async {
+      wire(week: true, list: true, boxes: true);
+      await pump(tester, _group());
+      await confirmJoin(tester);
+      expect(
+        find.textContaining(
+          'Dina skafferivaror och matlådor läggs ihop med hushållets, och det '
+          'går inte att ångra.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining(sentence), findsNothing);
+    });
+
+    testWidgets('a full household fridge says so after the join', (
+      tester,
+    ) async {
+      wire(week: true, list: true, boxes: true);
+      when(
+        () => pantryMerge.merge(any()),
+      ).thenThrow(const HouseholdMealBoxesTooLargeException());
+      await pump(tester, _group());
+      await confirmJoin(tester);
+      await accept(tester);
+
+      expect(find.text(sv.householdJoinedTitle), findsOneWidget);
+      expect(
+        find.textContaining('Hushållets kyl och frys är full.'),
         findsOneWidget,
       );
     });
