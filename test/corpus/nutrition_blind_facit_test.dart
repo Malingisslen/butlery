@@ -16,6 +16,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
@@ -27,9 +28,32 @@ bool get _shouldRun => Platform.environment['RUN_NUTRITION_BLIND'] == '1';
 const _withinError = 0.15;
 const _maxError = 0.30;
 
-// A one-word line ending in a colon is a section heading on recipe sites
-// ("Deg:"); the import keeps it out of the ingredient list.
-final _heading = RegExp(r'^[^\d]{1,40}:$');
+final _colonHeading = RegExp(r'^[^\d]{1,40}:$');
+
+/// The rows and their group headings as a link import stores them: a heading
+/// the import knows ("Deg:", "Servering") becomes the section of the rows
+/// under it and is no row of its own.
+(List<String>, List<String?>) _splitHeadings(List<String> raw) {
+  final lines = <String>[];
+  final sections = <String?>[];
+  String? current;
+  for (final line in raw) {
+    final role = LineRoles.of(line);
+    switch (role.kind) {
+      case LineRoleKind.blockMarker:
+        current = null;
+      case LineRoleKind.heading:
+        current = role.label;
+      case LineRoleKind.ingredient:
+        lines.add(role.label!);
+        sections.add(current);
+      case LineRoleKind.undecided:
+        lines.add(line);
+        sections.add(current);
+    }
+  }
+  return (lines, sections);
+}
 
 Map<String, dynamic> _lineJson(NutritionLine l) => {
   'name': l.name,
@@ -82,15 +106,31 @@ void main() {
         final sealed = r['sealed'] == true;
         if (scope == 'open' && sealed) continue;
         if (scope == 'sealed' && !sealed) continue;
-        final lines = (r['lines'] as List<dynamic>)
+        final raw = (r['lines'] as List<dynamic>)
             .cast<String>()
             .map((l) => l.trim())
-            .where((l) => l.isNotEmpty && !_heading.hasMatch(l))
+            .where((l) => l.isNotEmpty)
             .toList();
+        // A cookbook page comes in through the text import, which knows
+        // only a heading that ends in a colon.
+        final (lines, sections) = r['quota'] == 'korpus'
+            ? (
+                raw.where((l) => !_colonHeading.hasMatch(l)).toList(),
+                const <String?>[],
+              )
+            : _splitHeadings(raw);
         final parsed = await parser.parseLines(lines);
+        final rowsParsed = parsed.value ?? const [];
+        // Index-aligned, and dropped whole when the parser merged or lost a
+        // line, as the import does.
+        final aligned = sections.length == rowsParsed.length;
         final ingredients = [
-          for (final p in parsed.value ?? const [])
-            RecipeIngredient.fromParsed(p),
+          for (var i = 0; i < rowsParsed.length; i++)
+            aligned
+                ? RecipeIngredient.fromParsed(
+                    rowsParsed[i],
+                  ).copyWithSection(sections[i])
+                : RecipeIngredient.fromParsed(rowsParsed[i]),
         ];
         final summary = calculator.calculate(
           ingredients: ingredients,
