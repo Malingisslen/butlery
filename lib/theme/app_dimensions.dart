@@ -89,9 +89,6 @@ class AppDimensions {
   /// Large padding (16px)
   static const double paddingL = 16.0;
 
-  /// Medium margin (8px)
-  static const double marginM = 8.0;
-
   /// Low elevation (matching original AppTheme)
   static const double elevationLow = 2.0;
 
@@ -100,9 +97,6 @@ class AppDimensions {
 
   /// High elevation (matching original AppTheme)
   static const double elevationHigh = 8.0;
-
-  /// Maximum elevation (12dp)
-  static const double elevationMax = 12.0;
 
   /// Standard button height (matching original AppTheme)
   static const double buttonHeight = 56.0;
@@ -192,32 +186,11 @@ class AppDimensions {
   /// Image height medium
   static const double imageHeightMedium = 160.0;
 
-  /// Image size large (300px)
-  static const double imageSizeLarge = 300.0;
-
   /// Image size card
   static const double imageSizeCard = 150.0;
 
   /// Image size hero
   static const double imageSizeHero = 400.0;
-
-  // Card Dimensions
-  /// Small card width (160px)
-  static const double cardWidthSmall = 160.0;
-
-  /// Small card image height (100px)
-  static const double cardImageHeightSmall = 100.0;
-
-  // Spinner/Progress Indicators
-  /// Small spinner size (20px)
-  static const double spinnerSizeSmall = 20.0;
-
-  /// Medium spinner size (30px)
-  static const double spinnerSizeMedium = 30.0;
-
-  // Dialog Constraints
-  /// Small dialog max width (300px)
-  static const double dialogMaxWidthSmall = 300.0;
 
   /// Medium dialog max width (500px)
   static const double dialogMaxWidthMedium = 500.0;
@@ -303,12 +276,6 @@ class AppDimensions {
   /// Thumbnail height (80px)
   static const double heightThumbnail = 80.0;
 
-  /// Medium container height (100px)
-  static const double heightMedium = 100.0;
-
-  /// Large container height (120px)
-  static const double heightLarge = 120.0;
-
   /// Extra large container height (200px)
   static const double heightXLarge = 200.0;
 
@@ -324,20 +291,12 @@ class AppDimensions {
   /// List item padding
   static const EdgeInsets listItemPadding = EdgeInsets.all(paddingM);
 
-  /// Section padding
-  static const EdgeInsets sectionPadding = EdgeInsets.all(paddingL);
-
   /// All-around padding variants (used)
   static const EdgeInsets paddingAll4 = EdgeInsets.all(space4);
   static const EdgeInsets paddingAll8 = EdgeInsets.all(spacingSm);
   static const EdgeInsets paddingAll12 = EdgeInsets.all(paddingM);
   static const EdgeInsets paddingAll16 = EdgeInsets.all(spacingMd);
   static const EdgeInsets paddingAll32 = EdgeInsets.all(spacingXl);
-
-  /// Horizontal-only padding (used)
-  static const EdgeInsets paddingHorizontal8 = EdgeInsets.symmetric(
-    horizontal: spacingSm,
-  );
 
   /// Vertical-only padding (used)
   static const EdgeInsets paddingVertical4 = EdgeInsets.symmetric(
@@ -346,15 +305,7 @@ class AppDimensions {
   static const EdgeInsets paddingVertical8 = EdgeInsets.symmetric(
     vertical: spacingSm,
   );
-  static const EdgeInsets paddingVertical16 = EdgeInsets.symmetric(
-    vertical: spacingMd,
-  );
 
-  /// Symmetric padding combinations (used)
-  static const EdgeInsets paddingSymmetric4x8 = EdgeInsets.symmetric(
-    horizontal: spacingSm,
-    vertical: spacingXs,
-  );
   static const EdgeInsets paddingSymmetric12x8 = EdgeInsets.symmetric(
     horizontal: spacingSm,
     vertical: paddingM,
@@ -365,14 +316,6 @@ class AppDimensions {
   );
   static const EdgeInsets paddingSymmetric16x12 = EdgeInsets.symmetric(
     horizontal: spacingMd,
-    vertical: paddingM,
-  );
-  static const EdgeInsets paddingSymmetric16x4 = EdgeInsets.symmetric(
-    horizontal: spacingMd,
-    vertical: spacingXs,
-  );
-  static const EdgeInsets paddingSymmetric4x12 = EdgeInsets.symmetric(
-    horizontal: spacingXs,
     vertical: paddingM,
   );
 
@@ -430,29 +373,12 @@ class AppDimensions {
   /// site (package 7 test plan for P7-U02). Inline matches body medium (14),
   /// the poll mark body (16), and the picker's tap targets title (22).
   static const double emojiGlyphInline = 14.0;
-  static const double emojiGlyphBody = 16.0;
   static const double emojiGlyphPicker = 22.0;
 
-  /// Only-directional padding (used)
-  static const EdgeInsets paddingOnlyTop4 = EdgeInsets.only(top: spacingXs);
   static const EdgeInsets paddingOnlyTop8 = EdgeInsets.only(top: spacingSm);
   static const EdgeInsets paddingOnlyTop12 = EdgeInsets.only(top: paddingM);
-  static const EdgeInsets paddingOnlyTop16 = EdgeInsets.only(top: spacingMd);
-  static const EdgeInsets paddingOnlyTop24 = EdgeInsets.only(top: spacingLg);
   static const EdgeInsets paddingOnlyBottom4 = EdgeInsets.only(
     bottom: spacingXs,
-  );
-  static const EdgeInsets paddingOnlyBottom8 = EdgeInsets.only(
-    bottom: spacingSm,
-  );
-  static const EdgeInsets paddingOnlyBottom12 = EdgeInsets.only(
-    bottom: paddingM,
-  );
-  static const EdgeInsets paddingOnlyBottom16 = EdgeInsets.only(
-    bottom: spacingMd,
-  );
-  static const EdgeInsets paddingOnlyBottom24 = EdgeInsets.only(
-    bottom: spacingLg,
   );
 
   /// Directional EdgeInsets for RTL support — flips in Arabic/Hebrew layouts.
@@ -461,13 +387,6 @@ class AppDimensions {
   /// usages; only `paddingOnlyLeft8` was live and migrated to `paddingOnlyStart8`.
   static const EdgeInsetsDirectional paddingOnlyStart8 =
       EdgeInsetsDirectional.only(start: spacingSm);
-  static const EdgeInsetsDirectional marginDirectionalOnlyStart8 =
-      EdgeInsetsDirectional.only(start: spacingSm);
-  static const EdgeInsetsDirectional marginDirectionalOnlyEnd8 =
-      EdgeInsetsDirectional.only(end: spacingSm);
-
-  /// Height 40px (1 usage)
-  static const double height40 = 40.0;
 
   /// Width 12px (3 usages)
   static const double width12 = 12.0;
@@ -478,21 +397,6 @@ class AppDimensions {
   /// Width of the list beside the chosen item on a tablet in landscape
   /// (BUT-723 mockup).
   static const double detailPaneListWidth = 400.0;
-
-  /// Button width (standard)
-  static const double buttonWidth = 120.0;
-
-  /// Extra large buttons width
-  static const double buttonWidthXLarge = 280.0;
-
-  /// Optimal button size for mobile recipe grid (prevents text wrapping)
-  static const double gridButtonSize = 160.0;
-
-  /// Spacing between grid buttons
-  static const double gridButtonSpacing = 24.0;
-
-  /// Spacing between grid rows
-  static const double gridRowSpacing = 20.0;
 
   /// Get responsive spacing based on screen size
   /// Automatically scales spacing:
@@ -595,15 +499,6 @@ class AppDimensions {
       desktop: 4,
     );
   }
-
-  /// The recipe photo's shape on a grid tile.
-  ///
-  /// A shape rather than a height, because the tile's width is decided by the
-  /// column count and the screen. Nothing below the photo is measured against
-  /// it — that content sizes to itself and the row sizes to its tallest card —
-  /// so this number decides how much picture a grid tile shows and nothing
-  /// else (BUT-1911).
-  static const double recipeGridImageAspectRatio = 4 / 3;
 
   /// How tall a card is relative to its width, in the LIST toggle's grid.
   ///

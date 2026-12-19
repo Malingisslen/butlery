@@ -10,10 +10,7 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
-import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/navigation/butlery_bottom_navigation.dart';
 import 'package:butlery/widgets/common/navigation/butlery_navigation_rail.dart';
@@ -226,119 +223,6 @@ extension AdaptiveNavigationItemExtension on BottomNavigationBarItem {
           (icon as Icon).icon ??
           ButleryIcons.triangleAlert,
       route: route,
-    );
-  }
-}
-
-/// Responsive drawer for desktop navigation
-/// Can be used as an alternative to NavigationRail on desktop.
-/// Usage:
-/// ```dart
-/// Drawer(
-///   child: AdaptiveNavigationDrawer(
-///     currentIndex: 0,
-///     items: navigationItems,
-///   ),
-/// )
-/// ```
-class AdaptiveNavigationDrawer extends StatelessWidget {
-  final int currentIndex;
-  final List<AdaptiveNavigationItem> items;
-  final ValueChanged<int>? onNavigationChanged;
-  final Widget? header;
-
-  const AdaptiveNavigationDrawer({
-    super.key,
-    required this.currentIndex,
-    required this.items,
-    this.onNavigationChanged,
-    this.header,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // BUT-557: navigation landmark for the desktop drawer variant.
-    return navigationLandmark(
-      context: context,
-      child: Drawer(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            ?header,
-            if (header == null)
-              DrawerHeader(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Butlery',
-                      style: AppTextStyles.headlineMedium.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimensions.space8),
-                    Text(
-                      context.l10n.navigationSubtitle,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ...items.asMap().entries.map((entry) {
-              final index = entry.key;
-              final item = entry.value;
-              final isSelected = index == currentIndex;
-
-              return Semantics(
-                identifier: 'nav-${item.route}',
-                label: item.accessibleLabel,
-                button: true,
-                enabled: true,
-                selected: isSelected,
-                child: ListTile(
-                  key: ValueKey('test-nav-drawer-${item.route}'),
-                  leading: _buildBadgedIcon(
-                    isSelected ? item.activeIcon : item.icon,
-                    item.badgeCount,
-                    context,
-                  ),
-                  title: Text(item.label),
-                  selected: isSelected,
-                  onTap: () {
-                    Navigator.pop(context); // Close drawer
-                    if (onNavigationChanged != null) {
-                      onNavigationChanged!(index);
-                    } else {
-                      _open(context, item.route);
-                    }
-                  },
-                ),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBadgedIcon(
-    IconData icon,
-    int? badgeCount,
-    BuildContext context,
-  ) {
-    if (badgeCount == null || badgeCount == 0) {
-      return ButleryIcon(icon);
-    }
-
-    return Badge(
-      label: Text(badgeCount.toString()),
-      child: ButleryIcon(icon),
     );
   }
 }
