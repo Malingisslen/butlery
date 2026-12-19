@@ -24804,4 +24804,161 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get adminProposalNutritionEdit => 'Ändring';
+
+  @override
+  String get weekEditLabel => 'Vad vill du ändra?';
+
+  @override
+  String get weekEditHint =>
+      'Vad vill du ändra? Till exempel: byt tisdag till pasta';
+
+  @override
+  String get weekEditExampleSwap => 'Byt tisdag till pasta';
+
+  @override
+  String get weekEditExampleRemove => 'Ta bort fredag';
+
+  @override
+  String get weekEditExampleCount => 'Vi blir 6 på lördag';
+
+  @override
+  String weekEditSwapTitle(String day, String from, String to) {
+    return 'Byter $day: $from → $to';
+  }
+
+  @override
+  String weekEditSwapSemantics(String day, String from, String to) {
+    return 'Byter $day från $from till $to';
+  }
+
+  @override
+  String get weekEditNothingChanges => 'Inget ändras förrän du trycker.';
+
+  @override
+  String get weekEditShowOthers => 'Visa andra';
+
+  @override
+  String get weekEditHideOthers => 'Dölj andra';
+
+  @override
+  String get weekEditSwap => 'Byt';
+
+  @override
+  String get weekEditSwapAnyway => 'Byt ändå';
+
+  @override
+  String weekEditContainsAvoided(String allergens) {
+    return 'Innehåller $allergens, som någon hemma undviker';
+  }
+
+  @override
+  String weekEditRemoveTitle(String day, String dish) {
+    return 'Tar bort $day: $dish';
+  }
+
+  @override
+  String get weekEditRemove => 'Ta bort';
+
+  @override
+  String weekEditCountTitle(String day, String meal, int count) {
+    return '$day $meal: $count äter';
+  }
+
+  @override
+  String get weekEditChange => 'Ändra';
+
+  @override
+  String weekEditAvoidAllFree(String allergen) {
+    return 'Utan $allergen: inga rätter i veckan innehåller $allergen';
+  }
+
+  @override
+  String weekEditAvoidContains(int count, String allergen) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter innehåller $allergen',
+      one: '1 rätt innehåller $allergen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekEditAvoidUnchecked(int count, String allergen) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter är inte kontrollerade för $allergen',
+      one: '1 rätt är inte kontrollerad för $allergen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekEditAvoidProgress(int position, int total) {
+    return '$position av $total';
+  }
+
+  @override
+  String get weekEditSkip => 'Hoppa över';
+
+  @override
+  String get weekEditOkay => 'Okej';
+
+  @override
+  String weekEditAskTitle(String allergen) {
+    return 'Menade du utan $allergen?';
+  }
+
+  @override
+  String weekEditAskBody(String word) {
+    return 'Jag känner inte igen ”$word” och gissar inte på allergier.';
+  }
+
+  @override
+  String get weekEditNotUnderstood => 'Jag förstod inte.';
+
+  @override
+  String weekEditNoMatch(String dish) {
+    return 'Jag hittar ingen rätt som matchar ”$dish” bland dina recept.';
+  }
+
+  @override
+  String weekEditNoSafeSwap(String day, String dish) {
+    return 'Jag hittar inget säkert byte för $day: $dish.';
+  }
+
+  @override
+  String get weekEditTryExample => 'Prova till exempel: Byt tisdag till pasta';
+
+  @override
+  String get weekEditOneAtATime => 'Skriv en ändring i taget.';
+
+  @override
+  String weekEditEmptyDay(String day, String meal) {
+    return '$day har ingen $meal.';
+  }
+
+  @override
+  String weekEditSwapped(String day, String to, String from) {
+    return '$day: $to i stället för $from';
+  }
+
+  @override
+  String weekEditRemoved(String day, String dish) {
+    return '$day: $dish togs bort';
+  }
+
+  @override
+  String weekEditUndoneDish(String dish, String day) {
+    return 'Ångrat: $dish är tillbaka på $day';
+  }
+
+  @override
+  String weekEditUndoneCount(int count, String day) {
+    return 'Ångrat: $count äter på $day';
+  }
+
+  @override
+  String get weekEditListBand => 'Inköpslistan räknar om';
 }
