@@ -17,6 +17,7 @@
     "test:deploy-manifest": "ts-node src/__tests__/deploy-manifest.test.ts",
     "test:deploy-project-guard": "ts-node src/__tests__/deploy-project-guard.test.ts",
     "test:scheduled-task-subscribers": "ts-node src/__tests__/scheduled-task-subscribers.test.ts",
+    "test:scheduler-tick": "ts-node src/__tests__/scheduler-tick.test.ts",
     "test:maintenance-dispatchers": "ts-node src/__tests__/maintenance-dispatchers.test.ts",
     "test:llm-cost-ledger": "ts-node src/__tests__/llm-cost-ledger.test.ts",
     "test:import-tier-weekly": "ts-node src/__tests__/import-tier-weekly.test.ts",

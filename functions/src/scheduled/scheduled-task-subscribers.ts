@@ -11,12 +11,21 @@
  *
  * `retry: false`, like the `retryCount: 0` and default no-retry schedules they
  * replace: a failed run waits for its next slot rather than being redelivered.
+ *
+ * Eventarc's subscriptions still carry a backoff retry policy, and the clock
+ * may publish twice when a publish times out after it landed, so a task whose
+ * second run a user would see (the weekly digest push, the daily analytics
+ * rows) claims its day first. The day comes from the event's publish time,
+ * which Pub/Sub sets, never from the message a publisher wrote. A claim is
+ * taken before the body runs, so a failed run also spends its day.
  */
 import {
   onMessagePublished,
   type MessagePublishedData,
 } from "firebase-functions/v2/pubsub";
 import type { CloudEvent, CloudFunction } from "firebase-functions/v2";
+import { logger } from "firebase-functions/logger";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { SCHEDULED_TASK_TOPICS, type ScheduledTaskName } from "./scheduled-topics";
 import { drainAggregationsJob, dailyAnalyticsJob, weeklyReportsJob } from "./maintenance-dispatchers";
 import { pingSweeperJob } from "./ping_sweeper";
@@ -41,17 +50,59 @@ type TaskFunction = CloudFunction<CloudEvent<MessagePublishedData>>;
 interface TaskOptions {
   timeoutSeconds?: number;
   memory?: "512MiB";
+  oncePerDay?: boolean;
 }
 
-/** Exported for the test that proves a message cannot reach the body. */
+export const SCHEDULED_TASK_CLAIMS = "scheduled_task_claims";
+
+/** Resolves false when the key was already claimed. */
+export type ClaimKey = (key: string) => Promise<boolean>;
+
+interface ClaimStore {
+  collection(name: string): { doc(id: string): { create(data: object): Promise<unknown> } };
+}
+
+export async function claimInFirestore(
+  key: string,
+  db: ClaimStore = getFirestore(),
+): Promise<boolean> {
+  try {
+    await db.collection(SCHEDULED_TASK_CLAIMS).doc(key)
+      .create({ claimedAt: FieldValue.serverTimestamp() });
+    return true;
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 6) return false;
+    throw error;
+  }
+}
+
+/** The UTC day of the publish time, or of now when the event carries none. */
+export function claimDay(eventTime: string | undefined, now: Date): string {
+  const parsed = eventTime ? new Date(eventTime) : now;
+  const at = Number.isNaN(parsed.getTime()) ? now : parsed;
+  return at.toISOString().slice(0, 10);
+}
+
+/** Exported for the tests that prove a message cannot reach the body. */
 export function taskSubscriber(
   name: ScheduledTaskName,
   job: () => Promise<void>,
   options: TaskOptions = {},
+  claim: ClaimKey = (key) => claimInFirestore(key),
 ): TaskFunction {
+  const { oncePerDay, ...runtime } = options;
   return onMessagePublished(
-    { topic: SCHEDULED_TASK_TOPICS[name], retry: false, ...options },
-    async () => {
+    { topic: SCHEDULED_TASK_TOPICS[name], retry: false, ...runtime },
+    async (event) => {
+      if (oncePerDay) {
+        const key = `${name}_${claimDay(event.time, new Date())}`;
+        if (!(await claim(key))) {
+          logger.warn("scheduler.duplicate_skipped", {
+            event: "scheduler.duplicate_skipped", task: name, key,
+          });
+          return;
+        }
+      }
       await job();
     },
   );
@@ -72,7 +123,8 @@ export const runDueAccountDeletionsTask = taskSubscriber(
 export const cleanupExpiredDeepLinksTask = taskSubscriber(
   "cleanupExpiredDeepLinks", cleanupExpiredDeepLinksJob, { timeoutSeconds: 540 });
 export const dailyAnalyticsTask = taskSubscriber(
-  "dailyAnalytics", dailyAnalyticsJob, { timeoutSeconds: 540, memory: "512MiB" });
+  "dailyAnalytics", dailyAnalyticsJob,
+  { timeoutSeconds: 540, memory: "512MiB", oncePerDay: true });
 export const cleanupOldAuditLogsTask = taskSubscriber(
   "cleanupOldAuditLogs", cleanupOldAuditLogsJob);
 export const cleanupOldRateLimitsTask = taskSubscriber(
@@ -95,7 +147,7 @@ export const activateHouseholdRecipeAccessTask = taskSubscriber(
   "activateHouseholdRecipeAccess", activateHouseholdRecipeAccessJob,
   { timeoutSeconds: 540 });
 export const weeklyReportsTask = taskSubscriber(
-  "weeklyReports", weeklyReportsJob, { timeoutSeconds: 540 });
+  "weeklyReports", weeklyReportsJob, { timeoutSeconds: 540, oncePerDay: true });
 export const cleanupSharedContentMetadataTask = taskSubscriber(
   "cleanupSharedContentMetadata", cleanupSharedContentMetadataJob,
   { timeoutSeconds: 540 });
