@@ -113,6 +113,14 @@ const wishFacit = <WishCase>[
   WishCase('sesamallergiker', avoid: {'sesam'}),
   WishCase('utan glutten', ask: 'gluten'),
   WishCase('utan mjölck', ask: 'mjölk'),
+  // A negated free-word says no twice; the app asks (Malin 2026-12-19).
+  WishCase('utan nötfritt', ask: 'nötter'),
+  WishCase('utan nötfri', ask: 'nötter'),
+  WishCase('inga nötfria', ask: 'nötter'),
+  WishCase('4 middagar utan glutenfritt', ask: 'gluten'),
+  WishCase('pasta utan nötfritt', ask: 'nötter'),
+  // After a comma the free-word is a wish of its own.
+  WishCase('utan fisk, nötfritt', avoid: {'fisk', 'nötter'}),
   WishCase('inget kiwi', ex: {'kiwi'}),
   WishCase('utan korn', ex: {'korn'}),
   WishCase('utan lök', ex: {'lök'}),
