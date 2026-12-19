@@ -178,6 +178,8 @@ class InputThemes {
       backgroundColor: cs.surfaceContainerHigh,
       selectedColor: cs.primary,
       checkmarkColor: dark ? cs.onSurface : null,
+      iconTheme: dark ? IconThemeData(color: cs.onSurface) : null,
+      deleteIconColor: dark ? cs.onSurface : null,
       side: dark ? _darkChipSide(cs) : _lightChipSide(cs),
       disabledColor: dark ? Colors.transparent : cs.surfaceContainerHighest,
       labelStyle: AppTextStyles.labelMedium.copyWith(
