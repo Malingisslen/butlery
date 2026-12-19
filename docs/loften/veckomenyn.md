@@ -157,11 +157,11 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
 | V-96 | Varje vara minns vilka rätter den kommer från, med dag och mängd | U 2485, IR §2 | DELVIS | lib/models/unified/shopping_item_origin.dart ShoppingItemOrigin; lib/services/shopping/shopping_origin_parts.dart; menu_shopping_aggregator.dart; firestore.rules. Visning saknas (se V-97) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-97 | Grå rad under varan: "600 g · Kycklinggryta, Tacos + 2 till" | U 2485, IR §1 | EJ BEVISAT | ingen rad-/märkesrad hittad i sökningen. shopping_row_extras.dart finns | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-98 | Tryck på grå raden öppnar arket "Till de här rätterna" | U 2485, IR §2 | EJ BEVISAT | ingen träff för arket | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-99 | Anteckningen slutar bära "N recept" och "+ 2 dl" | U 2485, IR §2 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-97 | Grå rad under varan: "600 g · Kycklinggryta, Tacos + 2 till" | U 2485, IR §1 | BYGGT | shopping_row_extras.dart shoppingDishLine ({names} + {count} till, app_sv.arb shoppingRowDishesMore); test/widget/shopping/shopping_row_origins_test.dart "3 dl · Kycklinggryta, Tacos + 1 till". Grå färg ej mätt | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-98 | Tryck på grå raden öppnar arket "Till de här rätterna" | U 2485, IR §2 | BYGGT | lib/widgets/shopping/shopping_origins_sheet.dart, titel "Till de här rätterna"; test shopping_row_origins_test.dart "row 2 opens the sheet and never ticks off" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-99 | Anteckningen slutar bära "N recept" och "+ 2 dl" | U 2485, IR §2 | BYGGT | ingen "N recept"/"+ N dl" skrivs i anteckningen i menu_shopping_*.dart eller shopping_origin_parts.dart (sökt 19 dec) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-100 | Skafferimärket som eget fält (pantryMark): "Kanske hemma", "Kolla datum" | IR §2 | BYGGT | unified_shopping_item.dart ShoppingRowPantryMark; shopping_item_origin.dart; app_sv.arb; firestore.rules | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-101 | Tak 8 ursprung per vara | IR §2 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-101 | Tak 8 ursprung per vara | IR §2 | BYGGT | shopping_item_origin.dart maxEntries = 8, .take(maxEntries); test "dishes left out by the cap count in till" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-102 | Flytt av rätt: högst en skrivning per vara | IR §2 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-103 | Listan följer veckan av sig själv efter ca 2 s; rader ändrade av användaren rörs inte | U 2533, U 2545 | BYGGT | lib/services/shopping/week_list_follower.dart; week_list_follow_notice.dart (filer finns) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-104 | Märket "I stället för" på raden (valt alternativ i veckan) | IR §1, §5 | EJ BYGGT | lib/widgets/shopping/shopping_row_extras.dart nämner det bara i en kommentar | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -200,10 +200,10 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 125 (V-01 till V-125) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 53 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- BYGGT: 57 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - DELVIS: 19 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- EJ BEVISAT: 42 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- EJ BEVISAT: 38 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - SKIPPAD: 0 (ingen rad markerad som skippad) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.
