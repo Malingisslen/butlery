@@ -4485,7 +4485,6 @@
   },
   "sharedShowImported": "Show imported",
   "sharedShowingImported": "Showing imported",
-  "sharedTapToSeeAllItems": "Tap to see all items",
   "sharedByName": "Shared by {name}",
   "@sharedByName": {
     "placeholders": {

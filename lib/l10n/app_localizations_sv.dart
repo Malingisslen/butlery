@@ -6792,9 +6792,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get sharedShowingImported => 'Visar importerade';
 
   @override
-  String get sharedTapToSeeAllItems => 'Tryck för att se alla varor';
-
-  @override
   String sharedByName(String name) {
     return 'Delad av $name';
   }

@@ -11,6 +11,7 @@ import 'package:butlery/models/shared_shopping_list.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_shopping_viewmodel.dart';
 import 'package:butlery/views/social/shared_with_me/shared_shopping_list_card.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 
 import '../../../../infrastructure/helpers/widget_test_app.dart';
 
@@ -75,5 +76,20 @@ void main() {
 
     expect(find.text('Stäng'), findsOneWidget);
     expect(joinControls, findsNothing);
+  });
+
+  testWidgets('the preview row shows the count and promises no tap', (
+    tester,
+  ) async {
+    await pumpCard(tester);
+
+    await tester.tap(find.textContaining('Fredagsmiddag').first);
+    await tester.pumpAndSettle();
+
+    // The share carries only a count and nothing opens from the row, so it
+    // must not draw a chevron or a "tap to see" subtitle.
+    expect(find.textContaining('4'), findsWidgets);
+    expect(find.byType(ButleryChevron), findsNothing);
+    expect(find.textContaining('Tryck för att se'), findsNothing);
   });
 }

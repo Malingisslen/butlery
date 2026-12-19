@@ -6896,9 +6896,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharedShowingImported => 'Showing imported';
 
   @override
-  String get sharedTapToSeeAllItems => 'Tap to see all items';
-
-  @override
   String sharedByName(String name) {
     return 'Shared by $name';
   }
