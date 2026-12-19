@@ -18,12 +18,12 @@ Källor: P = but-2499/plan.md, GP = grundsatt-plan.md, KR = kcal-ratt-plan.md, A
 ## Mål och facit
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
-| N-07 | 9 av 10 facitrecept ≥90 % räknade, inga kontrollerade siffror fel | P:48; U:36 | EJ BEVISAT | ingen mätning i repo (senaste siffror ligger i projektminnet: 90,2 % täckning 16 dec; MEN målet är "visar siffra rätt", se N-12) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| N-07 | 9 av 10 facitrecept ≥90 % räknade, inga kontrollerade siffror fel | P:48; U:36 | DELVIS | målet "visar siffra rätt" mätt 19 dec (se N-12): 85,7 % inom ±15 %, 8 av 22 öppna recept döljer siffran. Täckningsmåttet 90,2 % (16 dec, projektminnet) är inte samma sak. Ingen spärr i CI, eftersom facit ligger utanför repo <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-08 | Vakt: hoppade rader ≤7,7 % | P:51-52 | EJ BEVISAT | ej sökt | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-09 | Handfacit 30 recept, kcal ±10 % | P:53-54; KR | DELVIS | 30 poster i test/fixtures/nutrition_line_facit.dart; ±10 % ej verifierat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-10 | Radfacit ~80 rader, ett fall per felklass | P:55-56 | DELVIS | 77 LineCase-rader i samma fil | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-11 | Korpus: 25 % hålls undan | GP:96 | EJ BEVISAT | "isHeldOut" finns inte i kod | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| N-12 | Blint facit 44 recept: ≥90 % visade inom ±15 %, ingen över ±30 % | KR:21-25 | EJ BEVISAT | verktyg finns (tools/nutrition_blind_facit_eval.dart); facit och resultat utanför repo | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| N-12 | Blint facit 44 recept: ≥90 % visade inom ±15 %, ingen över ±30 % | KR:21-25 | DELVIS | mätt 19 dec 2026 på öppna halvan (22 recept, `dart run tools/nutrition_blind_facit_eval.dart open`): 14 visar siffra, 12 av 14 (85,7 %) inom ±15 %, 0 över ±30 %; målet 90 % är EJ NÅTT. Förseglade halvan ej körd. Facit och rapport utanför repo (upphovsrätt) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-13 | Två oberoende räknare, facit fryst | KR:32-33 | EJ BEVISAT | utanför repo | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-14 | Förseglad halva körs efter steg 2–4 | KR:65 | EJ BYGGT | ingen körning efter 16 dec (kräver nytt blint facit) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-15 | 100 nya webbrecept ≥85 % visar siffra | KR:23, 67 | DELVIS | mätt 16 dec 88/100 (projektminnet); ej i repo | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
