@@ -187,6 +187,19 @@ jobs:
                 .filter((r) => CONCLUSIVE.has(r.conclusion) && recentMainShas.has(r.head_sha))
                 .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
               if (run) latest.push(run);
+              // A red nightly must not be hidden by a later green push run: the
+              // nightly runs legs (Windows, macOS) that a push never runs, so
+              // the push's green says nothing about them. It counts until a
+              // newer nightly is green or it is 36 h old.
+              const newestNightly = runs
+                .filter((r) => r.event === 'schedule' && r.head_branch === 'main'
+                  && CONCLUSIVE.has(r.conclusion) && recentMainShas.has(r.head_sha))
+                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+              if (
+                newestNightly && RED.has(newestNightly.conclusion)
+                && Date.now() - new Date(newestNightly.created_at).getTime() < 36 * 3600 * 1000
+                && !(run && run.id === newestNightly.id)
+              ) latest.push(newestNightly);
             }
             const failing = latest.filter((r) => RED.has(r.conclusion));
             const unresolvedNote = unresolved.length
