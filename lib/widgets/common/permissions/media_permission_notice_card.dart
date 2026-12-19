@@ -6,7 +6,8 @@ import 'package:butlery/core/utils/os_permission_helper.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/component_themes.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
@@ -70,29 +71,36 @@ class MediaPermissionNoticeCard extends StatelessWidget {
     final label = fallbackLabel;
     final actions = <Widget>[
       if (outcome == OsPermissionOutcome.denied)
-        OutlinedButton(
+        ActionButtons.outlinedButton(
+          context,
           key: const ValueKey('permission-ask-again'),
-          style: ComponentThemes.outlinedButtonStyle(cs),
+          label: l10n.permAskAgain,
           onPressed: onAskAgain,
-          child: Text(l10n.permAskAgain),
+          isExpanded: true,
         ),
       if (outcome == OsPermissionOutcome.permanentlyDenied)
-        OutlinedButton(
+        ActionButtons.outlinedButton(
+          context,
           key: const ValueKey('permission-open-settings'),
-          style: ComponentThemes.outlinedButtonStyle(cs),
+          label: l10n.permOpenSettings,
           onPressed: onOpenSettings,
-          child: Text(l10n.permOpenSettings),
+          isExpanded: true,
         ),
       if (outcome == OsPermissionOutcome.limited)
-        OutlinedButton.icon(
+        ActionButtons.outlinedButton(
+          context,
           key: const ValueKey('permission-choose-more'),
-          style: ComponentThemes.outlinedButtonStyle(cs),
+          label: l10n.permPhotosChooseMore,
+          icon: ButleryIcons.plus,
           onPressed: onOpenSettings,
-          icon: const ButleryIcon(ButleryIcons.plus),
-          label: Text(l10n.permPhotosChooseMore),
+          isExpanded: true,
         ),
       if (!outcome.isUsable && label != null && onFallback != null)
-        TextButton(key: fallbackKey, onPressed: onFallback, child: Text(label)),
+        ButleryTextButton(
+          key: fallbackKey,
+          label: label,
+          onPressed: onFallback,
+        ),
     ];
 
     return Container(

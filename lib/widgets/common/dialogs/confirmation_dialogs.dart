@@ -6,6 +6,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
@@ -89,12 +90,9 @@ class ConfirmationDialogs {
               // A dismissed dialog answers null, which the ?? false below
               // turns into the same no.
               DialogCancelButton(label: cancelText),
-              TextButton(
+              ButleryTextButton(
+                label: confirmText ?? context.l10n.commonContinue,
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(
-                  confirmText ?? context.l10n.commonContinue,
-                  style: AppTextStyles.labelLarge,
-                ),
               ),
             ]),
           ),
@@ -143,7 +141,8 @@ class ConfirmationDialogs {
         ),
         actions: stackedDialogActions([
           DialogCancelButton(label: cancelText),
-          TextButton(
+          ButleryTextButton(
+            label: confirmText,
             onPressed: () {
               final text = controller.text.trim();
               if (isRequired && text.isEmpty) {
@@ -151,7 +150,6 @@ class ConfirmationDialogs {
               }
               Navigator.of(context).pop(text);
             },
-            child: Text(confirmText, style: AppTextStyles.labelLarge),
           ),
         ]),
       ),

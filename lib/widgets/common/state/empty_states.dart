@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/utility_components.dart';
@@ -103,9 +104,9 @@ class EmptyStates {
               if (secondaryActionLabel != null &&
                   onSecondaryAction != null) ...[
                 const SizedBox(height: AppDimensions.space8),
-                TextButton(
+                ButleryTextButton(
+                  label: secondaryActionLabel,
                   onPressed: onSecondaryAction,
-                  child: Text(secondaryActionLabel),
                 ),
               ],
             ],

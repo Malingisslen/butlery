@@ -6,6 +6,7 @@ import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/viewmodels/realtime/connection_monitor.dart';
 import 'package:butlery/widgets/common/indicators/connection_dot.dart';
@@ -119,9 +120,9 @@ class RealtimeStatusBanner extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(
+            ButleryTextButton(
+              label: context.l10n.commonRetry,
               onPressed: onRetry,
-              child: Text(context.l10n.commonRetry),
             ),
         ],
       ),
