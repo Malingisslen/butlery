@@ -14,6 +14,7 @@ import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -43,6 +44,8 @@ class _MockProfiles extends Mock implements OwnProfileReader {}
 class _MockRecipes extends Mock implements UnifiedRecipeService {}
 
 class _MockShopping extends Mock implements MenuShoppingListGenerator {}
+
+class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _OneWeekReader implements OwnUpcomingWeeksReader {
   _OneWeekReader(this.week);
@@ -84,6 +87,7 @@ void main() {
   late _MockMenuViewModel menu;
   late WeeklyMenuPlanService service;
   late WeeklyMenuPlanViewModel calendar;
+  late _MockFlags flags;
 
   setUpAll(() async {
     await BaseUnitTest.setupUnitWithProductionLocator();
@@ -122,6 +126,13 @@ void main() {
     final profiles = _MockProfiles();
     when(() => profiles.currentUserProfile).thenReturn(_adult());
 
+    flags = _MockFlags();
+    when(() => flags.isEnabled(any())).thenReturn(false);
+    when(
+      () => flags.isEnabled(FeatureFlags.enableHouseholdWeek),
+    ).thenReturn(true);
+
+    TestServiceLocator.registerSingleton<FeatureFlagService>(flags);
     TestServiceLocator.registerSingleton<OwnProfileReader>(profiles);
     TestServiceLocator.registerSingleton<OwnUpcomingWeeksReader>(
       _OneWeekReader(ownWeek),
@@ -197,5 +208,19 @@ void main() {
       find.descendant(of: sheet, matching: find.textContaining('Linsgryta')),
       findsWidgets,
     );
+  });
+
+  testWidgets('without the household week the sheet offers no own weeks', (
+    tester,
+  ) async {
+    when(
+      () => flags.isEnabled(FeatureFlags.enableHouseholdWeek),
+    ).thenReturn(false);
+    await tester.pumpWidget(host());
+    await tester.tap(find.text('Öppna'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DINA EGNA VECKOR'), findsNothing);
+    expect(find.text('Vecka 52'), findsNothing);
   });
 }
