@@ -1,0 +1,334 @@
+// What a change typed in "Vad vill du ändra?" would do to the week on screen
+// (V-53), worked out from memory only: the week, the user's recipes and the
+// allergen scope the calendar already holds. No read, no write, no AI.
+//
+// Every allergen verdict comes from the functions the rest of the menu uses
+// (`ManualAddCheck.findingAt`, `MealAllergenScope.safeAt`,
+// `MenuService.matchesConstraint`); nothing here judges a dish on its own.
+
+import 'dart:math';
+
+import 'package:collection/collection.dart' show mergeSort;
+
+import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/week_edit_request.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/menu/day_suggestion_picker.dart';
+import 'package:butlery/services/menu/meal_dislikes.dart';
+import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/parser/text_normalizer.dart';
+import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/viewmodels/menu/manual_add_check.dart';
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:butlery/viewmodels/menu/week_edit_preview_types.dart';
+
+export 'package:butlery/viewmodels/menu/week_edit_preview_types.dart';
+
+// A title word shorter than this matches too many titles by its start.
+const _minTitleWordLength = 3;
+
+abstract final class WeekEditPreviewer {
+  static const int maxCandidates = 3;
+
+  /// The preview of [request] on [plan]. [scope] is null while the allergen
+  /// state is not in memory: candidates then carry no verdict and there are
+  /// no suggestions, since a suggestion without a verdict would be a guess.
+  static WeekEditPreview build({
+    required WeekEditRequest request,
+    required WeeklyMenuPlan plan,
+    required List<Recipe> recipes,
+    required Recipe? Function(String recipeId) recipeFor,
+    required MealAllergenScope? scope,
+    required DateTime now,
+    Random? random,
+  }) {
+    return switch (request) {
+      SwapRequest() => _swap(
+        request,
+        plan: plan,
+        recipes: recipes,
+        recipeFor: recipeFor,
+        scope: scope,
+        now: now,
+        random: random,
+      ),
+      RemoveRequest(:final day, :final slot) => _remove(
+        plan,
+        day,
+        slot,
+        recipeFor,
+      ),
+      CountRequest(:final day, :final slot, :final count) => CountPreview(
+        day: day,
+        slot: slot,
+        before: plan.eaterCountFor(day, slot),
+        after: count,
+      ),
+      AvoidRequest(:final allergens) => avoid(plan, allergens, recipeFor),
+      AllergyQuestion(:final doubt) => QuestionPreview(doubt),
+      OneAtATime() => const OneAtATimePreview(),
+      NotUnderstood() => const NotUnderstoodPreview(),
+    };
+  }
+
+  /// The week's dishes that contain one of [allergens], and apart from them
+  /// the dishes not read as trusted FREE of every one of them, in week
+  /// order. Unknown is never called contains (BUT-2550).
+  static AvoidPreview avoid(
+    WeeklyMenuPlan plan,
+    Set<String> allergens,
+    Recipe? Function(String recipeId) recipeFor,
+  ) {
+    final containing = <WeeklyMenuPlanEntry>[];
+    final unchecked = <WeeklyMenuPlanEntry>[];
+    final free = RecipeConstraint(count: 1, allergenFree: allergens);
+    for (final entry in _inWeekOrder(plan.entries)) {
+      final recipe = recipeFor(entry.recipeId);
+      if (recipe == null) {
+        unchecked.add(entry);
+      } else if (allergens.any(
+        (a) =>
+            AllergenVerdict.forAllergen(recipe, a).effective ==
+            TriState.contains,
+      )) {
+        containing.add(entry);
+      } else if (!MenuService.matchesConstraint(recipe, free)) {
+        unchecked.add(entry);
+      }
+    }
+    return AvoidPreview(
+      allergens: allergens,
+      containing: List.unmodifiable(containing),
+      unchecked: List.unmodifiable(unchecked),
+    );
+  }
+
+  static List<WeeklyMenuPlanEntry> _inWeekOrder(
+    List<WeeklyMenuPlanEntry> entries,
+  ) {
+    final sorted = [...entries];
+    // A stable sort keeps övrigt's dishes in the order the week holds them.
+    mergeSort(
+      sorted,
+      compare: (a, b) {
+        final byDay = a.day.index.compareTo(b.day.index);
+        return byDay != 0 ? byDay : a.slot.index.compareTo(b.slot.index);
+      },
+    );
+    return sorted;
+  }
+
+  static WeekEditPreview _remove(
+    WeeklyMenuPlan plan,
+    DayOfWeek day,
+    MealSlot slot,
+    Recipe? Function(String recipeId) recipeFor,
+  ) {
+    final entry = plan.entryAt(day, slot);
+    if (entry == null) return EmptyDayPreview(day: day, slot: slot);
+    return RemovePreview(
+      entry: entry,
+      title: entry.titleFor(recipeFor(entry.recipeId)),
+    );
+  }
+
+  static WeekEditPreview _swap(
+    SwapRequest request, {
+    required WeeklyMenuPlan plan,
+    required List<Recipe> recipes,
+    required Recipe? Function(String recipeId) recipeFor,
+    required MealAllergenScope? scope,
+    required DateTime now,
+    Random? random,
+  }) {
+    final entry = _entryFor(plan, request);
+    if (entry == null) {
+      return EmptyDayPreview(day: request.day, slot: request.slot);
+    }
+    final day = entry.day;
+    final slot = entry.slot;
+    final currentTitle = entry.titleFor(recipeFor(entry.recipeId));
+    final want = request.want;
+    final words = _titleWords(request.unreadWords);
+
+    // What the user asked of the dish itself also binds a suggestion: "byt
+    // tisdag till nötfri sushi" never suggests a dish with nuts.
+    final demand = RecipeConstraint(
+      count: 1,
+      allergenFree: want.allergenFree,
+      dietaryFree: want.dietaryFree,
+    );
+    List<SwapCandidate> suggestions() => _strictSuggestions(
+      plan: plan,
+      recipes: [
+        for (final r in recipes)
+          if (MenuService.matchesConstraint(r, demand)) r,
+      ],
+      scope: scope,
+      day: day,
+      slot: slot,
+      now: now,
+      random: random,
+    );
+
+    if (!_namesADish(want, words)) {
+      final picked = suggestions();
+      if (picked.isEmpty) {
+        return NoMatchPreview(
+          entry: entry,
+          currentTitle: currentTitle,
+          dishText: null,
+          suggestions: const [],
+        );
+      }
+      return SwapPreview(
+        entry: entry,
+        currentTitle: currentTitle,
+        candidates: picked,
+        suggested: true,
+      );
+    }
+
+    final taken = {for (final e in plan.entries) e.recipeId};
+    final matches = [
+      for (final r in recipes)
+        if (!taken.contains(r.id) &&
+            MenuService.matchesConstraint(r, want) &&
+            (words.isEmpty || _titleHasAll(r.title, words)))
+          _judge(r, scope, day, slot),
+    ];
+    if (matches.isEmpty) {
+      return NoMatchPreview(
+        entry: entry,
+        currentTitle: currentTitle,
+        dishText: request.dishText,
+        suggestions: suggestions(),
+      );
+    }
+    // Safe first, then the dishes that fit the meal; otherwise the order of
+    // the user's recipe list.
+    int rank(SwapCandidate c) =>
+        (c.warns ? 2 : 0) +
+        (fitsMealSlot(c.recipe.mealType, slot.name) ? 0 : 1);
+    final ranked = [...matches];
+    mergeSort(ranked, compare: (a, b) => rank(a).compareTo(rank(b)));
+    return SwapPreview(
+      entry: entry,
+      currentTitle: currentTitle,
+      candidates: List.unmodifiable(ranked.take(maxCandidates)),
+      suggested: false,
+    );
+  }
+
+  static WeeklyMenuPlanEntry? _entryFor(
+    WeeklyMenuPlan plan,
+    SwapRequest request,
+  ) {
+    final id = request.entryId;
+    if (id == null) return plan.entryAt(request.day, request.slot);
+    for (final e in plan.entries) {
+      if (e.id == id) return e;
+    }
+    return null;
+  }
+
+  // A demand on allergens alone ("något nötfritt", the "utan nötter" queue)
+  // names no dish: it narrows the strict suggestions instead.
+  static bool _namesADish(RecipeConstraint want, List<String> words) =>
+      words.isNotEmpty ||
+      want.requiredTags.isNotEmpty ||
+      want.requiredCuisines.isNotEmpty ||
+      want.dietaryFree.isNotEmpty ||
+      want.excludedTags.isNotEmpty ||
+      want.maxTimeMinutes != null ||
+      want.proteinCategory != null;
+
+  static SwapCandidate _judge(
+    Recipe recipe,
+    MealAllergenScope? scope,
+    DayOfWeek day,
+    MealSlot slot,
+  ) {
+    if (scope == null) return SwapCandidate(recipe: recipe, judged: false);
+    final finding = _finding(recipe, scope, day, slot);
+    return SwapCandidate(
+      recipe: recipe,
+      judged: true,
+      containsAllergens: finding.containsAllergens,
+    );
+  }
+
+  // Dislikes are left out: reading them costs a household read, and the
+  // field adds none (V-122). The verdict is the one a hand swap gets.
+  static ManualAddFinding _finding(
+    Recipe recipe,
+    MealAllergenScope scope,
+    DayOfWeek day,
+    MealSlot slot,
+  ) => ManualAddCheck.findingAt(
+    recipe,
+    prefs: scope.prefsAt(day, slot),
+    dislikes: MealDislikes.none,
+    day: day,
+    slot: slot,
+  );
+
+  // The StrictSafePool rule over memory: safe at the meal, no tracked
+  // allergen unchecked, the household's diets kept, picked like an empty
+  // day's suggestions. The household's shared recipes are not drawn, since
+  // they cost a read.
+  static List<SwapCandidate> _strictSuggestions({
+    required WeeklyMenuPlan plan,
+    required List<Recipe> recipes,
+    required MealAllergenScope? scope,
+    required DayOfWeek day,
+    required MealSlot slot,
+    required DateTime now,
+    Random? random,
+  }) {
+    if (scope == null) return const [];
+    final pool = [
+      for (final r in recipes)
+        if (scope.safeAt(r, day, slot) &&
+            _finding(r, scope, day, slot).isEmpty &&
+            MenuGenerator.filterByPrefs(
+              [r],
+              scope.household,
+              allergens: false,
+            ).isNotEmpty)
+          r,
+    ];
+    final picked = DaySuggestionPicker.pick(
+      pool: pool,
+      plan: plan,
+      day: day,
+      slot: slot,
+      now: now,
+      count: maxCandidates,
+      random: random,
+    );
+    return List.unmodifiable([
+      for (final r in picked) SwapCandidate(recipe: r, judged: true),
+    ]);
+  }
+
+  static List<String> _titleWords(List<String> unread) => [
+    for (final w in unread)
+      if (w.length >= _minTitleWordLength) _fold(w),
+  ];
+
+  static String _fold(String s) => stripDiacritics(normalize(s));
+
+  // Every unread word starts a word of the title: "kycklinggryta" finds
+  // "Krämig kycklinggryta".
+  static bool _titleHasAll(String title, List<String> words) {
+    final titleWords = _fold(
+      title,
+    ).split(RegExp(r'[^a-z0-9]+')).where((w) => w.isNotEmpty).toList();
+    return words.every((w) => titleWords.any((t) => t.startsWith(w)));
+  }
+}

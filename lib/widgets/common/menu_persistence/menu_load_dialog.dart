@@ -4,7 +4,6 @@ import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
-import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -12,12 +11,15 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/menu_persistence/menu_shared_with_sheet.dart';
+import 'package:butlery/widgets/common/menu_persistence/own_weeks_section.dart';
+import 'package:butlery/widgets/common/menu_persistence/saved_menus_sheet_header.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/viewmodels/menu/own_weeks_viewmodel.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart'
     show SavedMenuInfo;
@@ -36,12 +38,22 @@ class LoadMenuBottomSheet extends StatefulWidget {
   /// BUT-2522: renames a week template; true when it was saved.
   final Future<bool> Function(String menuId, String name)? onRenameWeekTemplate;
 
+  /// Hushållet del 5a-ii: puts one of the person's own weeks on the shown
+  /// week. Set, the sheet lists them under "Dina egna veckor" while the
+  /// household week applies. The sheet closes first.
+  final ValueChanged<WeeklyMenuPlan>? onUseOwnWeek;
+
+  /// Tests pass one; otherwise built from the locator when [onUseOwnWeek] is set.
+  final OwnWeeksViewModel? ownWeeksViewModel;
+
   const LoadMenuBottomSheet({
     super.key,
     required this.viewModel,
     this.onTemplateSelected,
     this.onUseWeekTemplate,
     this.onRenameWeekTemplate,
+    this.onUseOwnWeek,
+    this.ownWeeksViewModel,
   });
 
   @override
@@ -53,12 +65,36 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
   bool _isLoading = false;
   bool _loadFailed = false;
   Map<String, Set<String>> _shares = const {};
+  OwnWeeksViewModel? _ownWeeks;
+  bool _ownsOwnWeeks = false;
 
   @override
   void initState() {
     super.initState();
     _loadSavedMenus();
+    if (widget.onUseOwnWeek != null) {
+      _ownsOwnWeeks = widget.ownWeeksViewModel == null;
+      _ownWeeks = widget.ownWeeksViewModel ?? OwnWeeksViewModel.fromLocator();
+      _ownWeeks!
+        ..addListener(_onOwnWeeks)
+        ..load();
+    }
   }
+
+  void _onOwnWeeks() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _ownWeeks?.removeListener(_onOwnWeeks);
+    if (_ownsOwnWeeks) _ownWeeks?.dispose();
+    super.dispose();
+  }
+
+  bool get _hasOwnWeeks => _ownWeeks?.hasContent ?? false;
+
+  bool get _ownWeeksLoading => _ownWeeks?.state == OwnWeeksState.loading;
 
   Future<void> _loadSavedMenus() async {
     if (mounted) {
@@ -108,50 +144,12 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Handle bar
-          Container(
-            width: AppDimensions.iconSizeXl,
-            height: AppDimensions.space4,
-            margin: const EdgeInsets.symmetric(
-              vertical: AppDimensions.space12,
-            ),
-            decoration: BoxDecoration(
-              color: AppModeColors.textDisabled(Theme.of(context).brightness),
-              borderRadius: BorderRadius.circular(AppDimensions.space4),
-            ),
-          ),
-
-          // Title row with close button
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space12,
-            ),
-            child: Row(
-              children: [
-                ButleryIcon(
-                  ButleryIcons.folder,
-                  size: AppDimensions.iconSizeM,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-                const SizedBox(width: AppDimensions.space4),
-                Flexible(
-                  child: Text(
-                    context.l10n.weekTemplatesAndSavedMenus,
-                    style: AppTextStyles.headlineSmall,
-                  ),
-                ),
-                const Spacer(),
-                ButleryTextButton(
-                  label: context.l10n.commonClose,
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
+          const SavedMenusSheetHeader(),
 
           // Saved menus content
           Flexible(
-            child: _isLoading
+            // An empty sheet waits for the own weeks before saying so.
+            child: _isLoading || (_savedMenus.isEmpty && _ownWeeksLoading)
                 // The plate line says what it fetches.
                 ? Center(
                     child: PlateLineMessage(
@@ -160,7 +158,7 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
                   )
                 : _loadFailed
                 ? _buildErrorState()
-                : _savedMenus.isEmpty
+                : _savedMenus.isEmpty && !_hasOwnWeeks
                 ? _buildEmptyState()
                 : _buildMenuList(),
           ),
@@ -202,13 +200,15 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
     return ListView(
       shrinkWrap: true,
       children: [
+        if (_ownWeeks case final ownWeeks?)
+          OwnWeeksSection(viewModel: ownWeeks, onUseWeek: _useOwnWeek),
         if (templates.isNotEmpty) ...[
           _sectionLabel(context.l10n.weekTemplateSectionMine),
           for (final template in templates)
             _buildTemplateListItem(template as SavedMenuInfo),
-          if (menus.isNotEmpty)
-            _sectionLabel(context.l10n.weekTemplateSectionSavedMenus),
         ],
+        if (menus.isNotEmpty && (templates.isNotEmpty || _hasOwnWeeks))
+          _sectionLabel(context.l10n.weekTemplateSectionSavedMenus),
         for (final menu in menus) _buildMenuListItem(menu),
       ],
     );
@@ -275,6 +275,11 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
       case 'delete':
         _deleteMenuWithUndo(template);
     }
+  }
+
+  void _useOwnWeek(WeeklyMenuPlan week) {
+    Navigator.pop(context);
+    widget.onUseOwnWeek?.call(week);
   }
 
   void _useTemplate(SavedMenuInfo template) {

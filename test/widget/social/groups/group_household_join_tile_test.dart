@@ -236,6 +236,51 @@ void main() {
     expect(find.text(sv.householdJoinedTitle), findsOneWidget);
   });
 
+  group('own weeks stay (hushållet del 5a-ii)', () {
+    Future<void> openConfirm(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(TextButton, sv.householdJoinAction));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('with the household week on, the confirmation says the own '
+        'weeks are kept, between the body and the pantry sentence', (
+      tester,
+    ) async {
+      wire(week: true, list: true);
+      await pump(tester, _group());
+      await openConfirm(tester);
+
+      final text = tester.widget<Text>(
+        find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.textContaining(sv.householdJoinConfirmBody),
+            )
+            .first,
+      );
+      final message = text.data!;
+      final body = message.indexOf(sv.householdJoinConfirmBody);
+      final own = message.indexOf(sv.householdJoinOwnWeeksSentence);
+      final pantry = message.indexOf(sv.householdJoinPantrySentence);
+      expect(own, greaterThan(body));
+      expect(pantry, greaterThan(own));
+    });
+
+    testWidgets('with the household week off the sentence is not shown', (
+      tester,
+    ) async {
+      wire();
+      await pump(tester, _group());
+      await openConfirm(tester);
+
+      expect(find.text(sv.householdJoinConfirmBody), findsOneWidget);
+      expect(
+        find.textContaining(sv.householdJoinOwnWeeksSentence),
+        findsNothing,
+      );
+    });
+  });
+
   group('the shared pantry', () {
     const sentence =
         'Dina skafferivaror läggs ihop med hushållets, och det går inte att '

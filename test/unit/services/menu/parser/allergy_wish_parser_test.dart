@@ -126,6 +126,10 @@ void main() {
       'tål inte ål': null,
       'utan': null,
       'utan nöter': 'nötter',
+      // A negated free-word says no twice: asked, nothing kept out.
+      'utan nötfritt': 'nötter',
+      'inga nötfria': 'nötter',
+      'byt tisdag till pasta utan nötfritt': 'nötter',
     };
     cases.forEach((wish, suggestion) {
       test('"$wish"', () {
@@ -134,6 +138,12 @@ void main() {
         expect(doubts.single.suggestedAllergen, suggestion);
       });
     });
+  });
+
+  test('a negated free-word keeps nothing out until it is answered', () {
+    final r = parse('utan nötfritt');
+    expect(r.globalAllergenAvoid, isEmpty);
+    expect(r.trace.allergyDoubts.single.phrase, 'utan nötfritt');
   });
 
   group('words that are not about food raise no allergy question', () {

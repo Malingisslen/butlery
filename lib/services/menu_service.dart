@@ -99,6 +99,12 @@ class MenuService extends BaseService {
   @override
   String get serviceName => 'MenuService';
 
+  /// The merged lexicon this service parses wishes with, from the same
+  /// session cache, so the week's "Vad vill du ändra?" field reads words
+  /// exactly as the wish field does and adds no read once either has loaded
+  /// it. Null when no lexicon provider is wired.
+  Future<Lexicon?> loadLexicon() => _loadLexicon();
+
   Future<Lexicon?> _loadLexicon() async {
     if (_cachedLexicon != null) return _cachedLexicon;
     if (_lexiconProvider == null) return null;

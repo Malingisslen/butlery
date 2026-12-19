@@ -37301,6 +37301,30 @@ abstract class AppLocalizations {
   /// **'Någon i hushållet har redan ändrat varan.'**
   String get pantryRestoreChangedByOther;
 
+  /// Hushållet del 5a-ii: in the join confirmation, before the pantry sentence, when the household week is on; names the sheet 'Mallar och sparade menyer' (weekTemplatesAndSavedMenus)
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina egna veckor finns kvar under Mallar och sparade menyer.'**
+  String get householdJoinOwnWeeksSentence;
+
+  /// Hushållet del 5a-ii: section heading in the saved-menus sheet listing the person's own weeks kept while the household week applies
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina egna veckor'**
+  String get ownWeeksSectionTitle;
+
+  /// Hushållet del 5a-ii: row in 'Dina egna veckor' when the read failed; tapping retries
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina egna veckor gick inte att hämta.'**
+  String get ownWeeksLoadFailed;
+
+  /// Hushållet del 5a-ii: title of one own week in 'Dina egna veckor'; week is the ISO week number
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week}'**
+  String ownWeekRowTitle(int week);
+
   /// Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining.
   ///
   /// In sv, this message translates to:
@@ -37726,6 +37750,216 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Hushållet finns inte längre.'**
   String get homeHouseholdGone;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad vill du ändra? Till exempel: byt tisdag till pasta'**
+  String get weekEditHint;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language because it is sent to the Swedish reader
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tisdag till pasta'**
+  String get weekEditExampleSwap;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort fredag'**
+  String get weekEditExampleRemove;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi blir 6 på lördag'**
+  String get weekEditExampleCount;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): preview heading of a swap
+  ///
+  /// In sv, this message translates to:
+  /// **'Byter {day}: {from} → {to}'**
+  String weekEditSwapTitle(String day, String from, String to);
+
+  /// V-53 "Vad vill du ändra?" search field: screen-reader reading of the swap heading, which draws an arrow
+  ///
+  /// In sv, this message translates to:
+  /// **'Byter {day} från {from} till {to}'**
+  String weekEditSwapSemantics(String day, String from, String to);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): line under every preview that would change the week
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget ändras förrän du trycker.'**
+  String get weekEditNothingChanges;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): shows the other candidate dishes
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa andra'**
+  String get weekEditShowOthers;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): hides the other candidate dishes
+  ///
+  /// In sv, this message translates to:
+  /// **'Dölj andra'**
+  String get weekEditHideOthers;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): applies the swap
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt'**
+  String get weekEditSwap;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): applies a swap whose dish contains an allergen someone eating the meal avoids
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt ändå'**
+  String get weekEditSwapAnyway;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): safety line; never names the person (VMD §5)
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {allergens}, som någon hemma undviker'**
+  String weekEditContainsAvoided(String allergens);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): preview heading of a removal
+  ///
+  /// In sv, this message translates to:
+  /// **'Tar bort {day}: {dish}'**
+  String weekEditRemoveTitle(String day, String dish);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): applies the removal
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort'**
+  String get weekEditRemove;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): preview heading of an eater count, also the snackbar after it
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} {meal}: {count} äter'**
+  String weekEditCountTitle(String day, String meal, int count);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): applies the eater count
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra'**
+  String get weekEditChange;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): only when every dish reads as free of the allergen
+  ///
+  /// In sv, this message translates to:
+  /// **'Utan {allergen}: inga rätter i veckan innehåller {allergen}'**
+  String weekEditAvoidAllFree(String allergen);
+
+  /// V-53 "Vad vill du ändra?": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. "utan X": how many of the week's dishes contain it
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt innehåller {allergen}} other{{count} rätter innehåller {allergen}}}'**
+  String weekEditAvoidContains(int count, String allergen);
+
+  /// V-53 "Vad vill du ändra?": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. "utan X": dishes not checked for it, listed apart (Malin 2026-12-19, Lista dem separat)
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt är inte kontrollerad för {allergen}} other{{count} rätter är inte kontrollerade för {allergen}}}'**
+  String weekEditAvoidUnchecked(int count, String allergen);
+
+  /// V-53 "Vad vill du ändra?": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. place of the dish on the card among the "utan X" swaps
+  ///
+  /// In sv, this message translates to:
+  /// **'{position} av {total}'**
+  String weekEditAvoidProgress(int position, int total);
+
+  /// V-53 "Vad vill du ändra?": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. moves on to the next "utan X" swap without changing this dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Hoppa över'**
+  String get weekEditSkip;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): closes a card that changes nothing
+  ///
+  /// In sv, this message translates to:
+  /// **'Okej'**
+  String get weekEditOkay;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): allergy question; nothing changes until it is answered
+  ///
+  /// In sv, this message translates to:
+  /// **'Menade du utan {allergen}?'**
+  String weekEditAskTitle(String allergen);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): explains the allergy question
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag känner inte igen ”{word}” och gissar inte på allergier.'**
+  String weekEditAskBody(String word);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): the sentence was not read as a change
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag förstod inte.'**
+  String get weekEditNotUnderstood;
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): no own recipe matches the named dish; nothing changes (Malin 2026-12-19)
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag hittar ingen rätt som matchar ”{dish}” bland dina recept.'**
+  String weekEditNoMatch(String dish);
+
+  /// V-53 "Vad vill du ändra?": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. No dish was named and no own recipe is a safe swap (also in the utan-X queue); nothing changes
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag hittar inget säkert byte för {day}: {dish}.'**
+  String weekEditNoSafeSwap(String day, String dish);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): after Jag förstod inte or no match; the example stays Swedish
+  ///
+  /// In sv, this message translates to:
+  /// **'Prova till exempel: Byt tisdag till pasta'**
+  String get weekEditTryExample;
+
+  /// V-53 "Vad vill du ändra?": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. the sentence held more than one change; nothing changes
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv en ändring i taget.'**
+  String get weekEditOneAtATime;
+
+  /// V-53 "Vad vill du ändra?": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. swap or removal on a meal without a dish; the field never adds one
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} har ingen {meal}.'**
+  String weekEditEmptyDay(String day, String meal);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): snackbar after a swap, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{day}: {to} i stället för {from}'**
+  String weekEditSwapped(String day, String to, String from);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): snackbar after a removal, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'{day}: {dish} togs bort'**
+  String weekEditRemoved(String day, String dish);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): snackbar after Ångra of a swap or removal
+  ///
+  /// In sv, this message translates to:
+  /// **'Ångrat: {dish} är tillbaka på {day}'**
+  String weekEditUndoneDish(String dish, String day);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): snackbar after Ångra of an eater count
+  ///
+  /// In sv, this message translates to:
+  /// **'Ångrat: {count} äter på {day}'**
+  String weekEditUndoneCount(int count, String day);
+
+  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): band shown only when the week is on a shopping list, while the snackbar shows
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslistan räknar om'**
+  String get weekEditListBand;
 }
 
 class _AppLocalizationsDelegate

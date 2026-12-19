@@ -296,6 +296,12 @@ void main() {
       expect(lines.last.grams, 400);
     });
 
+    test('the word may end a compound food', () {
+      final lines = sum([row('Spenat'), row('100 g babyspenat')]).lines;
+      expect(lines.first.minor, isTrue);
+      expect(lines.last.grams, 100);
+    });
+
     test('a word inside another word is not the same food', () {
       final lines = sum([row('Ris'), row('400 g grisfärs')]).lines;
       expect(lines.first.minor, isFalse);
