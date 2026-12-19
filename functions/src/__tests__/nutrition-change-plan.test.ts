@@ -14,7 +14,7 @@ import {
   cleanComment, NutritionInputs, planNutritionChanges, QueuedNutritionProposal, readReview, swedishDate,
 } from "../admin/nutrition-change-plan";
 import { parseCsv } from "../admin/nutrition-rules";
-import { REFS_PATH, REVIEW_PATH, rowKey, rowSig, reviewViolations, USES_PATH } from "../admin/nutrition-review-data";
+import { REFS_PATH, REVIEW_DATA_PATH, REVIEW_PATH, rowKey, rowSig, reviewViolations, USES_PATH } from "../admin/nutrition-review-data";
 import { FOODS_PATH, INGREDIENTS_CSV_PATH, NUTRITION_CSV_PATH, TABLE_PATH } from "../admin/nutrition-table";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
@@ -66,7 +66,9 @@ const cases: UnitCase[] = [
       assertEqual(f.tableJson, repo(TABLE_PATH), "table as committed");
       const e = readReview(f.reviewCsv).get("baguette")!;
       assertEqual(`${e.sig},${e.status},${e.comment},${e.at}`, `${rowSig(ROWS.get("baguette")!)},ok,kollat mot mvt,2026-12-16`, "line");
-      assert(f.reviewDataJson.includes('"reviewedOk":1,'), "summary counts it");
+      const reviewedOk = (json: string) => Number(/"reviewedOk":(\d+),/.exec(json)![1]);
+      assert(!readReview(INPUTS.reviewCsv).has("baguette"), "premise: baguette not yet reviewed on main");
+      assertEqual(reviewedOk(f.reviewDataJson), reviewedOk(repo(REVIEW_DATA_PATH)) + 1, "summary counts it");
     },
   },
   {
