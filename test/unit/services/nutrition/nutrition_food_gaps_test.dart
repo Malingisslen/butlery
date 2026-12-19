@@ -1,0 +1,81 @@
+/// Foods and measures that real recipes use and the food list lacked. Grams
+/// are worked out by hand from the list's weights.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/services/nutrition/nutrition_calculator.dart';
+import 'package:butlery/services/nutrition/nutrition_table.dart';
+
+void main() {
+  late NutritionCalculator calculator;
+  setUpAll(() {
+    calculator = NutritionCalculator(
+      table: NutritionTable.fromJsonStrings(
+        foodsJson: File('assets/data/livsmedel_naring.json').readAsStringSync(),
+        matchingJson: File(
+          'assets/data/naring_matchning.json',
+        ).readAsStringSync(),
+      ),
+    );
+  });
+
+  String read(String raw) {
+    final lines = calculator
+        .calculate(
+          ingredients: [RecipeIngredient(name: '', raw: raw)],
+          portions: 4,
+        )
+        .lines;
+    return [
+      for (final l in lines) '${l.status.name} ${l.food?.name} ${l.grams}',
+    ].join(' | ');
+  }
+
+  const cases = <String, String>{
+    '10 cm purjolök': 'counted Purjolök 50.0',
+    '3 cm ingefära': 'counted Ingefära färsk 15.0',
+    '5 cm gurka': 'counted Gurka 50.0',
+    '420 g 5-minuterssill': 'counted Sill matjessill konserv. 420.0',
+    '2 pizzadegar': 'counted Pizzadeg tillagad hemlagad 800.0',
+    '2 dl Arla Köket® Smetana': 'counted Vispgrädde fett 40% 200.0',
+    '1 förp Felix Klassiska Rösti':
+        'counted Schweizisk potatiskaka rösti värmd frysvara 750.0',
+    '9 soltorkade tomater': 'counted Tomat torkad m. olja avrunnen 54.0',
+    '4 dl avorioris (eller annat lämpligt risottoris)':
+        'counted Ris grötris rundkornigt okokt 340.0',
+    '600 g risotto, kallt': 'counted Risotto m. kyckling spenat 600.0',
+    '4 dl Felix risgröt': 'counted Risgrynsgröt 420.0',
+    '1 tärning grönsaksbuljong':
+        'counted Grönsaksbuljong pasta el. pulver storhushåll 10.0',
+    '2 tärningar köttbuljong': 'counted Köttbuljong pulver tärning 20.0',
+    '1 tärning kycklingbuljong':
+        'counted Hönsbuljong pasta el. pulver storhushåll 10.0',
+    '2 tärningar svampbuljong':
+        'counted Grönsaksbuljong pasta el. pulver storhushåll 20.0',
+    '0,5 förp körsbärstomat': 'counted Tomat körsbärstomat röd 125.0',
+    '1 knippe rädisor': 'counted Rädisa 150.0',
+    '1 dl haricots verts': 'counted Gröna bönor 45.0',
+    '200 g blandad grönsallad': 'counted Huvudsallat 200.0',
+    '1 burk hela konserverade tomater':
+        'counted Tomat hel konserv. m. lag 400.0',
+    '1 förp färdigkokta svarta bönor (à 380 g)':
+        'counted Svarta bönor konserv. u. lag 380.0',
+    '1 msk vitvinsvinager': 'counted Vinäger ättiksyra 7% 15.0',
+  };
+
+  for (final MapEntry(key: raw, value: expected) in cases.entries) {
+    test('"$raw" is counted', () => expect(read(raw), expected));
+  }
+
+  test('a fond named by its brand and liquid smoke do not hide the figure', () {
+    expect(
+      read('1 msk Bong Touch of Taste Brynt Schalottenlöksfond'),
+      'counted Köttbuljong ätf. 15.0',
+    );
+    expect(read('1-2 tsk liquid smoke, efter smak'), startsWith('skipped'));
+  });
+}
