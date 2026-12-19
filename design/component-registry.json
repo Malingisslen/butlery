@@ -104,6 +104,16 @@
       "kitClass": "b-hairline-tile",
       "widget": "HairlineTile",
       "path": "lib/widgets/common/list/hairline_tile.dart"
+    },
+    {
+      "kitClass": "b-own-weeks",
+      "widget": "OwnWeeksSection",
+      "path": "lib/widgets/common/menu_persistence/own_weeks_section.dart"
+    },
+    {
+      "kitClass": "b-saved-menus-head",
+      "widget": "SavedMenusSheetHeader",
+      "path": "lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart"
     }
   ]
 }

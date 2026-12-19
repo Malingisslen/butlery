@@ -28,6 +28,8 @@ const COMPONENT_MAP = {
   'b-avatar': ['AvatarCircle', 'lib/widgets/common/avatar_circle.dart'],
   'b-pill': ['UnifiedBadge / ButleryBetygPill', 'lib/widgets/common/badges/unified_badge.dart'],
   'b-hairline-tile': ['HairlineTile', 'lib/widgets/common/list/hairline_tile.dart'],
+  'b-own-weeks': ['OwnWeeksSection', 'lib/widgets/common/menu_persistence/own_weeks_section.dart'],
+  'b-saved-menus-head': ['SavedMenusSheetHeader', 'lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart'],
 };
 // END GENERATED COMPONENT_MAP
 function moduleOf(sel) {
