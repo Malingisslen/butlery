@@ -485,22 +485,23 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 [data-theme="dark"].phone .auth-in, [data-theme="dark"] .phone .auth-in { background: var(--cs-raised); }
 [data-theme="dark"].phone .auth-go, [data-theme="dark"] .phone .auth-go { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-saffron) 55%, white); }
 
-.phone .rd2-pills { display: flex; gap: 9px; }
-.phone .rd2-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16.5px; border-radius: 17px; background: var(--cs-raised); font-size: 13px; font-weight: 600; }
+.phone .rd2-pills { display: flex; align-items: center; gap: 8px; }
+.phone .rd2-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.phone .rd2-pill.link { text-decoration: underline; }
 .phone .rd2-pill .i { width: 16px; height: 16px; }
-.phone .rd2-acts { margin-top: 14px; display: flex; align-items: center; gap: 13px; height: 48px; }
+.phone .rd2-acts { margin-top: 23px; display: flex; align-items: center; gap: 13px; height: 48px; }
 .phone .rd2-nv { flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--cs-on-surface); font-size: 15px; font-weight: 500; }
 .phone .rd2-cam { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px var(--cs-outline-variant); }
 .phone .rd2-cam .i { width: 20px; height: 20px; }
-.phone .rd2-tags { margin: 32px -16px 0; padding: 14px 19px 19px; background: var(--cs-raised); box-shadow: inset 0 0 0 1px var(--cs-outline-variant); }
-.phone .rd2-tags .h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; height: 24px; }
+.phone .rd2-tags { margin: 30px 0 0; padding: 0; }
+.phone .rd2-tags .h { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; height: 24px; }
 .phone .rd2-tags .h .i { width: 20px; height: 20px; }
-.phone .rd2-tags .c { margin-top: 8px; display: flex; gap: 6px; }
-.phone .rd2-tags .c span { height: 24px; padding: 0 7px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 500; background: var(--cs-surface); box-shadow: inset 0 0 0 1px var(--cs-outline); border-radius: 2px; }
+.phone .rd2-tags .c { margin-top: 8px; display: flex; gap: 4px; }
+.phone .rd2-tags .c span { padding: 4px; display: inline-flex; align-items: center; font-size: 12.5px; line-height: 1.4; font-weight: 600; background: var(--cs-surface); box-shadow: inset 0 0 0 1px var(--cs-outline-variant); border-radius: 0; }
 .phone .rd2-card { margin-top: 16px; background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.14); padding: 0 0 3px; overflow: hidden; }
 [data-theme="dark"].phone .rd2-card, [data-theme="dark"] .phone .rd2-card { background: var(--cs-raised); }
-.phone .rd2-adj { padding: 5px 12px 0; height: 36px; font-size: 15px; color: var(--cs-on-surface-variant); }
-.phone .rd2-por { display: flex; align-items: center; justify-content: space-between; padding: 0 114px 0 12px; height: 58px; font-size: 15px; font-weight: 700; }
+.phone .rd2-adj { padding: 5px 12px 0; height: 28px; font-size: 15px; color: var(--cs-on-surface-variant); }
+.phone .rd2-por { display: flex; align-items: center; justify-content: space-between; padding: 0 114px 0 12px; height: 60px; font-size: 15px; font-weight: 700; }
 .phone .rd2-por .b-stepper { margin-left: 0; }
 .phone .rd2-por .b-stepper button { width: 30px; height: 30px; border-width: 1.5px; border-radius: 4px; }
 .phone .rd2-por .b-stepper .n { font-weight: 500; }
