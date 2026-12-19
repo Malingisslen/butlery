@@ -15,6 +15,27 @@ class NutritionOwnParts {
     r'^[\d½¼¾.,/\s]*(?:(?:portioner|portion|st)(?=\s))?\s*',
   );
 
+  /// A row with no amount that names the food of the row after it ("Tofu"
+  /// above "400 g fast tofu"): a heading the import did not know, not a food
+  /// of its own that lacks an amount.
+  static bool labelsNext(List<RecipeIngredient> rows, int index) {
+    if (index + 1 >= rows.length) return false;
+    final row = rows[index];
+    final label = row.raw.trim().toLowerCase();
+    if (row.amount != null || label.length < 3 || _digit.hasMatch(label)) {
+      return false;
+    }
+    if (label.split(RegExp(r'\s+')).length > 3 || label.contains(',')) {
+      return false;
+    }
+    final next = rows[index + 1];
+    // Dart's `\b` knows only ASCII letters, so the word is bounded by hand.
+    final named = RegExp(
+      '(?<![a-zåäö])${RegExp.escape(label)}(?![a-zåäö])',
+    ).hasMatch(next.raw.toLowerCase());
+    return named && _digit.hasMatch(next.raw);
+  }
+
   /// Whether row [index] points to a part of the same recipe. The heading is
   /// a section of another row, or another row with no amount and no digit
   /// when the import did not know the word; both the food and the word after "se" must be in it.

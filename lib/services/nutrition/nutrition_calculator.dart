@@ -62,7 +62,8 @@ class NutritionCalculator {
         referencePortions;
     for (var i = 0; i < ingredients.length; i++) {
       final entry = ingredients[i];
-      if (NutritionOwnParts.refersTo(ingredients, i)) {
+      if (NutritionOwnParts.refersTo(ingredients, i) ||
+          NutritionOwnParts.labelsNext(ingredients, i)) {
         lines.add(
           NutritionLine(
             name: entry.name.trim().isEmpty ? entry.raw.trim() : entry.name,
