@@ -24783,6 +24783,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your pantry items are combined with the household\'s, and this can\'t be undone.';
 
   @override
+  String pantryMergeRowBothText(int items, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      items,
+      locale: localeName,
+      other: 'You have $items items of your own',
+      one: 'You have 1 item of your own',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes meal boxes',
+      one: '1 meal box',
+    );
+    return '$_temp0 and $_temp1 that are not combined with the household\'s.';
+  }
+
+  @override
+  String mealBoxMergeRowText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You have $count meal boxes of your own that are not combined with the household\'s.',
+      one:
+          'You have 1 meal box of your own that is not combined with the household\'s.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pantryMergeConfirmTitleWithBoxes => 'Combine?';
+
+  @override
+  String get pantryMergeConfirmBodyWithBoxes =>
+      'Your pantry items and meal boxes are combined with the household\'s, and this can\'t be undone.';
+
+  @override
+  String get pantryMergeDoneWithBoxes =>
+      'Your pantry and meal boxes are now combined with the household\'s.';
+
+  @override
+  String get mealBoxMergeTooLarge =>
+      'The household\'s fridge and freezer are full. Remove some meal boxes and try again.';
+
+  @override
+  String get householdJoinPantryBoxesSentence =>
+      'Your pantry items and meal boxes are combined with the household\'s, and this can\'t be undone.';
+
+  @override
+  String get mealBoxChangedByOther =>
+      'Someone in the household has already changed the meal box.';
+
+  @override
   String get adminNavNutrition => 'Nutrition';
 
   @override

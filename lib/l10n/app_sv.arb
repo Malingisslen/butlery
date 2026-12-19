@@ -20811,6 +20811,51 @@
   "@householdJoinPantrySentence": {
     "description": "Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining."
   },
+  "pantryMergeRowBothText": "{items, plural, =1{Du har 1 egen vara} other{Du har {items} egna varor}} och {boxes, plural, =1{1 matlåda} other{{boxes} matlådor}} som inte är ihoplagda med hushållets.",
+  "@pantryMergeRowBothText": {
+    "description": "Merge row text when both own pantry items and own meal boxes wait.",
+    "placeholders": {
+      "items": {
+        "type": "int"
+      },
+      "boxes": {
+        "type": "int"
+      }
+    }
+  },
+  "mealBoxMergeRowText": "{count, plural, =1{Du har 1 egen matlåda som inte är ihoplagd med hushållets.} other{Du har {count} egna matlådor som inte är ihoplagda med hushållets.}}",
+  "@mealBoxMergeRowText": {
+    "description": "Merge row text when only own meal boxes wait.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pantryMergeConfirmTitleWithBoxes": "Lägga ihop?",
+  "@pantryMergeConfirmTitleWithBoxes": {
+    "description": "Title of the merge confirmation when meal boxes are part of it."
+  },
+  "pantryMergeConfirmBodyWithBoxes": "Dina skafferivaror och matlådor läggs ihop med hushållets, och det går inte att ångra.",
+  "@pantryMergeConfirmBodyWithBoxes": {
+    "description": "Body of the merge confirmation when meal boxes are part of it."
+  },
+  "pantryMergeDoneWithBoxes": "Skafferiet och matlådorna är ihoplagda med hushållets.",
+  "@pantryMergeDoneWithBoxes": {
+    "description": "Snackbar after a successful merge that included meal boxes."
+  },
+  "mealBoxMergeTooLarge": "Hushållets kyl och frys är full. Ta bort några matlådor och försök igen.",
+  "@mealBoxMergeTooLarge": {
+    "description": "Snackbar when the household's meal boxes have no room for the merge; no retry action."
+  },
+  "householdJoinPantryBoxesSentence": "Dina skafferivaror och matlådor läggs ihop med hushållets, och det går inte att ångra.",
+  "@householdJoinPantryBoxesSentence": {
+    "description": "Last sentence of the household join confirmation when the shared pantry and meal boxes are on."
+  },
+  "mealBoxChangedByOther": "Någon i hushållet har redan ändrat matlådan.",
+  "@mealBoxChangedByOther": {
+    "description": "Shown when \u00c5ngra of a meal box removal or move is refused because another household member changed the box."
+  },
   "adminNavNutrition": "Näring",
   "adminNutritionTitle": "Näring",
   "adminNutritionLoading": "Hämtar näringslistan …",

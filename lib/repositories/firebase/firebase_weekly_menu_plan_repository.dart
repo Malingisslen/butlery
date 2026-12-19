@@ -8,7 +8,7 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
-import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
+import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
@@ -36,7 +36,11 @@ class FirebaseWeeklyMenuPlanRepository
     required super.authRepository,
     super.auditRepository,
     super.timestampProvider,
-  });
+    MealBoxHouseholdLookup? mealBoxHousehold,
+  }) : _boxTakes = WeekMealBoxTakes(mealBoxHousehold);
+
+  /// Where the week's lunch takes go, read at save time.
+  final WeekMealBoxTakes _boxTakes;
 
   @override
   String get collectionName => FirestoreCollections.weeklyMenuPlans;
@@ -159,20 +163,24 @@ class FirebaseWeeklyMenuPlanRepository
         userId: plan.userId,
       );
     }
+    final boxWrites = await _boxTakes.resolve(
+      firestore: firestore,
+      readCacheFirst: getDocCacheFirst,
+      actorId: actorId,
+      ownerId: plan.userId,
+      weekHouseholdId: null,
+      takes: takes,
+    );
     try {
-      if (takes.isEmpty) {
+      if (boxWrites.isEmpty) {
         await collection.doc(plan.id).set(toFirestore(plan));
       } else {
         // One batch: the week's rule decides the takes as well, also when a
         // queued save is refused late, and offline both wait in one write.
         final batch = firestore.batch()
           ..set(collection.doc(plan.id), toFirestore(plan));
-        for (final take in takes) {
-          batch.set(
-            FirebaseMealBoxRepository.takeRef(firestore, plan.userId, take),
-            FirebaseMealBoxRepository.takeWriteMap(take),
-            SetOptions(merge: true),
-          );
+        for (final write in boxWrites) {
+          batch.set(write.ref, write.data, SetOptions(merge: true));
         }
         await batch.commit();
       }

@@ -37319,6 +37319,54 @@ abstract class AppLocalizations {
   /// **'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.'**
   String get householdJoinPantrySentence;
 
+  /// Merge row text when both own pantry items and own meal boxes wait.
+  ///
+  /// In sv, this message translates to:
+  /// **'{items, plural, =1{Du har 1 egen vara} other{Du har {items} egna varor}} och {boxes, plural, =1{1 matlåda} other{{boxes} matlådor}} som inte är ihoplagda med hushållets.'**
+  String pantryMergeRowBothText(int items, int boxes);
+
+  /// Merge row text when only own meal boxes wait.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Du har 1 egen matlåda som inte är ihoplagd med hushållets.} other{Du har {count} egna matlådor som inte är ihoplagda med hushållets.}}'**
+  String mealBoxMergeRowText(int count);
+
+  /// Title of the merge confirmation when meal boxes are part of it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägga ihop?'**
+  String get pantryMergeConfirmTitleWithBoxes;
+
+  /// Body of the merge confirmation when meal boxes are part of it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina skafferivaror och matlådor läggs ihop med hushållets, och det går inte att ångra.'**
+  String get pantryMergeConfirmBodyWithBoxes;
+
+  /// Snackbar after a successful merge that included meal boxes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skafferiet och matlådorna är ihoplagda med hushållets.'**
+  String get pantryMergeDoneWithBoxes;
+
+  /// Snackbar when the household's meal boxes have no room for the merge; no retry action.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets kyl och frys är full. Ta bort några matlådor och försök igen.'**
+  String get mealBoxMergeTooLarge;
+
+  /// Last sentence of the household join confirmation when the shared pantry and meal boxes are on.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina skafferivaror och matlådor läggs ihop med hushållets, och det går inte att ångra.'**
+  String get householdJoinPantryBoxesSentence;
+
+  /// Shown when Ångra of a meal box removal or move is refused because another household member changed the box.
+  ///
+  /// In sv, this message translates to:
+  /// **'Någon i hushållet har redan ändrat matlådan.'**
+  String get mealBoxChangedByOther;
+
   /// No description provided for @adminNavNutrition.
   ///
   /// In sv, this message translates to:

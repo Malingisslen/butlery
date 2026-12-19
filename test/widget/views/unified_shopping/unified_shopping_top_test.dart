@@ -44,7 +44,8 @@ void _registerPantry() {
   when(() => vm.itemsByLocation(any())).thenReturn(const []);
   when(() => vm.searchResults).thenReturn(const []);
   when(vm.loadPantry).thenAnswer((_) async {});
-  when(() => vm.ownRowsToMerge).thenReturn(0);
+  when(() => vm.ownItemsToMerge).thenReturn(0);
+  when(() => vm.ownBoxesToMerge).thenReturn(0);
   TestServiceLocator.registerFactory<PantryViewModel>(() => vm);
 }
 

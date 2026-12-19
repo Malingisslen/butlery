@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/di/meal_box_feature_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -110,12 +111,18 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
   }
 
   /// Best effort: the Skafferi tab offers the merge again after a failure.
-  Future<void> _mergePantry(String userId, VoidCallback onTooLarge) async {
+  Future<void> _mergePantry(
+    String userId, {
+    required VoidCallback onTooLarge,
+    required VoidCallback onBoxesTooLarge,
+  }) async {
     ServiceLocator.tryGet<HouseholdPantryScope>()?.invalidate();
     try {
       await ServiceLocator.tryGet<HouseholdPantryMergeService>()?.merge(userId);
     } on HouseholdPantryTooLargeException {
       onTooLarge();
+    } on HouseholdMealBoxesTooLargeException {
+      onBoxesTooLarge();
     } catch (e) {
       AppLogger.warning('Could not merge the pantry after joining: $e');
     }
@@ -124,11 +131,14 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
   Future<void> _join() async {
     final l10n = context.l10n;
     final sharedPantry = _sharedPantry;
+    final sharingSentence = mealBoxesEnabled()
+        ? l10n.householdJoinPantryBoxesSentence
+        : l10n.householdJoinPantrySentence;
     final confirmed = await ConfirmationDialog.show(
       context,
       title: l10n.householdJoinTitle,
       message: sharedPantry
-          ? '${l10n.householdJoinConfirmBody}\n\n${l10n.householdJoinPantrySentence}'
+          ? '${l10n.householdJoinConfirmBody}\n\n$sharingSentence'
           : l10n.householdJoinConfirmBody,
       primaryActionText: l10n.householdJoinAction,
       secondaryActionText: l10n.commonCancel,
@@ -148,11 +158,25 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
       if (mounted) setState(() => _joined = true);
       final uid = _userId;
       if (sharedPantry && uid != null) {
-        await _mergePantry(uid, () {
-          if (mounted) {
-            SnackBarUtils.showFailure(context, what: l10n.pantryMergeTooLarge);
-          }
-        });
+        await _mergePantry(
+          uid,
+          onTooLarge: () {
+            if (mounted) {
+              SnackBarUtils.showFailure(
+                context,
+                what: l10n.pantryMergeTooLarge,
+              );
+            }
+          },
+          onBoxesTooLarge: () {
+            if (mounted) {
+              SnackBarUtils.showFailure(
+                context,
+                what: l10n.mealBoxMergeTooLarge,
+              );
+            }
+          },
+        );
       }
     } catch (e) {
       AppLogger.warning('Could not join the household: $e');

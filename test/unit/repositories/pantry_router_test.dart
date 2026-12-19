@@ -37,7 +37,12 @@ void main() {
     me = 'u1';
     weekOn = true;
     listOn = true;
-    standing = (householdId: 'h1', shared: true, pantryMerged: false);
+    standing = (
+      householdId: 'h1',
+      shared: true,
+      pantryMerged: false,
+      mealBoxesMerged: false,
+    );
     lookups = 0;
     lookupError = null;
     scope = HouseholdPantryScope(
@@ -151,14 +156,24 @@ void main() {
     'after a merge the household pantry stays with the list flag off',
     () async {
       listOn = false;
-      standing = (householdId: 'h1', shared: false, pantryMerged: true);
+      standing = (
+        householdId: 'h1',
+        shared: false,
+        pantryMerged: true,
+        mealBoxesMerged: false,
+      );
       await router.add('u1', item('Mjölk'));
       expect(await householdRows(), hasLength(1));
     },
   );
 
   test('a household of one that is not merged uses the own pantry', () async {
-    standing = (householdId: 'h1', shared: false, pantryMerged: false);
+    standing = (
+      householdId: 'h1',
+      shared: false,
+      pantryMerged: false,
+      mealBoxesMerged: false,
+    );
     await router.add('u1', item('Mjölk'));
     expect(await ownRows(), 1);
   });
@@ -167,7 +182,12 @@ void main() {
     'the household week off reads nothing and uses the own pantry',
     () async {
       weekOn = false;
-      standing = (householdId: 'h1', shared: true, pantryMerged: true);
+      standing = (
+        householdId: 'h1',
+        shared: true,
+        pantryMerged: true,
+        mealBoxesMerged: false,
+      );
       await router.add('u1', item('Mjölk'));
       expect(await ownRows(), 1);
       expect(lookups, 0);
@@ -214,7 +234,12 @@ void main() {
   });
 
   test('a listener moves to the household pantry after invalidate', () async {
-    standing = (householdId: 'h1', shared: false, pantryMerged: false);
+    standing = (
+      householdId: 'h1',
+      shared: false,
+      pantryMerged: false,
+      mealBoxesMerged: false,
+    );
     await db.collection('users/u1/pantry').add({
       'ingredientName': 'Salt',
       'addedAt': DateTime(2026),
@@ -229,7 +254,12 @@ void main() {
         .listen((items) => seen.add([for (final i in items) i.ingredientName]));
     await pumpEventQueue();
     expect(seen.last, ['Salt']);
-    standing = (householdId: 'h1', shared: true, pantryMerged: true);
+    standing = (
+      householdId: 'h1',
+      shared: true,
+      pantryMerged: true,
+      mealBoxesMerged: false,
+    );
     scope.invalidate();
     await pumpEventQueue();
     expect(seen.last, ['Mjölk']);

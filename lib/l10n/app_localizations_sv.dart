@@ -24578,6 +24578,58 @@ class AppLocalizationsSv extends AppLocalizations {
       'Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.';
 
   @override
+  String pantryMergeRowBothText(int items, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      items,
+      locale: localeName,
+      other: 'Du har $items egna varor',
+      one: 'Du har 1 egen vara',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes matlådor',
+      one: '1 matlåda',
+    );
+    return '$_temp0 och $_temp1 som inte är ihoplagda med hushållets.';
+  }
+
+  @override
+  String mealBoxMergeRowText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Du har $count egna matlådor som inte är ihoplagda med hushållets.',
+      one: 'Du har 1 egen matlåda som inte är ihoplagd med hushållets.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pantryMergeConfirmTitleWithBoxes => 'Lägga ihop?';
+
+  @override
+  String get pantryMergeConfirmBodyWithBoxes =>
+      'Dina skafferivaror och matlådor läggs ihop med hushållets, och det går inte att ångra.';
+
+  @override
+  String get pantryMergeDoneWithBoxes =>
+      'Skafferiet och matlådorna är ihoplagda med hushållets.';
+
+  @override
+  String get mealBoxMergeTooLarge =>
+      'Hushållets kyl och frys är full. Ta bort några matlådor och försök igen.';
+
+  @override
+  String get householdJoinPantryBoxesSentence =>
+      'Dina skafferivaror och matlådor läggs ihop med hushållets, och det går inte att ångra.';
+
+  @override
+  String get mealBoxChangedByOther =>
+      'Någon i hushållet har redan ändrat matlådan.';
+
+  @override
   String get adminNavNutrition => 'Näring';
 
   @override

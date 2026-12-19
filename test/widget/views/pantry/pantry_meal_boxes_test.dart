@@ -15,6 +15,7 @@ import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/repositories/interfaces/meal_box_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/meal_box_service.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -60,7 +61,8 @@ void main() {
     await TestServiceLocator.initialize();
     ensureOfflineService();
     vm = _MockPantryViewModel();
-    when(() => vm.ownRowsToMerge).thenReturn(0);
+    when(() => vm.ownItemsToMerge).thenReturn(0);
+    when(() => vm.ownBoxesToMerge).thenReturn(0);
     when(() => vm.isLoading).thenReturn(false);
     when(() => vm.error).thenReturn(null);
     when(() => vm.hasError).thenReturn(false);
@@ -710,6 +712,52 @@ void main() {
       verify(() => boxes.restore(any())).called(1);
       expect(find.text('Kunde inte ångra borttagningen'), findsOneWidget);
       expect(find.text('Linsgryta'), findsNothing);
+    });
+
+    testWidgets('Ångra of a move another member changed says so', (
+      tester,
+    ) async {
+      when(
+        () => boxes.undoMove(any(), any()),
+      ).thenAnswer((_) => Future.error(const MealBoxChangedByOtherException()));
+      await pump(tester);
+      await openMenu(tester, 'Chili');
+      await tester.tap(find.byKey(const ValueKey('meal-box-action-move')));
+      await tester.pumpAndSettle();
+
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+
+      verify(() => boxes.undoMove(any(), 'moved1')).called(1);
+      expect(
+        find.text('Någon i hushållet har redan ändrat matlådan.'),
+        findsOneWidget,
+      );
+      expect(find.text('Kunde inte ångra flytten'), findsNothing);
+    });
+
+    testWidgets('Ångra of a removal another member changed says so', (
+      tester,
+    ) async {
+      when(
+        () => boxes.restore(any()),
+      ).thenAnswer((_) => Future.error(const MealBoxChangedByOtherException()));
+      await pump(tester);
+      await openMenu(tester, 'Linsgryta');
+      await tester.tap(find.byKey(const ValueKey('meal-box-action-remove')));
+      await tester.pumpAndSettle();
+
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+
+      verify(() => boxes.restore(any())).called(1);
+      expect(
+        find.text('Någon i hushållet har redan ändrat matlådan.'),
+        findsOneWidget,
+      );
+      expect(find.text('Kunde inte ångra borttagningen'), findsNothing);
     });
 
     testWidgets('a refused date change says so and the old date stays', (

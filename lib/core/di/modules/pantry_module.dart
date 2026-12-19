@@ -20,6 +20,8 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/repositories/interfaces/meal_box_repository.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
+import 'package:butlery/repositories/meal_box_router.dart';
+import 'package:butlery/core/di/meal_box_feature_from_locator.dart';
 import 'package:butlery/repositories/pantry_router.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/pantry/household_pantry_merge_service.dart';
@@ -30,6 +32,14 @@ import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/shopping/shopping_checkoff_pantry_service.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/user_service.dart';
+
+/// The own boxes' repository; stateless, so the router and the merge's count
+/// each build one.
+FirebaseMealBoxRepository _ownMealBoxes(GetIt container) =>
+    FirebaseMealBoxRepository(
+      authRepository: container<AuthRepository>(),
+      auditRepository: container<FirebaseAuditRepository>(),
+    );
 
 class PantryModule implements DIModule {
   @override
@@ -79,6 +89,11 @@ class PantryModule implements DIModule {
         countOwnRows: FirebasePantryRepository().countAll,
         merge: () =>
             container<HouseholdRepository>().mergeOwnPantryIntoHousehold(),
+        // The OWN boxes, likewise.
+        countOwnBoxes: _ownMealBoxes(container).countAll,
+        mergeBoxes: () =>
+            container<HouseholdRepository>().mergeOwnMealBoxesIntoHousehold(),
+        boxesEnabled: mealBoxesEnabled,
       ),
     );
 
@@ -138,10 +153,20 @@ class PantryModule implements DIModule {
           ),
         ),
       );
+      // BUT-2561: the router picks the own boxes or the household's, as the
+      // pantry's does.
       container.registerLazySingleton<MealBoxRepository>(
-        () => FirebaseMealBoxRepository(
-          authRepository: container<AuthRepository>(),
-          auditRepository: container<FirebaseAuditRepository>(),
+        () => MealBoxRouter(
+          personal: _ownMealBoxes(container),
+          scope: () => container.isRegistered<HouseholdPantryScope>()
+              ? container<HouseholdPantryScope>()
+              : null,
+          currentUserId: () => container<AuthRepository>().currentUserId,
+          household: (householdId) => FirebaseMealBoxRepository.household(
+            householdId,
+            authRepository: container<AuthRepository>(),
+            auditRepository: container<FirebaseAuditRepository>(),
+          ),
         ),
       );
     } catch (e) {

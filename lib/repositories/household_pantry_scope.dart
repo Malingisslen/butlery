@@ -71,6 +71,25 @@ class HouseholdPantryScope {
     return null;
   }
 
+  /// The household whose fridge and freezer boxes [userId] uses, or null for
+  /// their own: as [householdIdFor], but a person's own boxes move by their own
+  /// call, so a merged pantry alone does not show the household's boxes (an
+  /// unmoved own box would look gone). With the flags off after a merge the
+  /// household's boxes still show.
+  Future<String?> mealBoxHouseholdIdFor(String userId) async {
+    final HouseholdShareStanding? standing;
+    try {
+      standing = await standingFor(userId);
+    } catch (_) {
+      if (listEnabled) rethrow;
+      return null;
+    }
+    if (standing == null) return null;
+    if (standing.mealBoxesMerged) return standing.householdId;
+    if (listEnabled && standing.shared) return standing.householdId;
+    return null;
+  }
+
   void invalidate() {
     _known.clear();
     _changes.add(null);

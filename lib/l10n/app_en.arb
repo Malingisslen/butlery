@@ -20797,6 +20797,51 @@
   "@householdJoinPantrySentence": {
     "description": "Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining."
   },
+  "pantryMergeRowBothText": "{items, plural, =1{You have 1 item of your own} other{You have {items} items of your own}} and {boxes, plural, =1{1 meal box} other{{boxes} meal boxes}} that are not combined with the household's.",
+  "@pantryMergeRowBothText": {
+    "description": "Merge row text when both own pantry items and own meal boxes wait.",
+    "placeholders": {
+      "items": {
+        "type": "int"
+      },
+      "boxes": {
+        "type": "int"
+      }
+    }
+  },
+  "mealBoxMergeRowText": "{count, plural, =1{You have 1 meal box of your own that is not combined with the household's.} other{You have {count} meal boxes of your own that are not combined with the household's.}}",
+  "@mealBoxMergeRowText": {
+    "description": "Merge row text when only own meal boxes wait.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pantryMergeConfirmTitleWithBoxes": "Combine?",
+  "@pantryMergeConfirmTitleWithBoxes": {
+    "description": "Title of the merge confirmation when meal boxes are part of it."
+  },
+  "pantryMergeConfirmBodyWithBoxes": "Your pantry items and meal boxes are combined with the household's, and this can't be undone.",
+  "@pantryMergeConfirmBodyWithBoxes": {
+    "description": "Body of the merge confirmation when meal boxes are part of it."
+  },
+  "pantryMergeDoneWithBoxes": "Your pantry and meal boxes are now combined with the household's.",
+  "@pantryMergeDoneWithBoxes": {
+    "description": "Snackbar after a successful merge that included meal boxes."
+  },
+  "mealBoxMergeTooLarge": "The household's fridge and freezer are full. Remove some meal boxes and try again.",
+  "@mealBoxMergeTooLarge": {
+    "description": "Snackbar when the household's meal boxes have no room for the merge; no retry action."
+  },
+  "householdJoinPantryBoxesSentence": "Your pantry items and meal boxes are combined with the household's, and this can't be undone.",
+  "@householdJoinPantryBoxesSentence": {
+    "description": "Last sentence of the household join confirmation when the shared pantry and meal boxes are on."
+  },
+  "mealBoxChangedByOther": "Someone in the household has already changed the meal box.",
+  "@mealBoxChangedByOther": {
+    "description": "Shown when \u00c5ngra of a meal box removal or move is refused because another household member changed the box."
+  },
   "adminNavNutrition": "Nutrition",
   "adminNutritionTitle": "Nutrition",
   "adminNutritionLoading": "Loading the nutrition list …",

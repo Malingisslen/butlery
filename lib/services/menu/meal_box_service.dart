@@ -22,7 +22,7 @@ class MealBoxService extends BaseService {
 
   /// The boxes, with lunches already past folded into the count. A box left
   /// empty for [emptyBoxGrace] is deleted. Tidying failures are logged and
-  /// never cost the list.
+  /// never cost the list; a box another phone deleted meanwhile is left out.
   Future<List<MealBox>> list() async {
     final boxes = await executeServiceOperation<List<MealBox>>(
       () => _repository.list(),
@@ -40,32 +40,11 @@ class MealBoxService extends BaseService {
 
   Future<MealBox?> _tidy(MealBox box, DateTime today) async {
     try {
-      final eaten = box.pastTakeKeys(today).toList();
-      var current = box;
-      if (eaten.isNotEmpty) {
-        await _repository.foldTakes(box, eaten);
-        final left = {...box.takes}..removeWhere((k, _) => eaten.contains(k));
-        final eatenCount = eaten.fold(0, (total, k) => total + box.takes[k]!);
-        current = MealBox(
-          id: box.id,
-          recipeId: box.recipeId,
-          recipeTitle: box.recipeTitle,
-          location: box.location,
-          storedOn: box.storedOn,
-          count: (box.count - eatenCount).clamp(0, MealBox.maxCount),
-          takes: left,
-          updatedAt: today,
-        );
-      }
-      final updated = current.updatedAt;
-      if (current.count == 0 &&
-          current.takes.isEmpty &&
-          updated != null &&
-          today.difference(updated) > emptyBoxGrace) {
-        await _repository.delete(current.id);
-        return null;
-      }
-      return current;
+      return await _repository.tidy(
+        box,
+        today: today,
+        emptyGrace: emptyBoxGrace,
+      );
     } catch (e, stack) {
       AppLogger.error('Meal box tidy failed', e, serviceName, stack);
       return box;
@@ -91,17 +70,25 @@ class MealBoxService extends BaseService {
     operationName: 'setCount',
   );
 
-  /// Sets what is left of [box] to [remaining]. The stored count also holds
-  /// the boxes planned lunches take, so those are added back.
-  Future<void> setRemaining(MealBox box, int remaining) =>
-      setCount(box.id, (remaining + box.taken).clamp(0, MealBox.maxCount));
+  /// Sets what is left of [box] to [remaining] by stepping the stored count
+  /// by the difference, so a household's two phones stepping at once both
+  /// count. The stored count also holds the boxes planned lunches take.
+  Future<void> setRemaining(MealBox box, int remaining) {
+    final target = remaining.clamp(0, MealBox.maxCount - box.taken);
+    final delta = target - box.remaining;
+    if (delta == 0) return Future.value();
+    return _write(
+      () => _repository.adjustCount(box.id, delta),
+      operationName: 'setRemaining',
+    );
+  }
 
   Future<void> remove(String id) =>
       _write(() => _repository.delete(id), operationName: 'remove');
 
   /// Puts back a box [remove] deleted, its planned lunches included.
   Future<void> restore(MealBox box) =>
-      _write(() => _repository.restore(box), operationName: 'restore');
+      _writeKeepingChange(() => _repository.restore(box), 'restore');
 
   /// The day the food was cooked or frozen. Not after today.
   Future<void> setStoredOn(String id, DateTime storedOn) async {
@@ -129,10 +116,28 @@ class MealBoxService extends BaseService {
     return id;
   }
 
-  Future<void> undoMove(MealBox original, String movedId) => _write(
-    () => _repository.undoMove(original, movedId),
-    operationName: 'undoMove',
-  );
+  Future<void> undoMove(MealBox original, String movedId) =>
+      _writeKeepingChange(
+        () => _repository.undoMove(original, movedId),
+        'undoMove',
+      );
+
+  /// [_write] for an undo: [MealBoxChangedByOtherException] reaches the caller
+  /// as itself, since the base service would turn it into a plain failure.
+  Future<void> _writeKeepingChange(
+    Future<void> Function() operation,
+    String operationName,
+  ) async {
+    var changedByOther = false;
+    await _write(() async {
+      try {
+        await operation();
+      } on MealBoxChangedByOtherException {
+        changedByOther = true;
+      }
+    }, operationName: operationName);
+    if (changedByOther) throw const MealBoxChangedByOtherException();
+  }
 
   /// A void operation whose failure reaches the caller; the base service
   /// would otherwise answer a refused write and a done one alike.

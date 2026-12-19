@@ -27,7 +27,8 @@ void main() {
 
   setUp(() {
     vm = _MockPantryViewModel();
-    when(() => vm.ownRowsToMerge).thenReturn(3);
+    when(() => vm.ownItemsToMerge).thenReturn(3);
+    when(() => vm.ownBoxesToMerge).thenReturn(0);
   });
 
   Future<void> pump(WidgetTester tester) async {
@@ -73,7 +74,7 @@ void main() {
   });
 
   testWidgets('shows the singular for one row', (tester) async {
-    when(() => vm.ownRowsToMerge).thenReturn(1);
+    when(() => vm.ownItemsToMerge).thenReturn(1);
     await pump(tester);
     expect(
       find.text(
@@ -83,8 +84,90 @@ void main() {
     );
   });
 
+  testWidgets('says both sorts when items and boxes wait', (tester) async {
+    when(() => vm.ownItemsToMerge).thenReturn(4);
+    when(() => vm.ownBoxesToMerge).thenReturn(2);
+    await pump(tester);
+    expect(
+      find.text(
+        'Du har 4 egna varor och 2 matlådor som inte är ihoplagda med '
+        'hushållets.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('says boxes only when only boxes wait', (tester) async {
+    when(() => vm.ownItemsToMerge).thenReturn(0);
+    when(() => vm.ownBoxesToMerge).thenReturn(2);
+    await pump(tester);
+    expect(
+      find.text(
+        'Du har 2 egna matlådor som inte är ihoplagda med hushållets.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('with boxes the confirmation and the result name them', (
+    tester,
+  ) async {
+    when(() => vm.ownBoxesToMerge).thenReturn(2);
+    when(
+      () => vm.mergeOwnPantry(),
+    ).thenAnswer((_) async => PantryMergeOutcome.merged);
+    await pump(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Lägg ihop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lägga ihop?'), findsOneWidget);
+    expect(
+      find.text(
+        'Dina skafferivaror och matlådor läggs ihop med hushållets, och det '
+        'går inte att ångra.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Lägg ihop'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Skafferiet och matlådorna är ihoplagda med hushållets.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a full household fridge says so, with no retry', (tester) async {
+    when(() => vm.ownBoxesToMerge).thenReturn(2);
+    when(
+      () => vm.mergeOwnPantry(),
+    ).thenAnswer((_) async => PantryMergeOutcome.boxesTooLarge);
+    await pump(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Lägg ihop'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Lägg ihop'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Hushållets kyl och frys är full. Ta bort några matlådor och försök '
+        'igen.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Försök igen'), findsNothing);
+  });
+
   testWidgets('draws nothing when no own rows wait', (tester) async {
-    when(() => vm.ownRowsToMerge).thenReturn(0);
+    when(() => vm.ownItemsToMerge).thenReturn(0);
+    when(() => vm.ownBoxesToMerge).thenReturn(0);
     await pump(tester);
     expect(find.textContaining('egna varor'), findsNothing);
     expect(find.text('Lägg ihop'), findsNothing);

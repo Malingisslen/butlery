@@ -2791,9 +2791,9 @@
     },
     {
       "id": "repo-meal-box",
-      "label": "Matlåde-repository",
+      "label": "Matlåde-repository (MealBoxRouter: egna lådor eller hushållets)",
       "context": "repository",
-      "path": "lib/repositories/firebase/firebase_meal_box_repository.dart"
+      "path": "lib/repositories/meal_box_router.dart, lib/repositories/firebase/firebase_meal_box_repository.dart, lib/repositories/firebase/household_meal_box_writes.dart, lib/repositories/household_pantry_scope.dart"
     },
     {
       "id": "ds-meal-boxes",
@@ -2803,7 +2803,7 @@
     },
     {
       "id": "svc-household-pantry-merge",
-      "label": "HouseholdPantryMergeService — lägg ihop eget skafferi med hushållets",
+      "label": "HouseholdPantryMergeService — lägg ihop eget skafferi och egna matlådor med hushållets",
       "context": "service",
       "path": "lib/services/pantry/household_pantry_merge_service.dart, lib/views/pantry/household_pantry_merge_row.dart, lib/widgets/social/groups/group_household_join_tile.dart"
     },
@@ -8937,16 +8937,31 @@
         {
           "from": "svc-meal-box",
           "to": "repo-meal-box",
-          "payload": "list, add, setCount, foldTakes, delete, restore, setStoredOn, move, undoMove (move och undoMove är en batch var)",
+          "payload": "list, add, adjustCount, tidy, delete, restore, setStoredOn, move, undoMove; MealBoxRouter väljer egna lådor eller hushållets per anrop (mealBoxHouseholdIdFor, standing ur samma hushållsfråga som skafferiet, ingen egen läsning)",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "repo-meal-box",
           "to": "ds-meal-boxes",
-          "payload": "läs högst 200; skrivningar via awaitOrLeaveQueued (2 s, sedan kvar i kön)",
+          "payload": "läs högst 200; skrivningar via awaitOrLeaveQueued (2 s, sedan kvar i kön); stegaren är increment",
           "transport": "firestore",
           "verified": true
+        },
+        {
+          "from": "repo-meal-box",
+          "to": "ds-household-meal-boxes",
+          "payload": "när lådväljaren pekar på hushållet (mealBoxesMergedBy, eller listgrinden + delat hushåll): läs högst 300; updatedBy = skrivaren på varje skrivning; stegaren är increment; städningen, Återställ och Ångra av flytt körs i transaktion och Ångra nekas om någon annan skrivit lådan sedan (MealBoxChangedByOtherException)",
+          "transport": "firestore",
+          "verified": true
+        },
+        {
+          "from": "svc-household-pantry-merge",
+          "to": "cf-merge-own-meal-boxes",
+          "payload": "mergeOwnMealBoxesIntoHousehold() tills remaining är 0 (högst 3 anrop, bara med enable_meal_boxes på), i samma tryck på Lägg ihop som skafferiet; household-meal-boxes-too-large blir eget besked utan nytt försök",
+          "transport": "callable",
+          "verified": true,
+          "status": "live"
         },
         {
           "from": "v-cooking-mode",
@@ -9116,7 +9131,7 @@
         {
           "from": "cf-merge-own-meal-boxes",
           "to": "ds-meal-boxes",
-          "payload": "läser den anropandes egna lådor (users/{uid}/meal_boxes); stängd om system/config.householdListEnabled inte är sann, och kräver App Check, ej gäst, åldersgodkänd och medlem i hushållet. Appen anropar den ännu inte (matlådornas app-del)",
+          "payload": "läser den anropandes egna lådor (users/{uid}/meal_boxes); stängd om system/config.householdListEnabled inte är sann, och kräver App Check, ej gäst, åldersgodkänd och medlem i hushållet.",
           "transport": "Admin SDK read",
           "verified": true
         },

@@ -2,18 +2,40 @@
 /// (BUT-2486, part 5).
 library;
 
+import 'dart:async';
+
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
+import 'package:butlery/repositories/interfaces/meal_box_repository.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/menu/meal_box_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/core/di/meal_box_feature_from_locator.dart';
 
 class MealBoxesViewModel extends BaseViewModel {
-  MealBoxesViewModel({MealBoxService Function()? service})
-    : _service = service ?? ServiceLocator.get<MealBoxService>;
+  /// [scopeChanges] fires when the person's boxes moved between their own
+  /// and the household's (a merge, a join); the list is read again then.
+  MealBoxesViewModel({
+    MealBoxService Function()? service,
+    Stream<void>? scopeChanges,
+  }) : _service = service ?? ServiceLocator.get<MealBoxService>,
+       _scopeChanges =
+           scopeChanges ??
+           ServiceLocator.tryGet<HouseholdPantryScope>()?.changes {
+    _scopeSubscription = _scopeChanges?.listen((_) => unawaited(_refresh()));
+  }
+
+  final Stream<void>? _scopeChanges;
+  StreamSubscription<void>? _scopeSubscription;
+
+  @override
+  void dispose() {
+    unawaited(_scopeSubscription?.cancel());
+    super.dispose();
+  }
 
   final MealBoxService Function() _service;
 
@@ -85,10 +107,14 @@ class MealBoxesViewModel extends BaseViewModel {
     }
   }
 
-  /// Puts back a box [remove] deleted, with its planned lunches.
+  /// Puts back a box [remove] deleted, with its planned lunches. Throws
+  /// [MealBoxChangedByOtherException] when a household member has written the
+  /// box meanwhile: nothing is put back and a retry would not help.
   Future<bool> restore(MealBox box) async {
     try {
       await _service().restore(box);
+    } on MealBoxChangedByOtherException {
+      rethrow;
     } catch (e) {
       AppLogger.error('Meal box restore failed: $e');
       return false;
@@ -111,9 +137,12 @@ class MealBoxesViewModel extends BaseViewModel {
     }
   }
 
+  /// Throws [MealBoxChangedByOtherException] as [restore] does.
   Future<bool> undoMove(MealBox original, String movedId) async {
     try {
       await _service().undoMove(original, movedId);
+    } on MealBoxChangedByOtherException {
+      rethrow;
     } catch (e) {
       AppLogger.error('Meal box undo move failed: $e');
       return false;

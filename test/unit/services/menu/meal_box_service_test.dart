@@ -54,8 +54,14 @@ void main() {
 
   setUp(() {
     repo = _MockRepo();
-    when(() => repo.foldTakes(any(), any())).thenAnswer((_) async {});
-    when(() => repo.delete(any())).thenAnswer((_) async {});
+    // A repository that tidies nothing: the box is shown as stored.
+    when(
+      () => repo.tidy(
+        any(),
+        today: any(named: 'today'),
+        emptyGrace: any(named: 'emptyGrace'),
+      ),
+    ).thenAnswer((i) async => i.positionalArguments.first as MealBox);
     (TestServiceLocator.get<AuthRepository>() as FakeAuthRepository)
         .setAuthState(userId: 'u');
     service = MealBoxService(repository: repo);
@@ -66,111 +72,80 @@ void main() {
     return withClock(Clock.fixed(today), service.list);
   }
 
+  test('an empty box is given 30 days before it is tidied away', () {
+    expect(MealBoxService.emptyBoxGrace, const Duration(days: 30));
+  });
+
   test(
-    'folds lunches before today into the count and shows the reduced box',
+    'every box is tidied by the repository with today and the grace',
     () async {
-      final box = _box(
-        'a',
-        count: 5,
-        takes: {'2026-01-05': 2, '2026-01-09': 1, '2026-01-10': 1},
-        updatedAt: DateTime(2026, 1, 1),
-      );
+      final a = _box('a', count: 2);
+      final b = _box('b', count: 1);
 
-      final shown = await listToday([box]);
+      final shown = await listToday([a, b]);
 
-      final keys =
-          verify(() => repo.foldTakes(box, captureAny())).captured.single
-              as Iterable<String>;
-      expect(keys.toSet(), {'2026-01-05', '2026-01-09'});
-      expect(shown.single.count, 2);
-      expect(shown.single.takes, {'2026-01-10': 1});
-      verifyNever(() => repo.delete(any()));
+      expect(shown.map((x) => x.id), ['a', 'b']);
+      verify(
+        () => repo.tidy(
+          a,
+          today: today,
+          emptyGrace: MealBoxService.emptyBoxGrace,
+        ),
+      ).called(1);
+      verify(
+        () => repo.tidy(
+          b,
+          today: today,
+          emptyGrace: MealBoxService.emptyBoxGrace,
+        ),
+      ).called(1);
     },
   );
 
-  test('a box with no past lunches is not written', () async {
-    final box = _box('a', count: 3, takes: {'2026-01-10': 1});
+  test('the box the repository returns is the one shown', () async {
+    final stored = _box('a', count: 5, takes: {'2026-01-05': 2});
+    final tidied = _box('a', count: 3);
+    when(
+      () => repo.tidy(
+        stored,
+        today: any(named: 'today'),
+        emptyGrace: any(named: 'emptyGrace'),
+      ),
+    ).thenAnswer((_) async => tidied);
 
-    final shown = await listToday([box]);
+    final shown = await listToday([stored]);
 
-    verifyNever(() => repo.foldTakes(any(), any()));
-    expect(shown.single, same(box));
+    expect(shown.single, same(tidied));
   });
 
-  test('an empty box older than 30 days is deleted and not returned', () async {
-    final stale = _box(
-      'stale',
-      updatedAt: today.subtract(const Duration(days: 31)),
-    );
+  test('a box the repository deleted or found gone is not returned', () async {
+    final stale = _box('stale');
+    when(
+      () => repo.tidy(
+        stale,
+        today: any(named: 'today'),
+        emptyGrace: any(named: 'emptyGrace'),
+      ),
+    ).thenAnswer((_) async => null);
 
-    final shown = await listToday([stale]);
-
-    expect(shown, isEmpty);
-    verify(() => repo.delete('stale')).called(1);
+    expect(await listToday([stale, _box('kept', count: 1)]), hasLength(1));
   });
 
-  test('an empty box younger than 30 days is kept for an undo', () async {
-    final recent = _box(
-      'recent',
-      updatedAt: today.subtract(const Duration(days: 29)),
-    );
-
-    final shown = await listToday([recent]);
-
-    expect(shown.single.id, 'recent');
-    verifyNever(() => repo.delete(any()));
-  });
-
-  test('an old box that still holds food is kept', () async {
-    final old = _box(
-      'old',
-      count: 1,
-      updatedAt: today.subtract(const Duration(days: 90)),
-    );
-
-    final shown = await listToday([old]);
-
-    expect(shown.single.id, 'old');
-    verifyNever(() => repo.delete(any()));
-  });
-
-  test('a box emptied by folding today gets its own 30 days', () async {
-    final box = _box(
-      'a',
-      count: 1,
-      takes: {'2026-01-05': 1},
-      updatedAt: today.subtract(const Duration(days: 90)),
-    );
-
-    final shown = await listToday([box]);
-
-    expect(shown.single.count, 0);
-    verifyNever(() => repo.delete(any()));
-  });
-
-  test('a failed fold still returns the box and the others', () async {
+  test('a failed tidy still returns the box and the others', () async {
     final failing = _box('bad', count: 3, takes: {'2026-01-05': 1});
     final fine = _box('fine', count: 2);
-    when(() => repo.foldTakes(any(), any())).thenThrow(StateError('offline'));
+    when(
+      () => repo.tidy(
+        failing,
+        today: any(named: 'today'),
+        emptyGrace: any(named: 'emptyGrace'),
+      ),
+    ).thenThrow(StateError('offline'));
 
     final shown = await listToday([failing, fine]);
 
-    verify(() => repo.foldTakes(failing, any())).called(1);
     expect(shown.map((b) => b.id), ['bad', 'fine']);
-    expect(shown.first.count, 3);
-  });
-
-  test('a failed delete still returns the box', () async {
-    final stale = _box(
-      'stale',
-      updatedAt: today.subtract(const Duration(days: 40)),
-    );
-    when(() => repo.delete(any())).thenThrow(StateError('denied'));
-
-    final shown = await listToday([stale]);
-
-    verify(() => repo.delete('stale')).called(1);
-    expect(shown.single.id, 'stale');
+    expect(shown.first, same(failing));
   });
 
   group('writes (part 5b)', () {
@@ -193,22 +168,57 @@ void main() {
       expect(await service.add(_box('x', count: 2)), 'new-id');
     });
 
-    test('setRemaining keeps the boxes planned lunches take', () async {
-      when(() => repo.setCount(any(), any())).thenAnswer((_) async {});
+    test('setRemaining steps the count by the difference', () async {
+      when(() => repo.adjustCount(any(), any())).thenAnswer((_) async {});
+      // 5 stored, 2 planned lunches: 3 remain; asking for 2 steps by -1.
       final box = _box('a', count: 5, takes: {'2026-01-12': 2});
 
       await service.setRemaining(box, 2);
 
-      verify(() => repo.setCount('a', 4)).called(1);
+      verify(() => repo.adjustCount('a', -1)).called(1);
+      verifyNever(() => repo.setCount(any(), any()));
     });
 
-    test('setRemaining never stores more than the rules allow', () async {
-      when(() => repo.setCount(any(), any())).thenAnswer((_) async {});
+    test('setRemaining never steps past what the rules allow', () async {
+      when(() => repo.adjustCount(any(), any())).thenAnswer((_) async {});
       final box = _box('a', count: 99, takes: {'2026-01-12': 3});
 
       await service.setRemaining(box, 99);
 
-      verify(() => repo.setCount('a', MealBox.maxCount)).called(1);
+      // 96 remain and at most 96 can; the request is already met.
+      verifyNever(() => repo.adjustCount(any(), any()));
+      await service.setRemaining(_box('b', count: 90, takes: {'k': 3}), 99);
+      verify(() => repo.adjustCount('b', 9)).called(1);
+    });
+
+    test('a refused step reaches the caller', () async {
+      when(
+        () => repo.adjustCount(any(), any()),
+      ).thenThrow(StateError('denied'));
+
+      await expectLater(
+        service.setRemaining(_box('a', count: 2), 3),
+        throwsStateError,
+      );
+    });
+
+    test('Ångra refused for another member reaches the caller typed', () async {
+      when(
+        () => repo.restore(any()),
+      ).thenThrow(const MealBoxChangedByOtherException());
+      when(
+        () => repo.undoMove(any(), any()),
+      ).thenThrow(const MealBoxChangedByOtherException());
+      final box = _box('a', count: 2);
+
+      await expectLater(
+        service.restore(box),
+        throwsA(isA<MealBoxChangedByOtherException>()),
+      );
+      await expectLater(
+        service.undoMove(box, 'b'),
+        throwsA(isA<MealBoxChangedByOtherException>()),
+      );
     });
 
     test('a refused count reaches the caller', () async {
