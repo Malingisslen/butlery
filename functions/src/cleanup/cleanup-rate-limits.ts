@@ -38,10 +38,13 @@ const MAX_EXECUTION_TIME_MS = 8 * 60 * 1000; // 8 minutes (Cloud Functions timeo
  */
 export const cleanupOldRateLimits = onSchedule(
   { schedule: "0 3 * * 0", timeZone: "UTC" },
-  async () => {
-    await cleanupOldRateLimitsCore(getFirestore());
-  }
+  cleanupOldRateLimitsJob,
 );
+
+/** The body of `cleanupOldRateLimits`, called by its schedule and by `cleanupOldRateLimitsTask`. */
+export async function cleanupOldRateLimitsJob(): Promise<void> {
+  await cleanupOldRateLimitsCore(getFirestore());
+}
 
 /** Summary returned by the testable core so callers/tests can assert effects. */
 export interface CleanupRateLimitsResult {

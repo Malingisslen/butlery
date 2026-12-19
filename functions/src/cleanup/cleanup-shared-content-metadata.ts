@@ -38,10 +38,13 @@ const METADATA_SUBCOLLECTIONS = ["views", "engagements", "dismissals"];
  */
 export const cleanupSharedContentMetadata = onSchedule(
   { schedule: "0 4 * * 6", timeZone: "UTC", timeoutSeconds: TIMEOUT_SECONDS },
-  async () => {
-    await cleanupSharedContentMetadataCore(getFirestore());
-  }
+  cleanupSharedContentMetadataJob,
 );
+
+/** The body of `cleanupSharedContentMetadata`, called by its schedule and by `cleanupSharedContentMetadataTask`. */
+export async function cleanupSharedContentMetadataJob(): Promise<void> {
+  await cleanupSharedContentMetadataCore(getFirestore());
+}
 
 /** Summary returned by the testable core so callers/tests can assert effects. */
 export interface CleanupSharedContentMetadataResult {
