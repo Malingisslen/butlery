@@ -69,6 +69,8 @@ void main() {
     '1 förp färdigkokta svarta bönor (à 380 g)':
         'counted Svarta bönor konserv. u. lag 380.0',
     '1 msk vitvinsvinager': 'counted Vinäger ättiksyra 7% 15.0',
+    '1 hel vitlök delad på mitten': 'counted Vitlök 50.0',
+    '100 g Kvibille Ädel': 'counted Ädelost blågrön mögelost fett 30% 100.0',
   };
 
   for (final MapEntry(key: raw, value: expected) in cases.entries) {

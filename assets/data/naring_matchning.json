@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "ecf33b08f86d463f53450fe17b6083bb37533f11b6a7b8f4c28958f5f3055793",
+  "nutritionCsvSha256": "ea7e243d797287b1f6677cd2af6c4a82695515cf5b595662853d00d7fc6dda11",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -9683,6 +9683,8 @@
     "kungstrumpetsvamp": "trumpetsvamp",
     "kurbitsfrö": "pumpakärnor",
     "kuskus": "couscous",
+    "kvibille": "ädelost",
+    "kvibille ädel": "ädelost",
     "kvittenfrukt": "kvitten",
     "kvittenfrukter": "kvitten",
     "kyckling buljong": "kycklingbuljong",
