@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 /// Filtered count, selected count and the matching clear action, shared by
 /// the friend and group recipe-sharing dialogs. Takes plain values because
@@ -63,20 +64,14 @@ class RecipeShareInfoBar extends StatelessWidget {
           ],
           const Spacer(),
           if (hasSelectedRecipes)
-            TextButton(
+            ButleryTextButton(
+              label: context.l10n.dialogClearSelection,
               onPressed: onClearSelection,
-              child: Text(
-                context.l10n.dialogClearSelection,
-                style: AppTextStyles.labelLarge,
-              ),
             )
           else if (searchQuery.isNotEmpty)
-            TextButton(
+            ButleryTextButton(
+              label: context.l10n.commonClear,
               onPressed: onClearSearch,
-              child: Text(
-                context.l10n.commonClear,
-                style: AppTextStyles.labelLarge,
-              ),
             ),
         ],
       ),

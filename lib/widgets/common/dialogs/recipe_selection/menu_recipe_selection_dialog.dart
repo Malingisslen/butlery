@@ -14,6 +14,7 @@ import 'package:butlery/widgets/common/search_filter_widget.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
@@ -80,10 +81,10 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
             actions: stackedDialogActions([
               const DialogCancelButton(),
               if (widget.onSuggest != null)
-                TextButton.icon(
+                ButleryTextButton(
                   key: const ValueKey('menu-selector-suggest'),
-                  icon: const ButleryIcon(ButleryIcons.shuffle),
-                  label: Text(context.l10n.menuSuggestGetButton),
+                  icon: ButleryIcons.shuffle,
+                  label: context.l10n.menuSuggestGetButton,
                   onPressed: () {
                     final onSuggest = widget.onSuggest!;
                     Navigator.pop(context);
@@ -91,10 +92,10 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
                   },
                 ),
               if (widget.onLunchbox != null)
-                TextButton.icon(
+                ButleryTextButton(
                   key: const ValueKey('menu-selector-lunchbox'),
-                  icon: const ButleryIcon(ButleryIcons.clipboard),
-                  label: Text(context.l10n.menuSelectorLunchbox),
+                  icon: ButleryIcons.clipboard,
+                  label: context.l10n.menuSelectorLunchbox,
                   onPressed: () {
                     final onLunchbox = widget.onLunchbox!;
                     Navigator.pop(context);
@@ -227,7 +228,8 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
             ),
           ),
           const Spacer(),
-          TextButton(
+          ButleryTextButton(
+            label: context.l10n.dialogClearSelection,
             onPressed: () {
               if (mounted) {
                 setState(() {
@@ -235,7 +237,6 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
                 });
               }
             },
-            child: Text(context.l10n.dialogClearSelection),
           ),
         ],
       ),
