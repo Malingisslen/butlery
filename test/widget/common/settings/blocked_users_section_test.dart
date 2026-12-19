@@ -16,7 +16,7 @@ import 'package:butlery/core/providers/application_provider.dart'
     as prod_locator;
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
@@ -104,7 +104,7 @@ void main() {
         expect(find.text('Cia Carlsson'), findsOneWidget);
         expect(find.text('u1'), findsNothing);
         // Three person rows plus the "Välj flera" row.
-        expect(find.byType(ButleryMediaRow), findsNWidgets(3));
+        expect(find.byType(ButleryItemRow), findsNWidgets(3));
         expect(find.byType(ButleryListRow), findsOneWidget);
         expect(enter, findsOneWidget);
         expect(bulk, findsNothing);
@@ -273,8 +273,8 @@ void main() {
 
       SemanticsNode row(String id) =>
           tester.getSemantics(find.byKey(ValueKey('blocked-user-$id')));
-      expect(row('u1'), isSemantics(isSelected: true));
-      expect(row('u2'), isSemantics(isSelected: false));
+      expect(row('u1'), isSemantics(isChecked: true));
+      expect(row('u2'), isSemantics(isChecked: false));
       handle.dispose();
     });
 

@@ -328,6 +328,29 @@ void main() {
       await tester.tap(_button(_sv.groupLeaveAction));
       await tester.pumpAndSettle();
       expect(r.value, isTrue);
+      expect(
+        find.textContaining(_sv.householdLeaveWeekCopyNote, findRichText: true),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a household group adds what happens to the week', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        (ctx) => CommonDialogActions.showLeaveGroupConfirmation(
+          context: ctx,
+          groupName: 'Familjen',
+          extra: _sv.householdLeaveWeekCopyNote,
+        ),
+      );
+
+      expect(
+        find.textContaining(_sv.householdLeaveWeekCopyNote, findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Familjen', findRichText: true), findsWidgets);
     });
   });
 

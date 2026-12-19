@@ -1,0 +1,76 @@
+import 'package:butlery/services/nutrition/nutrition_key.dart';
+import 'package:butlery/utils/text/ingredient_normalizer.dart';
+
+/// The names a recipe line's food is looked up under in the nutrition table.
+abstract final class NutritionNameCandidates {
+  /// Names to look [name] up under, most specific first: as written, then
+  /// normalised ("hackad gul lök" → "gul lök"), each also with leading words
+  /// dropped ("färsk koriander" → "koriander").
+  static List<String> of(String name) {
+    // "musslor i vatten": the food is what comes before "i" or "på". The whole
+    // name is still tried first as written, since "tonfisk i olja" and
+    // "kikärtor på burk" have rows of their own.
+    final whole = NutritionKey.lookupKey(name);
+    final key = NutritionKey.lookupKey(name.split(_liquidOrContainer).first);
+    if (key.isEmpty) return const [];
+    // "valnötter, grovt hackade": after a comma or "(" the line usually
+    // describes the food, so the part before it is tried too.
+    final head = NutritionKey.lookupKey(
+      name
+          .split(_description)
+          .firstWhere((p) => p.trim().isNotEmpty, orElse: () => '')
+          .split(_liquidOrContainer)
+          .first,
+    );
+    // "Kesella kvarg 7%": a brand's fat figure ends the name, so the food
+    // without it is tried too.
+    final noPercent = NutritionKey.lookupKey(
+      name.replaceAll(_percent, ' ').split(_liquidOrContainer).first,
+    );
+    // "Arla Köket® Smetana": when nothing else is known, the food is the
+    // word after the brand.
+    final afterBrand = name.contains('®')
+        ? NutritionKey.lookupKey(name.split('®').last).split(' ').first
+        : '';
+    // "ytterfilé av ren": a cut named with its animal is that animal's meat.
+    final animal = _cutOf.firstMatch(head)?.group(1);
+    return [
+      if (whole.isNotEmpty && whole != key) whole,
+      key,
+      ?animal,
+      // "tortillabröd, majs" is the bread before the comma, not "majs", so
+      // the head is tried whole before any name loses its leading words.
+      // "fiskfilé, t.ex. gös" names the food after the comma.
+      if (head.isNotEmpty && !_exampleAfter.hasMatch(name)) head,
+      // "citron saft": a compound the recipe wrote apart.
+      for (final words in [key.split(' ')])
+        if (words.length == 2) words.join(),
+      for (final candidate in {
+        key,
+        _normalized(key),
+        head,
+        _normalized(head),
+        noPercent,
+      })
+        if (candidate.isNotEmpty)
+          for (final words in [candidate.split(' ')])
+            for (var i = 0; i < words.length; i++) words.sublist(i).join(' '),
+      if (afterBrand.isNotEmpty) afterBrand,
+    ];
+  }
+
+  static String _normalized(String key) => key.isEmpty
+      ? ''
+      : NutritionKey.lookupKey(IngredientNormalizer.normalize(key).normalized);
+
+  static final _exampleAfter = RegExp(
+    r'[,(]\s*(t\.?\s?ex\.?|till exempel|exempelvis|gärna|helst)(?=\s)',
+    caseSensitive: false,
+  );
+  static final _cutOf = RegExp(
+    r'(?:fil[eé]|färs|stek|kotlett|kotletter|lår|bog|sadel|bringa|kött)\s+av\s+([a-zåäö]+)',
+  );
+  static final _liquidOrContainer = RegExp(r'\s+(?:i|på)\s+');
+  static final _description = RegExp(r'\s*[,(]');
+  static final _percent = RegExp(r'\s+\d+(?:[.,]\d+)?\s*%');
+}

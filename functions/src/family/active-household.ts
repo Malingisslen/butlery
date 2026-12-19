@@ -28,7 +28,7 @@ function createdAtMs(data: DocumentData): number {
   return Number.POSITIVE_INFINITY;
 }
 
-function isLinkedToGroup(data: DocumentData): boolean {
+export function isLinkedToGroup(data: DocumentData): boolean {
   const createdBy = typeof data.createdBy === "string" ? data.createdBy : "";
   return typeof data.sourceGroupId === "string" &&
     data.sourceGroupOwnerId === createdBy;

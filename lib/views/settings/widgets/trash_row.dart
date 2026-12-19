@@ -11,7 +11,7 @@ import 'package:butlery/viewmodels/trash_viewmodel.dart';
 import 'package:butlery/widgets/common/butlery_link.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 
 /// One trashed recipe as a list row: its picture, its title and the days it
@@ -65,7 +65,8 @@ class TrashRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final warning = AppModeColors.textWarning(cs.brightness);
     final thumbnail = item.thumbnailUrl;
-    return ButleryMediaRow(
+    return ButleryItemRow(
+      padded: false,
       leading: RecipeThumbnail(
         imageUrls: thumbnail == null ? const [] : [thumbnail],
         size: AppDimensions.minTouchTarget,
@@ -88,6 +89,7 @@ class TrashRow extends StatelessWidget {
             )
           : null,
       onTap: onTap,
+      stackTrailingAtLargeText: true,
       trailing: ButleryLink(
         key: const ValueKey('trashRestoreButton'),
         semanticLabel: l10n.trashRestoreRowLabel(item.title),

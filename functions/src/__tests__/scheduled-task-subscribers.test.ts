@@ -10,6 +10,11 @@
  * 3. PARITY. Each twin has the timeout, memory and region of the schedule it
  *    replaces. Compared as JSON because an unset option is a sentinel object.
  * 4. NO INPUT. A message's payload never reaches the body.
+ * 5. SAME TIMES. The clock's table gives every task the cron and time zone
+ *    of the schedule it replaces (an interval keeps its step; its offset is
+ *    the production job's, read from the console).
+ * 6. ONCE A DAY. The two tasks whose repeat a user would see claim their day
+ *    by the publish time, so a redelivery or a double publish runs once.
  *
  * Imports the ENTRY POINT, for the reason `deploy-manifest.test.ts` gives:
  * `setGlobalOptions` runs there and nowhere else.
@@ -30,7 +35,10 @@ const entryPoint = require("../index") as Record<string, unknown>;
 const { SCHEDULED_TASK_TOPICS } = require("../scheduled/scheduled-topics") as
   typeof import("../scheduled/scheduled-topics");
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { taskSubscriber } = require("../scheduled/scheduled-task-subscribers") as
+const { SCHEDULED_TASKS } = require("../scheduled/scheduled-tasks") as
+  typeof import("../scheduled/scheduled-tasks");
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { claimDay, claimInFirestore, taskSubscriber } = require("../scheduled/scheduled-task-subscribers") as
   typeof import("../scheduled/scheduled-task-subscribers");
 
 interface Endpoint {
@@ -69,6 +77,8 @@ const registry = Object.keys(SCHEDULED_TASK_TOPICS) as
 function testRegistryCoversEveryScheduleExport(): void {
   const scheduled = Object.keys(entryPoint)
     .filter((name) => endpointOf(name)?.scheduleTrigger !== undefined)
+    // The clock publishes to the registry; it is not a task in it.
+    .filter((name) => name !== "schedulerTick")
     .sort();
   record(
     "the entry point ships schedule exports at all",
@@ -149,12 +159,167 @@ async function testMessageNeverReachesTheBody(): Promise<void> {
   );
 }
 
+type Runnable = { run: (event: unknown) => Promise<unknown> };
+
+function testClockTableMatchesEverySchedule(): void {
+  const differ: string[] = [];
+  for (const name of registry) {
+    const trigger = endpointOf(name)?.scheduleTrigger as
+      { schedule?: string; timeZone?: string } | undefined;
+    const when = SCHEDULED_TASKS[name];
+    if (when.kind === "interval") {
+      const want = `every ${when.everyMinutes} minutes`;
+      if (trigger?.schedule !== want) differ.push(`${name}: ${trigger?.schedule} vs ${want}`);
+      continue;
+    }
+    const dow = when.kind === "weekly" ? String(when.weekday) : "*";
+    const want = `${when.minute} ${when.hour} * * ${dow}`;
+    if (trigger?.schedule !== want || trigger?.timeZone !== when.zone) {
+      differ.push(`${name}: ${trigger?.schedule} ${trigger?.timeZone} vs ${want} ${when.zone}`);
+    }
+  }
+  record(
+    "the clock's table keeps every schedule's cron and time zone",
+    differ.length === 0,
+    differ.join("; "),
+  );
+}
+
+function publishedEvent(time: string | undefined, messageData: string): unknown {
+  return {
+    specversion: "1.0",
+    id: "2",
+    source: "test",
+    type: "google.cloud.pubsub.topic.v1.messagePublished",
+    ...(time === undefined ? {} : { time }),
+    data: {
+      message: {
+        data: Buffer.from(messageData).toString("base64"),
+        attributes: {},
+        messageId: "2",
+      },
+      subscription: "s",
+    },
+  };
+}
+
+async function testOncePerDayClaimsTheDayOfThePublishTime(): Promise<void> {
+  const claimed = new Set<string>();
+  const keys: string[] = [];
+  const claim = async (key: string): Promise<boolean> => {
+    keys.push(key);
+    if (claimed.has(key)) return false;
+    claimed.add(key);
+    return true;
+  };
+  let runs = 0;
+  const twin = taskSubscriber("weeklyReports", async () => {
+    runs++;
+  }, { oncePerDay: true }, claim) as unknown as Runnable;
+
+  await twin.run(publishedEvent("2026-12-21T08:00:03Z", JSON.stringify({ slot: "1999-01-01" })));
+  await twin.run(publishedEvent("2026-12-21T08:09:41Z", JSON.stringify({ slot: "2030-05-05" })));
+  record(
+    "a second delivery on the same publish day does not run the body",
+    runs === 1,
+    `runs=${runs}`,
+  );
+  record(
+    "the claim key is the task and the publish day, never the message's slot",
+    keys.length === 2 && keys.every((k) => k === "weeklyReports_2026-12-21"),
+    JSON.stringify(keys),
+  );
+
+  await twin.run(publishedEvent("2026-12-28T08:00:02Z", "{}"));
+  record("the next week's publish runs again", runs === 2, `runs=${runs}`);
+
+  let plainRuns = 0;
+  let plainClaims = 0;
+  const plain = taskSubscriber("pingSweeper", async () => {
+    plainRuns++;
+  }, {}, async () => {
+    plainClaims++;
+    return false;
+  }) as unknown as Runnable;
+  await plain.run(publishedEvent("2026-12-21T08:00:03Z", "{}"));
+  await plain.run(publishedEvent("2026-12-21T08:00:03Z", "{}"));
+  record(
+    "a task without oncePerDay never claims and runs every delivery",
+    plainRuns === 2 && plainClaims === 0,
+    `runs=${plainRuns} claims=${plainClaims}`,
+  );
+}
+
+function testOnlyTheTwoUserVisibleTasksClaim(): void {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const fs = require("fs") as typeof import("fs");
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const path = require("path") as typeof import("path");
+  const src = fs.readFileSync(
+    path.join(__dirname, "../scheduled/scheduled-task-subscribers.ts"), "utf8");
+  const claimers = [...src.matchAll(/taskSubscriber\(\s*"(\w+)"[^;]*oncePerDay: true/g)]
+    .map((m) => m[1]).sort();
+  record(
+    "dailyAnalytics and weeklyReports claim their day, and no other task does",
+    JSON.stringify(claimers) === JSON.stringify(["dailyAnalytics", "weeklyReports"]),
+    JSON.stringify(claimers),
+  );
+}
+
+async function testFirestoreClaimReadsAlreadyExistsAsTaken(): Promise<void> {
+  const paths: string[] = [];
+  const storeThat = (create: () => Promise<unknown>) => ({
+    collection: (name: string) => ({
+      doc: (id: string) => ({
+        create: async () => {
+          paths.push(`${name}/${id}`);
+          return create();
+        },
+      }),
+    }),
+  });
+  const fresh = await claimInFirestore("weeklyReports_2026-12-21", storeThat(async () => ({})));
+  const taken = await claimInFirestore(
+    "weeklyReports_2026-12-21", storeThat(async () => Promise.reject({ code: 6 })));
+  let rethrown = false;
+  try {
+    await claimInFirestore("weeklyReports_2026-12-21",
+      storeThat(async () => Promise.reject({ code: 14 })));
+  } catch (error) {
+    rethrown = (error as { code?: unknown }).code === 14;
+  }
+  record(
+    "a new claim is taken, ALREADY_EXISTS reads as taken, any other error is rethrown",
+    fresh === true && taken === false && rethrown,
+    `fresh=${fresh} taken=${taken} rethrown=${rethrown}`,
+  );
+  record(
+    "the claim is written to scheduled_task_claims under its key",
+    paths.every((p) => p === "scheduled_task_claims/weeklyReports_2026-12-21") && paths.length === 3,
+    JSON.stringify(paths),
+  );
+}
+
+function testClaimDayFallsBackToNow(): void {
+  const now = new Date("2026-12-21T23:59:59Z");
+  record(
+    "claimDay reads the publish time, and now when there is none or it is unreadable",
+    claimDay(undefined, now) === "2026-12-21" && claimDay("nonsense", now) === "2026-12-21"
+      && claimDay("2026-12-22T00:00:01Z", now) === "2026-12-22",
+  );
+}
+
 async function main(): Promise<void> {
   console.log("scheduled-task-subscribers tests\n");
   testRegistryCoversEveryScheduleExport();
   testEveryTwinSubscribesToItsTopic();
   testTwinsMatchTheirSchedules();
+  testClockTableMatchesEverySchedule();
   await testMessageNeverReachesTheBody();
+  await testOncePerDayClaimsTheDayOfThePublishTime();
+  testOnlyTheTwoUserVisibleTasksClaim();
+  testClaimDayFallsBackToNow();
+  await testFirestoreClaimReadsAlreadyExistsAsTaken();
   console.log(`\n${totalRun - totalFailed}/${totalRun} checks passed`);
   if (totalFailed > 0) process.exit(1);
 }

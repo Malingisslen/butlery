@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "81558700a9cc3beaae5e7af1ba18714ca61274bc60c6e1a2f51dffbb01ba4985",
+  "nutritionCsvSha256": "0347949c576e1e294ae7fccdcec70c9ab5a62b5ddffaad54cde67e407eea54a7",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -2448,6 +2448,7 @@
       "food": 339,
       "gPerDl": 50,
       "units": {
+        "cm": 10,
         "st": 300
       }
     },
@@ -2566,6 +2567,7 @@
     },
     "haricots verts": {
       "food": 331,
+      "gPerDl": 45,
       "units": {
         "paket": 400,
         "påse": 400
@@ -2842,7 +2844,8 @@
       "food": 2269,
       "gPerDl": 40,
       "units": {
-        "bit": 20
+        "bit": 20,
+        "cm": 5
       },
       "default": {
         "amount": 1,
@@ -3883,6 +3886,7 @@
       "food": 4937,
       "units": {
         "näve": 60,
+        "paket": 250,
         "st": 12
       }
     },
@@ -3890,6 +3894,7 @@
       "food": 4937,
       "units": {
         "näve": 60,
+        "paket": 250,
         "st": 12
       }
     },
@@ -5334,7 +5339,11 @@
       }
     },
     "pizzadeg färdig": {
-      "food": 6761
+      "food": 6695,
+      "units": {
+        "paket": 400,
+        "st": 400
+      }
     },
     "plommon": {
       "food": 582,
@@ -5534,6 +5543,7 @@
       "food": 354,
       "gPerDl": 50,
       "units": {
+        "cm": 5,
         "st": 150
       }
     },
@@ -5731,7 +5741,8 @@
       "gPerDl": 85
     },
     "risgrynsgröt": {
-      "food": 655
+      "food": 655,
+      "gPerDl": 105
     },
     "riska": {
       "food": 5007,
@@ -5754,6 +5765,9 @@
     "risoni": {
       "food": 845,
       "gPerDl": 80
+    },
+    "risotto": {
+      "food": 6705
     },
     "rispapper": {
       "food": 4447,
@@ -5903,6 +5917,7 @@
       "food": 293,
       "gPerDl": 50,
       "units": {
+        "knippe": 150,
         "st": 15
       }
     },
@@ -6173,6 +6188,12 @@
     "rörsocker": {
       "food": 1892,
       "gPerDl": 85
+    },
+    "rösti": {
+      "food": 281,
+      "units": {
+        "paket": 750
+      }
     },
     "rött vin": {
       "food": 1907,
@@ -6564,6 +6585,13 @@
       "food": 7087,
       "gPerDl": 100
     },
+    "smetana": {
+      "food": 1715,
+      "gPerDl": 100,
+      "units": {
+        "burk": 200
+      }
+    },
     "smultron": {
       "food": 526,
       "gPerDl": 60
@@ -6757,14 +6785,16 @@
       "food": 4938,
       "gPerDl": 60,
       "units": {
-        "burk": 150
+        "burk": 150,
+        "st": 6
       }
     },
     "soltorkade tomater": {
       "food": 4938,
       "gPerDl": 60,
       "units": {
-        "burk": 150
+        "burk": 150,
+        "st": 6
       }
     },
     "spaghetti": {
@@ -6838,6 +6868,10 @@
     "sprouts": {
       "food": 329,
       "gPerDl": 35
+    },
+    "späda skott och blad": {
+      "food": 7053,
+      "gPerDl": 15
     },
     "squash": {
       "food": 362,
@@ -7008,6 +7042,7 @@
     "svampbuljong": {
       "food": 535,
       "units": {
+        "st": 10,
         "tärning": 10
       }
     },
@@ -8282,6 +8317,8 @@
     "3% mjölk": "helmjölk",
     "36 månader parmesan": "lagrad parmesan",
     "40% margarin": "lättmargarin",
+    "5-minuters sill": "inlagd sill",
+    "5-minuterssill": "inlagd sill",
     "70% choklad": "mörk choklad",
     "a2 protein mjölk": "a2-mjölk",
     "abborrfile": "abborre",
@@ -8351,6 +8388,7 @@
     "avokadon": "avokado",
     "avokador": "avokado",
     "avokados": "avokado",
+    "avorioris": "arborioris",
     "azukibönor": "torkade adzukibönor",
     "babymorot": "minimorot",
     "bacon fett": "baconfett",
@@ -8417,6 +8455,7 @@
     "bladspenat fryst": "fryst spenat",
     "blancherad mandel": "skalad mandel",
     "blandad frukt": "frukt",
+    "blandad grönsallad": "blandad sallad",
     "blandad musli": "musli",
     "blandade bär": "blandade skogsbär",
     "blandade bönor": "bönor",
@@ -8907,6 +8946,7 @@
     "färdiga maränger": "marängbottnar",
     "färdiga pannkakor": "pannkakor",
     "färdiga våfflor": "våfflor",
+    "färdigkokta svarta bönor": "svarta bönor på burk",
     "färdigkokta ägg": "kokta skalade ägg",
     "färdigvispad ägg": "flytande ägg",
     "färgat strössel": "strössel",
@@ -9208,6 +9248,7 @@
     "hela hasselnötskärnor": "hasselnötter",
     "hela hasselnötter": "hasselnötter",
     "hela havregryn": "havregryn hela",
+    "hela konserverade tomater": "hela tomater",
     "hela korngryn": "korngryn",
     "hela linfrön": "linfrön",
     "hela linser": "torkade bruna linser",
@@ -9502,6 +9543,7 @@
     "kladdkaka färdig": "kladdkaka",
     "klarnat smör": "ghee",
     "klassisk sillsallad": "sillsallad",
+    "klassiska rösti": "rösti",
     "klementiner": "klementin",
     "kli": "vetekli",
     "klokrabba": "stenkrabba",
@@ -9545,6 +9587,7 @@
     "kokta räkor": "räkor",
     "kokta röda linser": "kokta linser",
     "kokta stora vita bönor": "kokta vita bönor",
+    "kokta svarta bönor": "svarta bönor på burk",
     "kokta ägg": "kokt ägg",
     "koktpotatis": "potatis",
     "kokvete": "matvete",
@@ -9563,6 +9606,7 @@
     "konserverad tonfisk": "tonfiskkonserv",
     "konserverade persikor": "persikor på burk",
     "konserverade päron": "päronhalvor på burk",
+    "konserverade tomater": "hela tomater",
     "korallticka": "maitake",
     "koreansk misopasta": "doenjang",
     "koriander frön hel koriander": "korianderfrön",
@@ -10165,6 +10209,8 @@
     "pistaschnötter": "pistagenötter",
     "pita": "pitabröd",
     "pizzabotten": "pizzadeg färdig",
+    "pizzadeg": "pizzadeg färdig",
+    "pizzadegar": "pizzadeg färdig",
     "pizzakorv": "pepperoni",
     "pizzamjöl": "tipo 00 mjöl",
     "pizzaost": "riven ost",
@@ -10281,7 +10327,6 @@
     "risgröt": "risgrynsgröt",
     "riskorn": "rispuffar",
     "riskorn pasta": "risoni",
-    "risotto": "ris",
     "risotto ris": "arborioris",
     "risottoris": "arborioris",
     "risottoris premium": "carnaroliris",
@@ -10470,6 +10515,7 @@
     "savoiardi": "ladyfinger",
     "schalotten": "schalottenlök",
     "schalottenlökar": "schalottenlök",
+    "schalottenlöksfond": "fond",
     "schmaltz": "kycklingfett",
     "schnitzel": "kycklingschnitzel",
     "schweinshaxe": "fläsklägg med ben",
@@ -10549,6 +10595,7 @@
     "skotsk honungslikör": "drambuie",
     "skotsk whisky": "whisky",
     "skott": "bambusskott",
+    "skott och blad": "späda skott och blad",
     "skrov": "kycklingrygg",
     "skrubbskädda": "flundra",
     "skruvar": "fusilli",
@@ -10943,7 +10990,17 @@
     "tärnad lök": "lök",
     "tärnat vilt": "vilgrytbitar",
     "tärning fiskbuljong": "fiskbuljongtärning",
+    "tärning grönsaksbuljong": "buljongtärning grönsak",
+    "tärning hönsbuljong": "buljongtärning kyckling",
+    "tärning kycklingbuljong": "buljongtärning kyckling",
+    "tärning köttbuljong": "buljongtärning",
+    "tärning svampbuljong": "svampbuljong",
     "tärningar fiskbuljong": "fiskbuljongtärning",
+    "tärningar grönsaksbuljong": "buljongtärning grönsak",
+    "tärningar hönsbuljong": "buljongtärning kyckling",
+    "tärningar kycklingbuljong": "buljongtärning kyckling",
+    "tärningar köttbuljong": "buljongtärning",
+    "tärningar svampbuljong": "svampbuljong",
     "tårtmjöl": "kakemjöl",
     "uchiki kuri": "hokkaidopumpa",
     "ugnsrostad potatis": "bakpotatis",
@@ -11089,6 +11146,7 @@
     "vitt socker": "socker",
     "vitt vin vinäger": "vitvinsvinäger",
     "vitvin": "vitt vin",
+    "vitvinsvinager": "vitvinsvinäger",
     "vitvinsvinger": "grå vinäger",
     "västerbotten": "västerbottensost",
     "växtcreme": "vegansk creme fraiche",
@@ -11352,6 +11410,7 @@
     "limeblad",
     "limesaft",
     "limeskal",
+    "liquid smoke",
     "livsmedelsfärg",
     "ljus peppar",
     "långpeppar",

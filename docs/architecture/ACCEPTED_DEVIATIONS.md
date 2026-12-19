@@ -8280,3 +8280,18 @@ app ships in PR B behind the app's flags.
 - **Dormancy.** The dormancy signal reads the newest list row's `updatedAt`, so deleting old ticked
   rows that were a household's newest activity brings its dormancy warning forward, as for old weeks.
 
+### Household week handed over as own weeks when it stops applying (BUT-2561 del 5a, Malin 2026-12-19)
+
+- **Decision.** Malin chose "Hushållets rätter gäller" (card 2026-12-19): when the household week
+  stops applying to a member, they keep its dishes as their own weeks, and the household's dish wins
+  over an own plan for the same week written before they joined or the week was started.
+- **What is copied.** `handOverHouseholdWeek` (`household-week-handover.ts`, called from
+  `onHouseholdWritten`, also for a deleted household) copies this week and later weeks, at most 26,
+  keeping per dish only `id, day, slot, recipeId, recipeTitle, recipeImageUrl` (`COPIED_ENTRY_KEYS`);
+  no presence, away, takers, change stamps, variants or other uids. Another member's dish name and
+  recipe id, a private recipe's included, become the receiver's own data, exported and erased with
+  their weeks. The recipe grant is not copied, so the recipe does not open.
+- **Overwrite.** An own week is replaced only when its `updatedAt` is more than 10 minutes before the
+  later of the member's `addedAt` and `householdWeekStartedAt`; a missing date keeps it.
+- **Not run.** During the member's erasure (`erasures_in_progress`), without `users/{uid}`, when
+  another household week applies to them after the change, or when the week applies again on re-read.

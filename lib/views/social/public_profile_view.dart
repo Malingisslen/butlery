@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/page_rule.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/recipe_row_meta.dart';
 import 'package:butlery/widgets/common/recipe_thumb.dart';
@@ -333,7 +333,8 @@ class _PublicRecipeRow extends StatelessWidget {
     return Semantics(
       label: context.l10n.a11yPublicProfileRecipeCard,
       container: true,
-      child: ButleryMediaRow(
+      child: ButleryItemRow(
+        padded: false,
         leading: RecipeThumb(imageUrl: recipe.primaryImageUrl),
         title: recipe.title,
         // No stars: the profile copy carries no rating (steg 10E).

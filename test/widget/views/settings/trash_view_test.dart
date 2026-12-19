@@ -11,7 +11,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/trash/trash_service.dart';
 import 'package:butlery/views/settings/trash_view.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 
 import '../../../infrastructure/fakes/scripted_trash_service.dart';
@@ -145,7 +145,7 @@ void main() {
             find.descendant(
               of: find.ancestor(
                 of: find.text(title),
-                matching: find.byType(ButleryMediaRow),
+                matching: find.byType(ButleryItemRow),
               ),
               matching: find.byType(Text),
             ),
@@ -180,7 +180,7 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.textContaining('2 dagar kvar'),
-          matching: find.byType(ButleryMediaRow),
+          matching: find.byType(ButleryItemRow),
         ),
         matching: mark,
       ),

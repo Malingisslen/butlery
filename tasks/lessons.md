@@ -4768,3 +4768,10 @@ Date: 2026-12-07
 Trigger: Hushållet villkor 13. Commit i en git-worktree: lefthook-steget `script-guard-tests` körde vakternas `--self-test`, och deras git-anrop i ett tmp-repo gick mot det riktiga repot. Grenen fick en fixturcommit "base", indexet byttes ut och den riktiga commiten föll på "cannot lock ref HEAD". Arbetsträdet klarade sig; `git reset <rätt bas>` (blandad) återställde grenen.
 Rule: Ett steg i en git-krok som kör egna git-kommandon i ett annat repo måste först ta bort GIT_*-variablerna (`unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE ...`). Om en commit plötsligt säger "cannot lock ref HEAD", kör `git log` innan något annat: en okänd commit på grenen betyder att en krok skrivit i repot.
 Example: 2026-12-07 — lefthook.yml `script-guard-tests` börjar nu med `unset GIT_DIR GIT_INDEX_FILE ...`.
+
+### "Går inte att bevisa på den här mängden" är inte "går inte att laga" (2026-12-19)
+Date: 2026-12-19
+Trigger: BUT-2499. Malin valde "Förbättra de åtta dolda recepten". Jag svarade att inga hederliga generella fixar fanns kvar, eftersom varje fix skulle vara anpassad till de recept jag sett, och byggde ingenting. Hon svarade "det låter som saker vi borde kunna lösa". En genomgång rad för rad gav sex felklasser, och radläsningen gick att laga och mäta på 100 webbrecept och korpusen som inte inspirerat fixarna. I samma svar skrev jag i löfteslistan att den förseglade halvan inte var körd, utan att ha öppnat `resultat-forseglad.json`, som visade att den kördes 16 dec.
+Rule: Risken att överanpassa styr HUR en fix bevisas (felklass i stället för enskilt recept, mätning på data som inte inspirerat den), aldrig OM den byggs. Innan "inget kvar att göra" sägs: läs de dolda fallen rad för rad och gruppera dem i klasser. Och "X är inte kört" om en mätning skrivs först efter att resultatmappen och projektminnet öppnats.
+Example: 2026-12-19 — PR med radläsningen: 100 webbrecept 88 → 90 visar siffra; N-12 rättad.
+

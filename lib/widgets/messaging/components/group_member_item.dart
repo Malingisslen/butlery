@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 
 /// A group member as a row: round avatar, name, "· du" after your own, and
@@ -32,7 +32,8 @@ class GroupMemberItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = ButleryMediaRow(
+    final row = ButleryItemRow(
+      padded: false,
       leading: AvatarCircle(
         imageUrl: avatarUrl,
         displayName: displayName,
@@ -40,6 +41,7 @@ class GroupMemberItem extends StatelessWidget {
       title: displayName,
       titleSuffix: isCurrentUser ? context.l10n.messagingMemberYou : null,
       onTap: onTap,
+      stackTrailingAtLargeText: true,
       trailing: canRemove
           ? ButleryTextButton(
               label: context.l10n.commonRemove,

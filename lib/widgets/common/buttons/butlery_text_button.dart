@@ -36,7 +36,13 @@ enum ButleryTextButtonTone {
   muted,
 
   /// onPrimaryContainer: the action sits on the selection banner, as "Rensa".
+  /// Off, it keeps its name readable in text.disabled rather than the 38 %
+  /// fade, as "Ta bort" at zero selected.
   onSelectionBanner,
+
+  /// onSurface: a confirming action that should read as plain text rather
+  /// than a link, as "Avblockera" under a dialog's cancel.
+  neutral,
 }
 
 class ButleryTextButton extends StatelessWidget {
@@ -95,7 +101,11 @@ class ButleryTextButton extends StatelessWidget {
       ButleryTextButtonTone.onInk => cs.onPrimary,
       ButleryTextButtonTone.muted => cs.onSurfaceVariant,
       ButleryTextButtonTone.onSelectionBanner => cs.onPrimaryContainer,
+      ButleryTextButtonTone.neutral => cs.onSurface,
     };
+    final disabledColour = tone == ButleryTextButtonTone.onSelectionBanner
+        ? AppModeColors.textDisabled(cs.brightness)
+        : null;
     final button = ActionButtons.textButton(
       context,
       label: label,
@@ -109,6 +119,7 @@ class ButleryTextButton extends StatelessWidget {
           ? null
           : TextButton.styleFrom(
               foregroundColor: colour,
+              disabledForegroundColor: disabledColour,
               padding: dense
                   ? const EdgeInsets.symmetric(
                       horizontal: AppDimensions.space8,

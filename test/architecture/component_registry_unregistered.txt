@@ -46,7 +46,6 @@ ButleryItemRow
 ButleryLabelledDivider
 ButleryLink
 ButleryLockup
-ButleryMediaRow
 ButleryNavigationRail
 ButleryOutlinedBox
 ButleryPage
@@ -152,7 +151,6 @@ RecipeShareDialogFrame
 RecipeShareInfoBar
 RecipeShareListItem
 RecipeThumb
-RecipeThumbRow
 RecipeThumbnail
 ResponsiveGrid
 ResponsiveGridExtent
@@ -181,7 +179,6 @@ StartSplash
 StatRow
 StateWidget
 StatusPill
-StatusRow
 StyledFormField
 SwipeHintBanner
 SyncQueueIndicator

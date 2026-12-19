@@ -12,7 +12,7 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
-import 'package:butlery/widgets/common/list/recipe_thumb_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/tagging/tag_detail_recipes_section.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
@@ -132,7 +132,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text(sv.tagDetailRecipesHeading(4)), findsOneWidget);
     expect(find.text(sv.tagDetailRecipesLoadFailed), findsOneWidget);
-    expect(find.byType(RecipeThumbRow), findsNothing);
+    expect(find.byType(ButleryItemRow), findsNothing);
 
     final pannkakor = RecipeFactory.build(id: 'r1', title: 'Pannkakor');
     when(

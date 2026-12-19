@@ -21688,3 +21688,24 @@ Re-review after the lead's fix. `markRecipeDirty` now returns `MarkResult` ("not
 Gate review of the staged on-household-week-written.ts: `writerUid` dropped its local SERVER_AUTH (service_account, system, unauthenticated, unknown) and calls `isPersonAuth`, whose NON_USER_AUTH holds the same four values. Behaviour identical for every input (non-string -> null; listed -> null). Import side effects: report-decision's transitive graph (report-status, motivation, moderation-notices -> shared/fcm-tokens, decision-revision -> appeal-reversal/appeals) has no top-level Firestore/Messaging call and no trigger definition; report-decision is already loaded earlier in index.ts via storage/quarantine-restore, so eval order and cold-start are unchanged. The moderation-internal cycle (report-decision -> decision-revision -> appeal-reversal -> report-decision) is pre-existing and only uses MODERATION_DECISIONS inside function bodies; no family <-> moderation cycle. `tsc --noEmit` clean. Retired verbatim from the scheduled-jobs chapter (false since #1496 dropped api_key from NON_USER_AUTH): "`api_key`, which `isPersonAuth` (moderation) counts as no person. A gate whose real check is `authId === <uid field>` refuses only `service_account`/`system`/`unauthenticated`/`unknown` (`writerUid`, `on-household-week-written.ts`) and lets the uid equality do the work;". Verdict pass.
 ### 2026-12-16 — nutrition PR tests: two vacuous cases [BUT-2499]
 Gate review batch 2/3 (nutrition-change-pr.test.ts, _fake-bot-repo.ts, create-ingredient-change-pr.test.ts). Compilable mutants, each restored md5-identical: early return in runNutritionChangePr never taken -> 9/9 green ("makes no GitHub call" reads `repo.log`, which records writes only); `if (foreign) throw refused("foreign-commits")` disabled in readBotBranch -> 9/9 green (the "refused unless it is the bot's own" case stages no foreign commit). Both filed High/blocking. Non-blocking: dropping the closed-PR hand-back write stays green AND `reopened` still reads 1 (computed from `closed.length`), because the rebuild republishes every non-merged inReview proposal, so the end state is identical; the branch that matters (merged with a different commit than prHeadSha) has no case. markAppliedProposals' `kind == null` filter removed -> green, since a nutrition doc has no ingredientId and lands in notYet anyway (over-determined, Low). Red as expected: nutrition try/catch removed (2 FAIL), rebuiltNutritionFiles swallowing a read failure (1 FAIL), ingredient PR rebuilding from main's list instead of plan.text (1 FAIL in create-ingredient-change-pr). First tries at two mutants were invalid (TS6133/TS2339). No LV PM 2024 values in fixtures. Verdict fail (2 blocking).
+
+### 2026-12-19 — schedulerTick export: switch-window double runs [scheduled-jobs]
+Reviewed the staged `export { schedulerTick }` in `functions/src/index.ts` (below
+`setGlobalOptions`, after the subscriber exports). `test:deploy-manifest` 9/9 with the export.
+Old onSchedule exports stay exported this PR; their Cloud Scheduler jobs are paused by hand.
+Checked the non-claimed tasks for concurrent-run safety: `deliverScheduledNotifications`
+claims each doc in a transaction (pending→delivered); `runDueAccountDeletions` leases in a
+transaction; drains/sweeps recompute or delete. `purgeDormantFamilyData.warnMembers` does a
+bare `user_notifications.add()` per run, so two concurrent runs at Sun 03:30 UTC duplicate the
+in-app dormancy warning. Low: only if the old job is still
+enabled at that slot. Verdict pass.
+
+### 2026-12-19 — schedulerTick short service-account form refused by Cloud Scheduler [scheduled-jobs][deploy]
+Staging deploy run 50530073410 (firebase-tools 15.13.0) created `schedulerTick` but failed
+creating `firebase-schedule-schedulerTick-europe-west1` with HTTP 400 "invalid argument".
+Caller reproduced with `gcloud scheduler jobs create http --oidc-service-account-email=scheduler-tick@`
+(400) vs the full email (success); firebase-tools lib/gcp/cloudscheduler.js passes
+`endpoint.serviceAccount` unexpanded. Fix: template the full email from GCLOUD_PROJECT
+(set in discovery env by loadFirebaseEnvs; every deploy in deploy-firebase.yml passes
+`--project`). New test re-requires the module with GCLOUD_PROJECT=demo-project and checks
+`__endpoint.serviceAccountEmail`; caller mutation-probed (short form -> 18/19). Reviewed: pass.

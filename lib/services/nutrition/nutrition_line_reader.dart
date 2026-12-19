@@ -31,9 +31,13 @@ class NutritionLineReader {
   NutritionLineReader._();
 
   static final _needsReading = RegExp(
-    r'\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\sà\s|\d\s*[–-]\s*\d|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b',
+    r'\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\sà\s|\d\s*[–-]\s*\d|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|•|\s·\s|\si olika färger\b',
     caseSensitive: false,
   );
+  // A cookbook page read by the camera can put a whole row of ingredients on
+  // one line, with a dot between them.
+  static final _bullet = RegExp(r'\s*•\s*|\s+·\s+');
+  static final _dashBeforeAmount = RegExp(r'\s+[-–]\s+(?=[\d½¼¾])');
   static final _optional = RegExp(
     r'(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|\(\s*kan (uteslutas|utelämnas)\s*\)',
     caseSensitive: false,
@@ -65,6 +69,7 @@ class NutritionLineReader {
     'nät',
     'näten',
   };
+  static const _pieces = {'bit', 'bitar', 'st', 'stycke', 'stycken'};
   static final _grossAfterComma = RegExp(
     r',\s*(?:ca\.?\s*)?([\d½¼¾.,]+)\s*(g|kg|dl|cl|ml)\b.*$',
     caseSensitive: false,
@@ -99,7 +104,7 @@ class NutritionLineReader {
     caseSensitive: false,
   );
   static final _each = RegExp(
-    r'^(?:([\d½¼¾.,]+)\s*(?:st|stycken|bit|bitar|burkar?|paket|pkt|förp\w*|påsar?)?\s+)?(.+?)\s+\(?à\s*([\d.,]+)\s*(g|ml|dl)\b',
+    r'^(?:([\d½¼¾.,]+)\s*(?:st|stycken|bit|bitar|burkar?|paket|pkt|förp\w*|påsar?)?\s+)?(.+?)\s+\(?à\s*(?:ca\.?\s*)?([\d.,]+)\s*(g|ml|dl)\b',
     caseSensitive: false,
   );
   static final _bunch = RegExp(
@@ -132,6 +137,10 @@ class NutritionLineReader {
         garnish || _alternativeTail.hasMatch(s) || noNumber && wrapped != null;
     s = s.replaceFirst(_label, '');
     s = NutritionLineShapes.rewrite(s);
+    final bulleted = _bullet.hasMatch(s);
+    if (bulleted) {
+      s = s.replaceAll(_bullet, ' + ').replaceAll(_dashBeforeAmount, ' + ');
+    }
     if (!_containerLead.hasMatch(s)) s = s.replaceAll(_commaAmount, ' + ');
     final lines = <NutritionReadLine>[];
     String? pendingAmountUnit;
@@ -147,7 +156,8 @@ class NutritionLineReader {
       }
       lines.add(NutritionReadLine(alts, optional: optional, garnish: garnish));
     }
-    if (pendingAmountUnit != null && lines.isNotEmpty) {
+    // On a line split at dots a bare amount is dropped.
+    if (pendingAmountUnit != null && lines.isNotEmpty && !bulleted) {
       final name = lines.last.alternatives.first.name;
       final extra = _deriveOne('$pendingAmountUnit $name');
       lines.insert(
@@ -269,7 +279,10 @@ class NutritionLineReader {
   static RecipeIngredient? _containerGross(String t, RecipeIngredient derived) {
     final unit = derived.unit?.toLowerCase();
     final count = derived.amount;
-    if (count == null || unit == null || !_containers.contains(unit)) {
+    // "1 bit rotselleri, ca 200 g": the weight beside the piece is its own.
+    if (count == null ||
+        unit == null ||
+        !(_containers.contains(unit) || _pieces.contains(unit))) {
       return null;
     }
     final paren = _trailingParen.firstMatch(t);

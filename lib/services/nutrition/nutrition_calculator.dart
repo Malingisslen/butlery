@@ -5,10 +5,11 @@ import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/services/nutrition/nutrition_key.dart';
 import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
 import 'package:butlery/services/nutrition/nutrition_line_state.dart';
+import 'package:butlery/services/nutrition/nutrition_name_candidates.dart';
+import 'package:butlery/services/nutrition/nutrition_own_parts.dart';
 import 'package:butlery/services/nutrition/nutrition_relative.dart';
 import 'package:butlery/services/nutrition/nutrition_summary.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
-import 'package:butlery/utils/text/ingredient_normalizer.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/utils/text/unit_converter.dart';
 
@@ -59,14 +60,34 @@ class NutritionCalculator {
     final scale =
         (portions == null || portions <= 0 ? referencePortions : portions) /
         referencePortions;
-    for (final entry in ingredients) {
+    for (var i = 0; i < ingredients.length; i++) {
+      final entry = ingredients[i];
+      if (NutritionOwnParts.refersTo(ingredients, i)) {
+        lines.add(
+          NutritionLine(
+            name: entry.name.trim().isEmpty ? entry.raw.trim() : entry.name,
+            storageKey: NutritionKey.storageKey(entry.name),
+            status: NutritionLineStatus.notIncluded,
+            minor: true,
+            text: entry.raw.trim(),
+          ),
+        );
+        continue;
+      }
       final reads = readLines
           ? NutritionLineReader.read(entry)
           : [
               NutritionReadLine([_legacyStructured(entry)]),
             ];
       for (final read in reads) {
-        final line = _readLine(read, entry.raw, recipeId, scale, relatives);
+        final line = _readLine(
+          read,
+          entry.raw,
+          recipeId,
+          scale,
+          relatives,
+          served: _isServed(entry),
+        );
         if (line.isCounted) {
           total += line.food!.per100g.scale(line.grams! / 100);
         }
@@ -93,8 +114,9 @@ class NutritionCalculator {
     String raw,
     String? recipeId,
     double scale,
-    bool relatives,
-  ) {
+    bool relatives, {
+    bool served = false,
+  }) {
     final text = raw.trim();
     final first = _line(
       read.alternatives.first,
@@ -102,6 +124,7 @@ class NutritionCalculator {
       recipeId,
       scale,
       relatives,
+      served: served,
     );
     if (read.optional) {
       // A garnish the recipe gives no amount is listed under "Ingår inte";
@@ -138,8 +161,9 @@ class NutritionCalculator {
     String text,
     String? recipeId,
     double scale,
-    bool relatives,
-  ) {
+    bool relatives, {
+    bool served = false,
+  }) {
     // "1 svampbuljongtärningar": the cube is the unit, whatever its flavour.
     final entry =
         _cube.hasMatch(NutritionKey.lookupKey(given.name)) &&
@@ -158,6 +182,8 @@ class NutritionCalculator {
     final own = entry.raw.trim().isEmpty ? text : entry.raw.trim();
     final stated = _statedGrams(entry);
     final storageKey = NutritionKey.storageKey(name);
+    // A row to serve with and no amount is listed, but is no gap in the dish.
+    final atTable = served && entry.amount == null && !_digit.hasMatch(own);
     if (NutritionLineState.isPouredAway(own)) {
       return NutritionLine(
         name: name,
@@ -228,6 +254,7 @@ class NutritionCalculator {
           name: name,
           storageKey: storageKey,
           status: NutritionLineStatus.notIncluded,
+          minor: atTable,
           text: text,
         );
       }
@@ -308,7 +335,7 @@ class NutritionCalculator {
         chosenByHousehold: chosenFood != null,
         enterableUnits: enterable,
         status: NutritionLineStatus.notIncluded,
-        minor: weights.toTaste,
+        minor: weights.toTaste || atTable,
         text: text,
       );
     }
@@ -406,51 +433,24 @@ class NutritionCalculator {
     return null;
   }
 
-  /// Names to look [name] up under, most specific first: as written, then
-  /// normalised ("hackad gul lök" → "gul lök"), each also with leading words
-  /// dropped ("färsk koriander" → "koriander").
-  List<String> _candidates(String name) {
-    // "musslor i vatten": the food is what comes before "i" or "på". The whole
-    // name is still tried first as written, since "tonfisk i olja" and
-    // "kikärtor på burk" have rows of their own.
-    final whole = NutritionKey.lookupKey(name);
-    final key = NutritionKey.lookupKey(name.split(_liquidOrContainer).first);
-    if (key.isEmpty) return const [];
-    // "valnötter, grovt hackade": after a comma or "(" the line usually
-    // describes the food, so the part before it is tried too. It comes last
-    // because "stor, mjölig potatis" puts the food after the comma.
-    final head = NutritionKey.lookupKey(
-      name
-          .split(_description)
-          .firstWhere((p) => p.trim().isNotEmpty, orElse: () => '')
-          .split(_liquidOrContainer)
-          .first,
-    );
-    // "Kesella kvarg 7%": a brand's fat figure ends the name, so the food
-    // without it is tried too.
-    final noPercent = NutritionKey.lookupKey(
-      name.replaceAll(_percent, ' ').split(_liquidOrContainer).first,
-    );
-    return [
-      if (whole.isNotEmpty && whole != key) whole,
-      for (final candidate in {
-        key,
-        _normalized(key),
-        head,
-        _normalized(head),
-        noPercent,
-      })
-        if (candidate.isNotEmpty)
-          for (final words in [candidate.split(' ')])
-            for (var i = 0; i < words.length; i++) words.sublist(i).join(' '),
-    ];
+  List<String> _candidates(String name) => NutritionNameCandidates.of(name);
+
+  static bool _isServed(RecipeIngredient entry) {
+    final section = entry.section;
+    return section != null && _servedSection.hasMatch(section) ||
+        _servedText.hasMatch(entry.raw);
   }
 
-  static String _normalized(String key) => key.isEmpty
-      ? ''
-      : NutritionKey.lookupKey(IngredientNormalizer.normalize(key).normalized);
-
   static final _digit = RegExp(r'\d');
+
+  static final _servedSection = RegExp(
+    r'^\s*(till\s+)?(servering(en)?|garnering|dekoration|tillbehör)\s*:?\s*$',
+    caseSensitive: false,
+  );
+  static final _servedText = RegExp(
+    r'(^|[\s,(])till servering(en)?(?=$|[\s,.)])',
+    caseSensitive: false,
+  );
 
   // "5 vitlöksklyftor" counts cloves, not heads, whichever parser read it.
   static final _clove = RegExp(r'vitlöksklyft', caseSensitive: false);
@@ -466,7 +466,4 @@ class NutritionCalculator {
 
   static bool _isPieces(String? unit) =>
       unit == null || unit.trim().isEmpty || unit.trim().toLowerCase() == 'st';
-  static final _liquidOrContainer = RegExp(r'\s+(?:i|på)\s+');
-  static final _description = RegExp(r'\s*[,(]');
-  static final _percent = RegExp(r'\s+\d+(?:[.,]\d+)?\s*%');
 }

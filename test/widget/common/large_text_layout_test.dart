@@ -13,7 +13,7 @@ import 'package:butlery/widgets/common/diff_field_row.dart';
 import 'package:butlery/widgets/common/layout/heading_actions_row.dart';
 import 'package:butlery/widgets/common/layout/inline_widget_span.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 
 import '../../infrastructure/helpers/base_widget_test.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -165,9 +165,10 @@ void main() {
   testWidgets('a media row puts its end control under the name at 200 % text', (
     tester,
   ) async {
-    Widget row(BuildContext context) => ButleryMediaRow(
+    Widget row(BuildContext context) => ButleryItemRow(
       leading: const SizedBox(width: 40, height: 40),
       title: 'Gryta citron',
+      stackTrailingAtLargeText: true,
       trailing: const SizedBox(key: Key('end'), width: 120, height: 48),
     );
     await _pump(tester, 1, row);

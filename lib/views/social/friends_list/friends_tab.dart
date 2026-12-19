@@ -8,7 +8,7 @@ import 'package:butlery/widgets/common/butlery_search_box.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -174,8 +174,9 @@ class _FriendsTabBodyState extends State<FriendsTabBody> {
       title: context.l10n.socialFriendsSection(count),
       rows: [
         for (final friend in friends)
-          ButleryMediaRow(
+          ButleryItemRow(
             key: ValueKey(friend.uid),
+            padded: false,
             leading: AvatarCircle(
               imageUrl: friend.avatarUrl,
               displayName: friend.displayName,
@@ -184,7 +185,7 @@ class _FriendsTabBodyState extends State<FriendsTabBody> {
             subtitle: friend.visibleBio?.isNotEmpty == true
                 ? friend.visibleBio
                 : null,
-            chevron: true,
+            showChevron: true,
             onTap: () => Navigator.pushNamed(
               context,
               Routes.friendProfile,

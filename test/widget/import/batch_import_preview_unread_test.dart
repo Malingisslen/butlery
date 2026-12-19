@@ -14,7 +14,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/widgets/common/list/status_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/import/batch_import_preview.dart';
 
 import '../../infrastructure/builders/recipe_builder.dart';
@@ -101,7 +101,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byWidgetPredicate((w) => w is StatusRow && w.checked != null),
+      find.byWidgetPredicate((w) => w is ButleryItemRow && w.checked != null),
       findsOneWidget,
     );
 

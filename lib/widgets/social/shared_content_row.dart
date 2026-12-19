@@ -17,7 +17,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/recipe_thumb.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
-import 'package:butlery/widgets/common/list/butlery_media_row.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 
 class SharedContentRow extends StatelessWidget {
   const SharedContentRow({
@@ -100,13 +100,16 @@ class SharedContentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final row = ButleryMediaRow(
+    final row = ButleryItemRow(
+      padded: false,
+      emphasised: unread,
       leading: leading,
       title: title,
       titleSuffix: unread ? l10n.sharedNewMark : null,
       subtitle: subtitle,
       meta: meta,
       extraLine: message == null || message!.isEmpty ? null : '”$message”',
+      stackTrailingAtLargeText: true,
       trailing: _trailing(context),
       onTap: onOpen,
       onLongPress: onActions,

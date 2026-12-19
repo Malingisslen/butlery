@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 19 december 2026
-**Version:** 1.52
+**Version:** 1.53
 
 ---
 
@@ -117,6 +117,8 @@ Vi använder dina personuppgifter för följande ändamål:
 **Om mig på din profil:** Det du skriver i ”Om mig” kan alla som är inloggade i Butlery se när de öppnar din profil, även den du har blockerat. Skriv inte in uppgifter om hälsa eller om andra personer. Den som är under 18 år kan inte skriva något där. Du kan ändra eller tömma texten när du vill. Texten ingår i din dataexport och raderas när du raderar kontot. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**.
 
 **Recept i hushållets veckomeny:** Ligger ett av dina recept i hushållets gemensamma veckomeny, för att du själv lade in det eller för att en annan vuxen lade in det från dina delade recept (se nästa stycke), kan alla andra i hushållet, även de under 18 år, öppna och läsa receptet men inte ändra det. Appen visar receptet som en läskopia, utan ditt betyg, hur ofta du lagat det, vilka du delar det med, kommentarer och matbilder. Själva receptet hämtas ändå i sin helhet till deras telefon, med dina egna taggar, ditt betyg, hur ofta och när du senast lagade det, om det är en favorit och vilka du delar det med. Kommentarer och matbilder hämtas inte. Det gäller rätter i veckor från förra veckan till åtta veckor fram. En rätt längre fram går att öppna när veckan är högst åtta veckor bort, och möjligheten slutar dagen efter att veckan har tagit slut. Vi sparar vilket recept det gäller, i vilka veckor rätten ligger och vilka i hushållet som får läsa det och hur länge. Uppgiften tas bort när rätten tas bort ur veckan, när du raderar receptet, när du lämnar hushållet eller raderar kontot, och annars automatiskt ungefär en vecka efter att den sista veckan har tagit slut. En receptbild som någon redan har öppnat kan gå att visa igen med samma länk. Dina recept i hushållets veckor ingår i dataexporten, men inte vilka som får läsa dem. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: du lägger själv in rätten i hushållets vecka.
+
+**När hushållets vecka slutar gälla för dig:** Lämnar du hushållet, eller slutar hushållets gemensamma veckomeny gälla för dig av något annat skäl (till exempel att gruppen kopplas loss från hushållet eller att du blir ensam kvar), får du den här veckans och de kommande veckornas rätter som din egen veckomeny, högst 26 veckor. Kopian innehåller rätternas namn, bild, dag och måltid, även för rätter som någon annan i hushållet har lagt in, men inte vem som lade in dem eller vilka som äter. Har du en egen veckomeny för samma vecka som du har ändrat efter att hushållets vecka började gälla för dig behåller vi den, annars ersätts den av kopian. Ett recept som tillhör någon annan kan du inte öppna. Kopian blir dina egna uppgifter: den ingår i din dataexport och raderas när du tar bort veckan eller raderar kontot. Ingen kopia görs när du raderar kontot. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: du får behålla den planering du hade.
 
 **Dela dina recept med hushållet:** Är du vuxen kan du välja att dela dina recept med hushållet. Då kan veckomenyns förslag för de andra vuxna i ditt hushåll ta med dina recept, och en rätt de lägger in går att öppna som ovan. Barn och ungdomar under 18 år kan inte dela och får inte förslag från andras recept. Vi sparar en lista över upp till 1 000 av dina senast ändrade recept, som de andra vuxna i alla hushåll du är med i kan läsa: titel, ingredienser, måltid, tid, bildlänkar, allergi- och kostmärkningar, ditt betyg och antalet betyg, familjens betyg, om receptet är en favorit och när du senast lagade det. Beskrivning och steg finns inte med i listan, men medan du delar kan de vuxna också öppna vart och ett av dina recept på samma sätt som rätterna i veckan ovan. Listan uppdateras ungefär en minut efter att du ändrat ett recept. Stänger du av delningen tas listan bort när du inte delar med något hushåll längre. Rätter som redan ligger i en vecka går att öppna tills den veckan har tagit slut. Listan tas också bort när du lämnar ditt sista delade hushåll eller raderar kontot. I dataexporten ingår vilka hushåll du delar med och vilka recept som finns på listan, men inte vilka som kan läsa den. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: du väljer själv att dela.
 
@@ -469,7 +471,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 15 december 2026
+**Senaste ändring:** 19 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---
