@@ -77,6 +77,12 @@ class NutritionLineShapes {
     r'\s*\(\s*kan (?:uteslutas|utelämnas)\s*\)?',
     caseSensitive: false,
   );
+  // "400 g fast tofu (kan bytas ut mot tempeh eller valfritt vegokött)": a
+  // substitute is a second food only to a reader that splits at "eller".
+  static final _substituteNote = RegExp(
+    r'\s*\(\s*kan\s+(?:bytas\s+ut|ersättas)\b[^)]*\)?',
+    caseSensitive: false,
+  );
   static final _qualityNote = RegExp(
     r'\s+av (?:god|bra|hög) kvalitet\b',
     caseSensitive: false,
@@ -105,6 +111,10 @@ class NutritionLineShapes {
           )
           .replaceAll(_hyphenOr, '')
           .replaceFirstMapped(_andAmount, (m) => '${m[1]} + ');
+
+  /// "valfritt vegokött" in a bracket is the substitute, not a sign that the
+  /// row itself is optional.
+  static String dropSubstitute(String s) => s.replaceAll(_substituteNote, '');
 
   static String cleanNotes(String t) =>
       t.replaceAll(_canNote, '').replaceAll(_qualityNote, '');

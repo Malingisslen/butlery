@@ -56,6 +56,10 @@ void main() {
         'counted Hönsbuljong pasta el. pulver storhushåll 10.0',
     '2 tärningar svampbuljong':
         'counted Grönsaksbuljong pasta el. pulver storhushåll 20.0',
+    '2 dl syrad grädde': 'counted Crème fraiche fett 32% 200.0',
+    '2 dl lätt syrad grädde': 'counted Crème fraiche lätt fett 13% 200.0',
+    '1 laxsida': 'noAmount Lax odlad Norge fjordlax rå null',
+    '1 laxsida (ca 800 g)': 'counted Lax odlad Norge fjordlax rå 800.0',
     '0,5 förp körsbärstomat': 'counted Tomat körsbärstomat röd 125.0',
     '1 knippe rädisor': 'counted Rädisa 150.0',
     '1 dl haricots verts': 'counted Gröna bönor 45.0',
