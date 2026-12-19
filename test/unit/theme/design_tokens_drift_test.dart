@@ -198,6 +198,23 @@ void main() {
     }
   });
 
+  test('AppShadows paints each layer with its own blur and offset', () {
+    final painted = {
+      'elevated': (AppShadows.elevated, AppShadows.elevatedLayers),
+      'floating': (AppShadows.floating, AppShadows.floatingLayers),
+    };
+    for (final e in painted.entries) {
+      final (shadows, layers) = e.value;
+      expect(shadows.length, layers.length, reason: e.key);
+      for (var i = 0; i < layers.length; i++) {
+        final l = layers[i];
+        final s = shadows[i];
+        expect(s.blurRadius, l.blur, reason: '${e.key}[$i] blur');
+        expect(s.offset, Offset(l.dx, l.dy), reason: '${e.key}[$i] offset');
+      }
+    }
+  });
+
   test('motion durations and the standard curve equal tokens.json', () {
     final motion = t['motion'] as Map<String, dynamic>;
     final d = motion['durations'] as Map<String, dynamic>;

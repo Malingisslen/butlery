@@ -454,9 +454,8 @@
         "card": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["ink", "layers"],
+              "required": ["layers"],
               "properties": {
-                "ink": { "type": "string" },
                 "layers": {
                   "type": "array",
                   "minItems": 1,
@@ -478,9 +477,8 @@
         "elevated": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["ink", "layers"],
+              "required": ["layers"],
               "properties": {
-                "ink": { "type": "string" },
                 "layers": {
                   "type": "array",
                   "minItems": 1,
@@ -502,9 +500,8 @@
         "floating": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["ink", "layers"],
+              "required": ["layers"],
               "properties": {
-                "ink": { "type": "string" },
                 "layers": {
                   "type": "array",
                   "minItems": 1,
