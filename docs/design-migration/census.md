@@ -60,7 +60,7 @@ Known findings: 0 (ceiling 0) in 0 cases (view, state, mode, width, text scale).
 
 ## Token parity
 
-tokens.json 1.13 (sha256 `f682a33f8fe5d7dd6148f3a6b4a66d1226c6aa022e2dcf7f8e0a5a7cb498ed0f`); generated files say tokens 1.13 (light) and 1.13 (dark).
+tokens.json 1.13 (sha256 `69934894608b85d1f48b6ab1ebc2e5f76ee087a749b1907ad3e1b53980b96fa8`); generated files say tokens 1.13 (light) and 1.13 (dark).
 - Semantic keys: 59; with a generated member: 59
 - Translucent semantic values on the opacityLadder: 18; off it: 0 ()
 
@@ -163,12 +163,13 @@ Places that draw a component type outside its canonical widget. A count may only
 | `own_circle_boxes` | 0 | 0 | 0 | 0 | BUT-2391 | BoxDecoration with shape: BoxShape.circle outside lib/widgets/common/, each its own avatar or dot |
 | `forbidden_words_sv` | 0 | 0 | 0 | 0 | BUT-2372 | app_sv.arb values with "artikel", "handlingslista", "matsedel", "..." or a straight double quote |
 | `border_width_literals` | 0 | 0 | 0 | 0 | design-modular | Border.all or BorderSide with a width written as a number outside lib/theme/, instead of a border-width token |
-| `size_literals` | 23 | 23 | 0 | 20 | design-modular | size: written as a number on any widget outside lib/theme/ (dots, discs, illustrations, indicators), instead of an AppDimensions size |
-| `spacing_beyond_scale` | 15 | 15 | 0 | 15 | design-modular | SizedBox gap over 32 written as a number, or an AppDimensions step plus or minus a number, instead of a step on the scale |
-| `constraint_literals` | 15 | 15 | 0 | 13 | design-modular | minHeight, minWidth or maxHeight written as a number outside lib/theme/, instead of a touch-target or layout token |
-| `raw_tab_bar` | 3 | 3 | 0 | 3 | design-modular | TabBar built outside lib/widgets/common/, instead of UnderlineTabs |
+| `size_literals` | 0 | 0 | 0 | 0 | design-modular | size: written as a number on any widget outside lib/theme/ (dots, discs, illustrations, indicators), instead of an AppDimensions size |
+| `spacing_beyond_scale` | 0 | 0 | 0 | 0 | design-modular | SizedBox gap over 32 written as a number, or an AppDimensions step plus or minus a number, instead of a step on the scale |
+| `constraint_literals` | 0 | 0 | 0 | 0 | design-modular | minHeight, minWidth or maxHeight written as a number outside lib/theme/, instead of a touch-target or layout token |
+| `raw_tab_bar` | 0 | 0 | 0 | 0 | design-modular | TabBar built outside lib/widgets/common/, instead of UnderlineTabs |
+| `elevation_literals` | 0 | 0 | 0 | 0 | design-modular | elevation: written as a number instead of an AppDimensions elevation step |
 | `raw_box_shadow` | 0 | 0 | 0 | 0 | design-modular | BoxShadow built outside lib/theme/, instead of an AppShadows step |
-| `raw_text_field` | 13 | 13 | 0 | 7 | design-modular | TextField or TextFormField built outside lib/widgets/common/ and lib/widgets/styled/, instead of StyledInput or a field component |
+| `raw_text_field` | 0 | 0 | 0 | 0 | design-modular | TextField or TextFormField built outside lib/widgets/common/ and lib/widgets/styled/, instead of StyledInput or a field component |
 | `raw_input_decoration` | 0 | 0 | 0 | 0 | helskanning | InputDecoration built outside lib/widgets/common/, instead of the shared input fields |
 | `raw_list_tile` | 0 | 0 | 0 | 0 | helskanning | ListTile built outside lib/widgets/common/, instead of ButleryListRow |
 | `raw_divider` | 0 | 0 | 0 | 0 | helskanning | Divider / VerticalDivider built outside lib/widgets/common/, instead of the shared hairline |
