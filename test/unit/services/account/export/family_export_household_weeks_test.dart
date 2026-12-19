@@ -101,6 +101,7 @@ void main() {
     fs = FakeFirebaseFirestore();
     final auth = TestServiceLocator.get<AuthRepository>();
     final householdRepo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: auth,
     );
@@ -215,6 +216,7 @@ void main() {
     'a household the requester is not a member of yields no weeks',
     () async {
       final repo = FirebaseHouseholdRepository(
+        homeHouseholdFor: (_) => null,
         firestore: fs,
         authRepository: TestServiceLocator.get<AuthRepository>(),
       );
@@ -230,6 +232,7 @@ void main() {
 
   test('the membership decision leaves an audit row each way', () async {
     final repo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: TestServiceLocator.get<AuthRepository>(),
       auditRepository: FirebaseAuditRepository(fs),

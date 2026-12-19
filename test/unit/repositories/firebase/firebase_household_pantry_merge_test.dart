@@ -112,6 +112,7 @@ void main() {
         isAuthenticated: true,
       );
     repo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: auth,
       auditRepository: audit,

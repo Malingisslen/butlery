@@ -25021,4 +25021,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminProposalNutritionEdit => 'Change';
+
+  @override
+  String get homeHouseholdSection => 'My home';
+
+  @override
+  String get homeHouseholdSheetTitle => 'Which household is your home?';
+
+  @override
+  String get homeHouseholdSheetHint =>
+      'The weekly menu, shopping list and pantry follow your home.';
+
+  @override
+  String get homeHouseholdSharedWeek => 'Shared week';
+
+  @override
+  String get homeHouseholdNoSharedWeek => 'No shared week';
+
+  @override
+  String get homeHouseholdCopyNote =>
+      'You get a copy of this week\'s and the coming weeks\' dishes as your own week.';
+
+  @override
+  String get homeHouseholdChoose => 'Choose';
+
+  @override
+  String homeHouseholdChanged(String name) {
+    return 'Your home is now $name';
+  }
+
+  @override
+  String get homeHouseholdChangeFailed => 'Could not change home. Try again.';
+
+  @override
+  String get homeHouseholdGone => 'The household no longer exists.';
 }

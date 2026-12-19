@@ -10,6 +10,11 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/interfaces/user_repository.dart'
+    show HomeHouseholdChange;
+
+export 'package:butlery/repositories/interfaces/user_repository.dart'
+    show HomeHouseholdChange;
 
 /// The signed-in user's own profile, read-only. Listen for changes.
 abstract interface class OwnProfileReader implements Listenable {
@@ -166,6 +171,10 @@ abstract interface class OwnProfileEditor {
   /// See `UserSettingsWriter.markPantryAutoAddPrompted`.
   Future<void> markPantryAutoAddPrompted();
 
+  /// See `HomeHouseholdWriter.setHomeHousehold`. Throws a
+  /// [HomeHouseholdChangeException].
+  Future<HomeHouseholdChange> setHomeHousehold(String? householdId);
+
   /// See `UserSettingsWriter.markActivityFeedHintSeen`.
   Future<void> markActivityFeedHintSeen();
 
@@ -194,4 +203,35 @@ abstract interface class ProfileSession {
   /// Clear cache (useful for testing or manual refresh)
   void clearCache();
   void resetForLogout();
+}
+
+/// Why "Mitt hem" could not be changed; the profile keeps its earlier choice.
+sealed class HomeHouseholdChangeException implements Exception {
+  const HomeHouseholdChangeException();
+}
+
+/// The server refused: the household is gone or the person is not in it, or
+/// the account is not available.
+final class HomeHouseholdRefusedException extends HomeHouseholdChangeException {
+  const HomeHouseholdRefusedException();
+
+  @override
+  String toString() => 'HomeHouseholdRefusedException';
+}
+
+/// The server could not be reached; the change needs a connection.
+final class HomeHouseholdOfflineException extends HomeHouseholdChangeException {
+  const HomeHouseholdOfflineException();
+
+  @override
+  String toString() => 'HomeHouseholdOfflineException';
+}
+
+/// Any other failure.
+final class HomeHouseholdChangeFailedException
+    extends HomeHouseholdChangeException {
+  const HomeHouseholdChangeFailedException();
+
+  @override
+  String toString() => 'HomeHouseholdChangeFailedException';
 }

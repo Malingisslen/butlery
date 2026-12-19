@@ -37,6 +37,7 @@ FirebaseHouseholdWeekPlanRepository _repo(FakeFirebaseFirestore firestore) {
       isAuthenticated: true,
     );
   return FirebaseHouseholdWeekPlanRepository(
+    homeHouseholdFor: (_) => null,
     firestore: firestore,
     authRepository: auth,
   );

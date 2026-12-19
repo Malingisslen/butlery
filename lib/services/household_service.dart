@@ -70,6 +70,20 @@ class HouseholdService extends BaseService {
     return group.allMemberIds;
   }
 
+  /// The current user's households, for the "Mitt hem" row (BUT-2561 del 5c):
+  /// one query of at most 50. Null when they could not be read, which is not
+  /// the same as being in none.
+  Future<List<Household>?> householdsForCurrentUser() =>
+      executeServiceOperation(() async {
+        final repository = _links.households();
+        // The auth handle: `getForUser` answers only for the signed-in caller.
+        final userId = _links.currentUserId();
+        if (repository == null || userId == null) {
+          throw StateError('Households cannot be read');
+        }
+        return repository.getForUser(userId);
+      }, operationName: 'householdsForCurrentUser');
+
   /// The group the active household belongs to (BUT-2267), when this device
   /// has it loaded. It is the roster whose shares that household holds, so
   /// aggregating over any other household-marked group would pair one group's

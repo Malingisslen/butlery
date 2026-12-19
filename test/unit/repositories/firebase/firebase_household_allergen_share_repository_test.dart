@@ -44,6 +44,7 @@ FirebaseHouseholdAllergenShareRepository _repo(
     authRepository: mockAuth,
     auditRepository: auditRepository,
     householdRepository: FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: mockAuth,
     ),
@@ -79,6 +80,7 @@ _FailingDeleteRepo _failingDeleteRepo(
     authRepository: mockAuth,
     auditRepository: auditRepository,
     householdRepository: FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: mockAuth,
     ),

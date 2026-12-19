@@ -21,6 +21,8 @@ import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
+import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/notifications/notification_permission_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -42,6 +44,7 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../test_support/home_household_fixtures.dart';
 import '../state_host.dart';
 
 class _MockAuth extends Mock with ChangeNotifier implements AuthService {}
@@ -125,6 +128,7 @@ Future<void> _household() async {
   final fs = FakeFirebaseFirestore();
   final auth = TestServiceLocator.get<AuthRepository>();
   final households = FirebaseHouseholdRepository(
+    homeHouseholdFor: (_) => null,
     firestore: fs,
     authRepository: auth,
   );
@@ -135,6 +139,16 @@ Future<void> _household() async {
   );
   TestServiceLocator.registerSingleton<HouseholdRepository>(households);
   TestServiceLocator.registerSingleton<DinerProfileRepository>(diners);
+  // Mitt hushåll builds the "Mitt hem" row; one household reads as no row.
+  final householdService = MockHouseholdService();
+  when(() => householdService.hasHousehold).thenReturn(false);
+  when(
+    () => householdService.householdsForCurrentUser(),
+  ).thenAnswer((_) async => null);
+  TestServiceLocator.registerSingleton<HouseholdService>(householdService);
+  TestServiceLocator.registerSingleton<OwnProfileEditor>(
+    MockOwnProfileEditor(),
+  );
   TestServiceLocator.registerSingleton<HouseholdRosterService>(
     HouseholdRosterService(
       householdRepository: households,

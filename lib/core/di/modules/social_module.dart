@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:get_it/get_it.dart';
 
+import 'package:butlery/core/di/home_household_from_locator.dart';
 import 'package:butlery/core/di/household_links_from_locator.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/share_links_from_locator.dart';
@@ -199,6 +200,7 @@ class SocialModule implements DIModule {
     container.registerLazySingleton<HouseholdRepository>(
       () => FirebaseHouseholdRepository(
         authRepository: container<AuthRepository>(),
+        homeHouseholdFor: homeHouseholdFromProfile(container),
       ),
     );
 

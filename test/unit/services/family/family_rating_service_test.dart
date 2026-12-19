@@ -154,6 +154,7 @@ void main() {
     fs = FakeFirebaseFirestore();
     await _seedHousehold(fs);
     final householdRepo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: auth,
     );
@@ -242,6 +243,7 @@ void main() {
         fs,
         authRepository: auth,
         householdRepository: FirebaseHouseholdRepository(
+          homeHouseholdFor: (_) => null,
           firestore: fs,
           authRepository: auth,
         ),

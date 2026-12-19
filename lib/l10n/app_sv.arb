@@ -21016,5 +21016,50 @@
       }
     }
   },
-  "adminProposalNutritionEdit": "Ändring"
+  "adminProposalNutritionEdit": "Ändring",
+  "homeHouseholdSection": "Mitt hem",
+  "@homeHouseholdSection": {
+    "description": "BUT-2561 del 5c-ii: overline and row label of the home-household choice on Familj & hushåll, shown only to someone in two or more households."
+  },
+  "homeHouseholdSheetTitle": "Vilket hushåll är ditt hem?",
+  "@homeHouseholdSheetTitle": {
+    "description": "BUT-2561 del 5c-ii: title of the sheet where the home household is chosen."
+  },
+  "homeHouseholdSheetHint": "Veckomenyn, inköpslistan och skafferiet följer ditt hem.",
+  "@homeHouseholdSheetHint": {
+    "description": "BUT-2561 del 5c-ii: line under the title of the home-household sheet."
+  },
+  "homeHouseholdSharedWeek": "Delad vecka",
+  "@homeHouseholdSharedWeek": {
+    "description": "BUT-2561 del 5c-ii: subtitle of a household whose week applies to the person."
+  },
+  "homeHouseholdNoSharedWeek": "Ingen delad vecka",
+  "@homeHouseholdNoSharedWeek": {
+    "description": "BUT-2561 del 5c-ii: subtitle of a household whose week does not apply to the person."
+  },
+  "homeHouseholdCopyNote": "Du får en kopia av veckans och kommande veckors rätter som din egen vecka.",
+  "@homeHouseholdCopyNote": {
+    "description": "BUT-2561 del 5c-ii: shown only when the choice goes from a household with a shared week to one without."
+  },
+  "homeHouseholdChoose": "Välj",
+  "@homeHouseholdChoose": {
+    "description": "BUT-2561 del 5c-ii: the confirm button of the home-household sheet."
+  },
+  "homeHouseholdChanged": "Mitt hem är nu {name}",
+  "@homeHouseholdChanged": {
+    "description": "BUT-2561 del 5c-ii: snackbar after the home household was changed; pairs with commonUndo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeHouseholdChangeFailed": "Det gick inte att byta hem. Försök igen.",
+  "@homeHouseholdChangeFailed": {
+    "description": "BUT-2561 del 5c-ii: error line in the home-household sheet when the change was offline or failed, and in the snackbar when Ångra failed."
+  },
+  "homeHouseholdGone": "Hushållet finns inte längre.",
+  "@homeHouseholdGone": {
+    "description": "BUT-2561 del 5c-ii: error line when the server refused the choice because the household is gone or the person is not in it; the list is read again."
+  }
 }

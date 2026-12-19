@@ -93,6 +93,7 @@ void main() {
     fs = FakeFirebaseFirestore();
     final auth = TestServiceLocator.get<AuthRepository>();
     final householdRepo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: auth,
     );
@@ -347,6 +348,7 @@ void main() {
   test('a household the requester is not a member of yields no rows, and '
       'each decision leaves an audit row', () async {
     final repo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: TestServiceLocator.get<AuthRepository>(),
       auditRepository: FirebaseAuditRepository(fs),
@@ -384,7 +386,7 @@ class _ReadFails extends FirebaseHouseholdRepository {
     required super.authRepository,
     required this.failPantryFor,
     required this.failListFor,
-  });
+  }) : super(homeHouseholdFor: (_) => null);
 
   final Set<String> failPantryFor;
   final Set<String> failListFor;

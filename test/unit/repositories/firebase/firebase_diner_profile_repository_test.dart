@@ -35,6 +35,7 @@ FirebaseDinerProfileRepository _repo(
     isAuthenticated: true,
   );
   final householdRepo = FirebaseHouseholdRepository(
+    homeHouseholdFor: (_) => null,
     firestore: fs,
     authRepository: mockAuth,
   );

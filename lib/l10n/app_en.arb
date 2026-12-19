@@ -21002,5 +21002,50 @@
       }
     }
   },
-  "adminProposalNutritionEdit": "Change"
+  "adminProposalNutritionEdit": "Change",
+  "homeHouseholdSection": "My home",
+  "@homeHouseholdSection": {
+    "description": "BUT-2561 del 5c-ii: overline and row label of the home-household choice on Familj & hushåll, shown only to someone in two or more households."
+  },
+  "homeHouseholdSheetTitle": "Which household is your home?",
+  "@homeHouseholdSheetTitle": {
+    "description": "BUT-2561 del 5c-ii: title of the sheet where the home household is chosen."
+  },
+  "homeHouseholdSheetHint": "The weekly menu, shopping list and pantry follow your home.",
+  "@homeHouseholdSheetHint": {
+    "description": "BUT-2561 del 5c-ii: line under the title of the home-household sheet."
+  },
+  "homeHouseholdSharedWeek": "Shared week",
+  "@homeHouseholdSharedWeek": {
+    "description": "BUT-2561 del 5c-ii: subtitle of a household whose week applies to the person."
+  },
+  "homeHouseholdNoSharedWeek": "No shared week",
+  "@homeHouseholdNoSharedWeek": {
+    "description": "BUT-2561 del 5c-ii: subtitle of a household whose week does not apply to the person."
+  },
+  "homeHouseholdCopyNote": "You get a copy of this week's and the coming weeks' dishes as your own week.",
+  "@homeHouseholdCopyNote": {
+    "description": "BUT-2561 del 5c-ii: shown only when the choice goes from a household with a shared week to one without."
+  },
+  "homeHouseholdChoose": "Choose",
+  "@homeHouseholdChoose": {
+    "description": "BUT-2561 del 5c-ii: the confirm button of the home-household sheet."
+  },
+  "homeHouseholdChanged": "Your home is now {name}",
+  "@homeHouseholdChanged": {
+    "description": "BUT-2561 del 5c-ii: snackbar after the home household was changed; pairs with commonUndo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeHouseholdChangeFailed": "Could not change home. Try again.",
+  "@homeHouseholdChangeFailed": {
+    "description": "BUT-2561 del 5c-ii: error line in the home-household sheet when the change was offline or failed, and in the snackbar when Undo failed."
+  },
+  "homeHouseholdGone": "The household no longer exists.",
+  "@homeHouseholdGone": {
+    "description": "BUT-2561 del 5c-ii: error line when the server refused the choice because the household is gone or the person is not in it; the list is read again."
+  }
 }

@@ -9,6 +9,10 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/profile_field.dart';
 export 'package:butlery/models/profile_field.dart';
 
+/// What `setHomeHousehold` answered: whether the stored choice changed, and
+/// how many of the old household's weeks were copied to the person's own.
+typedef HomeHouseholdChange = ({bool changed, int weeksCopied});
+
 /// Repository interface for user profile data operations and management.
 /// This interface extends the base Repository pattern to provide specialized
 /// user profile operations including profile management, statistics tracking,
@@ -190,6 +194,15 @@ abstract class UserRepository extends Repository<UserProfile> {
   /// `update()` of the flag and a server-stamped change time, which the rules
   /// require to travel together; a full profile save never carries either.
   Future<void> setShowNameOnSharedDishes(String userId, bool enabled);
+
+  /// BUT-2561 del 5c: set or clear (null) "Mitt hem" through the
+  /// `setHomeHousehold` callable. Throws
+  /// the callable's `FirebaseFunctionsException` when it refuses or cannot be
+  /// reached; only the signed-in user may set their own.
+  Future<HomeHouseholdChange> setHomeHousehold(
+    String userId,
+    String? householdId,
+  );
 
   /// BUT-1050: persist that the one-time "add bought items to pantry?" prompt
   /// has been shown, with a targeted single-field set on the private settings

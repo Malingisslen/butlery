@@ -105,6 +105,7 @@ void main() {
     await fs.collection('households').doc(_hh).set(hh.toFirestore());
 
     final householdRepo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: TestServiceLocator.get<AuthRepository>(),
     );
