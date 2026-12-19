@@ -349,6 +349,32 @@ export {
   drainAggregations,
 } from "./scheduled/maintenance-dispatchers";
 
+// The scheduled tasks as Pub/Sub subscribers, ahead of the single clock job
+// that will publish to them. Below `setGlobalOptions` for the reason above.
+// Named one by one: the deploy workflow's `functions_only` check greps this
+// file for each name.
+export {
+  drainAggregationsTask,
+  deliverScheduledNotificationsTask,
+  pingSweeperTask,
+  cleanupInactiveGuestsTask,
+  runDueAccountDeletionsTask,
+  cleanupExpiredDeepLinksTask,
+  dailyAnalyticsTask,
+  cleanupOldAuditLogsTask,
+  cleanupOldRateLimitsTask,
+  suppressLowPerformersTask,
+  purgeDormantFamilyDataTask,
+  cleanupOldNotificationsTask,
+  cleanupOldSystemEventsTask,
+  cleanupExpiredSocialRequestsTask,
+  purgeExpiredAuditLogsTask,
+  cleanupDeletedIngredientsTask,
+  activateHouseholdRecipeAccessTask,
+  weeklyReportsTask,
+  cleanupSharedContentMetadataTask,
+} from "./scheduled/scheduled-task-subscribers";
+
 // BUT-627: Ping moderation
 export { pingSweeper } from "./scheduled/ping_sweeper";
 export { onPingCreated } from "./triggers/ping_onCreate";
