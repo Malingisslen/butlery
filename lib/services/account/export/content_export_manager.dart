@@ -100,8 +100,7 @@ class ContentExportManager {
   ///
   /// The amplifier is the shape to watch, not the dead probe: two reads under
   /// one catch means a refusal in the second discards the first's rows.
-  /// `exportMenus` below still has it (benign — its second query is granted),
-  /// and `shared_shopping_list_export.dart` shows the fix: give a refusable
+  /// `shared_shopping_list_export.dart` shows the fix: give a refusable
   /// probe its own inner try.
   Future<Map<String, dynamic>> exportRecipes(String userId) async {
     try {
@@ -145,22 +144,10 @@ class ContentExportManager {
     }
   }
 
-  /// Export all user menus (personal subcollection + shared top-level).
+  /// Export the menus the user saved or shared (top-level, `sharedByUserId`).
   Future<Map<String, dynamic>> exportMenus(String userId) async {
     try {
       final menus = <Map<String, dynamic>>[];
-
-      // Personal menus subcollection.
-      final personal = await ExportPaginationHelper.fetchCapped(
-        type: 'menus',
-        fetch: (max) => _exports.exportPersonalMenus(userId, maxDocuments: max),
-      );
-      for (final entry in personal.items) {
-        menus.add({
-          'menu_id': entry['id'],
-          'data': sanitizeForJson(entry['data']),
-        });
-      }
 
       // Top-level menus where the user is owner (sharedByUserId == userId).
       final shared = await ExportPaginationHelper.fetchCapped(
@@ -179,8 +166,7 @@ class ContentExportManager {
       return {
         'total_count': menus.length,
         'menus': menus,
-        // Per-sub-query flags, not merged-length-vs-one-cap (BUT-1662).
-        if (personal.truncated || shared.truncated) 'truncated': true,
+        if (shared.truncated) 'truncated': true,
       };
     } catch (e) {
       return _failed('menus', 'menus-export-failed', e);

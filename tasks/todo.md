@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-19): BUT-2581 listfrågor i dataexporten
+
+Se `tasks/but-2581-plan.md` (tråden "Rätta dataexporten för egna veckor").
+
 # Aktiv plan (2026-12-19): Ett schemajobb per miljö (kostnadsstädning)
 
 Se `tasks/scheduler-tick-plan.md` (tråden "Sänk kostnaderna i Google Cloud och Firebase", Malin ja 19 dec).

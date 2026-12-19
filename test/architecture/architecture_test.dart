@@ -839,8 +839,8 @@ void main() {
       );
     });
 
-    // BUT-1690: the weekly-menu repositories bound doc-ID prefix ranges with a
-    // trailing U+F8FF sentinel. Spelled as a literal character it is invisible,
+    // BUT-1690: a doc-ID prefix range is bounded with a trailing U+F8FF
+    // sentinel. Spelled as a literal character it is invisible,
     // so the range reads as `>= x AND < x` — one reviewer filed that as a
     // GDPR-export bug, and an encoding conversion could delete the sentinel
     // with no visible diff. The escape spelling keeps the bound readable.
@@ -865,9 +865,7 @@ void main() {
         reason:
             'A literal U+F8FF renders as nothing, so a Firestore prefix range '
             'bounded by it reads as degenerate and invites a "fix" that '
-            'silently empties the query. Use the escape form instead — see the '
-            'class doc in '
-            'lib/repositories/firebase/firebase_weekly_menu_plan_repository.dart.\n'
+            'silently empties the query. Use the escape form instead.\n'
             'Violations:\n${violations.join('\n')}',
       );
     });

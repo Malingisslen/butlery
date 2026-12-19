@@ -1,19 +1,8 @@
 /// Unit tests for FirebaseWeeklyMenuPlanRepository.
 ///
-/// Pure-Dart; FakeFirebaseFirestore. Guards the doc-ID prefix range queries
-/// in [removeRecipeFromAllPlans] (recipe-delete cascade) and [exportAllByUser]
-/// (GDPR export): a degenerate range (lower bound == upper bound) would match
-/// zero docs, silently breaking both the cascade and the export. These tests
-/// fail loudly if the upper bound loses its trailing U+F8FF sentinel — three of
-/// them go red on that mutation.
-///
-/// They cannot, however, tell the two SPELLINGS of a correct bound apart: a
-/// literal U+F8FF renders as nothing, so a working bound can read on screen as
-/// the degenerate `'${userId}_'` and get re-reported as a bug (BUT-1690 was
-/// filed that way, against code that had always worked). The escape spelling is
-/// enforced separately by `test/architecture/architecture_test.dart`.
-/// The third prefix range in this repository, [deleteAllByUser], is covered in
-/// `test/integration/firebase/repositories/weekly_menu_plan_repository_test.dart`.
+/// Pure-Dart; FakeFirebaseFirestore. Covers the recipe-delete cascade
+/// ([removeRecipeFromAllPlans]) and the GDPR export ([exportAllByUser]), which
+/// list a person's weeks by the stored `userId`.
 library;
 
 // ignore_for_file: subtype_of_sealed_class
@@ -103,12 +92,12 @@ Future<void> _seed(FakeFirebaseFirestore firestore, WeeklyMenuPlan plan) async {
 void main() {
   setUpAll(() => registerFallbackValue(const GetOptions()));
 
-  // Two consecutive weeks so each user owns >1 doc — the range query must
+  // Two consecutive weeks so each user owns >1 doc — the query must
   // sweep ALL of a user's weeks, not just one.
   final week1 = DateTime.utc(2026, 1, 12); // ISO week
   final week2 = DateTime.utc(2026, 1, 19);
 
-  group('removeRecipeFromAllPlans (doc-ID prefix range)', () {
+  group('removeRecipeFromAllPlans (owner\'s weeks)', () {
     test('scrubs the recipe from every one of the owner\'s plans', () async {
       final firestore = FakeFirebaseFirestore();
       final repo = _repo(firestore);
@@ -127,7 +116,6 @@ void main() {
         recipeId: _sharedRecipe,
       );
 
-      // A degenerate range would return 0 here — proving the bug.
       expect(affected, 2);
 
       for (final week in [week1, week2]) {
@@ -163,8 +151,55 @@ void main() {
           .doc(IsoWeekUtils.weekIdFor(_bob, IsoWeekUtils.weekStartOf(week1)))
           .get();
       final bobPlan = WeeklyMenuPlan.fromMap(bobDoc.id, bobDoc.data()!);
-      // Bob's plan ID shares no prefix with alice_, so the range must exclude it.
       expect(bobPlan.entries.any((e) => e.recipeId == _sharedRecipe), isTrue);
+    });
+  });
+
+  group('a week is the owner\'s by its stored userId, not by its id', () {
+    // The ids are the part of the fixture that disagrees with the field:
+    // a listing by id prefix would pick up and miss exactly these two.
+    const strayId = 'legacy-doc-1';
+    const lookalikeId = '${_alice}_2026-W99';
+
+    Future<FakeFirebaseFirestore> seeded() async {
+      final firestore = FakeFirebaseFirestore();
+      final col = firestore.collection(FirestoreCollections.weeklyMenuPlans);
+      final alicesStray = _plan(
+        userId: _alice,
+        date: week1,
+        withSharedRecipe: true,
+      );
+      await col.doc(strayId).set(alicesStray.toFirestore());
+      final bobsLookalike = _plan(
+        userId: _bob,
+        date: week1,
+        withSharedRecipe: true,
+      );
+      await col.doc(lookalikeId).set(bobsLookalike.toFirestore());
+      return firestore;
+    }
+
+    test('exportAllByUser lists the stored owner\'s week and not a '
+        'look-alike id', () async {
+      final exported = await _repo(await seeded()).exportAllByUser(_alice);
+
+      expect(exported.map((r) => r['id']), [strayId]);
+    });
+
+    test('removeRecipeFromAllPlans scrubs the stored owner\'s week and '
+        'leaves the look-alike id alone', () async {
+      final firestore = await seeded();
+
+      final changed = await _repo(
+        firestore,
+      ).removeRecipeFromAllPlans(userId: _alice, recipeId: _sharedRecipe);
+
+      expect(changed, 1);
+      final col = firestore.collection(FirestoreCollections.weeklyMenuPlans);
+      final stray = (await col.doc(strayId).get()).data()!;
+      expect(stray['entries'], isEmpty);
+      final lookalike = (await col.doc(lookalikeId).get()).data()!;
+      expect(lookalike['entries'], isNotEmpty);
     });
   });
 
@@ -278,7 +313,7 @@ void main() {
     });
   });
 
-  group('exportAllByUser (GDPR, doc-ID prefix range)', () {
+  group('exportAllByUser (GDPR, owner\'s weeks)', () {
     test('exports every plan owned by the user', () async {
       final firestore = FakeFirebaseFirestore();
       final repo = _repo(firestore);
@@ -288,7 +323,6 @@ void main() {
 
       final exported = await repo.exportAllByUser(_alice);
 
-      // A degenerate range would export nothing — the GDPR bug.
       expect(exported, hasLength(2));
       final ids = exported.map((row) => row['id'] as String).toSet();
       expect(
@@ -899,19 +933,12 @@ void main() {
       when(() => doc.reference).thenReturn(ref);
       final result = _MockQuerySnapshot();
       when(() => result.docs).thenReturn([doc]);
-      final upper = _MockQuery();
-      when(() => upper.get()).thenAnswer((_) async => result);
-      final lower = _MockQuery();
-      when(
-        () => lower.where(any(), isLessThan: any(named: 'isLessThan')),
-      ).thenReturn(upper);
+      final query = _MockQuery();
+      when(() => query.get()).thenAnswer((_) async => result);
       final col = _MockCollectionRef();
       when(
-        () => col.where(
-          any(),
-          isGreaterThanOrEqualTo: any(named: 'isGreaterThanOrEqualTo'),
-        ),
-      ).thenReturn(lower);
+        () => col.where(any(), isEqualTo: any(named: 'isEqualTo')),
+      ).thenReturn(query);
       return _mockedRepo(col);
     }
 
