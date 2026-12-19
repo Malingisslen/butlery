@@ -29,9 +29,11 @@ class NutritionOwnParts {
       return false;
     }
     final next = rows[index + 1];
-    // Dart's `\b` knows only ASCII letters, so the word is bounded by hand.
+    // Dart's `\b` knows only ASCII letters, so the end of the word is bounded
+    // by hand; the word may be the end of a compound ("Spenat" above
+    // "babyspenat") but not sit inside another word ("Ris" in "grisfärs").
     final named = RegExp(
-      '(?<![a-zåäö])${RegExp.escape(label)}(?![a-zåäö])',
+      '${RegExp.escape(label)}(?![a-zåäö])',
     ).hasMatch(next.raw.toLowerCase());
     return named && _digit.hasMatch(next.raw);
   }
