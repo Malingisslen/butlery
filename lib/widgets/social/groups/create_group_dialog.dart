@@ -316,7 +316,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               onPrimaryAction: _isCreating ? null : _createGroup,
               onSecondaryAction: () => Navigator.of(context).pop(),
               isLoading: _isCreating,
-              primaryActionIcon: ButleryIcons.usersPlus,
             ),
           ],
         ),
