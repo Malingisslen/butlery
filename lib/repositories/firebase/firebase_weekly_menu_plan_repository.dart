@@ -17,17 +17,10 @@ import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 ///
 /// Top-level collection (one doc per user per ISO week). Doc ID is
 /// `{userId}_{YYYY}-W{WW}` so generation re-runs upsert into the same
-/// document instead of creating duplicates. Owner-scoped via the userId
-/// prefix in the doc ID — see firestore.rules.
+/// document instead of creating duplicates.
 ///
-/// The doc-ID prefix ranges below stop at `{userId}_` plus a U+F8FF sentinel,
-/// and that sentinel is load-bearing: without it the bounds collapse to
-/// `>= x AND < x`, which matches zero documents — silently emptying the GDPR
-/// export and turning the recipe-delete cascade into a no-op rather than
-/// failing. Always spell it as the six-character escape, never as a literal
-/// U+F8FF character: the literal renders as nothing, so the range reads as
-/// degenerate and gets re-reported as a bug (BUT-1690 was filed that way).
-/// `test/architecture/architecture_test.dart` enforces the escape spelling.
+/// A list of a person's weeks filters on `userId`: `firestore.rules` checks
+/// a list against the stored owner, and refuses a doc-ID range (BUT-2581).
 class FirebaseWeeklyMenuPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
     implements WeeklyMenuPlanRepository {
@@ -235,12 +228,7 @@ class FirebaseWeeklyMenuPlanRepository
       resourceType: collectionName,
     );
 
-    // Doc IDs are prefixed with userId, so a range query bounded by the
-    // prefix gives us only this user's docs without an extra index.
-    final snapshot = await collection
-        .where(FieldPath.documentId, isGreaterThanOrEqualTo: '${userId}_')
-        .where(FieldPath.documentId, isLessThan: '${userId}_\uf8ff')
-        .get();
+    final snapshot = await collection.where('userId', isEqualTo: userId).get();
 
     if (snapshot.docs.isEmpty) return 0;
 
@@ -274,13 +262,7 @@ class FirebaseWeeklyMenuPlanRepository
       auditRepository: auditRepository,
     );
 
-    // Doc-ID prefix range gives us only this user's plans — same trick as
-    // deleteAllByUser. Typical user has 4–12 plans so a single read +
-    // in-memory filter is cheap; saves an extra denormalized index.
-    final snapshot = await collection
-        .where(FieldPath.documentId, isGreaterThanOrEqualTo: '${userId}_')
-        .where(FieldPath.documentId, isLessThan: '${userId}_\uf8ff')
-        .get();
+    final snapshot = await collection.where('userId', isEqualTo: userId).get();
 
     if (snapshot.docs.isEmpty) return 0;
 
@@ -359,9 +341,8 @@ class FirebaseWeeklyMenuPlanRepository
     String userId, {
     int maxDocuments = 260,
   }) async {
-    // GDPR Article 20: caller must be exporting their own data. Doc-ID
-    // prefix already binds rows to userId, but ownership assertion here
-    // guards against a misuse where a caller passes another userId.
+    // GDPR Article 20: caller must be exporting their own data. The ownership
+    // assertion guards against a caller passing another userId.
     await validateOwnership(
       currentUserId: requireCurrentUserId(),
       resourceOwnerId: userId,
@@ -369,8 +350,7 @@ class FirebaseWeeklyMenuPlanRepository
     );
 
     final snapshot = await collection
-        .where(FieldPath.documentId, isGreaterThanOrEqualTo: '${userId}_')
-        .where(FieldPath.documentId, isLessThan: '${userId}_\uf8ff')
+        .where('userId', isEqualTo: userId)
         .limit(maxDocuments)
         .get();
 
