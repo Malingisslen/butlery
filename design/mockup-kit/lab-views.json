@@ -10,11 +10,11 @@
   "lib/views/more/app_settings_view.dart": "c494595e2a97",
   "lib/views/more/more_view.dart": "c9a03ecd89bc",
   "lib/views/pantry/pantry_view.dart": "140416430e1b",
-  "lib/views/recipe_detail": "edabc78cbfb4",
-  "lib/views/recipe_detail_view.dart": "06987fdfa26e",
+  "lib/views/recipe_detail": "b0a7037fe767",
+  "lib/views/recipe_detail_view.dart": "c284efb4de9c",
   "lib/views/skriv_sjalv_recept_view.dart": "9ab937834cdc",
   "lib/views/sync/sync_queue_view.dart": "e25624cc2492",
-  "lib/views/unified_shopping": "962cc695ff58",
+  "lib/views/unified_shopping": "9f28ab45417c",
   "lib/views/unified_shopping_view.dart": "0c4a85e37597",
   "lib/views/veckomeny_view.dart": "286c25878a55"
 }
