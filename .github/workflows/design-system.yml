@@ -54,3 +54,4 @@ jobs:
           node tools/gen-css.mjs --check
           node tools/test-generated.mjs
           node tools/test-generated-dark.mjs
+          node tools/lab-defaults-check.mjs
