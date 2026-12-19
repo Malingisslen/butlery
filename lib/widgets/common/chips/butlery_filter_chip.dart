@@ -7,7 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
+import 'package:butlery/widgets/common/chips/chip_press_shell.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
 /// One of a set the user switches on and off, with the chosen ones marked by
@@ -31,8 +31,7 @@ class ButleryFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedPressable(
-      enableHapticFeedback: false,
+    return ChipPressShell(
       enabled: onSelected != null,
       child: PressFill(
         surface: selected ? PressSurface.ink : PressSurface.base,

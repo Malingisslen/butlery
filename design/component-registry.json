@@ -12,7 +12,7 @@
     },
     {
       "kitClass": "b-chip",
-      "widget": "ButleryFilterChip / ButleryActionChip",
+      "widget": "ButleryFilterChip / ButleryActionChip / ChipPressShell",
       "path": "lib/widgets/common/chips/"
     },
     {
@@ -104,6 +104,36 @@
       "kitClass": "b-hairline-tile",
       "widget": "HairlineTile",
       "path": "lib/widgets/common/list/hairline_tile.dart"
+    },
+    {
+      "kitClass": "b-chip-choice",
+      "widget": "ChoiceOption",
+      "path": "lib/widgets/common/buttons/choice_option.dart"
+    },
+    {
+      "kitClass": "b-card-surface",
+      "widget": "ButleryCardSurface",
+      "path": "lib/widgets/common/surfaces/butlery_card_surface.dart"
+    },
+    {
+      "kitClass": "b-btn-provider",
+      "widget": "ProviderButton",
+      "path": "lib/widgets/common/brand/provider_button.dart"
+    },
+    {
+      "kitClass": "b-snackbar-action",
+      "widget": "InkSnackBarAction",
+      "path": "lib/widgets/common/feedback/ink_snack_bar_action.dart"
+    },
+    {
+      "kitClass": "b-topbar-select",
+      "widget": "ButleryTopBar",
+      "path": "lib/widgets/common/butlery_top_bar.dart"
+    },
+    {
+      "kitClass": "b-stepper-toggle",
+      "widget": "PortionScaler",
+      "path": "lib/widgets/common/input/portion_scaler.dart"
     },
     {
       "kitClass": "b-own-weeks",

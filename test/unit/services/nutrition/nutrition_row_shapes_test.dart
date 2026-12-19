@@ -180,5 +180,94 @@ void main() {
       expect(line.food?.name, 'Paprika grön gul röd');
       expect(line.grams, 480);
     });
+
+    test('one piece with its weight after a comma counts that weight', () {
+      final line = read('1 bit rotselleri, ca 200 g').single;
+      expect(line.status, NutritionLineStatus.counted);
+      expect(line.food?.name, 'Rotselleri');
+      expect(line.grams, 200);
+    });
+
+    test('the same row as the import stores it counts the same weight', () {
+      final line = sum([
+        const RecipeIngredient(
+          name: 'rotselleri, ca 200 g',
+          raw: '1 bit rotselleri, ca 200 g',
+          amount: 1,
+          unit: 'bit',
+        ),
+      ]).lines.single;
+      expect(line.grams, 200);
+    });
+
+    test(
+      'several pieces keep the table weight, the comma weight is unclear',
+      () {
+        final line = read('2 st rotselleri, ca 200 g').single;
+        // Two pieces at the table's 500 g each; whether 200 g is per piece or
+        // for both is not said.
+        expect(line.grams, 1000);
+      },
+    );
+  });
+
+  group('a row that points to a part of the same recipe', () {
+    RecipeIngredient inPart(String raw, String section) =>
+        RecipeIngredient(name: '', raw: raw, section: section);
+
+    test('is listed as left out and does not count the part twice', () {
+      final lines = sum([
+        inPart('4 dl avorioris', 'Risotto grundrecept'),
+        inPart('4 portioner risotto (se grundrecept)', 'Arancini'),
+      ]).lines;
+      expect(lines.first.status, NutritionLineStatus.counted);
+      expect(lines.last.status, NutritionLineStatus.notIncluded);
+      expect(lines.last.minor, isTrue);
+    });
+
+    test('also finds the heading when the import kept it as a row', () {
+      final lines = sum([
+        row('Risotto grundrecept'),
+        row('4 dl avorioris'),
+        row('4 portioner risotto (se grundrecept)'),
+      ]).lines;
+      expect(lines.last.status, NutritionLineStatus.notIncluded);
+    });
+
+    test('is not its own heading', () {
+      final lines = sum([row('smör (se grundrecept)')]).lines;
+      expect(lines.single.status, isNot(NutritionLineStatus.notIncluded));
+    });
+
+    test('is not its own section either', () {
+      final lines = sum([
+        inPart('4 portioner risotto (se grundrecept)', 'Risotto grundrecept'),
+      ]).lines;
+      expect(lines.single.status, isNot(NutritionLineStatus.notIncluded));
+    });
+
+    test('needs the word the row refers to in the heading', () {
+      final lines = sum([
+        row('Smör'),
+        row('1 portion smör (se sidan 5)'),
+      ]).lines;
+      expect(lines.last.status, isNot(NutritionLineStatus.notIncluded));
+    });
+
+    test('is not taken for one when the heading names another food', () {
+      final lines = sum([
+        inPart('4 dl avorioris', 'Annat grundrecept'),
+        inPart('4 portioner pastasås (se grundrecept)', 'Sås'),
+      ]).lines;
+      expect(lines.last.status, isNot(NutritionLineStatus.notIncluded));
+    });
+
+    test('is not taken for one when no heading names the food', () {
+      final lines = sum([
+        inPart('4 dl avorioris', 'Risotto'),
+        inPart('4 portioner pastasås (se grundrecept)', 'Sås'),
+      ]).lines;
+      expect(lines.last.status, isNot(NutritionLineStatus.notIncluded));
+    });
   });
 }

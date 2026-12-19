@@ -69,6 +69,7 @@ class NutritionLineReader {
     'nät',
     'näten',
   };
+  static const _pieces = {'bit', 'bitar', 'st', 'stycke', 'stycken'};
   static final _grossAfterComma = RegExp(
     r',\s*(?:ca\.?\s*)?([\d½¼¾.,]+)\s*(g|kg|dl|cl|ml)\b.*$',
     caseSensitive: false,
@@ -278,7 +279,10 @@ class NutritionLineReader {
   static RecipeIngredient? _containerGross(String t, RecipeIngredient derived) {
     final unit = derived.unit?.toLowerCase();
     final count = derived.amount;
-    if (count == null || unit == null || !_containers.contains(unit)) {
+    // "1 bit rotselleri, ca 200 g": the weight beside the piece is its own.
+    if (count == null ||
+        unit == null ||
+        !(_containers.contains(unit) || _pieces.contains(unit))) {
       return null;
     }
     final paren = _trailingParen.firstMatch(t);

@@ -9,7 +9,7 @@ const MODULAR_RULE = 'Delade ändringar förs in som token eller i den delade ko
 const COMPONENT_MAP = {
   'b-btn': ['FormButton', 'lib/widgets/common/buttons/hero_button.dart'],
   'b-iconbtn': ['AppIconButton', 'lib/widgets/common/buttons/app_icon_button.dart'],
-  'b-chip': ['ButleryFilterChip / ButleryActionChip', 'lib/widgets/common/chips/'],
+  'b-chip': ['ButleryFilterChip / ButleryActionChip / ChipPressShell', 'lib/widgets/common/chips/'],
   'b-row': ['ButleryListRow', 'lib/widgets/common/list/butlery_list.dart'],
   'b-section': ['ButleryListSection', 'lib/widgets/common/list/butlery_list.dart'],
   'b-card': ['StyledCard', 'lib/widgets/common/cards/styled_card.dart'],
@@ -28,6 +28,12 @@ const COMPONENT_MAP = {
   'b-avatar': ['AvatarCircle', 'lib/widgets/common/avatar_circle.dart'],
   'b-pill': ['UnifiedBadge / ButleryBetygPill', 'lib/widgets/common/badges/unified_badge.dart'],
   'b-hairline-tile': ['HairlineTile', 'lib/widgets/common/list/hairline_tile.dart'],
+  'b-chip-choice': ['ChoiceOption', 'lib/widgets/common/buttons/choice_option.dart'],
+  'b-card-surface': ['ButleryCardSurface', 'lib/widgets/common/surfaces/butlery_card_surface.dart'],
+  'b-btn-provider': ['ProviderButton', 'lib/widgets/common/brand/provider_button.dart'],
+  'b-snackbar-action': ['InkSnackBarAction', 'lib/widgets/common/feedback/ink_snack_bar_action.dart'],
+  'b-topbar-select': ['ButleryTopBar', 'lib/widgets/common/butlery_top_bar.dart'],
+  'b-stepper-toggle': ['PortionScaler', 'lib/widgets/common/input/portion_scaler.dart'],
   'b-own-weeks': ['OwnWeeksSection', 'lib/widgets/common/menu_persistence/own_weeks_section.dart'],
   'b-saved-menus-head': ['SavedMenusSheetHeader', 'lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart'],
 };

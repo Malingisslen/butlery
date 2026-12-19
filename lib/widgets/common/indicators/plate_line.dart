@@ -429,6 +429,10 @@ class BusyButtonSemantics extends StatelessWidget {
   /// Knappen.
   final Widget child;
 
+  /// The words a button shows: the busy label while busy, else its name.
+  static String visibleLabel(bool busy, String name, String? busyLabel) =>
+      busy ? (busyLabel ?? name) : name;
+
   @override
   Widget build(BuildContext context) {
     if (!busy) return child;
