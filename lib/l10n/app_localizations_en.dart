@@ -23012,7 +23012,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekTemplateSectionMine => 'My templates';
 
   @override
-  String get weekTemplateSectionSavedMenus => 'Saved menus';
+  String get weekTemplateSectionSavedMenus => 'Saved weeks';
 
   @override
   String weekTemplateRowSubtitle(int dishes) {

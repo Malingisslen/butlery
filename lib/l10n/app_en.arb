@@ -18850,7 +18850,7 @@
   "weekTemplateSaveFailed": "The template could not be saved",
   "weekTemplatesAndSavedMenus": "Templates and saved menus",
   "weekTemplateSectionMine": "My templates",
-  "weekTemplateSectionSavedMenus": "Saved menus",
+  "weekTemplateSectionSavedMenus": "Saved weeks",
   "weekTemplateRowSubtitle": "Whole week · {dishes, plural, =1{1 dish} other{{dishes} dishes}}",
   "@weekTemplateRowSubtitle": {
     "placeholders": {

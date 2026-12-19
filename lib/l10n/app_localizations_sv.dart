@@ -22812,7 +22812,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weekTemplateSectionMine => 'Mina mallar';
 
   @override
-  String get weekTemplateSectionSavedMenus => 'Sparade menyer';
+  String get weekTemplateSectionSavedMenus => 'Sparade veckor';
 
   @override
   String weekTemplateRowSubtitle(int dishes) {
