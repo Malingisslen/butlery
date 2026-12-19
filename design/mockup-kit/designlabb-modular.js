@@ -27,6 +27,7 @@ const COMPONENT_MAP = {
   'b-bottomnav': ['ButleryBottomNavigation', 'lib/widgets/common/navigation/butlery_bottom_navigation.dart'],
   'b-avatar': ['AvatarCircle', 'lib/widgets/common/avatar_circle.dart'],
   'b-pill': ['UnifiedBadge / ButleryBetygPill', 'lib/widgets/common/badges/unified_badge.dart'],
+  'b-hairline-tile': ['HairlineTile', 'lib/widgets/common/list/hairline_tile.dart'],
 };
 // END GENERATED COMPONENT_MAP
 function moduleOf(sel) {

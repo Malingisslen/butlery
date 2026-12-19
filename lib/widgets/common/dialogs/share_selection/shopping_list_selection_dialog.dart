@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
-import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -60,10 +60,7 @@ class _ShoppingListSelectionDialogState
       contentPadding: const EdgeInsets.symmetric(
         vertical: AppDimensions.space4,
       ),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: _buildContent(context),
-      ),
+      content: SizedBox(width: double.maxFinite, child: _buildContent(context)),
       actions: stackedDialogActions([
         const DialogCancelButton(),
         if (_selected != null)
@@ -79,9 +76,7 @@ class _ShoppingListSelectionDialogState
     if (_isLoading) {
       return Padding(
         padding: const EdgeInsets.all(AppDimensions.space12),
-        child: StateWidget.loading(
-          message: context.l10n.loadingShoppingLists,
-        ),
+        child: StateWidget.loading(message: context.l10n.loadingShoppingLists),
       );
     }
 
@@ -112,15 +107,11 @@ class _ShoppingListSelectionDialogState
         mainAxisSize: MainAxisSize.min,
         children: _lists
             .map(
-              (list) => ButleryControlFocus(
-                child: RadioListTile<String>(
-                  key: ValueKey('share-shopping-list-${list.id}'),
-                  value: list.id,
-                  title: Text(list.name),
-                  subtitle: Text(
-                    context.l10n.shoppingItemCount(list.itemCount),
-                  ),
-                ),
+              (list) => ButleryRadioRow<String>(
+                key: ValueKey('share-shopping-list-${list.id}'),
+                value: list.id,
+                title: list.name,
+                subtitle: context.l10n.shoppingItemCount(list.itemCount),
               ),
             )
             .toList(),

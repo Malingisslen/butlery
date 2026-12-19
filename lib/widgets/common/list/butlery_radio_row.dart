@@ -8,12 +8,14 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/list/hairline_tile.dart';
 
 class ButleryRadioRow<T> extends StatelessWidget {
   const ButleryRadioRow({
     required this.title,
     required this.value,
     this.subtitle,
+    this.subtitleWidget,
     this.enabled = true,
     super.key,
   });
@@ -21,16 +23,23 @@ class ButleryRadioRow<T> extends StatelessWidget {
   final String title;
   final T value;
   final String? subtitle;
+
+  /// A subtitle that is more than a string, such as a field under the choice.
+  /// Wins over [subtitle].
+  final Widget? subtitleWidget;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return ButleryControlFocus(
-      child: RadioListTile<T>(
-        title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle!),
-        value: value,
-        enabled: enabled,
+      child: HairlineTile(
+        child: RadioListTile<T>(
+          title: Text(title),
+          subtitle:
+              subtitleWidget ?? (subtitle == null ? null : Text(subtitle!)),
+          value: value,
+          enabled: enabled,
+        ),
       ),
     );
   }

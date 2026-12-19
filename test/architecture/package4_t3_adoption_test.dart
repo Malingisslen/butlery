@@ -119,18 +119,23 @@ void main() {
     );
   });
 
-  test('the radio rows carry the focus ring and 48 dp (P4-U10, P4-U16)', () {
+  test('the radio rows are ButleryRadioRow, which carries the focus ring and '
+      '48 dp (P4-U10, P4-U16)', () {
     for (final path in [
       'lib/widgets/common/dialogs/share_selection/shopping_list_selection_dialog.dart',
       'lib/widgets/common/dialogs/recipe_add_to_list_dialog.dart',
+      'lib/widgets/common/dialogs/share_selection/menu_week_selection_dialog.dart',
     ]) {
       final code = _code(path);
       expect(
-        RegExp(
-          r'ButleryControlFocus\(\s*child:\s*RadioListTile',
-        ).hasMatch(code),
+        code.contains('ButleryRadioRow<'),
         isTrue,
-        reason: '$path must wrap each RadioListTile in ButleryControlFocus',
+        reason: '$path must build its radio rows with ButleryRadioRow',
+      );
+      expect(
+        code.contains('RadioListTile'),
+        isFalse,
+        reason: '$path must not draw a raw RadioListTile',
       );
     }
   });
