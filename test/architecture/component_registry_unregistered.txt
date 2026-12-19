@@ -17,7 +17,6 @@ ButleryAnimatedDisc
 ButleryAnimatedOutlinedBox
 ButleryAppFocusRing
 ButleryCancelSelectionButton
-ButleryCardSurface
 ButleryCartFab
 ButleryCheckboxGrid
 ButleryCheckboxMark
@@ -69,7 +68,6 @@ ButleryWordmark
 ButtonPlateLine
 ButtonRow
 CheckRow
-ChoiceOption
 ConnectionDot
 ContentCard
 ContentSizedGrid
@@ -104,7 +102,6 @@ HoverableCard
 ImageFailedPlate
 ImageSourceButtons
 IngredientSuggestionList
-InkSnackBarAction
 InlineDestructiveConfirmation
 InlineError
 InlineWarning
@@ -136,7 +133,6 @@ PressFill
 PressScale
 PressUnchanged
 ProgressOverlay
-ProviderButton
 PulseDot
 PwaInstallBanner
 QueueAwareActions

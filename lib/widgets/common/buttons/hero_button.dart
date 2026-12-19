@@ -175,7 +175,7 @@ class _FilledAction extends StatelessWidget {
     final Widget text = content != null && !busy
         ? content!
         : Text(
-            busy ? (busyLabel ?? label) : label,
+            BusyButtonSemantics.visibleLabel(busy, label, busyLabel),
             semanticsLabel: busy ? null : semanticLabel,
             // BUT-2219: a label wraps rather than ellipsising; a button never
             // cuts its name.
