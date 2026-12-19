@@ -79,6 +79,7 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "findUserByEmail", // social/find-user-by-email.ts — BUT-2264 friend search by exact address (enforceAppCheck: true)
   "joinGroupHousehold", // family/join-group-household.ts — BUT-2267 join a group's household (enforceAppCheck: true)
   "startHouseholdWeek", // family/start-household-week.ts — BUT-2561 move the group's coming weeks into the household's week (enforceAppCheck: true)
+  "setHomeHousehold", // family/set-home-household.ts — hushållet del 5c, the "Mitt hem" choice and its week copy (enforceAppCheck: true)
   "setHouseholdRecipeShare", // family/set-household-recipe-share.ts — BUT-2561 del 3b share one's recipes with a household (enforceAppCheck: true)
   "mergeOwnPantryIntoHousehold", // family/merge-own-pantry.ts — BUT-2561 del 4 move one's own pantry into the household's (enforceAppCheck: true)
   "mergeOwnMealBoxesIntoHousehold", // family/merge-own-meal-boxes.ts — BUT-2561 del 4 move one's own meal boxes into the household's (enforceAppCheck: true)

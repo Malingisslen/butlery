@@ -7,7 +7,7 @@
  * when they are left alone in it, or when the group link goes.
  *
  * The week applied to a member when the household was the one their app
- * picks (`pickActiveHousehold`), was linked to a group, had at least two
+ * picks (`pickActiveHousehold`, with their "Mitt hem" choice), was linked to a group, had at least two
  * members and had `householdWeekStartedAt`, which only `startHouseholdWeek`
  * writes, and only once an app with the household week on has shown it.
  *
@@ -27,10 +27,12 @@
 import { logger } from "firebase-functions/logger";
 import {
   DocumentData,
+  DocumentReference,
   DocumentSnapshot,
   FieldPath,
   Firestore,
   Timestamp,
+  Transaction,
 } from "firebase-admin/firestore";
 import { randomUUID } from "crypto";
 import { Collections } from "../shared/collections";
@@ -39,8 +41,10 @@ import { memberIdsOf, membersOf } from "./group-household";
 import {
   HouseholdChoice,
   MAX_HOUSEHOLDS_PER_USER,
+  homeHouseholdIdOf,
   isLinkedToGroup,
   pickActiveHousehold,
+  userSettingsRef,
 } from "./active-household";
 import { WEEK_SCHEMA_VERSION, currentWeekKey } from "./start-household-week";
 
@@ -110,12 +114,14 @@ export function weekStoppedFor(
   after: DocumentData | undefined,
   others: HouseholdChoice[],
   uid: string,
+  homeHouseholdId: string | null = null,
 ): boolean {
   const rest = others.filter((h) => h.id !== householdId);
-  const then = pickActiveHousehold([...rest, { id: householdId, data: before }], uid);
+  const then = pickActiveHousehold(
+    [...rest, { id: householdId, data: before }], uid, homeHouseholdId);
   if (then?.id !== householdId) return false;
   const nowSet = after === undefined ? rest : [...rest, { id: householdId, data: after }];
-  const now = pickActiveHousehold(nowSet, uid);
+  const now = pickActiveHousehold(nowSet, uid, homeHouseholdId);
   return now === null || !householdWeekCanApply(now.data, uid);
 }
 
@@ -198,6 +204,44 @@ export interface HandoverResult {
 }
 
 /**
+ * Inside [tx]: copies [householdRef]'s weeks from this ISO week on (at most
+ * [HANDOVER_WEEK_CAP]) to [uid]'s own weeks where [mayWriteOver] allows.
+ * Does every read before its first write, so a caller may only have read
+ * before calling it. Returns the number of weeks written.
+ */
+export async function copyHouseholdWeeksInTx(
+  db: Firestore,
+  tx: Transaction,
+  householdRef: DocumentReference,
+  uid: string,
+  sinceMs: number | null,
+  now: Date,
+  mintRevId: () => string,
+): Promise<number> {
+  // A document-id range returns the weeks in id order, oldest first.
+  const weeksCol = householdRef.collection(Collections.householdWeeks);
+  const weeks = await tx.get(weeksCol
+    .where(FieldPath.documentId(), ">=", weeksCol.doc(currentWeekKey(now)))
+    .limit(HANDOVER_WEEK_CAP));
+  if (weeks.empty) return 0;
+  const ownRefs = weeks.docs.map((w) =>
+    db.collection(WEEKLY_MENU_PLANS).doc(`${uid}_${w.id}`));
+  const owns: DocumentSnapshot[] = [];
+  for (const ref of ownRefs) owns.push(await tx.get(ref));
+
+  let count = 0;
+  weeks.docs.forEach((w, i) => {
+    const own = owns[i].exists ? owns[i].data() : undefined;
+    if (!mayWriteOver(own, sinceMs)) return;
+    const copy = personalWeekCopy(uid, w.data(), now, mintRevId());
+    if (copy === null) return;
+    tx.set(ownRefs[i], copy);
+    count++;
+  });
+  return count;
+}
+
+/**
  * Copies the household's weeks to each member the week stopped applying to.
  * Reads nothing when no member can have lost it.
  */
@@ -216,47 +260,39 @@ export async function handOverHouseholdWeek(
   if (candidates.length === 0) return result;
 
   const householdRef = db.collection(Collections.households).doc(householdId);
-  const weekKey = currentWeekKey(now);
   for (const uid of candidates) {
-    const others = await db.collection(Collections.households)
-      .where("memberUserIds", "array-contains", uid)
-      .limit(MAX_HOUSEHOLDS_PER_USER)
-      .get();
+    const settingsRef = userSettingsRef(db, uid);
+    const [others, settings] = await Promise.all([
+      db.collection(Collections.households)
+        .where("memberUserIds", "array-contains", uid)
+        .limit(MAX_HOUSEHOLDS_PER_USER)
+        .get(),
+      settingsRef.get(),
+    ]);
     const choices = others.docs.map((d) => ({ id: d.id, data: d.data() }));
-    if (!weekStoppedFor(householdId, before, after, choices, uid)) continue;
+    const home = homeHouseholdIdOf(settings.data());
+    if (!weekStoppedFor(householdId, before, after, choices, uid, home)) continue;
     const sinceMs = appliedSinceMs(before, uid);
+    const rest = choices.filter((h) => h.id !== householdId);
 
     const written = await db.runTransaction(async (tx) => {
       const fresh = await tx.get(householdRef);
+      const freshData = fresh.exists ? fresh.data() : undefined;
+      const freshSettings = await tx.get(settingsRef);
+      const freshHome = homeHouseholdIdOf(freshSettings.data());
       // Rejoined, or the week applies again: the event is stale.
-      if (householdWeekCanApply(fresh.exists ? fresh.data() : undefined, uid)) return 0;
+      if (freshData !== undefined && householdWeekCanApply(freshData, uid) &&
+          pickActiveHousehold(
+            [...rest, { id: householdId, data: freshData }], uid, freshHome,
+          )?.id === householdId) {
+        return 0;
+      }
       const marker = await tx.get(
         db.collection(Collections.erasuresInProgress).doc(uid));
       if (erasureUnderway(marker, now.getTime())) return 0;
       const profile = await tx.get(db.collection(Collections.users).doc(uid));
       if (!profile.exists) return 0;
-
-      // A document-id range returns the weeks in id order, oldest first.
-      const weeksCol = householdRef.collection(Collections.householdWeeks);
-      const weeks = await tx.get(weeksCol
-        .where(FieldPath.documentId(), ">=", weeksCol.doc(weekKey))
-        .limit(HANDOVER_WEEK_CAP));
-      if (weeks.empty) return 0;
-      const ownRefs = weeks.docs.map((w) =>
-        db.collection(WEEKLY_MENU_PLANS).doc(`${uid}_${w.id}`));
-      const owns: DocumentSnapshot[] = [];
-      for (const ref of ownRefs) owns.push(await tx.get(ref));
-
-      let count = 0;
-      weeks.docs.forEach((w, i) => {
-        const own = owns[i].exists ? owns[i].data() : undefined;
-        if (!mayWriteOver(own, sinceMs)) return;
-        const copy = personalWeekCopy(uid, w.data(), now, mintRevId());
-        if (copy === null) return;
-        tx.set(ownRefs[i], copy);
-        count++;
-      });
-      return count;
+      return copyHouseholdWeeksInTx(db, tx, householdRef, uid, sinceMs, now, mintRevId);
     });
     if (written > 0) {
       result.handedOver++;

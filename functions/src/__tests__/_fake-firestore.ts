@@ -37,7 +37,7 @@ import { FieldPath, FieldValue, Firestore, Timestamp } from "firebase-admin/fire
 export type FakeDoc = Record<string, unknown>;
 
 export interface FakeWrite {
-  op: "set" | "update" | "delete";
+  op: "set" | "update" | "delete" | "merge";
   path: string;
   /** The payload exactly as the caller passed it, sentinels UNRESOLVED. */
   data?: FakeDoc;
@@ -115,7 +115,7 @@ export interface FakeColRef extends FakeQuery {
 }
 
 interface Pending {
-  op: "set" | "update" | "delete";
+  op: "set" | "update" | "delete" | "merge";
   path: string;
   data?: FakeDoc;
 }
@@ -130,6 +130,21 @@ function rejectSetOptions(options: unknown): void {
       "fake-firestore: set() with SetOptions (merge / mergeFields) is not modelled — teach the fake about it",
     );
   }
+}
+
+/**
+ * `{merge: true}` over top-level keys whose values are not maps, the one
+ * merge shape modelled: it is an update that creates a missing document.
+ * A nested map would be deep-merged by Firestore and replaced here, so it
+ * still throws through `rejectSetOptions`.
+ */
+function isFlatMerge(options: unknown, data: FakeDoc): boolean {
+  if (options === null || typeof options !== "object") return false;
+  const keys = Object.keys(options as object);
+  if (keys.length !== 1 || (options as { merge?: unknown }).merge !== true) return false;
+  return Object.entries(data).every(([k, v]) => !k.includes(".") && !(
+    v !== null && typeof v === "object" &&
+    (v.constructor === Object || v.constructor === undefined)));
 }
 
 /** grpc NOT_FOUND, the code `retry:true` handlers branch on. */
@@ -368,6 +383,10 @@ export class FakeFirestore {
         get: async (ref: FakeDocRef | FakeQuery) =>
           "where" in ref ? ref.get() : this.snapshot(ref.path),
         set: (ref: FakeDocRef, data: FakeDoc, options?: unknown) => {
+          if (isFlatMerge(options, data)) {
+            buffer.push({ op: "merge", path: ref.path, data });
+            return;
+          }
           rejectSetOptions(options);
           buffer.push({ op: "set", path: ref.path, data });
         },
@@ -563,6 +582,10 @@ export class FakeFirestore {
   private apply(write: Pending): void {
     if (write.op === "delete") {
       this.docs.delete(write.path);
+    } else if (write.op === "merge") {
+      const current = this.docs.get(write.path) ?? {};
+      this.applyUpdate(current, write.data ?? {});
+      this.docs.set(write.path, current);
     } else if (write.op === "set") {
       this.docs.set(write.path, this.resolveForSet(write.data ?? {}));
     } else {

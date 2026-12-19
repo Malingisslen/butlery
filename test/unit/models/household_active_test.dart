@@ -122,6 +122,60 @@ void main() {
     });
   });
 
+  // Hushållet del 5c, "Mitt hem": the same table as pickActiveHousehold's in
+  // functions/src/__tests__/set-home-household.test.ts.
+  group('pickActive with a home household', () {
+    final joined = _hh(
+      'shared',
+      createdBy: _owner,
+      members: const [_owner, _me],
+      sourceGroupId: 'g',
+      sourceGroupOwnerId: _owner,
+    );
+    final plain = _hh('plain');
+
+    test('no home: the ranking decides', () {
+      expect(Household.pickActive([joined, plain], _me)!.id, 'shared');
+    });
+
+    test('the home wins over a higher rank', () {
+      expect(
+        Household.pickActive(
+          [joined, plain],
+          _me,
+          homeHouseholdId: 'plain',
+        )!.id,
+        'plain',
+      );
+    });
+
+    test('a home that is also the ranked one is picked', () {
+      expect(
+        Household.pickActive(
+          [joined, plain],
+          _me,
+          homeHouseholdId: 'shared',
+        )!.id,
+        'shared',
+      );
+    });
+
+    test('a home not in the list is no choice', () {
+      expect(
+        Household.pickActive([joined, plain], _me, homeHouseholdId: 'gone')!.id,
+        'shared',
+      );
+    });
+
+    test('a home the user is no longer a member of is no choice', () {
+      final left = _hh('plain', createdBy: _owner, members: const [_owner]);
+      expect(
+        Household.pickActive([joined, left], _me, homeHouseholdId: 'plain')!.id,
+        'shared',
+      );
+    });
+  });
+
   group('the link survives serialisation', () {
     final linked = _hh('a', sourceGroupId: 'g', sourceGroupOwnerId: _me);
 

@@ -8295,3 +8295,27 @@ app ships in PR B behind the app's flags.
   later of the member's `addedAt` and `householdWeekStartedAt`; a missing date keeps it.
 - **Not run.** During the member's erasure (`erasures_in_progress`), without `users/{uid}`, when
   another household week applies to them after the change, or when the week applies again on re-read.
+
+### "Mitt hem" chooses the active household (BUT-2561 del 5c, 2026-12-19)
+
+- **What is stored.** `homeHouseholdId` in `users/{uid}/settings/preferences`, read by the owner
+  only; erasure deletes the settings collection and the Art. 15 export takes the whole document.
+  `homeHouseholdIdOf` reads anything but a usable id as no choice.
+- **Who picks by it.** `pickActiveHousehold` (functions) and `Household.pickActive` (app) take the
+  home first while the person is a member of it, otherwise the ranking as before. A stale id after
+  leaving or a deleted household is not cleared; it reads as no choice until the next switch or
+  erasure.
+- **Write path.** The app writes the field only through `setHomeHousehold` (App Check, not a guest,
+  valid id, `ageCompliant`, bucket 5/min and 20/day). The same value again is answered after one read.
+  One transaction re-reads the settings, the erasure marker, `users/{uid}` and the households the
+  decision rests on, refuses a household that does not exist and one the caller is not in with the
+  same error, and, when the household week that applied under the old choice does not under the new
+  one, copies that household's weeks through `copyHouseholdWeeksInTx` with del 5a's allowlist and
+  overwrite rule (`appliedSinceMs` without the time of the choice, so an own week written after
+  joining is kept). Nothing is copied when the new choice has a household week of its own.
+- **Not stopped.** `firestore.rules` lets the owner's client write the field (no rules change), so a
+  hand-rolled client skips its own copy. A 15–17-year-old may switch and receive a copy, as in 5a.
+- **Older apps.** Until 5c-ii, and later on an app from before it, the app picks by ranking while
+  the server's pantry and meal-box merges and the 5a handover pick the home.
+- **Cost.** The 5a handover reads the settings document once per member who may have lost the week;
+  the two merge callables read it once per call; the app reads nothing new.

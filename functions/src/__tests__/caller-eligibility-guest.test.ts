@@ -22,6 +22,7 @@ import { startHouseholdWeek } from "../family/start-household-week";
 import { setHouseholdRecipeShare } from "../family/set-household-recipe-share";
 import { mergeOwnPantryIntoHousehold } from "../family/merge-own-pantry";
 import { mergeOwnMealBoxesIntoHousehold } from "../family/merge-own-meal-boxes";
+import { setHomeHousehold } from "../family/set-home-household";
 import * as rateLimiter from "../middleware/rate_limiter";
 import { RATE_LIMIT_CONFIGS } from "../middleware/rate_limiter";
 
@@ -38,7 +39,8 @@ type GatedCallable =
   | typeof startHouseholdWeek
   | typeof setHouseholdRecipeShare
   | typeof mergeOwnPantryIntoHousehold
-  | typeof mergeOwnMealBoxesIntoHousehold;
+  | typeof mergeOwnMealBoxesIntoHousehold
+  | typeof setHomeHousehold;
 
 /**
  * Runs a callable's body with `enforceRateLimit` swapped for a recorder that
@@ -83,6 +85,8 @@ const runMerge = (auth: CallerAuth) =>
   runGated(mergeOwnPantryIntoHousehold, auth, {});
 const runMergeBoxes = (auth: CallerAuth) =>
   runGated(mergeOwnMealBoxesIntoHousehold, auth, {});
+const runSetHome = (auth: CallerAuth) =>
+  runGated(setHomeHousehold, auth, { householdId: "household" });
 
 /**
  * The limiter was asked about the caller under the callable's own key, and
@@ -303,6 +307,47 @@ const cases: UnitCase[] = [
       assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
       assertEqual(limiterCalls, 1, "limiter calls");
       assertOwnLimiterKey(limiterArgs, "mergeOwnMealBoxesIntoHousehold");
+    },
+  },
+  {
+    name: "setHomeHousehold refuses a guest holding ageCompliant:true before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runSetHome(anonymousWithClaim);
+      assertEqual(err?.code, "permission-denied", "code");
+      assertEqual(err?.message, "guest-not-allowed", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "setHomeHousehold refuses a non-guest without ageCompliant before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runSetHome({
+        uid: "u",
+        token: { firebase: { sign_in_provider: "password" } },
+      });
+      assertEqual(err?.message, "Account is not age-verified for social features.", "message");
+      assertEqual(limiterCalls, 0, "limiter calls");
+    },
+  },
+  {
+    name: "setHomeHousehold refuses an id that is not a document id before the rate limiter",
+    fn: async () => {
+      const { err, limiterCalls } = await runGated(
+        setHomeHousehold, passwordWithClaim, { householdId: "a/b" });
+      assertEqual(err?.code, "invalid-argument", "code");
+      assertEqual(limiterCalls, 0, "limiter calls");
+      const absent = await runGated(setHomeHousehold, passwordWithClaim, {});
+      assertEqual(absent.err?.code, "invalid-argument", "absent id refused, not read as null");
+      assertEqual(absent.limiterCalls, 0, "absent: limiter calls");
+    },
+  },
+  {
+    name: "control: setHomeHousehold lets a password caller with the claim through to the rate limiter, under its own key",
+    fn: async () => {
+      const { err, limiterCalls, limiterArgs } = await runSetHome(passwordWithClaim);
+      assertEqual(err?.message, "sentinel: reached the rate limiter", "message");
+      assertEqual(limiterCalls, 1, "limiter calls");
+      assertOwnLimiterKey(limiterArgs, "setHomeHousehold");
     },
   },
   {
