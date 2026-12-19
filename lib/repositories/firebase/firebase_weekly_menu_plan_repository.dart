@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 
@@ -30,7 +31,7 @@ import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 /// `test/architecture/architecture_test.dart` enforces the escape spelling.
 class FirebaseWeeklyMenuPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
-    implements WeeklyMenuPlanRepository {
+    implements WeeklyMenuPlanRepository, OwnUpcomingWeeksReader {
   FirebaseWeeklyMenuPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -377,5 +378,41 @@ class FirebaseWeeklyMenuPlanRepository
     return snapshot.docs
         .map((doc) => <String, dynamic>{'id': doc.id, 'data': doc.data()})
         .toList();
+  }
+
+  @override
+  Future<List<WeeklyMenuPlan>> fetchOwnUpcomingWeeks({
+    required String userId,
+    required DateTime fromWeekStart,
+    int limit = 12,
+  }) async {
+    await validateOwnership(
+      currentUserId: requireCurrentUserId(),
+      resourceOwnerId: userId,
+      resourceType: collectionName,
+    );
+
+    // One get per week: the read rule matches the id with a regex, which a
+    // list query cannot satisfy (measured in weekly-menu-plans-rules.test.ts),
+    // so a range query is refused in production. A missing week costs a read.
+    final docs = await Future.wait([
+      for (var i = 0; i < limit; i++)
+        collection
+            .doc(
+              IsoWeekUtils.weekIdFor(
+                userId,
+                DateTime(
+                  fromWeekStart.year,
+                  fromWeekStart.month,
+                  fromWeekStart.day + 7 * i,
+                ),
+              ),
+            )
+            .get(),
+    ]);
+    return [
+      for (final doc in docs)
+        if (doc.exists) fromFirestore(doc),
+    ].where((plan) => plan.entries.isNotEmpty).toList();
   }
 }

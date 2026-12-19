@@ -13,6 +13,8 @@ import 'package:butlery/core/di/modules/week_plan_registrations.dart';
 import 'package:butlery/core/di/service_roles_registration.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
+import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -20,6 +22,9 @@ import 'package:butlery/services/user_service.dart';
 class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _MockUserService extends Mock implements UserService {}
+
+class _FakeOwnWeeksStore extends Fake
+    implements FirebaseWeeklyMenuPlanRepository {}
 
 /// Answers the lookup with a household, and records what it was asked.
 class _FakeHouseholdWeeks extends Fake
@@ -159,5 +164,16 @@ void main() {
 
     expect(await householdFor(), 'hh-from-lookup');
     expect(store.startedFor, isEmpty);
+  });
+
+  test('the own-weeks reader is the person\'s own store', () {
+    final store = _FakeOwnWeeksStore();
+    container
+      ..unregister<FirebaseWeeklyMenuPlanRepository>()
+      ..registerSingleton<FirebaseWeeklyMenuPlanRepository>(store);
+
+    final reader = container<OwnUpcomingWeeksReader>();
+
+    expect(identical(reader, store), isTrue);
   });
 }

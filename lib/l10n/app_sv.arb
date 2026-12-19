@@ -20808,6 +20808,14 @@
   "@pantryRestoreChangedByOther": {
     "description": "Shown in the pantry edit sheet when \u00c5terst\u00e4ll is refused because another household member changed the row last."
   },
+  "householdJoinOwnWeeksSentence": "Dina egna veckor finns kvar under Mallar och sparade menyer.",
+  "@householdJoinOwnWeeksSentence": {"description": "Hushållet del 5a-ii: in the join confirmation, before the pantry sentence, when the household week is on; names the sheet 'Mallar och sparade menyer' (weekTemplatesAndSavedMenus)"},
+  "ownWeeksSectionTitle": "Dina egna veckor",
+  "@ownWeeksSectionTitle": {"description": "Hushållet del 5a-ii: section heading in the saved-menus sheet listing the person's own weeks kept while the household week applies"},
+  "ownWeeksLoadFailed": "Dina egna veckor gick inte att hämta.",
+  "@ownWeeksLoadFailed": {"description": "Hushållet del 5a-ii: row in 'Dina egna veckor' when the read failed; tapping retries"},
+  "ownWeekRowTitle": "Vecka {week}",
+  "@ownWeekRowTitle": {"description": "Hushållet del 5a-ii: title of one own week in 'Dina egna veckor'; week is the ISO week number", "placeholders": {"week": {"type": "int"}}},
   "householdJoinPantrySentence": "Dina skafferivaror läggs ihop med hushållets, och det går inte att ångra.",
   "@householdJoinPantrySentence": {
     "description": "Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining."

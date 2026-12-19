@@ -37301,6 +37301,30 @@ abstract class AppLocalizations {
   /// **'Någon i hushållet har redan ändrat varan.'**
   String get pantryRestoreChangedByOther;
 
+  /// Hushållet del 5a-ii: in the join confirmation, before the pantry sentence, when the household week is on; names the sheet 'Mallar och sparade menyer' (weekTemplatesAndSavedMenus)
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina egna veckor finns kvar under Mallar och sparade menyer.'**
+  String get householdJoinOwnWeeksSentence;
+
+  /// Hushållet del 5a-ii: section heading in the saved-menus sheet listing the person's own weeks kept while the household week applies
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina egna veckor'**
+  String get ownWeeksSectionTitle;
+
+  /// Hushållet del 5a-ii: row in 'Dina egna veckor' when the read failed; tapping retries
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina egna veckor gick inte att hämta.'**
+  String get ownWeeksLoadFailed;
+
+  /// Hushållet del 5a-ii: title of one own week in 'Dina egna veckor'; week is the ISO week number
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week}'**
+  String ownWeekRowTitle(int week);
+
   /// Last sentence of the household join confirmation when the shared pantry is on; the own pantry is merged after joining.
   ///
   /// In sv, this message translates to:

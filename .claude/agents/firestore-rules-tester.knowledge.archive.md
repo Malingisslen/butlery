@@ -6496,3 +6496,9 @@ Mutants via a sed-derived copy (suite has no PROBE_* env seam), 64 tests:
 - Every nutrition DENY printed "maximum of 1000 expressions" for the `ingredient_change_requests` create limb; attribution came from the per-conjunct kills, not that line.
 - naring_lv: read opened to any signed-in user killed only the non-admin read; write opened to admin killed the four write denies; widening the match to `admin_data/{doc}` killed only the "another document" deny.
 - The Dart drift guards (`rules_allowlist_drift_test`, `rules_required_fields_drift_test`) went red on the rules diff before a parallel session edited them: `hasOnly(` count 81 → 83, required-fields count 49 → 51, and the `match /ingredient_change_requests/{requestId}` anchor read nutritionCreateOk's lists instead of the ingredient create's. Green after that session's edits.
+
+## 2026-12-19 — weekly_menu_plans, hushållet del 5a-ii (gate review, no rules change)
+- Three new tests: documentId() range list query refused to the owner (MEASUREMENT), owner get by id (present and absent), stranger get by id denied.
+- Real rules 88/88. Mutants on the read limb (the `planId.matches` conjunct, needle count 1): read opened to `isAuthenticated()` killed the three stranger/query denies incl. the MEASUREMENT (so the query is well-formed and the deny is the rule's); read rewritten to `resource.data.userId == uid` killed only the owner present+absent get test (absent-doc read); read `if false` killed W6 and the owner get test.
+- `assertFails` (rules-unit-testing 6.0.0) accepts only permission-denied codes/messages, so invalid-argument cannot pass it.
+- The two get tests reuse the `_2026-W52` doc seeded inside the MEASUREMENT test; the present half asserts `exists`, so a reorder reddens rather than goes vacuous.

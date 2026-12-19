@@ -16,6 +16,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -23,6 +24,9 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
+import 'package:butlery/viewmodels/menu/own_weeks_viewmodel.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart';
@@ -595,6 +599,326 @@ void main() {
 
       expect(renames, [('t1', 'Vinterveckan')]);
       expect(used, ['t1']);
+    });
+  });
+
+  ownWeeksTests();
+}
+
+class _FakeOwnWeeksReader implements OwnUpcomingWeeksReader {
+  _FakeOwnWeeksReader(this.weeks);
+  List<WeeklyMenuPlan> weeks;
+  Object? error;
+  Completer<void>? gate;
+  int calls = 0;
+
+  @override
+  Future<List<WeeklyMenuPlan>> fetchOwnUpcomingWeeks({
+    required String userId,
+    required DateTime fromWeekStart,
+    int limit = 12,
+  }) async {
+    calls++;
+    await gate?.future;
+    final e = error;
+    if (e != null) throw e;
+    return weeks;
+  }
+}
+
+WeeklyMenuPlan _ownWeek(DateTime monday, int dishes) =>
+    WeeklyMenuPlan.empty(userId: 'me', date: monday).copyWith(
+      entries: [
+        for (var i = 0; i < dishes; i++)
+          WeeklyMenuPlanEntry.create(
+            day: DayOfWeek.values[i % 7],
+            slot: MealSlot.middag,
+            recipeId: 'r$i',
+            recipeTitle: 'Rätt $i',
+          ),
+      ],
+    );
+
+OwnWeeksViewModel _ownWeeksVm(
+  _FakeOwnWeeksReader reader, {
+  String? householdId = 'hh-1',
+  bool adult = true,
+}) => OwnWeeksViewModel(
+  reader: reader,
+  scope: HouseholdWeekScope(
+    enabled: () => true,
+    resolve: (_) async => householdId,
+  ),
+  currentUserId: () => 'me',
+  isAdult: () => adult,
+  now: () => DateTime(2026, 12, 9, 12),
+);
+
+void ownWeeksTests() {
+  group('LoadMenuBottomSheet own weeks (hushållet del 5a-ii)', () {
+    final w52 = DateTime(2026, 12, 21); // ISO week 52
+    final w53 = DateTime(2026, 12, 28);
+
+    late _FakeMenuViewModel vm;
+
+    setUp(() {
+      vm = _vm();
+      when(() => vm.refreshSavedMenus()).thenAnswer((_) async {});
+      when(() => vm.savedMenus).thenReturn(<SavedMenuInfo>[]);
+    });
+
+    Future<void> pumpSheet(
+      WidgetTester tester,
+      OwnWeeksViewModel? own, {
+      ValueChanged<WeeklyMenuPlan>? onUse,
+    }) async {
+      await tester.pumpWidget(
+        _wrap(
+          LoadMenuBottomSheet(
+            viewModel: vm,
+            ownWeeksViewModel: own,
+            onUseOwnWeek: onUse,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('lists each own week under "Dina egna veckor" with its dish '
+        'count', (tester) async {
+      final own = _ownWeeksVm(
+        _FakeOwnWeeksReader([_ownWeek(w52, 5), _ownWeek(w53, 1)]),
+      );
+      addTearDown(own.dispose);
+
+      await pumpSheet(tester, own, onUse: (_) {});
+
+      expect(find.text('DINA EGNA VECKOR'), findsOneWidget);
+      expect(find.text('Vecka 52'), findsOneWidget);
+      expect(find.text('Vecka 53'), findsOneWidget);
+      expect(find.text('Hel vecka · 5 rätter'), findsOneWidget);
+      expect(find.text('Hel vecka · 1 rätt'), findsOneWidget);
+      expect(find.text('Inga sparade menyer'), findsNothing);
+    });
+
+    testWidgets('a row is one tappable button that announces its week once', (
+      tester,
+    ) async {
+      final own = _ownWeeksVm(_FakeOwnWeeksReader([_ownWeek(w52, 5)]));
+      addTearDown(own.dispose);
+      final handle = tester.ensureSemantics();
+      try {
+        await pumpSheet(tester, own, onUse: (_) {});
+
+        final node = tester.getSemantics(
+          find.bySemanticsLabel(RegExp(r'Vecka 52')),
+        );
+        expect(node.flagsCollection.isButton, isTrue);
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        expect('Vecka 52'.allMatches(node.label).length, 1);
+        expect('Hel vecka · 5 rätter'.allMatches(node.label).length, 1);
+      } finally {
+        handle.dispose();
+      }
+    });
+
+    testWidgets('tapping a week closes the sheet and hands over that week', (
+      tester,
+    ) async {
+      final plan52 = _ownWeek(w52, 5);
+      final own = _ownWeeksVm(_FakeOwnWeeksReader([plan52, _ownWeek(w53, 2)]));
+      addTearDown(own.dispose);
+      WeeklyMenuPlan? used;
+
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                builder: (_) => LoadMenuBottomSheet(
+                  viewModel: vm,
+                  ownWeeksViewModel: own,
+                  onUseOwnWeek: (w) => used = w,
+                ),
+              ),
+              child: const Text('Öppna'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Öppna'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vecka 52'));
+      await tester.pumpAndSettle();
+
+      expect(used?.id, plan52.id);
+      expect(find.byType(LoadMenuBottomSheet), findsNothing);
+      verifyNever(() => vm.loadSavedMenu(any()));
+    });
+
+    testWidgets('own weeks and saved menus share the sheet, the saved menus '
+        'under "Sparade veckor"', (tester) async {
+      when(() => vm.savedMenus).thenReturn([_menu(name: 'Veckomeny v.45')]);
+      final own = _ownWeeksVm(_FakeOwnWeeksReader([_ownWeek(w52, 5)]));
+      addTearDown(own.dispose);
+
+      await pumpSheet(tester, own, onUse: (_) {});
+
+      expect(find.text('SPARADE VECKOR'), findsOneWidget);
+      final ownTop = tester.getTopLeft(find.text('Vecka 52')).dy;
+      final label = tester.getTopLeft(find.text('SPARADE VECKOR')).dy;
+      final saved = tester.getTopLeft(find.text('Veckomeny v.45')).dy;
+      expect(ownTop, lessThan(label));
+      expect(label, lessThan(saved));
+    });
+
+    testWidgets('without own weeks a plain saved menu has no "Sparade veckor" '
+        'label', (tester) async {
+      when(() => vm.savedMenus).thenReturn([_menu(name: 'Veckomeny v.45')]);
+
+      await pumpSheet(tester, null);
+
+      expect(find.text('Veckomeny v.45'), findsOneWidget);
+      expect(find.text('SPARADE VECKOR'), findsNothing);
+    });
+
+    testWidgets('a household that applies but holds no own weeks shows the '
+        'plain empty state', (tester) async {
+      final own = _ownWeeksVm(_FakeOwnWeeksReader([]));
+      addTearDown(own.dispose);
+
+      await pumpSheet(tester, own, onUse: (_) {});
+
+      expect(find.text('Inga sparade menyer'), findsOneWidget);
+      expect(find.text('DINA EGNA VECKOR'), findsNothing);
+    });
+
+    // One sheet per case: a second pumpWidget would keep the first State and
+    // its view model, and the second case would test nothing.
+    for (final (name, build) in [
+      (
+        'without a household',
+        () => _ownWeeksVm(
+          _FakeOwnWeeksReader([_ownWeek(w52, 5)]),
+          householdId: null,
+        ),
+      ),
+      (
+        'for a teen',
+        () =>
+            _ownWeeksVm(_FakeOwnWeeksReader([_ownWeek(w52, 5)]), adult: false),
+      ),
+    ]) {
+      testWidgets('a section that is not ready draws nothing $name', (
+        tester,
+      ) async {
+        final own = build();
+        addTearDown(own.dispose);
+        await pumpSheet(tester, own, onUse: (_) {});
+
+        expect(own.state, OwnWeeksState.hidden);
+        expect(find.text('DINA EGNA VECKOR'), findsNothing);
+        expect(find.text('Vecka 52'), findsNothing);
+        expect(find.text('Inga sparade menyer'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a failed read shows a retry row that reads again', (
+      tester,
+    ) async {
+      final reader = _FakeOwnWeeksReader([_ownWeek(w52, 5)])
+        ..error = Exception('offline');
+      final own = _ownWeeksVm(reader);
+      addTearDown(own.dispose);
+
+      await pumpSheet(tester, own, onUse: (_) {});
+
+      expect(find.text('DINA EGNA VECKOR'), findsOneWidget);
+      expect(
+        find.text('Dina egna veckor gick inte att hämta.'),
+        findsOneWidget,
+      );
+      expect(find.text('Inga sparade menyer'), findsNothing);
+
+      reader.error = null;
+      await tester.tap(find.text('Försök igen'));
+      await tester.pumpAndSettle();
+
+      expect(reader.calls, 2);
+      expect(find.text('Vecka 52'), findsOneWidget);
+      expect(find.text('Dina egna veckor gick inte att hämta.'), findsNothing);
+    });
+
+    testWidgets('an empty sheet shows the loading message, not "Inga sparade '
+        'menyer", until the own weeks have answered', (tester) async {
+      final gate = Completer<void>();
+      final reader = _FakeOwnWeeksReader([])..gate = gate;
+      final own = _ownWeeksVm(reader);
+      addTearDown(own.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          LoadMenuBottomSheet(
+            viewModel: vm,
+            ownWeeksViewModel: own,
+            onUseOwnWeek: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(reader.calls, 1, reason: 'premise: the read is in flight');
+      expect(find.text('Hämtar sparade menyer …'), findsOneWidget);
+      expect(find.text('Inga sparade menyer'), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hämtar sparade menyer …'), findsNothing);
+      expect(find.text('Inga sparade menyer'), findsOneWidget);
+    });
+
+    testWidgets('an empty sheet whose own weeks arrive shows them and no '
+        'empty state', (tester) async {
+      final gate = Completer<void>();
+      final reader = _FakeOwnWeeksReader([_ownWeek(w52, 5)])..gate = gate;
+      final own = _ownWeeksVm(reader);
+      addTearDown(own.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          LoadMenuBottomSheet(
+            viewModel: vm,
+            ownWeeksViewModel: own,
+            onUseOwnWeek: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Hämtar sparade menyer …'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Vecka 52'), findsOneWidget);
+      expect(find.text('Inga sparade menyer'), findsNothing);
+      expect(find.text('Hämtar sparade menyer …'), findsNothing);
+    });
+
+    testWidgets('without onUseOwnWeek the sheet never asks for own weeks', (
+      tester,
+    ) async {
+      final reader = _FakeOwnWeeksReader([_ownWeek(w52, 5)]);
+      final own = _ownWeeksVm(reader);
+      addTearDown(own.dispose);
+
+      await pumpSheet(tester, own);
+
+      expect(reader.calls, 0);
+      expect(find.text('Vecka 52'), findsNothing);
     });
   });
 }
