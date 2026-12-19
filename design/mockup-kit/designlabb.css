@@ -259,10 +259,10 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .vm-search.gen + .vm-tabs { margin-top: 29px; }
 .phone .vm-tabs .tab { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--cs-on-surface-variant); border-bottom: 3px solid transparent; margin-bottom: -1px; padding-top: 4px; }
 .phone .vm-tabs .tab.active { color: var(--cs-on-surface); font-size: 15px; font-weight: 700; border-bottom-color: var(--cs-saffron); }
-.phone .vm-chips { flex: none; display: flex; flex-wrap: wrap; gap: 22px 8px; margin: 34px 16px 0; }
-.phone .vm-chips span { height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--cs-outline); display: flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--cs-on-surface); }
-.phone .vm-search.vm-edit { margin: 16px 16px 0; height: 46px; }
-.phone .vm-search.vm-edit + .vm-weeknav { margin-top: 10px; }
+.phone .vm-edit { flex: none; margin: 35px 16px 0; }
+.phone .vm-edit .b-chips { row-gap: 22px; }
+.phone .vm-edit .b-input { margin-top: 16px; height: 46px; min-height: 0; padding: 0 16px; gap: 14px; box-sizing: border-box; }
+.phone .vm-edit + .vm-weeknav { margin-top: 9px; }
 .phone .vm-weeknav { flex: none; margin: 18px 16px 0 24px; padding-left: 14px; height: 45px; display: flex; align-items: center; border-bottom: 1px solid var(--cs-outline-variant); }
 .phone .vm-weeknav .i { width: 20px; height: 20px; }
 .phone .vm-weeknav .w { margin: 0 14px; width: 103px; white-space: nowrap; font-size: 14.5px; font-weight: 700; line-height: 1.35; }
