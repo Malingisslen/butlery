@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 19, 2026
-**Version:** 1.52
+**Version:** 1.53
 
 ---
 
@@ -117,6 +117,8 @@ We use your personal data for the following purposes:
 **About me on your profile:** What you write in "About me" can be seen by everyone signed in to Butlery who opens your profile, including people you have blocked. Do not include information about health or about other people. People under 18 cannot write anything there. You can change or clear the text at any time. The text is included in your data export and is deleted when you delete your account. The processing is based on **performance of a contract (Art. 6.1 b)**.
 
 **Recipes in the household's weekly menu:** When one of your recipes is in the household's shared weekly menu, because you put it there or another adult added it from your shared recipes (see the next paragraph), everyone else in the household, including those under 18, can open and read the recipe but not change it. The app shows the recipe as a read-only copy, without your rating, how often you cooked it, who you share it with, comments and food photos. The recipe is still fetched whole to their phone, with your own tags, your rating, how often and when you last cooked it, whether it is a favourite and who you share it with. Comments and food photos are not fetched. This applies to dishes in weeks from last week to eight weeks ahead. A dish further ahead can be opened once its week is at most eight weeks away, and access ends the day after the week is over. We store which recipe it is, which weeks the dish is in, and who in the household may read it and until when. This is removed when the dish is taken out of the week, when you delete the recipe, leave the household or delete your account, and otherwise automatically about a week after the last week is over. A recipe photo someone has already opened may still be viewable through the same link. Your recipes in household weeks are included in your data export, but not who may read them. The legal basis is **performance of a contract (Art. 6(1)(b))**: you put the dish in the household's week yourself.
+
+**When the household's week stops applying to you:** If you leave the household, or the household's shared weekly menu stops applying to you for another reason (for example the group is unlinked from the household or you are left alone in it), you get this week's and the coming weeks' dishes as your own weekly menu, at most 26 weeks. The copy holds the dishes' names, photo, day and meal, also for dishes someone else in the household added, but not who added them or who eats. If you have your own weekly menu for the same week that you changed after the household's week started applying to you, we keep it; otherwise the copy replaces it. You cannot open a recipe that belongs to someone else. The copy becomes your own data: it is included in your data export and deleted when you remove the week or delete your account. No copy is made when you delete your account. The legal basis is **performance of a contract (Art. 6(1)(b))**: you keep the planning you had.
 
 **Sharing your recipes with the household:** If you are an adult you can choose to share your recipes with your household. The weekly-menu suggestions for the other adults in your household can then include your recipes, and a dish they add can be opened as above. Children and teenagers under 18 cannot share and do not get suggestions from other people's recipes. We store a list of up to 1,000 of your most recently changed recipes, which the other adults in every household you are in can read: title, ingredients, meal, time, image links, allergy and diet labels, your rating and the number of ratings, the family rating, whether the recipe is a favourite and when you last cooked it. The description and steps are not on the list, but while you share, those adults can also open any of your recipes in the same way as the dishes in the week above. The list is updated about a minute after you change a recipe. If you turn sharing off, the list is removed once you no longer share with any household. Dishes already in a week can be opened until that week is over. The list is also removed when you leave your last shared household or delete your account. Your data export shows which households you share with and which recipes are on the list, but not who can read it. The legal basis is **performance of a contract (Art. 6(1)(b))**: you choose to share.
 
@@ -468,7 +470,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 15, 2026
+**Last change:** December 19, 2026
 **Version history:** Available upon request
 
 ---
