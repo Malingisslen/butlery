@@ -375,6 +375,9 @@ export {
   cleanupSharedContentMetadataTask,
 } from "./scheduled/scheduled-task-subscribers";
 
+// The single clock job that publishes to the subscribers above.
+export { schedulerTick } from "./scheduled/scheduler-tick";
+
 // BUT-627: Ping moderation
 export { pingSweeper } from "./scheduled/ping_sweeper";
 export { onPingCreated } from "./triggers/ping_onCreate";
