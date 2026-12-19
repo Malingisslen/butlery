@@ -445,6 +445,83 @@
         }
       }
     },
+    "shadows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card", "elevated", "floating"],
+      "properties": {
+        "note": { "type": "string" },
+        "card": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["layers"],
+              "properties": {
+                "layers": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["alpha", "blur", "dx", "dy", "spread"],
+                    "properties": {
+                      "alpha": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                      "blur": { "type": "number", "minimum": 0 },
+                      "dx": { "type": "number" },
+                      "dy": { "type": "number" },
+                      "spread": { "type": "number" }
+                    }
+                  }
+                }
+              }
+            },
+        "elevated": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["layers"],
+              "properties": {
+                "layers": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["alpha", "blur", "dx", "dy", "spread"],
+                    "properties": {
+                      "alpha": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                      "blur": { "type": "number", "minimum": 0 },
+                      "dx": { "type": "number" },
+                      "dy": { "type": "number" },
+                      "spread": { "type": "number" }
+                    }
+                  }
+                }
+              }
+            },
+        "floating": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["layers"],
+              "properties": {
+                "layers": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["alpha", "blur", "dx", "dy", "spread"],
+                    "properties": {
+                      "alpha": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                      "blur": { "type": "number", "minimum": 0 },
+                      "dx": { "type": "number" },
+                      "dy": { "type": "number" },
+                      "spread": { "type": "number" }
+                    }
+                  }
+                }
+              }
+            }
+      }
+    },
     "touchTarget": {
       "type": "object",
       "required": [
@@ -993,6 +1070,12 @@
           "properties": {
             "note": {
               "type": "string"
+            },
+            "thin": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 400,
+              "description": "dp"
             },
             "hairline": {
               "type": "number",

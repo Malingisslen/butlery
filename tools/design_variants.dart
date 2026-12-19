@@ -192,6 +192,12 @@ const variantSpecs = <VariantSpec>[
     'TabBar built outside lib/widgets/common/, instead of UnderlineTabs',
   ),
   VariantSpec(
+    'elevation_literals',
+    'design-modular',
+    0,
+    'elevation: written as a number instead of an AppDimensions elevation step',
+  ),
+  VariantSpec(
     'raw_box_shadow',
     'design-modular',
     0,
@@ -525,6 +531,11 @@ countVariants(CensusSource src) {
           'size_literals',
           path,
           RegExp(r'(?<!-)\bsize\s*:\s*\.?\d').allMatches(code).length,
+        );
+        add(
+          'elevation_literals',
+          path,
+          RegExp(r'\belevation\s*:\s*\.?\d').allMatches(code).length,
         );
         add(
           'constraint_literals',

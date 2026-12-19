@@ -106,6 +106,7 @@ function renderDart(t) {
   L.push('  static const double stepperVisual = ' + c.stepper.visual + ';');
   L.push('  static const List<double> avatarScale = <double>[' + c.avatarScale.map(v=>v.toFixed(1)).join(', ') + '];');
   L.push('  static const double avatarStackRing = ' + c.avatarStackRing.width + ';');
+  L.push('  static const double lineThin = ' + c.lines.thin + ';');
   L.push('  static const double lineHairline = ' + c.lines.hairline + ';');
   L.push('  static const double lineOutlinedEdge = ' + c.lines.outlinedEdge + ';');
   L.push('  static const double lineEmphasis = ' + c.lines.emphasis + ';');

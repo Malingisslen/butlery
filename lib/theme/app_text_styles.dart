@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.13
 // generator tools/gen-app-theme.mjs v2.3
-// källfingeravtryck sha256:34b9a7338ec045d841b6db552ba7cdfc87ff5610c8a7a3a66009ee096d89d3c5 (6 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:fcb242c121e2d47f3fb19d5dd8c3609b5585d8bfea1d015b7382d545b3167c66 (6 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-08-05 (tokens.date — reproducerbart, inte klockan)
 //
 // Migration (etapp 8.2): samma medlemsnamn som i det frysta kontraktet, värden ur
