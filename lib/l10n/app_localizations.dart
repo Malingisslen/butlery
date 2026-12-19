@@ -34982,7 +34982,7 @@ abstract class AppLocalizations {
   /// No description provided for @weekTemplateSectionSavedMenus.
   ///
   /// In sv, this message translates to:
-  /// **'Sparade menyer'**
+  /// **'Sparade veckor'**
   String get weekTemplateSectionSavedMenus;
 
   /// No description provided for @weekTemplateRowSubtitle.

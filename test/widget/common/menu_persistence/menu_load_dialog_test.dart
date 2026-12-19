@@ -491,7 +491,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('MINA MALLAR'), findsOneWidget);
-      expect(find.text('SPARADE MENYER'), findsOneWidget);
+      expect(find.text('SPARADE VECKOR'), findsOneWidget);
       expect(find.text('Hel vecka · 2 rätter'), findsOneWidget);
       final mine = tester.getTopLeft(find.text('Sommarveckan')).dy;
       final saved = tester.getTopLeft(find.text('Veckomeny')).dy;
