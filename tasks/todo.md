@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-19): Ett schemajobb per miljö (kostnadsstädning)
+
+Se `tasks/scheduler-tick-plan.md` (tråden "Sänk kostnaderna i Google Cloud och Firebase", Malin ja 19 dec).
+
 # Aktiv plan (2026-12-16): Hela designsystemet modulärt
 
 Se `tasks/design-modular-plan.md` (tråden "Gör hela designsystemet modulärt"; skiva 1 klar i #1591, nu skiva 2/3: kantbredd som token).
