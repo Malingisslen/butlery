@@ -426,6 +426,18 @@
       "path": "lib/services/menu_service.dart"
     },
     {
+      "id": "v-week-edit",
+      "label": "Fältet ”Vad vill du ändra?” överst i Kalender",
+      "context": "view",
+      "path": "lib/widgets/menu/week_edit/week_edit_composer.dart, lib/widgets/menu/week_edit/week_edit_preview_card.dart, lib/widgets/menu/week_edit/week_edit_apply.dart"
+    },
+    {
+      "id": "vm-week-edit",
+      "label": "WeekEditViewModel + WeekEditReader (fasta regler, ingen AI)",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/week_edit_viewmodel.dart, lib/services/menu/parser/week_edit_reader.dart"
+    },
+    {
       "id": "vm-recurring-day-rules",
       "label": "RecurringDayRulesViewModel",
       "context": "viewmodel",
@@ -5803,6 +5815,27 @@
           "to": "ds-recipe-household-share",
           "payload": "måndagsfunktionen activateHouseholdRecipeAccess stämmer också av delningarnas läsare mot hushållens vuxna medlemmar; onHouseholdWritten gör samma sak när ett hushåll ändrar medlemmar eller raderas",
           "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "v-week-edit",
+          "to": "vm-week-edit",
+          "payload": "V-53: sökfältet överst i Kalender (bara när veckan har rätter och inte är passerad, inte på en levande meny) → submit(text): texten läses av WeekEditReader med fasta regler, utan AI, och ger en förhandsvisning (byt en rätt, ta bort, sätt antal, ”utan X”, fråga, ingen egen rätt matchar → tre förslag, ej förstått) — inget skrivs förrän personen trycker Byt/Ändra",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-week-edit",
+          "to": "svc-menu",
+          "payload": "första submit läser samma lexikon som önskemålsfältet via MenuService.loadLexicon (sessionscachen, ingen ny Firestore-läsning); finns ingen leverantör läser koden orden med kodlexikonet",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-week-edit",
+          "to": "vm-weekly-plan",
+          "payload": "apply(): replaceEntryRecipe / removeEntry / setEaterCount (en sparning per ändring, true bara när veckan ändrats); Ångra ligger bara i snackbaren och går tillbaka via replaceEntryRecipe / restoreEntry / setEaterCount; ”utan X” och ”Ja” på ”Menade du utan nötter?” byter rätterna en i taget med Ångra",
+          "transport": "method call",
           "verified": true
         }
       ],
