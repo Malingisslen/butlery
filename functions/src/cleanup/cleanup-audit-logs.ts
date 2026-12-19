@@ -58,36 +58,39 @@ export async function purgeExpiredDeletionAuditLogs(
  */
 export const cleanupOldAuditLogs = onSchedule(
   { schedule: "0 3 * * 0", timeZone: "UTC" },
-  async () => {
-    const db = getFirestore();
-
-    logger.info("Starting deletion_audit_logs TTL cleanup...");
-
-    try {
-      const deletionAuditCount = await purgeExpiredDeletionAuditLogs(db);
-
-      if (deletionAuditCount > 0) {
-        logger.info(
-          `deletion_audit_logs cleanup: deleted ${deletionAuditCount} expired entries`
-        );
-      }
-
-      // Observability — one row per run.
-      await db.collection("system_events").add({
-        type: "deletion_audit_log_cleanup",
-        deletionAuditDeletedCount: deletionAuditCount,
-        executedAt: FieldValue.serverTimestamp(),
-      });
-
-      logger.info(
-        `deletion_audit_logs cleanup complete: deleted ${deletionAuditCount} expired entries`
-      );
-    } catch (e) {
-      logger.error("deletion_audit_logs cleanup failed", e);
-      throw e;
-    }
-  }
+  cleanupOldAuditLogsJob,
 );
+
+/** The body of `cleanupOldAuditLogs`, called by its schedule and by `cleanupOldAuditLogsTask`. */
+export async function cleanupOldAuditLogsJob(): Promise<void> {
+  const db = getFirestore();
+
+  logger.info("Starting deletion_audit_logs TTL cleanup...");
+
+  try {
+    const deletionAuditCount = await purgeExpiredDeletionAuditLogs(db);
+
+    if (deletionAuditCount > 0) {
+      logger.info(
+        `deletion_audit_logs cleanup: deleted ${deletionAuditCount} expired entries`
+      );
+    }
+
+    // Observability — one row per run.
+    await db.collection("system_events").add({
+      type: "deletion_audit_log_cleanup",
+      deletionAuditDeletedCount: deletionAuditCount,
+      executedAt: FieldValue.serverTimestamp(),
+    });
+
+    logger.info(
+      `deletion_audit_logs cleanup complete: deleted ${deletionAuditCount} expired entries`
+    );
+  } catch (e) {
+    logger.error("deletion_audit_logs cleanup failed", e);
+    throw e;
+  }
+}
 
 /**
  * Get audit log statistics (callable for admin dashboard)
