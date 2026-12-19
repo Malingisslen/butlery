@@ -218,17 +218,7 @@ class FirebaseWeeklyMenuPlanRepository
 
   @override
   Future<int> deleteAllByUser(String userId) async {
-    // GDPR cascade: caller must be deleting their own data. The doc-ID
-    // prefix already binds rows to userId, but client-side ownership
-    // assertion guards against a misuse where a caller passes a
-    // different userId after authenticating.
-    await validateOwnership(
-      currentUserId: requireCurrentUserId(),
-      resourceOwnerId: userId,
-      resourceType: collectionName,
-    );
-
-    final snapshot = await collection.where('userId', isEqualTo: userId).get();
+    final snapshot = await _ownWeeks(userId);
 
     if (snapshot.docs.isEmpty) return 0;
 
@@ -244,25 +234,18 @@ class FirebaseWeeklyMenuPlanRepository
     required String userId,
     required String recipeId,
   }) async {
-    final actorId = requireCurrentUserId();
-    await validateOwnership(
-      currentUserId: actorId,
-      resourceOwnerId: userId,
-      resourceType: collectionName,
-    );
+    final snapshot = await _ownWeeks(userId);
 
     // BUT-893: logged once at the user level, not per plan — the cascade is
     // naturally one-per-user, so a row per document would say the same thing
     // N times.
     logPermissionCheck(
-      userId: actorId,
+      userId: requireCurrentUserId(),
       resource: '$collectionName/user:$userId',
       operation: 'removeRecipeFromAllPlans',
       granted: true,
       auditRepository: auditRepository,
     );
-
-    final snapshot = await collection.where('userId', isEqualTo: userId).get();
 
     if (snapshot.docs.isEmpty) return 0;
 
@@ -341,21 +324,25 @@ class FirebaseWeeklyMenuPlanRepository
     String userId, {
     int maxDocuments = 260,
   }) async {
-    // GDPR Article 20: caller must be exporting their own data. The ownership
-    // assertion guards against a caller passing another userId.
+    final snapshot = await _ownWeeks(userId, limit: maxDocuments);
+    return snapshot.docs
+        .map((doc) => <String, dynamic>{'id': doc.id, 'data': doc.data()})
+        .toList();
+  }
+
+  /// The weeks [userId] owns, for the export and the account and recipe
+  /// cleanups. The caller must be [userId]: the ownership assertion guards
+  /// against a caller passing another userId.
+  Future<QuerySnapshot<Map<String, dynamic>>> _ownWeeks(
+    String userId, {
+    int? limit,
+  }) async {
     await validateOwnership(
       currentUserId: requireCurrentUserId(),
       resourceOwnerId: userId,
       resourceType: collectionName,
     );
-
-    final snapshot = await collection
-        .where('userId', isEqualTo: userId)
-        .limit(maxDocuments)
-        .get();
-
-    return snapshot.docs
-        .map((doc) => <String, dynamic>{'id': doc.id, 'data': doc.data()})
-        .toList();
+    final mine = collection.where('userId', isEqualTo: userId);
+    return (limit == null ? mine : mine.limit(limit)).get();
   }
 }
