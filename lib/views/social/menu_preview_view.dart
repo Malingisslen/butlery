@@ -246,7 +246,6 @@ class MenuPreviewView extends StatelessWidget {
         ),
       ),
       confirmText: context.l10n.commonHide,
-      icon: ButleryIcons.eyeOff,
     );
 
     if (shouldDismiss == true) {

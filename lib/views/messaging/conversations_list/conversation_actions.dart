@@ -154,7 +154,6 @@ Future<void> _confirmLeaveGroup(
     title: l10n.messagingLeaveGroupTitle,
     message: l10n.messagingConfirmLeaveGroup(conversation.title.orEmpty()),
     primaryActionText: l10n.messagingLeave,
-    primaryActionIcon: ButleryIcons.logOut,
   );
   if (confirmed != true || !context.mounted) return;
   final success = await vm.leaveGroup(conversation.id);

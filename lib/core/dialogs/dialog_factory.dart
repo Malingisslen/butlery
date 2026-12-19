@@ -5,7 +5,6 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// Consolidated dialog factory with all dialog functionality
 class DialogFactory {
@@ -15,8 +14,7 @@ class DialogFactory {
   /// A confirmation with a caller-named action; [confirmText] says what the
   /// button does (content-style-guide.md). [isDangerous] draws the shared
   /// destructive dialog (BUT-2366), so [confirmText] then names what
-  /// disappears; [dangerIcon] replaces the trash glyph when nothing is
-  /// deleted.
+  /// disappears.
   static Future<bool?> showConfirmation(
     BuildContext context, {
     required String title,
@@ -24,7 +22,6 @@ class DialogFactory {
     required String confirmText,
     String? cancelText,
     bool isDangerous = false,
-    IconData dangerIcon = ButleryIcons.trash2,
   }) {
     if (isDangerous) {
       return DestructiveConfirmationDialog.show(
@@ -33,7 +30,6 @@ class DialogFactory {
         message: message,
         primaryActionText: confirmText,
         secondaryActionText: cancelText,
-        primaryActionIcon: dangerIcon,
       );
     }
     return ConfirmationDialog.show(

@@ -6,13 +6,13 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 final _sv = AppLocalizationsSv();
 
@@ -200,7 +200,7 @@ void main() {
   });
 
   group('showActionConfirmation', () {
-    testWidgets('dangerous: destructive dialog, icon on the button', (
+    testWidgets('dangerous: destructive dialog, no icon on the button', (
       tester,
     ) async {
       await _open(
@@ -210,7 +210,6 @@ void main() {
           title: 'Lämna?',
           message: 'Säker?',
           confirmText: 'Lämna',
-          icon: ButleryIcons.logOut,
           isDangerous: true,
         ),
       );
@@ -219,13 +218,13 @@ void main() {
       expect(
         find.descendant(
           of: _button('Lämna'),
-          matching: find.byIcon(ButleryIcons.logOut),
+          matching: find.byType(ButleryIcon),
         ),
-        findsOneWidget,
+        findsNothing,
       );
     });
 
-    testWidgets('not dangerous: plain confirmation, icon on the button only', (
+    testWidgets('not dangerous: plain confirmation, no icon on the button', (
       tester,
     ) async {
       await _open(
@@ -235,19 +234,17 @@ void main() {
           title: 'Dela?',
           message: 'Säker?',
           confirmText: 'Dela',
-          icon: ButleryIcons.share2,
         ),
       );
 
       expect(find.byType(ConfirmationDialog), findsOneWidget);
       expect(find.byType(DestructiveConfirmationDialog), findsNothing);
-      expect(find.byIcon(ButleryIcons.share2), findsOneWidget);
       expect(
         find.descendant(
           of: _button('Dela'),
-          matching: find.byIcon(ButleryIcons.share2),
+          matching: find.byType(ButleryIcon),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(tester.widget<AlertDialog>(find.byType(AlertDialog)).icon, isNull);
     });

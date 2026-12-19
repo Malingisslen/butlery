@@ -12,7 +12,6 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 
@@ -64,8 +63,6 @@ class _MealAllergenScopeTileState extends State<MealAllergenScopeTile> {
       context,
       title: l10n.mealAllergenScopeOnTitle,
       message: l10n.mealAllergenScopeOnBody,
-      // Not a delete, so the warning icon replaces the default trash icon.
-      primaryActionIcon: ButleryIcons.triangleAlert,
       primaryActionText: l10n.mealAllergenScopeOnAction,
       secondaryActionText: l10n.commonCancel,
     );

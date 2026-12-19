@@ -5,7 +5,6 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// The one confirmation before something is deleted, removed or left
 /// (BUT-2366, the drawn `#dialogradera`): the question as the title, Avbryt
@@ -42,7 +41,6 @@ class DestructiveConfirmationDialog extends BaseDialog<bool> {
     this.onConfirm,
     required String super.primaryActionText,
     super.secondaryActionText,
-    super.primaryActionIcon = ButleryIcons.trash2,
   }) : super(isDangerous: true);
 
   @override
@@ -109,7 +107,6 @@ class DestructiveConfirmationDialog extends BaseDialog<bool> {
     Future<void> Function()? onConfirm,
     required String primaryActionText,
     String? secondaryActionText,
-    IconData primaryActionIcon = ButleryIcons.trash2,
   }) {
     return showButleryDialog<bool>(
       context: context,
@@ -126,7 +123,6 @@ class DestructiveConfirmationDialog extends BaseDialog<bool> {
         onConfirm: onConfirm,
         primaryActionText: primaryActionText,
         secondaryActionText: secondaryActionText,
-        primaryActionIcon: primaryActionIcon,
       ),
     );
   }

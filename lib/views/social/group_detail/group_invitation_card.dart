@@ -99,7 +99,6 @@ class GroupInvitationCard {
           : context.l10n.groupCancelInvitationMessage(inviteeName),
       primaryActionText: context.l10n.groupCancelInvitationAction,
       secondaryActionText: context.l10n.groupKeepInvitation,
-      primaryActionIcon: ButleryIcons.x,
     );
 
     if (shouldCancel == true && context.mounted) {
