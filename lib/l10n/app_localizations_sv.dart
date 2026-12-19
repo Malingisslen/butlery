@@ -825,9 +825,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get messagingTitle => 'Meddelanden';
 
   @override
-  String get messagingNewConversation => 'Ny konversation';
-
-  @override
   String get messagingLoadingConversations => 'Laddar konversationer …';
 
   @override
