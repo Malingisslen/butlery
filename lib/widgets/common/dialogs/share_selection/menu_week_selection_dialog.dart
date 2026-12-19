@@ -3,6 +3,7 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
@@ -73,9 +74,9 @@ class _MenuWeekSelectionDialogState extends State<MenuWeekSelectionDialog> {
       ),
       actions: stackedDialogActions([
         const DialogCancelButton(),
-        FilledButton(
+        ButleryDialogPrimary(
+          label: context.l10n.commonShare,
           onPressed: () => Navigator.pop(context, _selected),
-          child: Text(context.l10n.commonShare),
         ),
       ]),
     );

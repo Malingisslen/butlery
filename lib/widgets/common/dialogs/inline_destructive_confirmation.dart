@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/component_themes.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/tinted_note.dart';
 
 class InlineDestructiveConfirmation extends StatelessWidget {
@@ -39,7 +39,6 @@ class InlineDestructiveConfirmation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
       liveRegion: true,
@@ -59,10 +58,10 @@ class InlineDestructiveConfirmation extends StatelessWidget {
                 ),
                 const SizedBox(width: AppDimensions.space8),
                 Expanded(
-                  child: FilledButton(
+                  child: ButleryDialogPrimary(
+                    label: confirmLabel,
                     onPressed: onConfirm,
-                    style: ComponentThemes.dangerButtonStyle(cs),
-                    child: Text(confirmLabel),
+                    danger: true,
                   ),
                 ),
               ],
