@@ -57,14 +57,17 @@ export async function runPingSweeper(
   return { deleted, durationMs: Date.now() - start };
 }
 
+/** The body of `pingSweeper`, called by its schedule and by `pingSweeperTask`. */
+export async function pingSweeperJob(): Promise<void> {
+  const { deleted, durationMs } = await runPingSweeper();
+  logger.info("ping_sweeper.complete", {
+    event: "ping_sweeper.complete",
+    deleted,
+    durationMs,
+  });
+}
+
 export const pingSweeper = onSchedule(
   { schedule: "every 10 minutes", timeoutSeconds: 120 },
-  async () => {
-    const { deleted, durationMs } = await runPingSweeper();
-    logger.info("ping_sweeper.complete", {
-      event: "ping_sweeper.complete",
-      deleted,
-      durationMs,
-    });
-  }
+  pingSweeperJob,
 );
