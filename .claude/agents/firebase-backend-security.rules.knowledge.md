@@ -117,6 +117,12 @@ impossible anyway — a user-scoped parent path needs the very uid being resolve
   not the one row: grade every other write in that batch as lost too, and ask what re-runs
   it. The same holds for a `merge` leg against a row another member deleted meanwhile (the
   create limb sees no creator and denies).
+- A read rule that gates on the doc-ID WILDCARD (`planId.matches('^' + uid + '_.*')`) grants
+  single-doc GETS only: a `FieldPath.documentId()` prefix-range LIST query is refused even to
+  the owner (emulator, `weekly-menu-plans-rules.test.ts` MEASUREMENT). So every prefix-range
+  read on such a collection (export, cascade, scrub) is dead in production whatever its
+  fake-Firestore test says — enumerate ids and `get()` each, or gate the rule on a body field
+  a `.where()` can name. Missing ids still bill a read each.
 - `allow list`/`allow get` are evaluated SEPARATELY (a `get` grant doesn't pass `list`);
   `auth.uid in resource.data.someMap` checks MAP KEYS, not values; self-only set edits need
   symmetric-difference CEL + `affectedKeys().hasOnly([...])`, and a self-leave needs

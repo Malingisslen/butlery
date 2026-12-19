@@ -134,6 +134,16 @@
       "kitClass": "b-stepper-toggle",
       "widget": "PortionScaler",
       "path": "lib/widgets/common/input/portion_scaler.dart"
+    },
+    {
+      "kitClass": "b-own-weeks",
+      "widget": "OwnWeeksSection",
+      "path": "lib/widgets/common/menu_persistence/own_weeks_section.dart"
+    },
+    {
+      "kitClass": "b-saved-menus-head",
+      "widget": "SavedMenusSheetHeader",
+      "path": "lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart"
     }
   ]
 }

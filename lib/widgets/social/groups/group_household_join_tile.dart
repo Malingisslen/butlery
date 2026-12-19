@@ -103,6 +103,13 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
     }
   }
 
+  /// Own weeks stay stored when the household week takes over (del 5a-ii).
+  bool get _householdWeekOn =>
+      ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+        FeatureFlags.enableHouseholdWeek,
+      ) ??
+      false;
+
   bool get _sharedPantry {
     final flags = ServiceLocator.tryGet<FeatureFlagService>();
     return flags != null &&
@@ -137,9 +144,11 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
     final confirmed = await ConfirmationDialog.show(
       context,
       title: l10n.householdJoinTitle,
-      message: sharedPantry
-          ? '${l10n.householdJoinConfirmBody}\n\n$sharingSentence'
-          : l10n.householdJoinConfirmBody,
+      message: [
+        l10n.householdJoinConfirmBody,
+        if (_householdWeekOn) l10n.householdJoinOwnWeeksSentence,
+        if (sharedPantry) sharingSentence,
+      ].join('\n\n'),
       primaryActionText: l10n.householdJoinAction,
       secondaryActionText: l10n.commonCancel,
     );

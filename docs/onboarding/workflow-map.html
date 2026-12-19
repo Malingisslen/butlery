@@ -366,6 +366,12 @@
       "path": "lib/viewmodels/menu/week_template_viewmodel.dart"
     },
     {
+      "id": "vm-own-weeks",
+      "label": "OwnWeeksViewModel — ”Dina egna veckor” i arket Mallar och sparade menyer",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/own_weeks_viewmodel.dart, lib/widgets/common/menu_persistence/own_weeks_section.dart, lib/repositories/interfaces/own_upcoming_weeks_reader.dart"
+    },
+    {
       "id": "vm-recipe-selection",
       "label": "RecipeSelectionViewModel",
       "context": "viewmodel",
@@ -5710,6 +5716,20 @@
           "to": "ds-menus",
           "payload": "MenuStorage.saveWeekTemplate/renameMenu: en mall är ett eget odelat menus-dokument (templateKind 'week', templateEntries); UnifiedMenuService hoppar över mallar, så delningslistorna ser dem aldrig",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-own-weeks",
+          "payload": "Hushållet del 5a-ii: arket Mallar och sparade menyer visar ”Dina egna veckor” bara för en vuxen vars hushållsvecka gäller (HouseholdWeekScope.householdIdFor ej null); en rad öppnar samma förhandsvisning som en mall (WeekTemplateEntry.fromPlan → showWeekTemplatePreview)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-own-weeks",
+          "to": "repo-weekly-plan",
+          "payload": "OwnUpcomingWeeksReader.fetchOwnUpcomingWeeks: de 12 veckorna från denna vecka läses dokument för dokument på egna weekly_menu_plans (regeln nekar listfrågor), tomma veckor hoppas över; registrerad direkt på FirebaseWeeklyMenuPlanRepository, inte via WeekPlanRouter",
+          "transport": "Firestore read",
           "verified": true
         },
         {

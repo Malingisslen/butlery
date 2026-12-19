@@ -1,5 +1,6 @@
 // lib/widgets/menu/veckomeny_dialogs.dart
 
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -51,6 +52,7 @@ class VeckomenyDialogs {
     ValueChanged<String>? onTemplateSelected,
     ValueChanged<SavedMenuInfo>? onUseWeekTemplate,
     Future<bool> Function(String menuId, String name)? onRenameWeekTemplate,
+    ValueChanged<WeeklyMenuPlan>? onUseOwnWeek,
   }) async {
     await LayoutComponents.showLoadMenuDialog(
       context,
@@ -58,6 +60,7 @@ class VeckomenyDialogs {
       onTemplateSelected: onTemplateSelected,
       onUseWeekTemplate: onUseWeekTemplate,
       onRenameWeekTemplate: onRenameWeekTemplate,
+      onUseOwnWeek: onUseOwnWeek,
     );
   }
 
