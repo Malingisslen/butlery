@@ -8,8 +8,6 @@ import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/social/groups/shared/group_dialog_components.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 
@@ -101,7 +99,4 @@ class RemoveMemberDialog extends BaseActionDialog<bool> {
   @override
   String? loadingButtonLabel(BuildContext context) =>
       context.l10n.commonDeleting;
-
-  @override
-  Widget get actionButtonIcon => const ButleryIcon(ButleryIcons.userMinus);
 }

@@ -16,12 +16,12 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 
 import 'package:butlery/core/dialogs/dialog_factory.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 
 /// MaterialApp wrapper with l10n delegates so dialogs can resolve
@@ -64,7 +64,6 @@ void main() {
       String confirmText = 'Ja',
       String? cancelText,
       bool isDangerous = false,
-      IconData dangerIcon = ButleryIcons.trash2,
       void Function(bool?)? onResult,
     }) async {
       await tester.pumpWidget(
@@ -77,7 +76,6 @@ void main() {
               confirmText: confirmText,
               cancelText: cancelText,
               isDangerous: isDangerous,
-              dangerIcon: dangerIcon,
             ),
             onResult: onResult ?? (_) {},
           ),
@@ -94,30 +92,17 @@ void main() {
       expect(find.byType(ConfirmationDialog), findsNothing);
     });
 
-    testWidgets('the confirm button carries the trash glyph unless told '
-        'otherwise', (tester) async {
+    testWidgets('the confirm button carries no glyph, only its words', (
+      tester,
+    ) async {
       await open(tester, isDangerous: true);
       expect(
         find.descendant(
           of: confirmButton('Ja'),
-          matching: find.byIcon(ButleryIcons.trash2),
+          matching: find.byType(ButleryIcon),
         ),
-        findsOneWidget,
+        findsNothing,
       );
-    });
-
-    testWidgets('dangerIcon replaces the trash glyph on the button', (
-      tester,
-    ) async {
-      await open(tester, isDangerous: true, dangerIcon: ButleryIcons.logOut);
-      expect(
-        find.descendant(
-          of: confirmButton('Ja'),
-          matching: find.byIcon(ButleryIcons.logOut),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byIcon(ButleryIcons.trash2), findsNothing);
     });
 
     testWidgets('not dangerous draws the plain confirmation dialog', (

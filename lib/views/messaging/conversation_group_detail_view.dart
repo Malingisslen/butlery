@@ -7,7 +7,6 @@ import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/viewmodels/group_detail_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/dialogs/inline_destructive_confirmation.dart';
@@ -325,7 +324,6 @@ class _ConversationGroupDetailContentState
       title: context.l10n.messagingLeaveGroupTitle,
       message: context.l10n.messagingLeaveGroupConfirm,
       primaryActionText: context.l10n.messagingLeaveGroup,
-      primaryActionIcon: ButleryIcons.logOut,
     );
 
     if (confirmed == true && context.mounted) {

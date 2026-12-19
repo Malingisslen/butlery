@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/component_themes.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/error_sanitizer.dart';
@@ -11,8 +10,6 @@ import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
 export 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
@@ -24,7 +21,6 @@ abstract class BaseDialog<T> extends StatefulWidget {
   final String? subtitle;
   final String? primaryActionText;
   final String? secondaryActionText;
-  final IconData? primaryActionIcon;
   final bool isDangerous;
   final bool barrierDismissible;
 
@@ -34,7 +30,6 @@ abstract class BaseDialog<T> extends StatefulWidget {
     this.subtitle,
     this.primaryActionText,
     this.secondaryActionText,
-    this.primaryActionIcon,
     this.isDangerous = false,
     this.barrierDismissible = true,
   });
@@ -108,34 +103,12 @@ class _BaseDialogState<T> extends State<BaseDialog<T>> {
     return context.l10n.commonClose;
   }
 
-  /// The primary action. While it works it keeps its colours and its name
-  /// and gets the plate line along its bottom edge
   Widget _buildPrimaryButton() {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final resolvedText = _resolvedPrimaryActionText();
-    final ownStyle = widget.isDangerous
-        ? ComponentThemes.dangerButtonStyle(cs)
-        : null;
-    return BusyButtonSemantics(
+    return ButleryDialogPrimary(
+      label: _resolvedPrimaryActionText(),
+      danger: widget.isDangerous,
       busy: _isLoading,
-      name: resolvedText,
-      child: FilledButton.icon(
-        onPressed: _isLoading ? PlateLineButton.ignore : _onPrimaryAction,
-        style: _isLoading
-            ? PlateLineButton.busyStyle(ownStyle, theme.filledButtonTheme.style)
-            : ownStyle,
-        // Busy: the words only, as drawn.
-        icon: _isLoading
-            ? null
-            : ButleryIcon(
-                widget.primaryActionIcon ??
-                    (widget.isDangerous
-                        ? ButleryIcons.trash2
-                        : ButleryIcons.check),
-              ),
-        label: Text(resolvedText),
-      ),
+      onPressed: _onPrimaryAction,
     );
   }
 
@@ -192,7 +165,6 @@ abstract class BaseFormDialog<T> extends BaseDialog<T> {
     super.subtitle,
     super.primaryActionText,
     super.secondaryActionText,
-    super.primaryActionIcon = ButleryIcons.save,
   });
 
   List<Widget> buildFormFields(BuildContext context);
@@ -229,7 +201,6 @@ class ConfirmationDialog extends BaseDialog<bool> {
     // caller names it; there is no "OK" default.
     required String super.primaryActionText,
     super.secondaryActionText,
-    super.primaryActionIcon,
   });
 
   @override
@@ -249,7 +220,6 @@ class ConfirmationDialog extends BaseDialog<bool> {
     Widget? customContent,
     required String primaryActionText,
     String? secondaryActionText,
-    IconData? primaryActionIcon,
   }) {
     return showButleryDialog<bool>(
       context: context,
@@ -259,7 +229,6 @@ class ConfirmationDialog extends BaseDialog<bool> {
         customContent: customContent,
         primaryActionText: primaryActionText,
         secondaryActionText: secondaryActionText,
-        primaryActionIcon: primaryActionIcon,
       ),
     );
   }
@@ -289,7 +258,6 @@ abstract class BaseActionDialog<T> extends StatefulWidget {
   String? get cancelButtonText => null;
   String actionButtonLabel(BuildContext context);
   String? loadingButtonLabel(BuildContext context) => null;
-  Widget get actionButtonIcon => const ButleryIcon(ButleryIcons.check);
   ButtonStyle? actionButtonStyleFor(BuildContext context) => null;
   bool get isDestructiveAction => false;
 
@@ -347,7 +315,7 @@ class BaseActionDialogState<W extends BaseActionDialog<T>, T> extends State<W> {
       busy: isLoading,
       name: name,
       busyLabel: busyLabel,
-      child: FilledButton.icon(
+      child: FilledButton(
         onPressed: isLoading ? PlateLineButton.ignore : _performAction,
         style: isLoading
             ? PlateLineButton.busyStyle(
@@ -355,8 +323,7 @@ class BaseActionDialogState<W extends BaseActionDialog<T>, T> extends State<W> {
                 theme.filledButtonTheme.style,
               )
             : actionStyle,
-        icon: isLoading ? null : widget.actionButtonIcon,
-        label: Text(isLoading ? (busyLabel ?? name) : name),
+        child: Text(isLoading ? (busyLabel ?? name) : name),
       ),
     );
   }

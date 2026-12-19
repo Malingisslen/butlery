@@ -19,7 +19,6 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/share_selection/menu_week_selection_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/share_selection/shopping_list_selection_dialog.dart';
@@ -433,7 +432,6 @@ class ChatActionHandler {
             title: l10n.chatLeaveConversation,
             message: l10n.chatLeaveConversationConfirm,
             primaryActionText: l10n.messagingLeave,
-            primaryActionIcon: ButleryIcons.logOut,
           ) ??
           false;
       if (!confirmed) return;

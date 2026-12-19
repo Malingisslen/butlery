@@ -7,7 +7,6 @@ import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -33,7 +32,6 @@ class RecipeTaggingHandler {
       title: context.l10n.taggingUpdateTagsTitle,
       message: context.l10n.taggingUpdateTagsMessage(viewModel.recipe.title),
       confirmText: context.l10n.commonUpdate,
-      icon: ButleryIcons.tag,
     );
 
     if (confirmed != true || !context.mounted) return;

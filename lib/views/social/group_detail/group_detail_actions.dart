@@ -11,7 +11,6 @@ import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 import 'package:butlery/core/events/group_events.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -67,7 +66,6 @@ class GroupDetailActions {
         group.name,
       ),
       confirmText: context.l10n.groupRemoveFromGroup,
-      icon: ButleryIcons.userMinus,
       isDangerous: true,
     );
     if (shouldRemove != true) return null;
@@ -130,7 +128,6 @@ class GroupDetailActions {
         group.name,
       ),
       confirmText: context.l10n.groupRemoveFromGroup,
-      icon: ButleryIcons.userMinus,
       isDangerous: true,
     );
 
@@ -175,7 +172,6 @@ class GroupDetailActions {
       title: context.l10n.groupLeaveGroup,
       message: context.l10n.groupLeaveGroupConfirm(group.name),
       confirmText: context.l10n.groupLeave,
-      icon: ButleryIcons.logOut,
       isDangerous: true,
     );
 

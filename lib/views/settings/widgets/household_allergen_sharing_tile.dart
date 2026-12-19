@@ -26,7 +26,6 @@ import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 
@@ -117,7 +116,6 @@ class _HouseholdAllergenSharingTileState
       context,
       title: l10n.householdAllergenShareConfirmTitle,
       message: l10n.householdAllergenShareConfirmBody,
-      primaryActionIcon: ButleryIcons.lock,
       primaryActionText: l10n.householdAllergenShareConfirmAction,
       secondaryActionText: l10n.commonCancel,
     );
