@@ -6,6 +6,7 @@ import 'package:butlery/services/nutrition/nutrition_key.dart';
 import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
 import 'package:butlery/services/nutrition/nutrition_line_state.dart';
 import 'package:butlery/services/nutrition/nutrition_name_candidates.dart';
+import 'package:butlery/services/nutrition/nutrition_own_parts.dart';
 import 'package:butlery/services/nutrition/nutrition_relative.dart';
 import 'package:butlery/services/nutrition/nutrition_summary.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
@@ -59,7 +60,20 @@ class NutritionCalculator {
     final scale =
         (portions == null || portions <= 0 ? referencePortions : portions) /
         referencePortions;
-    for (final entry in ingredients) {
+    for (var i = 0; i < ingredients.length; i++) {
+      final entry = ingredients[i];
+      if (NutritionOwnParts.refersTo(ingredients, i)) {
+        lines.add(
+          NutritionLine(
+            name: entry.name.trim().isEmpty ? entry.raw.trim() : entry.name,
+            storageKey: NutritionKey.storageKey(entry.name),
+            status: NutritionLineStatus.notIncluded,
+            minor: true,
+            text: entry.raw.trim(),
+          ),
+        );
+        continue;
+      }
       final reads = readLines
           ? NutritionLineReader.read(entry)
           : [
@@ -428,6 +442,7 @@ class NutritionCalculator {
   }
 
   static final _digit = RegExp(r'\d');
+
   static final _servedSection = RegExp(
     r'^\s*(till\s+)?(servering(en)?|garnering|dekoration|tillbehör)\s*:?\s*$',
     caseSensitive: false,
