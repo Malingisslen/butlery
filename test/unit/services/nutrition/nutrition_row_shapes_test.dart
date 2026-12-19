@@ -320,4 +320,31 @@ void main() {
       },
     );
   });
+
+  group('fat in a quantity to cook in', () {
+    String status(String raw) => read(raw).first.status.name;
+
+    test('a litre of oil or half a kilo of fat is poured away', () {
+      expect(status('750 g kokosfett eller 1 l olja'), 'notIncluded');
+      expect(status('1 l olja'), 'notIncluded');
+      expect(status('7 dl rapsolja'), 'notIncluded');
+    });
+
+    test('the same recipe is hidden as deep-fried', () {
+      final summary = sum([
+        row('500 g mjölig potatis'),
+        row('750 g kokosfett eller 1 l olja'),
+      ]);
+      expect(summary.hiddenReason, NutritionHiddenReason.deepFried);
+    });
+
+    test('an ordinary amount of fat is counted', () {
+      expect(status('50 g kokosfett'), 'counted');
+      expect(status('2 dl olja'), 'counted');
+      expect(status('0,5 l olja'), 'counted');
+      expect(status('1/2 l olja'), 'counted');
+      expect(status('500 g oljade tomater'), isNot('notIncluded'));
+      expect(status('450 g smör'), 'counted');
+    });
+  });
 }

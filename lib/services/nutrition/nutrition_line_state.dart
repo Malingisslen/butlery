@@ -139,16 +139,27 @@ class NutritionLineState {
     return null;
   }
 
+  // A litre of oil or half a kilo of fat in one line is a bath to cook in, not
+  // an ingredient. The amount is bounded from the left by hand: Dart's `\b`
+  // knows only ASCII letters, and "0,5 l" must not read as 5 nor "1/2 l" as 2.
+  static const _fat =
+      r'(?:rapsolja|matolja|solrosolja|olivolja|kokosfett|palmolja|matfett|olja)';
+  static const _fatBath =
+      r'(?<![\d,./])(?:(?:[5-9]\d\d|\d{4,})\s*g|[1-9]\d*(?:[.,]\d+)?\s*(?:l|liter)|(?:[6-9]|\d{2,})\s*dl)\s+'
+      '$_fat(?![a-zåäö])';
+
   // The fat itself, never a fried product ("friterad lök").
   static final _deepFrying = RegExp(
     r'(?:till|för|i)\s+(?:frityr\w*|friter\w*|fritös\w*)'
-    r'|friteringsolja|frityrolja|frityrfett|olja\s+att\s+fritera',
+    r'|friteringsolja|frityrolja|frityrfett|olja\s+att\s+fritera|'
+    '$_fatBath',
     caseSensitive: false,
   );
 
   static final _pouredAway = RegExp(
     r'(?:till|för|i)\s+(?:frityr\w*|friter\w*|fritös\w*|kokvatt\w*|pastavatt\w*)'
-    r'|friteringsolja|frityrolja|frityrfett|olja\s+att\s+fritera',
+    r'|friteringsolja|frityrolja|frityrfett|olja\s+att\s+fritera|'
+    '$_fatBath',
     caseSensitive: false,
   );
 
