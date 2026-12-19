@@ -409,8 +409,9 @@ const cases: UnitCase[] = [
     name: "minute pass: drainAggregations runs it among its settled drains",
     fn: () => {
       const src = fs.readFileSync(path.join(REPO, "functions/src/scheduled/maintenance-dispatchers.ts"), "utf8");
-      const start = src.search(/export\s+const\s+drainAggregations\s*=\s*onSchedule\(/);
-      const end = start < 0 ? -1 : src.indexOf("\n);\n", start);
+      // The schedule and its Pub/Sub twin both run `drainAggregationsJob`.
+      const start = src.search(/export\s+async\s+function\s+drainAggregationsJob\(/);
+      const end = start < 0 ? -1 : src.indexOf("\n}\n", start);
       const body = end < 0 ? "" : src.slice(start, end);
       const settled = /Promise\.allSettled\(\[([\s\S]*?)\]\);/.exec(body)?.[1] ?? "";
       assertEqual(/refreshDirtyIndexes\(\s*getFirestore\(\)\s*,\s*new Date\(\)\s*\)/.test(settled), true,

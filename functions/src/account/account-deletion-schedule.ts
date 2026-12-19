@@ -361,6 +361,18 @@ export const cancelAccountDeletion = onCall(
 // Its own Scheduler job rather than a task in `maintenance-dispatchers.ts`:
 // erasure is a GDPR guarantee and needs its own time budget and failure
 // isolation, the reasons that file gives for keeping the cleanup jobs out.
+/** The body of `runDueAccountDeletions`, called by its schedule and by `runDueAccountDeletionsTask`. */
+export async function runDueAccountDeletionsJob(): Promise<void> {
+  await runDueAccountDeletionsWithDeps(
+    {
+      db: getFirestore(),
+      auth: getAuth(),
+      storage: getStorage(),
+    },
+    Date.now(),
+  );
+}
+
 export const runDueAccountDeletions = onSchedule(
   {
     schedule: "every 60 minutes",
@@ -369,14 +381,5 @@ export const runDueAccountDeletions = onSchedule(
     memory: "512MiB",
     retryCount: 0,
   },
-  async () => {
-    await runDueAccountDeletionsWithDeps(
-      {
-        db: getFirestore(),
-        auth: getAuth(),
-        storage: getStorage(),
-      },
-      Date.now(),
-    );
-  },
+  runDueAccountDeletionsJob,
 );

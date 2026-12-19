@@ -488,11 +488,14 @@ export function purgeRunFailure(result: PurgeRunResult): string | null {
 }
 
 /** Weekly scheduled sweep (region pinned via setGlobalOptions in index.ts). */
+/** The body of `purgeDormantFamilyData`, called by its schedule and by `purgeDormantFamilyDataTask`. */
+export async function purgeDormantFamilyDataJob(): Promise<void> {
+  const result = await runDormantFamilyPurge(getFirestore(), new Date());
+  const failure = purgeRunFailure(result);
+  if (failure) throw new Error(failure);
+}
+
 export const purgeDormantFamilyData = onSchedule(
   { schedule: "30 3 * * 0", timeZone: "UTC", timeoutSeconds: 300 },
-  async () => {
-    const result = await runDormantFamilyPurge(getFirestore(), new Date());
-    const failure = purgeRunFailure(result);
-    if (failure) throw new Error(failure);
-  }
+  purgeDormantFamilyDataJob,
 );

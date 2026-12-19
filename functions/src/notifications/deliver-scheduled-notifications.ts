@@ -177,9 +177,12 @@ export async function runDeliverScheduledNotifications(
   return { delivered, skipped, failed, parked, total: dueSnap.size };
 }
 
+/** The body of `deliverScheduledNotifications`, called by its schedule and by `deliverScheduledNotificationsTask`. */
+export async function deliverScheduledNotificationsJob(): Promise<void> {
+  await runDeliverScheduledNotifications();
+}
+
 export const deliverScheduledNotifications = onSchedule(
   { schedule: "every 5 minutes", timeZone: "UTC" },
-  async () => {
-    await runDeliverScheduledNotifications();
-  }
+  deliverScheduledNotificationsJob,
 );

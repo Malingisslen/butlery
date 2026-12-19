@@ -21,41 +21,44 @@ const db = getFirestore();
  */
 export const cleanupExpiredSocialRequests = onSchedule(
   { schedule: "0 4 * * 0", timeZone: "Europe/Stockholm" },
-  async () => {
-    logger.info("Starting expired social request cleanup");
+  cleanupExpiredSocialRequestsJob,
+);
 
-    const sevenDaysAgo = Timestamp.fromDate(
-      new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+/** The body of `cleanupExpiredSocialRequests`, called by its schedule and by `cleanupExpiredSocialRequestsTask`. */
+export async function cleanupExpiredSocialRequestsJob(): Promise<void> {
+  logger.info("Starting expired social request cleanup");
+
+  const sevenDaysAgo = Timestamp.fromDate(
+    new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+  );
+
+  try {
+    const query = db
+      .collection(Collections.socialRequests)
+      .where("status", "==", "pending")
+      .where("sentAt", "<", sevenDaysAgo);
+
+    const totalExpired = await batchUpdateQuery(
+      query,
+      {
+        status: "expired",
+        expiredAt: FieldValue.serverTimestamp(),
+      },
+      db
     );
 
-    try {
-      const query = db
-        .collection(Collections.socialRequests)
-        .where("status", "==", "pending")
-        .where("sentAt", "<", sevenDaysAgo);
+    logger.info(
+      `Expired ${totalExpired} social requests older than 7 days`
+    );
 
-      const totalExpired = await batchUpdateQuery(
-        query,
-        {
-          status: "expired",
-          expiredAt: FieldValue.serverTimestamp(),
-        },
-        db
-      );
-
-      logger.info(
-        `Expired ${totalExpired} social requests older than 7 days`
-      );
-
-      // Log cleanup event
-      await db.collection("system_events").add({
-        type: "cleanup_expired_social_requests",
-        timestamp: FieldValue.serverTimestamp(),
-        details: { expiredCount: totalExpired },
-      });
-    } catch (error) {
-      logger.error("Failed to cleanup expired social requests:", error);
-      throw error;
-    }
+    // Log cleanup event
+    await db.collection("system_events").add({
+      type: "cleanup_expired_social_requests",
+      timestamp: FieldValue.serverTimestamp(),
+      details: { expiredCount: totalExpired },
+    });
+  } catch (error) {
+    logger.error("Failed to cleanup expired social requests:", error);
+    throw error;
   }
-);
+}
