@@ -3,9 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/theme/app_shadows.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/search_filter/filter_models.dart';
 import 'package:butlery/widgets/common/search_filter/filter_chips_widget.dart';
@@ -160,16 +159,10 @@ class FiltersPanelWidget extends StatelessWidget {
                         ),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
+                          child: ButleryTextButton(
+                            label: context.l10n.filterManageFoodPrefs,
+                            icon: ButleryIcons.filter,
                             onPressed: onManageFoodPreferences,
-                            icon: const ButleryIcon(
-                              ButleryIcons.filter,
-                              size: AppDimensions.iconSizeM,
-                            ),
-                            label: Text(
-                              context.l10n.filterManageFoodPrefs,
-                              style: AppTextStyles.labelLarge,
-                            ),
                           ),
                         ),
                       ),
@@ -190,21 +183,11 @@ class FiltersPanelWidget extends StatelessWidget {
                     if (hasActiveFilters && onClearAllFilters != null) ...[
                       const SizedBox(height: AppDimensions.space8),
                       Center(
-                        child: TextButton.icon(
+                        child: ButleryTextButton(
+                          label: context.l10n.filterClearAll,
+                          icon: ButleryIcons.listX,
+                          tone: ButleryTextButtonTone.danger,
                           onPressed: onClearAllFilters,
-                          icon: const ButleryIcon(
-                            ButleryIcons.listX,
-                            size: AppDimensions.iconSizeM,
-                          ),
-                          label: Text(
-                            context.l10n.filterClearAll,
-                            style: AppTextStyles.labelLarge,
-                          ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                          ),
                         ),
                       ),
                     ],

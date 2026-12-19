@@ -5,6 +5,7 @@ import 'package:butlery/core/router/deferred_module_loader.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -176,10 +177,12 @@ class ModuleLoadErrorScreen extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
+                    child: ActionButtons.outlinedButton(
+                      context,
+                      label: context.l10n.navigationGoHome,
+                      icon: ButleryIcons.house,
                       onPressed: onGoHome,
-                      icon: const ButleryIcon(ButleryIcons.house),
-                      label: Text(context.l10n.navigationGoHome),
+                      isExpanded: true,
                     ),
                   ),
                   const SizedBox(width: AppDimensions.space16),

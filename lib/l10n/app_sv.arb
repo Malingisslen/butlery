@@ -18868,7 +18868,7 @@
   "weekTemplateSaveFailed": "Mallen kunde inte sparas",
   "weekTemplatesAndSavedMenus": "Mallar och sparade menyer",
   "weekTemplateSectionMine": "Mina mallar",
-  "weekTemplateSectionSavedMenus": "Sparade menyer",
+  "weekTemplateSectionSavedMenus": "Sparade veckor",
   "weekTemplateRowSubtitle": "Hel vecka · {dishes, plural, =1{1 rätt} other{{dishes} rätter}}",
   "@weekTemplateRowSubtitle": {
     "placeholders": {

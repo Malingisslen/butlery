@@ -144,7 +144,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-86 | "Generera meny" borta | M A4 | DELVIS | app_sv.arb stateGenerateMenu "Generera meny" finns kvar. Användning ej kontrollerad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-87 | "Rensa veckan" (ersätter Rensa meny) | M A4 | BYGGT | app_sv.arb menuClear; ingen träff för "Rensa meny" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-88 | "Dela veckan" (ersätter Spara meny) | M A4 | BYGGT | app_sv.arb menuSave; veckomeny_root_actions.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-89 | "Sparade veckor" (ersätter Sparade menyer/mall) | M A4 | EJ BYGGT | app_sv.arb weekTemplateSectionSavedMenus "Sparade menyer" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-89 | "Sparade veckor" (ersätter Sparade menyer/mall) | M A4 | BYGGT | app_sv.arb weekTemplateSectionSavedMenus "Sparade veckor", läses i menu_load_dialog.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-90 | "Ta bort köpta varor" (ersätter Rensa köpta) | M A4 | BYGGT | app_sv.arb shoppingClearBought, :4337 collaborativeClearCompleted | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-91 | "Bocka ur alla" (ersätter Avmarkera alla) | M A4 | BYGGT | app_sv.arb; shopping_app_bar.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-92 | "vara" i skafferiet (ersätter ingrediens) | M A4 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -200,9 +200,9 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 125 (V-01 till V-125) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 52 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- BYGGT: 53 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - DELVIS: 19 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- EJ BYGGT: 12 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 42 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - SKIPPAD: 0 (ingen rad markerad som skippad) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 

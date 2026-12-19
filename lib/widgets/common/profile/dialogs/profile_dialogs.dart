@@ -517,9 +517,9 @@ class ProfileDialogs {
                 : null,
             actions: [
               if (!expanded)
-                TextButton(
+                ButleryTextButton(
+                  label: l10n.commonShowMore,
                   onPressed: () => setState(() => expanded = true),
-                  child: Text(l10n.commonShowMore),
                 ),
               ButleryDialogPrimary(
                 label: l10n.commonClose,
