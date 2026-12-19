@@ -385,6 +385,8 @@ jobs:
         shell: bash
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
+      - uses: ./.github/actions/ensure-unzip
+
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
