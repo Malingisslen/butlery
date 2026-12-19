@@ -270,4 +270,48 @@ void main() {
       expect(lines.last.status, isNot(NutritionLineStatus.notIncluded));
     });
   });
+
+  group('a substitute written in brackets', () {
+    test('is no second food and the row keeps its own amount', () {
+      final line = sum([
+        const RecipeIngredient(
+          name: 'fast tofu (kan bytas ut mot valfritt vegokött eller tempeh)',
+          raw:
+              '400 g fast tofu (kan bytas ut mot valfritt vegokött eller tempeh)',
+          amount: 400,
+          unit: 'g',
+        ),
+      ]).lines.single;
+      expect(line.status, NutritionLineStatus.counted);
+      expect(line.food?.name, 'Tofu fast');
+      expect(line.grams, 400);
+    });
+  });
+
+  group('a heading the import did not know', () {
+    test('a word above the row that names the same food is no gap', () {
+      final lines = sum([row('Tofu'), row('400 g fast tofu')]).lines;
+      expect(lines.first.status, NutritionLineStatus.notIncluded);
+      expect(lines.first.minor, isTrue);
+      expect(lines.last.grams, 400);
+    });
+
+    test('a word inside another word is not the same food', () {
+      final lines = sum([row('Ris'), row('400 g grisfärs')]).lines;
+      expect(lines.first.minor, isFalse);
+    });
+
+    test('two rows with no amount are both gaps', () {
+      final lines = sum([row('Tofu'), row('fast tofu i tärningar')]).lines;
+      expect(lines.first.minor, isFalse);
+    });
+
+    test(
+      'a row with no amount is still a gap when the next is another food',
+      () {
+        final lines = sum([row('Tofu'), row('2 dl mjölk')]).lines;
+        expect(lines.first.minor, isFalse);
+      },
+    );
+  });
 }

@@ -31,10 +31,6 @@ class ActionButtons {
     tapTargetSize: MaterialTapTargetSize.padded,
   );
 
-  /// The visible label: the busy label while busy, else the button's name.
-  static String _visibleLabel(bool busy, String name, String? busyLabel) =>
-      busy ? (busyLabel ?? name) : name;
-
   /// A label that wraps between words. At large text a word wider than the
   /// button is scaled down until it fits, since breaking it between letters
   /// reads as a typing error; the button's own text style is the one measured.
@@ -75,7 +71,11 @@ class ActionButtons {
     bool square = false,
   }) {
     final effectiveOnPressed = isLoading ? PlateLineButton.ignore : onPressed;
-    final effectiveLabel = _visibleLabel(isLoading, label, loadingText);
+    final effectiveLabel = BusyButtonSemantics.visibleLabel(
+      isLoading,
+      label,
+      loadingText,
+    );
 
     final Widget buttonChild = Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space4),
@@ -246,7 +246,7 @@ class ActionButtons {
                 color: onPrimary,
               ),
         label: Text(
-          _visibleLabel(isLoading, label, loadingText),
+          BusyButtonSemantics.visibleLabel(isLoading, label, loadingText),
           style: AppTextStyles.labelLarge.copyWith(color: onPrimary),
         ),
       ),
@@ -367,7 +367,11 @@ class ActionButtons {
     bool iconAtEnd = false,
   }) {
     final effectiveOnPressed = isLoading ? PlateLineButton.ignore : onPressed;
-    final effectiveLabel = _visibleLabel(isLoading, label, loadingText);
+    final effectiveLabel = BusyButtonSemantics.visibleLabel(
+      isLoading,
+      label,
+      loadingText,
+    );
 
     final Widget buttonChild = Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space4),

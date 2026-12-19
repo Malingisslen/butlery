@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "0347949c576e1e294ae7fccdcec70c9ab5a62b5ddffaad54cde67e407eea54a7",
+  "nutritionCsvSha256": "ecf33b08f86d463f53450fe17b6083bb37533f11b6a7b8f4c28958f5f3055793",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -4085,6 +4085,9 @@
     "laxbuk": {
       "food": 1255
     },
+    "laxsida": {
+      "food": 1255
+    },
     "laxöring": {
       "food": 1249
     },
@@ -4233,6 +4236,10 @@
     },
     "lätt gräddfil": {
       "food": 2046,
+      "gPerDl": 100
+    },
+    "lätt syrad grädde": {
+      "food": 7139,
       "gPerDl": 100
     },
     "lättmajonnäs": {
@@ -7143,6 +7150,10 @@
     "sylta": {
       "food": 1554
     },
+    "syrad grädde": {
+      "food": 7137,
+      "gPerDl": 100
+    },
     "söt chilisås": {
       "food": 2007,
       "gPerDl": 110
@@ -9743,6 +9754,7 @@
     "laxfile": "lax",
     "laxfileer": "lax",
     "laxmage": "laxbuk",
+    "laxsidor": "laxsida",
     "le puy linser": "puy-linser",
     "leg of lamb": "lammstek",
     "levain": "surdegsbröd",
@@ -10552,6 +10564,7 @@
     "shrimp": "räka",
     "sicilianskt vin": "marsala",
     "sicilien olja": "siciliansk olivolja",
+    "sida lax": "laxsida",
     "sidbit": "flankstek",
     "sidfläsk rökt": "bacon",
     "sidfläsk skivor": "skivat sidfläsk",
@@ -10829,6 +10842,9 @@
     "sydamerikansk druvsprit": "pisco",
     "syltade ägg": "inlagda ägg",
     "syltsocker multi": "gelesocker",
+    "syrad grädde 15%": "lätt syrad grädde",
+    "syrad grädde 30%": "syrad grädde",
+    "syrad grädde lätt": "lätt syrad grädde",
     "syrad rödlök": "picklad rödlök",
     "syrade grönsaker": "inlagd grönsaker",
     "syrat smör": "kultursmör",
