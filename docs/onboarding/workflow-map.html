@@ -2851,9 +2851,9 @@
     },
     {
       "id": "v-cooking-step-memory",
-      "label": "Stegminne (senaste steg per recept, bara under appsessionen)",
-      "context": "view",
-      "path": "lib/views/cooking_mode/cooking_step_memory.dart"
+      "label": "Stegminne (senaste steg per recept)",
+      "context": "service",
+      "path": "lib/services/cooking/cooking_step_memory.dart"
     },
     {
       "id": "vm-meal-boxes",
@@ -8015,8 +8015,8 @@
         {
           "from": "v-cooking-mode",
           "to": "v-cooking-step-memory",
-          "payload": "recall(recipeId) vid öppning (återvänder till senaste steget), remember(recipeId, steg) vid stegbyte, clear vid Klart; bara i minnet — en omstart börjar på steg ett",
-          "transport": "in-memory",
+          "payload": "recall(recipeId) vid öppning (återvänder till senaste steget), remember(recipeId, steg) vid stegbyte, clear vid Klart",
+          "transport": "SharedPreferences",
           "verified": true,
           "status": "live"
         },

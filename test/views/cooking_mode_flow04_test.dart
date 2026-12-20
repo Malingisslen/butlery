@@ -13,6 +13,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -30,7 +31,7 @@ import 'package:butlery/services/voice/tts_service.dart';
 import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
-import 'package:butlery/views/cooking_mode/cooking_step_memory.dart';
+import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
 import 'package:butlery/widgets/cooking/voice_assist_button.dart';
 
@@ -510,6 +511,40 @@ void main() {
 
       expect(
         find.text(sv.cookingModeStepOf(2, 3).toUpperCase()),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a step left on before the app was closed is restored', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        CookingStepMemory.prefsKey: '{"r1":1}',
+      });
+      CookingStepMemory.reset();
+
+      await openCooking(tester, results: <Object?>[]);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(sv.cookingModeStepOf(2, 3).toUpperCase()),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a remembered step past the last one is ignored', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        CookingStepMemory.prefsKey: '{"r1":9}',
+      });
+      CookingStepMemory.reset();
+
+      await openCooking(tester, results: <Object?>[]);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(sv.cookingModeStepOf(1, 3).toUpperCase()),
         findsOneWidget,
       );
     });
