@@ -29,9 +29,9 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-11 | Liten rund grön kundvagn nere till höger, samma plats, även tom vecka | U 2533 Malins svar, VM Del 1, VMD §1 | BYGGT | veckomeny_cart.dart; lib/widgets/common/buttons/butlery_cart_fab.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-12 | Plus när veckan har rätter som inte är på listan, bock när veckan finns på listan | U 2533, VMD §1 | BYGGT | veckomeny_cart.dart (CartMark.plus / CartMark.check); app_sv.arb "veckan finns redan på listan" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-13 | Vagnen tom/inaktiv under planering och dold när tangentbordet är uppe | VMD §1, VM Del 1 | DELVIS | veckomeny_cart.dart: onPressed null när isShoppingFlowRunning. Dold vid tangentbord ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-14 | Bottenfältet: huvudknapp och vagn på en rad, 10 px mellanrum | VMD §2 | DELVIS | Vagn och knapp på samma rad (veckomeny_footer_row.dart:68-88) men mellanrummet är 8 (space8, app_dimensions.dart:19), inte 10; testet fäster bara ordningen | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-14 | Bottenfältet: huvudknapp och vagn på en rad, 10 px mellanrum | VMD §2 | BYGGT | Mellanrummet är 8 (space8, veckomeny_footer_row.dart:85); 10 finns inte i designsystemets skala (tokens.json space.scale), koordinatorn 2026-12-19 valde tokens; testet fäster ordningen knapp-vagn | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-15 | Huvudknappen: "Föreslå veckomeny" tom vecka, "Fyll i resten av veckan" delvis fylld, ingen full vecka | VM Del 1, U 2530 | BYGGT | veckomeny_footer_row.dart; app_sv.arb. "Full vecka ingen huvudknapp" ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-16 | Vagnen visas bara på veckomenyn | U 2533 (Malins svar) | EJ BYGGT | Vagnen visas också på receptsidan (recipe_action_bar.dart:64-72, ButleryCartFab), inte bara på veckomenyn | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-16 | Vagnen visas bara på veckomenyn | U 2533 (Malins svar) | SKIPPAD | Malin 2026-12-20 (kort): behåll vagnen på receptsidan (recipe_action_bar.dart:64-72), den får finnas på båda ställena | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## 3. Feedbackknapp och snackbar (VMD §3)
 
@@ -211,10 +211,10 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 70 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- DELVIS: 32 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- EJ BYGGT: 13 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- BYGGT: 71 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- DELVIS: 31 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- EJ BYGGT: 12 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- SKIPPAD: 0 (ingen rad markerad som skippad) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.
