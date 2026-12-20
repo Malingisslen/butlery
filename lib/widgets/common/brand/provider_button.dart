@@ -2,8 +2,8 @@
 //
 // "Fortsätt med Google" and "Fortsätt med Apple". The button keeps its
 // provider's own colours (Google's white or dark fill with a grey edge,
-// Apple's black in light mode and white in dark, Apple HIG); only the square
-// corners are ours.
+// Apple's black in light mode and white in dark, Apple HIG); only the
+// corners are ours, the same as every other button.
 library;
 
 import 'package:flutter/material.dart';
@@ -65,6 +65,7 @@ class ProviderButton extends StatelessWidget {
           disabledBackgroundColor: fill,
           disabledForegroundColor: text,
           shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
             side: edge == null ? BorderSide.none : BorderSide(color: edge),
           ),
         ),
