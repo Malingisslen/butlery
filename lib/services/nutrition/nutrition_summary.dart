@@ -244,6 +244,7 @@ class NutritionSummary {
   bool get hasBrine => lines.any(
     (l) =>
         l.isCounted &&
+        l.edibleShare == null &&
         l.food != null &&
         _vinegar.hasMatch(l.food!.name) &&
         (l.grams ?? 0) >= minBrineGrams,

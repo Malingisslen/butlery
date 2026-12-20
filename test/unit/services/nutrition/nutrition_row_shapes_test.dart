@@ -330,12 +330,14 @@ void main() {
       expect(status('7 dl rapsolja'), 'notIncluded');
     });
 
-    test('the same recipe is hidden as deep-fried', () {
+    test('the same recipe counts only the fat the potato takes up', () {
       final summary = sum([
         row('500 g mjölig potatis'),
         row('750 g kokosfett eller 1 l olja'),
       ]);
-      expect(summary.hiddenReason, NutritionHiddenReason.deepFried);
+      expect(summary.soaksUpFat, isFalse);
+      final fat = summary.lines.firstWhere((l) => l.relative);
+      expect(fat.grams, closeTo(35, 0.01));
     });
 
     test('an ordinary amount of fat is counted', () {

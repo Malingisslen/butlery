@@ -70,6 +70,8 @@ void main() {
         'counted Svarta bönor konserv. u. lag 380.0',
     '1 msk vitvinsvinager': 'counted Vinäger ättiksyra 7% 15.0',
     '1 hel vitlök delad på mitten': 'counted Vitlök 50.0',
+    '3 dl Dansukker Rörsocker Strö': 'counted Socker 255.0',
+    '1 medelstor riven rättika': 'counted Rättika 250.0',
     '100 g Kvibille Ädel': 'counted Ädelost blågrön mögelost fett 30% 100.0',
   };
 
