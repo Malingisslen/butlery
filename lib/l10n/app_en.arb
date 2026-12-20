@@ -5270,7 +5270,6 @@
   "onboardingAllergenTreeNut": "Tree nuts",
   "onboardingAllergenCrustacean": "Crustaceans",
   "onboardingAllergenMollusc": "Molluscs",
-  "onboardingShowFewerAllergens": "Show fewer",
   "filterVegetarian": "Vegetarian",
   "filterVegan": "Vegan",
   "filterPescetarian": "Pescetarian",
@@ -5588,6 +5587,18 @@
   "onboardingAgeGateTitle": "What year were you born?",
   "onboardingAgeGateSubtitle": "Butlery is for people aged 15 and over. We only ask for the year, not the date.",
   "onboardingAgeGateBirthYearLabel": "Birth year",
+  "onboardingAgeGateBirthYearPlaceholder": "YYYY",
+  "onboardingAgeGateBirthYearHelper": "Type four digits",
+  "onboardingAllergenSelectedCount": "{count, plural, =1{1 selected} other{{count} selected}}",
+  "@onboardingAllergenSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingImportLinkCardTitle": "From a link",
+  "onboardingImportPhotoCardTitle": "From a photo",
   "onboardingAgeGateBirthYearHint": "Choose a year",
   "onboardingAgeGatePrivacyNote": "The year is saved on your account. It is used for the age limit and is not visible to anyone else.",
   "onboardingAgeGateTooYoungTitle": "Butlery is for ages 15 and up",
@@ -5618,7 +5629,6 @@
   "onboardingImportTitle": "Bring a recipe you already cook",
   "onboardingImportDescription": "Paste a link. We will read it and you review it before anything is saved.",
   "onboardingImportUrlTitle": "Link to the recipe",
-  "onboardingImportPhotoTitle": "Photograph a page",
   "onboardingImportPhotoDescription": "From a cookbook or a handwritten note",
   "onboardingResumeTitle": "Finish your profile",
   "onboardingResumeBody": "30 seconds left",
@@ -5629,17 +5639,6 @@
   "onboardingWelcomeQuestionAllergens": "What the household can't eat",
   "onboardingWelcomeQuestionRecipe": "A recipe you already cook",
   "onboardingAllergenNote": "This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.",
-  "onboardingShowAllAllergens": "{kind, select, other{Show {count} more}}",
-  "@onboardingShowAllAllergens": {
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "onboardingImportFromClipboard": "Taken from your clipboard. Change it if it was the wrong link.",
   "onboardingImportSkipNote": "{kind, select, one{If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.} other{If you skip, you get {count} starter recipes and a ready-made example week. You never start in an empty app.}}",
   "@onboardingImportSkipNote": {
@@ -8865,14 +8864,6 @@
   "taggingDegradedWarning": "Allergen and dietary data may be unreliable",
   "recipeEditTags": "Edit tags",
   "allergenDisclaimer": "Allergen information is based on automated analysis and is for guidance only. Always check the original recipe and product packaging. Does not replace medical advice.",
-  "allergenToggleSemantics": "Toggle {allergen} allergen tracking",
-  "@allergenToggleSemantics": {
-    "placeholders": {
-      "allergen": {
-        "type": "String"
-      }
-    }
-  },
   "emailVerificationTitle": "Confirm your email",
   "emailVerificationMessage": "We've sent a link to {email}. The screen moves on by itself once you've clicked it.",
   "@emailVerificationMessage": {

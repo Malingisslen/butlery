@@ -20,6 +20,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -89,61 +90,70 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
           ),
           const SizedBox(height: AppDimensions.space24),
 
-          // Inline URL input
-          StyledInput(
-            controller: _urlController,
-            square: true,
-            hint: l10n.onboardingImportUrlTitle,
-            prefixIcon: const ButleryIcon(ButleryIcons.link),
-            suffixIcon: AppIconButton(
-              icon: ButleryIcons.copy,
-              semanticLabel: l10n.commonPaste,
-              onPressed: () => _pasteFromClipboard(viewModel),
-            ),
-            onChanged: (value) {
-              _fromClipboard = false;
-              viewModel.updateInput(value);
-            },
-            keyboardType: TextInputType.url,
-            textInputAction: TextInputAction.go,
-            onSubmitted: (_) => _handleImport(viewModel),
-          ),
-          if (_fromClipboard) ...[
-            const SizedBox(height: AppDimensions.space8),
-            Row(
+          // Link and photo are two equal ways in: two white cards.
+          _ImportCard(
+            icon: ButleryIcons.link,
+            title: l10n.onboardingImportLinkCardTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ButleryIcon(
-                  ButleryIcons.info,
-                  size: AppDimensions.iconSizeS,
-                  color: cs.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppDimensions.space8),
-                Expanded(
-                  child: Text(
-                    l10n.onboardingImportFromClipboard,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
+                StyledInput(
+                  controller: _urlController,
+                  square: true,
+                  hint: l10n.onboardingImportUrlTitle,
+                  semanticLabel: l10n.onboardingImportLinkCardTitle,
+                  suffixIcon: ButleryTextButton(
+                    label: l10n.commonPaste,
+                    dense: true,
+                    onPressed: () => _pasteFromClipboard(viewModel),
                   ),
+                  onChanged: (value) {
+                    _fromClipboard = false;
+                    viewModel.updateInput(value);
+                  },
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.go,
+                  onSubmitted: (_) => _handleImport(viewModel),
                 ),
+                if (_fromClipboard) ...[
+                  const SizedBox(height: AppDimensions.space8),
+                  Row(
+                    children: [
+                      ButleryIcon(
+                        ButleryIcons.info,
+                        size: AppDimensions.iconSizeS,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: AppDimensions.space8),
+                      Expanded(
+                        child: Text(
+                          l10n.onboardingImportFromClipboard,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                // The button shows once there is a link to import.
+                if (viewModel.canImport || viewModel.isImporting) ...[
+                  const SizedBox(height: AppDimensions.space12),
+                  ActionButtons.outlinedButton(
+                    context,
+                    label: l10n.importRecipeTitle,
+                    loadingText: viewModel.progressMessage,
+                    icon: ButleryIcons.download,
+                    isLoading: viewModel.isImporting,
+                    onPressed: viewModel.canImport
+                        ? () => _handleImport(viewModel)
+                        : null,
+                    isExpanded: true,
+                    square: true,
+                  ),
+                ],
               ],
             ),
-          ],
-
-          const SizedBox(height: AppDimensions.space16),
-
-          // The step's one filled action is "Klar" in the nav row.
-          ActionButtons.outlinedButton(
-            context,
-            label: l10n.importRecipeTitle,
-            loadingText: viewModel.progressMessage,
-            icon: ButleryIcons.download,
-            isLoading: viewModel.isImporting,
-            onPressed: viewModel.canImport
-                ? () => _handleImport(viewModel)
-                : null,
-            isExpanded: true,
-            square: true,
           ),
 
           // Success state
@@ -193,11 +203,12 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
             ),
           ],
 
-          const SizedBox(height: AppDimensions.space16),
+          const SizedBox(height: AppDimensions.space12),
 
-          // Alternative: photo import (still navigates)
-          _PhotoRow(
-            title: l10n.onboardingImportPhotoTitle,
+          // The photo import still navigates.
+          _ImportCard(
+            icon: ButleryIcons.camera,
+            title: l10n.onboardingImportPhotoCardTitle,
             description: l10n.onboardingImportPhotoDescription,
             onTap: () {
               Navigator.of(context).pushNamed(Routes.photoImport);
@@ -264,21 +275,65 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
   }
 }
 
-class _PhotoRow extends StatelessWidget {
+class _ImportCard extends StatelessWidget {
+  final IconData icon;
   final String title;
-  final String description;
-  final VoidCallback onTap;
+  final String? description;
+  final Widget? child;
+  final VoidCallback? onTap;
 
-  const _PhotoRow({
+  const _ImportCard({
+    required this.icon,
     required this.title,
-    required this.description,
-    required this.onTap,
+    this.description,
+    this.child,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-
+    final head = Row(
+      children: [
+        ButleryIcon(icon, size: AppDimensions.iconSizeM, color: cs.onSurface),
+        const SizedBox(width: AppDimensions.space12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.titleMedium.copyWith(color: cs.onSurface),
+              ),
+              if (description != null)
+                Text(
+                  description!,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (onTap != null) const ButleryChevron(),
+      ],
+    );
+    final body = ButleryOutlinedBox(
+      color: cs.surfaceContainerLowest,
+      borderColor: cs.outlineVariant,
+      padding: const EdgeInsets.all(AppDimensions.space16),
+      child: child == null
+          ? head
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                head,
+                const SizedBox(height: AppDimensions.space12),
+                child!,
+              ],
+            ),
+    );
+    if (onTap == null) return body;
     return Semantics(
       button: true,
       label: title,
@@ -286,49 +341,7 @@ class _PhotoRow extends StatelessWidget {
       onTap: onTap,
       child: PressFill(
         surface: PressSurface.base,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              vertical: AppDimensions.space12,
-            ),
-            decoration: BoxDecoration(
-              border: Border.symmetric(
-                horizontal: BorderSide(color: cs.outlineVariant),
-              ),
-            ),
-            child: Row(
-              children: [
-                ButleryIcon(
-                  ButleryIcons.camera,
-                  size: AppDimensions.iconSizeM,
-                  color: cs.onSurface,
-                ),
-                const SizedBox(width: AppDimensions.space16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTextStyles.titleMedium.copyWith(
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      Text(
-                        description,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const ButleryChevron(),
-              ],
-            ),
-          ),
-        ),
+        child: InkWell(onTap: onTap, child: body),
       ),
     );
   }
