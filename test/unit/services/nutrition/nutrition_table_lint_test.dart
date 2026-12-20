@@ -221,7 +221,8 @@ const _unitSpans = <String, (num, num)>{
   'tärning': (3, 15),
   'blad': (0.5, 10),
   'klick': (5, 30),
-  'skiva': (3, 60),
+  // A served slice of meat (a portion guide's "biff" is 70-90 g) is the top.
+  'skiva': (3, 100),
   'nest': (40, 100),
   'näve': (10, 80),
   'kruka': (15, 60),

@@ -40,7 +40,17 @@ class NutritionAmount {
     'port.': 'port',
     'portion': 'port',
     'portioner': 'port',
+    // "bulgur till 4 personer": the recipe names how many it serves.
+    'person': 'port',
+    'personer': 'port',
+    'pers': 'port',
+    'pers.': 'port',
   };
+
+  /// "4 port" and "till 4 personer" name servings, not a weight: the grams
+  /// come from the table's usual serving of the food, so they are an estimate.
+  static bool isServing(String? unit) =>
+      _pieceUnits[unit.orEmpty().toLowerCase().trim()] == 'port';
 
   /// Grams for [amount] [unit] of [match], or null when it cannot be weighed
   /// without guessing: an unknown unit, a volume of something with no
