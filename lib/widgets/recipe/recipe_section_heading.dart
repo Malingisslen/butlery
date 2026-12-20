@@ -33,19 +33,17 @@ class RecipeSectionHeading extends StatelessWidget {
     final heading = Semantics(
       header: true,
       child: Container(
-        padding: const EdgeInsetsDirectional.only(bottom: AppDimensions.space4),
+        margin: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppDimensions.space12,
+        ),
+        padding: const EdgeInsetsDirectional.only(bottom: AppDimensions.space8),
         decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: cs.secondary,
-              width: AppDimensions.borderWidthEmphasis,
-            ), // rust
-          ),
+          border: Border(bottom: BorderSide(color: cs.outlineVariant)),
         ),
         child: Text(
           label.toUpperCase(),
-          style: AppTextStyles.titleSmall.copyWith(
-            color: cs.onSurface,
+          style: AppTextStyles.labelMedium.copyWith(
+            color: cs.onSurfaceVariant,
             letterSpacing: 1.2,
           ),
         ),

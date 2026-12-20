@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../infrastructure/helpers/word_break_finder.dart';
@@ -86,9 +87,20 @@ void main() {
       size: const Size(360, 800),
       textScale: 2,
     );
-    // Cut off by the tab's own edge, a label draws no ellipsis, so the
-    // test asks for the sideways scroll that keeps it whole.
-    expect(tester.widget<TabBar>(find.byType(TabBar)).isScrollable, isTrue);
+    // A label that wraps beside one that does not reads as a mistake, so
+    // both tabs stay on one line, scrolling sideways when they must.
+    final lists = tester.getSize(find.text('Inköpslistor')).height;
+    final pantry = tester.getSize(find.text('Skafferiet')).height;
+    // The chosen tab is set larger, so compare against a second line.
+    expect(lists, lessThan(pantry * 1.5));
+    expect(pantry, lessThan(lists * 1.5));
+    expect(
+      find.descendant(
+        of: find.byType(UnderlineTabs<int>),
+        matching: find.byType(SingleChildScrollView),
+      ),
+      findsOneWidget,
+    );
     await finishState(tester, run);
   });
   testWidgets('pantry at 200 % text wraps between words', (tester) async {
