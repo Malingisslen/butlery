@@ -23,6 +23,7 @@ import {
   GrantBasis,
   applyMembers,
   applyWeekChange,
+  applyWish,
   dishPairsOf,
   grantChanged,
   grantDocument,
@@ -195,6 +196,46 @@ export async function grantServerDishes(
       if (writeGrant(tx, refs[i], stored, doc)) written++;
     });
     return written;
+  });
+}
+
+export interface WishGrantInput {
+  householdId: string;
+  ownerId: string;
+  recipeId: string;
+  wishId: string;
+  /** The wish document's server create time, as the event saw it. */
+  wishCreatedAt: Date;
+  wishUntil: Date;
+  now: Date;
+}
+
+/**
+ * Del 6: the owner's own wish opens [recipeId] to [householdId]'s other
+ * members until [WishGrantInput.wishUntil]. The household, the recipe and the
+ * wish are read in the same transaction: an owner who is not a member, a
+ * recipe that is gone, or a wish that is gone or was created again (a
+ * redelivered event after the cap deleted it) opens nothing. Returns whether
+ * it wrote.
+ */
+export async function grantFromWish(db: Firestore, input: WishGrantInput): Promise<boolean> {
+  const { householdId, ownerId, recipeId } = input;
+  const householdRef = db.collection(Collections.households).doc(householdId);
+  const recipeRef = db.collection(Collections.users).doc(ownerId)
+    .collection(Collections.recipes).doc(recipeId);
+  const wishRef = householdRef.collection(Collections.householdDishWishes).doc(input.wishId);
+  const ref = grantRef(db, ownerId, recipeId);
+  const nowMs = input.now.getTime();
+  const currentMonday = mondayOf(currentWeekKey(input.now));
+  return db.runTransaction(async (tx) => {
+    const [householdSnap, recipeSnap, wishSnap, grantSnap] =
+      await tx.getAll(householdRef, recipeRef, wishRef, ref);
+    if (!householdSnap.exists || !recipeSnap.exists || !wishSnap.exists) return false;
+    if (wishSnap.createTime?.toMillis() !== input.wishCreatedAt.getTime()) return false;
+    const stored = grantSnap.exists ? grantSnap.data() : undefined;
+    const next = applyWish(readByHousehold(stored?.byHousehold), ownerId, householdId,
+      memberIdsOf(householdSnap.data()), input.wishUntil.getTime(), nowMs);
+    return writeGrant(tx, ref, stored, grantDocument(ownerId, recipeId, next, currentMonday));
   });
 }
 

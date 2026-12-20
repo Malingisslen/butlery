@@ -21,6 +21,7 @@ import {
   FileLister,
   Row,
   cappedDocs,
+  exportValue,
   isPlainObject,
   project,
   scalars,
@@ -375,7 +376,8 @@ function ownSubcollection(name: string, keys: Allowlist): SectionDef["read"] {
 
 /**
  * Hushållet del 3a: the requester's own household recipe grants, which of
- * their recipes are open to which household for which weeks. The readers
+ * their recipes are open to which household for which weeks, and until when
+ * their own dish wish holds one open (del 6). The readers
  * (`readers`, `readerIds`, `readerUntil`) are other people's uids and are
  * left out (Art. 15(4), BUT-2561).
  */
@@ -389,9 +391,13 @@ async function householdRecipeGrantRows(database: Firestore, uid: string): Promi
   return sortRows(docs.map((doc) => {
     const data = doc.data();
     const weeks: Record<string, Record<string, string>> = {};
+    const wishUntil: Record<string, string> = {};
     const byHousehold = isPlainObject(data.byHousehold) ? data.byHousehold : {};
     for (const [hid, value] of Object.entries(byHousehold)) {
-      if (!isPlainObject(value) || !isPlainObject(value.weeks)) continue;
+      if (!isPlainObject(value)) continue;
+      const until = exportValue(value.wishUntil);
+      if (typeof until === "string") wishUntil[hid] = until;
+      if (!isPlainObject(value.weeks)) continue;
       const kept: Record<string, string> = {};
       for (const [week, basis] of Object.entries(value.weeks)) {
         if (typeof basis === "string") kept[week] = basis;
@@ -401,6 +407,7 @@ async function householdRecipeGrantRows(database: Firestore, uid: string): Promi
     return {
       recipeId: doc.id,
       weeksByHousehold: weeks,
+      wishUntilByHousehold: wishUntil,
       ...project(data, { expireAt: "scalar", updatedAt: "scalar" }),
     };
   }), "recipeId");

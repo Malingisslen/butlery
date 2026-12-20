@@ -72,6 +72,10 @@ export const Collections = {
   // `households/{hid}/household_meal_boxes/{boxId}`. The Dart spelling is
   // `FirestoreCollections.householdMealBoxes`.
   householdMealBoxes: "household_meal_boxes",
+  // Hushållet del 6: dishes members wish for the household's next week,
+  // `households/{hid}/dish_wishes/{recipeOwnerId}_{recipeId}`. The Dart
+  // spelling is `FirestoreCollections.householdDishWishes`.
+  householdDishWishes: "dish_wishes",
   // Hushållet del 3a: server-only read grants for recipes in a household's
   // week, at `recipe_household_access/{ownerId}/household_recipe_grants/{recipeId}`.
   recipeHouseholdAccess: "recipe_household_access",
@@ -165,4 +169,5 @@ export const HOUSEHOLD_SUBCOLLECTIONS = [
   Collections.householdLists,
   Collections.householdPantry,
   Collections.householdMealBoxes,
+  Collections.householdDishWishes,
 ] as const;

@@ -19,6 +19,7 @@
  * - A leaver's keys in `pantryMergedBy` and `mealBoxesMergedBy` come off the
  *   household in one write planned from a fresh read; a retry, a rejoined
  *   member's stamp and a gone household are not written.
+ * - A leaver comes off the household's dish wishes (del 6).
  *
  * The store double below is local: it models only the verbs this trigger
  * calls and counts reads. It has no isolation.
@@ -466,6 +467,28 @@ const cases: UnitCase[] = [
       const writes = store.updates.length;
       await handleHouseholdWritten(store.db, HID, household([A, B, C]), household([A, C]));
       assertEqual(store.updates.length, writes, "a retry of the same event writes nothing");
+    },
+  },
+  {
+    // Del 6: the leaver comes off the household's dish wishes too
+    // (`household-dish-wishes-leave.test.ts` holds the helper's own cases).
+    name: "trigger: a departed member is taken off the household's dish wishes",
+    fn: async () => {
+      const store = new WeeksStore();
+      const path = `households/${HID}/dish_wishes/${A}_r1`;
+      store.seed(path, {
+        recipeId: "r1", recipeOwnerId: A, recipeTitle: "Soppa", proposedBy: B,
+        votedInBy: [B, A], forProfileIds: [], contributorUserIds: [B, A],
+        createdAt: "created-stamp", updatedAt: "updated-stamp",
+      });
+
+      await handleHouseholdWritten(store.db, HID, household([A, B, C]), household([A, C]));
+
+      const stored = store.docs.get(path) as Doc;
+      assertEqual(json(stored.votedInBy), json([A]), "heart");
+      assertEqual(json(stored.contributorUserIds), json([A]), "contributors");
+      assertEqual(stored.proposedBy, null, "proposedBy");
+      assertEqual(stored.updatedAt, "updated-stamp", "updatedAt as stored");
     },
   },
   {

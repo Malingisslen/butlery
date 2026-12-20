@@ -143,6 +143,11 @@ const COVERAGE: Record<string, Coverage[]> = {
     { residue: ["household_recipe_share"] },
     { decided: "does not show where the requester's uid sits on other people's documents" },
   ],
+  household_dish_wishes: [
+    { client: "family" },
+    { decided: "Household dish wishes (BUT-2561 del 6, 2026-12-20)" },
+    { decided: "does not show where the requester's uid sits on other people's documents" },
+  ],
   household_list_pantry: [
     { client: "family" },
     { decided: "Household list and pantry (BUT-2561, BUT-2491, del 4, 2026-12-16)" },

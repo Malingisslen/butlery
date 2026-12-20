@@ -377,8 +377,11 @@ export const CASES: SectionCase[] = [
     seed: (db) => {
       db.seed(`recipe_household_access/${UID}/household_recipe_grants/r1`, {
         ownerId: UID, recipeId: "r1",
-        byHousehold: { h1: { weeks: { "2026-W50": "owner" }, readers: [OTHER] } },
-        householdIds: ["h1"], readerIds: [OTHER], readerUntil: { [OTHER]: T0 },
+        byHousehold: {
+          h1: { weeks: { "2026-W50": "owner" }, readers: [OTHER] },
+          h2: { weeks: {}, readers: [OTHER], wishUntil: T0 },
+        },
+        householdIds: ["h1", "h2"], readerIds: [OTHER], readerUntil: { [OTHER]: T0 },
         expireAt: T0, ...STRAY,
       });
       db.seed(`recipe_household_access/${OTHER}/household_recipe_grants/r2`, {
@@ -386,7 +389,9 @@ export const CASES: SectionCase[] = [
       });
     },
     check: ([row]) => {
-      expect(JSON.stringify(row.weeksByHousehold) === '{"h1":{"2026-W50":"owner"}}', "weeks and basis kept");
+      expect(JSON.stringify(row.weeksByHousehold) === '{"h1":{"2026-W50":"owner"},"h2":{}}', "weeks and basis kept");
+      expect(JSON.stringify(row.wishUntilByHousehold) === `{"h2":"${T0_ISO}"}`,
+        "the time an own dish wish holds the recipe open, per household, as ISO");
       expect(!("readerUntil" in row) && !("readerIds" in row), "readers left out");
       expect(row.expireAt === T0_ISO, "expireAt as ISO");
     },
