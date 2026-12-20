@@ -2,8 +2,8 @@
  * Firestore rules tests for the beta-feedback admin dashboard (Phase 1).
  *
  * Proves the access contract the admin inbox depends on: admins read all
- * feedback, admins may only flip the triage `status` field, non-admins can
- * neither read nor triage, owners can still submit, and no client deletes.
+ * feedback, admins may only flip the triage `status` field, non-admins cannot
+ * triage, owners can still submit, and no client deletes.
  *
  * Prerequisite: Firestore emulator running (`firebase emulators:start
  * --only firestore`). Run with: npx ts-node src/__tests__/feedback-rules.test.ts
@@ -70,10 +70,17 @@ test("admin can read any feedback entry", async () => {
   await assertSucceeds(adminCtx.firestore().doc("feedback/f1").get());
 });
 
-test("non-admin cannot read feedback (not even their own)", async () => {
+// BUT-2581: the Art. 15 export lists the sender's own feedback.
+test("the sender reads their own feedback", async () => {
   await seedFeedback("f2", USER_A_UID);
   const ownerCtx = env.authenticatedContext(USER_A_UID);
-  await assertFails(ownerCtx.firestore().doc("feedback/f2").get());
+  await assertSucceeds(ownerCtx.firestore().doc("feedback/f2").get());
+});
+
+test("another non-admin cannot read someone's feedback", async () => {
+  await seedFeedback("f2b", USER_A_UID);
+  const otherCtx = env.authenticatedContext(USER_B_UID);
+  await assertFails(otherCtx.firestore().doc("feedback/f2b").get());
 });
 
 test("admin can update only the status field", async () => {

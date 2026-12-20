@@ -2,7 +2,7 @@
 ///
 /// Proves the GDPR Article-15/20 *content* export contract across the
 /// record types this manager owns, among them: recipes (personal), menus
-/// (personal + shared), shopping lists with items, personal tags, personal
+/// (shared top-level), shopping lists with items, personal tags, personal
 /// tag groups, cook snaps, cook events, pantry items, activity events,
 /// weekly menu plans, and group weekly menu plans. Each method must surface
 /// its record-type key with rows reshaped (source `id` → typed id key,
@@ -57,14 +57,12 @@ class _FakeRecipeRepository extends Fake implements FirebaseRecipeRepository {
 class _FakeDataExportRepository extends Fake
     implements FirebaseDataExportRepository {
   _FakeDataExportRepository({
-    this.personalMenus = const [],
     this.sharedMenus = const [],
     this.shoppingLists = const [],
     this.sharedOwned = const [],
     this.sharedMember = const [],
     this.ingredientSuggestions = const [],
   });
-  final List<Map<String, dynamic>> personalMenus;
   final List<Map<String, dynamic>> sharedMenus;
   final List<Map<String, dynamic>> shoppingLists;
   final List<Map<String, dynamic>> sharedOwned;
@@ -96,12 +94,6 @@ class _FakeDataExportRepository extends Fake
     String userId, {
     int maxDocuments = 500,
   }) async => sharedMember;
-
-  @override
-  Future<List<Map<String, dynamic>>> exportPersonalMenus(
-    String userId, {
-    int maxDocuments = 1000,
-  }) async => personalMenus;
 
   @override
   Future<List<Map<String, dynamic>>> exportSharedMenusByOwner(
@@ -452,15 +444,9 @@ void main() {
   });
 
   group('ContentExportManager.exportMenus (BUT-1438)', () {
-    test('includes personal and shared-by-owner menus', () async {
+    test('includes the menus the user saved or shared', () async {
       final manager = _manager(
         exports: _FakeDataExportRepository(
-          personalMenus: [
-            {
-              'id': 'm1',
-              'data': {'name': 'Personal'},
-            },
-          ],
           sharedMenus: [
             {
               'id': 'm2',
@@ -472,19 +458,14 @@ void main() {
 
       final result = await manager.exportMenus('user-uid');
 
-      // Order is deterministic: personal menus are appended before shared.
       expect(result['menus'], [
-        {
-          'menu_id': 'm1',
-          'data': {'name': 'Personal'},
-        },
         {
           'menu_id': 'm2',
           'type': 'shared',
           'data': {'name': 'Shared'},
         },
       ]);
-      expect(result['total_count'], 2);
+      expect(result['total_count'], 1);
     });
   });
 
@@ -766,9 +747,8 @@ void main() {
     // The recipes counterpart of the BUT-1662 "two complete legs sum past the
     // cap" test is GONE, not forgotten, and so is its "only the top-level leg
     // clipped" sibling: recipes have ONE source since BUT-1801, so no fixture
-    // can stage a second leg. The menus tests below still stage both halves of
-    // that OR, and `exportRecipes`'s own flag stays pinned by the clipped-leg
-    // test immediately following.
+    // can stage a second leg. `exportRecipes`'s own flag stays pinned by the
+    // clipped-leg test immediately following.
 
     test(
       'exportRecipes stamps truncated when the personal-recipe leg clipped '
@@ -830,61 +810,13 @@ void main() {
     );
 
     test(
-      'exportMenus stamps truncated when only the personal-menu leg clipped '
+      'exportMenus stamps truncated when the shared-menu query clipped '
       '(BUT-1662)',
       () async {
-        // First half of the menus OR. Without it, an expression collapsed to
-        // `shared.truncated` alone stays green — covering only the LAST leg
-        // catches collapse-to-first but never collapse-to-last.
         final cap = ExportPaginationHelper.getLimitForType('menus');
 
         final manager = _manager(
           exports: _FakeDataExportRepository(
-            personalMenus: List.generate(
-              cap + 1,
-              (i) => {
-                'id': 'p$i',
-                'data': {'name': 'Personal$i'},
-              },
-            ),
-            sharedMenus: [
-              {
-                'id': 's1',
-                'data': {'name': 'Shared'},
-              },
-            ],
-          ),
-        );
-
-        final result = await manager.exportMenus('user-uid');
-
-        expect(result['truncated'], isTrue);
-        // Personal trimmed back to the cap; the intact shared leg still lands.
-        expect(result['total_count'], cap + 1);
-        expect((result['menus'] as List).last, {
-          'menu_id': 's1',
-          'type': 'shared',
-          'data': {'name': 'Shared'},
-        });
-      },
-    );
-
-    test(
-      'exportMenus stamps truncated when only the shared-menu leg clipped '
-      '(BUT-1662)',
-      () async {
-        // Second half of the menus OR: a regression keeping only
-        // `personal.truncated` would leave the test above green.
-        final cap = ExportPaginationHelper.getLimitForType('menus');
-
-        final manager = _manager(
-          exports: _FakeDataExportRepository(
-            personalMenus: [
-              {
-                'id': 'm1',
-                'data': {'name': 'Personal'},
-              },
-            ],
             sharedMenus: List.generate(
               cap + 1,
               (i) => {
@@ -898,7 +830,7 @@ void main() {
         final result = await manager.exportMenus('user-uid');
 
         expect(result['truncated'], isTrue);
-        expect(result['total_count'], cap + 1);
+        expect(result['total_count'], cap);
       },
     );
 

@@ -1319,18 +1319,16 @@ void main() {
       });
 
       test('should export menus', () async {
-        await fakeFirestore
-            .collection('users')
-            .doc(testUserId)
-            .collection('menus')
-            .doc('menu-1')
-            .set({'name': 'Weekly Menu'});
+        await fakeFirestore.collection('menus').doc('menu-1').set({
+          'sharedByUserId': testUserId,
+          'menuTitle': 'Weekly Menu',
+        });
 
         final jsonString = await service.exportUserData();
         final data = json.decode(jsonString) as Map<String, dynamic>;
 
-        expect(data['menus'], isNotNull);
-        expect(data['menus']['menus'], isList);
+        final menus = data['menus']['menus'] as List;
+        expect(menus.map((m) => (m as Map)['menu_id']), ['menu-1']);
       });
 
       test('should export comments and ratings', () async {
