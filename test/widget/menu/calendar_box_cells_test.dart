@@ -289,4 +289,42 @@ void main() {
     expect(tue, isNotNull);
     expect(mon, isNot(tue));
   });
+
+  testWidgets('a box from the fridge or freezer has the grey edge, a leftover '
+      'box that follows its middag has a colour that is not grey', (
+    tester,
+  ) async {
+    const freezer = Lunchbox(
+      source: LunchboxSource.leftovers,
+      fromPreviousWeek: true,
+      recipeTitle: 'Lasagne',
+      mealBoxLocation: MealBoxLocation.freezer,
+    );
+    const leftover = Lunchbox(
+      source: LunchboxSource.leftovers,
+      fromDay: DayOfWeek.mon,
+    );
+    await tester.pumpWidget(
+      _table(
+        vm,
+        _plan(
+          entries: [_dinner(DayOfWeek.mon, 'Gryta')],
+          boxes: {DayOfWeek.tue: freezer, DayOfWeek.wed: leftover},
+        ),
+        household,
+      ),
+    );
+
+    final outline = Theme.of(
+      tester.element(find.byType(CalendarWeekTable)),
+    ).colorScheme.outline;
+    final cells = tester
+        .widgetList<CalendarDishCell>(find.byType(CalendarDishCell))
+        .where((c) => c.edgeColor != null)
+        .map((c) => c.edgeColor!)
+        .toList();
+
+    expect(cells.where((c) => c == outline), hasLength(1));
+    expect(cells.where((c) => c != outline), hasLength(2));
+  });
 }
