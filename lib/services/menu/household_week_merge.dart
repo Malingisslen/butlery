@@ -185,7 +185,7 @@ abstract final class HouseholdWeekMerge {
   }
 
   /// Whether [a] and [b] are the same dish in the same place with the same
-  /// choices, whoever is named as having changed it. Two nulls are the same absence.
+  /// choices and cook, whoever is named as having changed it. Two nulls are the same absence.
   static bool sameEntry(WeeklyMenuPlanEntry? a, WeeklyMenuPlanEntry? b) {
     if (a == null || b == null) return a == null && b == null;
     return a.id == b.id &&
@@ -196,6 +196,7 @@ abstract final class HouseholdWeekMerge {
         a.recipeImageUrl == b.recipeImageUrl &&
         a.proposedBy == b.proposedBy &&
         a.recipeOwnerId == b.recipeOwnerId &&
+        a.cookId == b.cookId &&
         const ListEquality<String>().equals(a.votedInBy, b.votedInBy) &&
         const ListEquality<EntryVariant>().equals(a.variants, b.variants);
   }

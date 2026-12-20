@@ -188,12 +188,14 @@ class HemViewModel extends BaseViewModel {
     required bool Function() isOnline,
     List<Recipe> Function()? library,
     Future<UserAllergenPreferences?> Function()? householdPrefs,
+    String? Function()? currentUserId,
   }) : _readWeek = readWeek,
        _recipeById = recipeById,
        _pantryIngredientIds = pantryIngredientIds,
        _isOnline = isOnline,
        _library = library,
-       _householdPrefs = householdPrefs;
+       _householdPrefs = householdPrefs,
+       _currentUserId = currentUserId;
 
   /// The existing sources: the week's plan (the Meny tab's service), the
   /// library's recipes, and the pantry of the signed-in user (as the pantry
@@ -214,6 +216,8 @@ class HemViewModel extends BaseViewModel {
           ServiceLocator.tryGet<UnifiedRecipeService>()?.recipes ?? const [],
       householdPrefs: () =>
           hemHouseholdPrefs(ServiceLocator.get<UserService>()),
+      currentUserId: () =>
+          ServiceLocator.get<PermissionService>().currentUserId,
     );
   }
 
@@ -223,6 +227,7 @@ class HemViewModel extends BaseViewModel {
   final bool Function() _isOnline;
   final List<Recipe> Function()? _library;
   final Future<UserAllergenPreferences?> Function()? _householdPrefs;
+  final String? Function()? _currentUserId;
 
   List<Recipe> _suggestionPool = const [];
   int _suggestionSkip = 0;
@@ -239,6 +244,17 @@ class HemViewModel extends BaseViewModel {
 
   /// The dish for the hero card, or null when rows 1 and 2 have none.
   HemHero? get hero => _hero;
+
+  /// Tonight's dish on a household week names the signed-in person as cook.
+  /// The entry carries a cook only on a household week.
+  bool get cooksTonight {
+    final hero = _hero;
+    final me = _currentUserId?.call();
+    return hero != null &&
+        hero.isTonight &&
+        me != null &&
+        hero.entry?.cookId == me;
+  }
 
   /// When the shown plan was last read while online. Null until then: a
   /// plan read offline comes from the device and its age is not known.

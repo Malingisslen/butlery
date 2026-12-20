@@ -67,6 +67,44 @@ void main() {
     expect(back.contributorUserIds, isEmpty);
   });
 
+  group('cookId (hushållet del 7)', () {
+    WeeklyMenuPlanEntry cooked() => WeeklyMenuPlanEntry(
+      id: 'e1',
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: 'r1',
+      recipeTitle: 'Soppa',
+      cookId: 'erik',
+    );
+
+    test('round-trips on a household week', () {
+      final plan = WeeklyMenuPlan.emptyHousehold(
+        householdId: 'hh1',
+        date: date,
+      ).copyWith(entries: [cooked()]);
+
+      final back = WeeklyMenuPlan.fromMap(plan.id, plan.toFirestore());
+
+      expect(back.entries.single.cookId, 'erik');
+    });
+
+    test('is neither written nor read on a personal week', () {
+      final personal = WeeklyMenuPlan.empty(
+        userId: 'alice',
+        date: date,
+      ).copyWith(entries: [cooked()]);
+      final data = personal.toFirestore();
+
+      final stored = (data['entries'] as List).single as Map;
+      expect(stored.containsKey('cookId'), isFalse);
+
+      // A document that carries the key anyway reads without a cook.
+      (data['entries'] as List).single['cookId'] = 'erik';
+      final back = WeeklyMenuPlan.fromMap(personal.id, data);
+      expect(back.entries.single.cookId, isNull);
+    });
+  });
+
   test('nextRevision and copyWith keep household identity', () {
     final plan = WeeklyMenuPlan.emptyHousehold(
       householdId: 'hh1',

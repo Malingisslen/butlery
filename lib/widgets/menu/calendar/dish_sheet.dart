@@ -14,7 +14,7 @@ import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumb.dart';
 
-enum DishAction { recipe, whoEats, search, move, remove }
+enum DishAction { recipe, whoEats, cook, search, move, remove }
 
 /// What the sheet closes with: an action, or a suggested dish to swap in.
 class DishSheetResult {
@@ -32,6 +32,7 @@ class DishSheet extends StatefulWidget {
     required this.subtitle,
     this.showRecipe = true,
     required this.showWhoEats,
+    this.cookValue,
     required this.loadSuggestions,
   });
 
@@ -39,6 +40,10 @@ class DishSheet extends StatefulWidget {
   final String subtitle;
   final bool showRecipe;
   final bool showWhoEats;
+
+  /// Who cooks, as the row's value ("Du", a name, "Ingen än"). Null hides the
+  /// row: only an adult on a household week may set a cook.
+  final String? cookValue;
   final Future<List<Recipe>> Function() loadSuggestions;
 
   @override
@@ -107,6 +112,13 @@ class _DishSheetState extends State<DishSheet> {
                 l10n.weeklyMealActionsWhoEats,
                 DishAction.whoEats,
               ),
+            if (widget.cookValue case final value?)
+              _row(
+                ButleryIcons.user,
+                l10n.weeklyMealActionCook,
+                DishAction.cook,
+                value: value,
+              ),
             _row(
               ButleryIcons.arrowRight,
               l10n.weeklyMealActionsMove,
@@ -153,11 +165,25 @@ class _DishSheetState extends State<DishSheet> {
     );
   }
 
-  Widget _row(IconData icon, String label, DishAction action) {
+  Widget _row(
+    IconData icon,
+    String label,
+    DishAction action, {
+    String? value,
+  }) {
     final cs = Theme.of(context).colorScheme;
     return ButleryItemRow(
+      key: ValueKey('dish-sheet-${action.name}'),
       leading: ButleryIcon(icon, color: cs.secondary),
       title: label,
+      trailing: value == null
+          ? null
+          : Text(
+              value,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
       onTap: () => _close(DishSheetResult.action(action)),
     );
   }

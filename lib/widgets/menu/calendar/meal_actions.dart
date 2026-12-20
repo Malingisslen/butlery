@@ -6,12 +6,15 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -19,6 +22,7 @@ import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import 'package:butlery/widgets/menu/calendar/cook_picker_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
@@ -75,6 +79,10 @@ Future<void> showEntryActions(
   final eaters = vm.eaterCountFor(day, slot);
   final dayLabel = day.displayLabel;
   final meal = mealName(context, slot);
+  // An adult on a household week; a teen opens no dish sheet at all.
+  final cookValue = household?.active == true && !household!.isTeen
+      ? _cookValue(l10n, household, entry.cookId)
+      : null;
   final result = await showButlerySheet<DishSheetResult>(
     context: context,
     builder: (_) => DishSheet(
@@ -84,7 +92,10 @@ Future<void> showEntryActions(
           : l10n.weeklyMealSheetSubtitleEaters(dayLabel, meal, eaters),
       showRecipe: canOpen,
       showWhoEats: openPresence != null,
-      loadSuggestions: swapSuggestions ?? () => _swapSuggestions(vm, day, slot),
+      cookValue: cookValue,
+      loadSuggestions:
+          swapSuggestions ??
+          () => _swapSuggestions(vm, day, slot, entry, household),
     ),
   );
   if (!context.mounted || result == null) return;
@@ -98,6 +109,8 @@ Future<void> showEntryActions(
       openRecipe(entry);
     case DishAction.whoEats:
       openPresence?.call(day, slot);
+    case DishAction.cook:
+      await _pickCook(context, vm, household!, entry);
     case DishAction.search:
       await _replaceDish(context, vm, entry, title);
     case DishAction.move:
@@ -107,16 +120,58 @@ Future<void> showEntryActions(
   }
 }
 
+String _cookValue(
+  AppLocalizations l10n,
+  HouseholdWeekViewModel household,
+  String? cookId,
+) {
+  if (cookId == null) return l10n.weeklyMealCookNobody;
+  if (cookId == household.currentUserId) return l10n.weeklyMealCookYou;
+  return household.nameOf(cookId) ?? l10n.weeklyMealCookNobody;
+}
+
+Future<void> _pickCook(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  HouseholdWeekViewModel household,
+  WeeklyMenuPlanEntry entry,
+) async {
+  final plan = vm.plan;
+  final locale = Localizations.localeOf(context).toString();
+  final dayName = plan == null
+      ? entry.day.displayLabel.toLowerCase()
+      : DateFormat.EEEE(locale).format(
+          plan.weekStartDate.add(Duration(days: entry.day.index)),
+        );
+  final pick = await showButlerySheet<CookPick>(
+    context: context,
+    builder: (_) => CookPickerSheet(
+      dayName: dayName,
+      roster: household.roster,
+      currentUserId: household.currentUserId,
+      currentCookId: entry.cookId,
+    ),
+  );
+  if (pick == null) return;
+  await vm.setEntryCook(entry.id, pick.cookId);
+}
+
 /// Three dishes from the allergen-safe pool, picked by the same rules as the
-/// empty-cell suggestions.
+/// empty-cell suggestions; quick ones when a child cooks the dish.
 Future<List<Recipe>> _swapSuggestions(
   WeeklyMenuPlanViewModel vm,
   DayOfWeek day,
   MealSlot slot,
+  WeeklyMenuPlanEntry entry,
+  HouseholdWeekViewModel? household,
 ) async {
   final pool = await DaySuggestionSheet.readPool();
   return DaySuggestionPicker.pick(
-    pool: pool,
+    pool: cookQuickPool(
+      pool: pool,
+      cookId: household?.active == true ? entry.cookId : null,
+      roster: household?.roster ?? const [],
+    ),
     plan: vm.plan,
     day: day,
     slot: slot,

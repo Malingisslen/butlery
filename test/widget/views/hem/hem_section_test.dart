@@ -639,4 +639,45 @@ void main() {
     expect(AppModeColors.actionPrimary(Brightness.dark), _saffron);
     expect(AppModeColors.actionPrimary(Brightness.light), _saffron);
   });
+  group('Du lagar i kväll (hushållet del 7)', () {
+    Future<HemViewModel> cookVm({String? cookId, String? me}) async {
+      final vm = HemViewModel(
+        readWeek: (_) async => WeeklyMenuPlanRead(
+          plan: _plan([_dinner(DayOfWeek.thu).withCook(cookId)]),
+          readFailed: false,
+        ),
+        recipeById: (id) => id == 'r1' ? _recipe() : null,
+        pantryIngredientIds: () async => {'svamp'},
+        isOnline: () => true,
+        currentUserId: () => me,
+      );
+      await withClock(Clock.fixed(_now), vm.load);
+      return vm;
+    }
+
+    Future<void> pump(WidgetTester tester, HemViewModel vm) async {
+      await tester.pumpWidget(_app(_section(vm, _Calls())));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is said when the dish names the signed-in person', (
+      tester,
+    ) async {
+      await pump(tester, await cookVm(cookId: 'me', me: 'me'));
+      expect(find.textContaining('DU LAGAR I KVÄLL'), findsOneWidget);
+    });
+
+    testWidgets('is not said when someone else cooks, and names nobody', (
+      tester,
+    ) async {
+      await pump(tester, await cookVm(cookId: 'erik', me: 'me'));
+      expect(find.textContaining('LAGAR'), findsNothing);
+      expect(find.textContaining('ERIK'), findsNothing);
+    });
+
+    testWidgets('is not said when nobody cooks', (tester) async {
+      await pump(tester, await cookVm(me: 'me'));
+      expect(find.textContaining('LAGAR'), findsNothing);
+    });
+  });
 }

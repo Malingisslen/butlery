@@ -37990,6 +37990,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Inköpslistan räknar om'**
   String get weekEditListBand;
+
+  /// Dish sheet, household week: opens the cook picker
+  ///
+  /// In sv, this message translates to:
+  /// **'Vem lagar?'**
+  String get weeklyMealActionCook;
+
+  /// Cook picker title; day is the weekday name in lower case
+  ///
+  /// In sv, this message translates to:
+  /// **'Vem lagar på {day}?'**
+  String weeklyMealCookTitle(String day);
+
+  /// Cook picker and dish sheet: the signed-in person
+  ///
+  /// In sv, this message translates to:
+  /// **'Du'**
+  String get weeklyMealCookYou;
+
+  /// Cook picker and dish sheet: no cook chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen än'**
+  String get weeklyMealCookNobody;
+
+  /// Hem tonight card: the signed-in person is the cook
+  ///
+  /// In sv, this message translates to:
+  /// **'Du lagar i kväll'**
+  String get hemCookingTonight;
 }
 
 class _AppLocalizationsDelegate

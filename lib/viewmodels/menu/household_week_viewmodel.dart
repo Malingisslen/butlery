@@ -61,6 +61,17 @@ class HouseholdWeekViewModel extends BaseViewModel {
       if (m.displayName.trim().isNotEmpty) m.displayName.trim(),
   ];
 
+  /// The name of the roster member [id] (an account or a child's profile), or
+  /// null when [id] is null, not on the roster or has no name.
+  String? nameOf(String? id) {
+    if (id == null) return null;
+    for (final m in _roster) {
+      final name = m.displayName.trim();
+      if (m.memberId == id && name.isNotEmpty) return name;
+    }
+    return null;
+  }
+
   /// One read of the roster for the calendar and the top row alike.
   Future<List<HouseholdRosterMember>?> sharedRoster() {
     final read = _rosterRead ??= _loadRoster().then((roster) {

@@ -378,6 +378,25 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "plan: the departed's cook marks go, their proposedBy stays, another cook is kept",
+    fn: () => {
+      const patch = planDepartedWeekScrub(week({
+        presenceBySlot: {},
+        awayBySlot: {},
+        lunchboxes: {},
+        entries: [
+          { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", proposedBy: B, cookId: B },
+          { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", cookId: A },
+        ],
+      }), new Set([B]), () => "rev-new");
+      const entries = patch?.entries as Doc[] | undefined;
+      assertEqual(entries !== undefined, true, "a patch with entries");
+      assertEqual("cookId" in (entries as Doc[])[0], false, "B's cook mark gone");
+      assertEqual((entries as Doc[])[0].proposedBy, B, "B's proposedBy kept until erasure");
+      assertEqual((entries as Doc[])[1].cookId, A, "A's cook mark kept");
+    },
+  },
+  {
     name: "plan: a week without a revId gets one, with no base",
     fn: () => {
       const stored = week();

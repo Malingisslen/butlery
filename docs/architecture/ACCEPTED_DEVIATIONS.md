@@ -8361,3 +8361,24 @@ from a household week's dish reads that dish's `variants`.
   the dish changes. Pre-production (Malin 2026-12-11), no migration.
 - A change to a dish's choices alone counts as a change in the conflict merge
   (`HouseholdWeekMerge.sameEntry`).
+
+### Household week cooks (BUT-2561 del 7, 2026-12-20)
+
+- `entries[].cookId` on `households/{hid}/weeks/{week}` names who cooks a dish: a member's uid or a
+  diner profile id. The app writes it only on a household week (`WeeklyMenuPlanSerialization`, with
+  the change stamps) and only an adult sets it; any adult member can set any value, so it is a
+  courtesy, never a permission, audit or dispute record. `firestore.rules` does not check it,
+  because `entries` is not checked per element.
+- Leaving removes the leaver's uid as cook in every week of the household (`onHouseholdWritten`,
+  `withoutDepartedMarksOf`); erasure does the same in the households `scrubEntries` reaches. A
+  diner profile id stays with the week until the week is deleted (policy 1.55: "Ett barn som anges
+  som den som lagar står kvar på rätten så länge veckan finns").
+- In a household the person left, a cook mark naming them that another member set after they left
+  is not found when the person is not in `contributorUserIds`, by neither erasure nor the probe,
+  the same blind spot as the change stamps.
+- The Art. 15 export of household weeks keeps `cookId` as stored, as it keeps the other members'
+  fields (BUT-2561 export line).
+- When a child cooks, the swap suggestions for that dish keep only recipes of at most 30 minutes
+  (`cookQuickPool`), falling back to the whole pool when none is that quick; a teen account is not
+  detected and a new week suggestion knows no cooks (H-85 DELVIS).
+- Decided: Malin's card 2026-12-20 on policy text 1.55 ("Ja, som den står").

@@ -25047,4 +25047,21 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get weekEditListBand => 'Inköpslistan räknar om';
+
+  @override
+  String get weeklyMealActionCook => 'Vem lagar?';
+
+  @override
+  String weeklyMealCookTitle(String day) {
+    return 'Vem lagar på $day?';
+  }
+
+  @override
+  String get weeklyMealCookYou => 'Du';
+
+  @override
+  String get weeklyMealCookNobody => 'Ingen än';
+
+  @override
+  String get hemCookingTonight => 'Du lagar i kväll';
 }

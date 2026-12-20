@@ -25259,4 +25259,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weekEditListBand => 'The shopping list is updating';
+
+  @override
+  String get weeklyMealActionCook => 'Who cooks?';
+
+  @override
+  String weeklyMealCookTitle(String day) {
+    return 'Who cooks on $day?';
+  }
+
+  @override
+  String get weeklyMealCookYou => 'You';
+
+  @override
+  String get weeklyMealCookNobody => 'Nobody yet';
+
+  @override
+  String get hemCookingTonight => 'You\'re cooking tonight';
 }

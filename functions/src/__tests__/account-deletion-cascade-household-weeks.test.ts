@@ -173,6 +173,24 @@ function scenario_plannerErasesRecipeOwner(): void {
   );
 }
 
+function scenario_plannerErasesCook(): void {
+  const cooked = planErasedWeekScrub(week("hh", {
+    entries: [
+      { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", cookId: UID },
+      { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", cookId: OTHER },
+    ],
+    presenceBySlot: {}, awayBySlot: {}, lunchboxes: {}, contributorUserIds: [OTHER],
+  }), UID, () => "rev-new");
+  check(
+    "planner: a uid only as cookId gets a patch; another member's cook mark is kept",
+    cooked !== null && json(cooked.entries) === json([
+      { id: "e1", day: "mon", slot: "middag", recipeId: "r1", recipeTitle: "Soppa" },
+      { id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Gryta", cookId: OTHER },
+    ]) && cooked.removeContributor === false,
+    json(cooked),
+  );
+}
+
 function scenario_plannerErasesChangeStamps(): void {
   const dish = planErasedWeekScrub(
     stampOnlyWeek("hh", UID, { contributorUserIds: [OTHER] }),
@@ -488,6 +506,7 @@ async function scenario_residualProbeSeesHouseholdWeeks(): Promise<void> {
 
 async function main(): Promise<void> {
   scenario_plannerErasesEveryPersonField();
+  scenario_plannerErasesCook();
   scenario_plannerErasesChangeStamps();
   scenario_plannerErasesRecipeOwner();
   await scenario_stampsErasedOnBothLegs();

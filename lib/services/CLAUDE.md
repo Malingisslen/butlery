@@ -52,6 +52,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   fixed-days field's free text into days, meal and a text per cell; no async, no Firebase)
 - `lib/services/menu/household_week_merge.dart` (pure function — lays one household week
   save on top of another from the revision both were built on; no async, no Firebase)
+- `lib/services/menu/cook_quick_pool.dart` (pure function — narrows a household dish's swap
+  suggestions to quick recipes when a child cooks; no async, no Firebase)
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page
   references such as "se sidan 87" out of an imported recipe's rows and steps; no async,
   no Firebase)

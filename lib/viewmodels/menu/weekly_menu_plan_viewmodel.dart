@@ -1291,6 +1291,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     errorPrefix: AppLocale.current.weeklyMenuRemoveRecipeFailed,
   );
 
+  /// Hushållet del 7: [cookId] (a member or a child's profile id, null for
+  /// nobody) cooks [entryId]. True only when it changed and was published.
+  Future<bool> setEntryCook(String entryId, String? cookId) => _writeEntries(
+    (current) =>
+        _service.setEntryCook(plan: current, entryId: entryId, cookId: cookId),
+    errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
+  );
+
   /// BUT-2483 "byt tillbaka": the choice on [entryId]'s line [ingredientIndex]
   /// is taken away, so the dish reads as the recipe is written. True only
   /// when a choice was removed and published.

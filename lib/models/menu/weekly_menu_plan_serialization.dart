@@ -13,11 +13,13 @@ import 'package:uuid/uuid.dart';
 
 const _changedBy = 'changedBy';
 const _changedAt = 'changedAt';
+const _cookId = 'cookId';
 const _lastChangedBy = 'lastChangedBy';
 const _lastChangedAt = 'lastChangedAt';
 
 /// [withChangeStamp] is true only for a household week: a group's week and a
-/// person's own week never store who changed a dish (BUT-2561).
+/// person's own week never store who changed a dish (BUT-2561) or who cooks
+/// it (hushållet del 7).
 Map<String, dynamic> weeklyMenuPlanEntryToMap(
   WeeklyMenuPlanEntry entry, {
   bool withChangeStamp = false,
@@ -42,6 +44,8 @@ Map<String, dynamic> weeklyMenuPlanEntryToMap(
       'previousRecipeTitle': entry.previousRecipeTitle,
     if (withChangeStamp && changed != null)
       ...changed.toMap(byKey: _changedBy, atKey: _changedAt),
+    if (withChangeStamp && entry.cookId != null && entry.cookId!.isNotEmpty)
+      _cookId: entry.cookId,
   };
 }
 
@@ -81,6 +85,9 @@ WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(
     ),
     changed: withChangeStamp
         ? ChangeStamp.fromMap(data, byKey: _changedBy, atKey: _changedAt)
+        : null,
+    cookId: withChangeStamp
+        ? _nonEmpty(SerializationUtils.safeNullableString(data, _cookId))
         : null,
   );
 }

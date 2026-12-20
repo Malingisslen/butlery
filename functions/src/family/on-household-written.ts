@@ -85,10 +85,13 @@ export interface WeekScrubPatch {
 
 /**
  * [entry] without its `changedBy`/`changedAt` pair when `changedBy` is one of
- * [gone], or null when it does not name one. Anything not a map is not an
- * entry the app wrote and is left alone.
+ * [gone], and without `cookId` (hushållet del 7, who cooks the dish) when it
+ * is one of [gone]; null when it names neither. A cook who no longer lives in
+ * the household is not planned to cook there, whereas `proposedBy` stays
+ * until erasure. Anything not a map is not an entry the app wrote and is left
+ * alone.
  */
-export function withoutChangeStampOf(
+export function withoutDepartedMarksOf(
   entry: unknown,
   gone: Set<string>,
 ): Record<string, unknown> | null {
@@ -96,19 +99,27 @@ export function withoutChangeStampOf(
     return null;
   }
   const e = entry as Record<string, unknown>;
-  if (typeof e.changedBy !== "string" || !gone.has(e.changedBy)) return null;
+  const stamp = typeof e.changedBy === "string" && gone.has(e.changedBy);
+  const cook = typeof e.cookId === "string" && gone.has(e.cookId);
+  if (!stamp && !cook) return null;
   const out = { ...e };
-  delete out.changedBy;
-  delete out.changedAt;
+  if (stamp) {
+    delete out.changedBy;
+    delete out.changedAt;
+  }
+  if (cook) delete out.cookId;
   return out;
 }
 
-/** `entries` without [gone]'s change stamps, or null when none names them. */
+/**
+ * `entries` without [gone]'s change stamps and cook marks, or null when none
+ * names them.
+ */
 function scrubEntryStamps(raw: unknown, gone: Set<string>): unknown[] | null {
   if (!Array.isArray(raw)) return null;
   let changed = false;
   const out = raw.map((e) => {
-    const scrubbed = withoutChangeStampOf(e, gone);
+    const scrubbed = withoutDepartedMarksOf(e, gone);
     if (scrubbed === null) return e;
     changed = true;
     return scrubbed;

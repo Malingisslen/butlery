@@ -21149,5 +21149,15 @@
   "weekEditUndoneCount": "Ångrat: {count} äter på {day}",
   "@weekEditUndoneCount": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): snackbar after Ångra of an eater count", "placeholders": {"count": {"type": "int"}, "day": {"type": "String"}}},
   "weekEditListBand": "Inköpslistan räknar om",
-  "@weekEditListBand": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): band shown only when the week is on a shopping list, while the snackbar shows"}
+  "@weekEditListBand": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): band shown only when the week is on a shopping list, while the snackbar shows"},
+  "weeklyMealActionCook": "Vem lagar?",
+  "@weeklyMealActionCook": {"description": "Dish sheet, household week: opens the cook picker"},
+  "weeklyMealCookTitle": "Vem lagar på {day}?",
+  "@weeklyMealCookTitle": {"description": "Cook picker title; day is the weekday name in lower case", "placeholders": {"day": {"type": "String"}}},
+  "weeklyMealCookYou": "Du",
+  "@weeklyMealCookYou": {"description": "Cook picker and dish sheet: the signed-in person"},
+  "weeklyMealCookNobody": "Ingen än",
+  "@weeklyMealCookNobody": {"description": "Cook picker and dish sheet: no cook chosen"},
+  "hemCookingTonight": "Du lagar i kväll",
+  "@hemCookingTonight": {"description": "Hem tonight card: the signed-in person is the cook"}
 }

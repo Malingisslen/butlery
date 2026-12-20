@@ -166,6 +166,9 @@ class _DayCells {
     };
   }
 
+  String? _cookName(WeeklyMenuPlanEntry entry) =>
+      household?.active == true ? household!.nameOf(entry.cookId) : null;
+
   String? _noteFor(BuildContext context, WeeklyMenuPlanEntry entry) {
     final note = household?.noteFor(plan, entry);
     return note == null ? null : changedByText(context.l10n, note);
@@ -323,6 +326,7 @@ class _DayCells {
           unjudged: vm.isAllergenUnchecked(entry.id),
           placementOrder: order,
           swappedFrom: previousTitleOf(vm, entry),
+          cookName: _cookName(entry),
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry
@@ -441,6 +445,7 @@ class _DayCells {
           fixedDayBroken: entries.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: entries.any((e) => vm.isAllergenUnchecked(e.id)),
           placementOrder: order,
+          cookName: entries.length == 1 ? _cookName(entries.first) : null,
           swappedFrom: entries
               .map((e) => previousTitleOf(vm, e))
               .nonNulls
