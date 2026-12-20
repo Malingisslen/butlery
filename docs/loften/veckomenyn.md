@@ -39,7 +39,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 |---|---|---|---|---|
 | V-17 | Feedbackknappen ligger 154 px upp, ovanför vagnen | VMD §3, VM Del 1 | EJ BYGGT | app_dimensions.dart feedbackFabBottomOffset = 208.0 oförändrat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-18 | Feedbackknappen glider upp när snackbar visas | VMD §3 | DELVIS | feedback_fab.dart räknar öppna snackbars (_openSnackBars); koppling till höjden ej kontrollerad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-19 | Snackbar 8 px ovanför knappraden; lång snackbar på 320 px testad | VMD §3, VM Del 1 | DELVIS | snackbar_utils.dart sätter ingen margin; Scaffold lägger den flytande snackbaren ovanför footern (bottomNavigationBar, veckomeny_view.dart:440), men avståndet är Flutters standard, inte 8 px, och inget veckomenytest visar en lång snackbar på 320 px (mätt 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+| V-19 | Snackbar 8 px ovanför knappraden; lång snackbar på 320 px testad | VMD §3, VM Del 1 | BYGGT | VeckomenySnackBarInset (lib/widgets/menu/veckomeny_snackbar_inset.dart) sätter 8 px (AppDimensions.space8) under snackbaren; test/views/flows/veckomeny_snackbar_clearance_test.dart mäter 8 px över footern och ingen överlappning med lång snackbar på 320 px (2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 ## 4. Fyll i resten och Börja planera om (2530)
 
@@ -89,7 +89,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-51 | Säkerhetsrad utan namn ("som någon hemma undviker"), står först | VM Del 4, VMD §5 | DELVIS | Texten utan namn finns (app_sv.arb menuAllergenUnsafeAtMeal "Innehåller något som någon hemma inte tål"); att raden står först ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-52 | Säkerhetsraden visas direkt när ett val byts tillbaka och rätten innehåller det någon undviker | VM Del 4 | BYGGT | useOriginalLine räknar om allergimärkningen synkront; test/unit/viewmodels/menu/weekly_menu_plan_entry_choices_test.dart "marks the dish unsafe at once when the original line carries what the household avoids (V-52)". Raden är utan namn (menuAllergenUnsafeAtMeal) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | V-53 | "Vad vill du ändra?" byter EN rätt (eller sätter antal) med Ångra | M C , U 2530, S5 5e | BYGGT | Fältet är ett sökfält överst i Kalender: lib/widgets/menu/week_edit/week_edit_composer.dart (ButlerySearchBox), lib/viewmodels/menu/week_edit_viewmodel.dart (apply/undo: replaceEntryRecipe, removeEntry, setEaterCount i lib/viewmodels/menu/weekly_menu_plan_week_edit.dart). Tester körda 19 dec: test/widget/menu/week_edit/week_edit_apply_test.dart (Byt, Ändra antal, Ta bort, Ångra), week_edit_composer_test.dart, test/unit/services/menu/parser/week_edit_reader_facit_test.dart, test/unit/viewmodels/menu/week_edit_viewmodel_test.dart, weekly_menu_plan_eater_count_test.dart (157 gröna) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-54 | Kalender: matlåda från middag ("ger 6 matlådor fre") och ordval utan "dubbelt" | M C  | DELVIS | calendar_cells.dart:206 _boxesMadeHere visar "N + M lådor" / "M lådor" på middagsrutan; texten "ger 6 matlådor fre" finns inte i app_sv.arb (läst 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+| V-54 | Kalender: matlåda från middag ("ger 6 matlådor fre") och ordval utan "dubbelt" | M C  | DELVIS | calendar_cells.dart:206 _boxesMadeHere visar "N + M lådor" / "M lådor" på middagsrutan och inget "dubbelt"; texten "ger 6 matlådor fre" finns inte i app_sv.arb och ryms troligen inte i en ruta på 320 px, väntar på Malins val (läst 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 ## 7. Matlådor (3c och matlada-alla-mal)
 
@@ -130,7 +130,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-77 | "Som förra veckan" (lastMenuWish i molnet, skrivs bara vid ändring) | B25 tomlage, Malins beslut 24 nov | DELVIS | firestore.rules; app_sv.arb menuWishLastTitle. Ingen lib-läsare för lastMenuWish hittad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-78 | Sparade önskemål, max 12, "Mina önskemål" med Döp om och Ta bort | B25 tomlage PR2 | BYGGT | lib/models/menu/menu_wish.dart; lib/viewmodels/menu_wishes_viewmodel.dart; lib/widgets/menu/menu_wishes_sheet.dart; firestore.rules | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-79 | Snackbar "Spara önskemålet till nästa vecka?" | B25 tomlage punkt 6 | EJ BYGGT | ingen träff i app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-80 | Integritetspolicyrad för sparade önskemål (godkänns av Malin före merge) | B25 tomlage punkt 1 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-80 | Integritetspolicyrad för sparade önskemål (godkänns av Malin före merge) | B25 tomlage punkt 1 | BYGGT | policyraden "Sparade önskemål i veckomenyn" står i privacy_policy_sv.md och _en.md (v1.55) samt i lagringstabellen; Malin godkände texten oförändrad 2026-12-20 (kort "Ja, behåll") <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | V-81 | Mall: spara vecka som mall, döp om, lägg på vecka | B25 veckomall del 1 | DELVIS | week_template_viewmodel.dart; week_template_apply.dart; menu_storage.dart saveWeekTemplate, :104 renameMenu. Dialogen Fyll tomma / Ersätt allt ej verifierad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-82 | Mallar delas inte i första versionen | B25 | BYGGT | Ingen kod delar mallar: delningskod finns bara för rätter/veckor (menu_share_writes.dart), inte för mallar (week_template_*.dart). Frånvaron är inte pinnad av test | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-83 | Snabbval: "En panna" | B98 | EJ BYGGT | ingen träff för "En panna" i app_sv.arb. Planen väntar på Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -211,10 +211,10 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 78 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- DELVIS: 40 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- BYGGT: 80 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- DELVIS: 39 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- EJ BEVISAT: 1 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.
