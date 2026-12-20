@@ -1,6 +1,6 @@
 # Löftesliggare: Startskärmen med notiser
 
-> Löftesliggare, inventerad 2026-12-19 (CLAUDE.md regel 12). Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `grep -c "| EJ BYGGT |" docs/loften/startskarmen.md`. EJ BEVISAT = inventeringen hittade inget bevis, inte att det saknas: verifiera innan du bygger om. Inventeringen gjordes med kodsökning, inte körning.
+> Löftesliggare, inventerad 2026-12-19 (CLAUDE.md regel 12). Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `node tools/check_loften.mjs --count`. EJ BEVISAT = inventeringen hittade inget bevis, inte att det saknas: verifiera innan du bygger om. Inventeringen gjordes med kodsökning, inte körning.
 
 
 Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underlag BUT-2536/2537/2538/2540/2541/2543/2544 i `/mnt/project-files/`. Kod mot `origin/main` = 91e73087 (fetch 19 dec). Vägval-nummer = plan § A, B = plan § B. <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->

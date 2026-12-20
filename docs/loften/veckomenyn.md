@@ -1,6 +1,6 @@
 # Löftesliggare: Veckomenyn + inköpslistan
 
-> Löftesliggare, inventerad 2026-12-19 (CLAUDE.md regel 12). Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `grep -c "| EJ BYGGT |" docs/loften/veckomenyn.md`. EJ BEVISAT = inventeringen hittade inget bevis, inte att det saknas: verifiera innan du bygger om. Inventeringen gjordes med kodsökning, inte körning.
+> Löftesliggare, inventerad 2026-12-19 (CLAUDE.md regel 12). Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `node tools/check_loften.mjs --count`. EJ BEVISAT = inventeringen hittade inget bevis, inte att det saknas: verifiera innan du bygger om. Inventeringen gjordes med kodsökning, inte körning.
 
 
 Mätt mot origin/main 91e73087c (fetch 2026-12-19). Klonen är grund (52 commits), så PR-bevis via git log finns inte; bevis är kodrader, arb-nycklar och tester på origin/main. <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->

@@ -30,13 +30,16 @@ govern.
     what you tried. This raises what you *attempt*; it does not lower the bar for verifying
     what you *did*.
 
-12. **Promise ledgers** — `docs/loften/{hushallet,veckomenyn,startskarmen,naringen}.md`
+12. **Promise ledgers** — `docs/loften/{hushallet,veckomenyn,startskarmen,naringen,receptsidan}.md`
     hold every decision Malin made for a surface, one row each, status BYGGT (with
     evidence), DELVIS, EJ BYGGT, EJ BEVISAT or SKIPPAD (with the decision). A part of one
     of these surfaces is not "done" until you have read its ledger, set the status of every
     row the part touches in the same PR, and added a row for each new decision Malin takes.
     A decision to skip a row is Malin's, recorded with its source. Before a flag goes on,
     the ledger of that surface is walked end to end and its open rows reported to Malin.
+    CI runs `node tools/check_loften.mjs` (run it before you push): a row needs a known
+    status, a source and evidence, and SKIPPAD names Malin's decision. A change that
+    departs from a row without her decision is reported, never built silently.
 
 ## Data sources (the footgun)
 
