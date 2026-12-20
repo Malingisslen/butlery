@@ -228,6 +228,17 @@ class CookingModeViewModel extends ChangeNotifier {
   List<List<StepQuantityMark>> get stepQuantities => _stepQuantities;
   String get title => recipe.title;
 
+  /// Moves to a step remembered from an earlier session, only while the cook
+  /// has not yet left the first step of this one.
+  void restoreStep(int index) {
+    if (_currentStepIndex != 0 || _maxVisitedIndex != 0) return;
+    if (index <= 0 || index >= totalSteps) return;
+    _currentStepIndex = index;
+    _maxVisitedIndex = index;
+    _stepsViewed.add(index);
+    notifyListeners();
+  }
+
   int get currentStepIndex => _currentStepIndex;
   int get totalSteps => recipe.instructions.length;
   bool get hasNextStep => _currentStepIndex < totalSteps - 1;

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
+import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
@@ -36,6 +37,8 @@ Map<String, Object> _everyDraft() {
   values['${DeletedSourceTextsStore.keyPrefix}alice'] = ['r1'];
   // When the owner last had a recipe's comments open, per account.
   values['${RecipeCommentSeenStore.keyPrefix}alice'] = '{"r1":1}';
+  // The step each recipe was left on in cooking mode.
+  values[CookingStepMemory.prefsKey] = '{"r1":2}';
   values['unrelated_setting'] = 'keep';
   return values;
 }
