@@ -215,6 +215,18 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
             },
           ),
 
+          const SizedBox(height: AppDimensions.space12),
+
+          // Malin 2026-12-20: a new user can start with Butlery's own recipes.
+          _ImportCard(
+            icon: ButleryIcons.archive,
+            title: l10n.onboardingImportArchiveCardTitle,
+            description: l10n.onboardingImportArchiveDescription,
+            onTap: () {
+              Navigator.of(context).pushNamed(Routes.importFromArchive);
+            },
+          ),
+
           const SizedBox(height: AppDimensions.space16),
           Text(
             l10n.onboardingImportSkipNote(

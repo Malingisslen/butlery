@@ -145,6 +145,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'At least twelve characters, or three words you remember. The rule stands here, not as an error after you have typed.';
 
   @override
+  String get passwordRuleMet => 'Requirement met';
+
+  @override
+  String get authNewHere => 'New here?';
+
+  @override
+  String get authHaveAccount => 'Already have an account?';
+
+  @override
+  String get authUseEmailInstead => 'Use email instead';
+
+  @override
   String get guestUpgradeNameHint => 'What should we call you?';
 
   @override
@@ -8391,6 +8403,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingImportPhotoCardTitle => 'From a photo';
+
+  @override
+  String get onboardingImportArchiveCardTitle => 'From Butlery\'s archive';
+
+  @override
+  String get onboardingImportArchiveDescription =>
+      'Start with Butlery\'s own recipes, ready to cook.';
 
   @override
   String get onboardingAgeGateBirthYearHint => 'Choose a year';

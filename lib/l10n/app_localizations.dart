@@ -350,6 +350,30 @@ abstract class AppLocalizations {
   /// **'Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.'**
   String get passwordRuleHint;
 
+  /// No description provided for @passwordRuleMet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kravet är uppfyllt'**
+  String get passwordRuleMet;
+
+  /// No description provided for @authNewHere.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny här?'**
+  String get authNewHere;
+
+  /// No description provided for @authHaveAccount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Har du redan ett konto?'**
+  String get authHaveAccount;
+
+  /// No description provided for @authUseEmailInstead.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd e-post i stället'**
+  String get authUseEmailInstead;
+
   /// No description provided for @guestUpgradeNameHint.
   ///
   /// In sv, this message translates to:
@@ -12937,6 +12961,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Från en bild'**
   String get onboardingImportPhotoCardTitle;
+
+  /// No description provided for @onboardingImportArchiveCardTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ur Butlerys arkiv'**
+  String get onboardingImportArchiveCardTitle;
+
+  /// No description provided for @onboardingImportArchiveDescription.
+  ///
+  /// In sv, this message translates to:
+  /// **'Börja med Butlerys egna recept, redo att laga.'**
+  String get onboardingImportArchiveDescription;
 
   /// No description provided for @onboardingAgeGateBirthYearHint.
   ///
