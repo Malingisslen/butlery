@@ -32,11 +32,15 @@ abstract final class NutritionNameCandidates {
     final afterBrand = name.contains('®')
         ? NutritionKey.lookupKey(name.split('®').last).split(' ').first
         : '';
+    // "Zeta Linguine Casa Di Luca": a brand in front of (or after) the food is
+    // no part of its name.
+    final noBrand = _withoutBrands(key);
     // "ytterfilé av ren": a cut named with its animal is that animal's meat.
     final animal = _cutOf.firstMatch(head)?.group(1);
     return [
       if (whole.isNotEmpty && whole != key) whole,
       key,
+      if (noBrand.isNotEmpty && noBrand != key) noBrand,
       ?animal,
       // "tortillabröd, majs" is the bread before the comma, not "majs", so
       // the head is tried whole before any name loses its leading words.
@@ -58,6 +62,49 @@ abstract final class NutritionNameCandidates {
       if (afterBrand.isNotEmpty) afterBrand,
     ];
   }
+
+  static String _withoutBrands(String key) {
+    var padded = ' $key ';
+    for (final brand in _brands) {
+      padded = padded.replaceAll(' $brand ', ' ');
+    }
+    return padded.trim();
+  }
+
+  // Swedish brand names that stand in front of a food on a package. Only
+  // names that are no food word themselves; a food that happens to be a brand
+  // ("philadelphia") has its own alias instead.
+  static final _brands = [
+    for (final b in const [
+      'santa maria',
+      'casa di luca',
+      'saltå kvarn',
+      'arla köket',
+      'zeta',
+      'anamma',
+      'kelda',
+      'felix',
+      'findus',
+      'dafgård',
+      'barilla',
+      'kavli',
+      'kronfågel',
+      'lantmännen',
+      'garant',
+      'eldorado',
+      'ica basic',
+      'ica selection',
+      'coop',
+      'axfood',
+      'oatly',
+      'valio',
+      'kesella',
+      'heinz',
+      'rio mare',
+      'gooh',
+    ])
+      NutritionKey.lookupKey(b),
+  ];
 
   static String _normalized(String key) => key.isEmpty
       ? ''

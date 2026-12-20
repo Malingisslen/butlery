@@ -48,6 +48,8 @@ class NutritionLineState {
     return {
       for (var i = 0; i < words.length; i++)
         if (_allStates.contains(words[i]) &&
+            // "ej light", "inte kokt": the state is denied, not named.
+            !(i > 0 && _negation.contains(words[i - 1])) &&
             !(_light.contains(words[i]) &&
                 i + 1 < words.length &&
                 _participle.hasMatch(words[i + 1])))
@@ -78,6 +80,8 @@ class NutritionLineState {
   static const double _largeFactor = 1.5;
   static const double _smallFactor = 0.6;
 
+  static const _negation = {'ej', 'inte', 'utan', 'icke'};
+
   static final _allStates = {..._cooked, ..._dried, ..._smoked, ..._light};
 
   /// The line names a state the matched food is not in. Counting it would
@@ -94,7 +98,9 @@ class NutritionLineState {
         !food.startsWith('kokt')) {
       return true;
     }
+    // Pasta, rice and the like are sold uncooked, which is dry.
     if (words.any(_dried.contains) &&
+        !food.contains('okokt') &&
         !food.contains('tork') &&
         !food.contains('torr') &&
         !food.contains('pulver')) {
@@ -194,6 +200,9 @@ class NutritionLineState {
     _EdibleRule(RegExp(r'kycklingving'), 0.54),
     // Pork spareribs: refuse about 28 % (bone).
     _EdibleRule(RegExp(r'revbensspjäll'), 0.72),
+    // Lamb shank with the bone in: a hand estimate (not a USDA figure) that
+    // about half of the weight is bone.
+    _EdibleRule(RegExp(r'lammlägg|lammskank|lammskenben'), 0.5),
     // Shell-on prawns with heads, as sold cooked in Sweden: about half is
     // shell and head.
     _EdibleRule(

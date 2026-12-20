@@ -47,6 +47,9 @@ void main() {
     'kokosmjölk light': 1566,
     // A whole bird is eaten with its skin; the bone comes off as edible share.
     'hel kyckling': 1165,
+    // Recipes write plain "kikärtor" for the drained tin, not dry peas.
+    'kikärtor': 3815,
+    'kikärter': 3815,
   };
 
   test('the corrected v1 names map to their corrected food', () {

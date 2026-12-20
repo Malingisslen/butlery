@@ -72,6 +72,28 @@ void main() {
     '1 hel vitlök delad på mitten': 'counted Vitlök 50.0',
     '3 dl Dansukker Rörsocker Strö': 'counted Socker 255.0',
     '1 medelstor riven rättika': 'counted Rättika 250.0',
+    '400 g tagliatelle (torkad)': 'counted Pasta okokt 400.0',
+    '4 port tagliatelle': 'counted Pasta okokt 300.0',
+    '400 g kokosmjölk (ej light)': 'counted Kokosmjölk fett ca 18% 400.0',
+    '800 g kikärtor, avrunna': 'counted Kikärtor konserv. u. lag 800.0',
+    '200 g Philadelphia Original':
+        'counted Färskost cream cheese fett 27% 200.0',
+    '1 dl matyoghurt': 'counted Yoghurt naturell fett 3% berikad 100.0',
+    '400 g Zeta Linguine Casa Di Luca': 'counted Pasta okokt 400.0',
+    '500 g Anamma Baljväxtfärs':
+        'counted Sojaprotein färs kylvara el. frysvara 500.0',
+    '1 liter Kelda® Thaisoppa': 'counted Kycklingsoppa thailändsk 1000.0',
+    '2 dl Felix Ketchup': 'counted Ketchup 220.0',
+    '1 burk Santa Maria Svarta bönor':
+        'counted Svarta bönor konserv. u. lag 250.0',
+    '2 dl Felix': 'noMatch null null',
+    '2 msk mirin': 'counted Sweet chilisås 33.0',
+    '2 msk kimchi base': 'counted Grönsaker blandade fermenterade 30.0',
+    '1 tsk piri piri': 'counted Chilisås tomat 5.5',
+    '1 kg sparrispotatis': 'counted Potatis rå 1000.0',
+    '1500 g lammlägg': 'counted Lamm lägg rå 750.0',
+    '1 tärning örtbuljong':
+        'counted Grönsaksbuljong pasta el. pulver storhushåll 10.0',
     '100 g Kvibille Ädel': 'counted Ädelost blågrön mögelost fett 30% 100.0',
   };
 
