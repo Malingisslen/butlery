@@ -16,6 +16,7 @@ import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_dish_wishes.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/widgets/menu/household_week_line.dart';
 import 'package:butlery/widgets/menu/household_week_notices.dart';
@@ -404,6 +405,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
               readOnly: teen,
               onShareImage: () =>
                   unawaited(showVeckomenyShareImageSheet(context, planVm)),
+              onOpenDishWishes: VeckomenyDishWishes.offered(context, planVm)
+                  ? () => VeckomenyDishWishes.openPage(context, planVm)
+                  : null,
             ),
       width: PageWidth.wide,
       body: VeckomenyBody(
@@ -515,6 +519,10 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       isPlacing: planVm.isPlacingGeneratedMenu,
       onPlaceAuto: () => unawaited(onPlaceAutomatically()),
       onPlaceManual: () => unawaited(placeSelf()),
+      // An account that cannot edit the week can still wish for a dish.
+      onWish: teen && _weekState(planVm) == WeekFillState.empty
+          ? () => unawaited(VeckomenyDishWishes.openSheet(context, planVm))
+          : null,
     );
   }
 }

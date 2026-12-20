@@ -25287,4 +25287,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemCookingTonight => 'You\'re cooking tonight';
+
+  @override
+  String get dishWishesTitle => 'Wished for next week';
+
+  @override
+  String get dishWishesExplanation =>
+      'The wishes come along in the next suggestion, most hearts first. Then they disappear.';
+
+  @override
+  String dishWishesWishedBy(String names) {
+    return 'Wished by $names';
+  }
+
+  @override
+  String get dishWishesYou => 'you';
+
+  @override
+  String get dishWishesLoading => 'Fetching wishes …';
+
+  @override
+  String get dishWishesEmpty => 'No wishes yet';
+
+  @override
+  String get dishWishesLoadFailed => 'The wishes could not be fetched';
+
+  @override
+  String get dishWishesRetry => 'Try again';
+
+  @override
+  String get dishWishesWishButton => 'Wish for a dish';
+
+  @override
+  String dishWishHeartCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hearts',
+      one: '1 heart',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dishWishSheetSearchHint => 'Search recipes';
+
+  @override
+  String get dishWishSheetWhoWishes => 'Who is wishing?';
+
+  @override
+  String get dishWishSheetMe => 'Me';
+
+  @override
+  String get dishWishSheetNoRecipes => 'No recipes to wish for';
+
+  @override
+  String get dishWishOffline => 'You need to be online to make a wish';
+
+  @override
+  String dishWishFull(int count) {
+    return 'There are already $count wishes';
+  }
+
+  @override
+  String get dishWishSaved => 'The wish was saved';
+
+  @override
+  String dishWishesComingAlong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wishes come along',
+      one: '1 wish comes along',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weeklyMenuEmptyHintTeen =>
+      'An adult in the household plans the week. You can wish for a dish.';
 }

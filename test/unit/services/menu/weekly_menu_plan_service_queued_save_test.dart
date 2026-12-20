@@ -204,6 +204,55 @@ void main() {
     });
   });
 
+  group('savedHouseholdWeeks (hushållet del 6b: the saved week takes its '
+      'wished dishes)', () {
+    WeeklyMenuPlan household(String revId) => WeeklyMenuPlan(
+      id: 'h1_2026-W42',
+      userId: 'h1',
+      householdId: 'h1',
+      weekStartDate: DateTime(2026, 10, 12),
+      entries: const [],
+      createdAt: DateTime(2026, 10, 1),
+      updatedAt: DateTime(2026, 10, 1),
+      revId: revId,
+    );
+
+    test('saveRevision tells the household week it saved, once the server '
+        'has it', () async {
+      when(() => repo.save(any())).thenAnswer((_) async {});
+      final saved = <WeeklyMenuPlan>[];
+      final sub = service.savedHouseholdWeeks.listen(saved.add);
+
+      final week = household('rev-1').nextRevision();
+      await service.saveRevision(week);
+      await pumpEventQueue();
+
+      expect(saved, [week]);
+      await sub.cancel();
+    });
+
+    test('a person\'s own week, a refused save and a queued save tell '
+        'nobody', () async {
+      final saved = <WeeklyMenuPlan>[];
+      final sub = service.savedHouseholdWeeks.listen(saved.add);
+
+      when(() => repo.save(any())).thenAnswer((_) async {});
+      await service.saveRevision(_week('rev-1').nextRevision());
+      await service.saveRevisionQueued(household('rev-2').nextRevision());
+      when(
+        () => repo.save(any()),
+      ).thenAnswer((_) async => throw WeekPlanConflictException(_week('x')));
+      await expectLater(
+        service.saveRevision(household('rev-3').nextRevision()),
+        throwsA(isA<WeekPlanConflictException>()),
+      );
+      await pumpEventQueue();
+
+      expect(saved, isEmpty);
+      await sub.cancel();
+    });
+  });
+
   group(
     'plannedWeeks (the planning reminder drops for a week with dishes)',
     () {

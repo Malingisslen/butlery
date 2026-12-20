@@ -38026,6 +38026,120 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Du lagar i kväll'**
   String get hemCookingTonight;
+
+  /// Menu row and title of the page listing the household's dish wishes (hushållet del 6b)
+  ///
+  /// In sv, this message translates to:
+  /// **'Önskat till nästa vecka'**
+  String get dishWishesTitle;
+
+  /// Explanation at the top of the dish wishes page
+  ///
+  /// In sv, this message translates to:
+  /// **'Önskningarna kommer med i nästa förslag, flest hjärtan först. Sedan försvinner de.'**
+  String get dishWishesExplanation;
+
+  /// Line under a wish; names is the people who hearted it, joined with 'och'
+  ///
+  /// In sv, this message translates to:
+  /// **'Önskad av {names}'**
+  String dishWishesWishedBy(String names);
+
+  /// The signed-in person in the 'Önskad av' line, lower case
+  ///
+  /// In sv, this message translates to:
+  /// **'dig'**
+  String get dishWishesYou;
+
+  /// Loading line on the dish wishes page
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar önskningar …'**
+  String get dishWishesLoading;
+
+  /// Empty state of the dish wishes page
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga önskningar än'**
+  String get dishWishesEmpty;
+
+  /// Error on the dish wishes page when the read fails
+  ///
+  /// In sv, this message translates to:
+  /// **'Önskningarna kunde inte hämtas'**
+  String get dishWishesLoadFailed;
+
+  /// Retry button under the dish wishes load error
+  ///
+  /// In sv, this message translates to:
+  /// **'Försök igen'**
+  String get dishWishesRetry;
+
+  /// Button that opens the sheet for a new dish wish
+  ///
+  /// In sv, this message translates to:
+  /// **'Önska en rätt'**
+  String get dishWishesWishButton;
+
+  /// Spoken count of hearts on a wish
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 hjärta} other{{count} hjärtan}}'**
+  String dishWishHeartCount(int count);
+
+  /// Search field in the dish wish sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök bland recept'**
+  String get dishWishSheetSearchHint;
+
+  /// Heading over the choice of who a dish wish is for (adults only)
+  ///
+  /// In sv, this message translates to:
+  /// **'Vem önskar?'**
+  String get dishWishSheetWhoWishes;
+
+  /// The signed-in adult in the choice of who is wishing
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag'**
+  String get dishWishSheetMe;
+
+  /// Dish wish sheet when no recipe can be offered
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga recept att önska'**
+  String get dishWishSheetNoRecipes;
+
+  /// Dish wish sheet and heart when the write needs the server
+  ///
+  /// In sv, this message translates to:
+  /// **'Du behöver vara uppkopplad för att önska'**
+  String get dishWishOffline;
+
+  /// Dish wish sheet when the household holds the most wishes
+  ///
+  /// In sv, this message translates to:
+  /// **'Det finns redan {count} önskningar'**
+  String dishWishFull(int count);
+
+  /// Confirmation after a dish wish was made
+  ///
+  /// In sv, this message translates to:
+  /// **'Önskningen sparades'**
+  String get dishWishSaved;
+
+  /// Line on the household week after a suggestion: how many dish wishes were placed
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 önskning kommer med} other{{count} önskningar kommer med}}'**
+  String dishWishesComingAlong(int count);
+
+  /// Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b).
+  ///
+  /// In sv, this message translates to:
+  /// **'En vuxen i hushållet planerar veckan. Du kan önska en rätt.'**
+  String get weeklyMenuEmptyHintTeen;
 }
 
 class _AppLocalizationsDelegate

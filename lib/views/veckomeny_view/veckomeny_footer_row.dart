@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/widgets/menu/menu_placement_footer.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
@@ -22,6 +24,7 @@ class VeckomenyFooterRow extends StatelessWidget {
     this.isPlacing = false,
     this.onPlaceAuto,
     this.onPlaceManual,
+    this.onWish,
   });
 
   final Widget cart;
@@ -35,6 +38,10 @@ class VeckomenyFooterRow extends StatelessWidget {
   final bool isPlacing;
   final VoidCallback? onPlaceAuto;
   final VoidCallback? onPlaceManual;
+
+  /// "Önska en rätt", for an account that cannot plan the empty week: it
+  /// takes the place of the main button, which that account has none of.
+  final VoidCallback? onWish;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +87,18 @@ class VeckomenyFooterRow extends StatelessWidget {
                       reasonBelow: false,
                       expand: true,
                     ),
+                  ),
+                ),
+                const SizedBox(width: AppDimensions.space8),
+              ] else if (onWish != null) ...[
+                Expanded(
+                  child: ActionButtons.secondaryButton(
+                    context,
+                    key: const ValueKey('veckomeny-wish-dish'),
+                    label: l10n.dishWishesWishButton,
+                    icon: ButleryIcons.heart,
+                    onPressed: onWish,
+                    isExpanded: true,
                   ),
                 ),
                 const SizedBox(width: AppDimensions.space8),

@@ -25075,4 +25075,83 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hemCookingTonight => 'Du lagar i kväll';
+
+  @override
+  String get dishWishesTitle => 'Önskat till nästa vecka';
+
+  @override
+  String get dishWishesExplanation =>
+      'Önskningarna kommer med i nästa förslag, flest hjärtan först. Sedan försvinner de.';
+
+  @override
+  String dishWishesWishedBy(String names) {
+    return 'Önskad av $names';
+  }
+
+  @override
+  String get dishWishesYou => 'dig';
+
+  @override
+  String get dishWishesLoading => 'Hämtar önskningar …';
+
+  @override
+  String get dishWishesEmpty => 'Inga önskningar än';
+
+  @override
+  String get dishWishesLoadFailed => 'Önskningarna kunde inte hämtas';
+
+  @override
+  String get dishWishesRetry => 'Försök igen';
+
+  @override
+  String get dishWishesWishButton => 'Önska en rätt';
+
+  @override
+  String dishWishHeartCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hjärtan',
+      one: '1 hjärta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dishWishSheetSearchHint => 'Sök bland recept';
+
+  @override
+  String get dishWishSheetWhoWishes => 'Vem önskar?';
+
+  @override
+  String get dishWishSheetMe => 'Jag';
+
+  @override
+  String get dishWishSheetNoRecipes => 'Inga recept att önska';
+
+  @override
+  String get dishWishOffline => 'Du behöver vara uppkopplad för att önska';
+
+  @override
+  String dishWishFull(int count) {
+    return 'Det finns redan $count önskningar';
+  }
+
+  @override
+  String get dishWishSaved => 'Önskningen sparades';
+
+  @override
+  String dishWishesComingAlong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count önskningar kommer med',
+      one: '1 önskning kommer med',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weeklyMenuEmptyHintTeen =>
+      'En vuxen i hushållet planerar veckan. Du kan önska en rätt.';
 }

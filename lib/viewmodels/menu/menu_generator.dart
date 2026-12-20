@@ -6,10 +6,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/menu_service.dart';
-import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
-import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -19,6 +17,7 @@ import 'package:butlery/services/household_service.dart';
 import 'package:butlery/viewmodels/menu/menu_generation_run.dart';
 import 'package:butlery/viewmodels/menu/menu_quality_analyzer.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_prefs.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_scoring_reads.dart';
@@ -55,6 +54,9 @@ class MenuGenerator {
   /// the household. Off for a group's vote, whose members may not be able
   /// to open them.
   bool includeHouseholdShared = false;
+
+  /// Hushållet del 6b: the dish wishes the last generation placed.
+  DishWishPlacementResult lastDishWishes = DishWishPlacementResult.none;
 
   /// Whether to use aggregated household allergens instead of single-user.
   ///
@@ -328,6 +330,7 @@ class MenuGenerator {
     // A failed or cancelled run must not repeat the last run's misses.
     lastUnmatchedRules = const [];
     lastChoiceAdmitted = _choicePool = null;
+    lastDishWishes = DishWishPlacementResult.none;
     await ensureRecipeServiceInitialized();
     _stopIfCancelled(isCancelled);
 
@@ -351,21 +354,34 @@ class MenuGenerator {
     _stopIfCancelled(isCancelled);
     lastRecencyReadFailed = recent.readFailed;
     final recentIds = recent.ids;
-    final scoringContext = await _buildScoringContext(
+    final scoringContext = await MenuScoringReads.context(
+      _userService,
       pool,
+      _unplaceableIn(pool),
       pantryFocus: pantryFocus,
     );
     _stopIfCancelled(isCancelled);
     lastPantryFocusFoundNothing =
         pantryFocus && scoringContext.pantryMatchByRecipeId.isEmpty;
 
-    final generatedMenu = await _menuService.generateMenuFromPrompt(
+    final drawn = await _menuService.generateMenuFromPrompt(
       prompt,
       pool,
       recentlyUsedRecipeIds: recentIds,
       scoringContext: scoringContext,
       scope: _choicePool?.widen(scope) ?? scope,
     );
+    final wished = await DishWishPlacement.fromLocator(
+      users: _userService,
+      menuService: _menuService,
+      recipeService: _recipeService,
+      prompt: prompt,
+      scope: scope,
+      ownWeek: includeHouseholdShared,
+    ).place(drawn, scope: scope);
+    _stopIfCancelled(isCancelled);
+    lastDishWishes = wished.result;
+    final generatedMenu = wished.menu;
     lastChoiceAdmitted = _choicePool?.withWish(_menuService.lastChoiceAdmitted);
     final rules = _activeRules;
     lastUnmatchedRules = rules.isEmpty
@@ -408,39 +424,6 @@ class MenuGenerator {
     );
   }
 
-  /// Builds the per-generation personalisation context (BUT-1321): pantry
-  /// overlap. The signal is optional — an unregistered [PantryService] or a
-  /// pantry read failure simply yields an empty context, so generation degrades
-  /// gracefully to the pre-personalisation behaviour.
-  ///
-  /// (Cuisine-affinity + cooking-skill nudges were removed in BUT-1594 — the
-  /// menu is drawn from the user's own already-curated recipes, so weighting by
-  /// them double-counted taste.)
-  ///
-  /// The pantry overlap is fetched ONCE here (a single batch call over the
-  /// whole [pool]) and memoised into a map, so the per-candidate weight
-  /// function never touches async work.
-  Future<MenuScoringContext> _buildScoringContext(
-    List<Recipe> pool, {
-    bool pantryFocus = false,
-  }) async {
-    // The pantry, pooled and dislike reads are independent I/O — start all
-    // before awaiting any so generation waits for the slowest, not the sum.
-    final pantryFuture = MenuScoringReads.buildPantryMatch(_userService, pool);
-    final pooledFuture = MenuScoringReads.buildPooledStats(pool);
-    final dislikedFuture = _unplaceableIn(pool);
-    final pantryMatch = await pantryFuture;
-    final pooledStats = await pooledFuture;
-    final disliked = await dislikedFuture;
-
-    return MenuScoringContext(
-      pantryMatchByRecipeId: pantryMatch,
-      pooledStatsByRecipeId: pooledStats,
-      dislikedRecipeIds: disliked,
-      pantryFocus: pantryFocus,
-    );
-  }
-
   /// Regenerate specific menu section using the original prompt if available.
   ///
   /// The saved weekly rules (BUT-2490) steer it only when it re-runs the
@@ -477,7 +460,11 @@ class MenuGenerator {
     // the LIVE pantry + pooled stats (founder decision 2026-07-12, reverting the
     // BUT-1455 within-session cache): if the cook marked ingredients used since
     // generating, the swap reflects it.
-    final scoringContext = await _buildScoringContext(pool);
+    final scoringContext = await MenuScoringReads.context(
+      _userService,
+      pool,
+      _unplaceableIn(pool),
+    );
     _stopIfCancelled(isCancelled);
 
     // With no active rule the two calls draw the same menu.

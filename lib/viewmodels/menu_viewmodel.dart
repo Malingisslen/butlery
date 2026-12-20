@@ -36,6 +36,7 @@ import 'package:butlery/services/household_service.dart';
 // Focused modules
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/shared_household_pool.dart';
 import 'package:butlery/viewmodels/menu/menu_storage.dart';
 import 'package:butlery/viewmodels/menu/menu_social_manager.dart';
@@ -58,6 +59,7 @@ typedef _MenuScreen = ({
   bool recencyReadFailed,
   MenuWeekScope? scope,
   ChoiceAdmitted? choiceAdmitted,
+  DishWishPlacementResult dishWishes,
 });
 
 /// P5-U25: one meal type the generation could not fill.
@@ -154,6 +156,9 @@ class MenuViewModel extends BaseViewModel {
   /// only because a saved choice frees them. Null for a menu not generated
   /// here.
   ChoiceAdmitted? get choiceAdmitted => _choiceAdmitted;
+
+  /// Hushållet del 6b: the dish wishes the last generation placed.
+  DishWishPlacementResult get lastDishWishes => _generator.lastDishWishes;
 
   /// [menu] without the dishes of [choiceAdmitted], for a path that saves
   /// no choice on what it places.
@@ -531,6 +536,7 @@ class MenuViewModel extends BaseViewModel {
     _generator.lastUnmetSoftWishCount = 0;
     _scope = null;
     _choiceAdmitted = null;
+    _generator.lastDishWishes = DishWishPlacementResult.none;
   }
 
   /// A prompt with an allergy word the parser could not read is not used
@@ -685,6 +691,7 @@ class MenuViewModel extends BaseViewModel {
     _choiceAdmitted = before.choiceAdmitted;
     _generator.lastPoolStats = before.poolStats;
     _generator.lastRecencyReadFailed = before.recencyReadFailed;
+    _generator.lastDishWishes = before.dishWishes;
     _stateManager.loadMenuFromData(
       menu: before.menu,
       lastPrompt: before.prompt,
@@ -711,6 +718,7 @@ class MenuViewModel extends BaseViewModel {
     recencyReadFailed: _generator.lastRecencyReadFailed,
     scope: _scope,
     choiceAdmitted: _choiceAdmitted,
+    dishWishes: _generator.lastDishWishes,
   );
 
   /// BUT-2157: the kept draft found by [checkForDraft], until it is restored
@@ -741,6 +749,7 @@ class MenuViewModel extends BaseViewModel {
     _noMatch = null;
     _scope = null;
     _choiceAdmitted = null;
+    _generator.lastDishWishes = DishWishPlacementResult.none;
     _stateManager.loadMenuFromData(
       menu: restored.menu,
       lastPrompt: restored.prompt,

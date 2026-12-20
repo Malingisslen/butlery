@@ -25,6 +25,7 @@ import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
@@ -381,6 +382,19 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   // (re)load replaces the plan — the badge only lives for the session that
   // triggered the generation.
   Set<String> _recentlyPlacedEntryIds = const {};
+
+  // Hushållet del 6b: how many dish wishes the latest suggestion placed, and
+  // the week it placed them in. Cleared with the placement badge, so the line
+  // "N önskningar kommer med" shows on that week only.
+  int _dishWishesPlaced = 0;
+  DateTime? _dishWishesWeek;
+
+  /// Dish wishes the latest suggestion placed in the week on screen; zero on
+  /// any other week and once the week has been loaded again.
+  int get dishWishesPlaced =>
+      _dishWishesWeek != null && _dishWishesWeek == _plan?.weekStartDate
+      ? _dishWishesPlaced
+      : 0;
 
   // BUT-2486 part 6: the days whose fridge or freezer box the latest
   // suggestion placed, for the same badge, and the outcome for the receipt.
@@ -775,6 +789,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       if (isDisposed) return;
       _setTray(_OverflowTray.empty);
       _recentlyPlacedEntryIds = const {};
+      _dishWishesPlaced = 0;
       _recentlyPlacedLunchboxDays = const {};
       await _publishThenSave(rewind.restoredOn(current), current);
     }, errorPrefix: AppLocale.current.weeklyMenuSaveFailed);
@@ -887,6 +902,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         _plan = fetched;
         _refreshHouseholdChoices(fetched);
         _recentlyPlacedEntryIds = const {};
+        _dishWishesPlaced = 0;
         _recentlyPlacedLunchboxDays = const {};
         _placementOrder = const [];
         // A week (re)load is a fresh context — drop any in-progress
@@ -936,6 +952,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// saved ([WeekEntryChoices.keepChosen]). It never goes to the tray, whose
   /// dishes are placed later without the wish: one that is not placed is
   /// dropped.
+  ///
+  /// Hushållet del 6b: the dishes [dishWishes] placed get their wish's
+  /// proposer and hearts on the household week the wishes were read for.
   Future<int?> applyGeneratedMenu(
     Map<String, List<Recipe>> generated, {
     DateTime? now,
@@ -944,6 +963,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     Set<DayOfWeek> lunchboxDays = const {},
     void Function(int placed, WeeklyMenuPlan? base)? onPublished,
     ChoiceAdmitted? choiceAdmitted,
+    DishWishPlacementResult? dishWishes,
   }) async {
     // A refused second tap returns null WITHOUT setting an error: on this
     // surface `LoadingStateBuilder` ranks error above data, so a message here
@@ -1005,6 +1025,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final previousPlan = _plan;
     final previousTray = _tray;
     final previousPlacedIds = _recentlyPlacedEntryIds;
+    final previousDishWishesPlaced = _dishWishesPlaced;
+    final previousDishWishesWeek = _dishWishesWeek;
     final previousPlacedLunchboxDays = _recentlyPlacedLunchboxDays;
     final previousOrder = _placementOrder;
     final previousParsedRequest = _lastParsedRequest;
@@ -1041,12 +1063,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         // set before the guard is evaluated, a refused call would leave the
         // header chips describing a distribution that never ran.
         _lastParsedRequest = parsedRequest;
-        final newIds = result.plan.entries
+        final distributed =
+            dishWishes?.stampPlaced(result.plan, baseIds) ?? result.plan;
+        final newIds = distributed.entries
             .map((e) => e.id)
             .where((id) => !baseIds.contains(id))
             .toSet();
         final leftovers = LeftoverLunchFill.place(
-          current == null ? result.plan : _followed(current, result.plan),
+          current == null ? distributed : _followed(current, distributed),
           lunchboxDays: lunchboxDays,
           newIds: newIds,
           stock: stock,
@@ -1097,6 +1121,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           ),
         );
         _recentlyPlacedEntryIds = placedIds;
+        _dishWishesPlaced = dishWishes?.count ?? 0;
+        _dishWishesWeek = next.weekStartDate;
         _recentlyPlacedLunchboxDays = Set.unmodifiable({
           ...stock.boxes.keys,
           ...leftovers.days,
@@ -1116,6 +1142,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         void restoreApplyState() {
           _setTray(previousTray);
           _recentlyPlacedEntryIds = previousPlacedIds;
+          _dishWishesPlaced = previousDishWishesPlaced;
+          _dishWishesWeek = previousDishWishesWeek;
           _recentlyPlacedLunchboxDays = previousPlacedLunchboxDays;
           _lastStockLunchCount = 0;
           _placementOrder = previousOrder;
