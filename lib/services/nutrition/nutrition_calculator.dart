@@ -1,6 +1,7 @@
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_amount.dart';
+import 'package:butlery/services/nutrition/nutrition_baths.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/services/nutrition/nutrition_key.dart';
 import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
@@ -55,8 +56,8 @@ class NutritionCalculator {
     /// so an estimate never weighs an allergen.
     bool relatives = true,
   }) {
-    var total = NutrientValues.zero;
     final lines = <NutritionLine>[];
+    final sections = <String?>[];
     final scale =
         (portions == null || portions <= 0 ? referencePortions : portions) /
         referencePortions;
@@ -73,6 +74,7 @@ class NutritionCalculator {
             text: entry.raw.trim(),
           ),
         );
+        sections.add(entry.section);
         continue;
       }
       final reads = readLines
@@ -89,16 +91,25 @@ class NutritionCalculator {
           relatives,
           served: _isServed(entry),
         );
-        if (line.isCounted) {
-          total += line.food!.per100g.scale(line.grams! / 100);
-        }
         lines.add(line);
+        sections.add(entry.section);
+      }
+    }
+    // The allergen weigher passes relatives: false and must not weigh a food
+    // from an estimated bath.
+    final adjusted = relatives
+        ? NutritionBaths.apply(lines, sections, table)
+        : lines;
+    var total = NutrientValues.zero;
+    for (final line in adjusted) {
+      if (line.isCounted) {
+        total += line.food!.per100g.scale(line.grams! / 100);
       }
     }
     return NutritionSummary(
       total: total,
       basePortions: portions,
-      lines: lines,
+      lines: adjusted,
     );
   }
 

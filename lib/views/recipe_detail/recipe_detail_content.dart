@@ -410,7 +410,12 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
 
     return Column(
       children: [
-        if (showDivider) const ButleryDivider(spacing: 1),
+        if (showDivider)
+          const ButleryDivider(
+            spacing: 1,
+            indent: AppDimensions.space12,
+            endIndent: AppDimensions.space12,
+          ),
         Semantics(
           label: context.l10n.a11yToggleIngredientDone,
           button: true,

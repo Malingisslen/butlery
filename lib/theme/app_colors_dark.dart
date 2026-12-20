@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.14
 // generator tools/gen-app-theme-dark.mjs v1.0
-// källfingeravtryck sha256:d21554bbbcb22c4b13958b1e070f3ac1d108dcbedf2fb279aef753c5c0ccef30 (5 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:60636cbdb02ef0e44975130eb0ffb3a543084c414b5a08c93d5a6e5da46f1a00 (5 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-12-19 (tokens.date — reproducerbart, inte klockan)
 //
 // MÖRKA kanoniska färger. Samma medlemsnamn som i AppColors, men det

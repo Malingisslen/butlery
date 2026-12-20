@@ -155,8 +155,12 @@ void main() {
   });
 
   group('a figure the recipe cannot give is hidden with its reason', () {
-    test('deep-fried: the fat soaked up is unknown', () {
-      final s = _calc([counted, counted, '2 liter olja till fritering']);
+    test('deep-fried but not the main of the dish: fat soaked up unknown', () {
+      final s = _calc([
+        '500 g pasta',
+        '100 g kapris',
+        '2 liter olja till fritering',
+      ]);
       expect(s.soaksUpFat, isTrue);
       expect(s.isReliable, isFalse);
       expect(s.hiddenReason, NutritionHiddenReason.deepFried);
@@ -169,13 +173,8 @@ void main() {
       expect(s.hiddenReason, isNull);
     });
 
-    test('a pickling brine hides the figure', () {
-      final s = _calc([
-        '1 dl ättiksprit 12%',
-        '2 dl strösocker',
-        '3 dl vatten',
-        '2 rödlökar',
-      ]);
+    test('a brine with no water to weigh it by hides the figure', () {
+      final s = _calc(['1 dl ättiksprit 12%', '2 dl strösocker', '2 rödlökar']);
       expect(s.hasBrine, isTrue);
       expect(s.hiddenReason, NutritionHiddenReason.brine);
     });

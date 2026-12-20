@@ -1285,7 +1285,7 @@ kandis,kandis,food,1892,Socker,-,85,,,,,butlery,agent,närmaste: Socker
 lakrits,lakrits,food,7000,Lakritsgodis,-,,,,,,butlery,agent,närmaste: Lakritsgodis
 melsocker,melsocker,food,1892,Socker,-,55,,,,,butlery,agent,närmaste: Socker
 raw-socker,raw socker,food,1892,Socker,-,85,,,,,butlery,agent,närmaste: Socker
-rörsocker,rörsocker,food,1892,Socker,-,85,,,,,butlery,agent,närmaste: Socker
+rörsocker,rörsocker,food,1892,Socker,-,85,,,,rörsocker strö;dansukker rörsocker strö,butlery,agent,närmaste: Socker
 turbinado-socker,turbinado socker,food,1892,Socker,-,85,,,,,butlery,agent,närmaste: Socker
 broccoli-stems,broccoliblast,food,325,Broccoli,ra,40,,,,,butlery,agent,närmaste: Broccoli (stjälk)
 broccolini,broccolini,food,325,Broccoli,ra,,knippe:200,,,,butlery,agent,närmaste: Broccoli
@@ -1411,7 +1411,7 @@ vidalslök,vidalslök,food,344,Lök gul,ra,,st:200,,,,butlery,agent,närmaste: L
 beetroot-chioggia,polkabeta,food,294,Rödbeta,ra,60,st:100,,,,butlery,agent,närmaste: Rödbeta
 beetroot-golden,gulbeta,food,294,Rödbeta,ra,60,st:100,,,,butlery,agent,närmaste: Rödbeta
 beetroot-pickled,inlagd rödbeta,food,319,Rödbeta inlagd u. lag,burk,60,,,,,butlery,agent,
-black-radish,svart rättika,food,295,Rättika,ra,50,st:250,,,,butlery,agent,närmaste: Rättika
+black-radish,svart rättika,food,295,Rättika,ra,50,st:250,,,rättika;vit rättika,butlery,agent,närmaste: Rättika
 carrot-baby,minimorot,food,289,Morot,ra,,st:20,,,,butlery,agent,
 daikon,daikon,food,295,Rättika,ra,50,st:400,,,,butlery,agent,närmaste: Rättika
 french-fries-frozen,pommes frites frysta,food,6780,Pommes frites smaksatta frysvara,fryst,,,,,,butlery,agent,närmaste: Pommes frites smaksatta frysvara (okokta)

@@ -34,6 +34,7 @@ import 'package:butlery/widgets/menu/templates/week_template_save_dialog.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_cart.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_draft_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_footer_row.dart';
+import 'package:butlery/widgets/menu/veckomeny_snackbar_inset.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_launch_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_week_summary.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
@@ -452,7 +453,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) closeWish();
       },
-      child: page,
+      child: VeckomenySnackBarInset(child: page),
     );
   }
 

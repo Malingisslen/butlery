@@ -119,14 +119,14 @@ void main() {
     );
 
     group('checkbox ($name) — tokens.json controls.checkbox', () {
-      test('radius 6 and a 1.5 px edge', () {
+      test('radius 6 and a 1 px edge', () {
         final shape = theme.checkboxTheme.shape! as RoundedRectangleBorder;
         expect(shape.borderRadius, BorderRadius.circular(6));
         expect(
           (theme.checkboxTheme.side! as WidgetStateBorderSide)
               .resolve(const {})!
               .width,
-          1.5,
+          1.0,
         );
       });
 
