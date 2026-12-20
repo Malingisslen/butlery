@@ -2,7 +2,7 @@
 /// dimmed and unusable; otherwise it is untouched.
 library;
 
-import 'package:butlery/widgets/home/dim_while_selecting.dart';
+import 'package:butlery/widgets/common/layout/dim_while_selecting.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

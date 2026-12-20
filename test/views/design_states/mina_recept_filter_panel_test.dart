@@ -41,6 +41,14 @@ void main() {
       host: minaReceptHost,
     );
 
+    // At 200 % text the Ikväll band makes Hem taller than the screen, so the
+    // chip row starts below the fold. Scrolling Hem away leaves the library
+    // header pinned at the top with the chip row right under it.
+    final outer = tester
+        .state<NestedScrollViewState>(find.byType(NestedScrollView))
+        .outerController;
+    outer.jumpTo(outer.position.maxScrollExtent);
+    await tester.pump();
     await tester.tap(find.byType(MinaReceptFilterChip));
     // The sheet animates open and the host's looping animations keep
     // pumpAndSettle from returning.

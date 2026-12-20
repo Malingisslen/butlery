@@ -16,6 +16,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/seasonal/seasonal_month.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/offline/queued_change.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
@@ -209,6 +210,19 @@ class _SignedInUser extends MockUserService {
   @override
   UserAllergenPreferences get allergenPreferences =>
       UserAllergenPreferences.defaults;
+
+  // Hem's "Byt rätt" needs a loaded profile: hemHouseholdPrefs returns null
+  // without one. `none` is declared, so no common-allergen floor is added.
+  @override
+  UserProfile? get currentUserProfile => UserProfile(
+    uid: _me,
+    displayName: 'Malin',
+    email: 'test@example.com',
+    joinedAt: goldenNow,
+    lastActiveAt: goldenNow,
+    allergenPreferences: UserAllergenPreferences.none,
+    settingsMerged: true,
+  );
 
   @override
   String? get currentUserId => _me;

@@ -2,7 +2,7 @@
 /// selected, and plain otherwise (HM-10).
 library;
 
-import 'package:butlery/widgets/home/dim_while_selecting.dart';
+import 'package:butlery/widgets/common/layout/dim_while_selecting.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -4,6 +4,7 @@
 // preferences they are filtered for (HemViewModel).
 library;
 
+import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/user_service.dart';
@@ -77,4 +78,95 @@ bool hemAllInPantry(Recipe recipe, Set<String> pantryIngredientIds) {
   final needed = recipe.core.ingredientsNormalized;
   if (needed == null || needed.isEmpty) return false;
   return needed.every(pantryIngredientIds.contains);
+}
+
+/// Days left per ingredient for the pantry items that expire soon
+/// ([PantryExpiryStatus.expiringSoon]), the soonest when two items share an
+/// ingredient. Expired items are not counted, and items without an
+/// ingredient cannot match a recipe.
+Map<String, int> hemExpiringSoon(Iterable<PantryItem> items) {
+  final days = <String, int>{};
+  for (final item in items) {
+    final id = item.ingredientId;
+    final left = item.daysUntilExpiry;
+    if (id == null ||
+        left == null ||
+        item.expiryStatus != PantryExpiryStatus.expiringSoon) {
+      continue;
+    }
+    final known = days[id];
+    if (known == null || left < known) days[id] = left;
+  }
+  return days;
+}
+
+/// The fewest days left among [recipe]'s normalised ingredients in
+/// [daysByIngredientId], or null when none of them is there.
+int? hemSoonestExpiry(Recipe recipe, Map<String, int> daysByIngredientId) {
+  int? soonest;
+  for (final id in recipe.core.ingredientsNormalized ?? const <String>[]) {
+    final days = daysByIngredientId[id];
+    if (days != null && (soonest == null || days < soonest)) soonest = days;
+  }
+  return soonest;
+}
+
+/// [pool] reordered so recipes using what expires soonest come first
+/// ([hemSoonestExpiry]); recipes with no such ingredient follow, and ties
+/// keep [pool]'s order. Only reorders: the result holds exactly [pool]'s
+/// recipes, so the allergen filter that made the pool still decides what
+/// may be suggested.
+List<Recipe> hemRankByExpiry(
+  List<Recipe> pool,
+  Map<String, int> daysByIngredientId,
+) {
+  final soonest = [
+    for (final recipe in pool) hemSoonestExpiry(recipe, daysByIngredientId),
+  ];
+  // Sorting indices with the index as last key keeps ties in pool order
+  // whether or not List.sort is stable.
+  final order = List<int>.generate(pool.length, (i) => i)
+    ..sort((a, b) {
+      final da = soonest[a];
+      final db = soonest[b];
+      if (da != db) {
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return da.compareTo(db);
+      }
+      return a.compareTo(b);
+    });
+  return [for (final i in order) pool[i]];
+}
+
+/// The order row 3 suggests from: the pool ranked by [hemRankByExpiry],
+/// read once per pool.
+class HemExpiryRanking {
+  HemExpiryRanking(this._expiringSoon);
+
+  final Future<Map<String, int>> Function()? _expiringSoon;
+  List<Recipe>? _pool;
+  List<Recipe>? _ranked;
+
+  /// [pool] ranked, or null when no recipe in it uses a pantry item that
+  /// expires soon, there is no source or its read fails: the suggestion
+  /// then rotates by day as before.
+  Future<List<Recipe>?> rankedFor(List<Recipe> pool) async {
+    if (identical(pool, _pool)) return _ranked;
+    var days = const <String, int>{};
+    final source = _expiringSoon;
+    if (source != null) {
+      try {
+        days = await source();
+      } catch (_) {
+        // The ranking is a preference; without it the suggestion stands.
+      }
+    }
+    final ranked = pool.any((r) => hemSoonestExpiry(r, days) != null)
+        ? hemRankByExpiry(pool, days)
+        : null;
+    _pool = pool;
+    _ranked = ranked;
+    return ranked;
+  }
 }

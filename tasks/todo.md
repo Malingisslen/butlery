@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-20): Ikväll-förslaget rangordnas efter färskvaror
+
+Se `tasks/hem-fardskast-plan.md` (Malin 2026-12-20 23.04, kort "Rangordna efter färskvaror").
+
 # Aktiv plan (2026-12-20): Hem och Kokböcker enligt decemberbesluten
 
 Se `tasks/hem-kokbocker-plan.md` (tråden "Bygg Hem och Kokböcker enligt decemberbesluten").
