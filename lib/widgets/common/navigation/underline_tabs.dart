@@ -6,6 +6,7 @@
 library;
 
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'dart:ui' show SemanticsRole;
 
@@ -23,6 +24,7 @@ class UnderlineTabs<T> extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.activeBarColor,
+    this.tight = false,
     super.key,
   });
 
@@ -33,6 +35,12 @@ class UnderlineTabs<T> extends StatelessWidget {
 
   /// The bar under the chosen tab.
   final Color? activeBarColor;
+
+  /// True when the page is spaced by what is drawn: each tab keeps its drawn
+  /// height instead of a 48 dp box and reports 48 dp to a screen reader. The
+  /// caller puts the tabs in a [ButleryExpandedHitArea] inside a parent with
+  /// room above and below, or accepts the shorter touch area.
+  final bool tight;
 
   static const double _bar = 2.5;
   static const double _tabPadding = AppDimensions.space24;
@@ -126,60 +134,57 @@ class UnderlineTabs<T> extends StatelessWidget {
     bool wrap = true,
   }) {
     final isSelected = value == selected;
-    return Semantics(
-      container: true,
-      role: SemanticsRole.tab,
-      button: true,
-      label: labelOf(value),
-      selected: isSelected,
-      child: ButleryControlFocus(
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            onTap: () => onChanged(value),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppDimensions.minTouchTarget,
+    final tab = ButleryControlFocus(
+      enforceMinSize: !tight,
+      child: PressFill(
+        surface: PressSurface.base,
+        child: InkWell(
+          onTap: () => onChanged(value),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: tight
+                  ? AppDimensions.underlineTabHeight
+                  : AppDimensions.minTouchTarget,
+            ),
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: tight
+                    ? 0
+                    : AppDimensions.minTouchTarget -
+                          AppDimensions.underlineTabHeight,
               ),
-              child: Padding(
-                padding: const EdgeInsets.only(
-                  top:
-                      AppDimensions.minTouchTarget -
-                      AppDimensions.underlineTabHeight,
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: AppDimensions.underlineTabHeight,
                 ),
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: AppDimensions.underlineTabHeight,
-                  ),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.space12,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isSelected
-                            ? (activeBarColor ??
-                                  AppModeColors.actionPrimary(cs.brightness))
-                            : Colors.transparent,
-                        width: _bar,
-                      ),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.space12,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isSelected
+                          ? (activeBarColor ??
+                                AppModeColors.actionPrimary(cs.brightness))
+                          : Colors.transparent,
+                      width: _bar,
                     ),
                   ),
-                  child: ExcludeSemantics(
-                    child: Text(
-                      labelOf(value),
-                      softWrap: wrap,
-                      style:
-                          (isSelected
-                                  ? AppTextStyles.labelLarge
-                                  : AppTextStyles.labelMedium)
-                              .copyWith(
-                                color: isSelected
-                                    ? cs.onSurface
-                                    : cs.onSurfaceVariant,
-                              ),
-                    ),
+                ),
+                child: ExcludeSemantics(
+                  child: Text(
+                    labelOf(value),
+                    softWrap: wrap,
+                    style:
+                        (isSelected
+                                ? AppTextStyles.labelLarge
+                                : AppTextStyles.labelMedium)
+                            .copyWith(
+                              color: isSelected
+                                  ? cs.onSurface
+                                  : cs.onSurfaceVariant,
+                            ),
                   ),
                 ),
               ),
@@ -187,6 +192,22 @@ class UnderlineTabs<T> extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (tight) {
+      return ButleryMinSizeSemantics(
+        role: SemanticsRole.tab,
+        label: labelOf(value),
+        selected: isSelected,
+        child: tab,
+      );
+    }
+    return Semantics(
+      container: true,
+      role: SemanticsRole.tab,
+      button: true,
+      label: labelOf(value),
+      selected: isSelected,
+      child: tab,
     );
   }
 }

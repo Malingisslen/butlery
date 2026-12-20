@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/widgets/common/chips/chip_press_shell.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -19,6 +20,7 @@ class ButleryActionChip extends StatelessWidget {
     this.icon,
     this.tooltip,
     this.struckThrough = false,
+    this.tight = false,
     super.key,
   });
 
@@ -34,9 +36,20 @@ class ButleryActionChip extends StatelessWidget {
   /// The words read as taken away until the chip is pressed.
   final bool struckThrough;
 
+  /// True when the page is spaced by what is drawn: the chip keeps its drawn
+  /// height instead of a 48 dp box, answers touches [tightReach] past its top
+  /// and bottom, and reports 48 dp to a screen reader. Where the chips are
+  /// stacked, the gap between them must be at least twice [tightReach] and
+  /// the group sits in a [ButleryExpandedHitArea] of its own for its outer
+  /// edges.
+  final bool tight;
+
+  /// How far a tight chip answers touches past its top and bottom.
+  static const double tightReach = 6;
+
   @override
   Widget build(BuildContext context) {
-    return ChipPressShell(
+    final chip = ChipPressShell(
       enabled: onPressed != null,
       child: PressFill(
         surface: PressSurface.base,
@@ -52,6 +65,21 @@ class ButleryActionChip extends StatelessWidget {
               : ButleryIcon(icon!, size: AppDimensions.iconSizeS),
           tooltip: tooltip,
           onPressed: onPressed,
+        ),
+      ),
+    );
+    if (!tight) return chip;
+    // Through the theme, not a chip argument: chip_theme_only_test keeps
+    // every chip's own overrides out of lib/.
+    return ButleryExpandedHitArea(
+      reach: const EdgeInsets.symmetric(vertical: tightReach),
+      child: ButleryMinSizeSemantics(
+        mergeDescendants: true,
+        child: Theme(
+          data: Theme.of(
+            context,
+          ).copyWith(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+          child: chip,
         ),
       ),
     );
