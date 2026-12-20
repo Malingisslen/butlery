@@ -11,7 +11,11 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_week_grid.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, {void Function(DayOfWeek)? onTap}) {
+  Future<void> pump(
+    WidgetTester tester, {
+    void Function(DayOfWeek)? onTap,
+    int todayIndex = -1,
+  }) {
     tester.view.physicalSize = const Size(700, 1800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -31,7 +35,7 @@ void main() {
           body: SingleChildScrollView(
             child: CalendarWeekGrid(
               weekStart: DateTime(2026, 11, 23),
-              todayIndex: -1,
+              todayIndex: todayIndex,
               cellBuilder: (_, _, _) => const SizedBox(height: 40),
               onTapDay: onTap,
               markedDays: const {DayOfWeek.mon, DayOfWeek.fri},
@@ -57,5 +61,17 @@ void main() {
   testWidgets('without a handler the day name is not a button', (tester) async {
     await pump(tester);
     expect(find.widgetWithText(InkWell, 'ONS'), findsNothing);
+  });
+
+  testWidgets('a day that has passed reads in secondary text, today in primary '
+      'text, neither faded', (tester) async {
+    await pump(tester, todayIndex: 2);
+    final cs = Theme.of(tester.element(find.text('ONS'))).colorScheme;
+    Color? colorOf(String label) =>
+        tester.widget<Text>(find.text(label)).style?.color;
+
+    expect(colorOf('MÅN'), cs.onSurfaceVariant);
+    expect(colorOf('ONS'), cs.onSurface);
+    expect(find.byType(Opacity), findsNothing);
   });
 }

@@ -98,4 +98,21 @@ void main() {
     expect(find.byType(PlateLine), findsNothing);
     expect(find.byType(ButleryItemRow), findsNWidgets(4));
   });
+
+  testWidgets('offers Visa receptet, Flytta and Ta bort, each as its own row', (
+    tester,
+  ) async {
+    await open(tester, () async => []);
+
+    expect(find.text('Visa receptet'), findsOneWidget);
+    expect(find.text('Flytta'), findsOneWidget);
+    expect(find.text('Ta bort'), findsOneWidget);
+    for (final action in [
+      DishAction.recipe,
+      DishAction.move,
+      DishAction.remove,
+    ]) {
+      expect(find.byKey(ValueKey('dish-sheet-${action.name}')), findsOneWidget);
+    }
+  });
 }
