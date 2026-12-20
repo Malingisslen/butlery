@@ -4775,3 +4775,9 @@ Trigger: BUT-2499. Malin valde "Förbättra de åtta dolda recepten". Jag svarad
 Rule: Risken att överanpassa styr HUR en fix bevisas (felklass i stället för enskilt recept, mätning på data som inte inspirerat den), aldrig OM den byggs. Innan "inget kvar att göra" sägs: läs de dolda fallen rad för rad och gruppera dem i klasser. Och "X är inte kört" om en mätning skrivs först efter att resultatmappen och projektminnet öppnats.
 Example: 2026-12-19 — PR med radläsningen: 100 webbrecept 88 → 90 visar siffra; N-12 rättad.
 
+
+### "Testa X från alla vägar tills vi förstår hela systemet" betyder hela kedjan efter X, inte bara X (2026-12-20)
+Date: 2026-12-20
+Trigger: Malin bad om en plan för att testa receptimport från de olika sätten "tills vi har en grundförståelse för hur väl eller dåligt hela systemet fungerar". Planen testade bara importen. Hon svarade "Detta är för grunt. Jag vill att vi testar hela systemet inte bara importen. Alltså taggning, allergener, näringsvärden, bilder, liknande recept osv osv".
+Rule: När Malin säger "hela systemet" är det ordet som avgör omfånget, inte verbet före det. Räkna upp allt som verkar på objektet efteråt (workflow-kartans flöden med det som indata) och visa omfånget som en lista innan planen skrivs. "osv" betyder att hon väntar sig att jag räknar upp resten.
+Example: 2026-12-20 — planen byggdes om till en kedja per recept: import, allergener, kost, näring, bild, dubbletter, sök, meny, inköpslista, laga, dela.

@@ -73,6 +73,7 @@ that only bind in app, Cloud Functions or Firestore code.
 - Säg aldrig hur en funktion använder AI utan att ha öppnat strategin för VARJE indatatyp — "AI bara som reserv" gällde webbrecept, inte inlägg och videor (2026-10-31)
 - En vakts självtest i en git-krok ärver GIT_DIR/GIT_INDEX_FILE och skriver i det riktiga repot (i en worktree: fixturcommit på grenen, "cannot lock ref HEAD") — ta bort GIT_* först (2026-12-07)
 - Risken att överanpassa styr HUR en fix bevisas (felklass, mätning på data som inte inspirerat den), aldrig OM den byggs; och "X är inte kört" skrivs först efter att resultatmappen öppnats (BUT-2499, 2026-12-19)
+- "Testa X … hela systemet" = hela kedjan efter X; räkna upp allt som verkar på objektet efteråt och visa omfånget innan planen skrivs, "osv" = räkna upp resten (2026-12-20)
 
 ## UI/UX
 
