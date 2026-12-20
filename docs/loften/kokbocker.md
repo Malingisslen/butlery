@@ -4,8 +4,8 @@
 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
-| KB-01 | Kokbokshyllan: höga omslag två per rad med namnet på bilden, "Gör en tagg till kokbok" som sista ruta | Malin 2026-12-06 17.21, kort cmsg_01W2hTjjYtozRHb8qudqGNLJFP1aPhWnyaQAMTqTr9fCnt | BYGGT | cookbook_shelf.dart och cookbook_cover.dart |
-| KB-02 | Kokbokens sida: omslaget som stor bild överst med namnet på bilden | Malin 2026-12-06 17.26, kort cmsg_01W2hTjjYtozRHb8qudqGNLJAYPfKomtC5DSQpbsvKGnJJ | BYGGT | CookbookCoverView i cookbook_detail_view.dart (#1548) |
+| KB-01 | Kokbokshyllan: höga omslag två per rad med namnet på en färgplatta på omslaget (Malin 2026-12-20, "Färgplatta (som nu)"), "Gör en tagg till kokbok" som sista ruta | Malin 2026-12-06 17.21, kort cmsg_01W2hTjjYtozRHb8qudqGNLJFP1aPhWnyaQAMTqTr9fCnt | BYGGT | cookbook_shelf.dart och cookbook_cover.dart |
+| KB-02 | Kokbokens sida: omslaget som stor bild överst med namnet på en färgplatta (Malin 2026-12-20, "Färgplatta (som nu)") | Malin 2026-12-06 17.26, kort cmsg_01W2hTjjYtozRHb8qudqGNLJAYPfKomtC5DSQpbsvKGnJJ | BYGGT | CookbookCoverView i cookbook_detail_view.dart (#1548) |
 | KB-03 | Kokbokssidan har en metarad ("Sorterad A–Ö · senast ändrad 3 dec") i stället för tre siffror | Malin 2026-12-06 17.26 och 2026-12-20 | BYGGT | cookbookMetaLine i cookbook_detail_view.dart |
 | KB-04 | Kokbokens namn står bara på omslaget, inte i toppfältet | Malin 2026-12-20, kort i tråden "Kontrollera vyerna mot redesignplanen" (cmsg_01W2hTjjYtozRHb8qudqGNLJDeGAFk15bQq6ECY792uQod) | BYGGT | ButleryPage.undersida med tom titel i cookbook_detail_view.dart; en skärmläsare får ingen sidtitel, inte kontrollerat om toppfältet drar ihop tom titel visuellt |
 | KB-05 | Texten till varje recept syns hel i listan | Malin 2026-12-06 17.26 | BYGGT | ButleryItemRow utan radbegränsning (#1667) |

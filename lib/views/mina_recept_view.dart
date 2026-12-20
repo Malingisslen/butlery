@@ -44,6 +44,7 @@ import 'package:butlery/views/mina_recept/library_switch.dart';
 import 'package:butlery/widgets/common/state/hem_empty_state.dart';
 import 'package:butlery/views/hem/hem_library_scroll.dart';
 import 'package:butlery/views/hem/hem_section.dart';
+import 'package:butlery/widgets/home/dim_while_selecting.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/layout_scaffolds.dart'
     show LayoutScaffolds;
@@ -454,19 +455,20 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                 child: HemLibraryScroll(
                   nestedKey: _nestedScrollKey,
                   onLibraryScrolled: _onLibraryScrolled,
-                  header: viewModel.isSelectionMode
-                      ? null
-                      : HemSection(
-                          viewModel: context.read<HemViewModel>(),
-                          now: clock.now(),
-                          firstName: firstName,
-                          libraryEmpty: libraryEmpty,
-                          isOnline: isOnline,
-                          onStartCooking: (recipe) =>
-                              _startCooking(context, recipe),
-                          onOpenMenu: () => mainTabSwitchRequest.value =
-                              LayoutScaffolds.menuTab,
-                        ),
+                  header: DimWhileSelecting(
+                    selecting: viewModel.isSelectionMode,
+                    child: HemSection(
+                      viewModel: context.read<HemViewModel>(),
+                      now: clock.now(),
+                      firstName: firstName,
+                      libraryEmpty: libraryEmpty,
+                      isOnline: isOnline,
+                      onStartCooking: (recipe) =>
+                          _startCooking(context, recipe),
+                      onOpenMenu: () =>
+                          mainTabSwitchRequest.value = LayoutScaffolds.menuTab,
+                    ),
+                  ),
                   pinned: _buildLibrary(
                     context,
                     viewModel: viewModel,
