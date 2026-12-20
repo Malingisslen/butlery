@@ -77,6 +77,28 @@ class NutritionAmount {
     return piece == null ? null : _pieces(amount, piece, match);
   }
 
+  /// "4 port pasta (t ex farfalle)": the row of a trailing word can name the
+  /// right food and still lack the line's unit, so the first of [later] for the
+  /// same food that can weigh the unit takes over from [first].
+  static IngredientMatch sameFoodThatWeighs(
+    IngredientMatch first,
+    String? unit,
+    Iterable<IngredientMatch?> later,
+  ) {
+    if (_weighs(first, unit)) return first;
+    for (final other in later) {
+      if (other != null &&
+          other.foodId == first.foodId &&
+          _weighs(other, unit)) {
+        return other;
+      }
+    }
+    return first;
+  }
+
+  static bool _weighs(IngredientMatch match, String? unit) =>
+      grams(amount: 1, unit: unit, match: match) != null;
+
   /// The weight in grams a line states ("350 g"), or null when it states it
   /// in pieces or volume, or not at all.
   static double? statedGrams(num? amount, String? unit) {
