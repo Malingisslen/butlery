@@ -260,6 +260,9 @@ export { onHouseholdWritten } from "./family/on-household-written";
 // recipe to the household's other members; the Monday pass opens weeks that
 // come within eight weeks and checks readers against each household.
 export { onHouseholdWeekWritten } from "./family/on-household-week-written";
+// Hushållet del 6: a new dish wish that takes its household over the cap is
+// deleted.
+export { onHouseholdDishWishCreated } from "./family/on-household-dish-wish-created";
 export { activateHouseholdRecipeAccess } from "./family/activate-household-recipe-access";
 // Hushållet del 3b: an adult shares their recipe collection with a household;
 // `drainAggregations` keeps the shared index in step with their edits.

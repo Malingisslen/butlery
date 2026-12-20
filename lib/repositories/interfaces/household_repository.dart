@@ -175,6 +175,13 @@ abstract class HouseholdRepository extends Repository<Household> {
     required int maxDocuments,
   });
 
+  /// [householdId]'s dish wishes (`dish_wishes`), as [exportListItems] reads
+  /// the list.
+  Future<List<({String id, Map<String, dynamic> data})>> exportDishWishes(
+    String householdId, {
+    required int maxDocuments,
+  });
+
   /// Saves the household's nutrition food choice for one ingredient [key]
   /// (`NutritionKey.storageKey`), or clears it when [foodId] is null
   /// (BUT-643). Allowed for an admin or edit member.

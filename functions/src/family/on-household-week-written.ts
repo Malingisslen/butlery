@@ -2,14 +2,11 @@
  * Hushållet del 3a: keeps recipe read grants in step with a household's
  * weeks (`households/{hid}/weeks/{YYYY-Www}`).
  *
- * A dish gives the household's other members read access to its recipe only
+ * A dish gives the household's other members read access to its recipe
  * when the recipe's owner put it in the week themselves: the dish is new in
  * this write, carries `recipeOwnerId`, and the write was the owner's own
  * (`authId` equals `recipeOwnerId`, `authType` not a server's). `recipeOwnerId`
- * is client-written and never grants anything on its own. A dish already
- * granted in the household keeps its grant when it is copied into another
- * week; a dish taken out of every week takes its readers with it. Server
- * writes (the Admin SDK, the account cascade) never add a basis.
+ * is client-written and never grants anything on its own.
  *
  * Retries are safe: the transaction re-reads the week, the household and the
  * grants, and writes only what differs.

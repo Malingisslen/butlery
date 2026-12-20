@@ -56,6 +56,10 @@ abstract final class FirestoreCollections {
   // `households/{hid}/household_meal_boxes/{boxId}`, the household's fridge
   // and freezer. The server spelling is `Collections.householdMealBoxes`.
   static const String householdMealBoxes = 'household_meal_boxes';
+  // `households/{hid}/dish_wishes/{recipeOwnerId}_{recipeId}`, the dishes
+  // members wish for the household's next week. The server spelling is
+  // `Collections.householdDishWishes`.
+  static const String householdDishWishes = 'dish_wishes';
   static const String dinerProfiles = 'diner_profiles';
 
   /// One household member's own allergen list, shared with their household by

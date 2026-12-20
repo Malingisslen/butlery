@@ -259,6 +259,10 @@ const _knowinglyUncovered = <_Uncovered>[
         'menu_rules_key_allowlist_test.dart',
     'match /menus/{menuId}',
   ),
+  _Uncovered(
+    'households/{hid}/dish_wishes — no app writer yet (hushållet del 6b)',
+    'function dishWishCreateValid()',
+  ),
 ];
 
 /// Matches the allowlist form this guard covers, tolerating the line wrap the
@@ -683,9 +687,12 @@ void main() {
     // meal box, guarded in allowlists.
     // H-56/H-57 added one: the keys().hasOnly over a household week's
     // `variants` row, guarded in allowlists.
+    // Hushållet del 6 added two on the household dish wish: the create's
+    // keys().hasOnly (in _knowinglyUncovered until the app writer exists) and
+    // the update's affectedKeys().hasOnly, a diff restriction.
     expect(
       'hasOnly('.allMatches(rules).length,
-      85,
+      87,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

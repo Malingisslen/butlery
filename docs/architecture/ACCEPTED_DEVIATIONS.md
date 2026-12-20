@@ -8382,3 +8382,91 @@ from a household week's dish reads that dish's `variants`.
   (`cookQuickPool`), falling back to the whole pool when none is that quick; a teen account is not
   detected and a new week suggestion knows no cooks (H-85 DELVIS).
 - Decided: Malin's card 2026-12-20 on policy text 1.55 ("Ja, som den står").
+
+### Household dish wishes (BUT-2561 del 6, 2026-12-20)
+
+`households/{hid}/dish_wishes/{recipeOwnerId}_{recipeId}`: dishes members wish for the
+household's next week. Plan: `tasks/hushallet-del6-7-plan.md`, "Del 6 Önskningar". Part 6a holds
+the rules, the indexes, the server steps and the export; the app ships in 6b. The read access a
+wish of one's own recipe gives is not part of this entry.
+
+- **Who writes.** Every member reads (`isHouseholdMember`). A member who is signed in, not a
+  guest and age-compliant creates a wish and adds or removes their own heart
+  (`householdShareWriter()`), teens included. `proposedBy` and the first `contributorUserIds`
+  are the writer; every later write adds the writer to `contributorUserIds` and removes no one,
+  so erasure finds every writer through it.
+- **A child's heart is not checked against the household.** `forProfileIds` holds diner profile
+  ids that an adult (`isAccountAdult`) adds or removes, at most 10 and one per write. The rules
+  check that each is a string of 1 to 128 characters, not that it names a profile of this
+  household, so an adult member can write any id, as with `presenceBySlot` on the weeks.
+- **An adult deletes other people's wishes.** The delete rule lets an adult member delete any
+  wish; anyone else may delete a wish only when its sole heart is their own (`votedInBy` is
+  exactly them and `forProfileIds` is empty), which is how the last heart is taken off, since an
+  update may not leave a wish without hearts. The app is to delete others' wishes only when a
+  saved suggestion took them (6b).
+- **No image.** The keys are `recipeId`, `recipeOwnerId`, `recipeTitle`, `proposedBy`,
+  `votedInBy`, `forProfileIds`, `contributorUserIds`, `createdAt` and `updatedAt` (`hasOnly`); a
+  wish shows its title.
+- **At most 30 per household, after the write.** Rules cannot count documents.
+  `onHouseholdDishWishCreated` (on creation only, retried) counts the household's wishes with one
+  aggregate read and deletes the new wish when they are more than 30. Two wishes created at the
+  same moment at the boundary can both see more than 30 and both be deleted, and a wish over the
+  cap stands until the trigger has run.
+- **Deleted after four weeks.** Malin chose "Ja, efter fyra veckor" (2026-12-20).
+  `purgeOldHouseholdDishWishes` runs inside the weekly family sweep (`runHouseholdRetention`,
+  `purgeDormantFamilyData`) and deletes the wishes whose `createdAt` is more than 28 days old;
+  `createdAt` is the server's time at creation and no later write may change it. A failure is
+  logged (`family-retention.dish_wishes_failed`) and counted in the sweep's log, and does not
+  fail the run, unlike the weeks' and the list's steps: `purgeRunFailure` does not read it.
+  Wishes are not a dormancy signal.
+- **A child's profile id has no erasure path of its own.** It goes when the wish goes: when a
+  saved suggestion takes the wish (6b), when its last heart is removed, at the four-week purge, or
+  with the household.
+- **Leaving and erasure.** Erasure (step `household_dish_wishes`, with a residual-probe leg)
+  queries the collection group by `contributorUserIds` and by `recipeOwnerId`, so households the
+  person is in and households they left are reached the same way. Leaving (`onHouseholdWritten`)
+  does the same in that household. The person comes off `votedInBy` and `contributorUserIds`; a
+  `proposedBy` naming them becomes null and the wish stays for the others, shown without a
+  proposer; a wish left without hearts is deleted; every wish of their own recipe is deleted,
+  whoever wished it. Each wish is rewritten in a transaction from a fresh read, and `updatedAt`
+  is never written. A household week's `proposedBy` stays after a leave (H-16, BUT-1971); the
+  wish's is nulled. Do not harmonise. A household's deletion takes its wishes
+  (`HOUSEHOLD_SUBCOLLECTIONS`).
+- **Art. 15.** The family section carries `dish_wishes` for every household the requester is a
+  current member of: `recipe_title`, `recipe_id`, `proposed_by`, `voted_in_by` (other members'
+  uids kept, as on the weeks), `for_profile_ids` and `created_at` in UTC, with
+  `dish_wishes_truncated` above the export's cap. Left out: the document id, which carries the
+  recipe owner's uid, `recipeOwnerId`, as on the weeks' dishes (BUT-2414), and
+  `contributorUserIds`, as on the weeks. A household the requester left is not exported, as for
+  the weeks, the list and the boxes. Leaving took the requester off its wishes and deleted the
+  wishes of their recipes; a wish of their recipe written there after they left is not shown, and
+  erasure deletes it. `docs/security/article-15-4-balancing-register.md` rows 33 and 34.
+
+## SUPERSEDES "only when the owner's own write added it" in "Household recipe grants" (BUT-2561 del 6, 2026-12-20)
+
+Retires "A dish opens its recipe to the household's other members, teens included (Malin
+2026-12-09), only when the write that added it was the owner's own" in the del 3a entry, and
+"a dish opens its recipe to the household's other members (teens included) only when the
+owner's own write added it" in its verdict line. Policy 1.55; Malin "Ja, hela den veckan"
+(2026-12-20).
+
+- **An own wish opens the recipe.** `onHouseholdDishWishCreated`, after the cap has kept the
+  wish, calls `grantFromWish` when the writer (`writerUid`, as for the weeks) is both
+  `proposedBy` and `recipeOwnerId`, the id is `{owner}_{recipeId}`, the recipe exists under the
+  owner and the owner is a member. It stores `byHousehold.{hid}.wishUntil`, the wish document's
+  create time plus 14 days, and the household's other members, teens included, read the recipe
+  until then, whether or not a week holds it. Only creation wakes the trigger, so a heart does
+  not extend the time; a later wish for the same recipe in the same household replaces it with
+  the later time. Deleting the wish does not shorten it.
+- **The week the wished dish is cooked.** A week that takes the dish while `wishUntil` lasts
+  gets the basis `wish` (`applyWeekChange`), whoever saves it, and its readers keep the recipe to
+  the day after that week; a week further ahead than the window opens when the Monday pass finds
+  it within the window, as a del 3a week does. A dish already in a week before the
+  wish gets the basis at that week's next save while the wish lasts.
+- **What stays closed.** `wish` is not in `BASIS_ORDER`, so a week the dish is copied on to does
+  not inherit it. A week that takes it after `wishUntil` gets no basis from the wish.
+- **Ends.** The Monday pass (`pruneEnded`) removes a passed `wishUntil` and the grant when
+  nothing else is left. The owner leaving takes the household out of the grant, a reader leaving
+  or being erased comes off it, and the owner's erasure deletes their grants, as in del 3a.
+- **Art. 15.** The owner's `household_recipe_grants` section lists weeks per household and, in
+  `wishUntilByHousehold`, the wish time per household as an ISO string in UTC.

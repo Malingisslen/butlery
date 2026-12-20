@@ -90,3 +90,56 @@ PRs #1472, #1495, #1535, #1546, #1549; privacy policy 1.48.
 ## 6. Controller decision & sign-off
 - [x] Approved as drafted (R1 accepted, said in the policy), Malin Gisslén, 2026-12-15
 - [ ] Approved on condition that R1 is closed before the flag
+
+## 7. Addendum (2026-12-20): dish wishes, children's hearts and read access (BUT-2561 del 6)
+
+Not yet reviewed or signed off by the controller. Drafted by engineering from the code in part
+6a.
+
+**Processing.** A household member can wish for a dish for the household's next week
+(`households/{hid}/dish_wishes/{recipeOwnerId}_{recipeId}`), and members add hearts to a wish. An
+adult can also give a heart for a child who has no account: the child's diner profile id goes in
+the wish's `forProfileIds`. The wish carries the recipe's title and id, who proposed it, which
+accounts hearted it and which children's profiles did, and when it was created. No image.
+
+### R8 — A child's heart is visible to the whole household
+- **Who writes it.** Only an adult member (`isAccountAdult`) adds or removes a child's heart, one
+  per write. The rules do not check that the id names a profile of this household, so an adult
+  member can write any id (accepted deviation, 2026-12-20); the app (part 6b) is to offer only
+  the household's children.
+- **Who sees it.** Every member of the household reads every wish, teens included
+  (`isHouseholdMember`). A heart names a profile id; the app (part 6b) is to show it as the
+  child's name from the household's own diner profiles.
+- **How long.** Until the wish is deleted: when a saved suggestion takes the dish (the app,
+  part 6b), when the last heart is removed, or by the weekly family sweep once the wish is more
+  than 28 days old (`purgeOldHouseholdDishWishes`, Malin 20 Dec "Ja, efter fyra veckor"), so at
+  the first sweep that reaches the household after that; a sweep that spans several runs, or a
+  failed purge, reaches it later. A household's deletion takes its wishes.
+- **No erasure path of its own.** Deleting a diner profile does not reach the wishes; the
+  profile id stays on a wish until the wish goes as above (accepted deviation, 2026-12-20). When
+  the adult who gave the heart leaves or is erased, the child's heart stays and keeps the wish.
+- **Export.** The Art. 15 export of a current member carries `for_profile_ids` with each wish
+  (`docs/security/article-15-4-balancing-register.md` row 33).
+
+**Residual.** A child's wish is household-internal and short-lived; the risk is a mistaken or
+forged id shown to the household for up to four weeks plus a sweep. Controller decision pending.
+
+### R9 — A wish for one's own recipe opens it to the household
+- **What opens.** A member who wishes for one of their own recipes opens the recipe document
+  whole, as R1 describes, to the household's other members, teens included, for 14 days from the
+  wish's creation (`onHouseholdDishWishCreated`, `byHousehold.{hid}.wishUntil` on the recipe's
+  grant), with no dish in a week. This widens R1's mitigation "a grant needs a dish in the week".
+  The recipe rule is unchanged: it reads `readerUntil` on the grant. Policy 1.55 says so.
+- **Who can open it.** Only the owner's own wish: the writer must be both the proposer and the
+  recipe's owner, the recipe must exist and the owner must be a member. A member who wishes for
+  someone else's recipe, or names someone else as owner, opens nothing.
+- **How long.** 14 days, not extended by hearts and not shortened by deleting the wish. If the
+  dish is put in a week during those days, that week opens it to the day after the week (Malin
+  "Ja, hela den veckan", 20 Dec); a week the dish is copied on to afterwards does not. The Monday pass removes a passed time. The owner leaving, a reader leaving
+  or being erased, the owner's erasure and the recipe's deletion end it as for recipes in the
+  week.
+- **Export.** The owner's export lists their grants' weeks and the wish time per household.
+
+**Residual.** The owner chooses to open their recipe by wishing for it, and the policy says what
+follows; the remaining risk is an owner not expecting the wish to open the full recipe.
+Controller decision pending.

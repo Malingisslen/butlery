@@ -15,7 +15,10 @@
  *   `lastChangedAt`) in the same write. Their name on a dish (`proposedBy`,
  *   `votedInBy`) and in `contributorUserIds` stays, as in a group's weeks
  *   (BUT-1971, Malin 2026-08-30). Their keys in `pantryMergedBy` and
- *   `mealBoxesMergedBy` come off the household.
+ *   `mealBoxesMergedBy` come off the household. On the household's dish
+ *   wishes their name does come off, unlike on a week's dishes, and wishes
+ *   for their own recipes are deleted, since those recipes leave the
+ *   household (`household-dish-wish-scrub.ts`).
  * - Members change (del 3a): every recipe grant naming the household takes
  *   its readers from the new members, and a leaver's own recipes leave it.
  *   A deleted household is taken out of every grant.
@@ -56,6 +59,7 @@ import { deleteHouseholdSubcollections } from "./household-subcollections";
 import { syncHouseholdMembers } from "./household-recipe-access-store";
 import { syncHouseholdShares } from "./household-recipe-share-store";
 import { handOverHouseholdWeek } from "./household-week-handover";
+import { scrubDepartedFromDishWishes } from "./household-dish-wish-scrub";
 
 export const WEEK_PAGE_SIZE = 50;
 /** About twenty years of weeks; a household holding more is planted. */
@@ -396,6 +400,9 @@ export async function handleHouseholdWritten(
       });
     }
   }
+  // After access, as the copy below, so a failure here does not hold back
+  // closing recipes to a leaver.
+  await scrubDepartedFromDishWishes(db, householdId, departed);
   // After access, so a failed copy that is retried does not keep recipes open
   // to a leaver; the copy takes only dishes, which the scrub leaves alone.
   await handOverHouseholdWeek(db, householdId, before, after, now);

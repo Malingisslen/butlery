@@ -104,6 +104,7 @@ import { handOverErasedOwnersHouseholdGroups } from "./cascade/group-handover";
 import { scrubIngredientChangeRequestAuthors } from "./cascade/ingredient-change-requests";
 import { eraseUidFromRecipeGrants } from "../family/household-recipe-access-store";
 import { eraseUidFromRecipeShares } from "../family/household-recipe-share-store";
+import { eraseUidFromHouseholdDishWishes } from "./cascade/household-dish-wishes";
 import { Collections } from "../shared/collections";
 import { reportOnDemandOutcome } from "./erasure-alert-log";
 import { CallerAuth, isGuestCaller } from "../shared/caller-eligibility";
@@ -425,6 +426,7 @@ export async function runAccountDeletionWithDeps(
     ["weekly_menu_plans", () => deleteWeeklyMenuPlans(database, uid)],
     ["pantry_items", () => deletePantryItems(database, uid)],
     ["family_data", () => deleteFamilyData(database, uid, auth)],
+    ["household_dish_wishes", () => eraseUidFromHouseholdDishWishes(database, uid)],
     // BUT-1838: chat-group membership. MUST exist alongside `messages`, which
     // deliberately skips any conversation carrying a `groupId` — this leg owns
     // both halves of a group membership so the two copies cannot disagree.

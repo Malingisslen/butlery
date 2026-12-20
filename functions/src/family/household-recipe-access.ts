@@ -10,11 +10,15 @@
  * the clock by [deriveGrant], so a re-run, or runs in another order, write the
  * same document. The recipe's read rule reads `readerUntil` only.
  *
+ * Del 6: the owner's own wish for the recipe (`onHouseholdDishWishCreated`)
+ * opens it to the household until `byHousehold.{hid}.wishUntil`, with or
+ * without weeks, and a week that takes the dish while that lasts gets a
+ * `wish` basis, so the week stays open after the wish's time has passed.
+ *
  * A week gives readers only while it lies no further ahead than
  * [ACCESS_WINDOW_WEEKS] weeks (ADR-0047); a week further ahead is stored with
  * its basis and activated by `activateHouseholdRecipeAccess` when it comes
- * within the window. A reader's access ends the day after the last week that
- * holds the recipe.
+ * within the window.
  *
  * This file is pure: callers read, these functions decide, callers write.
  */
@@ -28,13 +32,19 @@ import { isValidDocId } from "../shared/valid-doc-id";
  * - `copy`: `startHouseholdWeek` moved the owner's own dish from the group's
  *   weeks on the owner's call.
  * - `share`: the owner shares their collection with the household (del 3b).
+ * - `wish`: the dish came into the week while the owner's own wish for it
+ *   held the recipe open in the household (del 6). Not in [BASIS_ORDER], so a
+ *   week the dish is copied on to does not inherit it: Malin's decision opens
+ *   the week the wished dish is cooked.
  */
-export type GrantBasis = "owner" | "copy" | "share";
+export type GrantBasis = "owner" | "copy" | "share" | "wish";
 
 export interface HouseholdGrant {
   weeks: Record<string, GrantBasis>;
   /** The household's members other than the owner, sorted. */
   readers: string[];
+  /** Epoch ms until which the owner's own wish holds the recipe open. */
+  wishUntil?: number;
 }
 
 export type ByHousehold = Record<string, HouseholdGrant>;
@@ -56,7 +66,7 @@ const WEEK_MS = 7 * DAY_MS;
 export const EXPIRE_GRACE_MS = 7 * DAY_MS;
 
 const WEEK_KEY = /^(20[2-9][0-9])-W(0[1-9]|[1-4][0-9]|5[0-3])$/;
-const BASES: ReadonlySet<string> = new Set(["owner", "copy", "share"]);
+const BASES: ReadonlySet<string> = new Set(["owner", "copy", "share", "wish"]);
 /** Preference when a new week inherits an existing grant's basis. */
 const BASIS_ORDER: GrantBasis[] = ["owner", "copy", "share"];
 
@@ -96,14 +106,16 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 
-/** The stored `byHousehold`, keeping only well-formed weeks and readers. */
+/** The stored `byHousehold`, keeping only well-formed weeks, readers and wish times. */
 export function readByHousehold(raw: unknown): ByHousehold {
   const out: ByHousehold = {};
   if (!isRecord(raw)) return out;
   for (const [hid, value] of Object.entries(raw)) {
-    if (!isRecord(value) || !isRecord(value.weeks)) continue;
+    if (!isRecord(value)) continue;
+    const wishUntil = value.wishUntil instanceof Timestamp ? value.wishUntil.toMillis() : undefined;
+    if (!isRecord(value.weeks) && wishUntil === undefined) continue;
     const weeks: Record<string, GrantBasis> = {};
-    for (const [wk, basis] of Object.entries(value.weeks)) {
+    for (const [wk, basis] of Object.entries(isRecord(value.weeks) ? value.weeks : {})) {
       if (weekMondayMs(wk) !== null && typeof basis === "string" && BASES.has(basis)) {
         weeks[wk] = basis as GrantBasis;
       }
@@ -112,6 +124,7 @@ export function readByHousehold(raw: unknown): ByHousehold {
       ? value.readers.filter((r): r is string => typeof r === "string" && r.length > 0)
       : [];
     out[hid] = { weeks, readers: [...new Set(readers)].sort() };
+    if (wishUntil !== undefined) out[hid].wishUntil = wishUntil;
   }
   return out;
 }
@@ -120,11 +133,20 @@ function cloneByHousehold(src: ByHousehold): ByHousehold {
   const out: ByHousehold = {};
   for (const [hid, g] of Object.entries(src)) {
     out[hid] = { weeks: { ...g.weeks }, readers: [...g.readers] };
+    if (g.wishUntil !== undefined) out[hid].wishUntil = g.wishUntil;
   }
   return out;
 }
 
-/** Drops weeks whose readers' access has already ended, and empty households. */
+/** Whether [g] still opens anything: a week, or a wish time. */
+function holdsAnything(g: HouseholdGrant): boolean {
+  return Object.keys(g.weeks).length > 0 || g.wishUntil !== undefined;
+}
+
+/**
+ * Drops weeks and wish times whose readers' access has already ended, and
+ * households left with neither.
+ */
 export function pruneEnded(byHousehold: ByHousehold, nowMs: number): ByHousehold {
   const out = cloneByHousehold(byHousehold);
   for (const [hid, g] of Object.entries(out)) {
@@ -132,7 +154,8 @@ export function pruneEnded(byHousehold: ByHousehold, nowMs: number): ByHousehold
       const until = weekUntilMs(wk);
       if (until === null || until <= nowMs) delete g.weeks[wk];
     }
-    if (Object.keys(g.weeks).length === 0) delete out[hid];
+    if (g.wishUntil !== undefined && g.wishUntil <= nowMs) delete g.wishUntil;
+    if (!holdsAnything(g)) delete out[hid];
   }
   return out;
 }
@@ -172,10 +195,11 @@ export interface WeekChange {
 /**
  * [stored] after one week's change. A new week gets a basis only when the
  * owner added the dish themselves, a trusted server path names one, the
- * recipe already has a basis in the household (a dish copied on to the next
- * week), or the owner shares their collection with the household. A `share`
- * basis is passed on to a new week only while the owner still shares, so
- * turning sharing off opens no new weeks. An owner no longer in the
+ * recipe already has a basis other than `wish` in the household (a dish
+ * copied on to the next week), the owner shares their collection with the
+ * household, or the owner's own wish holds the recipe open. A `share` basis
+ * is passed on to a new week only while the owner still shares, so turning
+ * sharing off opens no new weeks. An owner no longer in the
  * household takes the household out.
  */
 export function applyWeekChange(
@@ -197,17 +221,42 @@ export function applyWeekChange(
     const inherited = BASIS_ORDER
       .filter((b) => b !== "share" || shares)
       .find((b) => Object.values(g.weeks).includes(b));
+    const wished = g.wishUntil !== undefined && g.wishUntil > nowMs;
     const basis = change.addedByOwner
       ? "owner"
-      : change.serverBasis ?? inherited ?? (shares ? "share" : undefined);
+      : change.serverBasis ?? inherited ??
+        (shares ? "share" : wished ? "wish" : undefined);
     if (basis !== undefined) g.weeks[weekKey] = basis;
   }
   g.readers = readersFor(ownerId, change.members);
-  if (Object.keys(g.weeks).length === 0) {
+  if (!holdsAnything(g)) {
     delete out[hid];
   } else {
     out[hid] = g;
   }
+  return out;
+}
+
+/**
+ * [stored] after the owner's own wish for the recipe in [householdId], open
+ * until [wishUntilMs]. A later wish time replaces an earlier one, never the
+ * other way round; an owner who is not a member, or a time already passed,
+ * changes nothing.
+ */
+export function applyWish(
+  stored: ByHousehold,
+  ownerId: string,
+  householdId: string,
+  members: readonly string[],
+  wishUntilMs: number,
+  nowMs: number,
+): ByHousehold {
+  const out = pruneEnded(stored, nowMs);
+  if (!members.includes(ownerId) || wishUntilMs <= nowMs) return out;
+  const g = out[householdId] ?? { weeks: {}, readers: [] };
+  g.wishUntil = Math.max(g.wishUntil ?? 0, wishUntilMs);
+  g.readers = readersFor(ownerId, members);
+  out[householdId] = g;
   return out;
 }
 
@@ -252,7 +301,7 @@ export function withoutPendingShareWeeks(
     const monday = weekMondayMs(wk);
     if (basis === "share" && monday !== null && monday > horizon) delete g.weeks[wk];
   }
-  if (Object.keys(g.weeks).length === 0) delete out[householdId];
+  if (!holdsAnything(g)) delete out[householdId];
   return out;
 }
 
@@ -268,10 +317,11 @@ export function withoutReader(stored: ByHousehold, uid: string): ByHousehold {
  * current week. Null when nothing is left, so the document is deleted.
  *
  * `extendAfter` is the next moment the document must be recomputed: a stored
- * week coming within the window, or, while a week gives readers, the start of
- * next week (so readers are checked against the household once a week and
- * ended weeks are pruned). It changes only when the week does, so a save on
- * another day of the same week derives the same document.
+ * week coming within the window, or, while a week or a wish gives readers, the
+ * start of next week (so readers are checked against the household once a
+ * week and ended weeks and wish times are pruned). It changes only when the
+ * week does, so a save on another day of the same week derives the same
+ * document.
  */
 export function deriveGrant(
   byHousehold: ByHousehold,
@@ -299,6 +349,10 @@ export function deriveGrant(
         extendAfter = extendAfter === null ? activates : Math.min(extendAfter, activates);
       }
     }
+    if (g.wishUntil !== undefined) {
+      lastUntil = Math.max(lastUntil, g.wishUntil);
+      hidUntil = Math.max(hidUntil, g.wishUntil);
+    }
     if (hidUntil > currentWeekMondayMs) {
       extendAfter = extendAfter === null ? nextMonday : Math.min(extendAfter, nextMonday);
       for (const r of g.readers) until[r] = Math.max(until[r] ?? 0, hidUntil);
@@ -316,6 +370,17 @@ export function deriveGrant(
   };
 }
 
+/** [byHousehold] as stored: a wish time as a Timestamp, absent when there is none. */
+function storedByHousehold(byHousehold: ByHousehold): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [hid, g] of Object.entries(byHousehold)) {
+    out[hid] = g.wishUntil === undefined
+      ? { weeks: g.weeks, readers: g.readers }
+      : { weeks: g.weeks, readers: g.readers, wishUntil: Timestamp.fromMillis(g.wishUntil) };
+  }
+  return out;
+}
+
 /** The document to store, or null to delete it. */
 export function grantDocument(
   ownerId: string,
@@ -329,7 +394,7 @@ export function grantDocument(
     schemaVersion: GRANT_SCHEMA_VERSION,
     ownerId,
     recipeId,
-    byHousehold,
+    byHousehold: storedByHousehold(byHousehold),
     ...derived,
   };
 }

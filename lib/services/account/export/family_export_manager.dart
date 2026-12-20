@@ -250,6 +250,44 @@ class FamilyExportManager {
         'household_meal_boxes',
         (max) => _households.exportMealBoxes(householdId, maxDocuments: max),
       ),
+      ...await _dishWishes(householdId),
+    };
+  }
+
+  /// Hushållet del 6: the household's dish wishes, through an allowlist.
+  /// Left out: the document id, which carries the recipe owner's uid,
+  /// `recipeOwnerId`, as on the weeks' dishes (BUT-2414), and
+  /// `contributorUserIds`, as on the weeks.
+  Future<Map<String, dynamic>> _dishWishes(String householdId) async {
+    const type = 'dish_wishes';
+    final CappedExport<({String id, Map<String, dynamic> data})> rows;
+    try {
+      rows = await ExportPaginationHelper.fetchCapped(
+        type: type,
+        fetch: (max) =>
+            _households.exportDishWishes(householdId, maxDocuments: max),
+      );
+    } catch (e) {
+      app_logger.AppLogger.error('[$_logTag] Failed to export $type', e);
+      return {
+        '${type}_error': 'This part could not be exported.',
+        '${type}_error_code': 'dish-wishes-export-failed',
+      };
+    }
+    return {
+      type: [
+        for (final r in rows.items)
+          sanitizeForJson({
+                'recipe_title': r.data['recipeTitle'],
+                'recipe_id': r.data['recipeId'],
+                'proposed_by': r.data['proposedBy'],
+                'voted_in_by': r.data['votedInBy'],
+                'for_profile_ids': r.data['forProfileIds'],
+                'created_at': r.data['createdAt'],
+              })
+              as Map<String, dynamic>,
+      ],
+      if (rows.truncated) '${type}_truncated': true,
     };
   }
 
@@ -284,7 +322,8 @@ class FamilyExportManager {
   static bool _hasFailedRead(Map<String, dynamic> section) =>
       section.containsKey('household_list_items_error_code') ||
       section.containsKey('household_pantry_error_code') ||
-      section.containsKey('household_meal_boxes_error_code');
+      section.containsKey('household_meal_boxes_error_code') ||
+      section.containsKey('dish_wishes_error_code');
 
   static const String householdListNote =
       'household_list_items, household_pantry and household_meal_boxes are '
@@ -341,5 +380,6 @@ class FamilyExportManager {
     'household_list_items': const [],
     'household_pantry': const [],
     'household_meal_boxes': const [],
+    'dish_wishes': const [],
   };
 }
