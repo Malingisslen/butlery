@@ -344,7 +344,7 @@ sunflower-seeds,solrosfrön,food,1574,Solrosfrö,-,60,,,,,v1,v1,
 surimi,surimi,food,2035,Surimi fisk,-,,st:15;paket:200,,,krabbstav;krabbstavar,v1,v1,
 swedish-caviar,kaviar,food,1378,Påläggskaviar original,-,110,tub:190,,,,v1,v1,
 sweet-potato,sötpotatis,food,3765,Sötpotatis rå,-,,st:250,,,sötpotatisar,v1,v1,
-taco-seasoning,tacokrydda,food,5973,Kryddblandning taco,-,,påse:28;paket:28,,,kryddmix taco,v1,v1,
+taco-seasoning,tacokrydda,food,5973,Kryddblandning taco,-,45,påse:28;paket:28,,,kryddmix taco;taco kryddmix;tacokryddmix,v1,v1,
 taco-shells,tacoskal,food,2557,Tacoskal,-,,st:10,,,,v1,v1,
 tagliatelle,tagliatelle,food,845,Pasta okokt,-,,paket:500;port:75,,,,v1,v1,
 tahini,tahini,food,3602,Tahini,-,100,,,,,v1,v1,
@@ -1477,7 +1477,7 @@ rice-krispies,rispuffar,food,679,Frukostflingor ris puffat rostat osötat,-,8,,,
 rye-flakes,rågflingor,food,6481,Rågflingor ångprep. fullkorn,-,30,,,,,butlery,agent,
 spelt-flakes,speltflingor,food,6482,Veteflingor ångprep. fullkorn,-,30,,,,,butlery,agent,närmaste: veteflingor
 steel-cut-oats,stålskuren havre,food,702,Havregryn fullkorn,-,70,,,,,butlery,agent,närmaste: havregryn
-tortilla-chips,tortillachips,food,1581,Chips majs tortilla ,-,,paket:175,,,,butlery,agent,
+tortilla-chips,tortillachips,food,1581,Chips majs tortilla ,-,,paket:175,,,nachochips,butlery,agent,
 wheat-flakes,veteflingor,food,6482,Veteflingor ångprep. fullkorn,-,30,,,,,butlery,agent,
 rice-porridge,risgrynsgröt,food,655,Risgrynsgröt,tillagad,105,,,,risgröt,butlery,agent,
 kärnmjöl,kärnmjöl,food,1935,Vetemjöl fullkorn grahamsmjöl,-,60,,,,,butlery,agent,närmaste: grahamsmjöl (fullkornsvete)
@@ -1520,7 +1520,7 @@ wheat-starch,vetestärkelse,food,1945,Majsstärkelse,-,60,,,,,butlery,agent,när
 xanthan-gum,xantangummi,negligible,,,-,,,,,,butlery,agent,
 gluten-free-flour,glutenfritt mjöl,food,6865,Mjölblandning ljus glutenfri,-,60,,,,,butlery,agent,
 bagel,bagel,food,202,"Bröd vitt fibrer 3,5%",-,,st:95,,,bagels,butlery,agent,närmaste: vitt bröd
-bread,bröd,food,202,"Bröd vitt fibrer 3,5%",-,,skiva:35;st:35,,,,butlery,agent,
+bread,bröd,food,202,"Bröd vitt fibrer 3,5%",-,,skiva:35;st:35,4 st,,,butlery,agent,
 breadsticks,grissini,food,180,Hårt bröd vete m. vallmofrö fibrer 6% typ frukost,-,,,,,,butlery,agent,närmaste: hårt bröd vete
 brioche,brioche,food,1598,Sött vetebröd,-,,,,,,butlery,agent,närmaste: sött vetebröd
 cannelloni,cannelloni,food,845,Pasta okokt,-,,,,,,butlery,agent,
@@ -1720,7 +1720,7 @@ thyme-dried,torkad timjan,negligible,,,-,,,,,,butlery,agent,
 brannaslor-torkade,brännässlor torkade,negligible,,,-,,,,,,butlery,agent,
 fladerblommor-torkade,fläderblommor torkade,negligible,,,-,,,,,,butlery,agent,
 bitter-orange-peel,pomeransskal,negligible,,,-,,,,,,butlery,agent,
-chervil-fresh,färsk körvel,food,352,Persilja blad,ra,6,,,,,butlery,agent,närmaste: Persilja blad (ingen körvel i Livsmedelsverket)
+chervil-fresh,färsk körvel,food,352,Persilja blad,ra,6,knippe:30;kruka:25,1 msk,1,körvel,butlery,agent,närmaste: Persilja blad (ingen körvel i Livsmedelsverket)
 cress-fresh,färsk krasse,food,366,Trädgårdskrasse,ra,8,,,,,butlery,agent,
 crown-dill,krondill,food,377,Dill färsk,ra,6,,,,,butlery,agent,
 parsley-curly-fresh,färsk krusbladig persilja,food,352,Persilja blad,ra,6,,,,,butlery,agent,närmaste: Persilja blad

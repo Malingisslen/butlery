@@ -27,6 +27,11 @@ class NutritionBaths {
   static const double minBrineLiquidShare = 0.3;
   static const double minVinegarShare = 0.1;
 
+  /// A quick pickle poured over vegetables can hold little liquid but a lot
+  /// of sugar (a sweet-sour cucumber salad): from this share of the food's
+  /// weight in sugar the section is a brine whatever its liquid.
+  static const double minBrineSugarShare = 0.12;
+
   /// The pickled food is the recipe, not a side, from this share of what is
   /// eaten outside the brine: the figure is then hidden.
   static const double wholeRecipeShare = 0.5;
@@ -267,6 +272,7 @@ class NutritionBaths {
       var vinegar = 0.0;
       var water = 0.0;
       var hasSugarOrSalt = false;
+      var sugar = 0.0;
       var food = 0.0;
       var brineGrams = 0.0;
       for (var j = 0; j < lines.length; j++) {
@@ -280,13 +286,17 @@ class NutritionBaths {
           if (_vinegar.hasMatch(name)) vinegar += g;
           if (name.startsWith('vatten')) water += g;
           if (_sugarOrSalt.hasMatch(name)) hasSugarOrSalt = true;
+          if (name.startsWith('socker')) sugar += g;
         } else {
           food += g;
         }
       }
       final liquid = vinegar + water;
       if (vinegar <= 0 || food <= 0 || !hasSugarOrSalt) continue;
-      if (liquid < minBrineLiquidShare * food) continue;
+      if (liquid < minBrineLiquidShare * food &&
+          sugar < minBrineSugarShare * food) {
+        continue;
+      }
       if (vinegar < minVinegarShare * liquid) continue;
       final others = eaten - brineGrams;
       if (others > 0 && food >= wholeRecipeShare * others) {
