@@ -33,7 +33,7 @@ import 'package:butlery/utils/duration_parser.dart';
 import 'package:butlery/viewmodels/cooking/cooking_voice_controller.dart';
 import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
 import 'package:butlery/views/cooking_mode/cooking_step_card.dart';
-import 'package:butlery/views/cooking_mode/cooking_step_memory.dart';
+import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode/ingredient_quantity_split.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -271,6 +271,12 @@ class _CookingModeViewState extends State<CookingModeView> {
       initialStepIndex: CookingStepMemory.recall(widget.recipe.id),
     );
     _vm.addListener(_rememberStep);
+    if (CookingStepMemory.recall(widget.recipe.id) == 0) {
+      // A step remembered before the app was closed arrives a moment later.
+      CookingStepMemory.load(widget.recipe.id).then((step) {
+        if (mounted) _vm.restoreStep(step);
+      });
+    }
     _lifecycle = CookingSessionLifecycle(vm: _vm, effects: widget.effects);
     if (!_vm.hasSteps) return;
 
