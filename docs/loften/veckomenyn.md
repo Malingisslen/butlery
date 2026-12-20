@@ -52,7 +52,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-24 | Ångra efter Fyll i resten tar bort bara det som lades till | VM Del 2, U 2530 | BYGGT | app_sv.arb "carries Ångra"; veckomeny_rewind_flow.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-25 | "Börja planera om" som textknapp under veckan, ingen fråga, Ångra | U 2530 Malins svar, VM Del 2 | BYGGT | veckomeny_body.dart menuReplanButton; week_fill_rest.dart; app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-26 | Börja planera om: dagar som varit står kvar | VM Del 2 | BYGGT | week_fill_rest.dart "replaces the dishes from the anchor day on" (kod, ej testad här) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-27 | Ångra efter Börja planera om återställer även inköpslistan | VM , Del 2 | EJ BYGGT | WeekRewind (week_fill_rest.dart:141) har ingen inköpslista; rewindWeek sparar bara veckan. undoShoppingMerge (veckomeny_shopping_flow.dart:106-116) är inte kopplad till Ångra | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-27 | Ångra efter Börja planera om återställer även inköpslistan | VM , Del 2 | DELVIS | Ångra sparar den återställda veckan (rewindWeek, weekly_menu_plan_viewmodel.dart:747-759) och listan följer veckan självmant ~2 s senare (week_list_follower.dart, menu_shopping_list_generator.dart:220-245) så orörda planrader hämtas tillbaka; ändrade/bockade rader behålls. Ingen exakt återställning av listan och inget test som kopplar rewind till listan | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-28 | Ny meny mitt i veckan tömmer inte passerade dagar (fel BUT-2532) | U 2530 fynd, VM  | BYGGT | withoutEntriesFromToday (weekly_menu_plan.dart:309-322) behåller passerade dagar i innevarande vecka; används i week_fill_rest.dart:61 och weekly_menu_plan_viewmodel.dart:993,1176; test weekly_menu_plan_test.dart:280-299 | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-29 | Färdiga önskemål även i delvis fylld vecka (svepbar rad) | U 2530 Malins svar, VMD §4 | BYGGT | Färdiga önskemål visas i tom och delvis fylld vecka (veckomeny_body.dart:111-116 _showsWishes) som svepbar rad (veckomeny_quick_picks.dart:141-143); testfil veckomeny_quick_picks_test.dart finns, att den fäster delvis-läget ej bekräftat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
@@ -212,8 +212,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 
 - Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - BYGGT: 71 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- DELVIS: 31 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- EJ BYGGT: 12 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- DELVIS: 32 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
