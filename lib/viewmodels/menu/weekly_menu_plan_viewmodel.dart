@@ -27,6 +27,7 @@ import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
+import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
@@ -82,7 +83,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<RecurringDayRule> Function()? fixedDayRules,
     Future<Lexicon> Function()? fixedDayLexicon,
     HouseholdWeekLiveService? householdLive,
+    HouseholdChoiceSources? householdChoices,
   }) : _service = service,
+       _householdChoices = householdChoices ?? HouseholdChoiceSources(),
        _stockLunchFill = stockLunchFill,
        _recipeService = recipeService,
        _shoppingListGenerator = shoppingListGenerator,
@@ -148,16 +151,34 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   FixedDayAllergenMarks? _fixedDayMarks;
   StreamSubscription<Object?>? _recipesForMarksSub;
 
+  final HouseholdChoiceSources _householdChoices;
+
   late final _choices = WeekEntryChoices(
     recipeFor: _recipeService.getRecipeById,
     scopeFor: (plan) => _allergenMarks?.scopeFor(plan),
+    householdFor: (plan) => _householdChoices.latest(plan.householdId!),
   );
 
+  /// H-56/H-57: reads who a household week's choices are for in the
+  /// background, so a save never waits for it, and redraws when it lands.
+  void _refreshHouseholdChoices(WeeklyMenuPlan? plan) {
+    final householdId = plan?.householdId;
+    if (householdId == null || plan!.entries.isEmpty) return;
+    final before = _householdChoices.latest(householdId);
+    unawaited(
+      _householdChoices.ensure(householdId).then((snapshot) {
+        if (!isDisposed && snapshot != null && !identical(snapshot, before)) {
+          notifyListeners();
+        }
+      }),
+    );
+  }
+
   /// BUT-2483 D2: whether a suggestion for the week on screen may take a
-  /// dish only a saved choice makes free: the person's own week (a
-  /// household week stores no choices), the per-meal choice off (its
-  /// placement guard reads the recipe without choices) and the allergen
-  /// scope in memory (the choice is made against it).
+  /// dish only a saved choice makes free: the person's own week, the
+  /// per-meal choice off (its placement guard reads the recipe without
+  /// choices) and the allergen scope in memory (the choice is made against
+  /// it).
   bool get acceptsChoiceAdmission {
     final plan = _plan;
     if (plan == null || plan.householdId != null) return false;
@@ -717,6 +738,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final next = _choices.apply(updated, previous).nextRevision();
     _plan = next;
     notifyListeners();
+    _refreshHouseholdChoices(next);
     // Released HERE, not when the save acks. A guard held across the save
     // lasts the whole outage and allows exactly one offline edit.
     _publishInFlight = false;
@@ -863,6 +885,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         _readFailed = false;
         final fetched = read.plan;
         _plan = fetched;
+        _refreshHouseholdChoices(fetched);
         _recentlyPlacedEntryIds = const {};
         _recentlyPlacedLunchboxDays = const {};
         _placementOrder = const [];
@@ -1268,6 +1291,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     errorPrefix: AppLocale.current.weeklyMenuRemoveRecipeFailed,
   );
 
+  /// Hushållet del 7: [cookId] (a member or a child's profile id, null for
+  /// nobody) cooks [entryId]. True only when it changed and was published.
+  Future<bool> setEntryCook(String entryId, String? cookId) => _writeEntries(
+    (current) =>
+        _service.setEntryCook(plan: current, entryId: entryId, cookId: cookId),
+    errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
+  );
+
   /// BUT-2483 "byt tillbaka": the choice on [entryId]'s line [ingredientIndex]
   /// is taken away, so the dish reads as the recipe is written. True only
   /// when a choice was removed and published.
@@ -1279,7 +1310,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   /// BUT-2483: the choice [entry] shows under its name, if any.
   EntryChoiceNote? choiceNoteFor(WeeklyMenuPlanEntry entry) =>
-      _choices.noteFor(entry);
+      _choices.noteFor(entry, plan: _plan);
 
   /// Ångra for [useOriginalLine]: [variant] back on [entryId].
   Future<bool> restoreChoice(String entryId, EntryVariant variant) =>

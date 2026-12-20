@@ -51,6 +51,11 @@ class WeeklyMenuPlanEntry {
   /// worked out from the recipe.
   final List<EntryVariant> variants;
 
+  /// On a household week only: who cooks this dish, a member's uid or a
+  /// child's diner profile id (hushållet del 7). The name is looked up on the
+  /// phone; null means nobody yet.
+  final String? cookId;
+
   const WeeklyMenuPlanEntry({
     required this.id,
     required this.day,
@@ -65,6 +70,7 @@ class WeeklyMenuPlanEntry {
     this.previousRecipeTitle,
     this.changed,
     this.variants = const [],
+    this.cookId,
   });
 
   /// The name to show: the recipe's own title when [current] is loaded, so a
@@ -130,6 +136,7 @@ class WeeklyMenuPlanEntry {
       previousRecipeTitle: previousRecipeTitle,
       changed: changed,
       variants: variants ?? this.variants,
+      cookId: cookId,
     );
   }
 
@@ -146,6 +153,7 @@ class WeeklyMenuPlanEntry {
     votedInBy: votedInBy,
     changed: changed,
     variants: variants,
+    cookId: cookId,
   );
 
   /// This entry with [stamp] as its [changed], null clearing it.
@@ -163,6 +171,25 @@ class WeeklyMenuPlanEntry {
     previousRecipeTitle: previousRecipeTitle,
     changed: stamp,
     variants: variants,
+    cookId: cookId,
+  );
+
+  /// This entry with [cook] as its [cookId], null meaning nobody yet.
+  WeeklyMenuPlanEntry withCook(String? cook) => WeeklyMenuPlanEntry(
+    id: id,
+    day: day,
+    slot: slot,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    recipeImageUrl: recipeImageUrl,
+    proposedBy: proposedBy,
+    recipeOwnerId: recipeOwnerId,
+    votedInBy: votedInBy,
+    previousRecipeId: previousRecipeId,
+    previousRecipeTitle: previousRecipeTitle,
+    changed: changed,
+    variants: variants,
+    cookId: cook,
   );
 
   @override

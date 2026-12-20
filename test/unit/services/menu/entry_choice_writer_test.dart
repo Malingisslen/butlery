@@ -186,9 +186,52 @@ void main() {
       );
     });
 
-    test('a household week never gets choices', () {
+    test('a household week gets choices too', () {
       final week = _week([_entry('a', 'kaka')], household: 'h');
-      expect(identical(apply(week, previous: null), week), isTrue);
+      final next = apply(week, previous: null);
+      expect(next.entries.single.variants.map((v) => v.chosen), ['margarin']);
+    });
+
+    test('a household week holds at most kMaxHouseholdWeekVariants', () {
+      final full = [
+        for (var i = 0; i < kMaxHouseholdWeekVariants - 1; i++)
+          _entry('old$i', 'kaka', variants: [_variant(0)]),
+      ];
+      final next = apply(
+        _week([
+          ...full,
+          _entry('x', 'kaka'),
+          _entry('y', 'soppa'),
+        ], household: 'h'),
+        previous: _week(full, household: 'h'),
+      );
+      final byId = {for (final e in next.entries) e.id: e};
+      expect(byId['x']!.variants, hasLength(1));
+      expect(byId['y']!.variants, isEmpty);
+      expect(
+        next.entries.fold<int>(0, (n, e) => n + e.variants.length),
+        kMaxHouseholdWeekVariants,
+      );
+    });
+
+    test('a person\'s own week still has room up to kMaxWeekVariants', () {
+      final eight = [
+        for (var i = 0; i < kMaxHouseholdWeekVariants; i++)
+          _entry('old$i', 'kaka', variants: [_variant(0)]),
+      ];
+      final next = apply(
+        _week([...eight, _entry('x', 'kaka')]),
+        previous: _week(eight),
+      );
+      expect(next.entries.last.variants, hasLength(1));
+      expect(
+        EntryChoiceWriter.maxVariantsOn(_week(const [], household: 'h')),
+        kMaxHouseholdWeekVariants,
+      );
+      expect(
+        EntryChoiceWriter.maxVariantsOn(_week(const [])),
+        kMaxWeekVariants,
+      );
     });
 
     test('a household that avoids nothing gives the week back as it was', () {
@@ -274,6 +317,110 @@ void main() {
         identical(EntryChoiceWriter.withoutChoice(week, 'z', 0), week),
         isTrue,
       );
+    });
+  });
+
+  group('withChoice', () {
+    WeeklyMenuPlan full(String? household, int rows) => _week([
+      for (var i = 0; i < rows; i++)
+        _entry('old$i', 'kaka', variants: [_variant(0)]),
+      _entry('a', 'kaka'),
+    ], household: household);
+
+    test('a household week refuses a ninth row', () {
+      final week = full('h', kMaxHouseholdWeekVariants);
+      expect(
+        identical(EntryChoiceWriter.withChoice(week, 'a', _variant(0)), week),
+        isTrue,
+      );
+    });
+
+    test('a household week takes the eighth row', () {
+      final week = full('h', kMaxHouseholdWeekVariants - 1);
+      final next = EntryChoiceWriter.withChoice(week, 'a', _variant(0));
+      expect(next.entries.last.variants, [_variant(0)]);
+    });
+
+    test('a person\'s own week takes a ninth row', () {
+      final week = full(null, kMaxHouseholdWeekVariants);
+      final next = EntryChoiceWriter.withChoice(week, 'a', _variant(0));
+      expect(next.entries.last.variants, [_variant(0)]);
+    });
+
+    test('a full household week takes a replacement on the same line', () {
+      final week = _week([
+        for (var i = 0; i < kMaxHouseholdWeekVariants; i++)
+          _entry('old$i', 'kaka', variants: [_variant(0)]),
+      ], household: 'h');
+      final next = EntryChoiceWriter.withChoice(
+        week,
+        'old0',
+        _variant(0, chosen: 'smör'),
+      );
+      expect(next.entries.first.variants.single.chosen, 'smör');
+    });
+  });
+
+  group('withoutUnexplained', () {
+    EntryVariant forKey(int index, String key) => EntryVariant(
+      ingredientIndex: index,
+      lineHash: LineChoices.hashOf(smorEllerMargarin),
+      chosen: 'margarin',
+      reasonKey: key,
+      auto: true,
+    );
+
+    test(
+      'takes away a choice whose key no source explains, keeps the rest',
+      () {
+        final week = _week([
+          _entry('a', 'kaka', variants: [forKey(0, 'mjölk'), forKey(1, 'ägg')]),
+          _entry('b', 'kaka', variants: [forKey(0, 'ägg')]),
+        ], household: 'h');
+        final next = EntryChoiceWriter.withoutUnexplained(week, {'mjölk'});
+        expect(next.entries[0].variants.map((v) => v.reasonKey), ['mjölk']);
+        expect(next.entries[1].variants, isEmpty);
+      },
+    );
+
+    test('gives the week back as it was when every choice is explained', () {
+      final week = _week([
+        _entry('a', 'kaka', variants: [forKey(0, 'mjölk')]),
+        _entry('b', 'kaka'),
+      ], household: 'h');
+      expect(
+        identical(
+          EntryChoiceWriter.withoutUnexplained(week, {'mjölk', 'ägg'}),
+          week,
+        ),
+        isTrue,
+      );
+    });
+
+    test('with nothing explained takes every choice away', () {
+      final week = _week([
+        _entry('a', 'kaka', variants: [forKey(0, 'mjölk')]),
+      ], household: 'h');
+      final next = EntryChoiceWriter.withoutUnexplained(week, const {});
+      expect(next.entries.single.variants, isEmpty);
+    });
+
+    test('a choice made for no reason is not explained by any key', () {
+      final week = _week([
+        _entry(
+          'a',
+          'kaka',
+          variants: [
+            const EntryVariant(
+              ingredientIndex: 0,
+              lineHash: '0123456789abcdef',
+              chosen: 'margarin',
+            ),
+          ],
+        ),
+      ], household: 'h');
+      final next = EntryChoiceWriter.withoutUnexplained(week, {'mjölk'});
+      expect(next.entries.single.variants, isEmpty);
     });
   });
 

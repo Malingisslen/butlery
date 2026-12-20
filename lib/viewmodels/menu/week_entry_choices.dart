@@ -5,30 +5,53 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
+import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 
 /// BUT-2483: the week view-model's hand on [EntryChoiceWriter]. What each
 /// meal avoids comes from the allergen scope already in memory, so a week
 /// shown before any scope has been read gets no choices and its dishes read
 /// as the recipe is written.
+///
+/// A household week (H-56/H-57) takes its choices only from the household's
+/// sources in memory ([HouseholdChoiceSnapshot]), never from the scope or the
+/// wish; with none read it gets no choices.
 class WeekEntryChoices {
   const WeekEntryChoices({
     required Recipe? Function(String recipeId) recipeFor,
     required MealAllergenScope? Function(WeeklyMenuPlan plan) scopeFor,
+    HouseholdChoiceSnapshot? Function(WeeklyMenuPlan plan)? householdFor,
   }) : _recipeFor = recipeFor,
-       _scopeFor = scopeFor;
+       _scopeFor = scopeFor,
+       _householdFor = householdFor;
 
   final Recipe? Function(String recipeId) _recipeFor;
   final MealAllergenScope? Function(WeeklyMenuPlan plan) _scopeFor;
+  final HouseholdChoiceSnapshot? Function(WeeklyMenuPlan plan)? _householdFor;
 
   /// [next] as it is to be shown and saved, with choices on the dishes that
   /// are new since [previous] or have another recipe there, made against
-  /// what each meal avoids and [wish], the allergens of a week's wish.
+  /// what each meal avoids and [wish], the allergens of a week's wish. On a
+  /// household week, a choice no source explains is taken away first, only
+  /// while the sources are fresh ([HouseholdChoiceSnapshot.isFresh]).
   WeeklyMenuPlan apply(
     WeeklyMenuPlan next,
     WeeklyMenuPlan? previous, {
     Set<String> wish = const {},
   }) {
+    if (next.householdId != null) {
+      final household = _householdFor?.call(next);
+      if (household == null) return next;
+      final avoided = household.avoided;
+      return EntryChoiceWriter.apply(
+        household.isFresh
+            ? EntryChoiceWriter.withoutUnexplained(next, household.explained)
+            : next,
+        previous: previous,
+        recipeFor: _recipeFor,
+        avoidedAt: (_, _) => avoided,
+      );
+    }
     final scope = _scopeFor(next);
     if (scope == null) return next;
     return EntryChoiceWriter.apply(
@@ -101,9 +124,15 @@ class WeekEntryChoices {
   ) => EntryChoiceWriter.withChoice(plan, entryId, variant);
 
   /// The first choice [entry] still carries, as the calendar words it, or
-  /// null when it has none or its recipe is not loaded.
-  EntryChoiceNote? noteFor(WeeklyMenuPlanEntry entry) {
+  /// null when it has none or its recipe is not loaded. On a household
+  /// [plan] a choice shows only while a current source explains it, with
+  /// who it is for.
+  EntryChoiceNote? noteFor(WeeklyMenuPlanEntry entry, {WeeklyMenuPlan? plan}) {
     if (entry.variants.isEmpty) return null;
+    final household = plan?.householdId == null
+        ? null
+        : _householdFor?.call(plan!);
+    if (plan?.householdId != null && household == null) return null;
     final recipe = _recipeFor(entry.recipeId);
     if (recipe == null) return null;
     for (final variant in EntryChoices.current(recipe, entry.variants)) {
@@ -111,17 +140,28 @@ class WeekEntryChoices {
       if (line == null) continue;
       final original = line.alternatives.first.name;
       if (original == variant.chosen) continue;
-      return EntryChoiceNote(variant: variant, original: original);
+      if (household == null) {
+        return EntryChoiceNote(variant: variant, original: original);
+      }
+      final who = household.whoFor(variant.reasonKey);
+      if (who == null) continue;
+      return EntryChoiceNote(variant: variant, original: original, who: who);
     }
     return null;
   }
 }
 
 /// A dish's choice as the row under it says it: [variant].chosen "i stället
-/// för" [original]; taking it back writes the line as the recipe has it.
+/// för" [original], or on a household week [variant].chosen "åt" [who];
+/// taking it back writes the line as the recipe has it.
 class EntryChoiceNote {
-  const EntryChoiceNote({required this.variant, required this.original});
+  const EntryChoiceNote({
+    required this.variant,
+    required this.original,
+    this.who,
+  });
 
   final EntryVariant variant;
   final String original;
+  final HouseholdChoiceWho? who;
 }

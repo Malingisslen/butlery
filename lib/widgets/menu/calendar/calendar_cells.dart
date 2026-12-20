@@ -20,6 +20,7 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
@@ -165,6 +166,9 @@ class _DayCells {
     };
   }
 
+  String? _cookName(WeeklyMenuPlanEntry entry) =>
+      household?.active == true ? household!.nameOf(entry.cookId) : null;
+
   String? _noteFor(BuildContext context, WeeklyMenuPlanEntry entry) {
     final note = household?.noteFor(plan, entry);
     return note == null ? null : changedByText(context.l10n, note);
@@ -305,9 +309,7 @@ class _DayCells {
         meta: _eatersMeta(l10n, slot),
         metaBold: family && _eatersDeviate(slot),
         changeNote: _noteFor(context, entry),
-        choiceNote: choice == null
-            ? null
-            : l10n.weeklyMenuChoiceNote(choice.variant.chosen, choice.original),
+        choiceNote: choice == null ? null : calendarChoiceNote(l10n, choice),
         choiceSemanticsLabel: choice == null
             ? null
             : l10n.a11yWeeklyMenuChoiceSwitchBack(choice.original),
@@ -324,6 +326,7 @@ class _DayCells {
           unjudged: vm.isAllergenUnchecked(entry.id),
           placementOrder: order,
           swappedFrom: previousTitleOf(vm, entry),
+          cookName: _cookName(entry),
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry
@@ -442,6 +445,7 @@ class _DayCells {
           fixedDayBroken: entries.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: entries.any((e) => vm.isAllergenUnchecked(e.id)),
           placementOrder: order,
+          cookName: entries.length == 1 ? _cookName(entries.first) : null,
           swappedFrom: entries
               .map((e) => previousTitleOf(vm, e))
               .nonNulls

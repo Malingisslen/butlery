@@ -271,8 +271,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             todayIndex: todayIndex,
             roster: _roster,
             onTapEmptySlot: (d, s) => _onTapEmptySlot(context, vm, d, s),
-            // Only a teen's read-only household week opens a dish here, and
-            // a household week carries no choices.
+            // Only a teen's read-only household week opens a dish here.
             onTapRecipe: (id, {presentServings}) => _navigateToRecipe(
               context,
               id,
@@ -432,7 +431,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
   );
 
   /// [entry] is the dish opened, whose chosen alternatives the recipe page
-  /// reads (BUT-2483); null for a household week's dish.
+  /// reads (BUT-2483).
   Future<void> _navigateToRecipe(
     BuildContext context,
     String recipeId, {

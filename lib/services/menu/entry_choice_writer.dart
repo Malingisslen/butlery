@@ -1,5 +1,5 @@
 /// BUT-2483: the alternatives the app picks on a dish's choice lines ("smör
-/// eller margarin") when the dish is put in a person's own week.
+/// eller margarin") when the dish is put in a week.
 ///
 /// Pure functions, no IO: the recipes and what each meal avoids come in from
 /// memory, so picking costs no read and no AI. Nothing here decides safety;
@@ -22,9 +22,8 @@ abstract final class EntryChoiceWriter {
   /// included, so taking a choice away holds.
   ///
   /// [avoidedAt] is what the people eating a meal avoid. The week never
-  /// holds more than [kMaxWeekVariants]: a dish past that gets none.
-  /// Returns [next] itself when nothing was added, and always for a
-  /// household week, which does not store variants.
+  /// holds more than [maxVariantsOn] it: a dish past that gets none.
+  /// Returns [next] itself when nothing was added.
   static WeeklyMenuPlan apply(
     WeeklyMenuPlan next, {
     required WeeklyMenuPlan? previous,
@@ -32,14 +31,13 @@ abstract final class EntryChoiceWriter {
     required UserAllergenPreferences Function(DayOfWeek day, MealSlot slot)
     avoidedAt,
   }) {
-    if (next.householdId != null) return next;
     final recipeBefore = {
       for (final e in previous?.entries ?? const <WeeklyMenuPlanEntry>[])
         e.id: e.recipeId,
     };
     bool fresh(WeeklyMenuPlanEntry e) =>
         e.variants.isEmpty && recipeBefore[e.id] != e.recipeId;
-    var room = kMaxWeekVariants;
+    var room = maxVariantsOn(next);
     for (final e in next.entries) {
       if (!fresh(e)) room -= e.variants.length;
     }
@@ -66,6 +64,36 @@ abstract final class EntryChoiceWriter {
       entries.add(entry.copyWith(variants: List.unmodifiable(picks)));
     }
     return added ? next.copyWith(entries: entries) : next;
+  }
+
+  /// How many variants [plan] may hold: a household week's rules take fewer
+  /// rows than a person's own week's (`householdWeekVariantsOk`).
+  static int maxVariantsOn(WeeklyMenuPlan plan) =>
+      plan.householdId != null ? kMaxHouseholdWeekVariants : kMaxWeekVariants;
+
+  /// [plan] without each choice whose `reasonKey` is not in [explained].
+  /// Returns [plan] itself when every choice is explained.
+  static WeeklyMenuPlan withoutUnexplained(
+    WeeklyMenuPlan plan,
+    Set<String> explained,
+  ) {
+    var changed = false;
+    final entries = [
+      for (final entry in plan.entries)
+        if (entry.variants.every((v) => explained.contains(v.reasonKey)))
+          entry
+        else
+          () {
+            changed = true;
+            return entry.copyWith(
+              variants: List.unmodifiable([
+                for (final v in entry.variants)
+                  if (explained.contains(v.reasonKey)) v,
+              ]),
+            );
+          }(),
+    ];
+    return changed ? plan.copyWith(entries: entries) : plan;
   }
 
   /// The choices that make [recipe] "fritt med val" for someone avoiding
@@ -155,7 +183,7 @@ abstract final class EntryChoiceWriter {
     final elsewhere = plan.entries
         .where((e) => e.id != entryId)
         .fold<int>(0, (sum, e) => sum + e.variants.length);
-    if (elsewhere + kept.length > kMaxWeekVariants) return plan;
+    if (elsewhere + kept.length > maxVariantsOn(plan)) return plan;
     final entries = List<WeeklyMenuPlanEntry>.of(plan.entries);
     entries[at] = entry.copyWith(variants: List.unmodifiable(kept));
     return plan.copyWith(entries: entries);

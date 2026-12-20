@@ -20495,6 +20495,16 @@
       "original": {"type": "String"}
     }
   },
+  "weeklyMenuChoiceFor": "{chosen} åt {who}",
+  "@weeklyMenuChoiceFor": {"description": "H-56/H-57: the row under a dish in a household week when the app picked a free alternative for someone, e.g. \"havremjölk åt Elsa\".", "placeholders": {"chosen": {"type": "String"}, "who": {"type": "String"}}},
+  "weeklyMenuChoiceWhoYou": "dig",
+  "@weeklyMenuChoiceWhoYou": {"description": "H-56: who a household week's choice is for, the signed-in person (object form)."},
+  "weeklyMenuChoiceWhoUnnamed": "{count, plural, =1{en i hushållet} other{{count} i hushållet}}",
+  "@weeklyMenuChoiceWhoUnnamed": {"description": "H-57: household members a choice is for whose sharing does not show their name.", "placeholders": {"count": {"type": "int"}}},
+  "weeklyMenuChoiceWhoMore": "{count, plural, =1{en till} other{{count} till}}",
+  "@weeklyMenuChoiceWhoMore": {"description": "H-57: unnamed members after named ones, e.g. \"Elsa och en till\".", "placeholders": {"count": {"type": "int"}}},
+  "weeklyMenuChoiceWhoAnd": "{first} och {last}",
+  "@weeklyMenuChoiceWhoAnd": {"description": "H-56: joins the people a household week's choice is for.", "placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
   "weeklyMenuChoiceSwitchedBack": "Tillbaka till {original}",
   "@weeklyMenuChoiceSwitchedBack": {
     "description": "BUT-2483: snackbar after the person took a chosen alternative back, with Ångra.",
@@ -21139,5 +21149,15 @@
   "weekEditUndoneCount": "Ångrat: {count} äter på {day}",
   "@weekEditUndoneCount": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): snackbar after Ångra of an eater count", "placeholders": {"count": {"type": "int"}, "day": {"type": "String"}}},
   "weekEditListBand": "Inköpslistan räknar om",
-  "@weekEditListBand": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): band shown only when the week is on a shopping list, while the snackbar shows"}
+  "@weekEditListBand": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): band shown only when the week is on a shopping list, while the snackbar shows"},
+  "weeklyMealActionCook": "Vem lagar?",
+  "@weeklyMealActionCook": {"description": "Dish sheet, household week: opens the cook picker"},
+  "weeklyMealCookTitle": "Vem lagar på {day}?",
+  "@weeklyMealCookTitle": {"description": "Cook picker title; day is the weekday name in lower case", "placeholders": {"day": {"type": "String"}}},
+  "weeklyMealCookYou": "Du",
+  "@weeklyMealCookYou": {"description": "Cook picker and dish sheet: the signed-in person"},
+  "weeklyMealCookNobody": "Ingen än",
+  "@weeklyMealCookNobody": {"description": "Cook picker and dish sheet: no cook chosen"},
+  "hemCookingTonight": "Du lagar i kväll",
+  "@hemCookingTonight": {"description": "Hem tonight card: the signed-in person is the cook"}
 }

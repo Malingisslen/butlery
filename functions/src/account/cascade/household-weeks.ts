@@ -32,7 +32,7 @@ import {
   WEEK_PAGE_SIZE,
   lastChangedDeletes,
   planDepartedWeekScrub,
-  withoutChangeStampOf,
+  withoutDepartedMarksOf,
 } from "../../family/on-household-written";
 import { logLegFailure } from "./core";
 
@@ -50,8 +50,8 @@ export interface ErasedWeekPatch {
 }
 
 /**
- * `entries` without [uid] as proposer, voter, recipe owner or the one who
- * last changed the dish, or null when no entry names them. An entry that is not a map is kept
+ * `entries` without [uid] as proposer, voter, recipe owner, cook or the one
+ * who last changed the dish, or null when no entry names them. An entry that is not a map is kept
  * as it is.
  */
 function scrubEntries(
@@ -63,7 +63,7 @@ function scrubEntries(
   const gone = new Set([uid]);
   const out = raw.map((e) => {
     if (e === null || typeof e !== "object" || Array.isArray(e)) return e;
-    const unstamped = withoutChangeStampOf(e, gone);
+    const unstamped = withoutDepartedMarksOf(e, gone);
     if (unstamped !== null) changed = true;
     const entry = unstamped ?? { ...(e as Record<string, unknown>) };
     if (entry.proposedBy === uid) {

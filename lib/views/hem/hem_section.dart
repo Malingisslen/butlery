@@ -151,6 +151,7 @@ class HemSection extends StatelessWidget {
             onStartCooking: onStartCooking,
             onSwap: hero.isSuggestion ? viewModel.nextSuggestion : onOpenMenu,
             canSwap: !hero.isSuggestion || viewModel.canSwapSuggestion,
+            cooksTonight: viewModel.cooksTonight,
           ),
           if (!isOnline && fetchedAt != null)
             HemFetchedAtLine(fetchedAt: fetchedAt),
@@ -246,6 +247,7 @@ class HemTonightCard extends StatelessWidget {
     required this.onStartCooking,
     required this.onSwap,
     this.canSwap = true,
+    this.cooksTonight = false,
     super.key,
   });
 
@@ -255,6 +257,9 @@ class HemTonightCard extends StatelessWidget {
 
   /// False for a suggestion with nothing else to change to.
   final bool canSwap;
+
+  /// The signed-in person is the cook of tonight's dish.
+  final bool cooksTonight;
 
   static const Key startCookingKey = ValueKey('hem-start-cooking');
   static const Key swapKey = ValueKey('hem-swap-dish');
@@ -277,6 +282,7 @@ class HemTonightCard extends StatelessWidget {
       if (recipe?.timeMinutes != null)
         l10n.hemMetaMinutes(recipe!.timeMinutes!),
       if (recipe?.portions != null) l10n.hemMetaPortions(recipe!.portions!),
+      if (cooksTonight) l10n.hemCookingTonight,
     ].join(' · ');
 
     final photo = recipe == null ? null : CookbookViewModel.recipePhoto(recipe);

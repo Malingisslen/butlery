@@ -36947,6 +36947,36 @@ abstract class AppLocalizations {
   /// **'{chosen} i stället för {original}'**
   String weeklyMenuChoiceNote(String chosen, String original);
 
+  /// H-56/H-57: the row under a dish in a household week when the app picked a free alternative for someone, e.g. "havremjölk åt Elsa".
+  ///
+  /// In sv, this message translates to:
+  /// **'{chosen} åt {who}'**
+  String weeklyMenuChoiceFor(String chosen, String who);
+
+  /// H-56: who a household week's choice is for, the signed-in person (object form).
+  ///
+  /// In sv, this message translates to:
+  /// **'dig'**
+  String get weeklyMenuChoiceWhoYou;
+
+  /// H-57: household members a choice is for whose sharing does not show their name.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{en i hushållet} other{{count} i hushållet}}'**
+  String weeklyMenuChoiceWhoUnnamed(int count);
+
+  /// H-57: unnamed members after named ones, e.g. "Elsa och en till".
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{en till} other{{count} till}}'**
+  String weeklyMenuChoiceWhoMore(int count);
+
+  /// H-56: joins the people a household week's choice is for.
+  ///
+  /// In sv, this message translates to:
+  /// **'{first} och {last}'**
+  String weeklyMenuChoiceWhoAnd(String first, String last);
+
   /// BUT-2483: snackbar after the person took a chosen alternative back, with Ångra.
   ///
   /// In sv, this message translates to:
@@ -37960,6 +37990,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Inköpslistan räknar om'**
   String get weekEditListBand;
+
+  /// Dish sheet, household week: opens the cook picker
+  ///
+  /// In sv, this message translates to:
+  /// **'Vem lagar?'**
+  String get weeklyMealActionCook;
+
+  /// Cook picker title; day is the weekday name in lower case
+  ///
+  /// In sv, this message translates to:
+  /// **'Vem lagar på {day}?'**
+  String weeklyMealCookTitle(String day);
+
+  /// Cook picker and dish sheet: the signed-in person
+  ///
+  /// In sv, this message translates to:
+  /// **'Du'**
+  String get weeklyMealCookYou;
+
+  /// Cook picker and dish sheet: no cook chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen än'**
+  String get weeklyMealCookNobody;
+
+  /// Hem tonight card: the signed-in person is the cook
+  ///
+  /// In sv, this message translates to:
+  /// **'Du lagar i kväll'**
+  String get hemCookingTonight;
 }
 
 class _AppLocalizationsDelegate

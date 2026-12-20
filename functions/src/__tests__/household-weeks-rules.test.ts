@@ -456,6 +456,18 @@ test("update: 9 rows are denied (control: 8 allowed, the update limb costs most)
   await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: rows(8) })));
 });
 
+test("update: dishes with `cookId` (a member and a child) and 8 variant rows save", async () => {
+  await seed();
+  const rows = Array.from({ length: 8 }, (_, i) => ({ ...APP_ROW, entryId: `e${i}`, ingredientIndex: i }));
+  const body = update(ADULT, { variants: rows });
+  const dish = (body.entries as Record<string, unknown>[])[0];
+  body.entries = [
+    { ...dish, cookId: ADULT },
+    { ...dish, id: "e2", day: "tue", cookId: "diner-elsa" },
+  ];
+  await assertSucceeds(weekAs(ADULT).set(body));
+});
+
 test("create: a key that is not an ISO week is denied (controls: W51, W53)", async () => {
   await seed({ week: null });
   const bad = ["2026-W5", "2026-51", "2026-W00", "2026-W54", "1999-W10", `${HID}_2026-W51`];

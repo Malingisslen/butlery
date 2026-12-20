@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/household.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
@@ -158,9 +159,45 @@ void main() {
           List<String>.from(data['contributorUserIds'] as List),
           unorderedEquals(['user-old', _alice, _carol, _bob]),
         );
-        expect(data.containsKey('variants'), isFalse);
       },
     );
+
+    test('a choice on a dish is stored on the week with no person', () async {
+      final firestore = FakeFirebaseFirestore();
+      await _seedHousehold(firestore);
+      final repo = _repo(firestore);
+      final dish = _entry('r1').copyWith(
+        variants: const [
+          EntryVariant(
+            ingredientIndex: 2,
+            lineHash: '0123456789abcdef',
+            chosen: 'havremjölk',
+            reasonKey: 'mjölk',
+            auto: true,
+            personId: 'p-elsa',
+          ),
+        ],
+      );
+      final plan = WeeklyMenuPlan.emptyHousehold(
+        householdId: _hid,
+        date: _feb,
+      ).copyWith(entries: [dish]).nextRevision();
+
+      await repo.save(plan);
+
+      final data = (await _weeks(firestore).doc('2026-W06').get()).data()!;
+      final rows = data['variants'] as List;
+      expect(rows, hasLength(1));
+      final row = rows.single as Map;
+      expect(row['entryId'], dish.id);
+      expect(row['chosen'], 'havremjölk');
+      expect(row['reasonKey'], 'mjölk');
+      expect(row['personId'], isNull);
+
+      final read = await repo.fetchForWeek(userId: _hid, weekStart: _feb);
+      expect(read!.entries.single.variants.single.chosen, 'havremjölk');
+      expect(read.entries.single.variants.single.personId, isNull);
+    });
 
     test('fetchForWeek reads the saved week back', () async {
       final firestore = FakeFirebaseFirestore();

@@ -1,0 +1,218 @@
+// H-56/H-57/H-82: who in a household a choice on its shared week is made for.
+//
+// Only a diner profile (a child or guest the household entered) and a member
+// who shares their allergies with the household (any valid consent) can cause
+// a choice there. The common-allergen floor, the week's wish and the fallback
+// union never do: they belong to no one the row under the dish could name.
+// No person is stored on the week; the name is worked out on the phone from
+// the sources read here, so it goes the moment the source does.
+library;
+
+import 'package:butlery/core/di/household_links_from_locator.dart';
+import 'package:butlery/models/diner_profile.dart';
+import 'package:butlery/models/household_allergen_share.dart';
+import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/family/household_links.dart';
+import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
+
+/// One person a household week's choice may be made for.
+@immutable
+class HouseholdChoiceSource {
+  const HouseholdChoiceSource({
+    required this.allergens,
+    required this.diets,
+    this.name,
+    this.isSelf = false,
+  });
+
+  /// Shown by name: a diner profile, or an adult sharing under a consent
+  /// that names them ([HouseholdAllergenShare.showsMemberName]) whose
+  /// display name was read. Null otherwise.
+  final String? name;
+
+  /// The signed-in person's own share.
+  final bool isSelf;
+  final Set<String> allergens;
+  final Set<String> diets;
+
+  bool avoids(String key) => allergens.contains(key) || diets.contains(key);
+}
+
+/// Who a choice for one key is made for, as the row under the dish says it:
+/// [self] ("dig"), then [names], then [unnamed] people without a name.
+typedef HouseholdChoiceWho = ({bool self, List<String> names, int unnamed});
+
+/// The sources of one household, read together.
+@immutable
+class HouseholdChoiceSnapshot {
+  const HouseholdChoiceSnapshot(this.sources, {this.readAt});
+
+  /// Built from what the household's readers return. [shares] are the valid
+  /// shares ([HouseholdAllergenShareRepository.getByHousehold] returns no
+  /// other); [userId] is the signed-in person; [names] maps a member's id to
+  /// their display name, used only for a share whose consent names them.
+  factory HouseholdChoiceSnapshot.of({
+    required List<DinerProfile> diners,
+    required List<HouseholdAllergenShare> shares,
+    required String? userId,
+    Map<String, String> names = const {},
+    DateTime? readAt,
+  }) {
+    String? nameOf(HouseholdAllergenShare share) {
+      if (!share.showsMemberName) return null;
+      final name = names[share.userId]?.trim();
+      return name == null || name.isEmpty ? null : name;
+    }
+
+    return HouseholdChoiceSnapshot(readAt: readAt, [
+      for (final share in shares)
+        if (share.isValidConsent)
+          HouseholdChoiceSource(
+            isSelf: share.userId == userId,
+            name: share.userId == userId ? null : nameOf(share),
+            allergens: share.trackedAllergens,
+            diets: share.trackedDietary,
+          ),
+      for (final diner in diners)
+        if (diner.allergenPreferences case final prefs?)
+          HouseholdChoiceSource(
+            name: diner.name.trim().isEmpty ? null : diner.name.trim(),
+            allergens: prefs.trackedAllergens,
+            diets: prefs.trackedDietary,
+          ),
+    ]);
+  }
+
+  final List<HouseholdChoiceSource> sources;
+
+  /// When the sources were read; null for a snapshot built in memory.
+  final DateTime? readAt;
+
+  /// Read within [HouseholdChoiceSources.ttl]: only then may a choice no
+  /// source explains be taken away, never on a snapshot that may be behind.
+  bool get isFresh =>
+      readAt != null &&
+      clock.now().difference(readAt!) <= HouseholdChoiceSources.ttl;
+
+  /// Everything the sources avoid: what a household week's choices are made
+  /// against.
+  UserAllergenPreferences get avoided => UserAllergenPreferences.none.copyWith(
+    trackedAllergens: {for (final s in sources) ...s.allergens},
+    trackedDietary: {for (final s in sources) ...s.diets},
+  );
+
+  /// The keys some source avoids; a choice for any other key is no one's.
+  Set<String> get explained => {
+    for (final s in sources) ...s.allergens,
+    for (final s in sources) ...s.diets,
+  };
+
+  /// Who a choice for [reasonKey] is made for, or null when no source avoids
+  /// it.
+  HouseholdChoiceWho? whoFor(String? reasonKey) {
+    if (reasonKey == null) return null;
+    var self = false;
+    final names = <String>[];
+    var unnamed = 0;
+    for (final s in sources.where((s) => s.avoids(reasonKey))) {
+      if (s.isSelf) {
+        self = true;
+      } else if (s.name case final name?) {
+        names.add(name);
+      } else {
+        unnamed++;
+      }
+    }
+    if (!self && names.isEmpty && unnamed == 0) return null;
+    return (self: self, names: names, unnamed: unnamed);
+  }
+}
+
+/// Reads a household's choice sources: its diner profiles and its shares, at
+/// most one query each, kept five minutes per household like the shared
+/// recipe reader. Any failed read gives no snapshot, so nothing is chosen and
+/// nothing is taken away on a read that may be partial.
+class HouseholdChoiceSources {
+  HouseholdChoiceSources({
+    HouseholdLinks Function()? links,
+    Future<Map<String, String>> Function(String householdId)? namesFor,
+  }) : _links = links ?? householdLinksFromLocator,
+       _namesFor = namesFor;
+
+  static const ttl = Duration(minutes: 5);
+
+  final HouseholdLinks Function() _links;
+  final Future<Map<String, String>> Function(String householdId)? _namesFor;
+  final Map<String, ({DateTime at, HouseholdChoiceSnapshot snapshot})> _cache =
+      {};
+  final Map<String, Future<HouseholdChoiceSnapshot?>> _inFlight = {};
+
+  /// The last snapshot read for [householdId], however old, else null. A
+  /// save never waits for a read: [ensure] keeps it fresh in the background.
+  HouseholdChoiceSnapshot? latest(String householdId) =>
+      _cache[householdId]?.snapshot;
+
+  /// The snapshot for [householdId], read again when it is missing or older
+  /// than [ttl]. Null when that read failed or a reader is not wired; the
+  /// last good snapshot then stays in [latest].
+  Future<HouseholdChoiceSnapshot?> ensure(String householdId) {
+    final hit = _cache[householdId];
+    if (hit != null && clock.now().difference(hit.at) <= ttl) {
+      return Future.value(hit.snapshot);
+    }
+    return _inFlight[householdId] ??= _read(householdId).whenComplete(() {
+      // A block body: returning the removed future would make it wait on
+      // itself.
+      _inFlight.remove(householdId);
+    });
+  }
+
+  Future<HouseholdChoiceSnapshot?> _read(String householdId) async {
+    final links = _links();
+    final dinerRepo = links.dinerProfiles();
+    final shareRepo = links.allergenShares();
+    if (dinerRepo == null || shareRepo == null) return null;
+    try {
+      final (diners, shares) = await (
+        dinerRepo.getByHousehold(householdId),
+        shareRepo.getByHousehold(householdId),
+      ).wait;
+      final userId = links.currentUserId();
+      final named = {
+        for (final s in shares)
+          if (s.showsMemberName && s.userId != userId) s.userId,
+      };
+      // Display names cost a roster read, so only when a share names someone.
+      final names = named.isEmpty
+          ? const <String, String>{}
+          : await (_namesFor ?? _rosterNames(links))(householdId);
+      final at = clock.now();
+      final snapshot = HouseholdChoiceSnapshot.of(
+        diners: diners,
+        shares: shares,
+        userId: userId,
+        names: names,
+        readAt: at,
+      );
+      _cache[householdId] = (at: at, snapshot: snapshot);
+      return snapshot;
+    } catch (e) {
+      debugPrint('HouseholdChoiceSources: read failed: $e');
+      return null;
+    }
+  }
+
+  /// Account holders' display names from the household roster; empty when
+  /// the roster cannot be read, so a named sharer reads "en i hushållet".
+  static Future<Map<String, String>> Function(String householdId) _rosterNames(
+    HouseholdLinks links,
+  ) => (householdId) async {
+    final roster = await links.roster()?.tryGetRoster(householdId);
+    return {
+      for (final m in roster ?? const <HouseholdRosterMember>[])
+        if (m.isUser) m.memberId: m.displayName,
+    };
+  };
+}

@@ -13,6 +13,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
@@ -178,10 +179,15 @@ class CalendarCellMarks {
     this.unjudged = false,
     this.fixedDayBroken = false,
     this.swappedFrom,
+    this.cookName,
   });
 
   final bool isNew;
   final bool allergenUnsafe;
+
+  /// The cook's name on a household week, drawn as a letter box; null when
+  /// nobody cooks or the name cannot be told.
+  final String? cookName;
 
   /// Name of the dish "Byt rätt" replaced; null when none was.
   final String? swappedFrom;
@@ -215,6 +221,7 @@ class CalendarCellMarks {
       (fixedDayBroken ? 18.0 : 0) +
       (lunchbox ? 18.0 : 0) +
       (presentCount != null ? 28.0 : 0) +
+      (cookName != null ? AvatarCircleSize.inline.pixels : 0) +
       (placementOrder != null ? 14.0 : 0);
 }
 
@@ -243,6 +250,8 @@ class CalendarDishCell extends StatelessWidget {
     this.choiceSemanticsLabel,
     this.edgeColor,
   });
+
+  static const Key cookKey = ValueKey('calendar-cook-mark');
 
   final String title;
   final CalendarCellMarks marks;
@@ -308,6 +317,13 @@ class CalendarDishCell extends StatelessWidget {
       if (marks.unjudged) const CalendarUnjudgedMark(),
       if (marks.presentCount != null)
         CalendarPresenceMark(count: marks.presentCount!),
+      if (marks.cookName case final cook?)
+        AvatarCircle(
+          key: CalendarDishCell.cookKey,
+          displayName: cook,
+          size: AvatarCircleSize.inline,
+          announceName: true,
+        ),
       if (marks.isNew) const CalendarNewDot(),
     ];
     final cell = Semantics(

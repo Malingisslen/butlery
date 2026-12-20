@@ -13,11 +13,13 @@ import 'package:uuid/uuid.dart';
 
 const _changedBy = 'changedBy';
 const _changedAt = 'changedAt';
+const _cookId = 'cookId';
 const _lastChangedBy = 'lastChangedBy';
 const _lastChangedAt = 'lastChangedAt';
 
 /// [withChangeStamp] is true only for a household week: a group's week and a
-/// person's own week never store who changed a dish (BUT-2561).
+/// person's own week never store who changed a dish (BUT-2561) or who cooks
+/// it (hushållet del 7).
 Map<String, dynamic> weeklyMenuPlanEntryToMap(
   WeeklyMenuPlanEntry entry, {
   bool withChangeStamp = false,
@@ -42,6 +44,8 @@ Map<String, dynamic> weeklyMenuPlanEntryToMap(
       'previousRecipeTitle': entry.previousRecipeTitle,
     if (withChangeStamp && changed != null)
       ...changed.toMap(byKey: _changedBy, atKey: _changedAt),
+    if (withChangeStamp && entry.cookId != null && entry.cookId!.isNotEmpty)
+      _cookId: entry.cookId,
   };
 }
 
@@ -82,13 +86,16 @@ WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(
     changed: withChangeStamp
         ? ChangeStamp.fromMap(data, byKey: _changedBy, atKey: _changedAt)
         : null,
+    cookId: withChangeStamp
+        ? _nonEmpty(SerializationUtils.safeNullableString(data, _cookId))
+        : null,
   );
 }
 
 Map<String, dynamic> weeklyMenuPlanToFirestore(WeeklyMenuPlan plan) {
   final household = plan.householdId != null;
   final lastChanged = plan.lastChanged;
-  final variantRows = household ? const [] : _variantRows(plan);
+  final variantRows = _variantRows(plan, household: household);
   return {
     'userId': plan.userId,
     'weekStartDate': AppTimestamp.fromDateTime(
@@ -112,7 +119,7 @@ Map<String, dynamic> weeklyMenuPlanToFirestore(WeeklyMenuPlan plan) {
     if (plan.eaterCounts.isNotEmpty)
       'eaterCounts': serializeSlotCountMap(plan.eaterCounts),
     // BUT-2483: on the week, not in `entries`, so `firestore.rules` can bound
-    // them; a household week's rules refuse the key, so it never writes one.
+    // them.
     if (variantRows.isNotEmpty) 'variants': variantRows,
     if (household) ...{
       'householdId': plan.householdId,
@@ -144,7 +151,7 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
     id: id,
     userId: userId,
     weekStartDate: weekStart,
-    entries: household ? entries : _withVariants(entries, data['variants']),
+    entries: _withVariants(entries, data['variants'], household: household),
     createdAt: SerializationUtils.safeRequiredDateTime(data, 'createdAt'),
     updatedAt: SerializationUtils.safeRequiredDateTime(data, 'updatedAt'),
     schemaVersion: SerializationUtils.safeInt(
@@ -173,25 +180,56 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
   );
 }
 
-/// The first [kMaxWeekVariants] variants within bounds, in dish order.
-List<Map<String, dynamic>> _variantRows(WeeklyMenuPlan plan) => [
+/// The first variants within bounds, in dish order: [kMaxWeekVariants] on a
+/// person's own week. A household week takes [kMaxHouseholdWeekVariants],
+/// only rows with a `reasonKey`, and never names a person (H-56/H-57).
+List<Map<String, dynamic>> _variantRows(
+  WeeklyMenuPlan plan, {
+  required bool household,
+}) => [
   for (final entry in plan.entries)
     for (final variant in entry.variants)
-      if (variant.isWithinBounds && entry.id.length <= kMaxVariantIdLength)
-        variant.toFirestore(entry.id),
-].take(kMaxWeekVariants).toList();
+      if (variant.isWithinBounds &&
+          entry.id.length <= kMaxVariantIdLength &&
+          (!household || variant.reasonKey != null))
+        (household ? _withoutPerson(variant) : variant).toFirestore(entry.id),
+].take(household ? kMaxHouseholdWeekVariants : kMaxWeekVariants).toList();
 
-/// [entries] with each stored variant on its dish. A malformed row, a row
-/// past [kMaxWeekVariants] and a row naming no dish on the week are dropped.
+EntryVariant _withoutPerson(EntryVariant v) => v.personId == null
+    ? v
+    : EntryVariant(
+        ingredientIndex: v.ingredientIndex,
+        lineHash: v.lineHash,
+        chosen: v.chosen,
+        kind: v.kind,
+        reasonKey: v.reasonKey,
+        auto: v.auto,
+      );
+
+/// [entries] with each stored variant on its dish, at most the week's cap of
+/// them. A malformed row and a row naming no dish on the week are dropped;
+/// on a household week so is a row naming a person or no `reasonKey`.
 List<WeeklyMenuPlanEntry> _withVariants(
   List<WeeklyMenuPlanEntry> entries,
-  Object? raw,
-) {
+  Object? raw, {
+  required bool household,
+}) {
   if (raw is! List || raw.isEmpty) return entries;
   final byEntry = <String, List<EntryVariant>>{};
-  for (final row in raw.take(kMaxWeekVariants)) {
+  final cap = household ? kMaxHouseholdWeekVariants : kMaxWeekVariants;
+  final onWeek = {for (final e in entries) e.id};
+  var taken = 0;
+  for (final row in raw) {
+    if (taken >= cap) break;
     final parsed = EntryVariant.fromFirestore(row);
-    if (parsed == null) continue;
+    // A row whose dish was removed (a recipe scrub leaves it) does not use
+    // up the cap.
+    if (parsed == null || !onWeek.contains(parsed.entryId)) continue;
+    if (household &&
+        (parsed.variant.personId != null || parsed.variant.reasonKey == null)) {
+      continue;
+    }
+    taken++;
     byEntry.putIfAbsent(parsed.entryId, () => []).add(parsed.variant);
   }
   return [

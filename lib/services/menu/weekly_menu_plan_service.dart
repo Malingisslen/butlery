@@ -1372,7 +1372,24 @@ class WeeklyMenuPlanService extends BaseService {
       previousRecipeId: back ? null : old.recipeId,
       previousRecipeTitle: back ? null : old.recipeTitle,
       recipeOwnerId: plan.householdId == null ? null : _currentUserId,
+      // The cook cooks whatever the dish becomes (hushållet del 7).
+      cookId: old.cookId,
     );
+    return plan.copyWith(entries: updated);
+  }
+
+  /// [entryId] with [cookId] as its cook, on a household week only; [plan]
+  /// itself when nothing would change.
+  WeeklyMenuPlan setEntryCook({
+    required WeeklyMenuPlan plan,
+    required String entryId,
+    required String? cookId,
+  }) {
+    final index = plan.entries.indexWhere((e) => e.id == entryId);
+    if (plan.householdId == null || index == -1) return plan;
+    if (plan.entries[index].cookId == cookId) return plan;
+    final updated = List<WeeklyMenuPlanEntry>.from(plan.entries);
+    updated[index] = updated[index].withCook(cookId);
     return plan.copyWith(entries: updated);
   }
 
