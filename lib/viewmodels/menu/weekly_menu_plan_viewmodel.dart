@@ -1121,7 +1121,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           ),
         );
         _recentlyPlacedEntryIds = placedIds;
-        _dishWishesPlaced = dishWishes?.count ?? 0;
+        _dishWishesPlaced = dishWishes?.countPlaced(next, baseIds) ?? 0;
         _dishWishesWeek = next.weekStartDate;
         _recentlyPlacedLunchboxDays = Set.unmodifiable({
           ...stock.boxes.keys,
