@@ -89,7 +89,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-51 | Säkerhetsrad utan namn ("som någon hemma undviker"), står först | VM Del 4, VMD §5 | DELVIS | Texten utan namn finns (app_sv.arb menuAllergenUnsafeAtMeal "Innehåller något som någon hemma inte tål"); att raden står först ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-52 | Säkerhetsraden visas direkt när ett val byts tillbaka och rätten innehåller det någon undviker | VM Del 4 | BYGGT | useOriginalLine räknar om allergimärkningen synkront; test/unit/viewmodels/menu/weekly_menu_plan_entry_choices_test.dart "marks the dish unsafe at once when the original line carries what the household avoids (V-52)". Raden är utan namn (menuAllergenUnsafeAtMeal) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | V-53 | "Vad vill du ändra?" byter EN rätt (eller sätter antal) med Ångra | M C , U 2530, S5 5e | BYGGT | Fältet är ett sökfält överst i Kalender: lib/widgets/menu/week_edit/week_edit_composer.dart (ButlerySearchBox), lib/viewmodels/menu/week_edit_viewmodel.dart (apply/undo: replaceEntryRecipe, removeEntry, setEaterCount i lib/viewmodels/menu/weekly_menu_plan_week_edit.dart). Tester körda 19 dec: test/widget/menu/week_edit/week_edit_apply_test.dart (Byt, Ändra antal, Ta bort, Ångra), week_edit_composer_test.dart, test/unit/services/menu/parser/week_edit_reader_facit_test.dart, test/unit/viewmodels/menu/week_edit_viewmodel_test.dart, weekly_menu_plan_eater_count_test.dart (157 gröna) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-54 | Kalender: matlåda från middag ("ger 6 matlådor fre") och ordval utan "dubbelt" | M C  | DELVIS | calendar_cells.dart:206 _boxesMadeHere visar "N + M lådor" / "M lådor" på middagsrutan och inget "dubbelt"; texten "ger 6 matlådor fre" finns inte i app_sv.arb och ryms troligen inte i en ruta på 320 px, väntar på Malins val (läst 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+| V-54 | Kalender: matlåda från middag visas som "N + M lådor" i rutan (riktiga tal, aldrig "dubbelt") | M C  | BYGGT | Malin valde den korta texten 2026-12-20 (kort "Ja, kort text") i stället för "ger 6 matlådor fre"; calendar_cells.dart _eatersMeta visar "N + M lådor", inget "dubbelt" i app_sv.arb <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 ## 7. Matlådor (3c och matlada-alla-mal)
 
@@ -211,8 +211,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 80 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- DELVIS: 39 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- BYGGT: 81 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- DELVIS: 38 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
