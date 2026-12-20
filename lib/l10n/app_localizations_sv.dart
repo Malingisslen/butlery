@@ -19364,6 +19364,40 @@ class AppLocalizationsSv extends AppLocalizations {
       'Visar kalorier, protein, kolhydrater och fett under receptets namn. Hela tabellen finns alltid under Näringsvärden.';
 
   @override
+  String get settingsPortionSizeTitle => 'Portionsstorlek';
+
+  @override
+  String get settingsPortionSizeSubtitle =>
+      'Styr bara näringsvärdena: hur stor portion appen räknar med för pasta, ris och bröd när receptet saknar mängd';
+
+  @override
+  String settingsPortionSizeChangedTo(String size) {
+    return 'Portionsstorlek ändrad till $size';
+  }
+
+  @override
+  String get portionSizeSmall => 'Liten';
+
+  @override
+  String get portionSizeNormal => 'Vanlig';
+
+  @override
+  String get portionSizeLarge => 'Stor';
+
+  @override
+  String portionSizeExample(int grams) {
+    return 'Till exempel $grams g torr pasta per person';
+  }
+
+  @override
+  String nutritionPortionSizeChosen(String size) {
+    return 'Du har valt $size';
+  }
+
+  @override
+  String get nutritionChangePortionSize => 'Ändra portionsstorlek';
+
+  @override
   String get licensesLivsmedelsverketHeading =>
       'Livsmedelsverkets livsmedelsdatabas';
 

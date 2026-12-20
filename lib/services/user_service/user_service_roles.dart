@@ -9,6 +9,7 @@ import 'package:butlery/models/search/search_result.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart'
     show HomeHouseholdChange;
@@ -155,6 +156,9 @@ abstract interface class OwnProfileEditor {
 
   /// See `UserSettingsWriter.setShowNutritionStrip`.
   Future<void> setShowNutritionStrip(bool enabled);
+
+  /// See `UserSettingsWriter.setPortionSize`.
+  Future<void> setPortionSize(PortionSize size);
 
   /// See `UserSettingsWriter.setNewRecipesShowOnProfile`.
   Future<bool> setNewRecipesShowOnProfile(bool enabled);

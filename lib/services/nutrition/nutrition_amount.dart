@@ -77,6 +77,24 @@ class NutritionAmount {
     return piece == null ? null : _pieces(amount, piece, match);
   }
 
+  /// The weight in grams a line states ("350 g"), or null when it states it
+  /// in pieces or volume, or not at all.
+  static double? statedGrams(num? amount, String? unit) {
+    if (amount == null || unit == null) return null;
+    final measure = SmartUnitConverter.toCanonicalBase(amount.toDouble(), unit);
+    return measure != null && measure.baseUnit == 'g' ? measure.quantity : null;
+  }
+
+  /// A usual amount counted in pieces or servings ("4 st" bread) is a meal's
+  /// share of the food, so it follows the portion size; one in spoons is
+  /// seasoning or frying fat, which a larger plate does not change.
+  static bool isServingSizedUsual(IngredientMatch match) {
+    final usual = match.defaultAmount;
+    if (usual == null || match.toTaste) return false;
+    final unit = usual.unit.trim().toLowerCase();
+    return unit.isEmpty || unit == 'st' || isServing(unit);
+  }
+
   static double? _pieces(num amount, String unit, IngredientMatch match) {
     final each = match.gramsPerUnit[unit];
     return each == null ? null : amount * each;

@@ -17,6 +17,7 @@ import 'package:butlery/models/avatar_write_outcome.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/core/utils/timestamp_provider.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
@@ -1952,6 +1953,51 @@ void main() {
         );
         expect((await settingsRef('other-user').get()).exists, isFalse);
         expect((await settingsRef(userId).get()).exists, isFalse);
+      });
+
+      test('setPortionSize stores the choice in the settings doc only, '
+          'keeps its sibling field, and survives a fetch', () async {
+        await _seedUserProfile(
+          fakeFirestore,
+          userId,
+          _createUserProfile(userId).toFirestore(),
+        );
+        await settingsRef(userId).set({'hasSeenActivityFeedHint': true});
+        expect(
+          (await repository.fetchProfile(userId))!.portionSize,
+          PortionSize.normal,
+          reason: 'a missing key reads as Vanlig',
+        );
+
+        await repository.setPortionSize(userId, PortionSize.large);
+
+        final settings = (await settingsRef(userId).get()).data()!;
+        expect(settings['portionSize'], 'large');
+        expect(settings['hasSeenActivityFeedHint'], isTrue);
+        final publicDoc = await fakeFirestore
+            .collection('public_profiles')
+            .doc(userId)
+            .get();
+        expect(publicDoc.data()!.containsKey('portionSize'), isFalse);
+        expect(
+          (await repository.fetchProfile(userId))!.portionSize,
+          PortionSize.large,
+        );
+
+        await repository.setPortionSize(userId, PortionSize.small);
+        expect(
+          (await repository.fetchProfile(userId))!.portionSize,
+          PortionSize.small,
+        );
+      });
+
+      test('setPortionSize for another uid is denied and writes nothing '
+          '(validateSelfOperation)', () async {
+        await expectLater(
+          repository.setPortionSize('other-user', PortionSize.large),
+          throwsA(isA<PermissionDeniedException>()),
+        );
+        expect((await settingsRef('other-user').get()).exists, isFalse);
       });
 
       test('setShowNutritionStrip for another uid is denied and writes '

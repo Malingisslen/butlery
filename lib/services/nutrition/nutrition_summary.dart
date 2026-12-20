@@ -77,6 +77,10 @@ class NutritionLine {
   /// The line as the recipe writes it, for the "Ingår inte" list.
   final String text;
 
+  /// Counted from the table's standard serving, scaled by the user's portion
+  /// size, so changing that size changes this line.
+  final bool portionSized;
+
   const NutritionLine({
     required this.name,
     required this.storageKey,
@@ -95,6 +99,7 @@ class NutritionLine {
     this.wholeBrine = false,
     this.minor = false,
     this.text = '',
+    this.portionSized = false,
   });
 
   NutritionLine asWholeBrine() => NutritionLine(
@@ -115,6 +120,7 @@ class NutritionLine {
     wholeBrine: true,
     minor: minor,
     text: text,
+    portionSized: portionSized,
   );
 
   bool get isCounted =>
@@ -139,6 +145,11 @@ class NutritionSummary {
   });
 
   int get countedLines => lines.where((l) => l.isCounted).length;
+
+  /// At least one counted line follows the user's portion size.
+  bool get hasPortionSizedLines => lines.any(
+    (l) => l.portionSized && l.status == NutritionLineStatus.estimated,
+  );
 
   /// Counted lines whose amount or food is an estimate.
   int get estimatedLines => lines
