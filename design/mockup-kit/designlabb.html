@@ -592,6 +592,8 @@
   background: var(--cs-raised); color: var(--cs-on-surface); box-shadow: inset 0 0 0 1px var(--cs-outline-variant);
 }
 [data-theme="dark"] .b-chip { box-shadow: inset 0 0 0 1px var(--butlery-overlay-paper-wash); }
+/* ButleryActionChip: the chip theme's outlined chip that does something when pressed. */
+.b-chip.action { height: 34px; box-sizing: border-box; padding: 0 14px; background: transparent; font-size: 12px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--cs-outline); }
 .b-chip.selected { background: var(--cs-ink); color: var(--cs-on-ink); box-shadow: none; }
 [data-theme="dark"] .b-chip.selected { box-shadow: inset 0 0 0 1px var(--cs-on-surface); }
 
@@ -603,6 +605,18 @@
   font-size: 14px; font-weight: 600; line-height: 1.4; cursor: pointer;
 }
 .b-chip-choice.selected { background: var(--cs-ink); color: var(--cs-on-ink); box-shadow: inset 0 0 0 1.5px var(--cs-ink); }
+
+/* HairlineTile: a ListTile on paper (transparent, square) with one outlineVariant hairline under it.
+   The ListTile's own 56 minimum height and 16 side padding. */
+.b-hairline-tile {
+  display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 16px; box-sizing: border-box;
+  background: transparent; border-radius: 0; color: var(--cs-on-surface);
+  border-bottom: 1px solid var(--cs-outline-variant);
+  font-size: 14px; line-height: 1.4;
+}
+.b-hairline-tile .text { flex: 1; min-width: 0; }
+.b-hairline-tile .subtitle { font-size: 12px; line-height: 1.45; color: var(--cs-on-surface-variant); }
+.b-hairline-tile > .i { color: var(--cs-on-surface-variant); }
 
 /* ButleryCardSurface: the white card on paper, card shadow, optional 1.5 edge (.edge). */
 .b-card-surface {
@@ -634,7 +648,10 @@
 [data-theme="dark"] .b-btn-provider { --prov-fill: #131314; --prov-text: #E3E3E3; --prov-edge: #8E918F; }
 .b-btn-provider.apple { --prov-fill: #000000; --prov-text: #FFFFFF; box-shadow: none; }
 [data-theme="dark"] .b-btn-provider.apple { --prov-fill: #FFFFFF; --prov-text: #000000; }
-.b-btn-provider .logo { width: 20px; height: 20px; flex: none; border-radius: 50%; background: currentColor; opacity: 0.85; }
+/* The marks are inline SVG (provider_logos.dart paths): 18 high, Google in its four colours, Apple in the label colour. */
+.b-btn-provider .logo { height: 18px; width: auto; flex: none; }
+.b-btn-provider .logo.google { width: 18px; }
+.b-btn-provider .logo.apple { fill: currentColor; }
 
 /* InkSnackBarAction: 13/700, 48 minimum, 8 side padding, radius 4. */
 .b-snackbar-action {
@@ -1247,8 +1264,10 @@
   </div>
   <div class="vm-search"><svg class="i"><use href="#i-utensils"/></svg><span class="h">Vad vill du ha för meny?</span><svg class="i"><use href="#i-mic"/></svg></div>
   <div class="vm-tabs"><div class="tab active">Kalender</div><div class="tab">Lista</div></div>
-  <div class="vm-chips"><span>Byt tisdag till pasta</span><span>Ta bort fredag</span><span>Vi blir 6 på lördag</span></div>
-  <div class="vm-search vm-edit"><svg class="i"><use href="#i-search"/></svg><span class="h">Vad vill du ändra? Till exempel…</span><svg class="i"><use href="#i-mic"/></svg></div>
+  <div class="vm-edit">
+    <div class="b-chips"><span class="b-chip action">Byt tisdag till pasta</span><span class="b-chip action">Ta bort fredag</span><span class="b-chip action">Vi blir 6 på lördag</span></div>
+    <div class="b-input search"><svg class="i"><use href="#i-search"/></svg><span class="hint">Vad vill du ändra? Till exempel...</span><svg class="i"><use href="#i-mic"/></svg></div>
+  </div>
   <div class="vm-weeknav"><svg class="i"><use href="#i-chevron-left"/></svg><div class="w">Denna vecka<small>21 sep–27 sep</small></div><svg class="i"><use href="#i-chevron-right"/></svg><span class="sp"></span><svg class="i more"><use href="#i-more-vertical"/></svg></div>
   <div class="vm-grid">
     <div class="vm-row vm-head"><span></span><span>Lunch</span><span>Middag</span><span>Övrigt</span></div>

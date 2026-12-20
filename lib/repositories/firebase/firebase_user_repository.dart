@@ -326,6 +326,11 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
             // in this settings sub-doc (toPrivateSettings) — merge it back or
             // the portion-scaling default always reads null.
             householdSize: UserProfile.parseHouseholdSize(s['householdSize']),
+            // BUT-2561 del 5c: "Mitt hem", written here only by the
+            // setHomeHousehold callable.
+            homeHouseholdId: UserProfile.parseHomeHouseholdId(
+              s['homeHouseholdId'],
+            ),
             // BUT-1465: the household-allergen-filter opt-out is written to the
             // settings sub-doc (setUseHouseholdAllergens) — merge it back or the
             // opt-out never survives a reload. safeBool (not `as bool?`) so a
@@ -1141,6 +1146,60 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       resource: 'user_profile',
       operation: 'set_show_name_on_shared_dishes',
       granted: true,
+    );
+  }
+
+  @override
+  Future<HomeHouseholdChange> setHomeHousehold(
+    String userId,
+    String? householdId,
+  ) async {
+    final currentUser = requireCurrentUserId();
+    if (currentUser != userId) {
+      logPermissionCheck(
+        userId: currentUser,
+        resource: 'user_profile',
+        operation: 'set_home_household',
+        granted: false,
+        details: 'asked for another account',
+        auditRepository: auditRepository,
+      );
+      throw PermissionDeniedException(
+        'Users can only set their own home household',
+        operation: 'set home household',
+        userId: currentUser,
+      );
+    }
+    final Object? data;
+    try {
+      final result = await _functions
+          .httpsCallable('setHomeHousehold')
+          .call<Object?>(<String, dynamic>{'householdId': householdId});
+      data = result.data;
+    } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'permission-denied' || e.code == 'failed-precondition') {
+        logPermissionCheck(
+          userId: currentUser,
+          resource: 'user_profile',
+          operation: 'set_home_household',
+          granted: false,
+          details: e.message,
+          auditRepository: auditRepository,
+        );
+      }
+      rethrow;
+    }
+    final answer = data is Map ? data : const <Object?, Object?>{};
+    final weeksCopied = answer['weeksCopied'];
+    logPermissionCheck(
+      userId: currentUser,
+      resource: 'user_profile',
+      operation: 'set_home_household',
+      granted: true,
+    );
+    return (
+      changed: answer['changed'] == true,
+      weeksCopied: weeksCopied is num ? weeksCopied.toInt() : 0,
     );
   }
 

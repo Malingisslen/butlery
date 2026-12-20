@@ -34,6 +34,7 @@ chapter over 20,000.
 | BUT-920 guest mode: every `!isGuest()` limb, `isAgeCompliant()`'s guest clause, `/guest_quotas` | `guest-mode-rules.test.ts` | `test:rules:guest-mode` |
 | `/ingredient_change_requests` (admin read/create, withdraw-only update), **and `/admin_data/naring_lv`** | `ingredient-change-requests-rules.test.ts` | `test:rules:ingredient-change-requests` |
 | `users/{uid}/meal_boxes` (owner-only, guest's own uid) | `meal-boxes-rules.test.ts` | `test:rules:meal-boxes` |
+| Export/cleanup LIST-query shapes across collections (BUT-2581) | `export-queries-rules.test.ts` | `test:rules:export-queries` |
 | All of the above                      | (sequence)                 | `test:rules:all`          |
 
 ---
@@ -85,11 +86,6 @@ chapter over 20,000.
   allow ⇒ absent, deny ⇒ present-and-you-are-not-a-member. Note the failure hides: the
   caller's `try/catch` around the probe reads PERMISSION_DENIED as "not found" and logs it as
   such (`conversation_mutation_module`), so nothing reddens (BUT-1971, 2026-08-29).
-- **A `get(collection/{id})`-then-`.data.get()` chain needs an `exists()` guard or it
-  fails OPEN on a missing doc**: `otherIsMinor(uid) = exists(users/{uid}) &&
-  get(users/{uid}).data.get('isMinor', false)==true`. Same pattern for any "allowed only
-  if a seeded relationship doc exists" gate — pair a no-doc deny with the identical
-  actor+body succeeding once the doc is seeded.
 
 ### `hasOnly` / allow-list coverage
 - **`hasOnly` bounds a document's SHAPE, not its VALUES** — passing the key-set check

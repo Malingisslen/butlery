@@ -123,6 +123,13 @@ class UserProfile with JsonSerializableMixin {
   /// [minHouseholdSize]–[maxHouseholdSize], enforced by the constructor;
   /// stored in the private settings sub-doc (personal preference, not public).
   final int? householdSize;
+
+  /// "Mitt hem" (BUT-2561 del 5c): the household the person chose to follow
+  /// when they belong to several, read from the settings sub-doc in
+  /// `fetchProfile`. Written only by the `setHomeHousehold` callable, so it is
+  /// absent from `toFirestore`, `toFirestoreEditable`, `toPrivateSettings` and
+  /// `toJson`, so a profile save does not carry it.
+  final String? homeHouseholdId;
   final String? fcmToken;
   final DateTime? fcmTokenUpdatedAt;
   final bool notificationsEnabled;
@@ -216,6 +223,7 @@ class UserProfile with JsonSerializableMixin {
     this.savedMenuWishes = const [],
     this.lastMenuWish,
     this.householdSize,
+    this.homeHouseholdId,
     this.fcmToken,
     this.fcmTokenUpdatedAt,
     this.notificationsEnabled = true,
@@ -292,6 +300,7 @@ class UserProfile with JsonSerializableMixin {
     List<MenuWish>? savedMenuWishes,
     LastMenuWish? lastMenuWish,
     Object? householdSize = _sentinel,
+    Object? homeHouseholdId = _sentinel,
     Object? fcmToken = _sentinel,
     Object? fcmTokenUpdatedAt = _sentinel,
     bool? notificationsEnabled,
@@ -349,6 +358,9 @@ class UserProfile with JsonSerializableMixin {
       householdSize: householdSize == _sentinel
           ? this.householdSize
           : householdSize as int?,
+      homeHouseholdId: homeHouseholdId == _sentinel
+          ? this.homeHouseholdId
+          : homeHouseholdId as String?,
       fcmToken: fcmToken == _sentinel ? this.fcmToken : fcmToken as String?,
       fcmTokenUpdatedAt: fcmTokenUpdatedAt == _sentinel
           ? this.fcmTokenUpdatedAt
@@ -852,6 +864,18 @@ class UserProfile with JsonSerializableMixin {
     });
     return result;
   }
+
+  /// The stored "Mitt hem" id, or null when it is not a usable document id.
+  /// The owner's client can write the field directly, so anything else reads
+  /// as no choice; `homeHouseholdIdOf` in
+  /// functions/src/family/active-household.ts reads it the same way.
+  static String? parseHomeHouseholdId(Object? raw) =>
+      raw is String &&
+          raw.isNotEmpty &&
+          raw.length <= 1500 &&
+          !raw.contains('/')
+      ? raw
+      : null;
 
   /// BUT-1322: read householdSize defensively — drops wrong-typed or
   /// out-of-range values so deserialization of legacy/corrupt data never

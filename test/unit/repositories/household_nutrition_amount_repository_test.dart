@@ -34,6 +34,7 @@ FirebaseHouseholdRepository _repo(
     isAuthenticated: true,
   );
   return FirebaseHouseholdRepository(
+    homeHouseholdFor: (_) => null,
     firestore: firestore,
     authRepository: auth,
   );
@@ -50,6 +51,7 @@ FirebaseHouseholdRepository _repoWithAudit(
     isAuthenticated: true,
   );
   return FirebaseHouseholdRepository(
+    homeHouseholdFor: (_) => null,
     firestore: firestore,
     authRepository: auth,
     auditRepository: FirebaseAuditRepository(firestore),

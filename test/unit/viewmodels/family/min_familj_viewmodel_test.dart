@@ -69,6 +69,7 @@ void main() {
 
     fs = FakeFirebaseFirestore();
     final householdRepo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: TestServiceLocator.get<AuthRepository>(),
     );

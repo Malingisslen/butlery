@@ -37691,6 +37691,66 @@ abstract class AppLocalizations {
   /// **'Ändring'**
   String get adminProposalNutritionEdit;
 
+  /// BUT-2561 del 5c-ii: overline and row label of the home-household choice on Familj & hushåll, shown only to someone in two or more households.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mitt hem'**
+  String get homeHouseholdSection;
+
+  /// BUT-2561 del 5c-ii: title of the sheet where the home household is chosen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilket hushåll är ditt hem?'**
+  String get homeHouseholdSheetTitle;
+
+  /// BUT-2561 del 5c-ii: line under the title of the home-household sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckomenyn, inköpslistan och skafferiet följer ditt hem.'**
+  String get homeHouseholdSheetHint;
+
+  /// BUT-2561 del 5c-ii: subtitle of a household whose week applies to the person.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delad vecka'**
+  String get homeHouseholdSharedWeek;
+
+  /// BUT-2561 del 5c-ii: subtitle of a household whose week does not apply to the person.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen delad vecka'**
+  String get homeHouseholdNoSharedWeek;
+
+  /// BUT-2561 del 5c-ii: shown only when the choice goes from a household with a shared week to one without.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du får en kopia av veckans och kommande veckors rätter som din egen vecka.'**
+  String get homeHouseholdCopyNote;
+
+  /// BUT-2561 del 5c-ii: the confirm button of the home-household sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj'**
+  String get homeHouseholdChoose;
+
+  /// BUT-2561 del 5c-ii: snackbar after the home household was changed; pairs with commonUndo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mitt hem är nu {name}'**
+  String homeHouseholdChanged(String name);
+
+  /// BUT-2561 del 5c-ii: error line in the home-household sheet when the change was offline or failed, and in the snackbar when Ångra failed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att byta hem. Försök igen.'**
+  String get homeHouseholdChangeFailed;
+
+  /// BUT-2561 del 5c-ii: error line when the server refused the choice because the household is gone or the person is not in it; the list is read again.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållet finns inte längre.'**
+  String get homeHouseholdGone;
+
   /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so
   ///
   /// In sv, this message translates to:

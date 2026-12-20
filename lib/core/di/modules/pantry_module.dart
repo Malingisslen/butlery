@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/utils/logger.dart';
 
+import 'package:butlery/core/di/home_household_from_locator.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/interfaces/service_health.dart';
 import 'package:butlery/core/di/modules/core_module.dart';
@@ -19,6 +20,7 @@ import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/repositories/interfaces/meal_box_repository.dart';
+import 'package:butlery/repositories/home_household_scope_sync.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/meal_box_router.dart';
 import 'package:butlery/core/di/meal_box_feature_from_locator.dart';
@@ -57,6 +59,7 @@ class PantryModule implements DIModule {
     MealBoxRepository,
     MealBoxService,
     HouseholdPantryScope,
+    HomeHouseholdScopeSync,
     HouseholdPantryMergeService,
   ];
 
@@ -82,6 +85,7 @@ class PantryModule implements DIModule {
             container<HouseholdRepository>().shareStanding(userId),
       );
     });
+    registerHomeHouseholdScopeSync(container);
     container.registerLazySingleton<HouseholdPantryMergeService>(
       () => HouseholdPantryMergeService(
         scope: container<HouseholdPantryScope>(),

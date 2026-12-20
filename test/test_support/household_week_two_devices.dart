@@ -334,6 +334,7 @@ class HouseholdWeekDevice {
   }) {
     final edge = HouseholdWeekEdge(server);
     final repository = FirebaseHouseholdWeekPlanRepository(
+      homeHouseholdFor: (_) => null,
       firestore: edge,
       authRepository: FirebaseAuthRepository(
         firebaseAuth: MockFirebaseAuth(

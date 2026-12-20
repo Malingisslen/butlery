@@ -10,12 +10,6 @@ import 'package:butlery/models/menu/recurring_day_rule.dart';
 /// Resource-type tag passed to [validateOwnership] for log/exception
 /// breadcrumbs. Replaces the 16+ stringly-typed `resourceType` literals
 /// that were previously copy-pasted across every export method.
-///
-/// BUT-740: two distinct top-level collections previously both passed
-/// `'menus'` (personal subcollection vs shared top-level). They keep the
-/// same tag because [validateOwnership] only uses it for log strings, not
-/// authorization decisions — but the enum makes the collision explicit
-/// and easy to split later if needed.
 enum ExportResourceType {
   menus('menus'),
   shoppingLists('shopping_lists'),
@@ -224,20 +218,6 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
   }
 
   // ── content_export_manager residuals ──
-
-  /// `users/{uid}/menus` subcollection — personal menus.
-  Future<List<Map<String, dynamic>>> exportPersonalMenus(
-    String userId, {
-    int maxDocuments = 1000,
-  }) => _queryList(
-    firestore
-        .collection(FirestoreCollections.users)
-        .doc(userId)
-        .collection(FirestoreCollections.menus),
-    userId,
-    ExportResourceType.menus,
-    limit: maxDocuments,
-  );
 
   /// Top-level `menus` where `sharedByUserId == userId` — menus the user
   /// has shared with others.

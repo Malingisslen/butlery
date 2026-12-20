@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:meta/meta.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -7,6 +8,7 @@ import 'package:butlery/models/household.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/household_meal_box_merge_call.dart';
+import 'package:butlery/repositories/firebase/household_share_standing.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 
 /// Firestore implementation of [HouseholdRepository].
@@ -29,7 +31,16 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
     super.auditRepository,
     super.timestampProvider,
     FirebaseFunctions? functions,
-  }) : _injectedFunctions = functions;
+    required HomeHouseholdLookup homeHouseholdFor,
+  }) : _injectedFunctions = functions,
+       _homeHouseholdFor = homeHouseholdFor;
+
+  /// The person's "Mitt hem", which every pick of their active household
+  /// here takes first.
+  final HomeHouseholdLookup _homeHouseholdFor;
+
+  @visibleForTesting
+  HomeHouseholdLookup get homeHouseholdFor => _homeHouseholdFor;
 
   /// Resolved lazily so constructing the repository never calls
   /// `FirebaseFunctions.instanceFor`, which throws in unit tests that do not
@@ -119,7 +130,11 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
 
   @override
   Future<Household?> getActiveForUser(String userId) async =>
-      Household.pickActive(await getForUser(userId), userId);
+      Household.pickActive(
+        await getForUser(userId),
+        userId,
+        homeHouseholdId: _homeHouseholdFor(userId),
+      );
 
   @override
   Future<HouseholdShareStanding?> shareStanding(String userId) async {
@@ -135,29 +150,12 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
       );
       return null;
     }
-    final snap = await collection
-        .where('memberUserIds', arrayContains: userId)
-        .limit(_maxHouseholdsPerUser)
-        .get();
-    if (snap.docs.isEmpty) {
-      // An empty answer from the cache is no answer: the device may never
-      // have fetched the person's households.
-      if (snap.metadata.isFromCache) {
-        throw const HouseholdShareStandingUnknownException();
-      }
-      return null;
-    }
-    final active = Household.pickActive(snap.docs.map(fromFirestore), userId);
-    if (active == null) return null;
-    final raw = snap.docs.firstWhere((d) => d.id == active.id).data();
-    final mergedBy = raw['pantryMergedBy'];
-    final boxesMergedBy = raw['mealBoxesMergedBy'];
-    return (
-      householdId: active.id,
-      shared: active.isLinkedToGroup && active.members.length >= 2,
-      pantryMerged: mergedBy is Map && mergedBy.containsKey(userId),
-      mealBoxesMerged:
-          boxesMergedBy is Map && boxesMergedBy.containsKey(userId),
+    return readHouseholdShareStanding(
+      collection
+          .where('memberUserIds', arrayContains: userId)
+          .limit(_maxHouseholdsPerUser),
+      userId,
+      homeHouseholdId: _homeHouseholdFor(userId),
     );
   }
 

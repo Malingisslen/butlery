@@ -70,6 +70,7 @@ class _App {
       authRepository: auth,
     );
     weeks = FirebaseHouseholdWeekPlanRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: auth,
       mealBoxHousehold: (_) async => _hid,

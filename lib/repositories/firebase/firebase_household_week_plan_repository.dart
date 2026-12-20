@@ -64,8 +64,16 @@ class FirebaseHouseholdWeekPlanRepository
     super.timestampProvider,
     FirebaseFunctions? functions,
     MealBoxHouseholdLookup? mealBoxHousehold,
+    required HomeHouseholdLookup homeHouseholdFor,
   }) : _injectedFunctions = functions,
-       _boxTakes = WeekMealBoxTakes(mealBoxHousehold);
+       _boxTakes = WeekMealBoxTakes(mealBoxHousehold),
+       _homeHouseholdFor = homeHouseholdFor;
+
+  /// The person's "Mitt hem", which [householdWeekOwner] takes first.
+  final HomeHouseholdLookup _homeHouseholdFor;
+
+  @visibleForTesting
+  HomeHouseholdLookup get homeHouseholdFor => _homeHouseholdFor;
 
   /// Where the week's lunch takes go, read at save time.
   final WeekMealBoxTakes _boxTakes;
@@ -271,6 +279,7 @@ class FirebaseHouseholdWeekPlanRepository
     final active = Household.pickActive(
       [for (final d in snap.docs) Household.fromMap(d.id, d.data())],
       userId,
+      homeHouseholdId: _homeHouseholdFor(userId),
     );
     if (active == null || !active.isLinkedToGroup) return null;
     if (active.members.length < 2) return null;

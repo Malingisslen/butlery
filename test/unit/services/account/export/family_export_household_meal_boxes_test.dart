@@ -112,6 +112,7 @@ void main() {
         );
     fs = FakeFirebaseFirestore();
     householdRepo = FirebaseHouseholdRepository(
+      homeHouseholdFor: (_) => null,
       firestore: fs,
       authRepository: TestServiceLocator.get<AuthRepository>(),
       auditRepository: FirebaseAuditRepository(fs),
@@ -256,7 +257,8 @@ void main() {
 }
 
 class _BoxReadFails extends FirebaseHouseholdRepository {
-  _BoxReadFails({required super.firestore, required super.authRepository});
+  _BoxReadFails({required super.firestore, required super.authRepository})
+    : super(homeHouseholdFor: (_) => null);
 
   @override
   Future<List<({String id, Map<String, dynamic> data})>> exportMealBoxes(

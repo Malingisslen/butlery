@@ -1,0 +1,45 @@
+name: Ensure unzip
+description: >-
+  subosito/flutter-action unpacks the Windows SDK with `unzip`. The
+  windows-latest image dropped it (image 20261207), so the setup step fails
+  with exit 127. When unzip is missing this puts a shim on PATH that
+  forwards to the 7-Zip already on the image. A no-op where unzip exists.
+runs:
+  using: composite
+  steps:
+    - name: Put an unzip shim on PATH when unzip is missing
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        if command -v unzip >/dev/null 2>&1; then
+          echo "unzip present: $(command -v unzip)"
+          exit 0
+        fi
+        command -v 7z >/dev/null 2>&1 || { echo "::error::neither unzip nor 7z on PATH"; exit 1; }
+        shim_dir="$RUNNER_TEMP/unzip-shim"
+        mkdir -p "$shim_dir"
+        cat > "$shim_dir/unzip" <<'SHIM'
+        #!/usr/bin/env bash
+        # Supports the call flutter-action makes: unzip [-q] [-o] <archive> -d <dir>
+        archive=""; dest="."
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            -q|-o|-qq|-qo|-oq) ;;
+            -d) shift; dest="$1" ;;
+            *) archive="$1" ;;
+          esac
+          shift
+        done
+        [ -n "$archive" ] || { echo "unzip shim: no archive given" >&2; exit 2; }
+        mkdir -p "$dest"
+        exec 7z x -y -bso0 -bsp0 "-o$(cygpath -w "$dest")" "$(cygpath -w "$archive")"
+        SHIM
+        chmod +x "$shim_dir/unzip"
+        echo "$shim_dir" >> "$GITHUB_PATH"
+        PATH="$shim_dir:$PATH"
+        command -v unzip
+        # self-test: a real zip round-trip through the shim
+        t="$(mktemp -d)"; echo ok > "$t/a.txt"
+        (cd "$t" && 7z a -bso0 -bsp0 z.zip a.txt)
+        unzip -q -o "$t/z.zip" -d "$t/out"
+        test "$(cat "$t/out/a.txt")" = ok
