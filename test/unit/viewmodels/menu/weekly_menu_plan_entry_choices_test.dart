@@ -273,6 +273,23 @@ void main() {
       },
     );
 
+    test('marks the dish unsafe at once when the original line carries what '
+        'the household avoids (V-52)', () async {
+      final vm = await withKakaAssigned();
+      final entryId = vm.plan!.entries.single.id;
+      expect(
+        vm.isAllergenUnsafe(entryId),
+        isFalse,
+        reason: 'premise: the margarin choice frees the dish',
+      );
+
+      expect(await vm.useOriginalLine(entryId, 0), isTrue);
+
+      // Read straight after the await, with no pump: the mark must follow the
+      // plan the same turn, not arrive with a later scope read.
+      expect(vm.isAllergenUnsafe(entryId), isTrue);
+    });
+
     test('is false when the dish has no choice on that line', () async {
       final vm = await withKakaAssigned();
 

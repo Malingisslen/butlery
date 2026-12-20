@@ -595,6 +595,23 @@ void main() {
       });
     }
 
+    for (final uid in ['admin', 'member']) {
+      testWidgets('a group\'s list shows no usual-week day buttons to the '
+          '$uid, since those days live on the device (V-73)', (tester) async {
+        await setUpGroup(uid);
+        await pump(tester, listFor());
+
+        // Positive control: the group table itself is on screen.
+        expect(find.text('Fisk, anpassad kost'), findsOneWidget);
+        expect(find.byKey(const ValueKey('usual-week-dinner')), findsNothing);
+        expect(find.byKey(const ValueKey('usual-week-lunchbox')), findsNothing);
+        for (final day in DayOfWeek.values) {
+          expect(find.byKey(ValueKey('dinner-day-${day.name}')), findsNothing);
+        }
+        expect(find.text(sv.usualWeekIntro), findsNothing);
+      });
+    }
+
     testWidgets('an admin gets the field and the cells', (tester) async {
       await setUpGroup('admin');
       await pump(tester, listFor());
