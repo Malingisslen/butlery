@@ -20,7 +20,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-07 | Kontrollrutan "Till inköpslistan" kvar som eget steg | M A1, U 2533 | BYGGT | veckomeny_shopping_flow.dart; app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-08 | Kvitto med Ångra efter listan | U 2533 | BYGGT | app_sv.arb (kvitto med Ångra) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-09 | Efter ett nytt förslag: ingen fråga om veckan redan har rätter, bara ett nej som ändrar inget | S3 Ändring 2 | DELVIS | Ingen fråga när veckan har rätter: veckomeny_placement_flow.dart:95-97 gör förslaget till fyll-i-resten och :279 frågar bara när åtgärden inte är fyll i resten. Saknas: ett "nej" som ändrar inget finns inte, och inget test | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-10 | Ett förslag läggs alltid i veckan, i båda flikarna | S3 Ändring 2 | EJ BEVISAT | ej kontrollerat (S3 säger "byggt" bara via tap-test) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-10 | Ett förslag läggs alltid i veckan, i båda flikarna | S3 Ändring 2 | DELVIS | Förslaget placeras i veckan från båda flikarna (veckomeny_placement_flow.dart:95,208-214; offline väntar det i Lista); tester flow_01_transitions_test.dart:203,297,353. Ingen test fäster "båda flikarna" som en sats | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## 2. Kundvagn och bottenfält (2533)
 
@@ -99,11 +99,11 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-56 | Flytt av låda: withBoxMoved och moveBox | MAT §2 | BYGGT | lunchbox_plan.dart withBoxMoved; weekly_menu_plan_service.dart moveBox | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-57 | Låda av veckans middag får bara ligga senare än middagen; annars blockeras flytt | MAT §2, M C  | DELVIS | app_sv.arb "Lådan kan bara ligga efter {day}". Logiken ej läst | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-58 | Låda vid middag får ny källa när middagen flyttas eller tas bort (närmaste märkta middag 3 dagar före, annars dagen före) | M C , S3c | BYGGT | lunchbox_follow.dart:39-69 (maxDaysBefore = 3, sourceFor, apply); test lunchbox_follow_test.dart:162-168,193,269 | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-59 | Förslaget lägger matlådor ur lager och extra portioner av middag | S3c B2 | EJ BEVISAT | leftover_lunch_planner.dart, stock_lunch_planner.dart finns; ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-59 | Förslaget lägger matlådor ur lager och extra portioner av middag | S3c B2 | DELVIS | StockLunchPlanner och LeftoverLunchPlanner finns och testas (stock_lunch_planner_test.dart, leftover_lunch_planner_test.dart, stock_lunch_fill_test.dart); anropas från stock_lunch_fill.dart och leftover_lunch_fill.dart. Ingen test visar att hela förslaget anropar båda | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-60 | Märkta rätter "Passar som matlåda" prioriteras för dubbel tillagning | M C  | DELVIS | app_sv.arb lunchboxSuitsSubtitle. Prioritetslogiken ej verifierad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-61 | Kyl/frys-uttag per datum, summerat över måltider | MAT §4, villkor 5 | BYGGT | takes är en nyckel per datum och summeras (meal_box.dart:26-28,66; firebase_meal_box_repository.dart:390); tester meal_box_test.dart och firebase_meal_box_repository_test.dart finns, summeringsraden ej öppnad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-62 | Kalendern ritar låda vid middag och övrigt | MAT §8 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-63 | Allergikoll per dag och måltid för lådor | MAT §3, villkor 6 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-63 | Allergikoll per dag och måltid för lådor | MAT §3, villkor 6 | DELVIS | Kalendern märker osäkra lådor per dag och måltid (weekly_allergen_marks.dart:77, calendar_cells.dart:380); vid placering kontrolleras bara lunch (stock_lunch_fill.dart:126-148) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-64 | Skärmläsare: "Ändra matlådan till {måltid} på {dag}" | MAT §17 | BYGGT | app_sv.arb a11yBoxOpenAt | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-65 | Gamla veckor med "mon" läses som lunch (bakåtkompatibelt) | MAT §1, villkor 3 | BYGGT | lunchbox_plan.dart; functions/src/__tests__/household-weeks-rules.test.ts (wed_middag) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-66 | Avvikelserad om matlåda-nycklar i båda avvikelsefilerna | MAT §16, S3D | BYGGT | .claude/rules/accepted-deviations.md; docs/architecture/ACCEPTED_DEVIATIONS.md | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -117,7 +117,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-69 | Kontobyte töms (dagar från förra kontot visas aldrig) | S3D villkor | BYGGT | usual_week_days.dart _sameUser() | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-70 | Önskemål som "ingen middag på fredag", "matlåda bara måndag" tolkas med fasta regler | S3D beslut 4 | BYGGT | lib/services/menu/parser/usual_week_extractor.dart (fil finns); menu_constraint_parser.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-71 | Antalet middagar kapas till kvarvarande middagsdagar | S3D beslut 5 | BYGGT | Förslaget kapas till kvarvarande middagsdagar (week_fill_rest.dart:37,63-76); test week_fill_rest_test.dart finns, raden ej öppnad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-72 | Fast dag på dag utan middag tas bort när reglerna läggs | S3D beslut 5 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-72 | Fast dag på dag utan middag tas bort när reglerna läggs | S3D beslut 5 | DELVIS | En fast dag på dag utan middag lagas inte (recurring_rule_pins.dart:68-69), men den lagrade regeln tas inte bort när reglerna läggs; ingen test för just fallet | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-73 | Gruppens Fasta dagar får inga dagknappar | S3D beslut 7 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-74 | Sammanfattning på raden Fasta dagar på startskärmen | S3D, S5 | EJ BYGGT | Startskärmen (lib/views/hem, hem_viewmodel.dart) nämner inte fasta dagar; "Fasta dagar" finns bara i recurring_day_rules_view.dart och group_fixed_day_widgets.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
@@ -132,7 +132,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-79 | Snackbar "Spara önskemålet till nästa vecka?" | B25 tomlage punkt 6 | EJ BYGGT | ingen träff i app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-80 | Integritetspolicyrad för sparade önskemål (godkänns av Malin före merge) | B25 tomlage punkt 1 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-81 | Mall: spara vecka som mall, döp om, lägg på vecka | B25 veckomall del 1 | DELVIS | week_template_viewmodel.dart; week_template_apply.dart; menu_storage.dart saveWeekTemplate, :104 renameMenu. Dialogen Fyll tomma / Ersätt allt ej verifierad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-82 | Mallar delas inte i första versionen | B25 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-82 | Mallar delas inte i första versionen | B25 | BYGGT | Ingen kod delar mallar: delningskod finns bara för rätter/veckor (menu_share_writes.dart), inte för mallar (week_template_*.dart). Frånvaron är inte pinnad av test | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-83 | Snabbval: "En panna" | B98 | EJ BYGGT | ingen träff för "En panna" i app_sv.arb. Planen väntar på Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-84 | Snabbval: "X av Y matchade" och skafferiprioritering | B98 | DELVIS | Skafferiprioritering finns (menu_generator.dart:356-360, veckomeny_quick_picks.dart:105-131; test menu_scoring_pantry_focus_test.dart); texten "X av Y matchade" finns inte | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
@@ -150,7 +150,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-92 | "vara" i skafferiet (ersätter ingrediens) | M A4 | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-93 | "Samarbetslista" ersatt av "delad lista" | M A4 | BYGGT | ingen träff för "samarbetslista" i lib eller app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-94 | "Vilka äter?" och "Dela som bild" använder de nya orden | M A4, VMD | BYGGT | app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-95 | Nya ord registrerade i design/ordlista.json | M E | EJ BEVISAT | design/ordlista.json finns på origin/main, innehållet ej läst | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-95 | Nya ord registrerade i design/ordlista.json | M E | DELVIS | design/ordlista.json finns och test/architecture/ordlista_test.dart upprätthåller den; vilka ord som är nya enligt planen ej avstämt | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## 11. Inköpslistan och rader (2485, 2483, 2531, 2545, 2491)
 
@@ -169,7 +169,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-106 | Märket "Har du hemma?" (i dag "Kanske hemma") | IR §1 | EJ BYGGT | ingen arb-nyckel "Har du hemma". Bara "Kanske hemma" (app_sv.arb) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-107 | "Köp senare, till lördagens lax" på raden | U 2545, IR §5 | EJ BYGGT | ingen arb-nyckel. Enda träff är kommentar shopping_row_extras.dart. Mätspärr mot Livsmedelsverket ej gjord (ej kontrollerat) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-108 | Receptknappen "Lägg i inköpslistan" ger rad med receptnamn utan dag | U 2485, IR §2 | DELVIS | app_sv.arb recipeAddToShoppingList finns. Receptnamn på raden ej verifierat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-109 | BUT-2531: receptets vara slås inte ihop med veckans rad | IR §3, U 2485 | EJ BEVISAT | underlaget påstår bugg på 29fd711. Ej kontrollerat på origin/main (shopping_item_management_module.dart) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-109 | BUT-2531: receptets vara slås inte ihop med veckans rad | IR §3, U 2485 | BYGGT | En rad veckan skrivit summeras inte med receptets mängd (shopping_item_management_module.dart:246-250); test shopping_item_management_module_test.dart:582-586 (BUT-2531) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-110 | Delad lista visar rätterna för alla medlemmar | U 2485 | BYGGT | origins följer med raden in i delad lista och visas för alla medlemmar (collaborative_item_card.dart, shopping_origins_sheet.dart; test collaborative_item_card_origins_test.dart) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-111 | Export och radering av origins | U 2485, IR §2 | DELVIS | Export: shared-residue.ts:90,391, test shared-residue.test.ts:344-345. Radering: origins på rader andra behåller sparas medvetet (ACCEPTED_DEVIATIONS BUT-2485); inget test fäster raderingen | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-112 | BUT-2535: "Från veckomenyn" på tom lista öppnar kontrollrutan när veckan har rätter | VM , U 2533 | BYGGT | veckomeny_shopping_flow.dart (öppnar bara om dishes > 0) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -195,7 +195,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-122 | Inga nya Firestore-läsningar och ingen AI i flödena | M E, VM  | DELVIS | Befintliga flöden: tap-test:257-261 (4 veckoläsningar, 1 skafferi). Fältet "Vad vill du ändra?": ingen AI (WeekEditReader är fasta regler, week_edit_reader.dart) och lexikonet kommer från MenuService.loadLexicon (samma sessionscache som önskemålsfältet, lib/services/menu_service.dart). Saknas: läsräknartest för fältets flöde (ingen sådan fil finns, planens test 13) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-123 | Ingen nyhetstext i appen | VM, M B2 | BYGGT | Nyhetskatalogen är tom (whats_new_catalog.dart:22); tester whats_new_service_test.dart och whats_new_sheet_test.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-124 | "Veckan kunde inte sparas." vid sparfel | M C  | BYGGT | app_sv.arb weeklyMenuSaveFailed | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-125 | "Börja planera om" och "Fyll i resten" visar samma sparfel | M C  | EJ BEVISAT | ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-125 | "Börja planera om" och "Fyll i resten" visar samma sparfel | M C  | DELVIS | Båda knapparna går genom WeekFillRest (week_fill_rest.dart:16) och sparfelet är weeklyMenuSaveFailed (weekly_menu_plan_viewmodel.dart:758,1145); testet weekly_menu_fill_rest_viewmodel_test.dart:406-411 visar felet men inte båda knapparna sida vid sida | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## 14. Vad vill du ändra? (veckans ändringsfält)
 
@@ -211,10 +211,10 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 72 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- DELVIS: 31 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- BYGGT: 74 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- DELVIS: 37 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- EJ BEVISAT: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- EJ BEVISAT: 8 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.
