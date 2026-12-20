@@ -73,7 +73,7 @@ Källor: P = but-2499/plan.md, GP = grundsatt-plan.md, KR = kcal-ratt-plan.md, A
 | N-51 | CI-lint: lv-id, g/dl, styckvikt, kcal-spann, tillstånd, färsk JSON | GP:113-118 | DELVIS | nutrition_table_lint_test.dart, nutrition_table_fresh_test.dart finns; kontroller ej lästa | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-52 | Volymvikter jämförda mot källor, >15 % flaggas | GP:74-80 | DELVIS | nutrition_weight_refs.csv; FLAG_LIMIT 0.15 i nutrition-review-data.ts; full jämförelse mot LV PM 2024 ej verifierad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-53 | LV PM 2024 aldrig i repot | P:26; KR:12 | BYGGT | ADR-0050; inga PM-filer | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| N-54 | Licenskort PM 2024 | GP:81-82 | SKIPPAD | Malin 16 dec: "Bara som kontroll", inget mejl till LV | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| N-54 | Licenskort PM 2024 | GP:81-82 | SKIPPAD | Malin 2026-12-16: "Bara som kontroll", inget mejl till LV | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-55 | "Räknat som" räknas som fullt räknad; 10 %-tak bara i rapport | helhetsgranskning 16 dec | EJ BEVISAT | ej sökt | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-56 | Ingen Atwater-kontroll | helhetsgranskning | EJ BYGGT | 0 träffar; ej beslutat att hoppa över | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-57 | Per-styck-visning parkerad | helhetsgranskning | SKIPPAD | parkerad, ingen kod | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
