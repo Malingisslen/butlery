@@ -174,6 +174,7 @@ class _WeekMealListState extends State<WeekMealList> {
                         ? context.l10n.weeklyMenuTeenEmptySlot
                         : _addLabel(context, _slot)),
                 emphasised: entry != null,
+                hairline: true,
                 trailing: entry == null || widget.readOnly
                     ? null
                     : Row(

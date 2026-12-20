@@ -82,7 +82,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-44 | Kalenderrutan visar antal ("4 äter", "4 + 2 lådor", "2 st, kylen") | M C , S5 5b | DELVIS | calendar_markers.dart finns. Antalstexten ej verifierad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-45 | Kalenderrutan har bytesmärke swap-horizontal nere till höger | VMD §6 | BYGGT | calendar_markers.dart (ButleryIcons.swapHorizontal). Storlek 12 px ej kontrollerad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-46 | Matlådekant till vänster (grå kyl/frys, färgad rester) | M C  | DELVIS | Matlådekant till vänster finns (calendar_slot_cells.dart:269, grå regel calendar_cells.dart:235); färgen för rester och ett test ej bekräftade | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-47 | Lista: dag med datum ("Ons 9"), "I DAG", hårlinje | VMD Lista A | DELVIS | Dag med datum och I DAG finns (week_meal_list.dart ~141,151; test week_meal_list_test.dart:133-143); hårlinjen saknas, inget hairline sätts på Lista-raderna | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-47 | Lista: dag med datum ("Ons 9"), "I DAG", hårlinje | VMD Lista A | BYGGT | Dag med datum och I DAG (week_meal_list.dart, test week_meal_list_test.dart) och hårlinje på alla sju rader (hairline: true i week_meal_list.dart, test "each of the seven day rows is ruled off with a hairline", mutationsprovat rött utan flaggan) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-48 | Passerade dagar utan opacitet, text.secondary | VMD §7 | DELVIS | Bara Lista gråar passerade dagar (week_meal_list.dart:128,148) med onSurfaceVariant; kalendern gör det inte; inget test | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-49 | Raden under rätten: säkerhet · byte · Ny · N äter · matlåda, med "· +N" | VM Del 4, VMD §5 | DELVIS | app_sv.arb a11yWeeklyMenuSwapBack; :20502 a11yWeeklyMenuChoiceSwitchBack. Radens text och "+N" ej verifierade | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-50 | Ett tryck byter tillbaka ett val, med Ångra | VM Del 4 | BYGGT | app_sv.arb "BUT-2483: snackbar after the person took a chosen alternative back, with Ångra" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -211,8 +211,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 71 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- DELVIS: 32 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- BYGGT: 72 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- DELVIS: 31 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
