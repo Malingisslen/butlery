@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -20,6 +21,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
+import 'package:butlery/widgets/settings/portion_size_tile.dart';
 
 Future<void> showNutritionSheet(
   BuildContext context, {
@@ -139,6 +141,16 @@ class _NutritionSheetState extends State<NutritionSheet> {
     );
   }
 
+  Future<void> _portionSizeChanged(PortionSize size) async {
+    final l10n = context.l10n;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      l10n.nutritionPortionSizeChosen(portionSizeLabel(l10n, size)),
+      Directionality.of(context),
+    );
+    await _vm.refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -210,6 +222,8 @@ class _NutritionSheetState extends State<NutritionSheet> {
                 onEnterAmount: _enterAmount,
               ),
               if (_showSaved) _savedLine(cs),
+              if (summary.hasPortionSizedLines)
+                NutritionPortionSizeSection(onChanged: _portionSizeChanged),
               const SizedBox(height: AppDimensions.space8),
               _sourceLine(cs),
             ] else ...[
@@ -271,6 +285,8 @@ class _NutritionSheetState extends State<NutritionSheet> {
                 onChange: _pick,
                 onChangeAmount: _enterAmount,
               ),
+              if (summary.hasPortionSizedLines)
+                NutritionPortionSizeSection(onChanged: _portionSizeChanged),
               const SizedBox(height: AppDimensions.space8),
               _sourceLine(cs),
             ],

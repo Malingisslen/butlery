@@ -4,6 +4,7 @@ import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/avatar_write_outcome.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/profile_field.dart';
@@ -170,6 +171,10 @@ abstract class UserRepository extends Repository<UserProfile> {
   /// BUT-643: persist the nutrition-strip choice with a targeted single-field
   /// set in the private settings doc.
   Future<void> setShowNutritionStrip(String userId, bool enabled);
+
+  /// Persist the nutrition portion size (Malin 2026-12-20) with a targeted
+  /// single-field set in the private settings doc.
+  Future<void> setPortionSize(String userId, PortionSize size);
 
   /// Persist the new-recipes-are-public preference with a targeted
   /// single-field set in the private settings doc.

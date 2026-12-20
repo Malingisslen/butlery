@@ -14899,6 +14899,57 @@
   "@settingsNutritionStripSubtitle": {
     "description": "BUT-643 nutrition values."
   },
+  "settingsPortionSizeTitle": "Portion size",
+  "@settingsPortionSizeTitle": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "settingsPortionSizeSubtitle": "Only affects nutrition values: how big a portion the app assumes for pasta, rice and bread when the recipe gives no amount",
+  "@settingsPortionSizeSubtitle": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "settingsPortionSizeChangedTo": "Portion size changed to {size}",
+  "@settingsPortionSizeChangedTo": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "portionSizeSmall": "Small",
+  "@portionSizeSmall": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeNormal": "Regular",
+  "@portionSizeNormal": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeLarge": "Large",
+  "@portionSizeLarge": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeExample": "For example {grams} g dry pasta per person",
+  "@portionSizeExample": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20). grams is the pasta serving at this size.",
+    "placeholders": {
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "nutritionPortionSizeChosen": "You have chosen {size}",
+  "@nutritionPortionSizeChosen": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20). Overline above the change row in the nutrition table.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionChangePortionSize": "Change portion size",
+  "@nutritionChangePortionSize": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
   "licensesLivsmedelsverketHeading": "The Swedish Food Agency's food database",
   "@licensesLivsmedelsverketHeading": {
     "description": "BUT-643 nutrition values."

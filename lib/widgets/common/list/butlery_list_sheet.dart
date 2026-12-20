@@ -46,12 +46,14 @@ Future<T?> showButleryListSheet<T>(
 }
 
 /// Opens a sheet where one of [options] is picked; the current one carries
-/// a check. Returns the picked value, or null when the sheet is dismissed.
+/// a check, and an option in [subtitles] a line under its label. Returns the
+/// picked value, or null when the sheet is dismissed.
 Future<T?> showButleryChoiceSheet<T>(
   BuildContext context, {
   required String title,
   required List<(T, String)> options,
   required T selected,
+  Map<T, String> subtitles = const {},
 }) {
   return showButleryListSheet<T>(
     context,
@@ -60,6 +62,7 @@ Future<T?> showButleryChoiceSheet<T>(
       for (final (value, label) in options)
         _ChoiceRow(
           label: label,
+          subtitle: subtitles[value],
           selected: value == selected,
           onTap: () => Navigator.of(sheetContext).pop(value),
         ),
@@ -72,9 +75,11 @@ class _ChoiceRow extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.subtitle,
   });
 
   final String label;
+  final String? subtitle;
   final bool selected;
   final VoidCallback onTap;
 
@@ -97,13 +102,31 @@ class _ChoiceRow extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    label,
-                    style:
-                        (selected
-                                ? AppTextStyles.labelLarge
-                                : AppTextStyles.bodyMedium)
-                            .copyWith(color: cs.onSurface),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: subtitle == null ? 0 : AppDimensions.space8,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style:
+                              (selected
+                                      ? AppTextStyles.labelLarge
+                                      : AppTextStyles.bodyMedium)
+                                  .copyWith(color: cs.onSurface),
+                        ),
+                        if (subtitle case final line?)
+                          Text(
+                            line,
+                            style: AppTextStyles.captionBase.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 if (selected)

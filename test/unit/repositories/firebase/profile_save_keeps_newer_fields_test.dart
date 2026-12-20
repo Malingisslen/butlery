@@ -5,6 +5,7 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/profile_field.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
@@ -43,6 +44,7 @@ UserProfile _stale() => UserProfile(
   useHouseholdAllergens: true,
   useMealAllergenScope: false,
   showNutritionStrip: false,
+  portionSize: PortionSize.normal,
   pantryAutoAddPrompted: false,
   householdSize: 2,
   fcmToken: 'token-old',
@@ -77,6 +79,7 @@ UserProfile _newer() => _stale().copyWith(
   useHouseholdAllergens: false,
   useMealAllergenScope: true,
   showNutritionStrip: true,
+  portionSize: PortionSize.large,
   pantryAutoAddPrompted: true,
   householdSize: 5,
   fcmToken: 'token-new',
