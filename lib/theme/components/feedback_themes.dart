@@ -177,7 +177,7 @@ class FeedbackThemes {
           color: states.contains(WidgetState.disabled)
               ? AppModeColors.surfaceDisabled(cs.brightness)
               : cs.outline,
-          width: 1.5,
+          width: 1.0,
         );
       }),
       // The checkbox keeps its own locked radius, 6 (tokens.json

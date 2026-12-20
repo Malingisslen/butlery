@@ -231,10 +231,10 @@ void main() {
                 as Map<String, dynamic>)['controls']['checkbox']
             as Map<String, dynamic>;
 
-    test('tokens låser 20 px, radie 6, kant 1,5 och träffyta 48', () {
+    test('tokens låser 20 px, radie 6, kant 1 och träffyta 48', () {
       expect(checkbox['size'], 20);
       expect(checkbox['radius'], 6);
-      expect(checkbox['border'], 1.5);
+      expect(checkbox['border'], 1.0);
       expect(checkbox['hitbox'], 48);
     });
 

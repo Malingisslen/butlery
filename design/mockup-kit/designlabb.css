@@ -517,7 +517,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .rd2-por .b-stepper .n { font-weight: 500; }
 .phone .rd2-row { display: flex; align-items: flex-start; height: 65px; box-sizing: border-box; padding: 7px 0 0 12px; border-top: 1px solid var(--cs-outline-variant); font-size: 15px; }
 .phone .rd2-sec + .rd2-row { height: 68px; padding-top: 10px; }
-.phone .rd2-row .b-checkbox { width: 20px; height: 20px; margin-top: 1px; border-color: var(--cs-on-surface); border-width: 1.5px; }
+.phone .rd2-row .b-checkbox { width: 20px; height: 20px; margin-top: 1px; border-color: var(--cs-on-surface); border-width: 1px; }
 .phone .rd2-row .q { width: 82px; text-align: right; flex: none; margin-top: 0; font-weight: 700; white-space: nowrap; line-height: 22px; }
 .phone .rd2-row .n { margin-left: 32px; flex: 1; padding-right: 12px; line-height: 20px; margin-top: 1px; }
 .phone .rd2-row .sw { flex: none; width: 14px; height: 14px; margin: 14px 24px 0 0; color: var(--cs-on-surface-variant); }
