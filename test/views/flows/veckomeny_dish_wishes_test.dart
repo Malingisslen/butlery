@@ -7,9 +7,16 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
 
+import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/household_dish_wish.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/family/household_dish_wish_service.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/dish_wishes/dish_wishes_coming_along_line.dart';
+import 'package:butlery/widgets/menu/household_week_line.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import 'veckomeny_flow_harness.dart';
@@ -156,5 +163,109 @@ void main() {
     await open(tester, adult: true);
 
     expect(find.text(usualHint), findsOneWidget);
+  });
+
+  group('"N önskningar kommer med"', () {
+    final wish = HouseholdDishWish(
+      id: HouseholdDishWish.idFor('flow-user-1', 'dinner-1'),
+      recipeId: 'dinner-1',
+      recipeOwnerId: 'flow-user-1',
+      recipeTitle: 'Middag 1',
+      proposedBy: 'flow-user-1',
+      votedInBy: const ['flow-user-1'],
+    );
+
+    // A household week saved for the Monday after [flowMonday], so there is a
+    // non-empty week to move to that the suggestion never touched.
+    void seedNextHouseholdWeek() {
+      final here = h.repository.plans.values.single;
+      final start = IsoWeekUtils.weekStartOf(
+        flowMonday.add(const Duration(days: 7)),
+      );
+      final id = IsoWeekUtils.weekIdFor(here.userId, start);
+      h.repository.plans[id] = WeeklyMenuPlan(
+        id: id,
+        userId: here.userId,
+        weekStartDate: start,
+        entries: [
+          for (final e in here.entries)
+            WeeklyMenuPlanEntry(
+              id: 'next-${e.id}',
+              day: e.day,
+              slot: e.slot,
+              recipeId: e.recipeId,
+              recipeTitle: e.recipeTitle,
+            ),
+        ],
+        createdAt: flowMonday,
+        updatedAt: flowMonday,
+        householdId: 'hh1',
+      );
+    }
+
+    Future<WeeklyMenuPlanViewModel> placeWished(WidgetTester tester) async {
+      final planVm = tester
+          .element(find.byType(HouseholdWeekLine))
+          .read<WeeklyMenuPlanViewModel>();
+      await withClock(Clock.fixed(flowMonday), () async {
+        await planVm.applyGeneratedMenu(
+          {
+            'Middag': [flowDinner(1), flowDinner(2)],
+          },
+          now: flowMonday,
+          dishWishes: DishWishPlacementResult(
+            householdId: 'hh1',
+            placed: [wish],
+          ),
+        );
+        await tester.pumpAndSettle();
+      });
+      return planVm;
+    }
+
+    testWidgets('shows on the week the suggestion placed wishes in, and not '
+        'on another non-empty week nor after coming back', (tester) async {
+      makeHouseholdWeek(dishes: 2);
+      seedNextHouseholdWeek();
+      await open(tester, adult: true);
+      expect(find.byKey(DishWishesComingAlongLine.lineKey), findsNothing);
+
+      final planVm = await placeWished(tester);
+      expect(find.text('1 önskning kommer med'), findsOneWidget);
+
+      await withClock(Clock.fixed(flowMonday), () async {
+        await planVm.nextWeek();
+        await tester.pumpAndSettle();
+      });
+      expect(planVm.plan?.entries, isNotEmpty);
+      expect(find.byKey(DishWishesComingAlongLine.lineKey), findsNothing);
+
+      await withClock(Clock.fixed(flowMonday), () async {
+        await planVm.previousWeek();
+        await tester.pumpAndSettle();
+      });
+      expect(find.byKey(DishWishesComingAlongLine.lineKey), findsNothing);
+    });
+
+    testWidgets('a suggestion that placed no wishes shows no line', (
+      tester,
+    ) async {
+      makeHouseholdWeek(dishes: 2);
+      await open(tester, adult: true);
+      final planVm = tester
+          .element(find.byType(HouseholdWeekLine))
+          .read<WeeklyMenuPlanViewModel>();
+      await withClock(Clock.fixed(flowMonday), () async {
+        await planVm.applyGeneratedMenu(
+          {
+            'Middag': [flowDinner(1)],
+          },
+          now: flowMonday,
+          dishWishes: const DishWishPlacementResult(householdId: 'hh1'),
+        );
+        await tester.pumpAndSettle();
+      });
+      expect(find.byKey(DishWishesComingAlongLine.lineKey), findsNothing);
+    });
   });
 }

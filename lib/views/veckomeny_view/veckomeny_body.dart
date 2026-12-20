@@ -234,13 +234,15 @@ class VeckomenyBody extends StatelessWidget {
                   const VeckomenyCookingSessionCard(),
                   ?draftCard,
                   const HouseholdWeekLine(),
-                  // Only after "Föreslå veckomeny" has placed wishes, never
+                  // Only on the week "Föreslå veckomeny" placed wishes in, never
                   // in the empty week when it opens.
                   if (realtimeMenuId == null &&
                       (context.watch<HouseholdWeekViewModel?>()?.active ??
                           false))
                     DishWishesComingAlongLine(
-                      count: viewModel.lastDishWishes.count,
+                      count: context
+                          .watch<WeeklyMenuPlanViewModel>()
+                          .dishWishesPlaced,
                       weekIsEmpty: weekState == WeekFillState.empty,
                     ),
                   // A new generation would overwrite the menu for everyone;
