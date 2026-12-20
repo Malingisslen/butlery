@@ -177,7 +177,7 @@
 /* ---------- Checkbox ---------- */
 .b-checkbox {
   width: 20px; height: 20px; flex: none; border-radius: 6px;
-  border: 1.5px solid var(--cs-outline); background: var(--cs-raised);
+  border: 1px solid var(--cs-outline); background: var(--cs-raised);
   display: inline-flex; align-items: center; justify-content: center; color: var(--cs-on-ink);
 }
 .b-checkbox.on { background: var(--cs-ink); border-color: var(--cs-ink); }
