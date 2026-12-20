@@ -97,7 +97,9 @@ class NutritionBaths {
     r'|quinoa|majonnäs|ketchup|senap|crème|gurka|citron|sallad|vatten'
     r'|buljong)',
   );
-  static final _breading = RegExp(r'ströbröd|panko|paner|smet|tempura|mjöl');
+  static final _breading = RegExp(
+    r'ströbröd|panko|paner|smet|tempura|mjöl(?![a-zåäö])',
+  );
   static const _servedSections = {
     'servering',
     'garnering',
