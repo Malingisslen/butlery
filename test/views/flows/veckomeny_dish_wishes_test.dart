@@ -166,10 +166,12 @@ void main() {
   });
 
   group('"N önskningar kommer med"', () {
+    // Owned by the recipe factory's owner, so the placed dish matches the
+    // wish on recipe id and owner as a real suggestion's would.
     final wish = HouseholdDishWish(
-      id: HouseholdDishWish.idFor('flow-user-1', 'dinner-1'),
+      id: HouseholdDishWish.idFor('test_user', 'dinner-1'),
       recipeId: 'dinner-1',
-      recipeOwnerId: 'flow-user-1',
+      recipeOwnerId: 'test_user',
       recipeTitle: 'Middag 1',
       proposedBy: 'flow-user-1',
       votedInBy: const ['flow-user-1'],
@@ -203,7 +205,10 @@ void main() {
       );
     }
 
-    Future<WeeklyMenuPlanViewModel> placeWished(WidgetTester tester) async {
+    Future<WeeklyMenuPlanViewModel> placeWished(
+      WidgetTester tester, {
+      List<HouseholdDishWish>? placed,
+    }) async {
       final planVm = tester
           .element(find.byType(HouseholdWeekLine))
           .read<WeeklyMenuPlanViewModel>();
@@ -215,7 +220,7 @@ void main() {
           now: flowMonday,
           dishWishes: DishWishPlacementResult(
             householdId: 'hh1',
-            placed: [wish],
+            placed: placed ?? [wish],
           ),
         );
         await tester.pumpAndSettle();
@@ -245,6 +250,31 @@ void main() {
         await tester.pumpAndSettle();
       });
       expect(find.byKey(DishWishesComingAlongLine.lineKey), findsNothing);
+    });
+
+    testWidgets('counts only the wished dishes that are in the week when it '
+        'is placed', (tester) async {
+      makeHouseholdWeek(dishes: 2);
+      await open(tester, adult: true);
+
+      // The result names two wishes; the menu applied lacks 'swapped-out',
+      // as after that wished dish was swapped out in Lista.
+      await placeWished(
+        tester,
+        placed: [
+          wish,
+          HouseholdDishWish(
+            id: HouseholdDishWish.idFor('test_user', 'swapped-out'),
+            recipeId: 'swapped-out',
+            recipeOwnerId: 'test_user',
+            recipeTitle: 'Bytt bort',
+            proposedBy: 'flow-user-1',
+            votedInBy: const ['flow-user-1'],
+          ),
+        ],
+      );
+      expect(find.text('1 önskning kommer med'), findsOneWidget);
+      expect(find.textContaining('2 önskningar'), findsNothing);
     });
 
     testWidgets('a suggestion that placed no wishes shows no line', (

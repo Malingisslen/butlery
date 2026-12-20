@@ -38,7 +38,7 @@ class DishWishPlacementResult {
   /// The wishes whose dish went into the suggestion, in placement order.
   final List<HouseholdDishWish> placed;
 
-  /// For "N önskningar kommer med" after "Få förslag".
+  /// The wishes placed in the suggestion, before any later edit.
   int get count => placed.length;
 
   /// [entries] with `proposedBy` and `votedInBy` (the account hearts) of the
@@ -63,13 +63,26 @@ class DishWishPlacementResult {
     );
   }
 
+  /// The placed wishes whose dish is among [plan]'s entries not in
+  /// [before], when [plan] is the week of the household whose wishes were
+  /// placed: a wished dish swapped out before it was placed is not counted.
+  int countPlaced(WeeklyMenuPlan plan, Set<String> before) {
+    if (placed.isEmpty || householdId == null) return 0;
+    if (plan.householdId != householdId) return 0;
+    final added = [
+      for (final entry in plan.entries)
+        if (!before.contains(entry.id)) entry,
+    ];
+    return placed.where((w) => added.any((e) => _holds(e, w))).length;
+  }
+
+  static bool _holds(WeeklyMenuPlanEntry entry, HouseholdDishWish wish) =>
+      wish.recipeId == entry.recipeId &&
+      (entry.recipeOwnerId == null ||
+          entry.recipeOwnerId == wish.recipeOwnerId);
+
   WeeklyMenuPlanEntry? _stamped(WeeklyMenuPlanEntry entry) {
-    final wish = placed.firstWhereOrNull(
-      (w) =>
-          w.recipeId == entry.recipeId &&
-          (entry.recipeOwnerId == null ||
-              entry.recipeOwnerId == w.recipeOwnerId),
-    );
+    final wish = placed.firstWhereOrNull((w) => _holds(entry, w));
     if (wish == null) return null;
     return entry.copyWith(
       proposedBy: wish.proposedBy,

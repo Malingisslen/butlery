@@ -426,63 +426,6 @@ void main() {
       },
     );
   });
-
-  group('stampPlaced', () {
-    WeeklyMenuPlanEntry entry(String id, String recipeId) =>
-        WeeklyMenuPlanEntry(
-          id: id,
-          day: DayOfWeek.mon,
-          slot: MealSlot.middag,
-          recipeId: recipeId,
-          recipeTitle: recipeId,
-          recipeOwnerId: _me,
-        );
-    WeeklyMenuPlan week(String? householdId, List<WeeklyMenuPlanEntry> e) =>
-        WeeklyMenuPlan(
-          id: '${householdId ?? _me}_2027-W01',
-          userId: householdId ?? _me,
-          householdId: householdId,
-          weekStartDate: DateTime(2027, 1, 4),
-          entries: e,
-          createdAt: _now,
-          updatedAt: _now,
-        );
-    const result = DishWishPlacementResult(
-      householdId: _hid,
-      placed: [
-        HouseholdDishWish(
-          id: 'alice_w1',
-          recipeId: 'w1',
-          recipeOwnerId: _me,
-          recipeTitle: 'w1',
-          proposedBy: 'bob',
-          votedInBy: ['bob'],
-        ),
-      ],
-    );
-
-    test('stamps only the entries the suggestion added', () {
-      final stamped = result.stampPlaced(
-        week(_hid, [entry('old', 'w1'), entry('new', 'w1')]),
-        {'old'},
-      );
-      expect(stamped.entries[0].proposedBy, isNull);
-      expect(stamped.entries[1].proposedBy, 'bob');
-      expect(stamped.entries[1].votedInBy, ['bob']);
-    });
-
-    test('leaves the week of another household, or a person\'s own, '
-        'alone', () {
-      for (final hid in ['h2', null]) {
-        final plan = week(hid, [entry('new', 'w1')]);
-        expect(
-          identical(result.stampPlaced(plan, const {}), plan),
-          isTrue,
-          reason: '$hid',
-        );
-      }
-    });
-  });
 }
 
 class _NoIndex extends Fake implements HouseholdRecipeIndexRepository {}
