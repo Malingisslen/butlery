@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "f7c5b85fbdba68165aa89a2c7443b94ad68b0ebdbcdc9baeea109ccb6bf8b99a",
+  "nutritionCsvSha256": "913476b50d8444f54e4a79fd614672d1dd41b93f0da8dcd7138d05f47856e122",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -3313,6 +3313,10 @@
       "food": 881,
       "gPerDl": 50
     },
+    "kimchi": {
+      "food": 502,
+      "gPerDl": 100
+    },
     "kinesisk broccoli": {
       "food": 325,
       "units": {
@@ -4674,6 +4678,10 @@
         "st": 15
       }
     },
+    "mirin": {
+      "food": 2007,
+      "gPerDl": 110
+    },
     "miso": {
       "food": 908,
       "gPerDl": 110
@@ -5333,6 +5341,10 @@
     "pinto bönor": {
       "food": 877,
       "gPerDl": 80
+    },
+    "piri piri": {
+      "food": 1968,
+      "gPerDl": 110
     },
     "pisco": {
       "food": 1921,
@@ -9551,6 +9563,8 @@
     "kikärtor konserverade": "kikärtor på burk",
     "kikärtsbullar": "falafel",
     "kikärtsröra": "hummus",
+    "kimchi base": "kimchi",
+    "kimchibas": "kimchi",
     "kinakål": "salladskål",
     "kinarättika": "daikon",
     "kinaärtor": "haricots verts platta",
@@ -10238,6 +10252,9 @@
     "pintobönor": "pinto bönor",
     "pintobönor torra": "torkade pintobönor",
     "piplök": "salladslök",
+    "piri piri sås": "piri piri",
+    "piri-piri": "piri piri",
+    "piripiri": "piri piri",
     "pistage": "pistagenötter",
     "pistasch": "pistagenöt",
     "pistasch olja": "pistascholja",

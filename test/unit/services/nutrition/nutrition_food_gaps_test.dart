@@ -79,6 +79,16 @@ void main() {
     '200 g Philadelphia Original':
         'counted Färskost cream cheese fett 27% 200.0',
     '1 dl matyoghurt': 'counted Yoghurt naturell fett 3% berikad 100.0',
+    '400 g Zeta Linguine Casa Di Luca': 'counted Pasta okokt 400.0',
+    '500 g Anamma Baljväxtfärs': 'noMatch null null',
+    '1 liter Kelda® Thaisoppa': 'noMatch null null',
+    '2 dl Felix Ketchup': 'counted Ketchup 220.0',
+    '1 burk Santa Maria Svarta bönor':
+        'counted Svarta bönor konserv. u. lag 250.0',
+    '2 dl Felix': 'noMatch null null',
+    '2 msk mirin': 'counted Sweet chilisås 33.0',
+    '2 msk kimchi base': 'counted Grönsaker blandade fermenterade 30.0',
+    '1 tsk piri piri': 'counted Chilisås tomat 5.5',
     '100 g Kvibille Ädel': 'counted Ädelost blågrön mögelost fett 30% 100.0',
   };
 

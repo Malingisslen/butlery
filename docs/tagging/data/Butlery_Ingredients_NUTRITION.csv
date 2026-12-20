@@ -1961,3 +1961,6 @@ farm-butter,bondsmör,food,29,Smör fett 80%,-,95,paket:500,,,,butlery,agent,
 ,syrad grädde,food,7137,Crème fraiche fett 32%,-,100,,,,syrad grädde 30%,butlery,agent,närmaste: crème fraiche 32 %; syrad grädde är 30 % hos Arla
 ,lätt syrad grädde,food,7139,Crème fraiche lätt fett 13%,-,100,,,,syrad grädde lätt;syrad grädde 15%,butlery,agent,närmaste: lätt crème fraiche 13 %; lätt syrad grädde är 15 % hos Arla
 ,laxsida,food,1255,Lax odlad Norge fjordlax rå,-,,,,,laxsidor;sida lax,butlery,agent,en hel sida väger flera hundra gram och kan inte gissas; vikten måste stå i receptet
+,mirin,food,2007,Sweet chilisås,-,110,,,,,butlery,agent,närmaste: Sweet chilisås (mirin är mest socker och ris)
+,kimchi,food,502,Grönsaker blandade fermenterade,-,100,,,,kimchi base;kimchibas,butlery,agent,närmaste: fermenterade grönsaker
+,piri piri,food,1968,Chilisås tomat,-,110,,,,piri-piri;piripiri;piri piri sås,butlery,agent,närmaste: Chilisås tomat (som sriracha)
