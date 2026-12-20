@@ -9,6 +9,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/widgets/menu/dish_wishes/dish_wishes_coming_along_line.dart';
 import 'package:butlery/widgets/menu/household_week_line.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -233,6 +234,15 @@ class VeckomenyBody extends StatelessWidget {
                   const VeckomenyCookingSessionCard(),
                   ?draftCard,
                   const HouseholdWeekLine(),
+                  // Only after "Föreslå veckomeny" has placed wishes, never
+                  // in the empty week when it opens.
+                  if (realtimeMenuId == null &&
+                      (context.watch<HouseholdWeekViewModel?>()?.active ??
+                          false))
+                    DishWishesComingAlongLine(
+                      count: viewModel.lastDishWishes.count,
+                      weekIsEmpty: weekState == WeekFillState.empty,
+                    ),
                   // A new generation would overwrite the menu for everyone;
                   // an account that cannot edit the household week plans
                   // nothing.
