@@ -19,6 +19,7 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
@@ -136,6 +137,7 @@ Future<WeekEditRig> pumpWeekEdit(
   bool onShoppingList = false,
   double textScale = 1,
   Future<List<ManualAddFinding>> Function(List<Recipe>)? findingsFor,
+  Future<Lexicon?> Function()? loadLexicon,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final service = HouseholdWeekService();
@@ -202,7 +204,8 @@ Future<WeekEditRig> pumpWeekEdit(
               createField: (w) {
                 final field = WeekEditViewModel(
                   week: w,
-                  loadLexicon: () => const CodeLexiconProvider().load(),
+                  loadLexicon:
+                      loadLexicon ?? () => const CodeLexiconProvider().load(),
                   recipes: () => library,
                   scope: () => scope,
                 );
