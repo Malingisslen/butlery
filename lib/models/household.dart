@@ -25,6 +25,10 @@ import 'package:uuid/uuid.dart';
 export 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
 
+/// The "Mitt hem" household id a person chose, or null for none
+/// ([Household.pickActive]'s `homeHouseholdId`).
+typedef HomeHouseholdLookup = String? Function(String userId);
+
 /// One member of a [Household].
 ///
 /// Permission semantics (mirrors `SharedListPermission`):
@@ -200,6 +204,16 @@ class Household {
     }
     return best;
   }
+
+  /// Whether this household's week can apply to [userId]: a member, two or
+  /// more members, linked to a group and its week started.
+  /// Its server twin is `householdWeekCanApply` in
+  /// functions/src/family/household-week-handover.ts.
+  bool weekCanApplyFor(String userId) =>
+      memberUserIds.contains(userId) &&
+      memberUserIds.length >= 2 &&
+      isLinkedToGroup &&
+      householdWeekStartedAt != null;
 
   /// Default Swedish household name.
   static const String defaultName = 'Vårt hushåll';

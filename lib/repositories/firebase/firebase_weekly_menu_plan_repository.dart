@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 
@@ -17,20 +18,13 @@ import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 ///
 /// Top-level collection (one doc per user per ISO week). Doc ID is
 /// `{userId}_{YYYY}-W{WW}` so generation re-runs upsert into the same
-/// document instead of creating duplicates. Owner-scoped via the userId
-/// prefix in the doc ID — see firestore.rules.
+/// document instead of creating duplicates.
 ///
-/// The doc-ID prefix ranges below stop at `{userId}_` plus a U+F8FF sentinel,
-/// and that sentinel is load-bearing: without it the bounds collapse to
-/// `>= x AND < x`, which matches zero documents — silently emptying the GDPR
-/// export and turning the recipe-delete cascade into a no-op rather than
-/// failing. Always spell it as the six-character escape, never as a literal
-/// U+F8FF character: the literal renders as nothing, so the range reads as
-/// degenerate and gets re-reported as a bug (BUT-1690 was filed that way).
-/// `test/architecture/architecture_test.dart` enforces the escape spelling.
+/// A list of a person's weeks filters on `userId`: `firestore.rules` checks
+/// a list against the stored owner, and refuses a doc-ID range (BUT-2581).
 class FirebaseWeeklyMenuPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
-    implements WeeklyMenuPlanRepository {
+    implements WeeklyMenuPlanRepository, OwnUpcomingWeeksReader {
   FirebaseWeeklyMenuPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -225,22 +219,7 @@ class FirebaseWeeklyMenuPlanRepository
 
   @override
   Future<int> deleteAllByUser(String userId) async {
-    // GDPR cascade: caller must be deleting their own data. The doc-ID
-    // prefix already binds rows to userId, but client-side ownership
-    // assertion guards against a misuse where a caller passes a
-    // different userId after authenticating.
-    await validateOwnership(
-      currentUserId: requireCurrentUserId(),
-      resourceOwnerId: userId,
-      resourceType: collectionName,
-    );
-
-    // Doc IDs are prefixed with userId, so a range query bounded by the
-    // prefix gives us only this user's docs without an extra index.
-    final snapshot = await collection
-        .where(FieldPath.documentId, isGreaterThanOrEqualTo: '${userId}_')
-        .where(FieldPath.documentId, isLessThan: '${userId}_\uf8ff')
-        .get();
+    final snapshot = await _ownWeeks(userId);
 
     if (snapshot.docs.isEmpty) return 0;
 
@@ -256,31 +235,18 @@ class FirebaseWeeklyMenuPlanRepository
     required String userId,
     required String recipeId,
   }) async {
-    final actorId = requireCurrentUserId();
-    await validateOwnership(
-      currentUserId: actorId,
-      resourceOwnerId: userId,
-      resourceType: collectionName,
-    );
+    final snapshot = await _ownWeeks(userId);
 
     // BUT-893: logged once at the user level, not per plan — the cascade is
     // naturally one-per-user, so a row per document would say the same thing
     // N times.
     logPermissionCheck(
-      userId: actorId,
+      userId: requireCurrentUserId(),
       resource: '$collectionName/user:$userId',
       operation: 'removeRecipeFromAllPlans',
       granted: true,
       auditRepository: auditRepository,
     );
-
-    // Doc-ID prefix range gives us only this user's plans — same trick as
-    // deleteAllByUser. Typical user has 4–12 plans so a single read +
-    // in-memory filter is cheap; saves an extra denormalized index.
-    final snapshot = await collection
-        .where(FieldPath.documentId, isGreaterThanOrEqualTo: '${userId}_')
-        .where(FieldPath.documentId, isLessThan: '${userId}_\uf8ff')
-        .get();
 
     if (snapshot.docs.isEmpty) return 0;
 
@@ -359,23 +325,59 @@ class FirebaseWeeklyMenuPlanRepository
     String userId, {
     int maxDocuments = 260,
   }) async {
-    // GDPR Article 20: caller must be exporting their own data. Doc-ID
-    // prefix already binds rows to userId, but ownership assertion here
-    // guards against a misuse where a caller passes another userId.
+    final snapshot = await _ownWeeks(userId, limit: maxDocuments);
+    return snapshot.docs
+        .map((doc) => <String, dynamic>{'id': doc.id, 'data': doc.data()})
+        .toList();
+  }
+
+  /// The weeks [userId] owns, for the export and the account and recipe
+  /// cleanups. The caller must be [userId]: the ownership assertion guards
+  /// against a caller passing another userId.
+  Future<QuerySnapshot<Map<String, dynamic>>> _ownWeeks(
+    String userId, {
+    int? limit,
+  }) async {
+    await validateOwnership(
+      currentUserId: requireCurrentUserId(),
+      resourceOwnerId: userId,
+      resourceType: collectionName,
+    );
+    final mine = collection.where('userId', isEqualTo: userId);
+    return (limit == null ? mine : mine.limit(limit)).get();
+  }
+
+  @override
+  Future<List<WeeklyMenuPlan>> fetchOwnUpcomingWeeks({
+    required String userId,
+    required DateTime fromWeekStart,
+    int limit = 12,
+  }) async {
     await validateOwnership(
       currentUserId: requireCurrentUserId(),
       resourceOwnerId: userId,
       resourceType: collectionName,
     );
 
-    final snapshot = await collection
-        .where(FieldPath.documentId, isGreaterThanOrEqualTo: '${userId}_')
-        .where(FieldPath.documentId, isLessThan: '${userId}_\uf8ff')
-        .limit(maxDocuments)
-        .get();
-
-    return snapshot.docs
-        .map((doc) => <String, dynamic>{'id': doc.id, 'data': doc.data()})
-        .toList();
+    // One get per week. A missing week costs a read.
+    final docs = await Future.wait([
+      for (var i = 0; i < limit; i++)
+        collection
+            .doc(
+              IsoWeekUtils.weekIdFor(
+                userId,
+                DateTime(
+                  fromWeekStart.year,
+                  fromWeekStart.month,
+                  fromWeekStart.day + 7 * i,
+                ),
+              ),
+            )
+            .get(),
+    ]);
+    return [
+      for (final doc in docs)
+        if (doc.exists) fromFirestore(doc),
+    ].where((plan) => plan.entries.isNotEmpty).toList();
   }
 }

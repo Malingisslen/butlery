@@ -24774,6 +24774,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Someone in the household has already changed this item.';
 
   @override
+  String get householdJoinOwnWeeksSentence =>
+      'Your own weeks stay under Templates and saved menus.';
+
+  @override
+  String get ownWeeksSectionTitle => 'Your own weeks';
+
+  @override
+  String get ownWeeksLoadFailed => 'Your own weeks could not be loaded.';
+
+  @override
+  String ownWeekRowTitle(int week) {
+    return 'Week $week';
+  }
+
+  @override
   String get householdJoinPantrySentence =>
       'Your pantry items are combined with the household\'s, and this can\'t be undone.';
 
@@ -25021,6 +25036,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminProposalNutritionEdit => 'Change';
+
+  @override
+  String get homeHouseholdSection => 'My home';
+
+  @override
+  String get homeHouseholdSheetTitle => 'Which household is your home?';
+
+  @override
+  String get homeHouseholdSheetHint =>
+      'The weekly menu, shopping list and pantry follow your home.';
+
+  @override
+  String get homeHouseholdSharedWeek => 'Shared week';
+
+  @override
+  String get homeHouseholdNoSharedWeek => 'No shared week';
+
+  @override
+  String get homeHouseholdCopyNote =>
+      'You get a copy of this week\'s and the coming weeks\' dishes as your own week.';
+
+  @override
+  String get homeHouseholdChoose => 'Choose';
+
+  @override
+  String homeHouseholdChanged(String name) {
+    return 'Your home is now $name';
+  }
+
+  @override
+  String get homeHouseholdChangeFailed => 'Could not change home. Try again.';
+
+  @override
+  String get homeHouseholdGone => 'The household no longer exists.';
 
   @override
   String get weekEditHint =>

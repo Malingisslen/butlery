@@ -14,6 +14,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
@@ -128,6 +129,18 @@ void main() {
 
     expect(find.text('Mån 13'), findsOneWidget);
     expect(find.text('Sön 19'), findsOneWidget);
+  });
+
+  testWidgets('each of the seven day rows is ruled off with a hairline', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host());
+
+    final rows = find.byType(ButleryItemRow);
+    expect(rows, findsNWidgets(7));
+    for (final row in tester.widgetList<ButleryItemRow>(rows)) {
+      expect(row.hairline, isTrue);
+    }
   });
 
   testWidgets('today carries I DAG on its row, in this week only', (

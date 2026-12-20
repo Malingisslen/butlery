@@ -18,6 +18,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/family/own_allergen_share_mirror.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/user_service/home_household_writer.dart';
 import 'package:butlery/services/user_service/profile_cache.dart';
 import 'package:butlery/services/user_service/profile_lookups.dart';
 import 'package:butlery/services/user_service/own_profile_port.dart';
@@ -102,6 +103,10 @@ class UserService extends ChangeNotifier
     allergenShareMirror: _allergenShareMirror,
   );
   late final ProfileStatusWriter _status = ProfileStatusWriter(
+    port: _port,
+    repository: _repository,
+  );
+  late final HomeHouseholdWriter _home = HomeHouseholdWriter(
     port: _port,
     repository: _repository,
   );
@@ -415,6 +420,10 @@ class UserService extends ChangeNotifier
   @override
   Future<void> markPantryAutoAddPrompted() =>
       _settings.markPantryAutoAddPrompted();
+
+  @override
+  Future<HomeHouseholdChange> setHomeHousehold(String? householdId) =>
+      _home.setHomeHousehold(householdId);
 
   @override
   Future<void> markActivityFeedHintSeen() =>

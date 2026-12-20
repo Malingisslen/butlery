@@ -99,3 +99,16 @@ and malformed shapes when the validator changes.
   DOC-READ gate (`get(households/{hid})` + uid in `memberUserIds`), not a path segment —
   every test must seed the household first. Household-admin is separate from app-level
   `isAdmin()`.
+- **A `get(collection/{id})`-then-`.data.get()` chain needs an `exists()` guard or it
+  fails OPEN on a missing doc**: `otherIsMinor(uid) = exists(users/{uid}) &&
+  get(users/{uid}).data.get('isMinor', false)==true`. Same pattern for any "allowed only
+  if a seeded relationship doc exists" gate — pair a no-doc deny with the identical
+  actor+body succeeding once the doc is seeded. (Moved here from the core card
+  2026-12-19 to keep that card under its cap; text unchanged.)
+- **Rules-are-not-filters on a LIST query is a question about the query's CONSTRAINTS, so
+  measure it with the Dart query copied verbatim** (`export-queries-rules.test.ts`, BUT-2581).
+  An equality filter on the field a `get()`-based limb reads (`householdId ==`,
+  `conversationId ==`) and `memberPermissions.<uid> != null` against `uid in
+  resource.data.memberPermissions` are both provable; a path-gated subcollection is provable
+  under any `orderBy(documentId())`/`startAfter`/`documentId() >=`. A group `messages` query
+  lacking `sentAt >= memberSince` is refused even when it also filters `senderId == uid`.

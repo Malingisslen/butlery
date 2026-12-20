@@ -45,6 +45,7 @@ void main() {
       return callable;
     });
     repo = FirebaseHouseholdWeekPlanRepository(
+      homeHouseholdFor: (_) => null,
       firestore: FakeFirebaseFirestore(),
       authRepository: FakeAuthRepository()
         ..setAuthState(

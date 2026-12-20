@@ -4,6 +4,7 @@ library;
 
 import 'package:get_it/get_it.dart';
 
+import 'package:butlery/core/di/home_household_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
@@ -11,6 +12,7 @@ import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/household_week_owner_resolver.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
@@ -34,11 +36,17 @@ abstract final class WeekPlanRegistrations {
         mealBoxHousehold: mealBoxHousehold,
       ),
     );
+    // The person's own weeks, never the household's: the router would hand
+    // back the household week the sheet is shown over.
+    container.registerLazySingleton<OwnUpcomingWeeksReader>(
+      () => container<FirebaseWeeklyMenuPlanRepository>(),
+    );
     container.registerLazySingleton<FirebaseHouseholdWeekPlanRepository>(
       () => FirebaseHouseholdWeekPlanRepository(
         authRepository: container<AuthRepository>(),
         auditRepository: container<FirebaseAuditRepository>(),
         mealBoxHousehold: mealBoxHousehold,
+        homeHouseholdFor: homeHouseholdFromProfile(container),
       ),
     );
     container.registerLazySingleton<HouseholdWeekScope>(

@@ -9,9 +9,11 @@ import 'package:butlery/models/diner_profile.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/family/home_household_viewmodel.dart';
 import 'package:butlery/viewmodels/family/min_familj_viewmodel.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/family_widgets.dart';
+import 'package:butlery/views/family/home_household_section.dart';
 import 'package:butlery/views/family/household_portions_sheet.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -31,8 +33,11 @@ class MinFamiljView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => MinFamiljViewModel()..load(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => MinFamiljViewModel()..load()),
+        ChangeNotifierProvider(create: (_) => HomeHouseholdViewModel()..load()),
+      ],
       child: _MinFamiljContent(backTo: backTo),
     );
   }
@@ -91,6 +96,7 @@ class _MinFamiljContent extends StatelessWidget {
                 const SizedBox(height: AppDimensions.space16),
                 const PageRule.inline(),
                 _peopleSection(context, vm, l10n),
+                const HomeHouseholdSection(),
                 ButleryListSection(
                   title: l10n.familyMealsSection,
                   rows: const [_PortionsRow()],

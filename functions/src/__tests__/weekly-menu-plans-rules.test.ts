@@ -36,6 +36,8 @@ import {
   MAX_CONTRIBUTOR_UIDS,
 } from "../groups/remove-chat-group-member";
 import * as path from "path";
+import firebase from "firebase/compat/app";
+import "firebase/compat/firestore";
 import {
   initializeTestEnvironment,
   RulesTestEnvironment,
@@ -1503,6 +1505,144 @@ test("V9: someone else cannot write variants on a person's week", async () => {
     env.authenticatedContext(STRANGER_UID).firestore()
       .doc(`weekly_menu_plans/${OWNER_UID}_2026-W43`)
       .set(planBody(OWNER_UID, { variants: [variantRow()] })),
+  );
+});
+
+// ---------------------------------------------------------------------------
+// BUT-2581: the Art. 15 export (`exportAllByUser`), the recipe scrub
+// (`removeRecipeFromAllPlans`) and `deleteAllByUser` list a person's weeks with
+// `where('userId', '==', uid)`. The list rule pins that field; `get` stays on
+// the id so a week with no document can still be read.
+// ---------------------------------------------------------------------------
+
+const LIST_OWN_ID = `${OWNER_UID}_2026-W40`;
+const LIST_OTHER_ID = `${STRANGER_UID}_2026-W40`;
+
+async function seedListWeeks(): Promise<void> {
+  await seed(LIST_OWN_ID, planBody(OWNER_UID));
+  await seed(LIST_OTHER_ID, planBody(STRANGER_UID));
+}
+
+test("LQ1: the owner lists their own weeks by userId, as the export does", async () => {
+  await seedListWeeks();
+  const snap = await assertSucceeds(
+    env
+      .authenticatedContext(OWNER_UID)
+      .firestore()
+      .collection("weekly_menu_plans")
+      .where("userId", "==", OWNER_UID)
+      .limit(260)
+      .get()
+  );
+  const ids = snap.docs.map((d: { id: string }) => d.id);
+  if (!ids.includes(LIST_OWN_ID)) throw new Error(`own week missing: ${ids}`);
+  if (ids.includes(LIST_OTHER_ID)) throw new Error(`other's week listed: ${ids}`);
+});
+
+test("LQ2: the owner lists their own weeks by userId with no limit, as the recipe scrub does", async () => {
+  await seedListWeeks();
+  await assertSucceeds(
+    env
+      .authenticatedContext(OWNER_UID)
+      .firestore()
+      .collection("weekly_menu_plans")
+      .where("userId", "==", OWNER_UID)
+      .get()
+  );
+});
+
+test("LQ3: someone else cannot list the owner's weeks by userId", async () => {
+  await seedListWeeks();
+  await assertFails(
+    env
+      .authenticatedContext(STRANGER_UID)
+      .firestore()
+      .collection("weekly_menu_plans")
+      .where("userId", "==", OWNER_UID)
+      .get()
+  );
+});
+
+test("LQ4: an unfiltered list is refused even to an owner", async () => {
+  await seedListWeeks();
+  await assertFails(
+    env
+      .authenticatedContext(OWNER_UID)
+      .firestore()
+      .collection("weekly_menu_plans")
+      .limit(10)
+      .get()
+  );
+});
+
+test("LQ5: a signed-out list by userId is refused", async () => {
+  await seedListWeeks();
+  await assertFails(
+    env
+      .unauthenticatedContext()
+      .firestore()
+      .collection("weekly_menu_plans")
+      .where("userId", "==", OWNER_UID)
+      .get()
+  );
+});
+
+// LQ6: the reason `get` stays on the id. The week is deleted first so its
+// absence does not depend on which tests ran before.
+test("LQ6: the owner reads a week with no document by id; someone else cannot", async () => {
+  const missing = `${OWNER_UID}_2099-W01`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`weekly_menu_plans/${missing}`).delete();
+  });
+  const snap = await assertSucceeds(
+    env.authenticatedContext(OWNER_UID).firestore()
+      .doc(`weekly_menu_plans/${missing}`).get()
+  );
+  if (snap.exists) throw new Error("week should be absent");
+  await assertFails(
+    env.authenticatedContext(STRANGER_UID).firestore()
+      .doc(`weekly_menu_plans/${missing}`).get()
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Hushållet del 5a-ii: "Dina egna veckor" reads the owner's coming weeks one
+// document at a time (`fetchOwnUpcomingWeeks`). Measured here.
+// ---------------------------------------------------------------------------
+
+test("MEASUREMENT: an id-range list query is refused even to the owner", async () => {
+  await env.withSecurityRulesDisabled(async (admin) => {
+    await admin
+      .firestore()
+      .doc(`weekly_menu_plans/${OWNER_UID}_2026-W52`)
+      .set(planBody(OWNER_UID));
+  });
+  const ctx = env.authenticatedContext(OWNER_UID);
+  await assertFails(
+    ctx
+      .firestore()
+      .collection("weekly_menu_plans")
+      .where(firebase.firestore.FieldPath.documentId(), ">=", `${OWNER_UID}_2026-W52`)
+      .where(firebase.firestore.FieldPath.documentId(), "<", `${OWNER_UID}_\uf8ff`)
+      .limit(12)
+      .get()
+  );
+});
+
+test("the owner reads a coming week by id, and a missing one too", async () => {
+  const ctx = env.authenticatedContext(OWNER_UID);
+  const db = ctx.firestore();
+  const found = await assertSucceeds(
+    db.doc(`weekly_menu_plans/${OWNER_UID}_2026-W52`).get()
+  );
+  if (!found.exists) throw new Error("seeded week not found");
+  await assertSucceeds(db.doc(`weekly_menu_plans/${OWNER_UID}_2027-W01`).get());
+});
+
+test("someone else cannot read the owner's coming week by id", async () => {
+  const ctx = env.authenticatedContext(STRANGER_UID);
+  await assertFails(
+    ctx.firestore().doc(`weekly_menu_plans/${OWNER_UID}_2026-W52`).get()
   );
 });
 

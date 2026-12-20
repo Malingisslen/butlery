@@ -170,6 +170,28 @@ void main() {
         expect(int.parse(chosen!.group(1)!), kMaxVariantChosenLength);
       });
 
+      test('household week variants', () {
+        final bounded = body('householdWeekVariantsOk');
+        final cap = RegExp(
+          r'd\.variants\.size\(\)\s*<=\s*(\d+)',
+        ).firstMatch(bounded);
+        expect(cap, isNotNull, reason: 'no `<=` bound on variants');
+        expect(int.parse(cap!.group(1)!), kMaxHouseholdWeekVariants);
+        final checked = RegExp(
+          r'_householdVariantOk\(d\.variants,\s*(\d+)\)',
+        ).allMatches(bounded).map((m) => int.parse(m.group(1)!)).toSet();
+        expect(
+          checked,
+          {for (var i = 0; i < kMaxHouseholdWeekVariants; i++) i},
+          reason: 'a row index the count cap admits is never checked',
+        );
+        final chosen = RegExp(
+          r'r\.chosen\.size\(\)\s*<=\s*(\d+)',
+        ).firstMatch(body('_householdVariantRowOk'));
+        expect(chosen, isNotNull, reason: 'no `<=` bound on chosen');
+        expect(int.parse(chosen!.group(1)!), kMaxVariantChosenLength);
+      });
+
       test('free keys', () {
         final b = body('_isValidLineChoices');
         expect(capOf(b, 'freeAllergens'), kMaxChoiceKeys);

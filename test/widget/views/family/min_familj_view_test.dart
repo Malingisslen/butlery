@@ -20,6 +20,7 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/family/household_recipe_share_section.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
+import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/views/family/family_widgets.dart';
 import 'package:butlery/views/family/min_familj_view.dart';
@@ -28,6 +29,7 @@ import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
+import '../../../test_support/home_household_fixtures.dart';
 import '../../../views/helpers/view_test_helpers.dart';
 
 class _MockRoster extends Mock implements HouseholdRosterService {}
@@ -37,6 +39,22 @@ class _MockHouseholds extends Mock implements HouseholdRepository {}
 class _MockProfile extends Mock implements OwnProfileReader {}
 
 class _MockDinerRepo extends Mock implements DinerProfileRepository {}
+
+/// "Mitt hem" is built with the view; with no households read it draws nothing.
+void _registerHomeRowDeps({bool withReader = true}) {
+  final service = MockHouseholdService();
+  when(() => service.householdsForCurrentUser()).thenAnswer((_) async => null);
+  when(() => service.hasHousehold).thenReturn(false);
+  TestServiceLocator.registerSingleton<HouseholdService>(service);
+  TestServiceLocator.registerSingleton<OwnProfileEditor>(
+    MockOwnProfileEditor(),
+  );
+  if (withReader) {
+    TestServiceLocator.registerSingleton<OwnProfileReader>(
+      MockOwnProfileReader(),
+    );
+  }
+}
 
 void main() {
   setUpAll(() {
@@ -73,6 +91,7 @@ void main() {
     );
     TestServiceLocator.registerSingleton<HouseholdRosterService>(roster);
     TestServiceLocator.registerSingleton<DinerProfileRepository>(dinerRepo);
+    _registerHomeRowDeps();
 
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -102,6 +121,7 @@ void main() {
     when(() => dinerRepo.getByHousehold(any())).thenAnswer((_) async => []);
     TestServiceLocator.registerSingleton<HouseholdRosterService>(roster);
     TestServiceLocator.registerSingleton<DinerProfileRepository>(dinerRepo);
+    _registerHomeRowDeps();
     TestServiceLocator.registerSingleton<PermissionService>(
       MockFactory.createPermissionService(currentUserId: 'u2'),
     );
@@ -143,6 +163,7 @@ void main() {
     when(() => dinerRepo.getByHousehold(any())).thenAnswer((_) async => []);
     TestServiceLocator.registerSingleton<HouseholdRosterService>(roster);
     TestServiceLocator.registerSingleton<DinerProfileRepository>(dinerRepo);
+    _registerHomeRowDeps();
 
     Future<ButleryTopBar> bar(String? backTo) async {
       await tester.pumpWidget(
@@ -158,6 +179,39 @@ void main() {
     // Another group's name, so the label cannot come from a fixed string.
     expect((await bar('Fredagsmiddag')).backTo, 'Fredagsmiddag');
     expect((await bar(null)).backTo, isNull);
+  });
+
+  testWidgets('Mitt hushåll shows "Mitt hem" with the current home when the '
+      'person is in two households', (tester) async {
+    final roster = _MockRoster();
+    when(() => roster.getRoster(any())).thenAnswer((_) async => []);
+    final dinerRepo = _MockDinerRepo();
+    when(() => dinerRepo.getByHousehold(any())).thenAnswer((_) async => []);
+    TestServiceLocator.registerSingleton<HouseholdRosterService>(roster);
+    TestServiceLocator.registerSingleton<DinerProfileRepository>(dinerRepo);
+    _registerHomeRowDeps();
+    final service = TestServiceLocator.get<HouseholdService>();
+    when(() => service.householdsForCurrentUser()).thenAnswer(
+      (_) async => [
+        homeTestHousehold('a', 'Hemma hos oss', sharedWeek: true),
+        homeTestHousehold('b', 'Pappas hus'),
+      ],
+    );
+    final reader = TestServiceLocator.get<OwnProfileReader>();
+    when(
+      () => reader.currentUserProfile,
+    ).thenReturn(MockFactory.createUserProfile(userId: homeTestUid));
+
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: const MinFamiljView(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mitt hem'), findsWidgets);
+    expect(find.text('Hemma hos oss'), findsOneWidget);
   });
 
   testWidgets('Mitt hushåll offers recipe sharing to an adult who plans in a '
@@ -191,6 +245,7 @@ void main() {
     ).thenReturn(MockFactory.createUserProfile(userId: 'u1'));
     TestServiceLocator.registerSingleton<HouseholdRosterService>(roster);
     TestServiceLocator.registerSingleton<DinerProfileRepository>(dinerRepo);
+    _registerHomeRowDeps(withReader: false);
     TestServiceLocator.registerSingleton<HouseholdRepository>(households);
     TestServiceLocator.registerSingleton<OwnProfileReader>(profile);
     TestServiceLocator.registerSingleton<HouseholdWeekScope>(

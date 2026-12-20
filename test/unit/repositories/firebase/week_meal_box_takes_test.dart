@@ -37,6 +37,7 @@ FirebaseHouseholdWeekPlanRepository _householdRepo(
   String? picker, {
   bool pickerThrows = false,
 }) => FirebaseHouseholdWeekPlanRepository(
+  homeHouseholdFor: (_) => null,
   firestore: f,
   authRepository: _auth(),
   mealBoxHousehold: (_) async {

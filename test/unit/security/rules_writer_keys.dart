@@ -83,6 +83,12 @@ const allowlists = <Allowlist>[
     writer: 'lib/models/menu/entry_variant.dart EntryVariant.toFirestore',
   ),
   Allowlist(
+    label: 'households/{hid}/weeks: variants row',
+    mustContain: 'ingredientIndex',
+    anchor: 'function _householdVariantRowOk',
+    writer: 'lib/models/menu/entry_variant.dart EntryVariant.toFirestore',
+  ),
+  Allowlist(
     label: 'users/{uid}/overwritten_versions',
     mustContain: 'overwrittenByName',
     anchor: 'match /users/{userId}/overwritten_versions/{versionId}',
@@ -353,6 +359,12 @@ Map<String, Set<String>> writtenKeys() => {
   // BUT-2483. Derived from the model, so a new field in toFirestore reddens
   // here.
   'weekly_menu_plans: variants row': const EntryVariant(
+    ingredientIndex: 0,
+    lineHash: '0000000000000000',
+    chosen: 'margarin',
+  ).toFirestore('e').keys.toSet(),
+  // H-56/H-57: the same row on a household week.
+  'households/{hid}/weeks: variants row': const EntryVariant(
     ingredientIndex: 0,
     lineHash: '0000000000000000',
     chosen: 'margarin',
