@@ -37,10 +37,19 @@ abstract final class NutritionNameCandidates {
     final noBrand = _withoutBrands(key);
     // "ytterfilé av ren": a cut named with its animal is that animal's meat.
     final animal = _cutOf.firstMatch(head)?.group(1);
+    // "Arla Köket Lätt crème fraiche paprika & chili": a flavour after a
+    // branded product's name must not make the line another food ("chili"),
+    // so the product is tried with its last words dropped before any leading
+    // word goes.
+    final branded = noBrand != key || name.contains('®');
+    final words = noBrand.split(' ');
     return [
       if (whole.isNotEmpty && whole != key) whole,
       key,
       if (noBrand.isNotEmpty && noBrand != key) noBrand,
+      if (branded)
+        for (var n = words.length - 1; n >= 2; n--)
+          words.sublist(0, n).join(' '),
       ?animal,
       // "tortillabröd, majs" is the bread before the comma, not "majs", so
       // the head is tried whole before any name loses its leading words.
@@ -60,6 +69,21 @@ abstract final class NutritionNameCandidates {
           for (final words in [candidate.split(' ')])
             for (var i = 0; i < words.length; i++) words.sublist(i).join(' '),
       if (afterBrand.isNotEmpty) afterBrand,
+    ];
+  }
+
+  /// Table names a line of a food sold canned is looked up under first: a
+  /// package unit ("2 förp kikärtor") or a name that starts with the can
+  /// ("burk stora vita bönor", the unit lost to the name) is a can.
+  static List<String> cannedRows(
+    String name,
+    bool package,
+    Object? Function(String) lookup,
+  ) {
+    if (!package && !name.startsWith('burk ')) return const [];
+    return [
+      for (final base in of(name))
+        if (lookup('$base på burk') != null) '$base på burk',
     ];
   }
 
