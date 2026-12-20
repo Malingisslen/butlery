@@ -35,8 +35,7 @@ class StatusIndicators {
 
 /// The offline banner.
 ///
-/// Anatomy: a borderless tinted surface (surface.tint.warning, B83-2 = A), a
-/// wifi-off glyph in text.warning, and a bold 12.5 title in text.primary. It is a banner, never a dialog or an
+/// It is a banner, never a dialog or an
 /// illustration, and the glyph is wifi-off, never the cloche
 /// The title is a single line
 /// "Ingen anslutning", followed by " · N ändringar väntar"

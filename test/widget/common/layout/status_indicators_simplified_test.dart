@@ -215,8 +215,6 @@ void main() {
               tester.element(find.byKey(_offlineKey)),
             ).colorScheme;
             final warning = AppModeColors.textWarning(brightness);
-            // text.warning (tokens.json); surface.base;
-            // text.primary.
             expect(
               warning,
               brightness == Brightness.dark
