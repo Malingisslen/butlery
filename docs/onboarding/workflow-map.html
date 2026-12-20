@@ -315,7 +315,7 @@
       "id": "vm-menu-generator",
       "label": "MenuGenerator",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/menu_generator.dart"
+      "path": "lib/viewmodels/menu/menu_generator.dart, lib/viewmodels/menu/menu_generator/dish_wish_placement.dart"
     },
     {
       "id": "svc-household-recipe-pool",
@@ -676,6 +676,42 @@
       "label": "households/{hid}/household_meal_boxes",
       "context": "datastore",
       "path": "Firestore"
+    },
+    {
+      "id": "v-household-dish-wishes",
+      "label": "Önskat till nästa vecka — sidan, arket och ”Önska en rätt” (hushållet 6b)",
+      "context": "view",
+      "path": "lib/views/veckomeny_view/veckomeny_dish_wishes.dart, lib/views/veckomeny_view/veckomeny_root_actions.dart, lib/views/veckomeny_view/veckomeny_footer_row.dart, lib/widgets/menu/dish_wishes/household_dish_wishes_page.dart, lib/widgets/menu/dish_wishes/dish_wish_sheet.dart"
+    },
+    {
+      "id": "v-dish-wishes-coming-along",
+      "label": "”N önskningar kommer med”-raden under förslaget",
+      "context": "view",
+      "path": "lib/widgets/menu/dish_wishes/dish_wishes_coming_along_line.dart, lib/views/veckomeny_view/veckomeny_body.dart"
+    },
+    {
+      "id": "vm-household-dish-wishes",
+      "label": "HouseholdDishWishesViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/family/household_dish_wishes_viewmodel.dart"
+    },
+    {
+      "id": "vm-dish-wish-placement",
+      "label": "DishWishPlacement — önskade rätter på lediga middagsplatser",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/menu_generator/dish_wish_placement.dart"
+    },
+    {
+      "id": "svc-household-dish-wish",
+      "label": "HouseholdDishWishService",
+      "context": "service",
+      "path": "lib/services/family/household_dish_wish_service.dart"
+    },
+    {
+      "id": "repo-household-dish-wish",
+      "label": "HouseholdDishWishRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_household_dish_wish_repository.dart"
     },
     {
       "id": "ds-household-dish-wishes",
@@ -3230,6 +3266,55 @@
         },
         {
           "from": "vm-menu-generator",
+          "to": "vm-dish-wish-placement",
+          "payload": "hushållet 6b: efter dragningen, när den som ber om förslag är vuxen och veckan är hushållets egen, läggs hushållets önskningar på lediga middagsplatser innan menyn lämnas vidare; mot fasta dagar och veckans önskemål respekteras som för övriga rätter",
+          "transport": "method call (DishWishPlacement.place)",
+          "verified": true
+        },
+        {
+          "from": "vm-dish-wish-placement",
+          "to": "svc-household-dish-wish",
+          "payload": "en läsning av önskelistan per förslag",
+          "transport": "method call (list)",
+          "verified": true
+        },
+        {
+          "from": "svc-household-dish-wish",
+          "to": "repo-household-dish-wish",
+          "payload": "önskelistan för hushållet",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-household-dish-wish",
+          "to": "ds-household-dish-wishes",
+          "payload": "households/{hid}/dish_wishes, en läsning per förslag; medlemskap kontrolleras först (PermissionValidationMixin)",
+          "transport": "Firestore get",
+          "verified": true
+        },
+        {
+          "from": "vm-dish-wish-placement",
+          "to": "svc-household-recipe-pool",
+          "payload": "en önskan vars recept tillhör en annan medlem prövas mot SharedHouseholdPool.admit (samma allergen- och kostkrav som de delade recepten) och markeras sedan utdelad (markHandedOut), så en meny som sparas får receptläsrätt; en önskan som inte släpps in hoppas över",
+          "transport": "method call (SharedHouseholdPool.admit, markHandedOut)",
+          "verified": true
+        },
+        {
+          "from": "vm-dish-wish-placement",
+          "to": "vm-menu-generator",
+          "payload": "menyn med placerade önskerätter + DishWishPlacementResult (antal som kommer med; stampPlaced stämplar proposedBy/votedInBy på de placerade rätterna)",
+          "transport": "in-memory return",
+          "verified": true
+        },
+        {
+          "from": "vm-menu",
+          "to": "v-dish-wishes-coming-along",
+          "payload": "WeeklyMenuPlanViewModel.dishWishesPlaced (bara på veckan förslaget lades i) → raden ”N önskningar kommer med” i veckomenyns kropp (0 = ingen rad)",
+          "transport": "in-memory return",
+          "verified": true
+        },
+        {
+          "from": "vm-menu-generator",
           "to": "vm-menu",
           "payload": "menykarta + MenuPoolStats (antal dolda, UNKNOWN-mjuka recept, prefkälla) + lastUnmatchedRules (BUT-2490) → hint-raden om dolda recept, ”Inga recept matchar” med orden som inte lästs, ”allergener okända”-chips och notisen om vilken fast dag som hoppades över, i UI:t",
           "transport": "in-memory return",
@@ -3238,7 +3323,7 @@
         {
           "from": "vm-menu",
           "to": "vm-weekly-plan",
-          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten; BUT-2483: en rätt som förslaget släppt in bara för att en ”eller”-rad kan väljas bort från allergenen (choiceAdmitted) stannar bara där det sparade valet frigör den mot måltidens allergener och veckans önskemål, annars tas den bort och hamnar aldrig på brickan; bara egen vecka utan val per måltid tar in sådana rätter), placeras i innevarande vecka från båda flikarna",
+          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten; BUT-2483: en rätt som förslaget släppt in bara för att en ”eller”-rad kan väljas bort från allergenen (choiceAdmitted) stannar bara där det sparade valet frigör den mot måltidens allergener och veckans önskemål, annars tas den bort och hamnar aldrig på brickan; bara egen vecka utan val per måltid tar in sådana rätter), placeras i innevarande vecka från båda flikarna; hushållet 6b: veckomeny-placeringsflödet (veckomeny_placement_flow) skickar med DishWishPlacementResult, och applyGeneratedMenu stämplar de placerade önskerätterna (proposedBy/votedInBy) via stampPlaced innan veckan sparas",
           "transport": "method call (applyGeneratedMenu)",
           "verified": true
         },
@@ -5823,6 +5908,62 @@
           "from": "svc-weekly-plan",
           "to": "ds-household-weeks",
           "payload": "i en hushållsvecka bär varje rätt appen lägger till (addEntry, förslag, copyWeek, Byt rätt) recipeOwnerId = receptägarens uid",
+          "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "svc-weekly-plan",
+          "to": "svc-household-dish-wish",
+          "payload": "saveRevision på en hushållsvecka skickar den sparade veckan på savedHouseholdWeeks; HouseholdDishWishService.followSavedWeeks (kopplad i week_plan_registrations) raderar önskningar vars rätt nu står i den sparade veckan, utan att fördröja sparningen",
+          "transport": "Dart-ström (savedHouseholdWeeks)",
+          "verified": true
+        },
+        {
+          "from": "svc-household-dish-wish",
+          "to": "repo-household-dish-wish",
+          "payload": "deleteWishes för önskningarna vars rätt står i veckan",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-household-dish-wish",
+          "to": "ds-household-dish-wishes",
+          "payload": "batchad radering av de uppfyllda önskningarna",
+          "transport": "Firestore batch delete",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "v-household-dish-wishes",
+          "payload": "⋮ ”Önskat till nästa vecka” (bara på en hushållsvecka, inte en live-meny) öppnar önskesidan; ett konto som inte kan planera veckan ser ”Önska en rätt” i den tomma veckan; båda öppnar arket för en ny önskan",
+          "transport": "onTap (veckomeny_root_actions / veckomeny_footer_row)",
+          "verified": true
+        },
+        {
+          "from": "v-household-dish-wishes",
+          "to": "vm-household-dish-wishes",
+          "payload": "hjärta av/på på en önskan, ny önskan eller barnets hjärta",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-household-dish-wishes",
+          "to": "svc-household-dish-wish",
+          "payload": "toggleMyHeart / create / addChildHeart",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-household-dish-wish",
+          "to": "repo-household-dish-wish",
+          "payload": "hjärta eller ny önskan, mot hushållets tak",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-household-dish-wish",
+          "to": "ds-household-dish-wishes",
+          "payload": "skriver households/{hid}/dish_wishes; onHouseholdDishWishCreated ger då hushållets övriga medlemmar läsrätt till receptet",
           "transport": "Firestore write",
           "verified": true
         },

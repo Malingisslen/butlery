@@ -8470,3 +8470,24 @@ owner's own write added it" in its verdict line. Policy 1.55; Malin "Ja, hela de
   or being erased comes off it, and the owner's erasure deletes their grants, as in del 3a.
 - **Art. 15.** The owner's `household_recipe_grants` section lists weeks per household and, in
   `wishUntilByHousehold`, the wish time per household as an ISO string in UTC.
+
+## Dish wishes in the household suggestion (BUT-2561 del 6b, 2026-12-20)
+
+- **When wishes are placed.** Only when an adult asks for a suggestion on a household week with
+  the household allergen filter on and a household to union, as for the shared pool (del 3b). A
+  wish is placed only when its recipe passes the same check as a shared-pool row
+  (`SharedHouseholdPool.admit`: current tagging, coverage 1.0, every allergen and diet the
+  household tracks FREE). A wish whose recipe cannot be read, fails that check, names another
+  owner or is already in the week is skipped and stays. With the filter off no wish is placed.
+- **Another member's recipe.** A wished recipe of another member is marked handed out
+  (`HouseholdRecipePoolService.markHandedOut`), so a saved or sent menu leaves it out as it leaves
+  out the pool's dishes; without the pool service, another member's recipe is never placed.
+- **Deletion after the save.** Wishes whose dish still stands in the saved week are deleted after
+  a household week's `saveRevision` returns (`savedHouseholdWeeks`), only those this app session
+  has read or written; a queued save (`saveRevisionQueued`) deletes none. What is missed goes at
+  the next suggestion, which deletes wishes whose dish stands in a saved household week from this
+  week on, otherwise at 28 days. A heart added between the read and the delete goes with the wish.
+- **Provenance.** The placed dish gets `proposedBy` from the wish and `votedInBy` from the account
+  hearts. A cancelled run puts back the earlier suggestion with that suggestion's own placement;
+  another member's recipe the cancelled run read stays marked handed out, so a later saved or
+  sent menu leaves that dish out.
