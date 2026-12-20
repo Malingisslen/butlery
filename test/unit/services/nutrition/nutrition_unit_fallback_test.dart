@@ -44,8 +44,6 @@ void main() {
     '4 port kokt ris': 'estimated Ris långkornigt kokt m. salt 640.0',
     '2 st naanbröd':
         'counted Bröd vitt vete vatten fibrer ca 3,5% typ pitabröd 180.0',
-    '4 bitar baguette':
-        'counted Bröd vitt vete fibrer ca 2,5% typ baguette 240.0',
     '8 st sardeller': 'counted Sardeller konserv. 32.0',
     // The parser drops "i", so the line reaches the table as "tonfisk olja".
     '2 burkar tonfisk olja': 'counted Tonfisk i olja konserv. avrunnen 280.0',
