@@ -206,7 +206,7 @@ void main() {
     expect(ringColor(tester), Colors.transparent);
 
     final nutrition = tester.getRect(
-      find.widgetWithText(OutlinedButton, AppLocalizationsSv().nutritionButton),
+      find.widgetWithText(TextButton, AppLocalizationsSv().nutritionButton),
     );
     final camera = tester.getRect(find.byType(RecipeAddPhotoIconButton));
     expect(camera.left, greaterThanOrEqualTo(nutrition.right));

@@ -156,7 +156,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, sv.nutritionButton));
+    await tester.tap(find.widgetWithText(TextButton, sv.nutritionButton));
     await tester.pumpAndSettle();
   }
 

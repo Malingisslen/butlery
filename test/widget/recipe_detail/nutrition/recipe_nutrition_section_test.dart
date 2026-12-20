@@ -196,7 +196,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.tap(find.widgetWithText(OutlinedButton, sv.nutritionButton));
+    await tester.tap(find.widgetWithText(TextButton, sv.nutritionButton));
     await tester.pumpAndSettle();
   }
 
@@ -208,7 +208,7 @@ void main() {
 
       expect(find.byKey(const ValueKey('nutrition-strip')), findsNothing);
       expect(
-        find.widgetWithText(OutlinedButton, sv.nutritionButton),
+        find.widgetWithText(TextButton, sv.nutritionButton),
         findsOneWidget,
       );
     });

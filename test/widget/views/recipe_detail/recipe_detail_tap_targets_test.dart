@@ -4,10 +4,12 @@
 // test renders the control and asserts the size of the tappable itself, and
 // that a press in the added space (not on the glyph or label) still reaches it.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -23,6 +25,12 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
+import 'package:butlery/services/user_service.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -187,7 +195,7 @@ void main() {
 
   // BUT-2218: on the narrowest phone (Breakpoints.mobileSmall, 320 dp) and at
   // double text size, the metadata row wraps rather than overflowing, the
-  // rating summary stays whole on screen and keeps a 48 dp tall tap target.
+  // rating summary stays whole on screen.
   for (final (width, scale) in [(320.0, 1.0), (360.0, 2.0)]) {
     testWidgets('the metadata row and rating summary fit at $width dp, '
         'text x$scale', (tester) async {
@@ -237,11 +245,234 @@ void main() {
       final summary = tester.getRect(_summary);
       expect(summary.left, greaterThanOrEqualTo(16));
       expect(summary.right, lessThanOrEqualTo(width - 16));
-      expect(summary.height, greaterThanOrEqualTo(min));
+      expect(summary.height, lessThan(min));
       final row = tester.getRect(find.byType(Wrap).first);
       expect(row.right, lessThanOrEqualTo(width - 16));
     });
   }
+
+  group('tight facts keep their reach', () {
+    final cookLink = find.byKey(
+      const ValueKey('test-recipe-detail-mark-cooked'),
+    );
+    final portions = find.byWidgetPredicate(
+      (w) => w is ButleryFactButton && w.semanticLabel == sv.nutritionButton,
+    );
+
+    Future<void> pumpMetadata(
+      WidgetTester tester, {
+      required bool cooked,
+    }) async {
+      var recipe = RecipeFactory.build(
+        id: 'tight-1',
+        rating: 4.0,
+        type: RecipeType.shared,
+      );
+      if (cooked) {
+        recipe = recipe.copyWith(
+          cookCount: 3,
+          lastCookedAt: DateTime.now().subtract(const Duration(days: 5)),
+        );
+      }
+      final service = _RatedRecipeService()
+        ..setRecipeState(recipes: [recipe], isInitialized: true);
+      TestServiceLocator.registerMock<UnifiedRecipeService>(service);
+      TestServiceLocator.registerMock<RecipeCookingService>(
+        MockFactory.createRecipeCookingService(),
+      );
+      final vm = RecipeDetailViewModel(recipe: recipe, recipeService: service);
+      addTearDown(vm.dispose);
+      await tester.pumpWidget(
+        _app(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: ButleryExpandedHitArea(
+              reach: RecipeDetailSharedWidgets.metadataReach,
+              child: RecipeDetailMetadata(
+                viewModel: vm,
+                currentPortions: 4,
+                isScaled: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    bool reaches(WidgetTester tester, Offset at, Finder target) {
+      final result = HitTestResult();
+      tester.binding.hitTestInView(result, at, tester.view.viewId);
+      final box = target.evaluate().first.renderObject!;
+      return result.path.any((e) => identical(e.target, box));
+    }
+
+    // Distance below the link's drawn box at which a touch still reaches it.
+    double linkReachBelow(WidgetTester tester) {
+      final rect = tester.getRect(
+        find.descendant(
+          of: cookLink,
+          matching: find.byType(ButleryTapTarget),
+        ),
+      );
+      var d = 0.0;
+      while (d < 60 &&
+          reaches(
+            tester,
+            Offset(rect.center.dx, rect.bottom + d + 0.5),
+            cookLink,
+          )) {
+        d += 0.5;
+      }
+      return d;
+    }
+
+    double linkReachAbove(WidgetTester tester) {
+      final rect = tester.getRect(
+        find.descendant(
+          of: cookLink,
+          matching: find.byType(ButleryTapTarget),
+        ),
+      );
+      var d = 0.0;
+      while (d < 60 &&
+          reaches(
+            tester,
+            Offset(rect.center.dx, rect.top - d - 0.5),
+            cookLink,
+          )) {
+        d += 0.5;
+      }
+      return d;
+    }
+
+    testWidgets(
+      'a press 6 dp above the rating summary opens the rating sheet',
+      (tester) async {
+        await pumpMetadata(tester, cooked: false);
+        final rect = tester.getRect(_summary);
+        await tester.tapAt(Offset(rect.center.dx, rect.top - 6));
+        await tester.pumpAndSettle();
+        expect(find.byType(StarRatingRow), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a press just below the portion fact reaches it, one past its reach does not',
+      (
+        tester,
+      ) async {
+        await pumpMetadata(tester, cooked: false);
+        final rect = tester.getRect(
+          find.descendant(
+            of: portions,
+            matching: find.byType(ButleryTapTarget),
+          ),
+        );
+        expect(
+          reaches(tester, Offset(rect.center.dx, rect.bottom + 10), portions),
+          isFalse,
+          reason: 'beyond the 4 dp half-gap the touch is not the fact\'s',
+        );
+        expect(
+          reaches(tester, Offset(rect.center.dx, rect.bottom + 3), portions),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets('the cook link reaches 29.5 dp or more, not cooked before', (
+      tester,
+    ) async {
+      await pumpMetadata(tester, cooked: false);
+      final rect = tester.getRect(
+        find.descendant(
+          of: cookLink,
+          matching: find.byType(ButleryTapTarget),
+        ),
+      );
+      final above = linkReachAbove(tester);
+      final below = linkReachBelow(tester);
+      // The reach is 8 dp; the probe steps in 0.5 dp, so 7.5 is the 8 dp edge.
+      expect(rect.height + above + below, greaterThanOrEqualTo(29.5));
+    });
+
+    testWidgets('the cook link reaches 29.5 dp or more, cooked before', (
+      tester,
+    ) async {
+      await pumpMetadata(tester, cooked: true);
+      final rect = tester.getRect(
+        find.descendant(
+          of: cookLink,
+          matching: find.byType(ButleryTapTarget),
+        ),
+      );
+      final above = linkReachAbove(tester);
+      final below = linkReachBelow(tester);
+      // The reach is 8 dp; the probe steps in 0.5 dp, so 7.5 is the 8 dp edge.
+      expect(rect.height + above + below, greaterThanOrEqualTo(29.5));
+    });
+  });
+
+  group('the production title section wraps the facts in the shared reach', () {
+    testWidgets('a press 6 dp above the facts opens the rating sheet', (
+      tester,
+    ) async {
+      final recipe = RecipeFactory.build(
+        id: 'title-1',
+        rating: 4.0,
+        type: RecipeType.shared,
+      );
+      final service = _RatedRecipeService()
+        ..setRecipeState(recipes: [recipe], isInitialized: true);
+      TestServiceLocator.registerMock<UnifiedRecipeService>(service);
+      TestServiceLocator.registerMock<RecipeCookingService>(
+        MockFactory.createRecipeCookingService(),
+      );
+      final vm = RecipeDetailViewModel(recipe: recipe, recipeService: service);
+      addTearDown(vm.dispose);
+      final userService = MockFactory.createUserService();
+      when(() => userService.allergenPreferences).thenReturn(
+        const UserAllergenPreferences(
+          trackedAllergens: {},
+          trackedDietary: {},
+        ),
+      );
+      final actions = RecipeDetailActions()..initializeScaling(recipe);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<UserService>.value(
+          value: userService,
+          child: _app(
+            Builder(
+              builder: (context) => RecipeDetailSharedWidgets.buildTitleSection(
+                context: context,
+                recipe: recipe,
+                viewModel: vm,
+                actions: actions,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final wrapper = find.ancestor(
+        of: find.byType(RecipeDetailMetadata),
+        matching: find.byType(ButleryExpandedHitArea),
+      );
+      expect(wrapper, findsOneWidget);
+      expect(
+        tester.widget<ButleryExpandedHitArea>(wrapper).reach,
+        RecipeDetailSharedWidgets.metadataReach,
+      );
+      final rect = tester.getRect(_summary);
+      await tester.tapAt(Offset(rect.center.dx, rect.top - 6));
+      await tester.pumpAndSettle();
+      expect(find.byType(StarRatingRow), findsOneWidget);
+    });
+  });
 
   group('personal tags overflow', () {
     Future<void> pump(WidgetTester tester) async {

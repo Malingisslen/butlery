@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
 /// [child] as a button.
@@ -28,6 +29,7 @@ class ButleryTapTarget extends StatelessWidget {
     this.selected,
     this.borderRadius = BorderRadius.zero,
     this.surface = PressSurface.base,
+    this.tight = false,
     super.key,
   });
 
@@ -44,34 +46,48 @@ class ButleryTapTarget extends StatelessWidget {
   /// The surface the target stands on, which decides its pressed fill.
   final PressSurface surface;
 
+  /// True when the page is spaced by what is drawn: the target keeps the
+  /// child's size instead of a 48 dp box. The caller then puts a
+  /// [ButleryExpandedHitArea] around the target or its group, or accepts the
+  /// small target.
+  final bool tight;
+
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      label: semanticLabel,
-      button: true,
-      selected: selected,
-      child: AnimatedPressable(
-        enableHapticFeedback: false,
-        child: ButleryControlFocus(
-          borderRadius: borderRadius,
-          child: Material(
-            type: MaterialType.transparency,
-            child: PressFill(
-              surface: surface,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: borderRadius,
-                child: Align(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: child,
-                ),
+    final content = AnimatedPressable(
+      enableHapticFeedback: false,
+      child: ButleryControlFocus(
+        enforceMinSize: !tight,
+        borderRadius: borderRadius,
+        child: Material(
+          type: MaterialType.transparency,
+          child: PressFill(
+            surface: surface,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: borderRadius,
+              child: Align(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: child,
               ),
             ),
           ),
         ),
       ),
     );
+    return tight
+        ? ButleryMinSizeSemantics(
+            label: semanticLabel,
+            selected: selected,
+            child: content,
+          )
+        : Semantics(
+            container: true,
+            label: semanticLabel,
+            button: true,
+            selected: selected,
+            child: content,
+          );
   }
 }

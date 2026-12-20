@@ -201,7 +201,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       children: [
         if (_hasEffectiveTags) ...[
           _buildTags(context),
-          const SizedBox(height: AppDimensions.space8),
+          const SizedBox(height: AppDimensions.space4),
         ],
         if (_hasPersonalTags) ...[
           _PersonalTagsSection(
@@ -811,7 +811,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
               ),
             ],
           ),
-          const SizedBox(height: AppDimensions.space8),
+          const SizedBox(height: AppDimensions.space4),
           Wrap(
             spacing: AppDimensions.space4,
             runSpacing: AppDimensions.space4,

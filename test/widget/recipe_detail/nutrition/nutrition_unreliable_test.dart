@@ -158,7 +158,7 @@ void main() {
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(OutlinedButton, sv.nutritionButton));
+    await tester.tap(find.widgetWithText(TextButton, sv.nutritionButton));
     await tester.pumpAndSettle();
   }
 
