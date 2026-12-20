@@ -147,6 +147,8 @@ void main() {
           // A cookbook page whose lines the camera cut or doubled: the facit
           // counts the lines as written, and the score is also given without.
           'uncertain': entry?['osaker'] != null,
+          'group':
+              entry?['grupp'] ?? (entry?['osaker'] != null ? 'ocr' : 'vanlig'),
           'shown': summary.isReliable && app != null,
           'hiddenReason': summary.hiddenReason?.name,
           'appKcalPerPortion': app,
@@ -185,8 +187,45 @@ void main() {
         };
       }
 
+      // Counts per group only: the sealed half names no recipe, so it can be
+      // run again without any fix learning which recipe missed.
+      Map<String, dynamic> groupCounts(Iterable<Map<String, dynamic>> set) {
+        final scored = set.where((r) => r['error'] != null).toList();
+        final shown = scored.where((r) => r['shown'] == true).toList();
+        return {
+          'recipes': scored.length,
+          'shown': shown.length,
+          'within15': shown.where((r) => abs(r) <= _withinError).length,
+          'over30': shown.where((r) => abs(r) > _maxError).length,
+          'hidden': scored.length - shown.length,
+        };
+      }
+
+      final groups = <String, dynamic>{
+        for (final g in {for (final r in rows) '${r['group']}'})
+          g: groupCounts(rows.where((r) => '${r['group']}' == g)),
+      };
+      if (scope != 'open') {
+        const sealedStats = 'sealed or all: counts per group only';
+        final onlyCounts = {
+          'scope': scope,
+          'note': sealedStats,
+          'groups': groups,
+        };
+        // ignore: avoid_print
+        print(const JsonEncoder.withIndent('  ').convert(onlyCounts));
+        final sealedReport = env['NUTRITION_BLIND_REPORT'];
+        if (sealedReport != null) {
+          File(sealedReport).writeAsStringSync(
+            const JsonEncoder.withIndent(' ').convert(onlyCounts),
+          );
+        }
+        return;
+      }
+
       final stats = {
         'scope': scope,
+        'groups': groups,
         'all': score(rows),
         'withoutUncertain': score(rows.where((r) => r['uncertain'] != true)),
         'web': score(rows.where((r) => '${r['id']}'.startsWith('web'))),
