@@ -616,7 +616,8 @@ is dated 2026-08-12, and `FamilyExportManager.exportHouseholdAllergenShares` shi
    cause a choice (R13). The policy paragraph for version 1.54 is put to Malin on a
    card before the rules change merges. Residual risk R13 is accepted.
 
-- **Decision 8 reviewed & agreed:** ☐ awaiting Malin's card on the policy text
+- **Decision 8 reviewed & agreed:** ☑ Malin Gisslén (controller), policy text approved as written; an adult's unshared allergy causes no choice (card "Nej, bara delade allergier")
+- **Date:** 2026-12-20
 
 - **Reviewed & agreed:** ☑ Malin Gisslén (controller)
 - **Date:** 2026-08-12
