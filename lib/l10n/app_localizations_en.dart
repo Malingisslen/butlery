@@ -7873,9 +7873,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAllergenMollusc => 'Molluscs';
 
   @override
-  String get onboardingShowFewerAllergens => 'Show fewer';
-
-  @override
   String get filterVegetarian => 'Vegetarian';
 
   @override
@@ -8373,6 +8370,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAgeGateBirthYearLabel => 'Birth year';
 
   @override
+  String get onboardingAgeGateBirthYearPlaceholder => 'YYYY';
+
+  @override
+  String get onboardingAgeGateBirthYearHelper => 'Type four digits';
+
+  @override
+  String onboardingAllergenSelectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+      one: '1 selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onboardingImportLinkCardTitle => 'From a link';
+
+  @override
+  String get onboardingImportPhotoCardTitle => 'From a photo';
+
+  @override
   String get onboardingAgeGateBirthYearHint => 'Choose a year';
 
   @override
@@ -8472,9 +8492,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingImportUrlTitle => 'Link to the recipe';
 
   @override
-  String get onboardingImportPhotoTitle => 'Photograph a page';
-
-  @override
   String get onboardingImportPhotoDescription =>
       'From a cookbook or a handwritten note';
 
@@ -8508,17 +8525,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingAllergenNote =>
       'This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.';
-
-  @override
-  String onboardingShowAllAllergens(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'other': 'Show $count more',
-      },
-    );
-    return '$_temp0';
-  }
 
   @override
   String get onboardingImportFromClipboard =>
@@ -13325,11 +13331,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get allergenDisclaimer =>
       'Allergen information is based on automated analysis and is for guidance only. Always check the original recipe and product packaging. Does not replace medical advice.';
-
-  @override
-  String allergenToggleSemantics(String allergen) {
-    return 'Toggle $allergen allergen tracking';
-  }
 
   @override
   String get emailVerificationTitle => 'Confirm your email';

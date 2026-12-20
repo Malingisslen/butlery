@@ -83,44 +83,62 @@ class OnboardingIntro extends StatelessWidget {
 }
 
 /// Where the user is: one short dash per step, the current one longer and
-/// saffron.
+/// saffron, with "Steg N av M" written above when [showLabel] is on.
 class OnboardingStepDashes extends StatelessWidget {
   const OnboardingStepDashes({
     required this.count,
     required this.current,
+    this.showLabel = false,
     super.key,
   });
 
   final int count;
   final int current;
+  final bool showLabel;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      label: context.l10n.onboardingStepOf(current + 1, count),
-      child: ExcludeSemantics(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < count; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.space4,
-                ),
-                child: AnimatedContainer(
-                  duration: AppMotion.micro.respectingMotion(context),
-                  curve: AppMotion.curve,
-                  width: i == current ? 26 : 18,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: i == current ? cs.secondary : cs.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
+    final label = context.l10n.onboardingStepOf(current + 1, count);
+    final dashes = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < count; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space4,
+            ),
+            child: AnimatedContainer(
+              duration: AppMotion.micro.respectingMotion(context),
+              curve: AppMotion.curve,
+              width: i == current ? 26 : 18,
+              height: 4,
+              decoration: BoxDecoration(
+                color: i == current ? cs.secondary : cs.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
               ),
-          ],
-        ),
+            ),
+          ),
+      ],
+    );
+    return Semantics(
+      label: label,
+      child: ExcludeSemantics(
+        child: showLabel
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.space8),
+                  dashes,
+                ],
+              )
+            : dashes,
       ),
     );
   }
