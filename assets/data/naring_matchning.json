@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "913476b50d8444f54e4a79fd614672d1dd41b93f0da8dcd7138d05f47856e122",
+  "nutritionCsvSha256": "67287a1451e5051bfe53b2b7edbd4ad372c709b3bafec1c1affef99c2a5f02ec",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -7319,6 +7319,10 @@
       "food": 909,
       "gPerDl": 105
     },
+    "thaisoppa": {
+      "food": 1206,
+      "gPerDl": 100
+    },
     "tilapia": {
       "food": 2468,
       "units": {
@@ -8334,6 +8338,13 @@
         "st": 150
       }
     },
+    "örtbuljong": {
+      "food": 535,
+      "units": {
+        "st": 10,
+        "tärning": 10
+      }
+    },
     "örtolja": {
       "food": 2189,
       "gPerDl": 90
@@ -8446,6 +8457,8 @@
     "bakmjöl": "mjöl",
     "bakpulvermjöl": "självjäsande mjöl",
     "bakrevben": "ryggrevben fläsk",
+    "baljväxtbaserad färs": "vegofärs",
+    "baljväxtfärs": "vegofärs",
     "balkanröra": "ajvar",
     "bambuskott konserv": "bambuskott",
     "bananchipsen": "bananchips",
@@ -9774,8 +9787,10 @@
     "lammklubb": "lammstek",
     "lammkorv": "merguez",
     "lammkotletter": "lammkotlett",
+    "lammlägg": "lammskenben",
     "lammnjurar": "lammnjure",
     "lammsadel": "lammfile",
+    "lammskank": "lammskenben",
     "lammskankar": "lammskenben",
     "lantbröden": "lantbröd",
     "lantost": "gårdsost",
@@ -10755,6 +10770,7 @@
     "sparris grön": "grön sparris",
     "sparris vit": "vit sparris",
     "sparrisbroccoli": "broccolini",
+    "sparrispotatis": "färskpotatis",
     "spelt": "dinkelvete",
     "speltkorn": "dinkelkorn",
     "speltvete mjöl": "speltmjöl",
@@ -11053,12 +11069,14 @@
     "tärning kycklingbuljong": "buljongtärning kyckling",
     "tärning köttbuljong": "buljongtärning",
     "tärning svampbuljong": "svampbuljong",
+    "tärning örtbuljong": "örtbuljong",
     "tärningar fiskbuljong": "fiskbuljongtärning",
     "tärningar grönsaksbuljong": "buljongtärning grönsak",
     "tärningar hönsbuljong": "buljongtärning kyckling",
     "tärningar kycklingbuljong": "buljongtärning kyckling",
     "tärningar köttbuljong": "buljongtärning",
     "tärningar svampbuljong": "svampbuljong",
+    "tärningar örtbuljong": "örtbuljong",
     "tårtmjöl": "kakemjöl",
     "uchiki kuri": "hokkaidopumpa",
     "ugnsrostad potatis": "bakpotatis",
@@ -11285,6 +11303,7 @@
     "åttaarmad bläckfisk": "bläckfisk stor",
     "öronpasta": "orecchiette",
     "örtblandat salt": "örtsalt",
+    "örtbuljongtärning": "örtbuljong",
     "örtinfunderad olja": "örtolja",
     "örtlikör": "chartreuse",
     "örtlikör fransk": "benedictine",

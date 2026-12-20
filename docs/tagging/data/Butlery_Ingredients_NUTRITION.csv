@@ -287,7 +287,7 @@ pork-tenderloin-outer,fläskytterfilé,food,970,Gris fläskfilé rå,-,,st:400;p
 wiener-sausage,wienerkorv,food,1503,Korv wienerkorv kött 73%,-,,st:45;paket:280,,,wienerkorvar,v1,v1,
 potato,potatis,food,4457,Potatis rå,-,,st:100,,,delikatesspotatis;klyftpotatis,v1,v1,
 potato-floury,mjölig potatis,food,4457,Potatis rå,-,,st:100,,,potatisar av mjölig sort;potatis av mjölig sort,v1,v1,
-potato-new,färskpotatis,food,4457,Potatis rå,-,,st:100,,,skalpotatis,v1,v1,
+potato-new,färskpotatis,food,4457,Potatis rå,-,,st:100,,,skalpotatis;sparrispotatis,v1,v1,
 potato-starch,potatismjöl,food,1946,Potatismjöl,-,70,,,,,v1,v1,
 potato-waxy,fast potatis,food,4457,Potatis rå,-,,st:100,,,,v1,v1,
 powdered-sugar,florsocker,food,1892,Socker,-,60,,,,pudersocker,v1,v1,
@@ -774,7 +774,7 @@ lamb-meat-generic,lammkött,food,5067,Lamm kött rå,ra,,,,,,butlery,agent,
 lamb-merguez,merguez,food,3213,Korv lamm rå,ra,,st:70,,,merguezkorv,butlery,agent,närmaste: Korv lamm rå
 lamb-neck,lammhals,food,923,Lamm rygg el. hals rå,ra,,,,,,butlery,agent,närmaste: Lamm rygg el. hals rå
 lamb-rack,lammracks,food,921,Lamm kotlett rå,ra,,,,,,butlery,agent,närmaste: Lamm kotlett rå
-lamb-shank,lammskenben,food,922,Lamm lägg rå,ra,,st:350,,,lammskankar,butlery,agent,närmaste: Lamm lägg rå
+lamb-shank,lammskenben,food,922,Lamm lägg rå,ra,,st:350,,,lammskankar;lammlägg;lammskank,butlery,agent,närmaste: Lamm lägg rå
 lamb-shoulder,lammbog,food,920,Lamm bog rå,ra,,,,,,butlery,agent,
 lamb-stew-meat,grytbitar lamm,food,5068,Lamm grytbitar rå,ra,,,,,,butlery,agent,
 lamb-sweetbreads,lammbräss,food,1434,Lamm bräss rå,ra,,,,,,butlery,agent,
@@ -878,7 +878,7 @@ sojabönor,sojabönor,food,887,Sojabönor torkade,torkad,80,,,,,butlery,agent,So
 sojaprotein-färs,sojaprotein färs,food,2068,Sojaprotein färs kylvara el. frysvara,-,,,,,,butlery,agent,Sojaprotein färs kylvara el. frysvara
 tempé,tempé,food,7027,Tempeh,-,,paket:200,,,,butlery,agent,
 vegetarisk-färs,vegetarisk färs,food,2068,Sojaprotein färs kylvara el. frysvara,-,,,,,,butlery,agent,närmaste: Sojaprotein färs kylvara el. frysvara
-vegofärs,vegofärs,food,2068,Sojaprotein färs kylvara el. frysvara,-,,,,,,butlery,agent,närmaste: Sojaprotein färs kylvara el. frysvara
+vegofärs,vegofärs,food,2068,Sojaprotein färs kylvara el. frysvara,-,,,,,baljväxtfärs;baljväxtbaserad färs,butlery,agent,närmaste: Sojaprotein färs kylvara el. frysvara
 vita-kikärter,vita kikärter,food,881,Kikärtor torkade,torkad,80,,,,,butlery,agent,närmaste: Kikärtor torkade
 växtbaserad-färs,växtbaserad färs,food,2068,Sojaprotein färs kylvara el. frysvara,-,,,,,,butlery,agent,närmaste: Sojaprotein färs kylvara el. frysvara
 fiskbullare,fiskbullare,food,1344,Fiskbullar konserv. u. buljong,burk,,burk:400,,,fiskbullar,butlery,agent,Fiskbullar konserv. u. buljong
@@ -1964,3 +1964,5 @@ farm-butter,bondsmör,food,29,Smör fett 80%,-,95,paket:500,,,,butlery,agent,
 ,mirin,food,2007,Sweet chilisås,-,110,,,,,butlery,agent,närmaste: Sweet chilisås (mirin är mest socker och ris)
 ,kimchi,food,502,Grönsaker blandade fermenterade,-,100,,,,kimchi base;kimchibas,butlery,agent,närmaste: fermenterade grönsaker
 ,piri piri,food,1968,Chilisås tomat,-,110,,,,piri-piri;piripiri;piri piri sås,butlery,agent,närmaste: Chilisås tomat (som sriracha)
+,thaisoppa,food,1206,Kycklingsoppa thailändsk,-,100,,,,,butlery,agent,närmaste: Kycklingsoppa thailändsk (färdig soppa)
+,örtbuljong,food,535,Grönsaksbuljong pasta el. pulver storhushåll,pulver,,tärning:10;st:10,,,tärning örtbuljong;tärningar örtbuljong;örtbuljongtärning,butlery,agent,närmaste: Grönsaksbuljong pulver

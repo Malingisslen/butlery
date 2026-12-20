@@ -80,8 +80,9 @@ void main() {
         'counted Färskost cream cheese fett 27% 200.0',
     '1 dl matyoghurt': 'counted Yoghurt naturell fett 3% berikad 100.0',
     '400 g Zeta Linguine Casa Di Luca': 'counted Pasta okokt 400.0',
-    '500 g Anamma Baljväxtfärs': 'noMatch null null',
-    '1 liter Kelda® Thaisoppa': 'noMatch null null',
+    '500 g Anamma Baljväxtfärs':
+        'counted Sojaprotein färs kylvara el. frysvara 500.0',
+    '1 liter Kelda® Thaisoppa': 'counted Kycklingsoppa thailändsk 1000.0',
     '2 dl Felix Ketchup': 'counted Ketchup 220.0',
     '1 burk Santa Maria Svarta bönor':
         'counted Svarta bönor konserv. u. lag 250.0',
@@ -89,6 +90,10 @@ void main() {
     '2 msk mirin': 'counted Sweet chilisås 33.0',
     '2 msk kimchi base': 'counted Grönsaker blandade fermenterade 30.0',
     '1 tsk piri piri': 'counted Chilisås tomat 5.5',
+    '1 kg sparrispotatis': 'counted Potatis rå 1000.0',
+    '1500 g lammlägg': 'counted Lamm lägg rå 750.0',
+    '1 tärning örtbuljong':
+        'counted Grönsaksbuljong pasta el. pulver storhushåll 10.0',
     '100 g Kvibille Ädel': 'counted Ädelost blågrön mögelost fett 30% 100.0',
   };
 

@@ -200,6 +200,9 @@ class NutritionLineState {
     _EdibleRule(RegExp(r'kycklingving'), 0.54),
     // Pork spareribs: refuse about 28 % (bone).
     _EdibleRule(RegExp(r'revbensspjäll'), 0.72),
+    // Lamb shank with the bone in: a hand estimate (not a USDA figure) that
+    // about half of the weight is bone.
+    _EdibleRule(RegExp(r'lammlägg|lammskank|lammskenben'), 0.5),
     // Shell-on prawns with heads, as sold cooked in Sweden: about half is
     // shell and head.
     _EdibleRule(
