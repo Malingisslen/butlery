@@ -33,6 +33,7 @@ enum ProfileField {
   useHouseholdAllergens(settingsKeys: ['useHouseholdAllergens']),
   useMealAllergenScope(settingsKeys: ['useMealAllergenScope']),
   showNutritionStrip(settingsKeys: ['showNutritionStrip']),
+  portionSize(settingsKeys: ['portionSize']),
   pantryAutoAddPrompted(settingsKeys: ['pantryAutoAddPrompted']),
   householdSize(settingsKeys: ['householdSize']);
 

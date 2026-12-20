@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/di/home_household_from_locator.dart';
 import 'package:butlery/core/di/household_links_from_locator.dart';
+import 'package:butlery/core/di/portion_size_from_locator.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/share_links_from_locator.dart';
 import 'package:butlery/core/di/interfaces/service_health.dart';
@@ -210,6 +211,7 @@ class SocialModule implements DIModule {
       () => NutritionService(
         householdRepository: container<HouseholdRepository>(),
         currentUserId: householdLinks.currentUserId,
+        portionSize: portionSizeFromProfile(container),
       ),
       dispose: (s) => s.dispose(),
     );

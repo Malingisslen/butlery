@@ -3,6 +3,7 @@ import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_amount.dart';
 import 'package:butlery/services/nutrition/nutrition_baths.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/services/nutrition/nutrition_key.dart';
 import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
 import 'package:butlery/services/nutrition/nutrition_line_state.dart';
@@ -12,7 +13,6 @@ import 'package:butlery/services/nutrition/nutrition_relative.dart';
 import 'package:butlery/services/nutrition/nutrition_summary.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
-import 'package:butlery/utils/text/unit_converter.dart';
 
 export 'package:butlery/services/nutrition/nutrition_summary.dart';
 
@@ -27,6 +27,10 @@ class NutritionCalculator {
   /// portions) or a recipe key (that recipe, as entered).
   final Map<String, NutritionAmountChoice> amountChoices;
 
+  /// The user's portion size: scales only a standard serving guessed for a
+  /// line without a weight, never an amount the recipe or household gives.
+  final PortionSize portionSize;
+
   /// Amounts too small to count that say no more than "a little" (Malin
   /// 2026-12-16); "en skvätt" stays something the household can fill in.
   static const pinchUnits = {'nypa', 'nypor', 'aning'};
@@ -39,6 +43,7 @@ class NutritionCalculator {
     required this.table,
     this.householdChoices = const {},
     this.amountChoices = const {},
+    this.portionSize = PortionSize.normal,
   });
 
   NutritionSummary calculate({
@@ -192,7 +197,7 @@ class NutritionCalculator {
     // A line split into foods ("1 hel kyckling, 2 dl buljong") gives each
     // part its own words: one part's state is not another's.
     final own = entry.raw.trim().isEmpty ? text : entry.raw.trim();
-    final stated = _statedGrams(entry);
+    final stated = NutritionAmount.statedGrams(entry.amount, entry.unit);
     final storageKey = NutritionKey.storageKey(name);
     // A row to serve with and no amount is listed, but is no gap in the dish.
     final atTable = served && entry.amount == null && !_digit.hasMatch(own);
@@ -218,8 +223,8 @@ class NutritionCalculator {
     final candidates = [
       ...canned,
       for (final word in NutritionLineState.prefixes(own))
-        for (final base in _candidates(name)) '$word $base',
-      ..._candidates(name),
+        for (final base in NutritionNameCandidates.of(name)) '$word $base',
+      ...NutritionNameCandidates.of(name),
     ];
     final firstCurated = candidates.indexWhere((c) => table.curated(c) != null);
     final firstNegligible = candidates.indexWhere(table.isNegligible);
@@ -336,8 +341,8 @@ class NutritionCalculator {
         ) ??
         (serving
             ? (
-                grams: ownGrams,
-                amount: ownGrams,
+                grams: ownGrams * portionSize.factor,
+                amount: ownGrams * portionSize.factor,
                 unit: 'g',
                 source: NutritionAmountSource.usual,
               )
@@ -355,6 +360,9 @@ class NutritionCalculator {
         amountSource: estimate.source,
         enterableUnits: enterable,
         relative: isRelative,
+        portionSized:
+            estimate.source == NutritionAmountSource.usual &&
+            (serving || NutritionAmount.isServingSizedUsual(weights)),
       );
     }
     if (amount == null || pinch) {
@@ -391,14 +399,6 @@ class NutritionCalculator {
     return NutritionSummary.smallUnits.contains(first) ? first : null;
   }
 
-  static double? _statedGrams(RecipeIngredient entry) {
-    final amount = entry.amount;
-    final unit = entry.unit;
-    if (amount == null || unit == null) return null;
-    final measure = SmartUnitConverter.toCanonicalBase(amount.toDouble(), unit);
-    return measure != null && measure.baseUnit == 'g' ? measure.quantity : null;
-  }
-
   /// The amount to count a line with none of its own: the household's amount
   /// for this recipe, then its amount for every recipe, then the curated
   /// usual amount. Null when none of them weighs out.
@@ -418,7 +418,9 @@ class NutritionCalculator {
       (amountChoices[storageKey], scale, NutritionAmountSource.household),
       (
         allowUsual ? weights.defaultAmount : null,
-        scale,
+        NutritionAmount.isServingSizedUsual(weights)
+            ? scale * portionSize.factor
+            : scale,
         NutritionAmountSource.usual,
       ),
     ];
@@ -456,14 +458,12 @@ class NutritionCalculator {
   /// [calculate] picks it before relatives and household choices; null when
   /// none is.
   String? tableKey(String name) {
-    for (final candidate in _candidates(name)) {
+    for (final candidate in NutritionNameCandidates.of(name)) {
       final key = table.curatedKey(candidate);
       if (key != null) return key;
     }
     return null;
   }
-
-  List<String> _candidates(String name) => NutritionNameCandidates.of(name);
 
   static bool _isServed(RecipeIngredient entry) {
     final section = entry.section;

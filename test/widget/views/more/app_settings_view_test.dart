@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/di/service_roles_registration.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/providers/locale_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -17,6 +18,7 @@ import 'package:butlery/models/notification_preferences.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/theme_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/views/more/app_settings_view.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -43,6 +45,9 @@ void main() {
     theme = ThemeService();
     final container = DIContainer();
     container.container.registerSingleton<UserService>(users);
+    if (!container.container.isRegistered<OwnProfileReader>()) {
+      registerUserServiceRoles(container.container);
+    }
     container.container.registerSingleton<LocaleProvider>(locale);
     container.container.registerSingleton<ThemeService>(theme);
     ServiceLocator.initialize(container);

@@ -10,6 +10,7 @@ import 'package:butlery/models/avatar_write_outcome.dart';
 import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
@@ -352,6 +353,8 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
               s,
               'showNutritionStrip',
             ),
+            // Same settings sub-doc; missing or unknown reads as normal.
+            portionSize: PortionSize.parse(s['portionSize']),
             newRecipesShowOnProfile: SerializationUtils.safeBool(
               s,
               'newRecipesShowOnProfile',
@@ -1001,6 +1004,30 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       userId: currentUser,
       resource: 'user_profile',
       operation: 'set_show_nutrition_strip',
+      granted: true,
+    );
+  }
+
+  @override
+  Future<void> setPortionSize(String userId, PortionSize size) async {
+    final currentUser = requireCurrentUserId();
+    await validateSelfOperation(
+      currentUserId: currentUser,
+      targetUserId: userId,
+      operation: 'set portion-size',
+    );
+
+    await awaitOrLeaveQueued(
+      _settingsDoc(
+        userId,
+      ).set({'portionSize': size.storageValue}, SetOptions(merge: true)),
+      what: 'portion size',
+    );
+
+    logPermissionCheck(
+      userId: currentUser,
+      resource: 'user_profile',
+      operation: 'set_portion_size',
       granted: true,
     );
   }

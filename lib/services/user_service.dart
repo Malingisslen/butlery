@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/models/avatar_write_outcome.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/profile_lookup.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -400,6 +401,10 @@ class UserService extends ChangeNotifier
   @override
   Future<void> setShowNutritionStrip(bool enabled) =>
       _settings.setShowNutritionStrip(enabled);
+
+  @override
+  Future<void> setPortionSize(PortionSize size) =>
+      _settings.setPortionSize(size);
 
   @override
   Future<bool> setNewRecipesShowOnProfile(bool enabled) =>

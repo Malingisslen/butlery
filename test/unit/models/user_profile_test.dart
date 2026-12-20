@@ -12,6 +12,7 @@ library;
 
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/core/types/app_timestamp.dart';
 
@@ -523,6 +524,50 @@ void main() {
           expect(UserProfile.fromJson(on.toJson()).showNutritionStrip, isTrue);
           expect(on.toPrivateSettings()['showNutritionStrip'], isTrue);
           expect(on.toFirestore().containsKey('showNutritionStrip'), isFalse);
+        },
+      );
+
+      test(
+        'portionSize defaults to Vanlig when absent or unknown, round-trips, '
+        'and is stored only in the private settings',
+        () {
+          final json = {
+            'uid': 'u1',
+            'displayName': 'Test',
+            'email': 't@example.com',
+            'joinedAt': '2024-01-01T00:00:00Z',
+            'lastActiveAt': '2024-01-01T00:00:00Z',
+          };
+          expect(UserProfile.fromJson(json).portionSize, PortionSize.normal);
+          expect(
+            UserProfile.fromMap('u1', {
+              ...json,
+              'portionSize': 'huge',
+            }).portionSize,
+            PortionSize.normal,
+          );
+          expect(
+            UserProfile.fromMap('u1', {
+              ...json,
+              'portionSize': 'small',
+            }).portionSize,
+            PortionSize.small,
+          );
+
+          final large = UserProfile.fromJson(
+            json,
+          ).copyWith(portionSize: PortionSize.large);
+          expect(
+            UserProfile.fromJson(large.toJson()).portionSize,
+            PortionSize.large,
+          );
+          expect(large.toPrivateSettings()['portionSize'], 'large');
+          expect(large.toFirestore().containsKey('portionSize'), isFalse);
+          expect(
+            large.copyWith(showNutritionStrip: true).portionSize,
+            PortionSize.large,
+            reason: 'copyWith keeps it when not named',
+          );
         },
       );
 
