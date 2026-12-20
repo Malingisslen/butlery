@@ -157,6 +157,13 @@ jobs:
         node --test tools/check_dead_surface.test.mjs
         node tools/check_dead_surface.mjs --check
 
+    # CLAUDE.md rule 12: a promise ledger row without status, source or evidence lets a
+    # surface count as done with nothing behind it. Ratchet on tools/loften_baseline.json.
+    - name: Check promise ledgers
+      run: |
+        node --test tools/check_loften.test.mjs
+        node tools/check_loften.mjs
+
     # BUT-1746: a literal null in a Firestore `.where()` builds NO condition —
     # the call compiles, reads as a filter, and degrades the query into an
     # unfiltered read of the whole collection. Four such sites shipped. The

@@ -1,6 +1,6 @@
 # Löftesliggare: Näring per portion
 
-> Löftesliggare, inventerad 2026-12-19 (CLAUDE.md regel 12). Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `grep -c "| EJ BYGGT |" docs/loften/naringen.md`. EJ BEVISAT = inventeringen hittade inget bevis, inte att det saknas: verifiera innan du bygger om. Inventeringen gjordes med kodsökning, inte körning.
+> Löftesliggare, inventerad 2026-12-19 (CLAUDE.md regel 12). Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `node tools/check_loften.mjs --count`. EJ BEVISAT = inventeringen hittade inget bevis, inte att det saknas: verifiera innan du bygger om. Inventeringen gjordes med kodsökning, inte körning.
 
 
 Källor: P = but-2499/plan.md, GP = grundsatt-plan.md, KR = kcal-ratt-plan.md, AV = adminvy-plan.md, AV2 = adminvy-del2-plan.md, LO = luckor-overlamning.md, U = underlag.md (alla i /mnt/project-files/but-2499/). Kod mot origin/main 91e73087c (19 dec). "EJ BEVISAT" = sökningen hittade inget, inte att det saknas. <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
