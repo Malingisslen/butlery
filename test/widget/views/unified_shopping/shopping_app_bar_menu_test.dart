@@ -287,6 +287,36 @@ void main() {
       expect(find.text('Gör om till delad lista'), findsNothing);
     });
 
+    testWidgets('a personal list offers rename, convert and delete, the '
+        'household list none of them', (tester) async {
+      Future<void> pumpFor(ListType type) async {
+        when(() => viewModel.activeList).thenReturn(
+          ShoppingListFactory.build(type: type),
+        );
+        await _pumpMenu(
+          tester,
+          viewModel,
+          onRenameList: () {},
+          onConvertList: () {},
+          onDeleteList: () {},
+        );
+      }
+
+      await pumpFor(ListType.personal);
+      expect(find.text('Byt namn på lista'), findsOneWidget);
+      expect(find.text('Gör om till delad lista'), findsOneWidget);
+      expect(find.text('Radera listan'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpFor(ListType.household);
+      expect(find.byKey(const ValueKey('shopping-root-more')), findsOneWidget);
+      expect(find.text('Ny lista'), findsOneWidget, reason: 'menu is open');
+      expect(find.text('Byt namn på lista'), findsNothing);
+      expect(find.text('Gör om till delad lista'), findsNothing);
+      expect(find.text('Gör personlig lista'), findsNothing);
+      expect(find.text('Radera listan'), findsNothing);
+    });
+
     testWidgets('a collaborative list offers Gör personlig lista', (
       tester,
     ) async {

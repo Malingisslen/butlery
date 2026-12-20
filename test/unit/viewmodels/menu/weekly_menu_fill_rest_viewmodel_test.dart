@@ -413,6 +413,28 @@ void main() {
     });
   });
 
+  test('a save that fails says the same thing whether the week was filled '
+      'in or planned again', () async {
+    await onThursday(() async {
+      final errors = <WeekAction, String?>{};
+      for (final action in [WeekAction.fillRest, WeekAction.replan]) {
+        vm.adoptPlan(_thursdayWeek());
+        repo.saveError = Exception('permission-denied');
+        await act(action, _pool(12));
+        errors[action] = vm.error;
+        repo.saveError = null;
+        vm.clearError();
+      }
+
+      expect(repo.saves, isEmpty, reason: 'nothing reached the store');
+      expect(
+        errors[WeekAction.fillRest],
+        AppLocale.current.weeklyMenuSaveFailed,
+      );
+      expect(errors[WeekAction.replan], AppLocale.current.weeklyMenuSaveFailed);
+    });
+  });
+
   group('the shopping list follows the week', () {
     // The suggestion is handed in whole here: what is measured is how the
     // saves reach the list, not what the generator picks.
