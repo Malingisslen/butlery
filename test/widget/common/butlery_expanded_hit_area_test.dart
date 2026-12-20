@@ -99,4 +99,29 @@ void main() {
     await tester.tapAt(a.bottomCenter + const Offset(0, 5));
     expect((upper, lower), (2, 2));
   });
+
+  testWidgets(
+    'a tight target reports a 48 x 48 semantics rect, layout intact',
+    (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        ButleryExpandedHitArea(
+          reach: reach,
+          child: _target('open', () {}, key: const Key('box')),
+        ),
+      );
+      final box = tester.getRect(find.byKey(const Key('box')));
+      final rect = tester.getSemantics(find.bySemanticsLabel('open')).rect;
+      final m = tester.getSemantics(find.bySemanticsLabel('open')).transform;
+      final r = m == null ? rect : MatrixUtils.transformRect(m, rect);
+      expect(r.width, 100);
+      expect(r.height, 48);
+      expect(r.center, box.center);
+      expect(box.height, 20);
+      handle.dispose();
+    },
+  );
 }

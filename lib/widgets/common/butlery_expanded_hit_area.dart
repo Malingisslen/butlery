@@ -80,3 +80,63 @@ class RenderExpandedHitArea extends RenderProxyBox {
     );
   }
 }
+
+/// [Semantics] whose node is at least [minSize] square, centred on the child,
+/// while layout and paint stay the child's.
+///
+/// A control drawn small and given its touch margin by [ButleryExpandedHitArea]
+/// reports that margin to assistive technology too; without it the semantics
+/// rect is the drawn box and fails the 48 dp target. The rect may overlap its
+/// neighbours.
+class ButleryMinSizeSemantics extends SingleChildRenderObjectWidget {
+  const ButleryMinSizeSemantics({
+    required this.label,
+    required Widget super.child,
+    this.selected,
+    this.minSize = 48,
+    super.key,
+  });
+
+  final String label;
+  final bool? selected;
+  final double minSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderMinSizeSemantics(
+        properties: _properties,
+        minSize: minSize,
+        textDirection: Directionality.maybeOf(context),
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderMinSizeSemantics renderObject,
+  ) {
+    renderObject
+      ..properties = _properties
+      ..minSize = minSize
+      ..textDirection = Directionality.maybeOf(context);
+  }
+
+  SemanticsProperties get _properties =>
+      SemanticsProperties(label: label, button: true, selected: selected);
+}
+
+class RenderMinSizeSemantics extends RenderSemanticsAnnotations {
+  RenderMinSizeSemantics({
+    required super.properties,
+    required this.minSize,
+    super.textDirection,
+  }) : super(container: true);
+
+  double minSize;
+
+  @override
+  Rect get semanticBounds => Rect.fromCenter(
+    center: size.center(Offset.zero),
+    width: math.max(size.width, minSize),
+    height: math.max(size.height, minSize),
+  );
+}

@@ -102,7 +102,6 @@ class _RecipeNutritionSectionState extends State<RecipeNutritionSection> {
                         icon: ButleryIcons.chevronRight,
                         iconAtEnd: true,
                         tone: ButleryTextButtonTone.link,
-                        dense: true,
                         onPressed: () =>
                             showNutritionSheet(context, viewModel: _vm),
                       ),
