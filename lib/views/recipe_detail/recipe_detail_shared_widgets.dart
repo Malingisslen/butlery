@@ -5,6 +5,7 @@
 // recipe_detail_tablet_content.dart.
 
 import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -92,6 +93,13 @@ abstract final class RecipeDetailSharedWidgets {
     );
   }
 
+  /// How far past the facts a touch still reaches them. The gap above is 8 dp
+  /// and the allergen row sits directly below, so more would take touches from
+  /// the source card's edge or overlap the allergen row.
+  static const EdgeInsets metadataReach = EdgeInsets.symmetric(
+    vertical: AppDimensions.space8,
+  );
+
   /// Title section: title, source URL, metadata row and the allergen row.
   /// Wrapped in a decorated container with green bottom border.
   static Widget buildTitleSection({
@@ -109,7 +117,9 @@ abstract final class RecipeDetailSharedWidgets {
 
     return Container(
       width: double.infinity,
-      padding: AppDimensions.responsiveContentPadding(context),
+      padding: AppDimensions.responsiveContentPadding(
+        context,
+      ).copyWith(bottom: 0),
       decoration: hasPhoto
           ? BoxDecoration(
               color: cs.surfaceContainerHighest,
@@ -154,11 +164,16 @@ abstract final class RecipeDetailSharedWidgets {
           RecipeProfileVisibilityPill(recipe: recipe),
           buildSourceRow(context, recipe),
           const SizedBox(height: AppDimensions.space8),
-          RecipeDetailMetadata(
-            publicCopy: publicCopy,
-            viewModel: viewModel,
-            currentPortions: actions.currentPortions,
-            isScaled: actions.currentPortions != (recipe.portions ?? 1),
+          // The facts are drawn tight; the touch target above and below them
+          // is hit area.
+          ButleryExpandedHitArea(
+            reach: metadataReach,
+            child: RecipeDetailMetadata(
+              publicCopy: publicCopy,
+              viewModel: viewModel,
+              currentPortions: actions.currentPortions,
+              isScaled: actions.currentPortions != (recipe.portions ?? 1),
+            ),
           ),
           Selector<UserService, UserAllergenPreferences>(
             selector: (_, svc) => svc.allergenPreferences,

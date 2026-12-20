@@ -9,7 +9,8 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_strip.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
 
 /// The recipe detail's nutrition entry points: the optional strip and the
@@ -94,12 +95,17 @@ class _RecipeNutritionSectionState extends State<RecipeNutritionSection> {
               child: Row(
                 children: [
                   Expanded(
-                    child: ActionButtons.outlinedButton(
-                      context,
-                      label: context.l10n.nutritionButton,
-                      isExpanded: true,
-                      onPressed: () =>
-                          showNutritionSheet(context, viewModel: _vm),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ButleryTextButton(
+                        label: context.l10n.nutritionButton,
+                        icon: ButleryIcons.chevronRight,
+                        iconAtEnd: true,
+                        tone: ButleryTextButtonTone.link,
+                        dense: true,
+                        onPressed: () =>
+                            showNutritionSheet(context, viewModel: _vm),
+                      ),
                     ),
                   ),
                   if (widget.onAddPhoto != null) ...[

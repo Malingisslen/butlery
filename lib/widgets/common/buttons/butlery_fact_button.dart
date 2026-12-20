@@ -96,6 +96,7 @@ class ButleryFactButton extends StatelessWidget {
     return ButleryTapTarget(
       semanticLabel: semanticLabel,
       onTap: onPressed!,
+      tight: !isPill,
       borderRadius: BorderRadius.circular(
         isPill ? AppDimensions.radiusPill : AppDimensions.radiusControl,
       ),

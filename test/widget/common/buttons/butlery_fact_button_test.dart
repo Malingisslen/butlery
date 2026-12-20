@@ -53,52 +53,57 @@ void main() {
     expect(find.byType(ButleryTapTarget), findsNothing);
   });
 
-  testWidgets('text and link styles draw no fill, keep 48 dp and a press', (
-    tester,
-  ) async {
-    var pressed = 0;
-    for (final style in [
-      ButleryFactButtonStyle.text,
-      ButleryFactButtonStyle.link,
-    ]) {
-      await tester.pumpWidget(
-        _app(
-          ButleryFactButton(
-            style: style,
-            label: '4 port',
-            semanticLabel: 'Visa näring',
-            onPressed: () => pressed++,
+  testWidgets(
+    'text and link styles draw no fill, stay as tall as their text and press',
+    (
+      tester,
+    ) async {
+      var pressed = 0;
+      for (final style in [
+        ButleryFactButtonStyle.text,
+        ButleryFactButtonStyle.link,
+      ]) {
+        await tester.pumpWidget(
+          _app(
+            ButleryFactButton(
+              style: style,
+              label: '4 port',
+              semanticLabel: 'Visa näring',
+              onPressed: () => pressed++,
+            ),
           ),
-        ),
-      );
+        );
 
-      final target = find.ancestor(
-        of: find.text('4 port'),
-        matching: find.byType(ButleryTapTarget),
-      );
-      expect(tester.getSize(target.first).height, greaterThanOrEqualTo(48));
-      final filled = find.descendant(
-        of: find.byType(ButleryFactButton),
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is Container &&
-              w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).color != null,
-        ),
-      );
-      expect(filled, findsNothing);
-      final decoration = tester
-          .widget<Text>(find.text('4 port'))
-          .style
-          ?.decoration;
-      expect(
-        decoration,
-        style == ButleryFactButtonStyle.link ? TextDecoration.underline : null,
-      );
-      await tester.tap(find.text('4 port'));
-    }
-    expect(pressed, 2);
-  });
+        final target = find.ancestor(
+          of: find.text('4 port'),
+          matching: find.byType(ButleryTapTarget),
+        );
+        expect(tester.getSize(target.first).height, lessThan(48));
+        final filled = find.descendant(
+          of: find.byType(ButleryFactButton),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Container &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color != null,
+          ),
+        );
+        expect(filled, findsNothing);
+        final decoration = tester
+            .widget<Text>(find.text('4 port'))
+            .style
+            ?.decoration;
+        expect(
+          decoration,
+          style == ButleryFactButtonStyle.link
+              ? TextDecoration.underline
+              : null,
+        );
+        await tester.tap(find.text('4 port'));
+      }
+      expect(pressed, 2);
+    },
+  );
 
   testWidgets('a disabled link offers no tap target', (tester) async {
     await tester.pumpWidget(

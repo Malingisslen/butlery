@@ -8,14 +8,28 @@ import 'package:intl/intl.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/time_format_utils.dart';
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 class RecipeFactRow extends StatelessWidget {
+  // The facts, the cook link and the last-cooked line are drawn tight and
+  // share the gaps between them as hit area.
+  static const _factReach = EdgeInsets.only(bottom: AppDimensions.space4);
+  static const _linkReach = EdgeInsets.only(
+    top: AppDimensions.space4,
+    bottom: AppDimensions.space12,
+  );
+  static const _lastCookedReach = EdgeInsets.only(
+    top: AppDimensions.space4,
+    bottom: AppDimensions.space16,
+  );
+
   const RecipeFactRow({
     required this.viewModel,
     required this.currentPortions,
@@ -88,38 +102,54 @@ class RecipeFactRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (facts.isNotEmpty) ButleryFactLine(children: facts),
+        if (facts.isNotEmpty)
+          ButleryExpandedHitArea(
+            reach: _factReach,
+            child: ButleryFactLine(children: facts),
+          ),
+        if (!publicCopy) const SizedBox(height: AppDimensions.space8),
         if (!publicCopy)
           // BUT-403: `btn-mark-cooked` identifier for browser a11y tree
           // queries; disabled after the first tap per calendar day.
-          Semantics(
-            identifier: 'btn-mark-cooked',
-            button: true,
-            enabled: !cookedToday,
-            child: ButleryFactButton(
-              key: const ValueKey('test-recipe-detail-mark-cooked'),
-              style: ButleryFactButtonStyle.link,
-              icon: ButleryIcons.circleCheck,
-              tone: ButleryFactButtonTone.success,
-              label: cookCount > 0
-                  ? l10n.recipeCookedCount(cookCount)
-                  : l10n.recipeCookedToday,
-              semanticLabel: l10n.recipeCookedToday,
-              onPressed: cookedToday ? null : onMarkCooked,
+          ButleryExpandedHitArea(
+            reach: _linkReach,
+            child: Semantics(
+              identifier: 'btn-mark-cooked',
+              button: true,
+              enabled: !cookedToday,
+              child: ButleryFactButton(
+                key: const ValueKey('test-recipe-detail-mark-cooked'),
+                style: ButleryFactButtonStyle.link,
+                icon: ButleryIcons.circleCheck,
+                tone: ButleryFactButtonTone.success,
+                label: cookCount > 0
+                    ? l10n.recipeCookedCount(cookCount)
+                    : l10n.recipeCookedToday,
+                semanticLabel: l10n.recipeCookedToday,
+                onPressed: cookedToday ? null : onMarkCooked,
+              ),
             ),
           ),
         if (!publicCopy && cookCount > 0 && lastCooked != null)
-          ButleryTapTarget(
-            semanticLabel: l10n.cookHistoryRecipeSummary(
-              cookCount,
-              DateFormat.MMMd(l10n.localeName).format(lastCooked),
-            ),
-            onTap: () => Navigator.of(context).pushNamed(Routes.cookHistory),
-            child: Text(
-              l10n.recipeLastCookedMeta(
-                DateFormat.MMMd(l10n.localeName).format(lastCooked),
+          Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space16),
+            child: ButleryExpandedHitArea(
+              reach: _lastCookedReach,
+              child: ButleryTapTarget(
+                tight: true,
+                semanticLabel: l10n.cookHistoryRecipeSummary(
+                  cookCount,
+                  DateFormat.MMMd(l10n.localeName).format(lastCooked),
+                ),
+                onTap: () =>
+                    Navigator.of(context).pushNamed(Routes.cookHistory),
+                child: Text(
+                  l10n.recipeLastCookedMeta(
+                    DateFormat.MMMd(l10n.localeName).format(lastCooked),
+                  ),
+                  style: metaStyle,
+                ),
               ),
-              style: metaStyle,
             ),
           ),
       ],
