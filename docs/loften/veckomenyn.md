@@ -12,7 +12,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
 | V-01 | Appen föreslår varje vecka en veckomeny från veckans önskemål | M grundprincip, VM  | BYGGT | app_sv.arb "Föreslå veckomeny"; veckomeny_placement_flow.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-02 | Tom vecka till inköpslista på 4 tryck, på varje väg | M E, S3 Mål | DELVIS | test/views/flows/veckomeny_to_list_tap_count_test.dart pinnar 5 tryck (A, D) och 3 (C). Mål 4 är inte spärr. Tryck på promptfältet räknas  | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-02 | Tom vecka till inköpslista på 5 tryck på längsta vägen (Malin 20 dec: behåll 5) | M E, S3 Mål | BYGGT | test/views/flows/veckomeny_to_list_tap_count_test.dart pinnar 5 tryck (A, D) och 3 (C); Malin 20 dec valde att behålla 5 | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-03 | Veckan sparas alltid när den går till listan | M , S3 | BYGGT | tap-test:246-263 expectSavedOnce (1 sparning) på A, C, D | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-04 | Läsningar oförändrade: 4 veckoläsningar, 1 skafferiläsning | S3 Läsningar, M E | BYGGT | tap-test:257-261 (fetches 4, pantry 1) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-05 | Kalender är förvald flik, en gång (ny nyckel) | S3 avgörande 1, M B2 | BYGGT | persistence_service.dart 'veckomeny_view_mode_v2'; veckomeny_view.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -46,13 +46,13 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
 | V-20 | "Fyll i resten av veckan" fyller bara tomma rutor från i dag | VM Del 2, U 2530 | BYGGT | lib/viewmodels/menu/week_fill_rest.dart; veckomeny_footer_row.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-21 | Antal nya rätter = tomma dagar; text "Bara N dagar kvar" | U 2530 tolkning, VM Del 2 | DELVIS | week_fill_rest.dart finns; app_sv.arb har menuFillRest*-kvitton. Exakta texten "Bara N dagar kvar" hittades inte | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-21 | Antal nya rätter = tomma dagar; kvittot visar nuvarande text (Malin 20 dec: ingen "Bara N dagar kvar") | U 2530 tolkning, VM Del 2 | BYGGT | week_fill_rest.dart och kvittona menuFillRestAdded/menuFillRestShort i app_sv.arb; Malin 20 dec valde nuvarande text | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-22 | Fyll i resten: inga dubbletter, rätter som står kommer inte igen, fasta dagar respekteras | VM Del 2, U 2530 | DELVIS | Rätter som redan står tas ut ur förslaget och bara öppna dagar fylls (week_fill_rest.dart:74-81, menu_week_scope.dart:41-45; test week_fill_rest_test.dart:163-185). Ej kontrollerat: dubbletter inom förslaget och att fasta dagar respekteras | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-23 | Fyll i resten: snackbar "Hittade N rätter som passar" | VM Del 2 | DELVIS | app_sv.arb menuFillRestShort (texten ej verifierad) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-24 | Ångra efter Fyll i resten tar bort bara det som lades till | VM Del 2, U 2530 | BYGGT | app_sv.arb "carries Ångra"; veckomeny_rewind_flow.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-25 | "Börja planera om" som textknapp under veckan, ingen fråga, Ångra | U 2530 Malins svar, VM Del 2 | BYGGT | veckomeny_body.dart menuReplanButton; week_fill_rest.dart; app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-26 | Börja planera om: dagar som varit står kvar | VM Del 2 | BYGGT | week_fill_rest.dart "replaces the dishes from the anchor day on" (kod, ej testad här) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-27 | Ångra efter Börja planera om återställer även inköpslistan | VM , Del 2 | DELVIS | Ångra sparar den återställda veckan (rewindWeek, weekly_menu_plan_viewmodel.dart:747-759) och listan följer veckan självmant ~2 s senare (week_list_follower.dart, menu_shopping_list_generator.dart:220-245) så orörda planrader hämtas tillbaka; ändrade/bockade rader behålls. Ingen exakt återställning av listan och inget test som kopplar rewind till listan | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-27 | Efter Ångra på Börja planera om följer listan veckan efter ett par sekunder (Malin 20 dec: räcker) | VM , Del 2 | BYGGT | Ångra sparar den återställda veckan (rewindWeek, weekly_menu_plan_viewmodel.dart:747-759) och listan följer veckan ~2 s senare (week_list_follower.dart, menu_shopping_list_generator.dart:220-245); ändrade och bockade rader behålls; Malin 20 dec valde att det räcker. Inget test kopplar rewind till listan | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-28 | Ny meny mitt i veckan tömmer inte passerade dagar (fel BUT-2532) | U 2530 fynd, VM  | BYGGT | withoutEntriesFromToday (weekly_menu_plan.dart:309-322) behåller passerade dagar i innevarande vecka; används i week_fill_rest.dart:61 och weekly_menu_plan_viewmodel.dart:993,1176; test weekly_menu_plan_test.dart:280-299 | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-29 | Färdiga önskemål även i delvis fylld vecka (svepbar rad) | U 2530 Malins svar, VMD §4 | BYGGT | Färdiga önskemål visas i tom och delvis fylld vecka (veckomeny_body.dart:111-116 _showsWishes) som svepbar rad (veckomeny_quick_picks.dart:141-143); testfil veckomeny_quick_picks_test.dart finns, att den fäster delvis-läget ej bekräftat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
@@ -211,8 +211,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 91 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- DELVIS: 28 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- BYGGT: 94 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- DELVIS: 25 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
