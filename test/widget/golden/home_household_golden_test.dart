@@ -5,8 +5,7 @@
 /// The PNGs are rendered on the pinned platform by the "Goldens (Windows)
 /// update" workflow (`goldens-windows-update.yml`, which runs `flutter test
 /// --update-goldens test/widget/golden ...`), fetched with `gh run download`
-/// and checked by eye before they are committed. Until they are, this file
-/// fails on that platform and is skipped elsewhere.
+/// and checked by eye before they are committed. It is skipped elsewhere.
 library;
 
 import 'package:flutter/material.dart';
@@ -31,7 +30,7 @@ void _golden(
   testWidgets(name, (tester) async {
     final previousSize = tester.view.physicalSize;
     final previousRatio = tester.view.devicePixelRatio;
-    tester.view.physicalSize = Size(375, sheet ? 520 : 140);
+    tester.view.physicalSize = Size(375, sheet ? 600 : 140);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
       tester.view.physicalSize = previousSize;
