@@ -3,6 +3,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/rating/canonical_pool_key.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -10,6 +11,37 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 /// The optional personalisation reads that feed a generation's scoring
 /// context. Both fail open.
 abstract final class MenuScoringReads {
+  /// Builds the per-generation personalisation context (BUT-1321): pantry
+  /// overlap, pooled ratings and [disliked]. Each signal is optional: an
+  /// unregistered service or a failed read yields an empty part, so
+  /// generation degrades gracefully to the pre-personalisation behaviour.
+  ///
+  /// (Cuisine-affinity + cooking-skill nudges were removed in BUT-1594 — the
+  /// menu is drawn from the user's own already-curated recipes, so weighting by
+  /// them double-counted taste.)
+  ///
+  /// The pantry overlap is fetched ONCE here (a single batch call over the
+  /// whole [pool]) and memoised into a map, so the per-candidate weight
+  /// function never touches async work.
+  static Future<MenuScoringContext> context(
+    OwnProfileReader userService,
+    List<Recipe> pool,
+    Future<Set<String>> disliked, {
+    bool pantryFocus = false,
+  }) async {
+    // The pantry, pooled and dislike reads are independent I/O — all are
+    // started before any is awaited, so generation waits for the slowest,
+    // not the sum.
+    final pantryFuture = buildPantryMatch(userService, pool);
+    final pooledFuture = buildPooledStats(pool);
+    return MenuScoringContext(
+      pantryMatchByRecipeId: await pantryFuture,
+      pooledStatsByRecipeId: await pooledFuture,
+      dislikedRecipeIds: await disliked,
+      pantryFocus: pantryFocus,
+    );
+  }
+
   /// Reads pantry ingredient overlap for the candidate [pool] (BUT-1321), keyed
   /// by recipeId. Fail-open: an unregistered [PantryService] or a read failure
   /// yields an empty map and generation proceeds without the pantry boost.

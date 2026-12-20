@@ -367,6 +367,13 @@ class WeeklyMenuPlanService extends BaseService {
   /// edits as well, unlike [weekWrites].
   Stream<DateTime> get savedWeeks => _savedWeeks.stream;
 
+  final StreamController<WeeklyMenuPlan> _savedHouseholdWeeks =
+      StreamController<WeeklyMenuPlan>.broadcast();
+
+  /// Hushållet del 6b: every household week [saveRevision] saved, once the
+  /// server has taken it. Not [saveRevisionQueued], which may return before.
+  Stream<WeeklyMenuPlan> get savedHouseholdWeeks => _savedHouseholdWeeks.stream;
+
   final StreamController<DateTime> _plannedWeeks =
       StreamController<DateTime>.broadcast();
 
@@ -393,6 +400,7 @@ class WeeklyMenuPlanService extends BaseService {
   Future<void> onDispose() async {
     await _weekWrites.close();
     await _savedWeeks.close();
+    await _savedHouseholdWeeks.close();
     await _plannedWeeks.close();
     await _lateConflicts.close();
   }
@@ -523,6 +531,9 @@ class WeeklyMenuPlanService extends BaseService {
       await _repository.saveWithMealBoxTakes(plan, takes);
     }
     _announceSaved(plan);
+    if (plan.householdId != null && !_savedHouseholdWeeks.isClosed) {
+      _savedHouseholdWeeks.add(plan);
+    }
   }
 
   /// BUT-996: copy every entry from [fromWeekStart] into [toWeekStart].

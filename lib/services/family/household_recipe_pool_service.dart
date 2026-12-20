@@ -77,6 +77,13 @@ class HouseholdRecipePoolService extends BaseService {
   bool handedOut(Recipe recipe) =>
       _handedOut.contains('${recipe.ownerUid}/${recipe.id}');
 
+  /// Counts another member's recipe [recipeId] of [ownerId] as handed out,
+  /// as [sharedRecipesFor] does its rows: a dish wish read from its owner
+  /// (hushållet del 6b) may go into the household week, never into a menu
+  /// the person saves or sends as their own.
+  void markHandedOut(String ownerId, String recipeId) =>
+      _handedOut.add('$ownerId/$recipeId');
+
   /// Drops what was read, after the person's own sharing changed or the
   /// household may have.
   void invalidate() => clearAllCache();

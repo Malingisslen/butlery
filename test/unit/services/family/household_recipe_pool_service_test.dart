@@ -169,4 +169,17 @@ void main() {
       expect(service.handedOut(sameIdOtherOwner), isFalse);
     },
   );
+
+  test('markHandedOut counts a dish wish read from its owner, by owner and '
+      'id, without a read', () {
+    final bobs = RecipeFactory.build(id: 'r9', title: 'R9', createdBy: 'bob');
+    final mine = RecipeFactory.build(id: 'r9', title: 'R9', createdBy: 'me');
+
+    service.markHandedOut('bob', 'r9');
+
+    expect(service.handedOut(bobs), isTrue);
+    expect(service.handedOut(mine), isFalse);
+    expect(index.reads, isEmpty);
+    expect(householdReads, 0);
+  });
 }

@@ -306,6 +306,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       lunchboxDays: lunchboxDaysFor(parsed),
       onPublished: onPublished,
       choiceAdmitted: boxesOnly ? null : menuVm.choiceAdmitted,
+      dishWishes: boxesOnly ? null : menuVm.lastDishWishes,
     );
     if (placed == null && mounted) {
       final error = calendarVm.error;

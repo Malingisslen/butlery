@@ -25,6 +25,7 @@ import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
@@ -936,6 +937,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// saved ([WeekEntryChoices.keepChosen]). It never goes to the tray, whose
   /// dishes are placed later without the wish: one that is not placed is
   /// dropped.
+  ///
+  /// Hushållet del 6b: the dishes [dishWishes] placed get their wish's
+  /// proposer and hearts on the household week the wishes were read for.
   Future<int?> applyGeneratedMenu(
     Map<String, List<Recipe>> generated, {
     DateTime? now,
@@ -944,6 +948,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     Set<DayOfWeek> lunchboxDays = const {},
     void Function(int placed, WeeklyMenuPlan? base)? onPublished,
     ChoiceAdmitted? choiceAdmitted,
+    DishWishPlacementResult? dishWishes,
   }) async {
     // A refused second tap returns null WITHOUT setting an error: on this
     // surface `LoadingStateBuilder` ranks error above data, so a message here
@@ -1041,12 +1046,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         // set before the guard is evaluated, a refused call would leave the
         // header chips describing a distribution that never ran.
         _lastParsedRequest = parsedRequest;
-        final newIds = result.plan.entries
+        final distributed =
+            dishWishes?.stampPlaced(result.plan, baseIds) ?? result.plan;
+        final newIds = distributed.entries
             .map((e) => e.id)
             .where((id) => !baseIds.contains(id))
             .toSet();
         final leftovers = LeftoverLunchFill.place(
-          current == null ? result.plan : _followed(current, result.plan),
+          current == null ? distributed : _followed(current, distributed),
           lunchboxDays: lunchboxDays,
           newIds: newIds,
           stock: stock,

@@ -1,22 +1,27 @@
-/// The week stores, the router in front of them and the household week's
-/// listener service (BUT-2561), called from `ContentModule`.
+/// The week stores, the router in front of them, the household week's
+/// listener service (BUT-2561) and the household's dish wishes, called from
+/// `ContentModule`.
 library;
 
 import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/di/home_household_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_household_dish_wish_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/household_week_owner_resolver.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/repositories/interfaces/household_dish_wish_repository.dart';
 import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
+import 'package:butlery/services/family/household_dish_wish_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 abstract final class WeekPlanRegistrations {
@@ -49,6 +54,26 @@ abstract final class WeekPlanRegistrations {
         homeHouseholdFor: homeHouseholdFromProfile(container),
       ),
     );
+    // Hushållet del 6b: the household's dish wishes.
+    container.registerLazySingleton<HouseholdDishWishRepository>(
+      () => FirebaseHouseholdDishWishRepository(
+        authRepository: container<AuthRepository>(),
+        auditRepository: container<FirebaseAuditRepository>(),
+      ),
+    );
+    container.registerLazySingleton<HouseholdDishWishService>(() {
+      final service = HouseholdDishWishService(
+        repository: container<HouseholdDishWishRepository>(),
+      );
+      // A saved household week takes its wished dishes. Followed from the
+      // first use on: before it this session knows no wish to delete.
+      if (container.isRegistered<WeeklyMenuPlanService>()) {
+        service.followSavedWeeks(
+          container<WeeklyMenuPlanService>().savedHouseholdWeeks,
+        );
+      }
+      return service;
+    });
     container.registerLazySingleton<HouseholdWeekScope>(
       () => HouseholdWeekScope(
         enabled: () => container<FeatureFlagService>().isEnabled(
