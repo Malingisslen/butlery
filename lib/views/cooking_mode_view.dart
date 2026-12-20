@@ -1,5 +1,6 @@
 // lib/views/cooking_mode_view.dart
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -44,6 +45,7 @@ import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/tappable_wrapper.dart';
 import 'package:butlery/widgets/cooking/active_timers_strip.dart';
 import 'package:butlery/widgets/cooking/step_countdown_line.dart';
+import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
 import 'package:butlery/widgets/cooking/step_timer_widget.dart';
 import 'package:butlery/widgets/cooking/voice_assist_button.dart';
 import 'package:butlery/widgets/cooking/voice_heard_chip.dart';
@@ -262,6 +264,9 @@ class _CookingModeViewState extends State<CookingModeView> {
   // timer has not accepted the answer.
   bool _timerNoticeShown = false;
 
+  StreamSubscription<List<StepTimerEntry>>? _timersSub;
+  final Set<String> _announcedExpired = {};
+
   @override
   void initState() {
     super.initState();
@@ -293,6 +298,35 @@ class _CookingModeViewState extends State<CookingModeView> {
     // app-bar toggle reveals through its own ListenableBuilder — a
     // setState here couldn't reach it past the const content subtree.
     _voiceController!.init();
+    final timerService = ServiceLocator.get<StepTimerService>();
+    // A timer that expired while cooking mode was closed was already heard.
+    _announcedExpired.addAll([
+      for (final e in timerService.currentTimers)
+        if (e.isExpired && e.id.startsWith('step-')) e.id,
+    ]);
+    _timersSub = timerService.timers.listen(_onTimersChanged);
+  }
+
+  // Expiry is announced here, not in the sheet, so a timer started from the
+  // chip is announced with no sheet open and a sheet-started one only once.
+  void _onTimersChanged(List<StepTimerEntry> entries) {
+    if (!mounted) return;
+    final expiredNow = <String>{
+      for (final e in entries)
+        if (e.isExpired && e.id.startsWith('step-')) e.id,
+    };
+    // A reset or restarted timer is no longer expired and may announce again.
+    _announcedExpired.retainAll(expiredNow);
+    for (final id in expiredNow) {
+      if (_announcedExpired.add(id)) _announceExpired();
+    }
+  }
+
+  void _announceExpired() {
+    AppHaptics.medium();
+    CapturedSnackBars.capture(
+      context,
+    ).showConfirmation(context.l10n.timerExpired);
   }
 
   @override
@@ -326,6 +360,7 @@ class _CookingModeViewState extends State<CookingModeView> {
 
   @override
   void dispose() {
+    _timersSub?.cancel();
     _vm.removeListener(_rememberStep);
     _lifecycle.end();
     // The voice controller reads the VM during teardown of an in-flight
@@ -1189,12 +1224,15 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
   /// the instruction text when a Swedish time phrase is detected; otherwise
   /// defaults to 5 minutes. The DI-registered [StepTimerService] is reused
   /// across openings so re-entry doesn't reset a running timer.
-  void _openStepTimer(BuildContext context, int stepIndex, String instruction) {
+  void _openStepTimer(
+    BuildContext context,
+    int stepIndex,
+    String instruction, {
+    bool autoStart = true,
+  }) {
     final parsed = parseSwedishDuration(instruction);
     final duration = parsed ?? const Duration(minutes: 5);
     final service = ServiceLocator.get<StepTimerService>();
-    final snackBars = CapturedSnackBars.capture(context);
-    final timerExpired = context.l10n.timerExpired;
     // The notification notice comes before the timer starts (P6-U07).
     final gate = Provider.of<CookingTimerGate?>(context, listen: false);
     // BUT-1242: one timer per step so several can run at once.
@@ -1207,20 +1245,44 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
         timerId: timerId,
         initialDuration: duration,
         beforeStart: gate?.beforeStart,
+        autoStart: autoStart,
         sourcePhrase: parsed != null ? instruction : null,
-        onExpired: () {
-          AppHaptics.medium();
-          // The messenger is captured before the sheet opens.
-          snackBars.showConfirmation(timerExpired);
-        },
       ),
     );
+  }
+
+  /// A tap on the time in a step (Malin 2026-12-07, del 20 B): it starts the
+  /// timer, and then pauses, resumes or clears it, with no sheet. Holding the
+  /// step opens the small sheet for changing the time.
+  Future<void> _onStepTimerTap(
+    BuildContext context,
+    int stepIndex,
+    String instruction,
+    DurationMatch match,
+  ) async {
+    final service = ServiceLocator.get<StepTimerService>();
+    final id = 'step-$stepIndex';
+    final entry = service.currentTimers.where((e) => e.id == id).firstOrNull;
+    if (entry == null) {
+      final gate = Provider.of<CookingTimerGate?>(context, listen: false);
+      await gate?.beforeStart();
+      // A second tap during the await must not restart the timer the first started.
+      if (service.currentTimers.any((e) => e.id == id)) return;
+      service.startTimer(id: id, duration: match.duration, label: instruction);
+    } else if (entry.isRunning) {
+      service.pauseTimer(id);
+    } else if (entry.isPaused) {
+      service.resumeTimer(id);
+    } else {
+      service.resetTimer(id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final index = vm.currentStepIndex;
+    final timerService = ServiceLocator.get<StepTimerService>();
 
     return ColoredBox(
       color: _cookingBase(cs),
@@ -1244,24 +1306,41 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(AppDimensions.space16),
-              child: CookingStepCard(
-                stepIndex: index,
-                totalSteps: vm.totalSteps,
-                instruction: vm.instructions[index],
-                section: vm.stepSection(index),
-                nextInstruction: vm.hasNextStep
-                    ? vm.instructions[index + 1]
-                    : null,
-                quantityMarks: vm.stepQuantities[index],
-                fontScale: vm.fontScale,
-                countdown: StepCountdownLine(
-                  service: ServiceLocator.get<StepTimerService>(),
-                  timerId: 'step-$index',
+              child: RecipeStepTimerBuilder(
+                service: timerService,
+                timerId: 'step-$index',
+                builder: (context, chip) => CookingStepCard(
+                  stepIndex: index,
+                  totalSteps: vm.totalSteps,
+                  instruction: vm.instructions[index],
+                  section: vm.stepSection(index),
+                  nextInstruction: vm.hasNextStep
+                      ? vm.instructions[index + 1]
+                      : null,
+                  quantityMarks: vm.stepQuantities[index],
+                  fontScale: vm.fontScale,
+                  timerChip: chip,
+                  // The chip carries the clock when the step has a phrase.
+                  countdown:
+                      parseSwedishDurationMatch(vm.instructions[index]) == null
+                      ? StepCountdownLine(
+                          service: timerService,
+                          timerId: 'step-$index',
+                        )
+                      : null,
+                  onTimerTap: (match) => _onStepTimerTap(
+                    context,
+                    index,
+                    vm.instructions[index],
+                    match,
+                  ),
+                  onLongPress: () => _openStepTimer(
+                    context,
+                    index,
+                    vm.instructions[index],
+                    autoStart: false,
+                  ),
                 ),
-                onTimerTap: (_) =>
-                    _openStepTimer(context, index, vm.instructions[index]),
-                onLongPress: () =>
-                    _openStepTimer(context, index, vm.instructions[index]),
               ),
             ),
           ),

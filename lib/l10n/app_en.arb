@@ -3428,7 +3428,7 @@
   "sourceTextDeleteFailed": "Could not remove the text from the page",
   "sourceTextDeleteFailedPreserved": "The text is still saved.",
   "recipeSwipeHintText": "Tip: swipe right to edit, left to delete",
-  "cookingStepHintText": "Tip: long-press a step to start a timer",
+  "cookingStepHintText": "Tip: tap the time in a step to start the timer, long-press the step to change it",
   "shoppingClaimHintText": "Tip: swipe an item to mark that you'll buy it",
   "recipeTagsUpdated": "Tags updated",
   "recipeTimeMinutes": "Time (min)",
