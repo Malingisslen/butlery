@@ -489,7 +489,7 @@
       "id": "svc-user",
       "label": "UserService — allergener (en användare)",
       "context": "service",
-      "path": "lib/services/user_service.dart"
+      "path": "lib/services/user_service.dart, lib/services/user_service/home_household_writer.dart"
     },
     {
       "id": "svc-household",
@@ -664,6 +664,12 @@
       "label": "mergeOwnPantryIntoHousehold (callable)",
       "context": "cloud-function",
       "path": "functions/src/family/merge-own-pantry.ts, functions/src/index.ts"
+    },
+    {
+      "id": "cf-set-home-household",
+      "label": "setHomeHousehold (callable)",
+      "context": "cloud-function",
+      "path": "functions/src/family/set-home-household.ts, functions/src/index.ts"
     },
     {
       "id": "ds-household-meal-boxes",
@@ -1498,6 +1504,18 @@
       "label": "Min familj (hushållsdelning av allergier, barn-/gästprofiler)",
       "context": "view",
       "path": "lib/views/family/min_familj_view.dart, lib/views/settings/widgets/household_allergen_sharing_tile.dart"
+    },
+    {
+      "id": "v-home-household",
+      "label": "Mitt hem — raden och arket med Ångra i Mitt hushåll",
+      "context": "view",
+      "path": "lib/views/family/home_household_section.dart"
+    },
+    {
+      "id": "vm-home-household",
+      "label": "HomeHouseholdViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/family/home_household_viewmodel.dart"
     },
     {
       "id": "vm-meal-eater-allergen-reader",
@@ -9197,6 +9215,62 @@
         }
       ],
       "area": "matlagning & skafferi"
+    },
+    {
+      "id": "flow-household-set-home",
+      "label": "välj Mitt hem (flera hushåll)",
+      "description": "Hushållet del 5c: den som är med i två eller fler hushåll väljer vilket som är hemma från raden \"Mitt hem\" i Mitt hushåll. Valet sparas bara via callablen, så att en växling bort från ett hushåll vars delade vecka gällde också ger veckorna som egna i samma transaktion. Ångra går tillbaka till föregående val.",
+      "area": "matlagning & skafferi",
+      "steps": [
+        {
+          "from": "v-home-household",
+          "to": "vm-home-household",
+          "payload": "valt hushåll (eller null = automatiskt val)",
+          "transport": "method-call",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "vm-home-household",
+          "to": "svc-user",
+          "payload": "setHomeHousehold(householdId)",
+          "transport": "service-call",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "svc-user",
+          "to": "repo-user",
+          "payload": "setHomeHousehold(householdId)",
+          "transport": "method-call",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "repo-user",
+          "to": "cf-set-home-household",
+          "payload": "setHomeHousehold({householdId}) — inloggad, App Check, ej gäst, ålderskrav, egen takbucket; okänt hushåll och hushåll man inte är med i ger samma fel",
+          "transport": "callable",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "cf-set-home-household",
+          "to": "ds-users",
+          "payload": "users/{uid}/settings/preferences.homeHouseholdId",
+          "transport": "Firestore write",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "cf-set-home-household",
+          "to": "ds-weekly-plans",
+          "payload": "kopia av det lämnade hushållets veckor som egna veckor, bara när det nya valet saknar delad vecka",
+          "transport": "Firestore write",
+          "verified": true,
+          "status": "live"
+        }
+      ]
     },
     {
       "id": "flow-menu-share-image",

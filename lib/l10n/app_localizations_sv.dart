@@ -24825,6 +24825,41 @@ class AppLocalizationsSv extends AppLocalizations {
   String get adminProposalNutritionEdit => 'Ändring';
 
   @override
+  String get homeHouseholdSection => 'Mitt hem';
+
+  @override
+  String get homeHouseholdSheetTitle => 'Vilket hushåll är ditt hem?';
+
+  @override
+  String get homeHouseholdSheetHint =>
+      'Veckomenyn, inköpslistan och skafferiet följer ditt hem.';
+
+  @override
+  String get homeHouseholdSharedWeek => 'Delad vecka';
+
+  @override
+  String get homeHouseholdNoSharedWeek => 'Ingen delad vecka';
+
+  @override
+  String get homeHouseholdCopyNote =>
+      'Du får en kopia av veckans och kommande veckors rätter som din egen vecka.';
+
+  @override
+  String get homeHouseholdChoose => 'Välj';
+
+  @override
+  String homeHouseholdChanged(String name) {
+    return 'Mitt hem är nu $name';
+  }
+
+  @override
+  String get homeHouseholdChangeFailed =>
+      'Det gick inte att byta hem. Försök igen.';
+
+  @override
+  String get homeHouseholdGone => 'Hushållet finns inte längre.';
+
+  @override
   String get weekEditHint =>
       'Vad vill du ändra? Till exempel: byt tisdag till pasta';
 

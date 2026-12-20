@@ -316,6 +316,7 @@ final reviewMiscHosts = <String, StateHost>{
       final fs = FakeFirebaseFirestore();
       final auth = TestServiceLocator.get<AuthRepository>();
       final households = FirebaseHouseholdRepository(
+        homeHouseholdFor: (_) => null,
         firestore: fs,
         authRepository: auth,
       );

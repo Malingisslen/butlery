@@ -30,6 +30,7 @@ FirebaseHouseholdWeekPlanRepository _repo(
     isAuthenticated: true,
   );
   return FirebaseHouseholdWeekPlanRepository(
+    homeHouseholdFor: (_) => null,
     firestore: firestore,
     authRepository: auth,
   );
@@ -509,6 +510,7 @@ void main() {
           isAuthenticated: true,
         );
       final repo = FirebaseHouseholdWeekPlanRepository(
+        homeHouseholdFor: (_) => null,
         firestore: firestore,
         authRepository: auth,
       );

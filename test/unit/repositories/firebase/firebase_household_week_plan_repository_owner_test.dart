@@ -102,6 +102,7 @@ void main() {
       () async {
         final firestore = await _seeded();
         final repo = FirebaseHouseholdWeekPlanRepository(
+          homeHouseholdFor: (_) => null,
           firestore: firestore,
           authRepository: _auth(),
         );
@@ -115,6 +116,7 @@ void main() {
     test('the server\'s stamp reads started true', () async {
       final firestore = await _seeded(startedAt: DateTime.utc(2026, 12, 1));
       final repo = FirebaseHouseholdWeekPlanRepository(
+        homeHouseholdFor: (_) => null,
         firestore: firestore,
         authRepository: _auth(),
       );
@@ -149,6 +151,7 @@ void main() {
       when(() => snap.metadata).thenReturn(metadata);
       when(() => metadata.isFromCache).thenReturn(fromCache);
       return FirebaseHouseholdWeekPlanRepository(
+        homeHouseholdFor: (_) => null,
         firestore: firestore,
         authRepository: _auth(),
       );
@@ -220,6 +223,7 @@ void main() {
         when(() => week.get(any())).thenAnswer((_) async => storedSnap);
       }
       return FirebaseHouseholdWeekPlanRepository(
+        homeHouseholdFor: (_) => null,
         firestore: firestore,
         authRepository: _auth(),
       );

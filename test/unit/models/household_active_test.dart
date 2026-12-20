@@ -19,6 +19,7 @@ Household _hh(
   DateTime? createdAt,
   String? sourceGroupId,
   String? sourceGroupOwnerId,
+  DateTime? householdWeekStartedAt,
 }) => Household(
   id: id,
   name: Household.defaultName,
@@ -28,6 +29,7 @@ Household _hh(
   updatedAt: DateTime.utc(2026, 1, 1),
   sourceGroupId: sourceGroupId,
   sourceGroupOwnerId: sourceGroupOwnerId,
+  householdWeekStartedAt: householdWeekStartedAt,
 );
 
 void main() {
@@ -173,6 +175,59 @@ void main() {
         Household.pickActive([joined, left], _me, homeHouseholdId: 'plain')!.id,
         'shared',
       );
+    });
+  });
+
+  // BUT-2561 del 5c: the "Delad vecka" line in the Mitt hem sheet. The rows
+  // mirror `householdWeekCanApply` in household-week-handover.ts.
+  group('weekCanApplyFor', () {
+    final started = DateTime.utc(2026, 11, 2);
+    Household shared({
+      List<String> members = const [_owner, _me],
+      String? sourceGroupId = 'g',
+      String sourceGroupOwnerId = _owner,
+      DateTime? weekStartedAt,
+    }) => _hh(
+      'a',
+      createdBy: _owner,
+      members: members,
+      sourceGroupId: sourceGroupId,
+      sourceGroupOwnerId: sourceGroupOwnerId,
+      householdWeekStartedAt: weekStartedAt ?? started,
+    );
+
+    test('a member of a linked, started household of two applies', () {
+      expect(shared().weekCanApplyFor(_me), isTrue);
+    });
+
+    test('not a member: does not apply', () {
+      expect(shared().weekCanApplyFor('stranger'), isFalse);
+    });
+
+    test('alone in the household: does not apply', () {
+      expect(
+        shared(members: const [_owner]).weekCanApplyFor(_owner),
+        isFalse,
+      );
+    });
+
+    test('no group link: does not apply', () {
+      expect(shared(sourceGroupId: null).weekCanApplyFor(_me), isFalse);
+    });
+
+    test('a forged link (not the creator\'s group): does not apply', () {
+      expect(shared(sourceGroupOwnerId: _me).weekCanApplyFor(_me), isFalse);
+    });
+
+    test('the week never started: does not apply', () {
+      final notStarted = _hh(
+        'a',
+        createdBy: _owner,
+        members: const [_owner, _me],
+        sourceGroupId: 'g',
+        sourceGroupOwnerId: _owner,
+      );
+      expect(notStarted.weekCanApplyFor(_me), isFalse);
     });
   });
 
