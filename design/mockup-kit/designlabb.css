@@ -194,12 +194,11 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .ml-step { background: transparent; }
 [data-theme="dark"].phone .ml-step, .phone[data-theme="dark"] .ml-step { background: var(--butlery-palette-ink-raised); }
 
-.phone .ik-tabs { margin-top: 11px; display: flex; border-bottom: 1px solid var(--cs-outline-variant); }
-.phone .ik-tabs .tab { flex: 1; height: 66px; margin-top: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--cs-on-surface-variant); }
-.phone .ik-tabs .tab .i { width: 20px; height: 20px; }
-.phone .ik-tabs .tab span { padding: 0 5px 12px; margin-bottom: -10px; border-bottom: 3px solid transparent; }
-.phone .ik-tabs .tab.active { color: var(--cs-on-surface); font-weight: 700; }
-.phone .ik-tabs .tab.active span { border-bottom-color: var(--cs-saffron); }
+.phone .ik-tabs { margin-top: 12px; }
+.phone .ik-tabs, .phone .sk-tabs { margin-left: 16px; margin-right: 16px; padding-top: 6px; display: flex; position: relative; }
+.phone .ik-tabs::after, .phone .sk-tabs::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--cs-outline-variant); }
+.phone .ik-tabs .tab, .phone .sk-tabs .tab { flex: 1; box-sizing: border-box; height: 42px; display: flex; align-items: center; justify-content: center; padding: 0 12px; border-bottom: 2.5px solid transparent; font-size: 12.5px; font-weight: 600; color: var(--cs-on-surface-variant); position: relative; z-index: 1; }
+.phone .ik-tabs .tab.active, .phone .sk-tabs .tab.active { color: var(--cs-on-surface); font-size: 14px; border-bottom-color: var(--cs-saffron); }
 .phone .ik-select { display: flex; align-items: center; gap: 4px; padding: 16px; background: var(--cs-raised); border-bottom: 1px solid var(--cs-outline-variant); }
 .phone .ik-select .pick { flex: 1; height: 64px; padding: 0 12px 0 21px; display: flex; align-items: center; gap: 12px; border-radius: 12px; background: var(--cs-surface); box-shadow: inset 0 0 0 1px var(--cs-outline); }
 .phone .ik-select .pick .i { color: var(--cs-on-surface); width: 20px; height: 20px; }
@@ -207,7 +206,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .ik-select .pick .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 1.3; }
 .phone .ik-select .pick .t small { display: block; font-size: 12px; color: var(--cs-on-surface-variant); }
 .phone .ik-select .sq { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--cs-surface); box-shadow: inset 0 0 0 1px var(--cs-outline-variant); }
-.phone .ik-sec { margin: 19px 16px 0; height: 42px; padding: 2px 9px 0 13px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; background: var(--cs-raised); }
+.phone .ik-sec { margin: 19px 16px 0; height: 42px; padding: 2px 9px 0 13px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--cs-outline-variant); }
 [data-theme="dark"].phone .ik-sec, [data-theme="dark"] .phone .ik-sec { border-left-color: var(--cs-on-surface); }
 .phone .ik-sec .name { flex: 1; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
 .phone .ik-sec .cnt { font-size: 10.5px; font-weight: 600; color: var(--cs-on-surface-variant); }
@@ -220,15 +219,6 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .ik-item .i { color: var(--cs-on-surface-variant); }
 .phone .ik-add { position: absolute; left: 16px; right: 16px; bottom: 20px; min-height: 40px; padding: 8px 24px; width: auto; }
 
-.phone .sk-tabs { display: flex; border-bottom: 1px solid var(--cs-outline-variant); }
-.phone .sk-tabs .tab { flex: 1; height: 69px; margin-top: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--cs-on-surface-variant); }
-.phone .sk-tabs .tab .i { width: 20px; height: 20px; }
-.phone .sk-tabs .tab span { padding: 0 5px 13px; margin-bottom: -11px; border-bottom: 3px solid transparent; border-radius: 1.5px; }
-.phone .sk-tabs .tab .i { }
-.phone .sk-tabs .tab:first-child .i { transform: scale(0.9); }
-.phone .sk-tabs .tab:last-child .i { transform: scale(1.1); }
-.phone .sk-tabs .tab.active { color: var(--cs-on-surface); font-weight: 700; }
-.phone .sk-tabs .tab.active span { border-bottom-color: var(--cs-saffron); }
 .phone .sk-link { margin: 16px 16px 0; height: 48px; padding: 0 2px 0 0; display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
 .phone .sk-link .i { margin-right: -1px; width: 14px; height: 14px; color: var(--cs-on-surface-variant); }
 .phone .sk-sec { margin: 3px 16px 3px; height: 42px; padding: 0 12px 0 13px; display: flex; align-items: center; gap: 8px; background: var(--butlery-surface-tint-warning); box-shadow: inset 0 0 0 1px var(--cs-saffron); }
@@ -465,7 +455,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 #screens .phone [contenteditable="true"] { cursor: text; user-select: text; }
 .phone span.ad-text, .phone span[class*="ad-a"] { display: inline-block; }
 
-.phone .ik-store + .b-scroll .ik-sec:first-child { margin-top: 29px; }
+.phone .ik-store + .b-scroll .ik-sec:first-child { margin-top: 25px; }
 .phone .mr-tabs .tab.active span { border-bottom: 2px solid var(--cs-saffron); border-radius: 0; }
 .phone .mer-rows .b-section .b-row { min-height: 49px; }
 .phone .mer-rows .b-section { padding-top: 17px; }
@@ -489,7 +479,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .ik-head .s { margin-top: 0; font-size: 12px; line-height: 17px; color: var(--cs-on-surface-variant); }
 .phone .ik-head .bar { margin-top: 9px; width: 212px; height: 2px; background: var(--cs-outline-variant); }
 .phone .ik-head .bar span { display: block; width: 42px; height: 2px; background: var(--cs-ink); }
-.phone .ik-store { flex: none; padding: 12px 16px 0; }
+.phone .ik-store { flex: none; padding: 16px 16px 0; }
 .phone .ik-store .b-chip { height: 34px; padding: 0 12px; }
 .phone .ik-bought { margin: 41px 16px 5px; font-size: 11px; font-weight: 600; color: var(--cs-on-surface-variant); }
 [data-theme="dark"].phone .auth-in, [data-theme="dark"] .phone .auth-in { background: var(--cs-raised); }
@@ -506,8 +496,8 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .rd2-tags { margin: 30px 0 0; padding: 0; }
 .phone .rd2-tags .h { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; height: 24px; }
 .phone .rd2-tags .h .i { width: 20px; height: 20px; }
-.phone .rd2-tags .c { margin-top: 6px; display: flex; gap: 4px; }
-.phone .rd2-tags .c span { padding: 5px 6px; display: inline-flex; align-items: center; font-size: 12.5px; line-height: 1.4; font-weight: 600; background: var(--cs-surface); box-shadow: inset 0 0 0 1px var(--cs-outline-variant); border-radius: 0; }
+.phone .rd2-tags .c { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; }
+.phone .rd2-tags .c span { padding: 4px 13.5px; display: inline-flex; align-items: center; font-size: 12.5px; line-height: 1.4; font-weight: 600; background: var(--cs-surface); box-shadow: inset 0 0 0 1px var(--cs-outline-variant); border-radius: 999px; }
 .phone .rd2-card { margin-top: 16px; background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.14); padding: 0; overflow: hidden; }
 [data-theme="dark"].phone .rd2-card, [data-theme="dark"] .phone .rd2-card { background: var(--cs-raised); }
 .phone .rd2-adj { padding: 5px 12px 0; height: 28px; font-size: 15px; color: var(--cs-on-surface-variant); }
@@ -515,13 +505,14 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .rd2-por .b-stepper { margin-left: 0; }
 .phone .rd2-por .b-stepper button { width: 30px; height: 30px; border-width: 1.5px; border-radius: 4px; }
 .phone .rd2-por .b-stepper .n { font-weight: 500; }
-.phone .rd2-row { display: flex; align-items: flex-start; height: 65px; box-sizing: border-box; padding: 7px 0 0 12px; border-top: 1px solid var(--cs-outline-variant); font-size: 15px; }
-.phone .rd2-sec + .rd2-row { height: 68px; padding-top: 10px; }
+.phone .rd2-row { display: flex; align-items: flex-start; height: 65px; box-sizing: border-box; margin: 0 12px; padding: 7px 0 0 0; border-top: 1px solid var(--cs-outline-variant); font-size: 15px; }
 .phone .rd2-row .b-checkbox { width: 20px; height: 20px; margin-top: 1px; border-color: var(--cs-on-surface); border-width: 1px; }
 .phone .rd2-row .q { width: 82px; text-align: right; flex: none; margin-top: 0; font-weight: 700; white-space: nowrap; line-height: 22px; }
 .phone .rd2-row .n { margin-left: 32px; flex: 1; padding-right: 12px; line-height: 20px; margin-top: 1px; }
-.phone .rd2-row .sw { flex: none; width: 14px; height: 14px; margin: 14px 24px 0 0; color: var(--cs-on-surface-variant); }
-.phone .rd2-sec { padding: 13px 12px 0; height: 47px; box-sizing: border-box; font-size: 22px; font-weight: 700; text-transform: uppercase; color: var(--cs-on-surface); border-bottom: 2px solid var(--cs-saffron); margin: 0 0 0; border-top: 1px solid var(--cs-outline-variant); padding-left: 0; margin-left: 0; }
+.phone .rd2-row .sw { flex: none; width: 14px; height: 14px; margin: 14px 12px 0 0; color: var(--cs-on-surface-variant); }
+.phone .rd2-sec { margin: 0 12px; padding: 13px 0 8px; box-sizing: border-box; font-size: 12.5px; font-weight: 600; letter-spacing: 1.2px; line-height: 17px; text-transform: uppercase; color: var(--cs-on-surface-variant); border-top: 1px solid var(--cs-outline-variant); border-bottom: 1px solid var(--cs-outline-variant); }
+.phone .rd2-sec + .rd2-row { border-top: 0; height: 68px; padding-top: 10px; }
+.phone .rd2-ut { margin: 9px 0 0; }
 .phone .rd2-fold { display: flex; align-items: center; justify-content: space-between; height: 64px; font-size: 15px; font-weight: 700; }
 .phone .rd2-card + .rd2-fold { margin-top: 22px; border-top: 1px solid var(--cs-outline-variant); margin-left: -16px; margin-right: -16px; padding: 0 16px; }
 .phone .rd2-fold.two { height: 69px; }
