@@ -20875,6 +20875,28 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookbookStatUpdated => 'senast ändrad';
 
   @override
+  String get cookbookMetaSortedAlphabetical => 'Sorterad A–Ö';
+
+  @override
+  String get cookbookMetaSortedCustom => 'Egen ordning';
+
+  @override
+  String filterShowResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Visa $count recept',
+      one: 'Visa 1 recept',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cookbookMetaLine(String sort, String date) {
+    return '$sort · senast ändrad $date';
+  }
+
+  @override
   String get tagDetailNewRule => '+ Ny regel';
 
   @override

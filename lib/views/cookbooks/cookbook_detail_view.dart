@@ -25,7 +25,6 @@ import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
-import 'package:butlery/widgets/common/stat_row.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
 /// One cookbook opened (BUT-1325): its key figures, description, and its
@@ -174,7 +173,8 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
     final padding = AppDimensions.responsiveContentPadding(context);
 
     return ButleryPage.undersida(
-      title: tag.name,
+      // The name stands once, on the cover.
+      title: '',
       actions: [
         ButleryTextButton(
           label: l10n.cookbookEdit,
@@ -202,27 +202,20 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
                   padding: padding,
                   sliver: SliverList.list(
                     children: [
-                      StatRow(
-                        items: [
-                          StatRowItem(
-                            value: '${recipes.length}',
-                            label: l10n.cookbookStatRecipes,
+                      Text(
+                        l10n.cookbookMetaLine(
+                          cookbook.hasCustomOrder
+                              ? l10n.cookbookMetaSortedCustom
+                              : l10n.cookbookMetaSortedAlphabetical,
+                          ContentTimeLabels.dateLabel(
+                            l10n,
+                            tag.updatedAt,
+                            clock.now(),
                           ),
-                          StatRowItem(
-                            value: cookbook.hasCustomOrder
-                                ? l10n.cookbookStatSortCustom
-                                : l10n.cookbookStatSortAlphabetical,
-                            label: l10n.cookbookStatSort,
-                          ),
-                          StatRowItem(
-                            value: ContentTimeLabels.dateLabel(
-                              l10n,
-                              tag.updatedAt,
-                              clock.now(),
-                            ),
-                            label: l10n.cookbookStatUpdated,
-                          ),
-                        ],
+                        ),
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: AppDimensions.space16),
                       if (cookbook.description.isNotEmpty) ...[

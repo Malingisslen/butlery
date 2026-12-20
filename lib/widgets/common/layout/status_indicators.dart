@@ -161,10 +161,9 @@ class _OfflineIndicatorState extends State<OfflineIndicator> {
     if (isOffline) {
       banner = _BannerFrame(
         key: const ValueKey('offline'),
-        // text.warning (tokens.json): the glyph carries the kind, as the
-        // dark tints are all the same colour.
-        tint: context.modeColors.surfaceTintWarning,
-        accent: AppModeColors.textWarning(cs.brightness),
+        tint: cs.primary,
+        accent: cs.onPrimary,
+        onTint: cs.onPrimary,
         icon: ButleryIcons.wifiOff,
         title: _offlineLabel(context, spoken: false),
         semanticsLabel: _offlineLabel(context, spoken: true),
@@ -204,6 +203,7 @@ class _BannerFrame extends StatelessWidget {
     required this.tint,
     required this.accent,
     required this.icon,
+    this.onTint,
     required this.title,
     required this.semanticsLabel,
     this.onTap,
@@ -212,6 +212,10 @@ class _BannerFrame extends StatelessWidget {
 
   final Color tint;
   final Color accent;
+
+  /// Title colour when the tint is a dark surface; null reads on the
+  /// default surface.
+  final Color? onTint;
   final IconData icon;
   final String title;
   final String semanticsLabel;
@@ -240,7 +244,7 @@ class _BannerFrame extends StatelessWidget {
           child: Text(
             title,
             style: AppTextStyles.labelMediumBold.copyWith(
-              color: cs.onSurface,
+              color: onTint ?? cs.onSurface,
             ),
           ),
         ),
@@ -272,13 +276,8 @@ class _BannerFrame extends StatelessWidget {
       child: tappable
           ? Material(
               type: MaterialType.transparency,
-              // One step darker than the warning tint (R8-2 = A): raised in
-              // light mode; in dark mode the tint is raised itself, so the
-              // step on raised.
               child: PressFill(
-                surface: Theme.of(context).brightness == Brightness.dark
-                    ? PressSurface.raised
-                    : PressSurface.base,
+                surface: PressSurface.ink,
                 child: InkWell(
                   onTap: onTap,
                   borderRadius: _radius,
@@ -295,7 +294,7 @@ class _BannerFrame extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space24,
+        horizontal: AppDimensions.layoutMargin,
         vertical: AppDimensions.space8,
       ),
       child: Semantics(

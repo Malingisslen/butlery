@@ -43,9 +43,9 @@ class _HouseholdSheet extends StatelessWidget {
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         0,
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         AppDimensions.space24,
       ),
       child: Column(

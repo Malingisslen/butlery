@@ -17382,6 +17382,29 @@
   "@cookbookStatUpdated": {
     "description": "Skiss spår 9 (v71): label under the date the cookbook last changed"
   },
+  "cookbookMetaSortedAlphabetical": "Sorterad A–Ö",
+  "@cookbookMetaSortedAlphabetical": {
+    "description": "Cookbook page meta line: the cookbook is sorted alphabetically"
+  },
+  "cookbookMetaSortedCustom": "Egen ordning",
+  "@cookbookMetaSortedCustom": {
+    "description": "Cookbook page meta line: the cookbook has the user's own order"
+  },
+  "filterShowResults": "{count, plural, =1{Visa 1 recept} other{Visa {count} recept}}",
+  "@filterShowResults": {
+    "description": "Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
+  },
+  "cookbookMetaLine": "{sort} · senast ändrad {date}",
+  "@cookbookMetaLine": {
+    "description": "Cookbook page meta line under the cover, one line instead of three figures",
+    "placeholders": {
+      "sort": {"type": "String", "example": "Sorterad A–Ö"},
+      "date": {"type": "String", "example": "3 dec"}
+    }
+  },
   "tagDetailNewRule": "+ Ny regel",
   "@tagDetailNewRule": {
     "description": "Skiss spår 9 (v108): link at the end of the rules heading on a tag page"

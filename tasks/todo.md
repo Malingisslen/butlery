@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-20): Hem och Kokböcker enligt decemberbesluten
+
+Se `tasks/hem-kokbocker-plan.md` (tråden "Bygg Hem och Kokböcker enligt decemberbesluten").
+
 # Aktiv plan (2026-12-19): BUT-2581 listfrågor i dataexporten
 
 Se `tasks/but-2581-plan.md` (tråden "Rätta dataexporten för egna veckor").

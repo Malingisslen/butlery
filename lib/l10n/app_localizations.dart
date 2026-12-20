@@ -32061,6 +32061,30 @@ abstract class AppLocalizations {
   /// **'senast ändrad'**
   String get cookbookStatUpdated;
 
+  /// Cookbook page meta line: the cookbook is sorted alphabetically
+  ///
+  /// In sv, this message translates to:
+  /// **'Sorterad A–Ö'**
+  String get cookbookMetaSortedAlphabetical;
+
+  /// Cookbook page meta line: the cookbook has the user's own order
+  ///
+  /// In sv, this message translates to:
+  /// **'Egen ordning'**
+  String get cookbookMetaSortedCustom;
+
+  /// Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Visa 1 recept} other{Visa {count} recept}}'**
+  String filterShowResults(int count);
+
+  /// Cookbook page meta line under the cover, one line instead of three figures
+  ///
+  /// In sv, this message translates to:
+  /// **'{sort} · senast ändrad {date}'**
+  String cookbookMetaLine(String sort, String date);
+
   /// Skiss spår 9 (v108): link at the end of the rules heading on a tag page
   ///
   /// In sv, this message translates to:
