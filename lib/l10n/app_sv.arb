@@ -14325,6 +14325,15 @@
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
   "familyPeopleSection": "Personer i hushållet",
+  "familyPeopleCount": "{count, plural, =1{1 person} other{{count} personer}}",
+  "@familyPeopleCount": {
+    "description": "Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "familyAllergiesCount": "{on} av {total} på",
   "@familyAllergiesCount": {
     "description": "Subtitle of the household allergy row: how many of the allergy switches are on.",
@@ -14359,6 +14368,14 @@
   "familyRecipeShareSection": "Dina recept",
   "@familyRecipeShareSection": {
     "description": "BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household"
+  },
+  "familyRecipeShareSummaryOn": "På",
+  "@familyRecipeShareSummaryOn": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on."
+  },
+  "familyRecipeShareSummaryOff": "Av",
+  "@familyRecipeShareSummaryOff": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off."
   },
   "familyRecipeShareTitle": "Dela mina recept med hushållet",
   "@familyRecipeShareTitle": {

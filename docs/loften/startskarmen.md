@@ -129,7 +129,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-88 | BUT-2540: restmiddagar "själv för alla" | underlag 2540 | SKIPPAD | Ej i plan (Storsparvecka nämns, restmiddagar inte) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-89 | BUT-2541: familjens önskningar NU, "Vems meny: alla i hushållet" | underlag 2541 | SKIPPAD | Ej i plan (plan tar bara märket) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-90 | BUT-2543: bild av veckan via delningsmenyn | underlag 2543 | SKIPPAD | Ej i plan | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-91 | Push från servern, notis på webben | plan Utanför | SKIPPAD | Beslut i plan | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-91 | Push från servern, bara i mobilappen (inte på webben) | plan Utanför; Malin 2026-12-20, kort i tråden "Gör decemberplanen till löfteslista per vy" | BYGGT | Servern hoppar över tokens med platform web (functions/src/shared/fcm-tokens.ts, test functions/src/__tests__/fcm-tokens.test.ts); webbygget begär inget tillstånd och sparar ingen token (fcm_token_manager.dart, fcm_service.dart, tester i test/unit/services/notifications). Kräver deploy av functions. | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-92 | "Dela veckan" och textexport är död kod | underlag 2543 | EJ BEVISAT | Rör inte denna yta | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## Summering

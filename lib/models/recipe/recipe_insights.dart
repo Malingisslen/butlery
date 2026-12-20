@@ -16,7 +16,6 @@ class RecipeInsights {
   final int withoutPhotoCount;
   final int withoutTimeCount;
   final int incompleteCount;
-  final Map<String, int> completenessDistribution;
 
   const RecipeInsights({
     required this.totalRecipes,
@@ -32,6 +31,5 @@ class RecipeInsights {
     required this.withoutPhotoCount,
     required this.withoutTimeCount,
     required this.incompleteCount,
-    required this.completenessDistribution,
   });
 }
