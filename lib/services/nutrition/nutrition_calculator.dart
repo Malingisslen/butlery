@@ -297,7 +297,11 @@ class NutritionCalculator {
     final size = stated == null && _isPieces(entry.unit)
         ? NutritionLineState.pieceSize(own, food.name)
         : 1.0;
-    if (ownGrams != null) {
+    // "6 port pizzadeg": the grams come from the table's usual serving, so the
+    // line is an estimate the household may still replace. It is shown in
+    // grams because the amount sheet offers weights and volumes.
+    final serving = ownGrams != null && NutritionAmount.isServing(entry.unit);
+    if (ownGrams != null && !serving) {
       final edible = NutritionLineState.edibleShare(
         own,
         food.name,
@@ -317,13 +321,22 @@ class NutritionCalculator {
     }
     // A stated amount the table cannot weigh ("1 nypa") is the recipe's own
     // word, so only the household's amount may replace it, not a usual one.
-    final estimate = _estimate(
-      storageKey,
-      recipeId,
-      scale,
-      weights,
-      allowUsual: amount == null,
-    );
+    final estimate =
+        _estimate(
+          storageKey,
+          recipeId,
+          scale,
+          weights,
+          allowUsual: amount == null,
+        ) ??
+        (serving
+            ? (
+                grams: ownGrams,
+                amount: ownGrams,
+                unit: 'g',
+                source: NutritionAmountSource.usual,
+              )
+            : null);
     if (estimate != null) {
       return NutritionLine(
         name: name,

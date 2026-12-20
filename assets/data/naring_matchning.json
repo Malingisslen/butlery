@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "67287a1451e5051bfe53b2b7edbd4ad372c709b3bafec1c1affef99c2a5f02ec",
+  "nutritionCsvSha256": "190de935e90834ebd336a612c3f9a21c52dc80daf048716a0664406453e58139",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -326,7 +326,10 @@
     },
     "basmatiris": {
       "food": 2475,
-      "gPerDl": 85
+      "gPerDl": 85,
+      "units": {
+        "port": 65
+      }
     },
     "bbq-sås": {
       "food": 1971,
@@ -367,6 +370,7 @@
     "biff": {
       "food": 946,
       "units": {
+        "skiva": 90,
         "st": 200
       }
     },
@@ -729,7 +733,10 @@
     },
     "bulgur": {
       "food": 829,
-      "gPerDl": 65
+      "gPerDl": 65,
+      "units": {
+        "port": 65
+      }
     },
     "buljong": {
       "food": 545,
@@ -1119,7 +1126,10 @@
     },
     "couscous": {
       "food": 831,
-      "gPerDl": 75
+      "gPerDl": 75,
+      "units": {
+        "port": 65
+      }
     },
     "cream cheese": {
       "food": 107,
@@ -1836,7 +1846,8 @@
       "food": 845,
       "gPerDl": 40,
       "units": {
-        "paket": 500
+        "paket": 500,
+        "port": 75
       }
     },
     "fältsallad": {
@@ -2938,7 +2949,10 @@
     },
     "jasminris": {
       "food": 2477,
-      "gPerDl": 85
+      "gPerDl": 85,
+      "units": {
+        "port": 65
+      }
     },
     "jerk krydda": {
       "food": 5973,
@@ -3457,7 +3471,10 @@
     },
     "kokta kikärtor": {
       "food": 3762,
-      "gPerDl": 69
+      "gPerDl": 69,
+      "units": {
+        "burk": 240
+      }
     },
     "kokta linser": {
       "food": 3822,
@@ -3471,7 +3488,10 @@
     },
     "kokta vita bönor": {
       "food": 3760,
-      "gPerDl": 75
+      "gPerDl": 75,
+      "units": {
+        "burk": 250
+      }
     },
     "kolja": {
       "food": 1237,
@@ -4880,7 +4900,8 @@
       "food": 870,
       "units": {
         "nest": 60,
-        "paket": 250
+        "paket": 250,
+        "port": 75
       }
     },
     "näringsjäst": {
@@ -5222,7 +5243,8 @@
       "food": 845,
       "gPerDl": 40,
       "units": {
-        "paket": 500
+        "paket": 500,
+        "port": 75
       }
     },
     "pepparkakor": {
@@ -5372,6 +5394,7 @@
       "food": 6695,
       "units": {
         "paket": 400,
+        "port": 130,
         "st": 400
       }
     },
@@ -5635,7 +5658,10 @@
     },
     "quinoa": {
       "food": 7025,
-      "gPerDl": 80
+      "gPerDl": 80,
+      "units": {
+        "port": 65
+      }
     },
     "quinoaflingor": {
       "food": 7025,
@@ -5789,7 +5815,8 @@
     "risnudlar": {
       "food": 4447,
       "units": {
-        "paket": 250
+        "paket": 250,
+        "port": 75
       }
     },
     "risoni": {
@@ -5934,6 +5961,7 @@
     "ryggbiff": {
       "food": 946,
       "units": {
+        "skiva": 90,
         "st": 200
       }
     },
@@ -8199,7 +8227,8 @@
       "food": 870,
       "units": {
         "nest": 60,
-        "paket": 250
+        "paket": 250,
+        "port": 75
       }
     },
     "äggrom": {

@@ -73,7 +73,7 @@ void main() {
     '3 dl Dansukker Rörsocker Strö': 'counted Socker 255.0',
     '1 medelstor riven rättika': 'counted Rättika 250.0',
     '400 g tagliatelle (torkad)': 'counted Pasta okokt 400.0',
-    '4 port tagliatelle': 'counted Pasta okokt 300.0',
+    '4 port tagliatelle': 'estimated Pasta okokt 300.0',
     '400 g kokosmjölk (ej light)': 'counted Kokosmjölk fett ca 18% 400.0',
     '800 g kikärtor, avrunna': 'counted Kikärtor konserv. u. lag 800.0',
     '200 g Philadelphia Original':
@@ -94,6 +94,11 @@ void main() {
     '1500 g lammlägg': 'counted Lamm lägg rå 750.0',
     '1 tärning örtbuljong':
         'counted Grönsaksbuljong pasta el. pulver storhushåll 10.0',
+    'bulgur till 4 personer': 'estimated Bulgur 260.0',
+    '6 port pizzadeg': 'estimated Pizzadeg tillagad hemlagad 780.0',
+    '4 skivor utskuren biff': 'counted Nöt ryggbiff rå 360.0',
+    '1 burk kokta torkade vita bönor':
+        'counted Vita bönor torkade kokta m. salt 250.0',
     '100 g Kvibille Ädel': 'counted Ädelost blågrön mögelost fett 30% 100.0',
   };
 
@@ -107,5 +112,17 @@ void main() {
       'counted Köttbuljong ätf. 15.0',
     );
     expect(read('1-2 tsk liquid smoke, efter smak'), startsWith('skipped'));
+  });
+
+  test('a serving line is shown in grams, so the amount sheet can open it', () {
+    final line = calculator
+        .calculate(
+          ingredients: [RecipeIngredient(name: '', raw: '6 port pizzadeg')],
+          portions: 4,
+        )
+        .lines
+        .single;
+    expect(line.amount, 780);
+    expect(line.amountUnit, 'g');
   });
 }

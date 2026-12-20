@@ -119,6 +119,26 @@ void main() {
       },
     );
 
+    test(
+      'a household amount replaces the usual serving of a "N port" line',
+      () {
+        const choice = NutritionAmountChoice(amount: 300, unit: 'g');
+        final usual = _calc()
+            .calculate(ingredients: [_ing(4, 'port', 'bulgur')], portions: 4)
+            .lines
+            .single;
+        final own = _calc({'bulgur': choice})
+            .calculate(ingredients: [_ing(4, 'port', 'bulgur')], portions: 4)
+            .lines
+            .single;
+        expect(usual.status, NutritionLineStatus.estimated);
+        expect(usual.amountSource, NutritionAmountSource.usual);
+        expect(usual.grams, 260);
+        expect(own.amountSource, NutritionAmountSource.household);
+        expect(own.grams, 300);
+      },
+    );
+
     test('a household amount may still replace such a line', () {
       final line =
           _calc({'salt': const NutritionAmountChoice(amount: 2, unit: 'g')})
