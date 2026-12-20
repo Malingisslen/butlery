@@ -6,6 +6,11 @@ library;
 /// (`weekVariantsBounded`) checks each of them by index.
 const int kMaxWeekVariants = 12;
 
+/// The cap on a household week (`householdWeekVariantsOk`): twelve checked
+/// rows on that week's update rule exceeded Firestore's 1000-expression limit
+/// in the emulator.
+const int kMaxHouseholdWeekVariants = 8;
+
 /// The same cut `LineAlternative` makes to a stored alternative's name.
 const int kMaxVariantChosenLength = 60;
 

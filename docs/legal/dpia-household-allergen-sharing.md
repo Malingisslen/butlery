@@ -453,6 +453,29 @@ shares given under consent wording `v3` only:
   answer before the first read, so a withdrawn share or a departed member stops
   being named from an earlier answer on the next open.
 
+### R13 — The household's week as a surface for names (2026-12-20, H-56/H-57)
+- **Risk:** a dish in the household's shared week carries the alternative chosen
+  for an allergy ("Havremjölk åt Elsa"), seen by every member, teenagers and later
+  joiners included; the chosen alternative and the allergen key behind it
+  (`variants[].reasonKey`) are stored on the shared week and stay there after the
+  person leaves, withdraws or is erased, until the next calendar edit drops them;
+  a line naming nobody could reveal an unshared allergy by elimination in a small
+  household.
+- **Mitigation:** only a child's or guest's diner profile in the household roster
+  (already readable by every member and already named in "Vilka äter?") or a
+  member's share under any valid consent version can cause a choice; the common
+  allergen floor, the week's wish and the fallback union never do, so every line is
+  explained by data the household was already allowed to see. The week stores no
+  person: no uid, profile id or name (`firestore.rules` requires `personId` absent
+  or null and `reasonKey` from the fixed allergen and diet key list). The name is
+  worked out on the viewer's phone: a diner profile and a `v3` share by name, a
+  `v1`/`v2` share as "en i hushållet", the viewer as "dig". A departed member, a
+  withdrawn share or a deleted profile names nobody at once; the next calendar edit
+  with a complete read of the sources removes choices nobody explains, and a failed
+  read removes nothing. Choices never travel to the leaver's copy, a group or the
+  week image.
+- **Residual:** Low. The leftover `reasonKey` names an allergen, not a person.
+
 ---
 
 ## 4. Relationship to the parent DPIA's premise
@@ -585,6 +608,16 @@ is dated 2026-08-12, and `FamilyExportManager.exportHouseholdAllergenShares` shi
 
 - **Decision 7 reviewed & agreed:** ☑ Malin Gisslén (controller)
 - **Date:** 2026-12-15
+
+8. **Choices in the household's week — 2026-12-20 (H-56/H-57):** Malin chose on
+   2026-12-06 that a household week's allergy choice shows with a name, and on
+   2026-12-19 approved the sketch naming a child's diner profile ("Havremjölk åt
+   Elsa") and showing "åt en i hushållet" otherwise. Only diner profiles and shares
+   cause a choice (R13). The policy paragraph for version 1.54 is put to Malin on a
+   card before the rules change merges. Residual risk R13 is accepted.
+
+- **Decision 8 reviewed & agreed:** ☑ Malin Gisslén (controller), policy text approved as written; an adult's unshared allergy causes no choice (card "Nej, bara delade allergier")
+- **Date:** 2026-12-20
 
 - **Reviewed & agreed:** ☑ Malin Gisslén (controller)
 - **Date:** 2026-08-12
