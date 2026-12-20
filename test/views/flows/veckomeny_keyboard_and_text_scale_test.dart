@@ -66,6 +66,28 @@ void main() {
     });
   });
 
+  testWidgets('the cart steps aside while the keyboard is up and comes back '
+      'with it gone', (tester) async {
+    await withClock(Clock.fixed(flowMonday), () async {
+      await h.pump(tester);
+      final cart = find.byKey(const ValueKey('veckomeny-cart'));
+      expect(
+        cart,
+        findsOneWidget,
+        reason: 'premise: the cart is in the footer',
+      );
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(cart, findsNothing);
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(cart, findsOneWidget);
+    });
+  });
+
   Future<void> cancelPlanningAt(
     WidgetTester tester, {
     required Size screen,
