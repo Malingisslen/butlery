@@ -116,11 +116,9 @@ class FirebaseHouseholdWeekPlanRepository
     return WeeklyMenuPlan.fromMap('${householdId}_${doc.id}', doc.data()!);
   }
 
-  /// The week as stored: `variants` is refused by the rules on a household
-  /// week, so it is never sent.
   @override
   Map<String, dynamic> toFirestore(WeeklyMenuPlan entity) =>
-      entity.toFirestore()..remove('variants');
+      entity.toFirestore();
 
   @override
   String getId(WeeklyMenuPlan entity) => entity.id;

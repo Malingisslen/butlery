@@ -27,6 +27,9 @@ abstract final class OwnWeekChoices {
     List<Recipe> recipes = const [],
     Recipe? Function(String recipeId)? recipeById,
   }) {
+    // A household week's choices come from what its members share, never
+    // from one member's own profile (H-82).
+    if (next.householdId != null) return next;
     final avoided = HouseholdService.ownMenuPreferences(profile);
     final given = {for (final r in recipes) r.id: r};
     return EntryChoiceWriter.apply(

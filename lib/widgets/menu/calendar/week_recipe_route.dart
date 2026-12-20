@@ -14,8 +14,7 @@ abstract final class WeekRecipeRoute {
   static const _entryId = 'weekEntryId';
 
   /// `Routes.recipeDetail` arguments for [recipe] opened from the dish
-  /// [entry]. A null [entry] is a household week's dish, which carries no
-  /// choices.
+  /// [entry].
   static Map<String, Object> args(
     Recipe recipe, {
     WeeklyMenuPlanEntry? entry,

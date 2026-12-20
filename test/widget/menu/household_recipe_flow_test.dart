@@ -13,6 +13,7 @@ import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
@@ -118,8 +119,9 @@ void main() {
 
     Future<RouteSettings?> tapWith(
       WidgetTester tester,
-      Future<Recipe?> Function() read,
-    ) async {
+      Future<Recipe?> Function() read, {
+      WeeklyMenuPlan? onWeek,
+    }) async {
       RouteSettings? pushed;
       await tester.pumpWidget(
         MaterialApp(
@@ -141,7 +143,7 @@ void main() {
               builder: (context) => TextButton(
                 onPressed: () => openHouseholdRecipe(
                   context,
-                  plan: plan,
+                  plan: onWeek ?? plan,
                   recipeId: 'r1',
                   currentUserId: 'me',
                   roster: roster,
@@ -174,6 +176,41 @@ void main() {
       expect(args.householdRecipe, isTrue);
       expect(args.householdOwnerName, 'Malin');
       expect(args.presentServings, 3);
+    });
+
+    testWidgets('the choices made on the dish go with it to the detail', (
+      tester,
+    ) async {
+      final variant = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: 'margarin',
+        reasonKey: 'mjölk',
+        auto: true,
+      );
+      final withVariant = plan.copyWith(
+        entries: [
+          plan.entries.single.copyWith(variants: [variant]),
+        ],
+      );
+
+      final pushed = await tapWith(
+        tester,
+        () async => _recipe(),
+        onWeek: withVariant,
+      );
+
+      expect(decodeRecipeDetailRouteArgs(pushed?.arguments).weekVariants, [
+        variant,
+      ]);
+    });
+
+    testWidgets('a dish with no choices opens the detail with none', (
+      tester,
+    ) async {
+      final pushed = await tapWith(tester, () async => _recipe());
+
+      expect(decodeRecipeDetailRouteArgs(pushed?.arguments).weekVariants, []);
     });
 
     testWidgets('a recipe that is gone says so and opens nothing', (

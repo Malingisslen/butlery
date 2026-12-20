@@ -20,6 +20,7 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
@@ -305,9 +306,7 @@ class _DayCells {
         meta: _eatersMeta(l10n, slot),
         metaBold: family && _eatersDeviate(slot),
         changeNote: _noteFor(context, entry),
-        choiceNote: choice == null
-            ? null
-            : l10n.weeklyMenuChoiceNote(choice.variant.chosen, choice.original),
+        choiceNote: choice == null ? null : calendarChoiceNote(l10n, choice),
         choiceSemanticsLabel: choice == null
             ? null
             : l10n.a11yWeeklyMenuChoiceSwitchBack(choice.original),

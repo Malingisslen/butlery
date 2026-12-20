@@ -8339,3 +8339,25 @@ week-choices entry.
   person, and stays after a member leaves or is erased; nothing on the server removes it.
 - Decided: Malin 2026-12-06 (with name in the household's week), sketch approved 2026-12-19;
   DPIA `docs/legal/dpia-household-allergen-sharing.md` R13 and decision 8.
+
+### Household week choices in the app (H-56/H-57, 2026-12-20)
+
+SUPERSEDES "(a household week passes none)" in the BUT-2483 D4–D5 entry: the recipe page opened
+from a household week's dish reads that dish's `variants`.
+
+- The app makes a household week's choices only against its diner profiles and valid shares
+  (`HouseholdChoiceSources`: one diner query and one share query, a roster read only when a share
+  names someone, kept five minutes per household, read in the background so a save never waits).
+  Never the common-allergen floor, the week's wish or a member's unshared own profile (H-82, Malin's
+  card 2026-12-20 "Nej, bara delade allergier"). `OwnWeekChoices` never sets them there.
+- No person is stored. The row "åt …" is worked out on the phone: the signed-in person's own share
+  is "dig", a diner profile its name, a `v3` share the roster's display name, anything else
+  "en i hushållet".
+- A choice no current source explains shows no row and is removed at the next calendar save made
+  while the sources are fresh (`HouseholdChoiceSnapshot.isFresh`), never on a failed or stale read,
+  so a leaver's or a non-sharer's swap stays on the week until then.
+- A dish saved before the sources were first read gets no choice, then or later.
+- An app from before this change drops a household week's choices on save; they come back only when
+  the dish changes. Pre-production (Malin 2026-12-11), no migration.
+- A change to a dish's choices alone counts as a change in the conflict merge
+  (`HouseholdWeekMerge.sameEntry`).

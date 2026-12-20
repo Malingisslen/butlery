@@ -20481,6 +20481,15 @@
       "original": {"type": "String"}
     }
   },
+  "weeklyMenuChoiceFor": "{chosen} for {who}",
+  "@weeklyMenuChoiceFor": {"placeholders": {"chosen": {"type": "String"}, "who": {"type": "String"}}},
+  "weeklyMenuChoiceWhoYou": "you",
+  "weeklyMenuChoiceWhoUnnamed": "{count, plural, =1{someone in the household} other{{count} people in the household}}",
+  "@weeklyMenuChoiceWhoUnnamed": {"placeholders": {"count": {"type": "int"}}},
+  "weeklyMenuChoiceWhoMore": "{count, plural, =1{one more} other{{count} more}}",
+  "@weeklyMenuChoiceWhoMore": {"placeholders": {"count": {"type": "int"}}},
+  "weeklyMenuChoiceWhoAnd": "{first} and {last}",
+  "@weeklyMenuChoiceWhoAnd": {"placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
   "weeklyMenuChoiceSwitchedBack": "Back to {original}",
   "@weeklyMenuChoiceSwitchedBack": {
     "description": "BUT-2483: snackbar after the person took a chosen alternative back, with Undo.",

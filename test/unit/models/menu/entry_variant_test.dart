@@ -98,6 +98,22 @@ void main() {
       expect(read.entries[kMaxWeekVariants].variants, isEmpty);
     });
 
+    test('rows naming a removed dish do not use up the read cap', () {
+      final plan = _own([
+        for (var i = 0; i < kMaxWeekVariants; i++) _entry('live$i'),
+      ]);
+      final data = weeklyMenuPlanToFirestore(plan)
+        ..['variants'] = [
+          for (var i = 0; i < 3; i++) _row('gone$i'),
+          for (var i = 0; i < kMaxWeekVariants; i++) _row('live$i'),
+        ];
+      final read = weeklyMenuPlanFromMap(plan.id, data);
+      expect(
+        read.entries.map((e) => e.variants.length),
+        everyElement(1),
+      );
+    });
+
     test('does not write a variant outside its bounds', () {
       final tooLong = EntryVariant(
         ingredientIndex: 0,
@@ -198,23 +214,124 @@ void main() {
           date: DateTime(2026, 12, 7),
         ).copyWith(entries: entries);
 
-    test('never writes variants', () {
+    test('writes a variant made for a reason, with no person', () {
       final data = weeklyMenuPlanToFirestore(
         household([
           _entry('e1', [_margarin()]),
         ]),
       );
-      expect(data, isNot(contains('variants')));
-      expect(data.toString(), isNot(contains('margarin')));
+      expect(data['variants'], [_margarin().toFirestore('e1')]);
+      expect((data['variants'] as List).single['personId'], isNull);
     });
 
-    test('never reads variants', () {
-      final plan = household([_entry('e1')]);
-      final data = weeklyMenuPlanToFirestore(plan)..['variants'] = [_row('e1')];
-      expect(
-        weeklyMenuPlanFromMap(plan.id, data).entries.single.variants,
-        isEmpty,
+    test('keeps a variant through a save and a read', () {
+      final plan = household([
+        _entry('e1', [_margarin()]),
+      ]);
+      final read = weeklyMenuPlanFromMap(
+        plan.id,
+        weeklyMenuPlanToFirestore(plan),
       );
+      expect(read.entries.single.variants, [_margarin()]);
+    });
+
+    test('does not write a variant without a reasonKey', () {
+      final data = weeklyMenuPlanToFirestore(
+        household([
+          _entry('e1', [_margarin(reasonKey: null)]),
+        ]),
+      );
+      expect(data, isNot(contains('variants')));
+    });
+
+    test('writes a variant with its person taken off', () {
+      final data = weeklyMenuPlanToFirestore(
+        household([
+          _entry('e1', [
+            const EntryVariant(
+              ingredientIndex: 3,
+              lineHash: _hash,
+              chosen: 'margarin',
+              reasonKey: 'mjölk',
+              personId: 'p-elsa',
+            ),
+          ]),
+        ]),
+      );
+      expect(data['variants'], [_margarin(auto: false).toFirestore('e1')]);
+      expect(data.toString(), isNot(contains('p-elsa')));
+    });
+
+    test(
+      'writes at most $kMaxHouseholdWeekVariants variants, in dish order',
+      () {
+        final data = weeklyMenuPlanToFirestore(
+          household([
+            for (var i = 0; i < kMaxHouseholdWeekVariants + 1; i++)
+              _entry('e$i', [_margarin()]),
+          ]),
+        );
+        final rows = data['variants'] as List;
+        expect(rows, hasLength(kMaxHouseholdWeekVariants));
+        expect(
+          (rows.last as Map)['entryId'],
+          'e${kMaxHouseholdWeekVariants - 1}',
+        );
+        expect(kMaxHouseholdWeekVariants, lessThan(kMaxWeekVariants));
+      },
+    );
+
+    test('reads at most $kMaxHouseholdWeekVariants rows', () {
+      final plan = household([
+        for (var i = 0; i < kMaxHouseholdWeekVariants + 1; i++) _entry('e$i'),
+      ]);
+      final data = weeklyMenuPlanToFirestore(plan)
+        ..['variants'] = [
+          for (var i = 0; i < kMaxHouseholdWeekVariants + 1; i++) _row('e$i'),
+        ];
+      final read = weeklyMenuPlanFromMap(plan.id, data);
+      expect(
+        read.entries[kMaxHouseholdWeekVariants - 1].variants,
+        hasLength(1),
+      );
+      expect(read.entries[kMaxHouseholdWeekVariants].variants, isEmpty);
+    });
+
+    test('rows naming a removed dish do not use up the read cap', () {
+      final plan = household([
+        for (var i = 0; i < kMaxHouseholdWeekVariants; i++) _entry('live$i'),
+      ]);
+      final data = weeklyMenuPlanToFirestore(plan)
+        ..['variants'] = [
+          for (var i = 0; i < 3; i++) _row('gone$i'),
+          for (var i = 0; i < kMaxHouseholdWeekVariants; i++) _row('live$i'),
+        ];
+      final read = weeklyMenuPlanFromMap(plan.id, data);
+      expect(
+        read.entries.map((e) => e.variants.length),
+        everyElement(1),
+      );
+    });
+
+    test('drops a row naming a person or no reasonKey on read', () {
+      final plan = household([_entry('e1')]);
+      for (final over in <Map<String, dynamic>>[
+        {'personId': 'p1'},
+        {'reasonKey': null},
+      ]) {
+        final data = weeklyMenuPlanToFirestore(plan)
+          ..['variants'] = [_row('e1', over)];
+        expect(
+          weeklyMenuPlanFromMap(plan.id, data).entries.single.variants,
+          isEmpty,
+          reason: '$over',
+        );
+      }
+      // Control: the same read keeps a well-formed row.
+      final ok = weeklyMenuPlanToFirestore(plan)..['variants'] = [_row('e1')];
+      expect(weeklyMenuPlanFromMap(plan.id, ok).entries.single.variants, [
+        _margarin(),
+      ]);
     });
   });
 

@@ -24493,6 +24493,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuChoiceFor(String chosen, String who) {
+    return '$chosen for $who';
+  }
+
+  @override
+  String get weeklyMenuChoiceWhoYou => 'you';
+
+  @override
+  String weeklyMenuChoiceWhoUnnamed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people in the household',
+      one: 'someone in the household',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weeklyMenuChoiceWhoMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more',
+      one: 'one more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weeklyMenuChoiceWhoAnd(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
   String weeklyMenuChoiceSwitchedBack(String original) {
     return 'Back to $original';
   }

@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
@@ -142,6 +143,69 @@ void main() {
       expect(_dishes(r.plan), isNot(contains('d-mon:mon/middag/lasagne')));
       expect(r.outcome, HouseholdMergeOutcome.sameDish);
       expect(r.overridden.map(_show), ['d-mon:mon/middag/lasagne']);
+    });
+
+    group('a choice on a dish', () {
+      const margarin = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: 'margarin',
+        reasonKey: 'mjölk',
+        auto: true,
+      );
+      WeeklyMenuPlanEntry monWith(List<EntryVariant> variants) =>
+          _base.entries.first.copyWith(variants: variants);
+
+      test('a change only to the choices is a change to the dish', () {
+        expect(
+          HouseholdWeekMerge.sameEntry(_base.entries.first, monWith(const [])),
+          isTrue,
+        );
+        expect(
+          HouseholdWeekMerge.sameEntry(
+            _base.entries.first,
+            monWith(const [margarin]),
+          ),
+          isFalse,
+        );
+      });
+
+      test('the side that changed the choice keeps it', () {
+        final mine = _edit(
+          _baseWith(
+            replace: {
+              'd-mon': monWith(const [margarin]),
+            },
+          ),
+        );
+        final theirs = _edit(
+          _baseWith(
+            replace: {'d-tue': _dish('d-tue', _tue, _middag, 'paj')},
+          ),
+          rev: 'rev-theirs',
+        );
+        final r = _merge(_base, mine, theirs);
+        final mon = r.plan.entries.firstWhere((e) => e.id == 'd-mon');
+        expect(mon.variants, [margarin]);
+        expect(_dishes(r.plan), contains('d-tue:tue/middag/paj'));
+        expect(r.outcome, HouseholdMergeOutcome.merged);
+      });
+
+      test('their choice stands when only they changed it', () {
+        final theirs = _edit(
+          _baseWith(
+            replace: {
+              'd-mon': monWith(const [margarin]),
+            },
+          ),
+          rev: 'rev-theirs',
+        );
+        final r = _merge(_base, _edit(_base.entries), theirs);
+        expect(
+          r.plan.entries.firstWhere((e) => e.id == 'd-mon').variants,
+          [margarin],
+        );
+      });
     });
 
     test('the same change by both is not a clash', () {
