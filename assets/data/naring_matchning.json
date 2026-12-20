@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "af112ae44917be8f910bcb02dd557ff52199ec8fdc6bbba3ad29cf6ad2eeeaab",
+  "nutritionCsvSha256": "ab9e6dec490dcebe9fdf7eae8d090c8be929e60809e29d2e177f3a0e1d8d09ab",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -1831,6 +1831,13 @@
     "fudge": {
       "food": 1865
     },
+    "fullkornsbröd": {
+      "food": 3794,
+      "units": {
+        "skiva": 35,
+        "st": 35
+      }
+    },
     "fullkornsmjöl": {
       "food": 1935,
       "gPerDl": 60
@@ -3175,6 +3182,9 @@
     "kanel": {
       "food": 2306,
       "gPerDl": 40,
+      "units": {
+        "st": 3
+      },
       "default": {
         "amount": 1,
         "unit": "tsk"
@@ -3471,7 +3481,10 @@
     },
     "kokt ris": {
       "food": 2515,
-      "gPerDl": 67
+      "gPerDl": 67,
+      "units": {
+        "port": 160
+      }
     },
     "kokt ägg": {
       "food": 2205,
@@ -4830,7 +4843,8 @@
       "units": {
         "blad": 0.5,
         "knippe": 25,
-        "kruka": 30
+        "kruka": 30,
+        "st": 0.5
       },
       "toTaste": true
     },
@@ -4860,7 +4874,10 @@
       "gPerDl": 105
     },
     "naanbröd": {
-      "food": 193
+      "food": 193,
+      "units": {
+        "st": 90
+      }
     },
     "nameko": {
       "food": 5007,
@@ -6384,7 +6401,8 @@
     "sardeller": {
       "food": 1270,
       "units": {
-        "burk": 50
+        "burk": 50,
+        "st": 4
       }
     },
     "sardellfile": {
@@ -9015,6 +9033,7 @@
     "frysta vårrullar": "vårrullar frysta",
     "fröblandning": "frömix",
     "fudge godis": "fudge",
+    "fullkornsbröd skivor": "fullkornsbröd",
     "fullkornscouscous": "couscous",
     "fullkornskex": "digestive biscuit",
     "fullkornsris": "brunt ris",
@@ -9844,6 +9863,7 @@
     "lavashbröd": "lavash",
     "lax odlad": "odlad lax",
     "laxfile": "lax",
+    "laxfile med skinn": "lax",
     "laxfileer": "lax",
     "laxmage": "laxbuk",
     "laxsidor": "laxsida",
@@ -10291,6 +10311,7 @@
     "persiljeblad": "persilja",
     "persiljerötter": "persiljerot",
     "peruansk brandy": "pisco",
+    "pesto alla genovese": "pesto",
     "pesto på burk": "färdig pesto",
     "pestosås": "pesto",
     "philadelphia": "cream cheese",
@@ -10658,6 +10679,7 @@
     "sharonfrukt": "kaki",
     "shells": "snäckor",
     "shiitake": "shiitakesvamp",
+    "shiitakesvampar": "shiitakesvamp",
     "shiro miso": "misopasta",
     "shiso olja": "perillaolja",
     "shoyu": "sojasås",
@@ -10820,6 +10842,7 @@
     "spenatblad": "spenat",
     "spenatsallad": "färsk spenat",
     "spetskålshuvud": "spetskål",
+    "spetspaprikor": "spetspaprika",
     "spiskummin malen": "spiskummin",
     "späck": "ister",
     "späd spenat": "babyspenat",
@@ -11042,6 +11065,7 @@
     "tomatsås bas": "passerade tomater",
     "tomme de savoie": "tomme",
     "tonfisk i vatten": "tonfisk på burk",
+    "tonfisk olja": "tonfisk i olja",
     "tonfiskbiff": "färsk tonfisk",
     "tonfiskburk": "tonfisk på burk",
     "tonfiskfile": "färsk tonfisk",
@@ -11456,6 +11480,8 @@
     "glasmästarsillkrydda",
     "glöggkrydda",
     "glöggkryddor",
+    "grillpinnar",
+    "grillspett",
     "grovmalen svartpeppar",
     "gräslök torkad",
     "grön currypasta",
@@ -11707,6 +11733,7 @@
     "torkade örter",
     "torkat citrongräs",
     "trädgårdskrasse",
+    "träspett",
     "ungersk paprika",
     "vadouvan",
     "vadouvan curry",

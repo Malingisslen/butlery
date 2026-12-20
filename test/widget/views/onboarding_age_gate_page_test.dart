@@ -30,12 +30,12 @@ void main() {
       viewModel.dispose();
     });
 
-    testWidgets('renders the birth-year dropdown', (tester) async {
+    testWidgets('renders the birth-year field', (tester) async {
       await tester.pumpWidget(_testApp(viewModel: viewModel));
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('onboarding_age_gate_birth_year_dropdown')),
+        find.byKey(const Key('onboarding_age_gate_birth_year_field')),
         findsOneWidget,
       );
     });
@@ -58,23 +58,51 @@ void main() {
         await tester.pumpWidget(_testApp(viewModel: viewModel));
         await tester.pumpAndSettle();
 
-        // Open the dropdown.
-        await tester.tap(
-          find.byKey(const Key('onboarding_age_gate_birth_year_dropdown')),
-        );
-        await tester.pumpAndSettle();
-
-        // No value is pre-selected now (GDPR gate), so the menu opens scrolled
-        // to the top (youngest years first). Pick an adult year near the top so
-        // it renders without scrolling. age 16 >= 15 -> passes the gate.
+        // age 16 >= 15 -> passes the gate.
         final adultYear = DateTime.now().year - 16;
-        await tester.tap(find.text(adultYear.toString()).last);
+        await tester.enterText(
+          find.byKey(const Key('onboarding_age_gate_birth_year_field')),
+          adultYear.toString(),
+        );
         await tester.pumpAndSettle();
 
         expect(viewModel.selectedBirthYear, equals(adultYear));
         expect(viewModel.isAgeGatePassed, isTrue);
       },
     );
+
+    testWidgets('an implausible year or a short entry declares no year', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_testApp(viewModel: viewModel));
+      await tester.pumpAndSettle();
+      final field = find.byKey(
+        const Key('onboarding_age_gate_birth_year_field'),
+      );
+
+      // A year that was valid must be taken back when the entry stops being
+      // one, or Nästa would stay open on a stale declaration.
+      final adultYear = DateTime.now().year - 30;
+      await tester.enterText(field, adultYear.toString());
+      await tester.pumpAndSettle();
+      expect(viewModel.selectedBirthYear, adultYear);
+
+      await tester.enterText(field, '199');
+      await tester.pumpAndSettle();
+      expect(viewModel.selectedBirthYear, isNull);
+
+      await tester.enterText(field, adultYear.toString());
+      await tester.pumpAndSettle();
+      expect(viewModel.selectedBirthYear, adultYear);
+
+      await tester.enterText(field, '1850');
+      await tester.pumpAndSettle();
+      expect(viewModel.selectedBirthYear, isNull);
+
+      await tester.enterText(field, '${DateTime.now().year + 1}');
+      await tester.pumpAndSettle();
+      expect(viewModel.selectedBirthYear, isNull);
+    });
 
     testWidgets(
       'selecting a too-young year fails the gate without touching birthYear rules',
