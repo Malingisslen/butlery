@@ -139,6 +139,12 @@ class _OnboardingContentState extends State<_OnboardingContent> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildTopBar(context, viewModel),
+          OnboardingStepDashes(
+            count: _pageCount,
+            current: viewModel.currentPage,
+            showLabel: true,
+          ),
+          const SizedBox(height: AppDimensions.space16),
           const Align(
             alignment: AlignmentDirectional.centerStart,
             child: ButleryClocheMark(),
@@ -159,11 +165,6 @@ class _OnboardingContentState extends State<_OnboardingContent> {
             ),
           ),
           const SizedBox(height: AppDimensions.space16),
-          OnboardingStepDashes(
-            count: _pageCount,
-            current: viewModel.currentPage,
-          ),
-          const SizedBox(height: AppDimensions.space16),
           _buildNavigation(context, viewModel),
           const SizedBox(height: AppDimensions.space16),
         ],
@@ -171,22 +172,31 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     );
   }
 
-  // The skip link keeps its row on the age gate, so the mark stands at the
-  // same height on every step.
+  // Tillbaka stands top left and the skip link top right; both keep their
+  // row on the age gate, so the mark stands at the same height on every step.
   Widget _buildTopBar(BuildContext context, OnboardingViewModel viewModel) {
     return SizedBox(
       height: AppDimensions.minTouchTarget,
-      child: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        // Age-gating is compliance, not an optional step — no skip.
-        child: viewModel.isAgeGatePage
-            ? null
-            : ButleryTextButton(
-                label: context.l10n.onboardingSkip,
-                onPressed: viewModel.isCompleting
-                    ? null
-                    : () => _skipOnboarding(context, viewModel),
-              ),
+      child: Row(
+        children: [
+          if (!viewModel.isFirstPage)
+            ButleryTextButton(
+              key: const ValueKey('onboarding.back'),
+              label: context.l10n.onboardingBack,
+              onPressed: viewModel.isCompleting
+                  ? null
+                  : () => _goBack(context, viewModel),
+            ),
+          const Spacer(),
+          // Age-gating is compliance, not an optional step — no skip.
+          if (!viewModel.isAgeGatePage)
+            ButleryTextButton(
+              label: context.l10n.onboardingSkip,
+              onPressed: viewModel.isCompleting
+                  ? null
+                  : () => _skipOnboarding(context, viewModel),
+            ),
+        ],
       ),
     );
   }
@@ -205,7 +215,6 @@ class _OnboardingContentState extends State<_OnboardingContent> {
           ? null
           : () => _handleNext(context, viewModel),
       busy: viewModel.isCompleting,
-      onBack: viewModel.isFirstPage ? null : () => _goBack(context, viewModel),
     );
   }
 

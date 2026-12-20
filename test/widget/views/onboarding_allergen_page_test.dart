@@ -5,8 +5,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/views/onboarding/onboarding_allergen_page.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
+import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
 
@@ -16,14 +15,6 @@ Widget _testApp({required OnboardingViewModel viewModel}) {
     child: createLocalizedTestApp(child: const OnboardingAllergenPage()),
   );
 }
-
-Finder _showAllToggle(BuildContext context, int moreCount) =>
-    find.bySemanticsLabel(
-      context.l10n.onboardingShowAllAllergens(
-        onboardingCountKey(moreCount),
-        moreCount,
-      ),
-    );
 
 void main() {
   group('OnboardingAllergenPage', () {
@@ -37,69 +28,20 @@ void main() {
       viewModel.dispose();
     });
 
-    testWidgets('collapsed, the page offers the primary allergens as ruled '
-        'rows', (tester) async {
-      await tester.pumpWidget(_testApp(viewModel: viewModel));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byType(OnboardingCheckRow),
-        findsNWidgets(AllergenPreferenceOptions.primaryAllergenKeys.length),
-      );
-    });
-
-    testWidgets('initially no check icons visible', (tester) async {
-      await tester.pumpWidget(_testApp(viewModel: viewModel));
-      await tester.pumpAndSettle();
-
-      expect(find.byIcon(ButleryIcons.check), findsNothing);
-    });
-
-    testWidgets('tapping a row ticks it and tapping again clears it', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_testApp(viewModel: viewModel));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byType(OnboardingCheckRow).first);
-      await tester.pumpAndSettle();
-      expect(find.byIcon(ButleryIcons.check), findsOneWidget);
-      expect(viewModel.isAllergenSelected('gluten'), isTrue);
-
-      await tester.tap(find.byType(OnboardingCheckRow).first);
-      await tester.pumpAndSettle();
-      expect(find.byIcon(ButleryIcons.check), findsNothing);
-      expect(viewModel.isAllergenSelected('gluten'), isFalse);
-    });
-
-    testWidgets('show all offers exactly the Settings allergen list, '
-        'crustaceans and molluscs included', (tester) async {
+    testWidgets('offers every allergen Settings offers as a label at once, '
+        'with nothing hidden behind a toggle', (tester) async {
       tester.view.physicalSize = const Size(1200, 4000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(_testApp(viewModel: viewModel));
       await tester.pumpAndSettle();
+
+      final expected =
+          AllergenPreferenceOptions.primaryAllergenKeys.length +
+          AllergenPreferenceOptions.extendedAllergenKeys.length;
+      expect(find.byType(ButleryChoiceChip), findsNWidgets(expected));
       final context = tester.element(find.byType(OnboardingAllergenPage));
-      final moreCount = AllergenPreferenceOptions.extendedAllergenKeys.length;
-      await tester.tap(_showAllToggle(context, moreCount));
-      await tester.pumpAndSettle();
-
-      final rows = find.byType(OnboardingCheckRow);
-      final count = tester.widgetList(rows).length;
-      for (var i = 0; i < count; i++) {
-        await tester.tap(rows.at(i));
-        await tester.pumpAndSettle();
-      }
-
-      expect(
-        viewModel.selectedAllergens,
-        AllergenPreferenceOptions.allergens.keys.toSet(),
-      );
-      expect(
-        viewModel.selectedAllergens,
-        containsAll(['kräftdjur', 'blötdjur']),
-      );
       expect(
         find.text(context.l10n.onboardingAllergenCrustacean),
         findsOneWidget,
@@ -107,41 +49,92 @@ void main() {
       expect(find.text(context.l10n.onboardingAllergenMollusc), findsOneWidget);
     });
 
-    testWidgets('a row announces itself as a toggle that follows the '
-        'selection', (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('no row about the choice shows before something is picked', (
+      tester,
+    ) async {
       await tester.pumpWidget(_testApp(viewModel: viewModel));
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(OnboardingAllergenPage));
-      final label = context.l10n.allergenToggleSemantics(
-        context.l10n.onboardingAllergenGluten,
-      );
 
       expect(
-        tester.getSemantics(find.bySemanticsLabel(label)),
-        matchesSemantics(
-          label: label,
-          isButton: true,
-          hasToggledState: true,
-          isToggled: false,
-          hasTapAction: true,
+        find.textContaining(context.l10n.onboardingAllergenSelectedCount(1)),
+        findsNothing,
+      );
+      expect(viewModel.selectedAllergens, isEmpty);
+    });
+
+    testWidgets('tapping a label picks it, names it in the "N valda" row, and '
+        'tapping again clears it', (tester) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_testApp(viewModel: viewModel));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(OnboardingAllergenPage));
+      final chip = find.byKey(const ValueKey('onboarding.allergen.gluten'));
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(viewModel.isAllergenSelected('gluten'), isTrue);
+      expect(
+        find.textContaining(
+          '${context.l10n.onboardingAllergenSelectedCount(1)}: '
+          '${context.l10n.onboardingAllergenGluten}',
+          findRichText: true,
         ),
+        findsOneWidget,
       );
 
-      await tester.tap(find.bySemanticsLabel(label));
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(viewModel.isAllergenSelected('gluten'), isFalse);
+      expect(
+        find.textContaining(
+          context.l10n.onboardingAllergenSelectedCount(1),
+          findRichText: true,
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('picking every label selects exactly the Settings list', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_testApp(viewModel: viewModel));
       await tester.pumpAndSettle();
 
+      final chips = find.byType(ButleryChoiceChip);
+      final count = tester.widgetList(chips).length;
+      for (var i = 0; i < count; i++) {
+        await tester.tap(chips.at(i));
+        await tester.pumpAndSettle();
+      }
+
       expect(
-        tester.getSemantics(find.bySemanticsLabel(label)),
-        matchesSemantics(
-          label: label,
-          isButton: true,
-          hasToggledState: true,
-          isToggled: true,
-          hasTapAction: true,
-        ),
+        viewModel.selectedAllergens,
+        AllergenPreferenceOptions.allergens.keys.toSet(),
       );
-      handle.dispose();
+    });
+
+    testWidgets('a label is a selectable chip that follows the choice', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_testApp(viewModel: viewModel));
+      await tester.pumpAndSettle();
+      final chip = find.descendant(
+        of: find.byKey(const ValueKey('onboarding.allergen.gluten')),
+        matching: find.byType(ChoiceChip),
+      );
+
+      expect(tester.widget<ChoiceChip>(chip).selected, isFalse);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
     });
   });
 }

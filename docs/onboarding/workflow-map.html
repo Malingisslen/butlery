@@ -855,7 +855,7 @@
       "id": "v-onboarding",
       "label": "Onboarding-guiden (ålder, allergener, import, dukat)",
       "context": "view",
-      "path": "lib/views/onboarding/onboarding_view.dart, lib/views/onboarding/onboarding_age_gate_page.dart, lib/views/onboarding/onboarding_allergen_page.dart, lib/views/onboarding/onboarding_import_page.dart, lib/views/onboarding/onboarding_setup_page.dart"
+      "path": "lib/views/onboarding/onboarding_view.dart, lib/views/onboarding/onboarding_age_gate_page.dart, lib/widgets/auth/birth_year_field.dart, lib/views/onboarding/onboarding_allergen_page.dart, lib/views/onboarding/onboarding_import_page.dart, lib/views/onboarding/onboarding_setup_page.dart"
     },
     {
       "id": "vm-onboarding",
@@ -4175,7 +4175,7 @@
         {
           "from": "v-onboarding",
           "to": "vm-onboarding",
-          "payload": "verifyAgeGate(birthYear) när Nästa trycks på ålderssidan",
+          "payload": "verifyAgeGate() när Nästa trycks på ålderssidan; födelseåret skrivs som fyra siffror i BirthYearField och Nästa är avstängd tills ett giltigt år finns",
           "transport": "method call",
           "verified": true
         },
@@ -4322,7 +4322,7 @@
         {
           "from": "v-onboarding",
           "to": "vm-onboarding",
-          "payload": "toggleAllergen() på allergensidan",
+          "payload": "toggleAllergen(key) när en allergenchip trycks på allergensidan (ett stateless chipnät, alla allergener alltid synliga)",
           "transport": "method call",
           "verified": true
         },

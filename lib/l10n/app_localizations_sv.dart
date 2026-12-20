@@ -7788,9 +7788,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingAllergenMollusc => 'Blötdjur';
 
   @override
-  String get onboardingShowFewerAllergens => 'Visa färre';
-
-  @override
   String get filterVegetarian => 'Vegetarisk';
 
   @override
@@ -8279,6 +8276,29 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingAgeGateBirthYearLabel => 'Födelseår';
 
   @override
+  String get onboardingAgeGateBirthYearPlaceholder => 'ÅÅÅÅ';
+
+  @override
+  String get onboardingAgeGateBirthYearHelper => 'Skriv fyra siffror';
+
+  @override
+  String onboardingAllergenSelectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count valda',
+      one: '1 vald',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onboardingImportLinkCardTitle => 'Från en länk';
+
+  @override
+  String get onboardingImportPhotoCardTitle => 'Från en bild';
+
+  @override
   String get onboardingAgeGateBirthYearHint => 'Välj ett år';
 
   @override
@@ -8379,9 +8399,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingImportUrlTitle => 'Länk till receptet';
 
   @override
-  String get onboardingImportPhotoTitle => 'Fotografera en sida';
-
-  @override
   String get onboardingImportPhotoDescription =>
       'Ur en kokbok eller en handskriven lapp';
 
@@ -8414,18 +8431,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get onboardingAllergenNote =>
       'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.';
-
-  @override
-  String onboardingShowAllAllergens(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'nine': 'Visa alla nio till',
-        'other': 'Visa alla $count till',
-      },
-    );
-    return '$_temp0';
-  }
 
   @override
   String get onboardingImportFromClipboard =>
@@ -13225,11 +13230,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get allergenDisclaimer =>
       'Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.';
-
-  @override
-  String allergenToggleSemantics(String allergen) {
-    return 'Växla spårning av $allergen';
-  }
 
   @override
   String get emailVerificationTitle => 'Bekräfta din e-post';

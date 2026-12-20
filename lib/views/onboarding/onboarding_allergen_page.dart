@@ -7,25 +7,14 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/utils/allergen_label.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 
-class OnboardingAllergenPage extends StatefulWidget {
+class OnboardingAllergenPage extends StatelessWidget {
   const OnboardingAllergenPage({super.key});
 
-  @override
-  State<OnboardingAllergenPage> createState() => _OnboardingAllergenPageState();
-}
-
-class _OnboardingAllergenPageState extends State<OnboardingAllergenPage> {
-  bool _showAll = false;
-
-  static const List<String> _primaryAllergens =
-      AllergenPreferenceOptions.primaryAllergenKeys;
-
-  /// Everything Settings offers beyond the primary ones, from the same list.
+  /// Every allergen Settings offers, from the same list, so none is hidden
+  /// behind a toggle in the first step.
   static final List<String> _allAllergens = [
     ...AllergenPreferenceOptions.primaryAllergenKeys,
     ...AllergenPreferenceOptions.extendedAllergenKeys,
@@ -40,15 +29,10 @@ class _OnboardingAllergenPageState extends State<OnboardingAllergenPage> {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
 
-    final allergens = _showAll ? _allAllergens : _primaryAllergens;
-    final moreCount = _allAllergens.length - _primaryAllergens.length;
-
-    Widget row(String key) => OnboardingCheckRow(
-      label: _allergenLabel(context, key),
-      checked: viewModel.isAllergenSelected(key),
-      semanticLabel: l10n.allergenToggleSemantics(_allergenLabel(context, key)),
-      onChanged: (_) => viewModel.toggleAllergen(key),
-    );
+    final selected = [
+      for (final key in _allAllergens)
+        if (viewModel.isAllergenSelected(key)) _allergenLabel(context, key),
+    ];
 
     return SingleChildScrollView(
       child: Column(
@@ -59,29 +43,41 @@ class _OnboardingAllergenPageState extends State<OnboardingAllergenPage> {
             description: l10n.onboardingAllergenDescription,
           ),
           const SizedBox(height: AppDimensions.space16),
-          for (var i = 0; i < allergens.length; i += 2)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: row(allergens[i])),
-                const SizedBox(width: AppDimensions.space24),
-                Expanded(
-                  child: i + 1 < allergens.length
-                      ? row(allergens[i + 1])
-                      : const SizedBox.shrink(),
+          Wrap(
+            spacing: AppDimensions.space8,
+            runSpacing: AppDimensions.space8,
+            children: [
+              for (final key in _allAllergens)
+                ButleryChoiceChip(
+                  key: ValueKey('onboarding.allergen.$key'),
+                  label: _allergenLabel(context, key),
+                  selected: viewModel.isAllergenSelected(key),
+                  onSelected: (_) => viewModel.toggleAllergen(key),
                 ),
-              ],
-            ),
-          _ShowAllToggle(
-            label: _showAll
-                ? l10n.onboardingShowFewerAllergens
-                : l10n.onboardingShowAllAllergens(
-                    onboardingCountKey(moreCount),
-                    moreCount,
-                  ),
-            showAll: _showAll,
-            onToggle: () => setState(() => _showAll = !_showAll),
+            ],
           ),
+          if (selected.isNotEmpty) ...[
+            const SizedBox(height: AppDimensions.space16),
+            Semantics(
+              liveRegion: true,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: l10n.onboardingAllergenSelectedCount(
+                        selected.length,
+                      ),
+                      style: AppTextStyles.labelLarge,
+                    ),
+                    TextSpan(text: ': ${selected.join(', ')}'),
+                  ],
+                ),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: AppDimensions.space16),
           Text(
             l10n.onboardingAllergenNote,
@@ -91,62 +87,6 @@ class _OnboardingAllergenPageState extends State<OnboardingAllergenPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ShowAllToggle extends StatelessWidget {
-  final String label;
-  final bool showAll;
-  final VoidCallback onToggle;
-
-  const _ShowAllToggle({
-    required this.label,
-    required this.showAll,
-    required this.onToggle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      expanded: showAll,
-      label: label,
-      excludeSemantics: true,
-      onTap: onToggle,
-      child: PressFill(
-        surface: PressSurface.base,
-        child: InkWell(
-          onTap: onToggle,
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: AppDimensions.minTouchTarget,
-            ),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-            ),
-            child: Row(
-              children: [
-                ButleryIcon(
-                  showAll ? ButleryIcons.chevronUp : ButleryIcons.chevronDown,
-                  size: AppDimensions.iconSizeM,
-                  color: cs.onSurface,
-                ),
-                const SizedBox(width: AppDimensions.space12),
-                Flexible(
-                  child: Text(
-                    label,
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color: cs.onSurface,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

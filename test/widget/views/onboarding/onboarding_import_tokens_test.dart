@@ -160,26 +160,45 @@ void main() {
       );
 
       testWidgets(
-        'the photo-import option is a ruled row with an ink glyph, no tile',
+        'link and photo are two cards, the photo card with an ink glyph',
         (tester) async {
           await _pump(tester, theme);
+          final l10n = AppLocalizations.of(
+            tester.element(find.byType(OnboardingImportPage)),
+          );
 
+          expect(find.text(l10n.onboardingImportLinkCardTitle), findsOneWidget);
+          expect(
+            find.text(l10n.onboardingImportPhotoCardTitle),
+            findsOneWidget,
+          );
           final glyph = find.byIcon(ButleryIcons.camera);
           expect(glyph, findsOneWidget);
           expect(_glyphColor(tester, ButleryIcons.camera), cs.onSurface);
-          expect(
-            find.ancestor(
-              of: glyph,
-              matching: find.byWidgetPredicate(
-                (w) =>
-                    w is Container &&
-                    w.decoration is BoxDecoration &&
-                    (w.decoration! as BoxDecoration).color != null,
-                skipOffstage: false,
-              ),
-            ),
-            findsNothing,
+        },
+      );
+
+      testWidgets(
+        'Importera shows only while there is a link in the field',
+        (tester) async {
+          await _pump(tester, theme);
+          final l10n = AppLocalizations.of(
+            tester.element(find.byType(OnboardingImportPage)),
           );
+          final importButton = find.text(l10n.importRecipeTitle);
+
+          expect(importButton, findsNothing);
+
+          await tester.enterText(
+            find.byType(TextField),
+            'https://example.com/kottbullar',
+          );
+          await tester.pump();
+          expect(importButton, findsOneWidget);
+
+          await tester.enterText(find.byType(TextField), '');
+          await tester.pump();
+          expect(importButton, findsNothing);
         },
       );
     });
