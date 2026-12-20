@@ -1,7 +1,7 @@
 // lib/widgets/common/list/section_band.dart
 //
 // The one heading that opens a group of rows in the shopping lists and the
-// pantry: the title in capitals on a plate, a count at the right and, when
+// pantry: the title in capitals over a hairline, a count at the right and, when
 // the group folds, a chevron. No bar on the left (Malin 2026-12-07, 2b).
 // A view names the group and what
 // to count; it never draws its own bar, plate or chevron.
@@ -52,8 +52,7 @@ class SectionBand extends StatelessWidget {
 
   final SectionBandTone tone;
 
-  /// A tinted plate behind the band: the surface.raised wash, or the warning
-  /// tint on a [SectionBandTone.warning] band.
+  /// The warning tint behind a [SectionBandTone.warning] band.
   final bool plate;
 
   @override
@@ -70,14 +69,10 @@ class SectionBand extends StatelessWidget {
         minHeight: AppDimensions.sectionBandHeight,
       ),
       decoration: BoxDecoration(
-        color: plate
-            ? (warning
-                  ? context.modeColors.surfaceTintWarning
-                  : cs.surfaceContainerHighest)
-            : null,
+        color: plate && warning ? context.modeColors.surfaceTintWarning : null,
         border: warning
             ? Border.all(color: AppModeColors.actionPrimary(cs.brightness))
-            : null,
+            : Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
       padding: const EdgeInsetsDirectional.only(
         start: AppDimensions.space12,

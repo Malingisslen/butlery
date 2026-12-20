@@ -94,7 +94,7 @@ BoxDecoration _band(WidgetTester tester, String category) {
             (w) =>
                 w is Container &&
                 w.decoration is BoxDecoration &&
-                (w.decoration! as BoxDecoration).color != null,
+                (w.decoration! as BoxDecoration).border != null,
           ),
         )
         .first,
@@ -165,16 +165,19 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    testWidgets('${brightness.name}: a plated band with no bar at its '
-        'left edge', (tester) async {
+    testWidgets('${brightness.name}: a band with a hairline under it, no '
+        'fill and no bar at its left edge', (tester) async {
       await _pump(tester, _vm(items), brightness: brightness);
 
       final cs = brightness == Brightness.dark
           ? AppTheme.darkTheme.colorScheme
           : AppTheme.lightTheme.colorScheme;
       final band = _band(tester, ShoppingCategory.fruitVeg);
-      expect(band.color, cs.surfaceContainerHighest);
-      expect(band.border, isNull);
+      expect(band.color, isNull);
+      expect(
+        band.border,
+        Border(bottom: BorderSide(color: cs.outlineVariant)),
+      );
     });
   }
 

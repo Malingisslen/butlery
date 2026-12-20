@@ -148,7 +148,7 @@ void main() {
       (w) =>
           w is Container &&
           w.decoration is BoxDecoration &&
-          (w.decoration! as BoxDecoration).color != null,
+          (w.decoration! as BoxDecoration).border != null,
     );
 
     testWidgets('the InkWell is at least minTouchTarget tall, the drawn band '

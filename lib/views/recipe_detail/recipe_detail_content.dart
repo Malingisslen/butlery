@@ -20,6 +20,7 @@ import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
@@ -812,20 +813,17 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             children: _topEffectiveTags.map((tag) {
               final isUserAdded = userAddedTags.contains(tag);
               final displayName = TagDisplayUtils.getDisplayName(tag);
-              return Container(
+              return ButleryOutlinedBox(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.space4,
+                  horizontal: AppDimensions.space12,
                   vertical: AppDimensions.space4,
                 ),
-                decoration: BoxDecoration(
-                  color: cs.surface,
-                  border: Border.all(
-                    color: isUserAdded ? cs.onSurface : cs.outlineVariant,
-                    width: isUserAdded
-                        ? AppDimensions.borderWidthOutlinedEdge
-                        : AppDimensions.borderWidthStandard,
-                  ),
-                ),
+                color: cs.surface,
+                radius: AppDimensions.radiusPill,
+                borderColor: isUserAdded ? cs.onSurface : cs.outlineVariant,
+                borderWidth: isUserAdded
+                    ? AppDimensions.borderWidthOutlinedEdge
+                    : AppDimensions.borderWidthStandard,
                 child: Text(
                   displayName,
                   style: AppTextStyles.labelMedium.copyWith(

@@ -38,7 +38,7 @@ light bar (B-60), the tab bar shows on every page reached from a tab (B-54).
 | Kind of view | Top | Carried by |
 |---|---|---|
 | Hem | No bar. Only the heading "Dina recept · N" in the page. | page heading, never a bar |
-| Main tab (Meny, Inköp, Mer) | Root bar: paper, 26/700 title, optional second line, at most two actions, tabs directly under as underlined text tabs | `ButleryPage.rot` |
+| Main tab (Meny, Inköp, Mer) | Root bar: paper, 26/700 title, optional second line, at most two actions, tabs directly under as underlined text tabs. Meny's root bar is ink (`onInk`), Malin 2026-12-20 | `ButleryPage.rot` |
 | Subpage (anything reached from a tab) | Light bar: back arrow named "Tillbaka till X", 14/700 title, at most two actions, then the saffron dash with a hairline, close under the title (drawn by the bar, `accentRule`) | `ButleryPage.undersida` |
 | Form (recipe editor, family member, new group) | The subpage bar, no tab bar, Spara in the footer, never in the bar | `ButleryPage.undersida(showTabBar: false)` |
 | Selection mode | The same bar changes content, never height: "Avbryt" replaces the arrow, "N valda" replaces the title | `ButleryCancelSelectionButton` as the bar's `leading`; the selection bar is still built per view |

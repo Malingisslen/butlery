@@ -120,7 +120,7 @@ void main() {
               (w) =>
                   w is Container &&
                   w.decoration is BoxDecoration &&
-                  (w.decoration! as BoxDecoration).color != null,
+                  (w.decoration! as BoxDecoration).border != null,
             ),
           ),
         )
@@ -135,7 +135,7 @@ void main() {
 
     expect(band(tester, 'skafferi').tone, SectionBandTone.standard);
     expect(band(tester, 'skafferi').count, '1');
-    expect(barOf(tester, 'skafferi'), isNull);
+    expect(barOf(tester, 'skafferi')!.left, BorderSide.none);
   });
 
   testWidgets('"går ut snart" takes the warning tone on its frame', (

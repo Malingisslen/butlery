@@ -12,8 +12,6 @@ import 'package:provider/provider.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/viewmodels/shopping/shopping_selection_manager.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
-import 'package:butlery/widgets/common/butlery_control_focus.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -21,9 +19,7 @@ import 'package:butlery/models/unified/unified_shopping_list.dart';
 
 // Theme and utility components
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/layout/word_fit.dart';
-import 'package:butlery/widgets/common/navigation/butlery_tab_bar.dart';
+import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 
@@ -291,9 +287,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     );
   }
 
-  /// Material's own horizontal label padding on a tab.
-  static const double _tabLabelPadding = AppDimensions.space32;
-
   Widget _buildTabBar(BuildContext context) {
     final names = [
       context.l10n.shoppingTabLists,
@@ -301,30 +294,13 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     ];
     return ColoredBox(
       color: Theme.of(context).colorScheme.surface,
-      child: LayoutBuilder(
-        builder: (context, constraints) => ButleryTabBar(
-          controller: _tabController,
-          // Large text: tabs that cannot each hold their widest word at half
-          // the width take their own width and scroll, instead of clipping.
-          scrollable:
-              widestWord(
-                    context,
-                    names,
-                    Theme.of(context).tabBarTheme.labelStyle ??
-                        AppTextStyles.tabText,
-                  ) +
-                  _tabLabelPadding >
-              constraints.maxWidth / names.length,
-          tabs: [
-            ButleryTab(
-              icon: const ButleryIcon(ButleryIcons.shoppingCart),
-              text: names[0],
-            ),
-            ButleryTab(
-              icon: const ButleryIcon(ButleryIcons.refrigerator),
-              text: names[1],
-            ),
-          ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
+        child: UnderlineTabs<int>(
+          values: const [0, 1],
+          labelOf: (i) => names[i],
+          selected: _currentTabIndex,
+          onChanged: _tabController.animateTo,
         ),
       ),
     );
