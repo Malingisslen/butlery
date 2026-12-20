@@ -19766,6 +19766,14 @@
       }
     }
   },
+  "menuAutoPlacedPartialToast": "Found {found} of {requested, plural, =1{1 dinner} other{{requested} dinners}}. What was found is in the calendar.",
+  "@menuAutoPlacedPartialToast": {
+    "description": "V-84: receipt when the suggestion found fewer dinners than asked; carries Ångra.",
+    "placeholders": {
+      "found": {"type": "int"},
+      "requested": {"type": "int"}
+    }
+  },
   "menuFillRestShort": "Found {count, plural, =1{1 dish} other{{count} dishes}} that fit. What was there stays.",
   "@menuFillRestShort": {
     "description": "BUT-2530: receipt after Fyll i resten when fewer dishes fit than there were open days; carries Ångra.",

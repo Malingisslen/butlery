@@ -117,7 +117,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-69 | Kontobyte töms (dagar från förra kontot visas aldrig) | S3D villkor | BYGGT | usual_week_days.dart _sameUser() | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-70 | Önskemål som "ingen middag på fredag", "matlåda bara måndag" tolkas med fasta regler | S3D beslut 4 | BYGGT | lib/services/menu/parser/usual_week_extractor.dart (fil finns); menu_constraint_parser.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-71 | Antalet middagar kapas till kvarvarande middagsdagar | S3D beslut 5 | BYGGT | Förslaget kapas till kvarvarande middagsdagar (week_fill_rest.dart:37,63-76); test week_fill_rest_test.dart finns, raden ej öppnad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-72 | Fast dag på dag utan middag tas bort när reglerna läggs | S3D beslut 5 | DELVIS | En fast dag på dag utan middag lagas inte (recurring_rule_pins.dart:68-69), men den lagrade regeln tas inte bort när reglerna läggs; ingen test för just fallet | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-72 | Fast dag på dag utan middag lagas inte den veckan; regeln finns kvar | S3D beslut 5 | BYGGT | Malin 20 dec: behåll den fasta dagen och hoppa över (recurring_rule_pins.dart:68-70); test recurring_day_rules_test.dart "a fixed day on a day without middag this week is skipped" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-73 | Gruppens Fasta dagar får inga dagknappar | S3D beslut 7 | BYGGT | recurring_day_rules_view.dart döljer UsualWeekSection för gruppscope; test/widget/views/recurring_day_rules/recurring_day_rules_views_test.dart V-73 (admin och medlem) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | V-74 | Sammanfattning på raden Fasta dagar på startskärmen | S3D, S5 | EJ BYGGT | Startskärmen (lib/views/hem, hem_viewmodel.dart) nämner inte fasta dagar; "Fasta dagar" finns bara i recurring_day_rules_view.dart och group_fixed_day_widgets.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
@@ -134,7 +134,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-81 | Mall: spara vecka som mall, döp om, lägg på vecka | B25 veckomall del 1 | DELVIS | week_template_viewmodel.dart; week_template_apply.dart; menu_storage.dart saveWeekTemplate, :104 renameMenu. Dialogen Fyll tomma / Ersätt allt ej verifierad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-82 | Mallar delas inte i första versionen | B25 | BYGGT | Ingen kod delar mallar: delningskod finns bara för rätter/veckor (menu_share_writes.dart), inte för mallar (week_template_*.dart). Frånvaron är inte pinnad av test | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-83 | Snabbval: "En panna" | B98 | EJ BYGGT | ingen träff för "En panna" i app_sv.arb. Planen väntar på Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-84 | Snabbval: "X av Y matchade" och skafferiprioritering | B98 | DELVIS | Skafferiprioritering finns (menu_generator.dart:356-360, veckomeny_quick_picks.dart:105-131; test menu_scoring_pantry_focus_test.dart); texten "X av Y matchade" finns inte | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-84 | Snabbval: "X av Y matchade" och skafferiprioritering | B98 | BYGGT | Skafferiprioritering (menu_generator.dart:356-360, veckomeny_quick_picks.dart:105-131; test menu_scoring_pantry_focus_test.dart). Raden "Hittade X av Y middagar" (Malin 20 dec "ja", bara när färre hittas) är kvittot efter förslaget: showAutoPlacedToast med partialOutcome, menuAutoPlacedPartialToast; test veckomeny_auto_placed_toast_test.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## 10. Ord (A4)
 
@@ -211,8 +211,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 81 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- DELVIS: 38 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- BYGGT: 83 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- DELVIS: 36 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->

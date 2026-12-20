@@ -19,6 +19,7 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_placement_flow.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
@@ -62,12 +63,14 @@ class _HostState extends State<_Host>
 
   @override
   Widget build(BuildContext context) => TextButton(
-    onPressed: () => showAutoPlacedToast(_placed, base: _base),
+    onPressed: () =>
+        showAutoPlacedToast(_placed, base: _base, partial: _partial),
     child: const Text('visa'),
   );
 }
 
 int _placed = 0;
+MenuPartialOutcome? _partial;
 WeeklyMenuPlan? _base;
 
 final _before = WeeklyMenuPlan(
@@ -114,8 +117,10 @@ void main() {
     WidgetTester tester, {
     required int placed,
     WeeklyMenuPlan? base,
+    MenuPartialOutcome? partial,
   }) async {
     _placed = placed;
+    _partial = partial;
     _base = base;
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -184,6 +189,19 @@ void main() {
     ).hideCurrentSnackBar();
     await tester.pumpAndSettle();
     expect(text(_sv.menuStockLunchesUnreadable), findsOneWidget);
+  });
+
+  testWidgets('fewer dinners found than asked: says X av Y, only then', (
+    tester,
+  ) async {
+    await announce(
+      tester,
+      placed: 3,
+      partial: const MenuPartialOutcome(found: 2, requested: 5, missing: []),
+    );
+
+    expect(text(_sv.menuAutoPlacedPartialToast(2, 5)), findsOneWidget);
+    expect(text(_sv.menuAutoPlacedToast(3)), findsNothing);
   });
 
   group('Ångra after the automatic placement', () {
