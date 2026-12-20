@@ -72,6 +72,13 @@ void main() {
     '1 hel vitlök delad på mitten': 'counted Vitlök 50.0',
     '3 dl Dansukker Rörsocker Strö': 'counted Socker 255.0',
     '1 medelstor riven rättika': 'counted Rättika 250.0',
+    '400 g tagliatelle (torkad)': 'counted Pasta okokt 400.0',
+    '4 port tagliatelle': 'counted Pasta okokt 300.0',
+    '400 g kokosmjölk (ej light)': 'counted Kokosmjölk fett ca 18% 400.0',
+    '800 g kikärtor, avrunna': 'counted Kikärtor konserv. u. lag 800.0',
+    '200 g Philadelphia Original':
+        'counted Färskost cream cheese fett 27% 200.0',
+    '1 dl matyoghurt': 'counted Yoghurt naturell fett 3% berikad 100.0',
     '100 g Kvibille Ädel': 'counted Ädelost blågrön mögelost fett 30% 100.0',
   };
 

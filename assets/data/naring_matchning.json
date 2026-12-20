@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "90474151e8b8bb01302ecebb0d9da1745833667d38bf1b493393ef0041fd9f88",
+  "nutritionCsvSha256": "f7c5b85fbdba68165aa89a2c7443b94ad68b0ebdbcdc9baeea109ccb6bf8b99a",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -504,7 +504,10 @@
       }
     },
     "blåmusslor": {
-      "food": 1385
+      "food": 1385,
+      "units": {
+        "st": 5
+      }
     },
     "blåmögelost": {
       "food": 82,
@@ -3280,8 +3283,11 @@
       }
     },
     "kikärter": {
-      "food": 881,
-      "gPerDl": 80
+      "food": 3815,
+      "gPerDl": 80,
+      "units": {
+        "burk": 240
+      }
     },
     "kikärter kokta burk": {
       "food": 3815,
@@ -3290,8 +3296,11 @@
       }
     },
     "kikärtor": {
-      "food": 881,
-      "gPerDl": 80
+      "food": 3815,
+      "gPerDl": 80,
+      "units": {
+        "burk": 240
+      }
     },
     "kikärtor på burk": {
       "food": 3815,
@@ -4173,7 +4182,8 @@
     "linguine": {
       "food": 845,
       "units": {
-        "paket": 500
+        "paket": 500,
+        "port": 75
       }
     },
     "linser": {
@@ -4546,6 +4556,7 @@
     },
     "mascarpone": {
       "food": 101,
+      "gPerDl": 95,
       "units": {
         "burk": 250
       }
@@ -5892,6 +5903,7 @@
     },
     "rucola": {
       "food": 2561,
+      "gPerDl": 15,
       "units": {
         "näve": 20,
         "påse": 65
@@ -6807,7 +6819,8 @@
     "spaghetti": {
       "food": 845,
       "units": {
-        "paket": 500
+        "paket": 500,
+        "port": 75
       }
     },
     "spaghettipumpa": {
@@ -7218,7 +7231,8 @@
     "tagliatelle": {
       "food": 845,
       "units": {
-        "paket": 500
+        "paket": 500,
+        "port": 75
       }
     },
     "tahini": {
@@ -7546,7 +7560,10 @@
       }
     },
     "tortillachips": {
-      "food": 1581
+      "food": 1581,
+      "units": {
+        "paket": 175
+      }
     },
     "toscakaka": {
       "food": 1671
@@ -9930,6 +9947,7 @@
     "matsvamp": "svamp",
     "mature cheddar": "cheddar",
     "matvinäger": "vinäger",
+    "matyoghurt": "yoghurt",
     "matäpple": "äpple",
     "matäpplen": "äpple",
     "mayo": "majonnäs",
@@ -10204,6 +10222,8 @@
     "pesto på burk": "färdig pesto",
     "pestosås": "pesto",
     "philadelphia": "cream cheese",
+    "philadelphia naturell": "cream cheese",
+    "philadelphia original": "cream cheese",
     "philadelphia västerbottensost": "färskost",
     "philadelphiaost": "färskost",
     "picklade jalapenos": "heta jalapenos",
@@ -11345,6 +11365,7 @@
     "frityrfett",
     "fyra kryddor",
     "fänkål frön",
+    "fänkålsfrö",
     "fänkålsfrön",
     "färsk mejram",
     "färsk oregano",

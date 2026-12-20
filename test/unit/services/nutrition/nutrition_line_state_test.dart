@@ -21,6 +21,35 @@ void main() {
     }
   });
 
+  group('a negated or dry-pasta state word', () {
+    test('"ej light" is the full-fat food, not light', () {
+      expect(
+        NutritionLineState.conflicts(
+          'kokosmjölk (ej light)',
+          'Kokosmjölk fett ca 18%',
+        ),
+        isFalse,
+      );
+    });
+
+    test('"light" itself still conflicts with the full-fat food', () {
+      expect(
+        NutritionLineState.conflicts(
+          'kokosmjölk light',
+          'Kokosmjölk fett ca 18%',
+        ),
+        isTrue,
+      );
+    });
+
+    test('dried pasta matches the uncooked pasta row', () {
+      expect(
+        NutritionLineState.conflicts('tagliatelle (torkad)', 'Pasta okokt'),
+        isFalse,
+      );
+    });
+  });
+
   group('state words put in front of the name', () {
     test('a cooked line tries both forms the table uses', () {
       expect(NutritionLineState.prefixes('3 dl kokt ris'), ['kokt', 'kokta']);
