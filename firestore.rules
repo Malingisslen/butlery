@@ -2136,6 +2136,91 @@ service cloud.firestore {
           && householdMealBoxValid();
         allow delete: if householdShareWriter();
       }
+
+      // Hushållet del 6: the household's dish wishes. One document per
+      // recipe, its id bound to the owner and recipe id. A heart is a
+      // member's uid in `votedInBy` (their own only) or a child's diner
+      // profile id in `forProfileIds` (an adult's write only; not checked
+      // against the household, forgeable as `presenceBySlot` is). Each update
+      // changes exactly one heart; the last heart goes by deleting.
+      // `contributorUserIds` is bound here because erasure finds a wish
+      // through it. No bound on how many wishes: the creation trigger removes
+      // one past the cap.
+      match /dish_wishes/{wishId} {
+        function dishWishListOk(l, maxSize) {
+          return l is list && l.size() <= maxSize
+            && l.toSet().size() == l.size();
+        }
+
+        function dishWishCreateValid() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['recipeId', 'recipeOwnerId', 'recipeTitle',
+                'proposedBy', 'votedInBy', 'forProfileIds',
+                'contributorUserIds', 'createdAt', 'updatedAt'])
+            && d.recipeId is string
+            && d.recipeId.size() >= 1 && d.recipeId.size() <= 128
+            && d.recipeOwnerId is string
+            && d.recipeOwnerId.size() >= 1 && d.recipeOwnerId.size() <= 128
+            && wishId == d.recipeOwnerId + '_' + d.recipeId
+            && d.recipeTitle is string
+            && d.recipeTitle.size() >= 1 && d.recipeTitle.size() <= 200
+            && d.get('proposedBy', null) == request.auth.uid
+            && d.get('contributorUserIds', null) == [request.auth.uid]
+            && d.get('createdAt', null) == request.time
+            && d.get('updatedAt', null) == request.time
+            && dishWishListOk(d.get('votedInBy', null), 30)
+            && dishWishListOk(d.get('forProfileIds', null), 10)
+            && ((d.votedInBy == [request.auth.uid]
+                  && d.forProfileIds.size() == 0)
+                || (d.votedInBy.size() == 0
+                  && d.forProfileIds.size() == 1
+                  && d.forProfileIds[0] is string
+                  && d.forProfileIds[0].size() >= 1
+                  && d.forProfileIds[0].size() <= 128
+                  && isAccountAdult()));
+        }
+
+        function dishWishUpdateValid() {
+          let d = request.resource.data;
+          let s = resource.data;
+          let me = [request.auth.uid].toSet();
+          let votes = d.get('votedInBy', []).toSet();
+          let oldVotes = s.votedInBy.toSet();
+          let kids = d.get('forProfileIds', []).toSet();
+          let oldKids = s.forProfileIds.toSet();
+          return d.diff(s).affectedKeys().hasOnly(['votedInBy',
+                'forProfileIds', 'contributorUserIds', 'updatedAt'])
+            && d.get('updatedAt', null) == request.time
+            && dishWishListOk(d.get('votedInBy', null), 30)
+            && dishWishListOk(d.get('forProfileIds', null), 10)
+            && dishWishListOk(d.get('contributorUserIds', null), 50)
+            && d.contributorUserIds.toSet()
+                 == s.contributorUserIds.toSet().union(me)
+            && d.votedInBy.size() + d.forProfileIds.size() > 0
+            && ((votes.difference(oldVotes).union(oldVotes.difference(votes))
+                   == me
+                  && d.forProfileIds == s.forProfileIds)
+                || (kids.difference(oldKids).union(oldKids.difference(kids))
+                      .size() == 1
+                  && d.votedInBy == s.votedInBy
+                  && (kids.size() < oldKids.size()
+                      || ((oldKids.size() == 0
+                          || d.forProfileIds[0:oldKids.size()]
+                               == s.forProfileIds)
+                        && d.forProfileIds[oldKids.size()] is string
+                        && d.forProfileIds[oldKids.size()].size() >= 1
+                        && d.forProfileIds[oldKids.size()].size() <= 128))
+                  && isAccountAdult()));
+        }
+
+        allow read: if isHouseholdMember(householdId);
+        allow create: if householdShareWriter() && dishWishCreateValid();
+        allow update: if householdShareWriter() && dishWishUpdateValid();
+        allow delete: if householdShareWriter()
+          && (isAccountAdult()
+              || (resource.data.votedInBy == [request.auth.uid]
+                  && resource.data.forProfileIds.size() == 0));
+      }
     }
 
     match /diner_profiles/{profileId} {

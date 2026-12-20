@@ -233,6 +233,20 @@ function mealBoxBody(title: string): Record<string, unknown> {
   };
 }
 
+function dishWishBody(recipeId: string): Record<string, unknown> {
+  return {
+    recipeId,
+    recipeOwnerId: OWNER_UID,
+    recipeTitle: "Soppa",
+    proposedBy: OWNER_UID,
+    votedInBy: [OWNER_UID],
+    forProfileIds: [],
+    contributorUserIds: [OWNER_UID],
+    createdAt: EARLY,
+    updatedAt: EARLY,
+  };
+}
+
 function householdWeekBody(weekStart: Date): Record<string, unknown> {
   return {
     userId: HOUSEHOLD_ID,
@@ -320,6 +334,7 @@ async function seed(): Promise<void> {
         .set(listItemBody(`item-${id}`));
       await f.doc(`${hh}/household_pantry/p-${id}`).set(pantryBody(`Mjöl ${id}`));
       await f.doc(`${hh}/household_meal_boxes/m-${id}`).set(mealBoxBody(`Gryta ${id}`));
+      await f.doc(`${hh}/dish_wishes/${OWNER_UID}_r-${id}`).set(dishWishBody(`r-${id}`));
     }
     await f
       .doc(`${hh}/weeks/2026-W50`)
@@ -544,6 +559,7 @@ const ROW_COLLECTIONS: [string, string[]][] = [
   ["list items", ["lists", "main", "household_list_items"]],
   ["pantry", ["household_pantry"]],
   ["meal boxes", ["household_meal_boxes"]],
+  ["dish wishes", ["dish_wishes"]],
   ["weeks", ["weeks"]],
 ];
 
@@ -551,7 +567,7 @@ for (const [label, segments] of ROW_COLLECTIONS) {
   const rows = (fs_: Firestore) =>
     collection(fs_, "households", HOUSEHOLD_ID, ...segments);
 
-  // H1..H4
+  // H1..H5
   test(`household ${label}: paged export (orderBy documentId, startAfter) is allowed to a member`, async () => {
     const fs_ = as(MEMBER_UID);
     const ordered = query(rows(fs_), orderBy(documentId()));
@@ -563,7 +579,7 @@ for (const [label, segments] of ROW_COLLECTIONS) {
     if (second.size !== 1) throw new Error(`page 2: ${second.size} rows`);
   });
 
-  // H5..H8
+  // H6..H10
   test(`household ${label}: export query is refused to a non-member`, async () => {
     await assertFails(
       getDocs(query(rows(as(STRANGER_UID)), orderBy(documentId()), limit(2)))

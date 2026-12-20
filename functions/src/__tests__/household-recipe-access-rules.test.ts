@@ -4,6 +4,8 @@
  *    (`recipe_household_access/{owner}/household_recipe_grants/{id}`
  *    `.readerUntil.{uid}`, a timestamp ahead of now) may GET it; never LIST,
  *    never write. Missing grant, missing key, wrong type or expired: no.
+ *    A grant held open only by the owner's own wish (del 6: no week, a
+ *    `wishUntil`) is read the same way.
  *  - The grant documents: no client read, list or write, the owner's included.
  *
  * Prerequisite: Firestore emulator on 127.0.0.1:8080.
@@ -30,6 +32,7 @@ const WRONG_TYPE = "hra-wrong-type";
 const OUTSIDER = "hra-outsider";
 const RECIPE = "r-granted";
 const NO_GRANT = "r-no-grant";
+const WISHED = "r-wished";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -46,6 +49,23 @@ async function seed(): Promise<void> {
     const ts = firebase.firestore.Timestamp;
     await db.doc(`users/${OWNER}/recipes/${RECIPE}`).set(recipeBody());
     await db.doc(`users/${OWNER}/recipes/${NO_GRANT}`).set(recipeBody());
+    await db.doc(`users/${OWNER}/recipes/${WISHED}`).set(recipeBody());
+    await db.doc(`recipe_household_access/${OWNER}/household_recipe_grants/${WISHED}`).set({
+      schemaVersion: 1,
+      ownerId: OWNER,
+      recipeId: WISHED,
+      byHousehold: {
+        h1: { weeks: {}, readers: [READER, EXPIRED], wishUntil: ts.fromMillis(Date.now() + 3 * DAY) },
+      },
+      householdIds: ["h1"],
+      readerUntil: {
+        [READER]: ts.fromMillis(Date.now() + 3 * DAY),
+        [EXPIRED]: ts.fromMillis(Date.now() - DAY),
+      },
+      readerIds: [EXPIRED, READER],
+      extendAfter: null,
+      expireAt: ts.fromMillis(Date.now() + 10 * DAY),
+    });
     await db.doc(`recipe_household_access/${OWNER}/household_recipe_grants/${RECIPE}`).set({
       schemaVersion: 1,
       ownerId: OWNER,
@@ -82,6 +102,10 @@ const tests: Array<[string, () => Promise<unknown>]> = [
   ["a reader may not list even the granted recipe by id",
     () => assertFails(as(READER).collection(`users/${OWNER}/recipes`)
       .where(firebase.firestore.FieldPath.documentId(), "==", RECIPE).get())],
+  ["a reader may get a recipe a wish holds open, with no week",
+    () => assertSucceeds(as(READER).doc(`users/${OWNER}/recipes/${WISHED}`).get())],
+  ["a reader whose time from the wish has passed may not get it",
+    () => assertFails(as(EXPIRED).doc(`users/${OWNER}/recipes/${WISHED}`).get())],
   ["a reader may not get a recipe without a grant",
     () => assertFails(as(READER).doc(`users/${OWNER}/recipes/${NO_GRANT}`).get())],
   ["an expired reader may not get the recipe",
