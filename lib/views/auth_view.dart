@@ -160,9 +160,9 @@ class _AuthViewState extends State<AuthView> {
     viewModel.isProviderOffered,
   );
 
-  // One line under the form: "Ny här? Skapa konto · Prova utan konto" when
-  // signing in, "Har du redan ett konto? Logga in · Prova utan konto" when
-  // creating an account (Malin 2026-12-07, val 52).
+  // Under the form: "Ny här? Skapa konto" when signing in, "Har du redan ett
+  // konto? Logga in" when creating an account, then "Prova utan konto" on its
+  // own line (Malin 2026-12-07, val 52).
   Widget _buildModeSwitch(AuthViewModel viewModel) {
     final cs = Theme.of(context).colorScheme;
     final login = viewModel.isLoginMode;
@@ -194,21 +194,8 @@ class _AuthViewState extends State<AuthView> {
                   viewModel.toggleAuthMode();
                 },
         ),
-        // On one line only where it fits: next to "Ny här? Skapa konto".
-        if (login) ...[
-          ExcludeSemantics(
-            child: Text(
-              '\u00B7',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-          ),
-          GuestEntryButton(enabled: !viewModel.isLoading),
-        ],
       ],
     );
-    if (login) return row;
     return Column(
       children: [
         row,

@@ -86,7 +86,7 @@ void main() {
   final useEmail = find.byKey(const ValueKey('auth.useEmail'));
   final password = find.byKey(const Key('password_field'));
 
-  testWidgets('sign-in ends in one line that switches to "Skapa konto"', (
+  testWidgets('sign-in ends in a line that switches to "Skapa konto"', (
     tester,
   ) async {
     await pump(tester);

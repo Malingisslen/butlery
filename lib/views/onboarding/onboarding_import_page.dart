@@ -90,7 +90,6 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
           ),
           const SizedBox(height: AppDimensions.space24),
 
-          // Link and photo are two equal ways in: two white cards.
           _ImportCard(
             icon: ButleryIcons.link,
             title: l10n.onboardingImportLinkCardTitle,

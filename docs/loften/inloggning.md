@@ -6,7 +6,7 @@ Källa: Malins kortsvar 7 dec 2026 i tråden "Gå igenom UX för inloggning och 
 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
-| L-01 | 52 C: inloggning och registrering i EN vy; leverantörsknapparna först, e-postformuläret efter, raden "Ny här? Skapa konto · Prova utan konto" | Malin 2026-12-07 20.18 ("kör vi på c"), bekräftad 2026-12-20 | BYGGT | `lib/views/auth_view.dart` (`_buildModeSwitch`), `test/widget/views/auth/auth_view_single_form_test.dart` |
+| L-01 | 52 C: inloggning och registrering i EN vy; leverantörsknapparna först, e-postformuläret efter, raden "Ny här? Skapa konto · Prova utan konto" | Malin 2026-12-07 20.18 ("kör vi på c"), bekräftad 2026-12-20 | DELVIS | `lib/views/auth_view.dart` (`_buildModeSwitch`), `test/widget/views/auth/auth_view_single_form_test.dart`; "Prova utan konto" står på en egen rad under "Ny här? Skapa konto" i stället för efter punkten på samma rad, väntar på Malins svar |
 | L-02 | 52: "Skapa konto" fäller ut namn och villkor på samma sida (samma vy byter läge) | Malin 2026-12-07 20.18, bekräftad 2026-12-20 | BYGGT | `lib/views/auth_view.dart` (`_buildModeSwitch`), `test/widget/views/auth/auth_view_single_form_test.dart` |
 | L-03 | 53 B: live-bock för lösenordskravet; kravet (PasswordRule) oförändrat | Malin 2026-12-07 20.21 | BYGGT | `lib/widgets/auth/password_rule_tick.dart` läser `PasswordRule.accepts`, `auth_view_single_form_test.dart` |
 | L-04 | 53 C: Google/Apple först, e-postformuläret bakom "Använd e-post i stället" vid registrering | Malin 2026-12-07 20.21 | BYGGT | `auth_view.dart` (`showForm`, `auth.useEmail`), `auth_view_single_form_test.dart`; utan leverantör (desktop) står formuläret öppet |
