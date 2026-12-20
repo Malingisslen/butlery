@@ -64,6 +64,11 @@ class NutritionLine {
   /// estimate, like [relative].
   final double? edibleShare;
 
+  /// A line of a brine whose food is the recipe itself (a pickle, not a
+  /// pickled side): the food's share of the brine cannot be told, so the
+  /// recipe hides its figure ([NutritionSummary.hasBrine]).
+  final bool wholeBrine;
+
   /// Salt, herbs or an optional garnish: listed under "Ingår inte" without
   /// making the recipe too empty to count, and, left uncounted, never heavy
   /// enough to hide the figure.
@@ -87,9 +92,30 @@ class NutritionLine {
     this.statedGrams,
     this.relative = false,
     this.edibleShare,
+    this.wholeBrine = false,
     this.minor = false,
     this.text = '',
   });
+
+  NutritionLine asWholeBrine() => NutritionLine(
+    name: name,
+    storageKey: storageKey,
+    status: status,
+    food: food,
+    grams: grams,
+    chosenByHousehold: chosenByHousehold,
+    amount: amount,
+    amountUnit: amountUnit,
+    amountSource: amountSource,
+    enterableUnits: enterableUnits,
+    optional: optional,
+    statedGrams: statedGrams,
+    relative: relative,
+    edibleShare: edibleShare,
+    wholeBrine: true,
+    minor: minor,
+    text: text,
+  );
 
   bool get isCounted =>
       status == NutritionLineStatus.counted ||
@@ -241,13 +267,16 @@ class NutritionSummary {
 
   /// Pickled in a brine: most of the brine's sugar stays in the jar, a share
   /// the recipe cannot say, so a figure counting all of it is far too high.
+  /// [NutritionBaths] marks a brine whose food is the whole recipe; a lot of
+  /// spirit vinegar it did not read as a brine hides the figure too.
   bool get hasBrine => lines.any(
     (l) =>
+        l.wholeBrine ||
         l.isCounted &&
-        l.edibleShare == null &&
-        l.food != null &&
-        _vinegar.hasMatch(l.food!.name) &&
-        (l.grams ?? 0) >= minBrineGrams,
+            l.edibleShare == null &&
+            l.food != null &&
+            _vinegar.hasMatch(l.food!.name) &&
+            (l.grams ?? 0) >= minBrineGrams,
   );
 
   // Spirit vinegar is what a brine is made of; wine and balsamic vinegar go

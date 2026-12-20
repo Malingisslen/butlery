@@ -19,6 +19,21 @@ NutritionSummary _calc(List<String> lines) => _calculator.calculate(
   portions: 4,
 );
 
+/// Each entry is `section|line`; no `|` means a line with no section.
+NutritionSummary _calcS(List<String> entries) => _calculator.calculate(
+  ingredients: [
+    for (final e in entries)
+      e.contains('|')
+          ? RecipeIngredient(
+              name: '',
+              raw: e.substring(e.indexOf('|') + 1),
+              section: e.substring(0, e.indexOf('|')),
+            )
+          : RecipeIngredient(name: '', raw: e),
+  ],
+  portions: 4,
+);
+
 NutritionLine _line(NutritionSummary s, Pattern food) => s.lines.firstWhere(
   (l) => l.food?.name.toLowerCase().startsWith(food) ?? false,
 );
@@ -69,41 +84,208 @@ void main() {
       final s = _calc(['1 kg potatis', '2 liter olja till fritering']);
       expect(s.total.kcal, closeTo(352 * 3.9, 352 * 3.9 * 0.10));
     });
+
+    test('fried food lands within a fifth of Livsmedelsverket\'s analysis', () {
+      // Per 100 g of the raw weight that goes in, as the cooked weight is not
+      // stated: Kyckling nugget friterad 221 kcal, Fisk friterad 212 kcal.
+      double per100(List<String> lines) {
+        final s = _calc(lines);
+        final raw = s.lines
+            .where((l) => l.isCounted && !l.name.contains('olja'))
+            .fold<double>(0, (a, l) => a + l.grams!);
+        return s.total.kcal / raw * 100;
+      }
+
+      expect(
+        per100([
+          '600 g kycklingfilé',
+          '100 g ströbröd',
+          '1 ägg',
+          '2 liter olja till fritering',
+        ]),
+        closeTo(221, 221 * 0.2),
+      );
+      expect(
+        per100([
+          '600 g torsk',
+          '100 g vetemjöl',
+          '2 dl öl',
+          '2 liter olja till fritering',
+        ]),
+        closeTo(212, 212 * 0.2),
+      );
+    });
+
+    test('only what goes into the fat takes it up, not the sauce beside', () {
+      final s = _calcS([
+        'Nuggets|600 g kycklingfilé',
+        'Nuggets|100 g ströbröd',
+        'Nuggets|2 liter olja till fritering',
+        'Ärtkräm|300 g ärtor',
+        'Ärtkräm|2 dl grädde',
+      ]);
+      final oil = s.lines.firstWhere((l) => l.name.contains('olja'));
+      expect(oil.isCounted, isTrue);
+      expect(oil.grams, closeTo(0.10 * 700, 0.5));
+    });
+
+    test('a batter under its own heading goes with the fried food', () {
+      final s = _calcS([
+        'Fisk|600 g torsk',
+        'Fisk|2 liter olja till fritering',
+        'Smet|150 g vetemjöl',
+        'Smet|2 dl öl',
+        'Remoulad|3 dl majonnäs',
+        'Remoulad|2 ägg',
+      ]);
+      final oil = s.lines.firstWhere((l) => l.name.contains('olja'));
+      final fried = s.lines
+          .where((l) => l.food != null && !l.name.contains('olja'))
+          .where((l) => l.name.contains('torsk') || l.name.contains('mjöl'))
+          .fold<double>(0, (a, l) => a + l.grams!);
+      expect(oil.grams, closeTo(0.10 * (fried + _line(s, 'öl').grams!), 1));
+    });
+
+    test(
+      'a bath in a section of its own takes the foods but not the sauce',
+      () {
+        final s = _calcS([
+          'Frityr|2 liter olja till fritering',
+          'Fisk|600 g torsk',
+          'Fisk|100 g ströbröd',
+          'Sås|3 dl majonnäs',
+        ]);
+        final oil = s.lines.firstWhere((l) => l.name.contains('olja'));
+        expect(oil.isCounted, isTrue);
+        expect(oil.grams, closeTo(0.10 * 700, 0.5));
+      },
+    );
+
+    test(
+      'a bath in its own section skips a sauce and counts a batter once',
+      () {
+        final s = _calcS([
+          'Frityr|2 liter olja till fritering',
+          'Fisk|600 g torsk',
+          'Fisk|100 g ströbröd',
+          'Ärtkräm|300 g ärtor',
+          'Smet|150 g vetemjöl',
+        ]);
+        final oil = s.lines.firstWhere((l) => l.name.contains('olja'));
+        expect(oil.grams, closeTo(0.10 * 850, 0.5));
+      },
+    );
+
+    test('each bath takes only the food of its own section', () {
+      final s = _calcS([
+        'Fisk|600 g torsk',
+        'Fisk|100 g ströbröd',
+        'Fisk|1 liter olja till fritering',
+        'Pommes|800 g potatis',
+        'Pommes|2 liter olja till fritering',
+      ]);
+      final oils = s.lines.where((l) => l.name.contains('olja')).toList();
+      expect(oils.length, 2);
+      expect(
+        oils.map((o) => o.grams!).toList()..sort(),
+        [closeTo(56, 1), closeTo(70, 1)],
+      );
+    });
   });
 
   group('pickling brine', () {
-    test('only the food\'s share of the brine is counted', () {
+    // The pickled food is a side in a dish: a section of its own beside a
+    // main part that weighs more than it does.
+    List<String> side(List<String> brine) => [
+      'Kyckling|900 g kyckling',
+      for (final l in brine) 'Inlagt|$l',
+    ];
+
+    test('a pickled side counts only the food\'s share of the brine', () {
+      final s = _calcS(
+        side([
+          '300 g rödbetor',
+          '1 dl ättiksprit 12%',
+          '170 g strösocker',
+          '4 dl vatten',
+        ]),
+      );
+      final sugar = _line(s, 'socker');
+      final brine = s.lines
+          .where((l) => l.edibleShare != null)
+          .fold<double>(0, (a, l) => a + (l.grams! / l.edibleShare!));
+      expect(sugar.edibleShare, closeTo(300 / (300 + brine), 0.001));
+      expect(sugar.grams, closeTo(170 * sugar.edibleShare!, 0.5));
+      expect(s.hasBrine, isFalse);
+      expect(s.isReliable, isTrue);
+    });
+
+    test('a pickle that is the whole recipe hides its figure', () {
       final s = _calc([
         '1000 g rödbetor',
         '1 dl ättiksprit 12%',
         '170 g strösocker',
         '4 dl vatten',
       ]);
-      final sugar = _line(s, 'socker');
-      final brine = s.lines
-          .where((l) => l.edibleShare != null)
+      expect(s.hasBrine, isTrue);
+      expect(s.isReliable, isFalse);
+      expect(s.hiddenReason, NutritionHiddenReason.brine);
+    });
+
+    test('a brine is read from its ratios, not from 40 g of vinegar', () {
+      final s = _calc([
+        '500 g gurka',
+        '30 g ättiksprit 12%',
+        '100 g strösocker',
+        '2 dl vatten',
+      ]);
+      expect(s.hasBrine, isTrue);
+      expect(s.hiddenReason, NutritionHiddenReason.brine);
+    });
+
+    test('spices in the brine are not the pickled food', () {
+      final s = _calcS(
+        side([
+          '200 g rödlök',
+          '1 dl ättiksprit 12%',
+          '100 g strösocker',
+          '3 dl vatten',
+          '30 g ingefära',
+        ]),
+      );
+      final food = 200.0;
+      final brineGrams = s.lines
+          .where((l) => l.edibleShare != null && !l.name.contains('lök'))
           .fold<double>(0, (a, l) => a + (l.grams! / l.edibleShare!));
-      expect(sugar.edibleShare, closeTo(1000 / (1000 + brine), 0.001));
-      expect(sugar.grams, closeTo(170 * sugar.edibleShare!, 0.5));
-      expect(s.hasBrine, isFalse);
-      expect(s.isReliable, isTrue);
+      expect(
+        _line(s, 'socker').edibleShare,
+        closeTo(food / (food + brineGrams), 0.001),
+      );
+      expect(_line(s, 'ingefära').edibleShare, isNotNull);
     });
 
     test('wine vinegar and sugar in water is a brine too', () {
-      final s = _calc([
-        '2 rödlökar',
-        '2 dl vitvinsvinäger',
-        '100 g strösocker',
-        '3 dl vatten',
-      ]);
+      final s = _calcS(
+        side([
+          '2 rödlökar',
+          '2 dl vitvinsvinäger',
+          '100 g strösocker',
+          '3 dl vatten',
+        ]),
+      );
       expect(_line(s, 'socker').edibleShare, isNotNull);
       expect(_line(s, 'socker').grams, lessThan(100));
     });
 
-    test('vinegar and sugar with no water is no brine here', () {
-      final s = _calc(['2 äpplen', '1 dl vitvinsvinäger', '100 g strösocker']);
+    test('a little vinegar beside a lot of food is no brine', () {
+      final s = _calc([
+        '1 kg äpplen',
+        '1 dl vitvinsvinäger',
+        '100 g strösocker',
+      ]);
       expect(_line(s, 'socker').edibleShare, isNull);
       expect(_line(s, 'socker').grams, 100);
+      expect(s.hasBrine, isFalse);
     });
 
     test(
@@ -112,11 +294,12 @@ void main() {
         // Livsmedelsverket's Sill inlagd u. lag holds 17.7-19.3 g sugar per
         // 100 g herring; the classic 1-2-3 brine is 100 g vinegar, 170 g sugar
         // and 300 g water over 420 g herring.
-        final s = _calc([
-          '420 g sill',
-          '100 g ättiksprit 12%',
-          '170 g strösocker',
-          '300 g vatten',
+        final s = _calcS([
+          'Potatis|1000 g potatis',
+          'Sill|420 g sill',
+          'Sill|100 g ättiksprit 12%',
+          'Sill|170 g strösocker',
+          'Sill|300 g vatten',
         ]);
         expect(_line(s, 'socker').grams! / 4.2, closeTo(18.5, 2));
       },
@@ -130,6 +313,7 @@ void main() {
       );
       final s = picked.calculate(
         ingredients: [
+          RecipeIngredient(name: '', raw: '1000 g potatis', section: 'Potatis'),
           for (final l in [
             '400 g saltsill',
             '1 dl ättiksprit 12%',
@@ -137,7 +321,7 @@ void main() {
             '3 dl vatten',
             '1 rödlök',
           ])
-            RecipeIngredient(name: '', raw: l),
+            RecipeIngredient(name: '', raw: l, section: 'Sill'),
         ],
         portions: 4,
       );
@@ -165,6 +349,7 @@ void main() {
         '300 g kyckling',
       ]);
       expect(_line(s, 'socker').edibleShare, isNull);
+      expect(s.hasBrine, isFalse);
     });
 
     test('the allergen weigher is given no estimated bath', () {

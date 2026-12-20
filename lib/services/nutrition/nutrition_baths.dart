@@ -1,3 +1,4 @@
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/nutrition/nutrition_line_state.dart';
 import 'package:butlery/services/nutrition/nutrition_summary.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
@@ -20,9 +21,15 @@ class NutritionBaths {
   /// few fried capers would otherwise get the whole dish's share.
   static const double minFriedShare = 0.5;
 
-  /// Less vinegar than this in a section is a dressing or a sauce, not a
-  /// brine; the same weight [NutritionSummary.minBrineGrams] hides at.
-  static const double minBrineVinegarGrams = NutritionSummary.minBrineGrams;
+  /// A brine is vinegar and water (or just vinegar) poured over food: the
+  /// liquid has to be at least this share of the food's weight, and vinegar
+  /// at least [minVinegarShare] of the liquid, or it is a dressing or a sauce.
+  static const double minBrineLiquidShare = 0.3;
+  static const double minVinegarShare = 0.1;
+
+  /// The pickled food is the recipe, not a side, from this share of what is
+  /// eaten outside the brine: the figure is then hidden.
+  static const double wholeRecipeShare = 0.5;
 
   /// [lines] with the bath lines turned into their estimated share; [sections]
   /// is each line's recipe section, aligned with [lines].
@@ -49,50 +56,116 @@ class NutritionBaths {
         if (_isBath(lines[i])) i,
     ];
     if (bathIdx.isEmpty) return lines;
-    var eaten = 0.0;
-    var friedGrams = 0.0;
-    var breaded = false;
-    for (var i = 0; i < lines.length; i++) {
-      final l = lines[i];
-      if (!l.isCounted || _served(sections[i])) continue;
-      final g = l.grams ?? 0;
-      eaten += g;
-      final food = l.food!.name.toLowerCase();
-      final name = l.name.toLowerCase();
-      if (_notFried.hasMatch(food) || _notFried.hasMatch(name)) continue;
-      friedGrams += g;
-      if (_breading.hasMatch(name) || _breading.hasMatch(food)) breaded = true;
-    }
-    if (eaten <= 0 || friedGrams < minFriedShare * eaten) return lines;
     final oilId = (table.curated('rapsolja') ?? table.curated('olja'))?.foodId;
     final oil = oilId == null ? null : table.food(oilId);
     if (oil == null) return lines;
-    var absorbed = friedGrams * (breaded ? breadedFatShare : plainFatShare);
-    final cap = _bathGrams(lines[bathIdx.first].text);
-    if (cap != null && cap < absorbed) absorbed = cap;
+
+    var eaten = 0.0;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].isCounted && !_served(sections[i])) {
+        eaten += lines[i].grams ?? 0;
+      }
+    }
+    // One bath per section; only what is in the bath's own section, plus a
+    // batter or breading section of its own, goes into the fat.
+    final bathOf = <String?, int>{};
+    for (final i in bathIdx) {
+      bathOf.putIfAbsent(sections[i], () => i);
+    }
+    final fried = {for (final k in bathOf.keys) k: 0.0};
+    final breaded = {for (final k in bathOf.keys) k: false};
+    final batter = <int>[];
+    for (var i = 0; i < lines.length; i++) {
+      final l = lines[i];
+      if (!l.isCounted || _served(sections[i]) || _notFried(l)) continue;
+      final g = l.grams ?? 0;
+      final key = sections[i];
+      if (_isBatterSection(key)) {
+        batter.add(i);
+      } else if (fried.containsKey(key)) {
+        fried[key] = fried[key]! + g;
+        if (_isBreading(l)) breaded[key] = true;
+      }
+    }
+    if (fried.values.every((g) => g <= 0)) {
+      // The fat has a section of its own: take the foods of every section
+      // that is not a sauce or a side.
+      final key = bathOf.keys.first;
+      for (var i = 0; i < lines.length; i++) {
+        final l = lines[i];
+        if (!l.isCounted || _served(sections[i]) || _notFried(l)) continue;
+        if (_isSauceSection(sections[i]) || _isBatterSection(sections[i])) {
+          continue;
+        }
+        fried[key] = fried[key]! + (l.grams ?? 0);
+        if (_isBreading(l)) breaded[key] = true;
+      }
+    }
+    if (batter.isNotEmpty) {
+      // The batter goes with the bath that holds the most food.
+      final key = fried.entries
+          .reduce((a, b) => a.value >= b.value ? a : b)
+          .key;
+      for (final i in batter) {
+        fried[key] = fried[key]! + (lines[i].grams ?? 0);
+      }
+      breaded[key] = true;
+    }
+    final friedTotal = fried.values.fold(0.0, (a, b) => a + b);
+    if (eaten <= 0 || friedTotal < minFriedShare * eaten) return lines;
+
     final out = [...lines];
-    out[bathIdx.first] = NutritionLine(
-      name: lines[bathIdx.first].name,
-      storageKey: lines[bathIdx.first].storageKey,
-      food: oil,
-      grams: absorbed,
-      status: NutritionLineStatus.counted,
-      relative: true,
-      text: lines[bathIdx.first].text,
-    );
-    for (final i in bathIdx.skip(1)) {
-      out[i] = NutritionLine(
-        name: lines[i].name,
-        storageKey: lines[i].storageKey,
-        status: NutritionLineStatus.skipped,
-        text: lines[i].text,
-      );
+    for (final i in bathIdx) {
+      final grams = bathOf[sections[i]] == i ? fried[sections[i]]! : 0.0;
+      if (grams > 0) {
+        var absorbed =
+            grams * (breaded[sections[i]]! ? breadedFatShare : plainFatShare);
+        final cap = _bathGrams(lines[i].text);
+        if (cap != null && cap < absorbed) absorbed = cap;
+        out[i] = NutritionLine(
+          name: lines[i].name,
+          storageKey: lines[i].storageKey,
+          food: oil,
+          grams: absorbed,
+          status: NutritionLineStatus.counted,
+          relative: true,
+          text: lines[i].text,
+        );
+      } else {
+        out[i] = NutritionLine(
+          name: lines[i].name,
+          storageKey: lines[i].storageKey,
+          status: NutritionLineStatus.skipped,
+          text: lines[i].text,
+        );
+      }
     }
     return out;
   }
 
+  static bool _notFried(NutritionLine l) =>
+      _notFriedFood.hasMatch((l.food?.name.toLowerCase()).orEmpty()) ||
+      _notFriedFood.hasMatch(l.name.toLowerCase());
+
+  static bool _isBreading(NutritionLine l) =>
+      _breading.hasMatch(l.name.toLowerCase()) ||
+      _breading.hasMatch((l.food?.name.toLowerCase()).orEmpty());
+
+  static bool _isBatterSection(String? s) =>
+      s != null && _batterSection.hasMatch(s.toLowerCase());
+
+  static bool _isSauceSection(String? s) =>
+      s != null && _sauceSection.hasMatch(s.toLowerCase());
+
+  static final _batterSection = RegExp(
+    r'smet|paner|tempura|ströbröd|panko',
+  );
+  static final _sauceSection = RegExp(
+    r'sås|dressing|dip|remoulad|kräm|puré|aioli|majonnäs|tillbehör',
+  );
+
   // Foods cooked in water or served beside the fried food: never in the fat.
-  static final _notFried = RegExp(
+  static final _notFriedFood = RegExp(
     r'^(?:pasta|spaghetti|makaroner|ris(?![a-zåäö])|nudlar|couscous|bulgur'
     r'|quinoa|majonnäs|ketchup|senap|crème|gurka|citron|sallad|vatten'
     r'|buljong)',
@@ -153,20 +226,36 @@ class NutritionBaths {
   static final _inBrine = RegExp(
     r'^(?:ättiksprit|ättika|vinäger|socker|vatten|salt)(?![a-zåäö])',
   );
+  static final _sugarOrSalt = RegExp(r'^(?:socker|salt)(?![a-zåäö])');
+  // Spices in the brine flavour it and are not the food that is pickled.
+  static final _spice = RegExp(
+    r'^(?:ingefära|peppar(?!rot)|svartpeppar|kryddpeppar|vitpeppar|lagerblad'
+    r'|enbär|senapsfrö|kryddnejlika|nejlika|kanel(?!bull)|stjärnanis|anis'
+    r'|korianderfrö|dillfrö|fänkålsfrö|kummin|kardemumma)',
+  );
 
-  /// A brine (vinegar and water, with the sugar and salt of the section) is
-  /// poured over food and most of it stays in the jar: sugar spreads until
+  /// A brine (vinegar, usually water, and the sugar or salt of the section)
+  /// is poured over food and most of it stays in the jar: sugar spreads until
   /// the food and the brine are equally sweet, so the food ends up with its
   /// share of the brine by weight (checked against Livsmedelsverket's
-  /// analysed pickled herring, an estimate that leans high for a quick pickle
-  /// and low for a sauce, so a section with less vinegar than a brine holds,
-  /// or one served beside the dish, is left as written).
+  /// analysed pickled herring). It is read from the ratio of vinegar, water
+  /// and sugar to the food, not from a weight of vinegar. A section whose
+  /// liquid is small beside its food, or one served beside the dish, is a
+  /// sauce and is left as written. When the pickled food is the recipe the
+  /// estimate is too loose to show (Malin 20 Dec), so the recipe hides; as a
+  /// side in a dish it keeps its estimate.
   static List<NutritionLine> _brine(
     List<NutritionLine> lines,
     List<String?> sections,
   ) {
     final out = [...lines];
     final handled = <String?>{};
+    var eaten = 0.0;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].isCounted && !_served(sections[i])) {
+        eaten += lines[i].grams ?? 0;
+      }
+    }
     for (var i = 0; i < lines.length; i++) {
       final l = lines[i];
       if (!l.isCounted || l.food == null) continue;
@@ -176,23 +265,36 @@ class NutritionBaths {
       if (_served(section)) continue;
       final brine = <int>[];
       var vinegar = 0.0;
-      var hasWater = false;
+      var water = 0.0;
+      var hasSugarOrSalt = false;
       var food = 0.0;
       var brineGrams = 0.0;
       for (var j = 0; j < lines.length; j++) {
         final m = lines[j];
         if (sections[j] != section || !m.isCounted || m.food == null) continue;
         final name = m.food!.name.toLowerCase();
-        if (_inBrine.hasMatch(name)) {
+        final g = m.grams ?? 0;
+        if (_inBrine.hasMatch(name) || _spice.hasMatch(name)) {
           brine.add(j);
-          brineGrams += m.grams ?? 0;
-          if (_vinegar.hasMatch(name)) vinegar += m.grams ?? 0;
-          if (name.startsWith('vatten')) hasWater = true;
+          brineGrams += g;
+          if (_vinegar.hasMatch(name)) vinegar += g;
+          if (name.startsWith('vatten')) water += g;
+          if (_sugarOrSalt.hasMatch(name)) hasSugarOrSalt = true;
         } else {
-          food += m.grams ?? 0;
+          food += g;
         }
       }
-      if (!hasWater || vinegar < minBrineVinegarGrams || food <= 0) continue;
+      final liquid = vinegar + water;
+      if (vinegar <= 0 || food <= 0 || !hasSugarOrSalt) continue;
+      if (liquid < minBrineLiquidShare * food) continue;
+      if (vinegar < minVinegarShare * liquid) continue;
+      final others = eaten - brineGrams;
+      if (others > 0 && food >= wholeRecipeShare * others) {
+        for (final j in brine) {
+          out[j] = lines[j].asWholeBrine();
+        }
+        continue;
+      }
       final share = food / (food + brineGrams);
       for (final j in brine) {
         final m = lines[j];
