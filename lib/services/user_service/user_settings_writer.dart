@@ -5,6 +5,7 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/family/own_allergen_share_mirror.dart';
@@ -297,6 +298,33 @@ class UserSettingsWriter {
       AppLogger.error('❌ Failed to set nutrition strip', e);
       rethrow;
     }
+  }
+
+  /// Persist the nutrition portion size, then update the in-memory profile
+  /// and notify. Writes nothing when it is already [size]. Rethrows so the
+  /// picker can say it did not save.
+  Future<void> setPortionSize(PortionSize size) async {
+    final userId = _port.userId;
+    final profile = _port.profile;
+    if (userId == null || profile == null) {
+      AppLogger.warning('⚠️ Cannot set portion size - no current user');
+      return;
+    }
+    if (profile.portionSize == size) return;
+
+    try {
+      await _repository.setPortionSize(userId, size);
+    } catch (e) {
+      AppLogger.error('❌ Failed to set portion size', e);
+      rethrow;
+    }
+    // Re-read after the await: a sign-out may have replaced the profile.
+    final current = _port.profile;
+    if (current != null && current.uid == userId) {
+      _port.profile = current.copyWith(portionSize: size);
+      _port.cacheProfile(userId, _port.profile!);
+    }
+    _port.notifyListeners();
   }
 
   /// Persist the new-recipes-are-public preference, then update the in-memory

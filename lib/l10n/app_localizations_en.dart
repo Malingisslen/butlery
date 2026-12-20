@@ -19526,6 +19526,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shows calories, protein, carbohydrates and fat under the recipe\'s name. The full table is always under Nutrition values.';
 
   @override
+  String get settingsPortionSizeTitle => 'Portion size';
+
+  @override
+  String get settingsPortionSizeSubtitle =>
+      'Only affects nutrition values: how big a portion the app assumes for pasta, rice and bread when the recipe gives no amount';
+
+  @override
+  String settingsPortionSizeChangedTo(String size) {
+    return 'Portion size changed to $size';
+  }
+
+  @override
+  String get portionSizeSmall => 'Small';
+
+  @override
+  String get portionSizeNormal => 'Regular';
+
+  @override
+  String get portionSizeLarge => 'Large';
+
+  @override
+  String portionSizeExample(int grams) {
+    return 'For example $grams g dry pasta per person';
+  }
+
+  @override
+  String nutritionPortionSizeChosen(String size) {
+    return 'You have chosen $size';
+  }
+
+  @override
+  String get nutritionChangePortionSize => 'Change portion size';
+
+  @override
   String get licensesLivsmedelsverketHeading =>
       'The Swedish Food Agency\'s food database';
 

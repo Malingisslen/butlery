@@ -245,13 +245,13 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .vm-search.gen { margin-top: -32px; height: 64px; background: var(--cs-raised); font-size: 15px; line-height: 1.3; }
 .phone .vm-search .i { width: 22px; height: 22px; color: var(--cs-on-surface-variant); flex: none; }
 .phone .vm-search .h { flex: 1; }
-.phone .vm-tabs { flex: none; display: flex; margin: 34px 16px 0; height: 47px; border-bottom: 1px solid var(--cs-outline-variant); }
-.phone .vm-search.gen + .vm-tabs { margin-top: 29px; }
+.phone .vm-tabs { flex: none; display: flex; margin: 16px 16px 0; height: 47px; border-bottom: 1px solid var(--cs-outline-variant); }
+.phone .vm-search.gen + .vm-tabs { margin-top: 11px; }
 .phone .vm-tabs .tab { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--cs-on-surface-variant); border-bottom: 3px solid transparent; margin-bottom: -1px; padding-top: 4px; }
 .phone .vm-tabs .tab.active { color: var(--cs-on-surface); font-size: 15px; font-weight: 700; border-bottom-color: var(--cs-saffron); }
-.phone .vm-edit { flex: none; margin: 35px 16px 0; }
-.phone .vm-edit .b-chips { row-gap: 22px; }
-.phone .vm-edit .b-input { margin-top: 16px; height: 46px; min-height: 0; padding: 0 16px; gap: 14px; box-sizing: border-box; }
+.phone .vm-edit { flex: none; margin: 16px 16px 0; }
+.phone .vm-edit .b-chips { row-gap: 12px; }
+.phone .vm-edit .b-input { margin-top: 9px; height: 46px; min-height: 0; padding: 0 16px; gap: 14px; box-sizing: border-box; }
 .phone .vm-edit + .vm-weeknav { margin-top: 9px; }
 .phone .vm-weeknav { flex: none; margin: 18px 16px 0 24px; padding-left: 14px; height: 45px; display: flex; align-items: center; border-bottom: 1px solid var(--cs-outline-variant); }
 .phone .vm-weeknav .i { width: 20px; height: 20px; }
@@ -277,7 +277,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .vm-fab .badge { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--cs-saffron); color: var(--cs-on-saffron); display: flex; align-items: center; justify-content: center; }
 .phone .vm-fab .badge .i { width: 12px; height: 12px; }
 
-.phone .vg-body { padding: 16px 16px 0; }
+.phone .vg-body { padding: 4px 16px 0; }
 .phone .vg-prog { padding: 12px 16px 14px; box-shadow: inset 0 0 0 1px var(--cs-on-surface); }
 .phone .vg-prog .t { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
 .phone .vg-prog .d { margin-top: 12px; font-size: 12.5px; }

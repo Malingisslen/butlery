@@ -29811,6 +29811,60 @@ abstract class AppLocalizations {
   /// **'Visar kalorier, protein, kolhydrater och fett under receptets namn. Hela tabellen finns alltid under Näringsvärden.'**
   String get settingsNutritionStripSubtitle;
 
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Portionsstorlek'**
+  String get settingsPortionSizeTitle;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Styr bara näringsvärdena: hur stor portion appen räknar med för pasta, ris och bröd när receptet saknar mängd'**
+  String get settingsPortionSizeSubtitle;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Portionsstorlek ändrad till {size}'**
+  String settingsPortionSizeChangedTo(String size);
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Liten'**
+  String get portionSizeSmall;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Vanlig'**
+  String get portionSizeNormal;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Stor'**
+  String get portionSizeLarge;
+
+  /// Portion size for nutrition values (Malin 2026-12-20). grams is the pasta serving at this size.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till exempel {grams} g torr pasta per person'**
+  String portionSizeExample(int grams);
+
+  /// Portion size for nutrition values (Malin 2026-12-20). Overline above the change row in the nutrition table.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har valt {size}'**
+  String nutritionPortionSizeChosen(String size);
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra portionsstorlek'**
+  String get nutritionChangePortionSize;
+
   /// BUT-643 nutrition values.
   ///
   /// In sv, this message translates to:

@@ -8430,6 +8430,27 @@
           "payload": "allRecipes (redan cachad receptlista)",
           "transport": "method call",
           "verified": true
+        },
+        {
+          "from": "v-settings",
+          "to": "svc-user",
+          "payload": "Appinställningar → Recept → Portionsstorlek (PortionSizeTile, lib/widgets/settings/portion_size_tile.dart) öppnar valarket Liten/Vanlig/Stor; ett ändrat val → setPortionSize(size) via OwnProfileEditor → UserSettingsWriter, som inte skriver när värdet redan är valt. Samma ark öppnas från näringstabellen (Ändra portionsstorlek)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "repo-user",
+          "payload": "setPortionSize(userId, size) — validateSelfOperation (bara den egna användaren) + audit-logg set_portion_size",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-user",
+          "to": "ds-users",
+          "payload": "users/{uid}/settings/preferences: fältet portionSize (small|normal|large; set med merge, köas offline via awaitOrLeaveQueued); saknat eller okänt läses som normal. NutritionService läser värdet ur den inlästa profilen vid varje uträkning, ingen egen läsning",
+          "transport": "Firestore write",
+          "verified": true
         }
       ],
       "area": "inställningar & motor"

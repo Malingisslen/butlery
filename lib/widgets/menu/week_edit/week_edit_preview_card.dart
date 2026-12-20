@@ -4,6 +4,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/week_edit_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -365,17 +366,26 @@ class _ExampleChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Wrap(
-      spacing: AppDimensions.space8,
-      runSpacing: AppDimensions.space8,
-      children: [
-        for (final text in [
-          l10n.weekEditExampleSwap,
-          l10n.weekEditExampleRemove,
-          l10n.weekEditExampleCount,
-        ])
-          ButleryActionChip(label: text, onPressed: () => onPick(text)),
-      ],
+    // The chips answer touches past their own box; the Wrap's bounds would
+    // cut that off at the first and last row, so the group reaches too.
+    return ButleryExpandedHitArea(
+      reach: const EdgeInsets.symmetric(vertical: ButleryActionChip.tightReach),
+      child: Wrap(
+        spacing: AppDimensions.space8,
+        runSpacing: AppDimensions.space12,
+        children: [
+          for (final text in [
+            l10n.weekEditExampleSwap,
+            l10n.weekEditExampleRemove,
+            l10n.weekEditExampleCount,
+          ])
+            ButleryActionChip(
+              tight: true,
+              label: text,
+              onPressed: () => onPick(text),
+            ),
+        ],
+      ),
     );
   }
 }

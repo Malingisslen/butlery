@@ -90,15 +90,23 @@ class RenderExpandedHitArea extends RenderProxyBox {
 /// neighbours.
 class ButleryMinSizeSemantics extends SingleChildRenderObjectWidget {
   const ButleryMinSizeSemantics({
-    required this.label,
     required Widget super.child,
+    this.label,
     this.selected,
+    this.role,
+    this.mergeDescendants = false,
     this.minSize = 48,
     super.key,
   });
 
-  final String label;
+  final String? label;
   final bool? selected;
+  final SemanticsRole? role;
+
+  /// True when the child already describes itself (a chip): its node is
+  /// folded into this one, so the 48 dp rect carries the child's label and
+  /// tap rather than sitting beside a smaller node that does.
+  final bool mergeDescendants;
   final double minSize;
 
   @override
@@ -106,6 +114,7 @@ class ButleryMinSizeSemantics extends SingleChildRenderObjectWidget {
       RenderMinSizeSemantics(
         properties: _properties,
         minSize: minSize,
+        mergeDescendants: mergeDescendants,
         textDirection: Directionality.maybeOf(context),
       );
 
@@ -117,21 +126,42 @@ class ButleryMinSizeSemantics extends SingleChildRenderObjectWidget {
     renderObject
       ..properties = _properties
       ..minSize = minSize
+      ..mergeDescendants = mergeDescendants
       ..textDirection = Directionality.maybeOf(context);
   }
 
-  SemanticsProperties get _properties =>
-      SemanticsProperties(label: label, button: true, selected: selected);
+  SemanticsProperties get _properties => SemanticsProperties(
+    label: label,
+    button: true,
+    selected: selected,
+    role: role,
+  );
 }
 
 class RenderMinSizeSemantics extends RenderSemanticsAnnotations {
   RenderMinSizeSemantics({
     required super.properties,
     required this.minSize,
+    bool mergeDescendants = false,
     super.textDirection,
-  }) : super(container: true);
+  }) : _mergeDescendants = mergeDescendants,
+       super(container: true);
 
   double minSize;
+
+  bool _mergeDescendants;
+  bool get mergeDescendants => _mergeDescendants;
+  set mergeDescendants(bool value) {
+    if (_mergeDescendants == value) return;
+    _mergeDescendants = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    if (mergeDescendants) config.isMergingSemanticsOfDescendants = true;
+  }
 
   @override
   Rect get semanticBounds => Rect.fromCenter(

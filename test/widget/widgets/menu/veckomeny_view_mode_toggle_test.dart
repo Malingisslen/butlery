@@ -1,5 +1,6 @@
 /// The week menu's Lista/Kalender tabs under the root bar: underlined text
-/// tabs. Each tab is at least 48 dp.
+/// tabs. Each tab is drawn 42 dp tall and reports 48 dp; its touch reach is
+/// in veckomeny_tight_top_test.
 library;
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,11 @@ import '../../../test_support/semantics_announcement.dart';
 
 Widget _toggle(VeckomenyViewMode mode, ValueChanged<VeckomenyViewMode> on) =>
     createLocalizedTestApp(
-      child: VeckomenyViewModeToggle(mode: mode, onSelect: on),
+      // A column, as on the page: the tabs get an unbounded height and keep
+      // their own.
+      child: Column(
+        children: [VeckomenyViewModeToggle(mode: mode, onSelect: on)],
+      ),
     );
 
 void main() {
@@ -70,14 +75,14 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('each tab is at least 48 dp tall', (tester) async {
+    testWidgets('each tab is drawn 42 dp tall', (tester) async {
       await tester.pumpWidget(_toggle(VeckomenyViewMode.lista, (_) {}));
       for (final label in ['Lista', 'Kalender']) {
         final ink = find.ancestor(
           of: find.text(label),
           matching: find.byType(InkWell),
         );
-        expect(tester.getSize(ink.first).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(ink.first).height, 42);
       }
     });
 
