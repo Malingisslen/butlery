@@ -189,8 +189,8 @@ class NutritionCalculator {
           )
         : given;
     final name = entry.name.trim().isEmpty ? entry.raw.trim() : entry.name;
-    // A line the reader split into foods ("1 hel kyckling, 2 dl buljong")
-    // gives each part its own words, so one part's state is not another's.
+    // A line split into foods ("1 hel kyckling, 2 dl buljong") gives each
+    // part its own words: one part's state is not another's.
     final own = entry.raw.trim().isEmpty ? text : entry.raw.trim();
     final stated = _statedGrams(entry);
     final storageKey = NutritionKey.storageKey(name);
@@ -209,28 +209,32 @@ class NutritionCalculator {
     // table row for the food in that state wins over the plain food.
     // "2 förp kikärtor": a package of a food sold canned is a can, so the
     // canned row and its drained weight count, not the dry food.
-    final canned = _isPackage(entry.unit)
-        ? [
-            for (final base in _candidates(name))
-              if (table.curated('$base på burk') != null) '$base på burk',
-          ]
-        : const <String>[];
+    final package = _isPackage(entry.unit);
+    final canned = NutritionNameCandidates.cannedRows(
+      name,
+      package,
+      table.curated,
+    );
     final candidates = [
       ...canned,
       for (final word in NutritionLineState.prefixes(own))
         for (final base in _candidates(name)) '$word $base',
       ..._candidates(name),
     ];
-    final firstCurated = candidates.indexWhere(
-      (c) => table.curated(c) != null,
-    );
+    final firstCurated = candidates.indexWhere((c) => table.curated(c) != null);
     final firstNegligible = candidates.indexWhere(table.isNegligible);
     var curated = firstCurated < 0
         ? null
         : table.curated(candidates[firstCurated]);
+    if (curated != null && firstCurated > canned.length) {
+      curated = NutritionAmount.sameFoodThatWeighs(
+        curated,
+        entry.unit,
+        candidates.skip(firstCurated + 1).map(table.curated),
+      );
+    }
     final chosenId = storageKey == null ? null : householdChoices[storageKey];
     final chosenFood = chosenId == null ? null : table.food(chosenId);
-
     // "torkad basilika" is negligible even though "basilika" has a row.
     if (chosenFood == null &&
         firstNegligible >= 0 &&
@@ -252,6 +256,7 @@ class NutritionCalculator {
     // when the line names another state ("kokt ris" against dry rice).
     if (chosenFood == null &&
         food != null &&
+        !(firstCurated >= 0 && firstCurated < canned.length) &&
         !NutritionLineState.isChoice(text) &&
         NutritionLineState.conflicts(own, food.name)) {
       food = null;
@@ -287,7 +292,7 @@ class NutritionCalculator {
         ? null
         : NutritionAmount.grams(
             amount: amount,
-            unit: firstCurated >= 0 && firstCurated < canned.length
+            unit: package && firstCurated >= 0 && firstCurated < canned.length
                 ? 'burk'
                 : _clove.hasMatch(name) && _isPieces(entry.unit)
                 ? 'klyfta'

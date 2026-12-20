@@ -15,7 +15,7 @@ apricots-dried,torkade aprikoser,food,599,Aprikos torkad,-,,st:8,,,,v1,v1,
 arborio-rice,arborioris,food,2485,Ris grötris rundkornigt okokt,-,85,,,,risotto ris;avorioris,v1,v1,
 arugula,rucola,food,2561,Ruccolasallat,-,15,påse:65;näve:20,,,,v1,v1,
 avocado,avokado,food,320,Avokado,-,,st:150,,,avokador;avokados,v1,v1,
-baguette,baguette,food,200,"Bröd vitt vete fibrer ca 2,5% typ baguette",-,,st:250;skiva:25,,,,v1,v1,
+baguette,baguette,food,200,"Bröd vitt vete fibrer ca 2,5% typ baguette",-,,st:250;skiva:25;bit:60,,,,v1,v1,
 baking-powder,bakpulver,food,1981,Bakpulver,-,80,påse:14,,,,v1,v1,
 baking-soda,bikarbonat,negligible,,,-,,,,,,v1,v1,
 banana,banan,food,553,Banan,-,,st:100,,,,v1,v1,
@@ -222,7 +222,7 @@ muesli,müsli,food,721,Frukostflingor müsli flingblandning fullkorn m. frukt n�
 muscovado,muscovadosocker,food,1893,Brun farin,-,70,,,,,v1,v1,
 mushroom-button,champinjon,food,333,Champinjon,-,40,paket:250;st:15,,,,v1,v1,
 mushroom-chanterelle,kantarell,food,5007,Kantarell gul rå,-,,paket:150,,,,v1,v1,
-mushroom-shiitake,shiitakesvamp,food,7034,Shiitakesvamp,-,,st:10;paket:100,,,,v1,v1,
+mushroom-shiitake,shiitakesvamp,food,7034,Shiitakesvamp,-,,st:10;paket:100,,,shiitakesvampar,v1,v1,
 mussel-canned,musslor på burk,food,1390,Mussla konserv. u. lag,-,,burk:100,,,,v1,v1,
 mustard,senap,food,1972,Senap svensk,-,105,,,,kryddsenap;svensk senap,v1,v1,
 mustard-seeds,senapsfrön,negligible,,,-,,,,,,v1,v1,
@@ -255,7 +255,7 @@ peas-fresh,färska ärtor,food,374,Gröna ärtor frysvara,-,65,påse:450;paket:4
 peas-frozen,frysta ärtor,food,374,Gröna ärtor frysvara,-,65,påse:450;paket:450,,,,v1,v1,
 pecans,pekannötter,food,1569,Pekannötter,-,45,,,,,v1,v1,
 penne,penne,food,845,Pasta okokt,-,40,paket:500;port:75,,,,v1,v1,
-pesto,pesto,food,2004,Pesto m. basilika pinjenötter cashewnötter,-,90,burk:190,,,pestosås,v1,v1,
+pesto,pesto,food,2004,Pesto m. basilika pinjenötter cashewnötter,-,90,burk:190,,,pestosås;pesto alla genovese,v1,v1,
 pickled-cucumber,inlagd gurka,food,487,Gurka inlagd,-,60,st:30;skiva:10,,,gurka inlagd;gurka syltad;cornichons,v1,v1,
 pine-nuts,pinjekärnor,food,3071,Pinjefrö,-,55,,,,,v1,v1,
 pineapple,ananas,food,550,Ananas,-,,,,,,v1,v1,
@@ -314,7 +314,7 @@ rosemary-fresh,färsk rosmarin,negligible,,,-,,,,,rosmarin,v1,v1,
 rutabaga,kålrot,food,288,Kålrot,-,,st:600,,,,v1,v1,
 rye-flour,rågmjöl,food,1934,Rågmjöl fullkorn,-,55,,,,,v1,v1,
 saffron,saffran,negligible,,,-,,,,,,v1,v1,
-salmon,lax,food,1255,Lax odlad Norge fjordlax rå,-,,st:125;paket:500,,,laxfileer,v1,v1,
+salmon,lax,food,1255,Lax odlad Norge fjordlax rå,-,,st:125;paket:500,,,laxfileer;laxfilé;laxfilé med skinn,v1,v1,
 salmon-smoked,rökt lax,food,1269,Lax kallrökt,-,,paket:200;skiva:15,,,rökt laxfile,v1,v1,
 salsa,salsa,food,5916,Tacosås,-,100,burk:230,,,tacosalsa;tacosås,v1,v1,
 salt-flake,flingsalt,food,1975,Salt m. jod,-,120,,1 tsk,1,,v1,v1,
@@ -391,7 +391,7 @@ yoghurt,yoghurt,food,124,Yoghurt naturell fett 3% berikad,-,100,burk:150,,,matla
 pasta,pasta,food,845,Pasta okokt,-,40,paket:500;port:75,,,,v1,v1,
 rakor,räkor,food,1395,Räka kokt,-,,paket:200,,,kokta räkor;skalade räkor,v1,v1,
 tuna,tonfisk,food,1278,Tonfisk i vatten konserv. avrunnen,-,,burk:140,,,,v1,v1,
-kanel,kanel,food,2306,Kanel,-,40,,1 tsk,1,,v1,v1,
+kanel,kanel,food,2306,Kanel,-,40,st:3,1 tsk,1,kanelstång,v1,v1,
 kardemumma,kardemumma,food,7195,Kardemumma torkad,-,45,,,1,,v1,v1,
 kryddpeppar,kryddpeppar,negligible,,,-,,,,,,v1,v1,
 vanilj,vanilj,negligible,,,-,,,,,,v1,v1,
@@ -413,7 +413,7 @@ rice-grains,risgryn,food,2479,Ris grötris snabb okokt,-,85,,,,,v1,v1,
 cashewnot,cashewnöt,food,1557,Cashewnötter rostade u. salt,-,60,,,,,v1,v1,
 blamusslor,blåmusslor,food,1385,Blåmussla kokt m. vin avrunnen,-,,st:5,,,,v1,v1,
 muskot,muskot,food,6666,Muskotnöt malen,-,50,,,1,,v1,v1,
-mynta,mynta,food,7194,Grönmynta blad,-,8,kruka:30;knippe:25;blad:0.5,,1,myntablad;krusmynta;stora krusmynta,v1,v1,
+mynta,mynta,food,7194,Grönmynta blad,-,8,kruka:30;knippe:25;blad:0.5;st:0.5,,1,myntablad;krusmynta;stora krusmynta,v1,v1,
 nejlika,nejlika,food,7196,Kryddnejlika torkad malen,-,40,,,1,,v1,v1,
 brown-beans-swedish,bruna bönor,food,875,Bruna bönor torkade,-,80,,,,,v1,v1,
 kidney-beans,kidneybönor,food,877,Kidney bönor torkade,-,80,,,,kidney bönor,v1,v1,
@@ -561,7 +561,7 @@ korv,korv,food,1508,Korv grillkorv kött 32-35%,-,,st:80;paket:400,,,,v1,v1,
 ,rökt paprikapulver,negligible,,,-,,,,,,v1,v1,
 ,skorpsmulor,food,1603,Skorpor vete,-,50,,,,,v1,v1,
 ,svarta bönor på burk,food,3817,Svarta bönor konserv. u. lag,-,80,burk:240,,,svarta bönor i burk;färdigkokta svarta bönor;kokta svarta bönor,v1,v1,
-,tonfisk i olja,food,1275,Tonfisk i olja konserv. avrunnen,-,,burk:140,,,,v1,v1,
+,tonfisk i olja,food,1275,Tonfisk i olja konserv. avrunnen,-,,burk:140,,,tonfisk olja,v1,v1,
 ,torrjäst,food,1980,Jäst torkad,-,60,påse:11,,,instantjäst;torkad jäst,v1,v1,
 ,viltkrydda,negligible,,,-,,,,,,v1,v1,
 ,vita bönor på burk,food,3761,Stora vita bönor konserv. u. lag,-,80,burk:250,,,vita bönor i burk,v1,v1,
@@ -888,7 +888,7 @@ laxöring,laxöring,food,1249,Öring odlad rå,ra,,,,,,butlery,agent,närmaste: 
 lutfisk,lutfisk,food,1280,Lutfisk rå frysvara,ra,,,,,,butlery,agent,Lutfisk rå frysvara
 räka,räka,food,1395,Räka kokt,kokt,,,,,räkor,butlery,agent,"närmaste: Räka kokt, skalade räkor"
 räkpaté,räkpaté,food,1356,Fiskpaté m. räkor,-,,,,,,butlery,agent,närmaste: Fiskpaté m. räkor
-sardeller,sardeller,food,1270,Sardeller konserv.,burk,,burk:50,,,,butlery,agent,Sardeller konserv.
+sardeller,sardeller,food,1270,Sardeller konserv.,burk,,burk:50;st:4,,,,butlery,agent,Sardeller konserv.
 sardellfilé,sardellfilé,food,1270,Sardeller konserv.,burk,,burk:50;st:3,,,sardellfiléer,butlery,agent,Sardeller konserv.
 scampi,scampi,food,1403,Havskräfta kokt,kokt,,,,,,butlery,agent,närmaste: Havskräfta kokt (rå saknas)
 sjöföring,sjöföring,food,1256,Öring Sverige rå,ra,,st:150,,,,butlery,agent,
@@ -1314,7 +1314,7 @@ tomato-vine,kvisttomater,food,364,Tomat,ra,65,st:100,,,,butlery,agent,
 courgette,courgette,food,362,Squash,ra,60,st:250,,,courgetter;zucchinier,butlery,agent,
 grön-gurka,grön gurka,food,339,Gurka,ra,60,st:350,,,,butlery,agent,
 gul-zucchini,gul zucchini,food,362,Squash,ra,60,st:250,,,,butlery,agent,närmaste: Squash
-pointed-pepper,spetspaprika,food,392,Paprika grön gul röd,ra,50,st:100,,,,butlery,agent,närmaste: Paprika grön gul röd
+pointed-pepper,spetspaprika,food,392,Paprika grön gul röd,ra,50,st:100,,,spetspaprikor,butlery,agent,närmaste: Paprika grön gul röd
 endive,endive,food,335,Endivesallat,ra,30,st:130,,,,butlery,agent,
 kale-tuscan,toscansk kål,food,337,Grönkål,ra,20,knippe:200,,,,butlery,agent,närmaste: Grönkål
 lamb-lettuce,fältsallad,food,4052,Mâchesallat,ra,10,,,,,butlery,agent,
@@ -1542,7 +1542,7 @@ gluten-free-bread,glutenfritt bröd,food,226,Bröd vitt glutenfritt,-,,skiva:35,
 gluten-free-pasta,glutenfri pasta,food,2220,Pasta makaroner spagetti okokt glutenfri,-,,,,,,butlery,agent,
 instant-noodles,snabbnudlar,food,870,Nudlar äggnudlar okokta,-,,,,,,butlery,agent,närmaste: äggnudlar okokta; friterade snabbnudlar är mer energität
 lavash,lavash,food,193,"Bröd vitt vete vatten fibrer ca 3,5% typ pitabröd",-,,,,,,butlery,agent,närmaste: pitabröd
-naan,naanbröd,food,193,"Bröd vitt vete vatten fibrer ca 3,5% typ pitabröd",-,,,,,,butlery,agent,närmaste: vitt bröd
+naan,naanbröd,food,193,"Bröd vitt vete vatten fibrer ca 3,5% typ pitabröd",-,,st:90,,,,butlery,agent,närmaste: vitt bröd
 orecchiette,orecchiette,food,845,Pasta okokt,-,45,,,,,butlery,agent,
 orzo,risoni,food,845,Pasta okokt,-,80,,,,,butlery,agent,
 panko,panko,food,188,Ströbröd malt hårt bröd fullkorn vete råg socker fibrer ca 5%,-,25,,,,,butlery,agent,närmaste: ströbröd
@@ -1937,7 +1937,7 @@ farm-butter,bondsmör,food,29,Smör fett 80%,-,95,paket:500,,,,butlery,agent,
 ,spad,negligible,,,-,,,,,,butlery,agent,
 ,frityrfett,negligible,,,-,,,,,,butlery,agent,fritösfettet hälls bort till största delen; räknas inte
 ,kokosmjölk light,food,1566,Kokosmjölk fett ca 6%,-,100,burk:400,,,lätt kokosmjölk;kokosmjölk lätt,butlery,agent,light är 5–9 % fett; LV-raden 6 %
-,kokt ris,food,2515,Ris långkornigt kokt m. salt,kokt,67,,,,kokt jasminris;kokt basmatiris;kokt långkornigt ris;kokt fullkornsris,butlery,agent,USDA 1 kopp kokt ris = 158 g
+,kokt ris,food,2515,Ris långkornigt kokt m. salt,kokt,67,port:160,,,kokt jasminris;kokt basmatiris;kokt långkornigt ris;kokt fullkornsris,butlery,agent,USDA 1 kopp kokt ris = 158 g
 ,kokt pasta,food,846,Pasta kokt u. salt,kokt,59,,,,kokta makaroner;kokt spagetti;kokt spaghetti,butlery,agent,USDA 1 kopp kokt pasta = 140 g
 ,kokta kikärtor,food,3762,Kikärtor torkade kokta m. salt,kokt,69,burk:240,,,kokta kikärter,butlery,agent,USDA 1 kopp kokta kikärtor = 164 g
 ,kokta linser,food,3822,Röda linser torkade kokta m. salt,kokt,84,,,,kokta röda linser;kokta gröna linser,butlery,agent,USDA 1 kopp kokta linser = 198 g
@@ -1966,3 +1966,5 @@ farm-butter,bondsmör,food,29,Smör fett 80%,-,95,paket:500,,,,butlery,agent,
 ,piri piri,food,1968,Chilisås tomat,-,110,,,,piri-piri;piripiri;piri piri sås,butlery,agent,närmaste: Chilisås tomat (som sriracha)
 ,thaisoppa,food,1206,Kycklingsoppa thailändsk,-,100,,,,,butlery,agent,närmaste: Kycklingsoppa thailändsk (färdig soppa)
 ,örtbuljong,food,535,Grönsaksbuljong pasta el. pulver storhushåll,pulver,,tärning:10;st:10,,,tärning örtbuljong;tärningar örtbuljong;örtbuljongtärning,butlery,agent,närmaste: Grönsaksbuljong pulver
+,fullkornsbröd,food,3794,Bröd fullkorn vete råg fibrer ca 6%,-,,skiva:35;st:35,,,fullkornsbröd skivor,butlery,agent,närmaste: fullkornsbröd
+,grillspett,nonfood,,,-,,,,,grillspett;grillpinnar;träspett,butlery,agent,
