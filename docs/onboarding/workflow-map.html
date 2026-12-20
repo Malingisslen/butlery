@@ -4116,7 +4116,7 @@
     {
       "id": "flow-auth-1",
       "label": "skapa konto",
-      "description": "Registrering med e-post och lösenord, en mjuk e-postverifieringsspärr, och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden.",
+      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds), en mjuk e-postverifieringsspärr, och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden.",
       "features": [
         "AUTH-02",
         "AUTH-05",
@@ -4206,7 +4206,7 @@
     {
       "id": "flow-auth-2",
       "label": "logga in & ut",
-      "description": "Inloggning med e-post och lösenord samt utloggning — manuellt från profilmenyn, eller när sessionstokenet blir ogiltigt.",
+      "description": "Inloggning med e-post och lösenord i samma vy som skapa konto (växlas med raden \"Ny här? Skapa konto · Prova utan konto\" / \"Har du redan ett konto? Logga in\"), tvåstegskoden verifieras automatiskt vid sjätte siffran, samt utloggning — manuellt från profilmenyn, eller när sessionstokenet blir ogiltigt.",
       "features": [
         "AUTH-01",
         "AUTH-04"
@@ -4359,6 +4359,13 @@
           "to": "ds-users",
           "payload": "skriver users/{uid}/onboarding/progress för återupptagning",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-onboarding",
+          "to": "v-importera-fran-arkiv",
+          "payload": "kortet \"Ur Butlerys arkiv\" på importsidan öppnar Routes.importFromArchive",
+          "transport": "navigation",
           "verified": true
         },
         {
