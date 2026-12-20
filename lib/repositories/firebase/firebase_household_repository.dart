@@ -8,6 +8,7 @@ import 'package:butlery/models/household.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/household_meal_box_merge_call.dart';
+import 'package:butlery/repositories/firebase/household_row_export.dart';
 import 'package:butlery/repositories/firebase/household_share_standing.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 
@@ -416,8 +417,6 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
     }
   }
 
-  static const int _rowExportPage = 500;
-
   @override
   Future<List<({String id, Map<String, dynamic> data})>> exportListItems(
     String householdId, {
@@ -455,6 +454,18 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
     maxDocuments,
   );
 
+  @override
+  Future<List<({String id, Map<String, dynamic> data})>> exportDishWishes(
+    String householdId, {
+    required int maxDocuments,
+  }) => _exportRows(
+    householdId,
+    'dish_wishes',
+    (household) =>
+        household.collection(FirestoreCollections.householdDishWishes),
+    maxDocuments,
+  );
+
   Future<List<({String id, Map<String, dynamic> data})>> _exportRows(
     String householdId,
     String resource,
@@ -475,22 +486,9 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
       auditRepository: auditRepository,
     );
     if (!allowed || maxDocuments <= 0) return const [];
-    final query = rowsOf(
-      collection.doc(householdId),
-    ).orderBy(FieldPath.documentId);
-    final rows = <({String id, Map<String, dynamic> data})>[];
-    DocumentSnapshot<Map<String, dynamic>>? last;
-    while (rows.length < maxDocuments) {
-      final want = maxDocuments - rows.length;
-      final pageSize = want < _rowExportPage ? want : _rowExportPage;
-      // The cursor before the limit, as in [exportWeeks].
-      final page = await (last == null ? query : query.startAfterDocument(last))
-          .limit(pageSize)
-          .get();
-      rows.addAll([for (final d in page.docs) (id: d.id, data: d.data())]);
-      if (page.docs.length < pageSize) break;
-      last = page.docs.last;
-    }
-    return rows;
+    return readHouseholdRowPages(
+      rowsOf(collection.doc(householdId)).orderBy(FieldPath.documentId),
+      maxDocuments,
+    );
   }
 }
