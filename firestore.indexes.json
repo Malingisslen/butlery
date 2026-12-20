@@ -554,6 +554,22 @@
       ]
     },
     {
+      "collectionGroup": "dish_wishes",
+      "fieldPath": "contributorUserIds",
+      "indexes": [
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" },
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "dish_wishes",
+      "fieldPath": "recipeOwnerId",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "household_list_items",
       "fieldPath": "addedByUserId",
       "indexes": [

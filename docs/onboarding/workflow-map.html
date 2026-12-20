@@ -651,7 +651,7 @@
       "id": "cf-request-deletion",
       "label": "requestAccountDeletion + kaskad",
       "context": "cloud-function",
-      "path": "functions/src/account/request-account-deletion.ts, account-deletion-cascade.ts, residual-probe.ts, functions/src/moderation/erasure-hold.ts, functions/src/account/cascade/household-shared-rows.ts"
+      "path": "functions/src/account/request-account-deletion.ts, account-deletion-cascade.ts, residual-probe.ts, functions/src/moderation/erasure-hold.ts, functions/src/account/cascade/household-shared-rows.ts, functions/src/account/cascade/household-dish-wishes.ts"
     },
     {
       "id": "ds-household-list-pantry",
@@ -674,6 +674,12 @@
     {
       "id": "ds-household-meal-boxes",
       "label": "households/{hid}/household_meal_boxes",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ds-household-dish-wishes",
+      "label": "households/{hid}/dish_wishes",
       "context": "datastore",
       "path": "Firestore"
     },
@@ -715,9 +721,9 @@
     },
     {
       "id": "cf-household-week-written",
-      "label": "onHouseholdWeekWritten · activateHouseholdRecipeAccess — läsrätt till hushållsmedlemmens recept",
+      "label": "onHouseholdWeekWritten · onHouseholdDishWishCreated · activateHouseholdRecipeAccess — läsrätt till hushållsmedlemmens recept",
       "context": "cloud-function",
-      "path": "functions/src/family/on-household-week-written.ts, functions/src/family/activate-household-recipe-access.ts"
+      "path": "functions/src/family/on-household-week-written.ts, functions/src/family/on-household-dish-wish-created.ts, functions/src/family/activate-household-recipe-access.ts"
     },
     {
       "id": "ds-recipe-household-access",
@@ -3971,6 +3977,13 @@
           "to": "ds-household-meal-boxes",
           "payload": "samma kaskadsteg household_list_pantry: collectionGroup på matlådornas updatedBy i nuvarande och lämnade hushåll tar bort uid och lämnar lådan och dess updatedAt; slutkontrollen räknar lådor som fortfarande nämner uid. Familjesteget raderar en ensam medlems hushåll med dess lådor",
           "transport": "Admin SDK collectionGroup + write",
+          "verified": true
+        },
+        {
+          "from": "cf-request-deletion",
+          "to": "ds-household-dish-wishes",
+          "payload": "kaskadsteget household_dish_wishes (tier 1): collectionGroup på contributorUserIds och på recipeOwnerId i nuvarande och lämnade hushåll; en transaktion per önskan tar bort uid ur votedInBy och contributorUserIds, sätter proposedBy till null, raderar en önskan utan hjärtan kvar och varje önskan av användarens recept; updatedAt skrivs inte; slutkontrollen räknar båda frågorna",
+          "transport": "Admin SDK collectionGroup + transaction",
           "verified": true
         },
         {

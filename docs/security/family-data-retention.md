@@ -131,6 +131,30 @@ most 300 per household with a truncation flag; a household they left is not expo
 | `updatedBy` | The member who last wrote the box; finds it for that member's erasure | Art. 6(1)(b) | No (a uid) |
 | `updatedAt` | Lifecycle; contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
 
+## Per-field record (Art. 30) — the household's dish wishes (BUT-2561 del 6)
+
+`households/{hid}/dish_wishes/{recipeOwnerId}_{recipeId}`, dishes members wish for the
+household's next week. Written by every member who is signed in, not a guest and age-compliant,
+teens included (`firestore.rules`); a child's heart only by an adult. At most 30 per household:
+`onHouseholdDishWishCreated` deletes a new wish above that. Retention: deleted once `createdAt`
+is more than 28 days old by `purgeOldHouseholdDishWishes` in the weekly family sweep (Malin,
+2026-12-20, "Ja, efter fyra veckor"), and with the household; the dormant-household purge does
+not read or delete them. A member who leaves (`onHouseholdWritten`) and account erasure (step
+`household_dish_wishes`) take the person off `votedInBy` and `contributorUserIds`, set a
+`proposedBy` naming them to null, delete a wish left without hearts and delete every wish of the
+person's recipes; server writes leave `updatedAt`. Art. 15: exported in the family section for
+the households the requester is a current member of, without the document id, `recipeOwnerId`
+and `contributorUserIds`; a household they left is not exported
+(`article-15-4-balancing-register.md` rows 33 and 34).
+
+| Field | Purpose | Lawful basis | Special category? |
+|---|---|---|---|
+| `recipeTitle`, `recipeId`, `recipeOwnerId` | Which dish is wished for and whose recipe it is | Art. 6(1)(b) — contract | No |
+| `proposedBy`, `votedInBy` | Who wished for it and which members gave it a heart, shown to the household | Art. 6(1)(b) | No |
+| `forProfileIds` | Which children without an account an adult gave a heart for (diner profile ids); no erasure path of its own, goes with the wish | Art. 6(1)(b) | No |
+| `contributorUserIds` | Everyone who wrote the wish; finds it for that person's erasure | Art. 6(1)(b) | No (uids) |
+| `createdAt`, `updatedAt` | Lifecycle; `createdAt` decides the 28-day purge; not a dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
+
 ## Disclosure / portability note
 
 Per Art. 15/20, the data export (`FamilyExportManager`, Phase 5 item 14) gives a
@@ -152,7 +176,8 @@ never purged the instant it becomes eligible:
    than the line), and its newest list row's, pantry row's and meal box's
    `updatedAt` (read only when the household otherwise looks dormant). Each household
    visited also loses its weeks older than two years (`purgeOldHouseholdWeeks`,
-   below).
+   below) and its dish wishes older than 28 days (`purgeOldHouseholdDishWishes`,
+   above).
 2. **Warn pass** — a household crossing the 24-month line gets an in-app
    notification to each member and a `familyDataPurgeScheduledAt = now + 30d`
    stamp. (In-app is the recorded warning; email is a stronger channel for
