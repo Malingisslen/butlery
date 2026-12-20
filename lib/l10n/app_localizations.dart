@@ -36071,6 +36071,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 rätt lades till} other{{count} rätter lades till}}. Det som stod finns kvar.'**
   String menuFillRestAdded(int count);
 
+  /// V-84: receipt when the suggestion found fewer dinners than asked; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hittade {found} av {requested, plural, =1{1 middag} other{{requested} middagar}}. Det som hittades är inlagt i kalendern.'**
+  String menuAutoPlacedPartialToast(int found, int requested);
+
   /// BUT-2530: receipt after Fyll i resten when fewer dishes fit than there were open days; carries Ångra.
   ///
   /// In sv, this message translates to:

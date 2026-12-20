@@ -23667,6 +23667,17 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuAutoPlacedPartialToast(int found, int requested) {
+    String _temp0 = intl.Intl.pluralLogic(
+      requested,
+      locale: localeName,
+      other: '$requested middagar',
+      one: '1 middag',
+    );
+    return 'Hittade $found av $_temp0. Det som hittades är inlagt i kalendern.';
+  }
+
+  @override
   String menuFillRestShort(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

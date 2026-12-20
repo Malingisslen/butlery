@@ -19780,6 +19780,14 @@
       }
     }
   },
+  "menuAutoPlacedPartialToast": "Hittade {found} av {requested, plural, =1{1 middag} other{{requested} middagar}}. Det som hittades är inlagt i kalendern.",
+  "@menuAutoPlacedPartialToast": {
+    "description": "V-84: receipt when the suggestion found fewer dinners than asked; carries Ångra.",
+    "placeholders": {
+      "found": {"type": "int"},
+      "requested": {"type": "int"}
+    }
+  },
   "menuFillRestShort": "Hittade {count, plural, =1{1 rätt} other{{count} rätter}} som passar. Det som stod finns kvar.",
   "@menuFillRestShort": {
     "description": "BUT-2530: receipt after Fyll i resten when fewer dishes fit than there were open days; carries Ångra.",

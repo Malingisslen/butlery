@@ -214,7 +214,11 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       unawaited(setViewMode(VeckomenyViewMode.kalender));
       if (action == WeekAction.fillRest) calendarVm.discardOverflow();
       if (action == null || action == WeekAction.suggest) {
-        showAutoPlacedToast(placed, base: base);
+        showAutoPlacedToast(
+          placed,
+          base: base,
+          partial: menuVm.partialOutcome,
+        );
       } else {
         showWeekReceipt(
           action: action,
@@ -346,7 +350,11 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
   /// the whole placement back, the week as it was on [base], through the
   /// same rewind as Fyll i resten. Without [base] there is nothing to go
   /// back to, so the receipt has no action.
-  void showAutoPlacedToast(int placed, {WeeklyMenuPlan? base}) {
+  void showAutoPlacedToast(
+    int placed, {
+    WeeklyMenuPlan? base,
+    MenuPartialOutcome? partial,
+  }) {
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
     final boxes = calendarVm.lastStockLunchCount;
     final plan = calendarVm.plan;
@@ -355,7 +363,12 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     // behind it instead of going first.
     if (placed > 0 || boxes > 0) {
       final message = boxes == 0
-          ? l10n.menuAutoPlacedToast(placed)
+          ? (partial == null
+                ? l10n.menuAutoPlacedToast(placed)
+                : l10n.menuAutoPlacedPartialToast(
+                    partial.found,
+                    partial.requested,
+                  ))
           : placed == 0
           ? l10n.menuAutoPlacedBoxesOnlyToast(boxes)
           : l10n.menuAutoPlacedWithBoxesToast(placed, boxes);

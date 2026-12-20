@@ -14,6 +14,7 @@ import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
+import 'package:butlery/services/menu/usual_week.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
@@ -106,6 +107,18 @@ void main() {
       expect(pin.weekdayIndex, 1);
       expect(pin.mealType, 'middag');
       expect(pin.constraint.requiredTags, {'fisk'});
+    });
+
+    test('a fixed day on a day without middag this week is skipped', () {
+      final parsed = UsualWeek.apply(
+        parse('7 middagar, ingen middag på måndag'),
+        {1, 2, 3, 4, 5, 6, 7},
+        todayWeekday: 1,
+      );
+      expect(parsed.allowsDinnerOn(DayOfWeek.mon.isoWeekday), isFalse);
+      expect(parsed.allowsDinnerOn(DayOfWeek.tue.isoWeekday), isTrue);
+      final merged = RecurringRulePins.merge(parsed, [_fishMonday()], lexicon);
+      expect(merged.dayPins.where((p) => p.fromRule), isEmpty);
     });
 
     test('a paused rule makes no pin', () {
