@@ -36,7 +36,7 @@ export function checkLedger(name, text) {
     if (!r.promise) errors.push(`${at}: empty promise`);
     if (!r.source) errors.push(`${at}: a promise needs its source (plan file, card or message)`);
     if (!r.evidence) errors.push(`${at}: ${r.status} needs evidence or what is missing`);
-    if (r.status === 'SKIPPAD' && !/Malin/.test(r.evidence + r.source)) errors.push(`${at}: SKIPPAD is Malin's decision; name her and the date`);
+    if (r.status === 'SKIPPAD' && !/Malin[^|]{0,40}\d{4}-\d{2}-\d{2}/.test(r.evidence + ' ' + r.source)) errors.push(`${at}: SKIPPAD is Malin's decision; name her and the date`);
   }
   return errors;
 }
@@ -47,11 +47,14 @@ export function checkRepo(root = '.') {
   const claude = readFileSync(join(root, 'CLAUDE.md'), 'utf8');
   const errors = [];
   const baseline = JSON.parse(readFileSync(join(root, 'tools/loften_baseline.json'), 'utf8'));
+  const used = new Set();
+  const covered = (e) => baseline.findIndex((b, i) => e.startsWith(`${b.file}:`) && e.includes(` ${b.id}: `) && e.includes(b.rule) && (used.add(i), true)) >= 0;
   for (const f of files) {
-    errors.push(...checkLedger(f, readFileSync(join(dir, f), 'utf8')).filter((e) => !baseline.some((b) => e.startsWith(`${b.file}:`) && e.includes(` ${b.id}: `) && e.includes(b.rule))));
+    errors.push(...checkLedger(f, readFileSync(join(dir, f), 'utf8')).filter((e) => !covered(e)));
     const base = f.replace(/\.md$/, '');
     if (!new RegExp(`[{,]${base}[,}]`).test(claude)) errors.push(`CLAUDE.md rule 12 does not list ${f}`);
   }
+  baseline.forEach((b, i) => { if (!used.has(i)) errors.push(`loften_baseline.json: ${b.file} ${b.id} no longer fails; delete the entry`); });
   return { files, errors };
 }
 

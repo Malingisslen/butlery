@@ -2,7 +2,7 @@
 
 > Löftesliggare (CLAUDE.md regel 12), 2026-12-20. Beslutskedjan per del är gjord av tråden "Kontrollera vyerna mot redesignplanen"; underlag i /mnt/project-files/receptvy-kontroll/ (rapport.md, kedja-huvuddel.md, kedja-resten.md, beslutskallor.md). Ett beslut gäller inte om det vilar på en ändring som gjorts utan beslut. Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `node tools/check_loften.mjs --count`. Statusen bygger på kodläsning och goldens, inte på körning av hela sidan med riktiga data: EJ BEVISAT används inte här, en rad är antingen bevisad eller har en lucka angiven. Jämförelsebilder: receptvy-kontroll/jamfor-*.png.
 
-Status: BYGGT, DELVIS, EJ BYGGT, SKIPPAD (Malins beslut anges). Kvar utan beslut av Malin: Allt finns hemma (R-17), versionskrock C (R-25), långt tryck för byte (R-12).
+Status: BYGGT, DELVIS, EJ BYGGT, SKIPPAD (Malins beslut anges). Kvar utan nytt beslut av Malin: Allt finns hemma (R-17) och versionskrock C (R-25). Långt tryck för byte (R-12) är beslutat 6 dec men inte byggt. Källfilerna ligger i projektets delade mapp, inte i repot; radnumren avser dem.
 
 ## 1. Receptsidan
 

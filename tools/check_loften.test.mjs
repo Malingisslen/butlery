@@ -27,3 +27,30 @@ test('duplicate id fails', () => {
 test('trailing html comment is not a column', () => {
   assert.equal(parseLedger(ok.trim() + ' <!-- c -->\n')[0].cells, 5);
 });
+import { checkRepo } from './check_loften.mjs';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+function fixture(ledger, baseline) {
+  const root = mkdtempSync(join(tmpdir(), 'loften-'));
+  mkdirSync(join(root, 'docs/loften'), { recursive: true });
+  mkdirSync(join(root, 'tools'));
+  writeFileSync(join(root, 'docs/loften/x.md'), ledger);
+  writeFileSync(join(root, 'CLAUDE.md'), '`docs/loften/{x}.md`');
+  writeFileSync(join(root, 'tools/loften_baseline.json'), JSON.stringify(baseline));
+  return root;
+}
+const bad = '| X-01 | L | s | SKIPPAD | plan sköt |\n';
+const entry = { file: 'x.md', id: 'X-01', rule: 'SKIPPAD is Malin' };
+
+test('a baselined error is suppressed', () => {
+  assert.deepEqual(checkRepo(fixture(bad, [entry])).errors, []);
+});
+test('an unbaselined error fails', () => {
+  assert.equal(checkRepo(fixture(bad, [])).errors.length, 1);
+});
+test('a stale baseline entry fails', () => {
+  const good = '| X-01 | L | s | SKIPPAD | Malin 2026-12-20 |\n';
+  assert.match(checkRepo(fixture(good, [entry])).errors[0], /delete the entry/);
+});
