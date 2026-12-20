@@ -76,7 +76,7 @@ Källor: P = but-2499/plan.md, GP = grundsatt-plan.md, KR = kcal-ratt-plan.md, A
 | N-54 | Licenskort PM 2024 | GP:81-82 | SKIPPAD | Malin 2026-12-16: "Bara som kontroll", inget mejl till LV | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-55 | "Räknat som" räknas som fullt räknad; 10 %-tak bara i rapport | helhetsgranskning 16 dec | EJ BEVISAT | ej sökt | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-56 | Ingen Atwater-kontroll | helhetsgranskning | EJ BYGGT | 0 träffar; ej beslutat att hoppa över | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| N-57 | Per-styck-visning parkerad | helhetsgranskning | SKIPPAD | parkerad, ingen kod | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| N-57 | Per-styck-visning | helhetsgranskning; Malin 2026-12-20 (kort om per styck) | SKIPPAD | Malins beslut 2026-12-20: bara per portion och 100 g, ingen per-styck-visning | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | N-58 | Luckorna i ordlistan | LO:19-20 | DELVIS | helt saknade: lantleverkorv, sopprötter, peperoni; spirulina bara i JSON | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## Livsmedelsval och insamling (del 4)

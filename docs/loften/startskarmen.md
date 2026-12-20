@@ -29,7 +29,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-18 | Rester: band "Lunchen i morgon var rester av den – ändra i veckomenyn" | plan vägval 8 | EJ BYGGT | 0 träffar. Kopplingsmätning (fält eller meal_box.takes) ej gjord | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-19 | "Nästa vecka" i arket och på Inte i kväll, med märket från BUT-2541 | plan vägval 7, Utanför | EJ BYGGT | Beroende av 2541. "Ta med nästa vecka" 0 träffar. Plan säger både "byggs efter märket" (vägval 7) och "väntar på 2545/2541" (Utanför): samma sak, ej motsägelse | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-20 | "Färskast närmast" (underlag 2544: rätten med mest färskvaror närmast) | underlag 2544, plan vägval 7 | SKIPPAD | Plan skjuter till BUT-2545. Malins beslut 6 dec nämner det inte uttryckligen, så det är en planändring att bekräfta | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-21 | Morgonbesked varje dag | underlag 2544 | SKIPPAD | Malins beslut: bara när något ska tinas (underlag 2544 ) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-21 | Morgonbesked varje dag | underlag 2544; Malin 2026-12-06 (intervju) | SKIPPAD | Malins beslut 2026-12-06: Tina-påminnelse bara när något ska tinas, inget dagligt besked (underlag 2544) | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-22 | Vem lagar på Ikväll | plan Utanför | SKIPPAD | Plan Utanför (hushållsytan) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-23 | Tonåring i hushållets vecka ser inte Inte i kväll | underlag 2544 | EJ BYGGT | Ingen träff för teen/tonåring i `lib/views/hem` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-24 | Ingen AI i någon del | plan Kostnad | EJ BEVISAT | Inte kontrollerad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -125,11 +125,11 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
-| S-87 | BUT-2537: säkert kort = lagad minst en gång och ingen i familjen under 3; högst två nya rätter | underlag 2537 | SKIPPAD | Ej i plan. Plan nämner bara "troligen lagad" från 2537. Tappat för denna yta | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-88 | BUT-2540: restmiddagar "själv för alla" | underlag 2540 | SKIPPAD | Ej i plan (Storsparvecka nämns, restmiddagar inte) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-89 | BUT-2541: familjens önskningar NU, "Vems meny: alla i hushållet" | underlag 2541 | SKIPPAD | Ej i plan (plan tar bara märket) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-90 | BUT-2543: bild av veckan via delningsmenyn | underlag 2543 | SKIPPAD | Ej i plan | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-91 | Push från servern, notis på webben | plan Utanför | SKIPPAD | Beslut i plan | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-87 | BUT-2537: säkert kort = lagad minst en gång och ingen i familjen under 3; högst två nya rätter | Linear BUT-2537, Malins beslut (intervju 6 dec 2026) | EJ BYGGT | Status Backlog i Linear 2026-12-20; ej byggt. Tidigare SKIPPAD utan Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+| S-88 | BUT-2540: restmiddagar "själv för alla" | Linear BUT-2540, Malins beslut (intervju 6 dec 2026) | EJ BYGGT | Status Backlog i Linear 2026-12-20; ej byggt. Tidigare SKIPPAD utan Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+| S-89 | BUT-2541: familjens önskningar NU, "Vems meny: alla i hushållet" | Linear BUT-2541, Malins beslut (intervju 6 dec 2026) | EJ BYGGT | Status Backlog i Linear 2026-12-20; ej byggt. Tidigare SKIPPAD utan Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+| S-90 | BUT-2543: bild av veckan via delningsmenyn | Linear BUT-2543, Malins beslut (intervju 6 dec 2026) | BYGGT | lib/widgets/menu/week_share_image.dart, lib/views/veckomeny_view/veckomeny_share_image_sheet.dart; Linear Done | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+| S-91 | Push från servern, notis på webben | Malin 2026-12-20 (kort om serverpush) | SKIPPAD | Malins beslut 2026-12-20: notis på webben byggs inte; push från servern gäller bara i mobilappen | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-92 | "Dela veckan" och textexport är död kod | underlag 2543 | EJ BEVISAT | Rör inte denna yta | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## Summering
