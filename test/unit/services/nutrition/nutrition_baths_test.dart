@@ -277,6 +277,18 @@ void main() {
       expect(_line(s, 'socker').grams, lessThan(100));
     });
 
+    test('a sweet-sour vegetable salad with little liquid is a brine', () {
+      final s = _calc([
+        '300 g gurka',
+        '250 g tomater',
+        '85 g strösocker',
+        '50 ml vitvinsvinäger',
+        '1 msk salt',
+      ]);
+      expect(s.hasBrine, isTrue);
+      expect(s.hiddenReason, NutritionHiddenReason.brine);
+    });
+
     test('a little vinegar beside a lot of food is no brine', () {
       final s = _calc([
         '1 kg äpplen',

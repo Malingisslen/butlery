@@ -37,6 +37,9 @@ void main() {
 
   const cases = <String, String>{
     '10 cm purjolök': 'counted Purjolök 50.0',
+    '0,5 kruka färsk körvel': 'counted Persilja blad 12.5',
+    '2 msk taco kryddmix': 'counted Kryddblandning taco 13.5',
+    'bröd': 'estimated Bröd vitt fibrer 3,5% 140.0',
     '3 cm ingefära': 'counted Ingefära färsk 15.0',
     '5 cm gurka': 'counted Gurka 50.0',
     '420 g 5-minuterssill': 'counted Sill matjessill konserv. 420.0',

@@ -2,7 +2,7 @@
   "version": 2,
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
-  "nutritionCsvSha256": "190de935e90834ebd336a612c3f9a21c52dc80daf048716a0664406453e58139",
+  "nutritionCsvSha256": "af112ae44917be8f910bcb02dd557ff52199ec8fdc6bbba3ad29cf6ad2eeeaab",
   "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
   "ingredients": {
     "a-fil": {
@@ -711,6 +711,10 @@
       "units": {
         "skiva": 35,
         "st": 35
+      },
+      "default": {
+        "amount": 4,
+        "unit": "st"
       }
     },
     "brödmjöl": {
@@ -1931,7 +1935,16 @@
     },
     "färsk körvel": {
       "food": 352,
-      "gPerDl": 6
+      "gPerDl": 6,
+      "units": {
+        "knippe": 30,
+        "kruka": 25
+      },
+      "default": {
+        "amount": 1,
+        "unit": "msk"
+      },
+      "toTaste": true
     },
     "färsk mynta": {
       "food": 7194,
@@ -7253,6 +7266,7 @@
     },
     "tacokrydda": {
       "food": 5973,
+      "gPerDl": 45,
       "units": {
         "paket": 28,
         "påse": 28
