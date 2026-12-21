@@ -22,7 +22,6 @@ import 'package:butlery/services/ocr/text_layout.dart';
 import 'package:butlery/services/import/archive_import_strategy.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/import/photo_import_strategy.dart';
-import 'package:butlery/services/import/voice_import_strategy.dart';
 import 'package:butlery/services/import/file_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
@@ -140,8 +139,8 @@ class ImportManager {
   }
 
   void _initializeStrategies() {
-    // One text parser serves the text, photo and voice routes, as three
-    // separate ones all did before; a missed hand-off would silently drop the
+    // One text parser serves the text and photo routes, as two
+    // separate ones both did before; a missed hand-off would silently drop the
     // CRF/BERT ingredient read for that route.
     final textStrategy = TextImportStrategy(
       ingredientStrategy: _links.ingredientStrategy,
@@ -165,13 +164,7 @@ class ImportManager {
         llmEnhancement: _links.llmEnhancement,
         parsedRecipeCache: _links.parsedRecipeCache,
       ), // 4. Photo import (OCR extraction)
-      // 5. Voice dictation — canHandle() always false (explicitly launched
-      // from the voice wizard, never auto-selected).
-      VoiceImportStrategy(
-        textStrategy: textStrategy,
-        parsedRecipeCache: _links.parsedRecipeCache,
-      ),
-      // 6. File — canHandle() always false (picker-driven, see importFile).
+      // 5. File — canHandle() always false (picker-driven, see importFile).
       FileImportStrategy(),
     ]);
   }
@@ -481,53 +474,6 @@ class ImportManager {
     }
   }
 
-  /// Voice-dictation entry point (voice plan, roadmap #2). [input] is the
-  /// ASSEMBLED transcript text from voice_transcript_assembler.dart.
-  ///
-  /// Mirrors [importSinglePhoto]: rate-limit check up front (structured
-  /// denial survives to the ViewModel), then straight to the voice
-  /// strategy via [_parseWithStrategy].
-  Future<ImportManagerResult> importVoiceTranscript(
-    String input, {
-    Map<String, dynamic>? options,
-  }) => _measured(
-    ImportChannel.voice,
-    input,
-    () => _importVoiceTranscript(input, options: options),
-  );
-
-  Future<ImportManagerResult> _importVoiceTranscript(
-    String input, {
-    Map<String, dynamic>? options,
-  }) async {
-    try {
-      final rateLimiter = _rateLimiter;
-      if (rateLimiter != null) {
-        final limitResult = await rateLimiter.checkLimit(
-          ImportOperation.basic('auto'),
-        );
-        if (limitResult is RateLimitDenied) {
-          return ImportManagerResult.rateLimit(limitResult);
-        }
-      }
-
-      final strategy = _strategies.whereType<VoiceImportStrategy>().firstOrNull;
-      if (strategy == null) {
-        return ImportManagerResult.failure(
-          'No voice import strategy is available',
-          availableStrategies: _strategies.map((s) => s.strategyName).toList(),
-        );
-      }
-
-      return await _parseWithStrategy(strategy, input, options);
-    } catch (e) {
-      return ImportManagerResult.failure(
-        'Import manager error: $e',
-        availableStrategies: _strategies.map((s) => s.strategyName).toList(),
-      );
-    }
-  }
-
   /// Runs one import and then measures it (BUT-2238): exactly one parse
   /// event, and one use of the import quota whatever the outcome. A request
   /// the rate limiter refused is neither measured nor counted.
@@ -633,7 +579,6 @@ class ImportManager {
   ImportChannel _channelForStrategy(String strategyName, String input) =>
       switch (ImportEvent.strategyId(strategyName)) {
         'photo' => ImportChannel.photo,
-        'voice' => ImportChannel.voice,
         _ => _looksLikeLink(input) ? ImportChannel.link : ImportChannel.text,
       };
 

@@ -1,9 +1,7 @@
-/// Voice-transcript assembler tests (voice import plan, roadmap #2).
+/// Voice-transcript splitter tests.
 ///
-/// Intention: prove that spoken guided-section transcripts assemble into
-/// the canonical Swedish recipe text the rule-based parser expects — the
-/// cost lever that keeps dictated imports off the paid LLM tier. The
-/// ingredient line-split is the risky part: it must split enumerations
+/// Intention: prove that spoken guided-section transcripts split into the
+/// lines the recipe form takes. The ingredient line-split is the risky part: it must split enumerations
 /// ("tre ägg och en gul lök") without splitting compound ingredients
 /// ("salt och peppar").
 library;
@@ -120,41 +118,6 @@ void main() {
       expect(splitSpokenSteps('Rör ihop allt och servera.'), [
         'Rör ihop allt och servera.',
       ]);
-    });
-  });
-
-  group('assembleRecipeText', () {
-    test('produces the canonical Swedish recipe shape', () {
-      final text = assembleRecipeText(
-        title: 'Mormors köttbullar.',
-        ingredientsTranscript:
-            '500 gram köttfärs, två deciliter mjölk, tre ägg och en gul lök, salt och peppar',
-        stepsTranscript:
-            'Blanda allt till en smet. Rulla bollar och stek i smör.',
-      );
-
-      expect(text, '''
-Mormors köttbullar
-
-Ingredienser:
-500 gram köttfärs
-två deciliter mjölk
-tre ägg
-en gul lök
-salt och peppar
-
-Gör så här:
-Blanda allt till en smet.
-Rulla bollar och stek i smör.''');
-    });
-
-    test('title terminal punctuation is stripped (Whisper adds periods)', () {
-      final text = assembleRecipeText(
-        title: 'Pannkakor.',
-        ingredientsTranscript: 'tre ägg',
-        stepsTranscript: 'Vispa.',
-      );
-      expect(text, startsWith('Pannkakor\n'));
     });
   });
 }

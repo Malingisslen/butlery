@@ -1,4 +1,4 @@
-/// BUT-1508: the text parser is built in many places (text, photo, voice, URL
+/// BUT-1508: the text parser is built in many places (text, photo, URL
 /// and the three caption pipelines). A place that is not handed the shared
 /// ingredient reader quietly drops back to the regex deriver, so every place
 /// has its own witness here: the reader registered in the container must be
@@ -24,7 +24,6 @@ import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
-import 'package:butlery/services/import/voice_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_transcript_service.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
@@ -123,14 +122,6 @@ void main() {
           .single;
       expect(photo.textStrategy, same(manager.getTextImportStrategy()));
       await _expectParsedBy(reader, photo.textStrategy, 'photo');
-    });
-
-    test('voice import, which shares the manager text parser', () async {
-      final voice = manager.availableStrategies
-          .whereType<VoiceImportStrategy>()
-          .single;
-      expect(voice.textStrategy, same(manager.getTextImportStrategy()));
-      await _expectParsedBy(reader, voice.textStrategy, 'voice');
     });
 
     test('photo AI vision, through the same links', () async {
