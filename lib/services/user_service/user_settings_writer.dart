@@ -452,9 +452,8 @@ class UserSettingsWriter {
     _port.notifyListeners();
   }
 
-  /// BUT-1050: persist that the one-time first-checkoff prompt has been shown,
-  /// so it never re-nags across sessions/devices. Idempotent and best-effort —
-  /// a no-op when there's no profile or the flag is already set.
+  /// BUT-1050. Idempotent and best-effort — a no-op when there's no profile
+  /// or the flag is already set.
   Future<void> markPantryAutoAddPrompted() async {
     final userId = _port.userId;
     final profile = _port.profile;
