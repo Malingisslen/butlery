@@ -157,6 +157,13 @@ const COVERAGE: Record<string, Coverage[]> = {
     { decided: "Household list and pantry (BUT-2561, BUT-2491, del 4, 2026-12-16)" },
     { decided: "Household meal boxes (BUT-2561, BUT-2486, del 4 matlådor, 2026-12-18)" },
   ],
+  others_weekly_menu_plans: [
+    { decided: "does not show where the requester's uid sits on other people's documents" },
+  ],
+  conversation_identity: [
+    { client: "messages" },
+    { decided: "does not show where the requester's uid sits on other people's documents" },
+  ],
   account_deletion_request: [{ residue: ["account_deletion_request"] }],
   preferences: [{ client: "preferences" }],
   consent_records: [{ client: "consent_records" }],

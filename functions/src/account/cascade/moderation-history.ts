@@ -8,6 +8,7 @@ import {
   USER_MODERATION,
   REPORT_HISTORY,
 } from "./moderation";
+import { logLegFailure } from "./core";
 
 /**
  * Cap on one erasure's `system_events` sweep. Same contract as
@@ -162,8 +163,17 @@ export async function deleteModerationSystemEvents(
       deletions.push(doc);
     }
   }
+  // One failed commit must not stop the others; the step reports it.
+  const commit = async (write: () => Promise<unknown>): Promise<void> => {
+    try {
+      await write();
+    } catch (err) {
+      complete = false;
+      logLegFailure(SYSTEM_EVENTS, uid, err);
+    }
+  };
   if (reporterAnonymizations.length > 0) {
-    await commitInChunks(
+    await commit(() => commitInChunks(
       db,
       reporterAnonymizations,
       (batch, doc) => {
@@ -183,12 +193,12 @@ export async function deleteModerationSystemEvents(
       {
         label: `system_events reporter anonymize for ${uid.slice(0, 6)}`,
         opsPerItem: 2,
-        strict: true,
+        strict: "attempt-all",
       },
-    );
+    ));
   }
   if (deletions.length > 0) {
-    await commitInChunks(
+    await commit(() => commitInChunks(
       db,
       deletions,
       (batch, doc) => {
@@ -204,8 +214,9 @@ export async function deleteModerationSystemEvents(
       {
         label: `BUT-2032: system_events delete for ${uid.slice(0, 6)}`,
         opsPerItem: 2,
+        strict: "attempt-all",
       },
-    );
+    ));
   }
 
   // The reported-side rows survive with the identifier removed. Read AFTER the
@@ -223,7 +234,7 @@ export async function deleteModerationSystemEvents(
   } else {
     const toAnonymize = owned.filter((doc) => !deletedIds.has(doc.id));
     if (toAnonymize.length > 0) {
-      await commitInChunks(
+      await commit(() => commitInChunks(
         db,
         toAnonymize,
         (batch, doc) => {
@@ -244,8 +255,9 @@ export async function deleteModerationSystemEvents(
         {
           label: `BUT-2032: system_events anonymize for ${uid.slice(0, 6)}`,
           opsPerItem: 2,
+          strict: "attempt-all",
         },
-      );
+      ));
     }
   }
 
@@ -313,6 +325,7 @@ export async function deleteModerationRecord(
       {
         label: `BUT-2046: report_history delete for ${uid.slice(0, 6)}`,
         opsPerItem: 2,
+        strict: "attempt-all",
       },
     );
   }
@@ -425,6 +438,7 @@ export async function deleteReportHistoryByReporter(
     {
       label: `BUT-2046: reporter rows delete for ${uid.slice(0, 6)}`,
       opsPerItem: 2,
+      strict: "attempt-all",
     },
   );
   return complete;

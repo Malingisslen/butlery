@@ -4,6 +4,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 
 /// The four figures at the top of Min samling, in one row at normal text size.
 class StatTiles extends StatelessWidget {
@@ -42,7 +43,7 @@ class StatTiles extends StatelessWidget {
   /// Large text makes the labels wider than a quarter of the page, so the
   /// figures pair up instead of breaking words.
   Widget _rows(BuildContext context, List<(int, String)> tiles) {
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final large = isLargeText(context);
     final perRow = large ? 2 : tiles.length;
     return Column(
       children: [

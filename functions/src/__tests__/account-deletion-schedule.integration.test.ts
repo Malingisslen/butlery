@@ -35,6 +35,7 @@ const {
   DELETION_GRACE_DAYS,
   DELETION_CLAIM,
   MAX_ATTEMPTS,
+  ERASURE_CRASHED,
   RUN_BUDGET_MS,
 } = require("../account/account-deletion-schedule");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -519,6 +520,110 @@ test("runDue: giving up logs the line the erasure alert fires on", async () => {
   assert(line !== undefined, `no give-up line in ${JSON.stringify(logged.map((l) => l.message))}`);
   const payload = JSON.stringify(line?.data);
   assert(!payload.includes(uid), `the give-up line must carry a uid prefix only: ${payload}`);
+});
+
+/** The emulator, with the read that opens the erasure throwing. */
+function crashingDb(): typeof db {
+  return new Proxy(db, {
+    get(target, key) {
+      if (key === "collection") {
+        return (name: string) => {
+          if (name === "erasures_in_progress") throw new Error("process died");
+          return target.collection(name);
+        };
+      }
+      const value = Reflect.get(target, key) as unknown;
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+async function crashedAudit(uid: string): Promise<number> {
+  const rows = await db.collection("deletion_audit_logs").where("userId", "==", uid).get();
+  return rows.docs.filter(
+    (r) =>
+      r.get("gdprCompliant") === false &&
+      (r.get("failedCollections") as string[]).includes(ERASURE_CRASHED),
+  ).length;
+}
+
+test("runDue: a run that throws counts as an attempt, and the last one gives up with an alert", async () => {
+  await clearEmulator();
+  const uid = `crash-${RUN}`;
+  const ts = Timestamp.fromMillis;
+  await db.doc(`${REQUESTS}/${uid}`).set({
+    requestedAt: ts(NOW - 8 * DAY_MS),
+    scheduledFor: ts(NOW - DAY_MS),
+    reason: "orsak",
+  });
+  const deps = {
+    db: crashingDb(),
+    auth: fakeAuth(newAuthState()),
+    storage: fakeStorage(),
+  };
+  for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt++) {
+    const logged = await captureErrorLogs(() => runDueAccountDeletionsWithDeps(deps, NOW));
+    const back = await db.doc(`${REQUESTS}/${uid}`).get();
+    assert(back.get("attempts") === attempt, `attempt ${attempt}, got ${back.get("attempts")}`);
+    assert(back.get("processingStartedAt") === undefined, "the lease must be dropped");
+    assert(!logged.some((l) => l.message === ERASURE_GAVE_UP_LOG), "no alert before the last");
+  }
+  const logged = await captureErrorLogs(() => runDueAccountDeletionsWithDeps(deps, NOW));
+  assert(logged.some((l) => l.message === ERASURE_GAVE_UP_LOG), "the last crash must alert");
+  assert(!(await exists(`${REQUESTS}/${uid}`)), "a spent request must be gone");
+  assert((await crashedAudit(uid)) === 1, "the crash must leave one audit row");
+});
+
+test("runDue: a last run that timed out is given up by the next one, not run again", async () => {
+  await clearEmulator();
+  const uid = `timeout-${RUN}`;
+  const ts = Timestamp.fromMillis;
+  await db.doc(`${REQUESTS}/${uid}`).set({
+    requestedAt: ts(NOW - 8 * DAY_MS),
+    scheduledFor: ts(NOW - DAY_MS),
+    reason: "orsak",
+    attempts: MAX_ATTEMPTS,
+    processingStartedAt: ts(NOW - 60 * 60 * 1000),
+  });
+  const auth = newAuthState();
+  const logged = await captureErrorLogs(() =>
+    runDueAccountDeletionsWithDeps(
+      { db, auth: fakeAuth(auth), storage: fakeStorage() },
+      NOW,
+    ),
+  );
+  assert(logged.some((l) => l.message === ERASURE_GAVE_UP_LOG), "a timeout must alert");
+  assert(auth.deleted.length === 0, "a fourth run must not start");
+  assert(!(await exists(`${REQUESTS}/${uid}`)), "a spent request must be gone");
+  assert((await crashedAudit(uid)) === 1, "the timeout must leave one audit row");
+});
+
+test("runDue: the request outlives the erasure steps, so a run that dies after them is retried", async () => {
+  await clearEmulator();
+  const uid = `late-${RUN}`;
+  const ts = Timestamp.fromMillis;
+  await db.doc(`${REQUESTS}/${uid}`).set({
+    requestedAt: ts(NOW - 8 * DAY_MS),
+    scheduledFor: ts(NOW - DAY_MS),
+    reason: "orsak",
+  });
+  await db.doc(`users/${uid}`).set({ displayName: uid });
+  const auth = newAuthState();
+  const inner = fakeAuth(auth);
+  let seen: { request: boolean; profile: boolean } | null = null;
+  const watching = {
+    ...inner,
+    deleteUser: async (id: string) => {
+      seen = { request: await exists(`${REQUESTS}/${id}`), profile: await exists(`users/${id}`) };
+      await inner.deleteUser(id);
+    },
+  } as unknown as Auth;
+  await runDueAccountDeletionsWithDeps({ db, auth: watching, storage: fakeStorage() }, NOW);
+  assert(
+    JSON.stringify(seen) === JSON.stringify({ request: true, profile: false }),
+    `at the last step the data is gone and the request is not: ${JSON.stringify(seen)}`,
+  );
+  assert(!(await exists(`${REQUESTS}/${uid}`)), "a finished request must be gone");
 });
 
 test("runDue: an attempt before the last does not log the give-up line", async () => {

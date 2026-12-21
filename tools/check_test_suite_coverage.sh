@@ -13,7 +13,7 @@ allowlist="tools/test_suite_allowlist.txt"
 
 covered="$( {
   grep -ohE 'test/[A-Za-z0-9_]+' .github/workflows/*.yml | sed 's#^test/##'
-  grep -ohE 'suite: *\[[^]]*\]' .github/workflows/*.yml \
+  { grep -ohE 'suite: *\[[^]]*\]' .github/workflows/*.yml || true; } \
     | sed -E 's/.*\[(.*)\]/\1/' | tr ',' '\n' | tr -d ' '
 } | sort -u )"
 

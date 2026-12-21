@@ -29,6 +29,8 @@ def ci_bundle(sha):
     runs = json.loads(sh(["gh", "run", "list", "-R", REPO, "--workflow", "build-validation.yml",
                           "--commit", full, "--json", "databaseId,status,conclusion"]))
     done = [r for r in runs if r["status"] == "completed"]
+    # The daily run covers the same revision as the push run: take a green one.
+    done.sort(key=lambda r: r["conclusion"] != "success")
     if not done:
         sys.exit(f"No finished build-validation run for {full}")
     out = tempfile.mkdtemp(prefix="aab-")

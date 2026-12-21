@@ -25,7 +25,8 @@ is our own lab. Plan and decisions: BUT-451, `tasks/firebase-staging-plan.md` (d
 6. Only then dispatch `deploy-firebase.yml` with `environment=production`. Its first job
    (`staging-gate`) refuses to continue unless the latest Staging Verify run is green and
    the backend code (`functions/src`, rules, indexes, Storage rules, function
-   dependencies) is identical to what staging was verified with. That happens before
+   dependencies) is identical to what staging was verified with. While staging is still
+   deploying or verifying it waits, at most 45 minutes. That happens before
    Malin is asked to approve, so a red staging never reaches her approval prompt.
 
 Deploy only through the Firebase CLI (the workflows), never through the MCP

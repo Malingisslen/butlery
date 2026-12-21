@@ -6,6 +6,18 @@ library;
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
+/// Where the week's plan is.
+enum HemPlanStatus {
+  /// The first read has not answered yet.
+  loading,
+
+  /// The plan was read (or is empty).
+  ready,
+
+  /// The read did not answer (#hemfel). The library stays.
+  failed,
+}
+
 /// The dish the hero card shows (rows 1 to 3).
 class HemHero {
   const HemHero({
@@ -13,14 +25,19 @@ class HemHero {
     required this.isTonight,
     this.recipe,
     this.allInPantry = false,
-  });
+  }) : forTonight = false;
 
   /// A row 3 suggestion out of the library; nothing is planned.
   const HemHero.suggestion({
     required Recipe this.recipe,
     this.allInPantry = false,
+    this.forTonight = false,
   }) : entry = null,
        isTonight = false;
+
+  /// A suggestion standing where tonight's dinner was, after "Inte i kväll"
+  /// or "Stryk".
+  final bool forTonight;
 
   /// The planned slot. Its identity is [WeeklyMenuPlanEntry.id]. Null for a
   /// suggestion.

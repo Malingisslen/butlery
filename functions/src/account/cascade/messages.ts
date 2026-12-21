@@ -1,8 +1,7 @@
 import { DocumentSnapshot, FieldValue, Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
-import { commitInChunks } from "../../shared/batch-update";
 import { Collections } from "../../shared/collections";
-import { batchDeleteAll } from "./core";
+import { batchDeleteAll, runLegs, scrubRows, updateWith } from "./core";
 import {
   MESSAGE_TOMBSTONE,
   deletePollVotes,
@@ -13,27 +12,26 @@ export async function deleteMessages(
   db: Firestore,
   uid: string,
 ): Promise<boolean> {
-  const own = await db
-    .collection(Collections.messages)
-    .where("senderId", "==", uid)
-    .get();
-  if (own.docs.length > 0) {
-    await commitInChunks(
-      db,
-      own.docs,
-      (batch, doc) => {
-        batch.update(doc.ref, {
+  const rowsAnonymized = await runLegs("messages", uid, [
+    async () => {
+      const own = await db
+        .collection(Collections.messages)
+        .where("senderId", "==", uid)
+        .get();
+      await scrubRows(
+        db,
+        own.docs,
+        updateWith({
           senderId: "deleted",
           senderDisplayName: "[Raderad användare]",
           senderAvatarUrl: null,
           content: MESSAGE_TOMBSTONE,
-        });
-      },
-      { label: "anonymizeOwnMessages", strict: false },
-    );
-  }
-
-  await anonymizeSystemMessagesAboutUser(db, uid);
+        }),
+        "anonymizeOwnMessages",
+      );
+    },
+    () => anonymizeSystemMessagesAboutUser(db, uid),
+  ]);
 
   const convos = await db
     .collection(Collections.conversations)
@@ -109,7 +107,7 @@ export async function deleteMessages(
   // it from a SIBLING step. That is why the creator scrub below tolerates
   // NOT_FOUND per document instead of relying on ordering, and why BUT-1801
   // added a residual probe on `metadata.poll.creatorId`: ordering is not a
-  // control, and a swallowed chunk failure here is silent by construction.
+  // control.
   const pollVotesCleared = await deletePollVotes(db, uid);
 
   if (conversationFailures.length > 0) {
@@ -120,7 +118,7 @@ export async function deleteMessages(
     });
     return false;
   }
-  return pollVotesCleared;
+  return rowsAnonymized && pollVotesCleared;
 }
 
 /**

@@ -3,6 +3,8 @@ import { logger } from "firebase-functions/logger";
 import { commitInChunks } from "../../shared/batch-update";
 import {
   batchDeleteAll,
+  runLegs,
+  scrubRows,
   scrubWithOneReread,
   cappedReread,
   updateWith,
@@ -12,40 +14,40 @@ export async function deleteCommentsAndRatings(
   db: Firestore,
   uid: string,
 ): Promise<boolean> {
-  // recipe_comments: anonymize to preserve thread structure.
-  const recipeComments = await db
-    .collection("recipe_comments")
-    .where("authorId", "==", uid)
-    .get();
-  if (recipeComments.docs.length > 0) {
-    await commitInChunks(
-      db,
-      recipeComments.docs,
-      (batch, doc) => {
-        batch.update(doc.ref, {
+  return runLegs("comments_and_ratings", uid, [
+    // recipe_comments: anonymize to preserve thread structure.
+    async () => {
+      const recipeComments = await db
+        .collection("recipe_comments")
+        .where("authorId", "==", uid)
+        .get();
+      await scrubRows(
+        db,
+        recipeComments.docs,
+        updateWith({
           authorId: "deleted",
           authorDisplayName: "[Raderad användare]",
           authorAvatarUrl: null,
           isDeleted: true,
           text: "[Borttagen kommentar]",
-        });
-      },
-      { label: "anonymizeRecipeComments", strict: false },
-    );
-  }
-
-  // Hard-delete ratings + collectionGroup comments/ratings.
-  const [recipeRatings, cgComments, cgRatings] = await Promise.all([
-    db.collection("recipe_ratings").where("userId", "==", uid).get(),
-    db.collectionGroup("comments").where("commentedBy", "==", uid).get(),
-    db.collectionGroup("ratings").where("ratedBy", "==", uid).get(),
+        }),
+        "anonymizeRecipeComments",
+      );
+    },
+    // Hard-delete ratings + collectionGroup comments/ratings.
+    async () => {
+      const [recipeRatings, cgComments, cgRatings] = await Promise.all([
+        db.collection("recipe_ratings").where("userId", "==", uid).get(),
+        db.collectionGroup("comments").where("commentedBy", "==", uid).get(),
+        db.collectionGroup("ratings").where("ratedBy", "==", uid).get(),
+      ]);
+      await batchDeleteAll(db, [
+        ...recipeRatings.docs,
+        ...cgComments.docs,
+        ...cgRatings.docs,
+      ]);
+    },
   ]);
-  await batchDeleteAll(db, [
-    ...recipeRatings.docs,
-    ...cgComments.docs,
-    ...cgRatings.docs,
-  ]);
-  return true;
 }
 
 /**
