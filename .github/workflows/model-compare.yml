@@ -1,22 +1,43 @@
 name: Model comparison (recipe import)
 
-# One-off, manual only: runs the recipe_from_url golden pages through Claude
-# models with the production prompt and scores them against the gold. Uses the
-# ANTHROPIC_API_KEY repository secret; nothing here touches the app.
+# Manual only: runs the import gate's recipes through candidate models with the
+# production prompt and scores them against the gold. Nothing here touches the
+# app or any user data.
+#   provider vertex:    any model Vertex AI serves in the EU, on the chosen
+#                       project; also shows which models answer at all.
+#   provider anthropic: Claude models with the ANTHROPIC_API_KEY secret.
 
 on:
   workflow_dispatch:
     inputs:
+      provider:
+        description: 'Where the models are called'
+        type: choice
+        options: [vertex, anthropic]
+        default: vertex
       models:
-        description: 'Comma-separated Claude model ids'
+        description: 'Comma-separated: publisher/id for vertex, Claude ids for anthropic'
         required: false
-        default: 'claude-haiku-5-5,claude-sonnet-5-6'
+        default: 'google/gemini-2.5-flash-lite,google/gemini-3.1-flash-lite'
+      project:
+        description: 'vertex: which project to call from (production only from main)'
+        type: choice
+        options: [staging, production]
+        default: staging
+      probe_only:
+        description: 'vertex: only check which models answer'
+        type: boolean
+        default: false
+      rounds:
+        description: 'vertex: times each recipe is sent'
+        default: '1'
 
 env:
   FLUTTER_VERSION: '3.44.9'
 
 jobs:
   compare:
+    if: inputs.provider == 'anthropic'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -57,6 +78,70 @@ jobs:
           TS_NODE_PROJECT: ${{ github.workspace }}/functions/tsconfig.json
         run: |
           npx ts-node --transpile-only ../tools/model-compare/recipe-import.ts \
+            ../build/golden-llm/recipe_from_url_inputs.json \
+            ../model-compare-result.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: model-compare-${{ github.run_id }}
+          path: model-compare-result.json
+          if-no-files-found: ignore
+
+  vertex:
+    if: inputs.provider == 'vertex'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.project }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
+        if: ${{ !inputs.probe_only }}
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Build the page inputs
+        if: ${{ !inputs.probe_only }}
+        run: |
+          flutter pub get
+          flutter test test/golden/llm/recipe_from_url_inputs_test.dart
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install dependencies
+        working-directory: functions
+        run: |
+          npm ci
+          npm install --no-save @anthropic-ai/sdk@0.137.0
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13 — BUT-790 SHA-pin
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Run the comparison
+        working-directory: functions
+        env:
+          GOOGLE_CLOUD_PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+          MODELS: ${{ inputs.models }}
+          PROBE_ONLY: ${{ inputs.probe_only }}
+          ROUNDS: ${{ inputs.rounds }}
+          NODE_PATH: ${{ github.workspace }}/functions/node_modules
+          REPO_ROOT: ${{ github.workspace }}
+          TS_NODE_PROJECT: ${{ github.workspace }}/functions/tsconfig.json
+        run: |
+          npx ts-node --transpile-only ../tools/model-compare/vertex-import.ts \
             ../build/golden-llm/recipe_from_url_inputs.json \
             ../model-compare-result.json
 
