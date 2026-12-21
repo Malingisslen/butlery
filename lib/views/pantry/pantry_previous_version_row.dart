@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/content_time_labels.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
@@ -51,6 +52,8 @@ class _PantryPreviousVersionRowState extends State<PantryPreviousVersionRow> {
     final navigator = Navigator.of(context);
     // Captured now: the snackbar shows after the sheet has closed.
     final undo = UndoSnackBar.capture(context);
+    final notices = CapturedSnackBars.capture(context);
+    final refusedUndo = l10n.pantryRestoreChangedByOther;
     setState(() {
       _busy = true;
       _failed = false;
@@ -82,15 +85,23 @@ class _PantryPreviousVersionRowState extends State<PantryPreviousVersionRow> {
     navigator.pop();
     undo.show(
       l10n.pantryPreviousRestored,
-      onUndo: () => unawaited(_undo(viewModel, restored!)),
+      onUndo: () => unawaited(
+        _undo(viewModel, restored!, () => notices.show(refusedUndo)),
+      ),
     );
   }
 
-  Future<void> _undo(PantryViewModel viewModel, PantryItem restored) async {
+  Future<void> _undo(
+    PantryViewModel viewModel,
+    PantryItem restored,
+    void Function() onRefused,
+  ) async {
     try {
       await viewModel.restorePrevious(restored);
     } on PantryRowChangedByOtherException {
-      // Someone else changed the row since: their version stands.
+      // Someone else changed the row since: their version stands, and the
+      // user is told why Ångra did nothing (H-42).
+      onRefused();
     }
   }
 

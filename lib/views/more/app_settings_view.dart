@@ -175,8 +175,7 @@ class _AppSettingsViewState extends State<AppSettingsView> {
 }
 
 /// BUT-1306: the switch for `autoAddBoughtToPantry`. Listens to
-/// [UserService] so it follows a change made elsewhere (the one-time prompt
-/// at the first check-off turns it on). Reads and writes the user profile
+/// [UserService] so it follows a change made elsewhere. Reads and writes the user profile
 /// through UserService, never PermissionService.
 class AutoAddPantryRow extends StatefulWidget {
   const AutoAddPantryRow({super.key});
@@ -210,7 +209,7 @@ class _AutoAddPantryRowState extends State<AutoAddPantryRow> {
     return ButleryListRow.toggle(
       label: context.l10n.settingsAutoAddPantryTitle,
       subtitle: context.l10n.settingsAutoAddPantrySubtitle,
-      checked: _userService.currentUserProfile?.autoAddBoughtToPantry ?? false,
+      checked: _userService.currentUserProfile?.addsBoughtToPantry ?? false,
       // The rebuild comes from UserService's notifyListeners.
       onChanged: _userService.setAutoAddToPantry,
     );

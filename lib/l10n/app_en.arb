@@ -399,6 +399,7 @@
       }
     }
   },
+  "errorSignupClosed": "New accounts can't be created right now.",
   "errorSignupNotInvited": "Butlery is open to invited people only right now.",
   "errorSignupGateUnavailable": "The account could not be created right now. Please try again in a moment.",
   "errorSignupRefusedUnmarked": "Butlery is open to invited people only right now. Have you been invited? Please try again in a moment.",
@@ -1611,22 +1612,6 @@
   "settingsAutoAddPantrySubtitle": "When you check off a shopping item, it's added to your pantry automatically",
   "@settingsAutoAddPantrySubtitle": {
     "description": "BUT-1306: subtitle explaining the auto-add-to-pantry Settings switch."
-  },
-  "pantryAutoAddPromptTitle": "Add to pantry automatically?",
-  "@pantryAutoAddPromptTitle": {
-    "description": "BUT-1306: title of the one-time dialog offered on the user's first shopping checkoff."
-  },
-  "pantryAutoAddPromptBody": "Want bought items added to your pantry automatically when you check them off? You can change this later in App settings.",
-  "@pantryAutoAddPromptBody": {
-    "description": "BUT-1306: body of the one-time first-checkoff prompt offering to enable auto-add-to-pantry."
-  },
-  "pantryAutoAddPromptEnable": "Yes, add automatically",
-  "@pantryAutoAddPromptEnable": {
-    "description": "BUT-1306: confirm button on the first-checkoff prompt that enables auto-add-to-pantry."
-  },
-  "pantryAutoAddPromptDecline": "Not now",
-  "@pantryAutoAddPromptDecline": {
-    "description": "BUT-1306: decline button on the first-checkoff prompt."
   },
   "allergenDisplayTitle": "Display on",
   "allergenDisplayOnDetailTitle": "Recipe details",
@@ -20984,7 +20969,19 @@
   "@pantryMergeFailed": {
     "description": "What-happened part of the failure snackbar when the pantry merge fails."
   },
-  "pantryRestoreChangedByOther": "Someone in the household has already changed this item.",
+  "pollWinnerLeftForAdult": "The poll is closed. An adult adds the winner to the week.",
+  "@pollWinnerLeftForAdult": {
+    "description": "Shown when a teen closes a menu poll in the household chat: only adults change the household week."
+  },
+  "shoppingAddedToPantry": "Added to the pantry",
+  "@shoppingAddedToPantry": {
+    "description": "Snackbar with Ångra after a check-off put the item in the own pantry."
+  },
+  "shoppingAddedToHouseholdPantry": "Added to the household's pantry",
+  "@shoppingAddedToHouseholdPantry": {
+    "description": "Snackbar with Ångra after a check-off on the household list put the item in the household pantry."
+  },
+  "pantryRestoreChangedByOther": "Someone has already changed the pantry.",
   "@pantryRestoreChangedByOther": {
     "description": "Shown in the pantry edit sheet when \u00c5terst\u00e4ll is refused because another household member changed the row last."
   },
@@ -21473,5 +21470,9 @@
   "hemWeekReviewUndoLater": "Try again in a moment.",
   "@hemWeekReviewUndoLater": {"description": "Hem: band, line shown when Ångra came before the settling reached the server"},
   "hemWeekReviewUndo": "Undo",
-  "@hemWeekReviewUndo": {"description": "Hem: week review band, takes back what the settling deducted from the pantry"}
+  "@hemWeekReviewUndo": {"description": "Hem: week review band, takes back what the settling deducted from the pantry"},
+  "shoppingPantryUndoFailed": "Could not undo. The item is still in the pantry.",
+  "@shoppingPantryUndoFailed": {
+    "description": "Shown when Ångra after a shopping check-off could not take the item back out of the pantry (H-39)."
+  }
 }

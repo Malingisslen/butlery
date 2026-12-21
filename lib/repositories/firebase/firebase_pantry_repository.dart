@@ -228,8 +228,30 @@ class FirebasePantryRepository
   }
 
   @override
-  Future<void> remove(String userId, String itemId) async {
+  Future<void> remove(
+    String userId,
+    String itemId, {
+    bool requireOwnLastChange = false,
+  }) async {
     await _checkWriter(userId, 'remove');
+    // Only the household's pantry has other writers.
+    if (requireOwnLastChange && _householdId != null) {
+      final ref = _col(userId).doc(itemId);
+      try {
+        await runTransactionWithNativeErrors<void>(_firestore, (tx) async {
+          final current = await tx.get(ref);
+          final lastBy = current.data()?['updatedBy'];
+          if (!current.exists || (lastBy != null && lastBy != userId)) {
+            throw const PantryRowChangedByOtherException();
+          }
+          tx.delete(ref);
+        });
+      } catch (e) {
+        _noteRefused(e, userId, 'remove');
+        rethrow;
+      }
+      return;
+    }
     try {
       await awaitOrLeaveQueued(
         _col(userId).doc(itemId).delete(),

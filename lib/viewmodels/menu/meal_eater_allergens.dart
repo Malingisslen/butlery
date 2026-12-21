@@ -79,10 +79,12 @@ class MealEaterAllergens {
   EaterAllergenFinding? findingFor(String memberId) => _byMember[memberId];
 
   /// The findings with a conflict among [memberIds], in the order given.
-  List<EaterAllergenFinding> conflictsAmong(Iterable<String> memberIds) => [
-    for (final id in memberIds)
-      if (_byMember[id] case final f? when f.hasConflict) f,
-  ];
+  List<EaterAllergenFinding> conflictsAmong(Iterable<String> memberIds) =>
+      memberIds
+          .map((id) => _byMember[id])
+          .nonNulls
+          .where((f) => f.hasConflict)
+          .toList();
 
   /// True only when the dish was judged and every one of [memberIds] was
   /// judged clear. An eater not passed to [check] is not clear.

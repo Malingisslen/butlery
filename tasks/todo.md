@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-21): Fynd från telefonprovet
+
+Se `tasks/telefonprov-fynd-plan.md`.
+
 # Aktiv plan (2026-12-20): Ikväll-förslaget rangordnas efter färskvaror
 
 Se `tasks/hem-fardskast-plan.md` (Malin 2026-12-20 23.04, kort "Rangordna efter färskvaror").

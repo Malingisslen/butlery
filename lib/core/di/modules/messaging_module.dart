@@ -117,6 +117,11 @@ class MessagingModule implements DIModule {
       householdIdFor: scope.householdIdFor,
       membersOf: (householdId) async =>
           (await households.read(householdId))?.memberUserIds.toSet(),
+      closerIsAdult: () =>
+          ServiceLocator.tryGet<UserService>()
+              ?.currentUserProfile
+              ?.isAccountAdult ??
+          false,
     );
   }
 

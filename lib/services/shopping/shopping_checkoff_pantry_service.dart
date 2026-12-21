@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import 'package:butlery/core/mixins/stream_management_mixin.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -17,7 +18,8 @@ import 'package:butlery/utils/text/unit_definitions.dart';
 /// When a shopping item is checked off (marked bought), this service decides
 /// whether it should flow into the pantry. It fires
 /// [PantryService.addFromShoppingItem] ONLY on a genuine false→true checkoff
-/// AND only when the user has enabled the `autoAddBoughtToPantry` preference. It
+/// AND only while `UserProfile.addsBoughtToPantry` holds (on from the start,
+/// H-39). It
 /// also owns the dedup decision — an existing pantry item with a matching
 /// ingredient name and unit has its quantity aggregated
 /// instead of a duplicate entry being created.
@@ -67,26 +69,30 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
   ///
   /// [wasBought] is the item's PREVIOUS bought-state. Only a false→true
   /// transition (a fresh check-off) is acted on; re-toggling an already-bought
-  /// item, or un-checking, is a no-op. The add is further gated on the user's
-  /// auto-add preference being ON.
-  Future<void> onItemCheckedOff(
+  /// item, or un-checking, is a no-op. The add is further gated on
+  /// `UserProfile.addsBoughtToPantry`. Returns what was put in the pantry, for
+  /// Ångra, or null when nothing was.
+  Future<PantryCheckoffReceipt?> onItemCheckedOff(
     String userId,
     UnifiedShoppingItem item, {
     required bool wasBought,
   }) async {
     // Only a genuine false→true check-off triggers the pantry flow.
-    if (wasBought || !item.bought) return;
+    if (wasBought || !item.bought) return null;
 
-    // Gate on the user's opt-in preference (lives on the complete user profile).
+    // The preference lives on the complete user profile.
     final profile = _userService.currentUserProfile;
-    if (profile == null || !profile.autoAddBoughtToPantry) return;
+    if (profile == null || !profile.addsBoughtToPantry) return null;
 
     final run = _queue.then((_) => _checkOff(userId, item));
     _queue = run.then<void>((_) {}, onError: (Object _) {});
     return run;
   }
 
-  Future<void> _checkOff(String userId, UnifiedShoppingItem item) async {
+  Future<PantryCheckoffReceipt?> _checkOff(
+    String userId,
+    UnifiedShoppingItem item,
+  ) async {
     // Dedup: aggregate into an existing pantry item with the same ingredient
     // name + unit, instead of creating a duplicate entry.
     final existing = await _pantryFor(userId);
@@ -118,7 +124,13 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
         adjusted,
         match.copyWith(quantity: match.quantity! + item.amount),
       );
-      return;
+      return adjusted
+          ? PantryCheckoffReceipt(
+              itemId: match.id,
+              kind: PantryCheckoffKind.added,
+              amount: item.amount,
+            )
+          : null;
     }
 
     // A row without an amount ("har hemma") has
@@ -132,7 +144,7 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
       // Nothing known was bought: "har hemma" stays as it is. Otherwise the
       // amount goes relatively, so a second purchase on another device at
       // the same time is added, not lost.
-      if (item.amount <= 0) return;
+      if (item.amount <= 0) return null;
       final filled = await _pantryService.fillUnknownQuantity(
         userId,
         unknown,
@@ -143,7 +155,13 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
         filled,
         unknown.copyWith(quantity: item.amount, unit: item.unit),
       );
-      return;
+      return filled
+          ? PantryCheckoffReceipt(
+              itemId: unknown.id,
+              kind: PantryCheckoffKind.filled,
+              amount: item.amount,
+            )
+          : null;
     }
 
     final PantryItem added;
@@ -157,6 +175,23 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
     if (items != null && items.every((p) => p.id != added.id)) {
       _items = [...items, added];
     }
+    return PantryCheckoffReceipt(
+      itemId: added.id,
+      kind: PantryCheckoffKind.created,
+      amount: item.amount,
+    );
+  }
+
+  /// Ångra after a check-off: takes back what [receipt] put in the pantry.
+  /// The copy this visit holds may now be wrong, so the next check-off reads
+  /// the pantry again.
+  Future<void> takeBack(String userId, PantryCheckoffReceipt receipt) {
+    final run = _queue.then((_) {
+      _closeListener();
+      return _pantryService.takeBackCheckoff(userId, receipt);
+    });
+    _queue = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
   }
 
   /// The pantry as the listener last delivered it, opening the listener on

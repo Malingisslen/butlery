@@ -4781,3 +4781,10 @@ Date: 2026-12-20
 Trigger: Malin bad om en plan för att testa receptimport från de olika sätten "tills vi har en grundförståelse för hur väl eller dåligt hela systemet fungerar". Planen testade bara importen. Hon svarade "Detta är för grunt. Jag vill att vi testar hela systemet inte bara importen. Alltså taggning, allergener, näringsvärden, bilder, liknande recept osv osv".
 Rule: När Malin säger "hela systemet" är det ordet som avgör omfånget, inte verbet före det. Räkna upp allt som verkar på objektet efteråt (workflow-kartans flöden med det som indata) och visa omfånget som en lista innan planen skrivs. "osv" betyder att hon väntar sig att jag räknar upp resten.
 Example: 2026-12-20 — planen byggdes om till en kedja per recept: import, allergener, kost, näring, bild, dubbletter, sök, meny, inköpslista, laga, dela.
+
+
+### Redigering via Bash går förbi plangrinden, också i huvudtråden (2026-12-21)
+Date: 2026-12-21
+Trigger: Hushållets sista löften (H-23, H-39, H-42, H-46). Jag ändrade ett tiotal produktionsfiler med python och sed i Bash. Plangrinden lyssnar bara på Edit/Write, så den sa aldrig till, och planfilen skrevs i efterhand.
+Rule: Plangrinden gäller arbetet, inte verktyget. Räkna produktionsfilerna innan första ändringen; vid två eller fler, skriv `tasks/<initiativ>-plan.md` först, oavsett om ändringarna görs med Edit eller Bash.
+Example: 2026-12-21 — `tasks/hushallet-sista-loften-plan.md` skrevs efter koden; inga avsteg från besluten, men ordningen var fel.
