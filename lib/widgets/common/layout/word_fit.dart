@@ -1,8 +1,8 @@
 // lib/widgets/common/layout/word_fit.dart
 //
 // Two questions a row asks before it commits to a side-by-side layout under
-// large text: does the widest word fit its share, and is the text scaled at
-// all. A word that gets less width than it needs is broken between letters
+// large text: does the widest word fit its share, and is the text large.
+// A word that gets less width than it needs is broken between letters
 // ("LUNC" / "H"), so a row that cannot fit its words stacks or scrolls
 // instead.
 library;
@@ -78,10 +78,16 @@ double? wordFitScale(
   return again <= available ? first : first * (available - _fitSlack) / again;
 }
 
-/// Whether the user has scaled the text up. A row of words and actions that
-/// shares one line at 1.0 stacks above it.
+/// The text size from which a layout stacks (Malin, 2026-12-21).
+const double largeTextFrom = 1.3;
+
+/// Whether the text is large enough that a row of words and actions that
+/// shares one line at 1.0 stacks.
+///
+/// Android reports the scale as a float, so its 1.3 can arrive as
+/// 1.2999999523.
 bool isLargeText(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(1) > 1;
+    MediaQuery.textScalerOf(context).scale(1) >= largeTextFrom - 0.001;
 
 /// The text engine lays glyphs out on whole pixels, so a word scaled to the
 /// exact width can still come out a pixel wider and break.
