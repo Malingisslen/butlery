@@ -31,7 +31,7 @@ class NutritionLineReader {
   NutritionLineReader._();
 
   static final _needsReading = RegExp(
-    r'\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\sà\s|\d\s*[–-]\s*\d|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|•|\s·\s|\si olika färger\b',
+    r'\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\s[àá]\s|styck\b|/\s*(?:st|styck|stycke|skiva|bit)\b|\sper\s(?:st|styck|stycke|skiva|bit)\b|\d\s*[–-]\s*\d|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|•|\s·\s|\si olika färger\b',
     caseSensitive: false,
   );
   // A cookbook page read by the camera can put a whole row of ingredients on
@@ -104,7 +104,7 @@ class NutritionLineReader {
     caseSensitive: false,
   );
   static final _each = RegExp(
-    r'^(?:([\d½¼¾.,]+)\s*(?:st|stycken|bit|bitar|burkar?|paket|pkt|förp\w*|påsar?)?\s+)?(.+?)\s+\(?à\s*(?:ca\.?\s*)?([\d.,]+)\s*(g|ml|dl)\b',
+    r'^(?:([\d½¼¾.,]+)\s*(?:st|stycken|bit|bitar|burkar?|paket|pkt|förp\w*|påsar?)?\s+)?(.+?)\s+\(?[àá]\s*(?:ca\.?\s*)?([\d.,]+)\s*(g|gram|ml|dl)\b',
     caseSensitive: false,
   );
   static final _bunch = RegExp(
@@ -236,7 +236,9 @@ class NutritionLineReader {
           each.group(2)!.trim(),
           text,
           count * per,
-          each.group(4)!.toLowerCase(),
+          each.group(4)!.toLowerCase() == 'gram'
+              ? 'g'
+              : each.group(4)!.toLowerCase(),
         );
       }
     }
