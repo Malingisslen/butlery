@@ -6,7 +6,7 @@ import {
   REPORTER_RETENTION_DAYS,
   REPORTS,
 } from "../../moderation/report-status";
-import { batchDeleteAll } from "./core";
+import { batchDeleteAll, logLegFailure } from "./core";
 
 export async function deletePingsByUser(
   db: Firestore,
@@ -48,8 +48,8 @@ function reporterRetainUntilFrom(now: Date): Timestamp {
  * `reports`" to recognise `hasOpenModerationCase`, and a second chained filter
  * here would be answered by it.
  *
- * STRICT: a failed chunk throws, so the step is reported failed rather than
- * leaving the uid behind under a success.
+ * A failed chunk makes the outcome not `ok`, with `keptOpen` still counted, so
+ * the step is reported failed and the notice still names the kept reports.
  */
 export async function deleteUserReports(
   db: Firestore,
@@ -64,7 +64,8 @@ export async function deleteUserReports(
   if (snap.empty) return { ok: true, keptOpen: 0, retainUntil };
 
   let keptOpen = 0;
-  await commitInChunks(
+  let ok = true;
+  const write = () => commitInChunks(
     db,
     snap.docs,
     (batch, doc) => {
@@ -97,10 +98,16 @@ export async function deleteUserReports(
     {
       label: `reporter reports for ${uid.slice(0, 6)}`,
       opsPerItem: 2,
-      strict: true,
+      strict: "attempt-all",
     },
   );
-  return { ok: true, keptOpen, retainUntil };
+  try {
+    await write();
+  } catch (err) {
+    ok = false;
+    logLegFailure(REPORTS, uid, err);
+  }
+  return { ok, keptOpen, retainUntil };
 }
 
 /**

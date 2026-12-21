@@ -7,11 +7,13 @@ library;
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/pick_new_dinner_day.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_move.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
+import 'package:butlery/viewmodels/hem/hem_lunch_leftovers.dart';
 
 export 'package:butlery/viewmodels/hem/hem_dinner_move.dart';
 
@@ -55,6 +57,9 @@ class HemDinnerMover extends ChangeNotifier {
   HemDinnerStrike? _struck;
   DayOfWeek? _origin;
   DateTime? _movedOn;
+  DateTime? _freedOn;
+  String? _freedRecipeId;
+  Map<BoxSlot, Lunchbox> _boxesBefore = const {};
 
   @override
   void dispose() {
@@ -77,32 +82,52 @@ class HemDinnerMover extends ChangeNotifier {
     return plan.householdId == null || _isAdult();
   }
 
-  /// The move made this evening, for the band; null on any other day.
-  HemDinnerMove? get moved {
-    final on = _movedOn;
+  bool _isToday(DateTime? on) {
     final now = _now();
-    if (_moved == null ||
-        on == null ||
-        on.year != now.year ||
-        on.month != now.month ||
-        on.day != now.day) {
-      return null;
-    }
-    return _moved;
+    return on != null &&
+        on.year == now.year &&
+        on.month == now.month &&
+        on.day == now.day;
   }
 
+  /// The move made this evening, for the band; null on any other day.
+  HemDinnerMove? get moved => _isToday(_movedOn) ? _moved : null;
+
   /// The dinner struck this evening, for the band; null on any other day.
-  HemDinnerStrike? get struck {
-    final on = _movedOn;
-    final now = _now();
-    if (_struck == null ||
-        on == null ||
-        on.year != now.year ||
-        on.month != now.month ||
-        on.day != now.day) {
-      return null;
+  HemDinnerStrike? get struck => _isToday(_movedOn) ? _struck : null;
+
+  /// The recipe moved or struck from tonight this evening. Closing the band
+  /// keeps it; Ångra clears it.
+  String? get freedRecipeId => _isToday(_freedOn) ? _freedRecipeId : null;
+
+  /// The days whose lunch was leftovers from the moved or struck dinner and
+  /// no longer is.
+  List<DayOfWeek> get lostLunchDays => [
+    for (final at in _lostLeftovers().keys)
+      if (at.slot == MealSlot.lunch) at.day,
+  ]..sort((a, b) => a.index.compareTo(b.index));
+
+  Map<BoxSlot, Lunchbox> _lostLeftovers() {
+    final plan = _plan();
+    if (plan == null) return const {};
+    final strike = struck;
+    if (strike != null) {
+      return hemLostLeftovers(
+        strike.lunchboxes,
+        plan,
+        entryId: strike.entry.id,
+        dinnerDay: strike.entry.day,
+      );
     }
-    return _struck;
+    final move = moved;
+    final origin = _origin;
+    if (move == null || origin == null) return const {};
+    return hemLostLeftovers(
+      _boxesBefore,
+      plan,
+      entryId: move.entryId,
+      dinnerDay: origin,
+    );
   }
 
   /// The days a person may pick by hand when the app finds none: the later
@@ -148,8 +173,9 @@ class HemDinnerMover extends ChangeNotifier {
       from: entry.day,
       to: target,
     );
-    final result = await _run(move);
+    final result = await _freeing(entry.recipeId, () => _run(move));
     if (result.status == HemMoveStatus.moved) {
+      _boxesBefore = plan.lunchboxes;
       _origin = move.from;
       _struck = null;
       _moved = move;
@@ -186,8 +212,11 @@ class HemDinnerMover extends ChangeNotifier {
     if (current == null || origin == null) {
       return const HemMoveResult(HemMoveStatus.unchanged);
     }
-    final result = await _run(current.movedTo(origin));
+    final result = await _run(
+      current.movedTo(origin, restore: _lostLeftovers()),
+    );
     if (result.status == HemMoveStatus.moved) {
+      _freedOn = null;
       _moved = null;
       _notify();
     }
@@ -207,7 +236,10 @@ class HemDinnerMover extends ChangeNotifier {
       entry: entry,
       lunchboxes: plan.lunchboxes,
     );
-    final status = await _runStrike(strike, undo: false);
+    final status = (await _freeing(
+      entry.recipeId,
+      () async => HemMoveResult(await _runStrike(strike, undo: false)),
+    )).status;
     if (status == HemMoveStatus.moved) {
       _moved = null;
       _struck = strike;
@@ -221,6 +253,7 @@ class HemDinnerMover extends ChangeNotifier {
     if (_busy) return const HemMoveResult(HemMoveStatus.busy);
     final status = await _runStrike(strike, undo: true);
     if (status == HemMoveStatus.moved) {
+      _freedOn = null;
       _struck = null;
       _notify();
     }
@@ -249,6 +282,24 @@ class HemDinnerMover extends ChangeNotifier {
     }
     if (!_disposed) await _reload();
     return status;
+  }
+
+  /// Runs [write], which takes [recipeId] off tonight. Set before the write,
+  /// as its reload already reads the freed evening.
+  Future<HemMoveResult> _freeing(
+    String recipeId,
+    Future<HemMoveResult> Function() write,
+  ) async {
+    final on = _freedOn;
+    final id = _freedRecipeId;
+    _freedOn = _now();
+    _freedRecipeId = recipeId;
+    final result = await write();
+    if (result.status != HemMoveStatus.moved) {
+      _freedOn = on;
+      _freedRecipeId = id;
+    }
+    return result;
   }
 
   /// The band is closed without undoing.

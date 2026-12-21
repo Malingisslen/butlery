@@ -134,10 +134,10 @@
 ### GDPR account-deletion cascade
 - **An unattended caller of `runAccountDeletionWithDeps` must retry on `success:false`, not
   on a throw.** `runStep` turns every step throw into `failedCollections`, so the cascade
-  reports failure by RETURNING. A work-queue doc the cascade deletes itself (the
-  `account_deletion_requests` tier-2 step) is therefore gone on exactly the runs that need
-  a retry, and a lease that is released only "on throw" covers just a crash or timeout.
-  Bound the retry, and classify Auth BEFORE the run: a re-run after `auth.deleteUser`
+  reports failure by RETURNING. The work-queue doc must outlive the cascade: the scheduler
+  passes `keepRequest: true`, counts the attempt in the claim transaction (so a crash or
+  timeout counts), and closes the request itself when done or given up (BUT-2514).
+  Classify Auth BEFORE the run: a re-run after `auth.deleteUser`
   succeeded still returns `success:false` (`auth_deletion`), so the scheduler reads
   `getUser` first and counts that one shape as erased (`onlyAuthWasAlreadyGone`); an
   Auth outage stays a failure. Giving up must LOG the alert line (BUT-2512).

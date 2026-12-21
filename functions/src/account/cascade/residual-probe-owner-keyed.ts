@@ -90,6 +90,9 @@ export async function probeOwnerKeyedDocs(
     [Collections.realtimeResources, "lastEditedBy", "=="],
     [Collections.realtimeResources, "participantIds", "array-contains"],
     [Collections.conversations, "participantIds", "array-contains"],
+    // BUT-2564: founder and preview sender, in chats the user has left too.
+    [Collections.conversations, "metadata.creatorId", "=="],
+    [Collections.conversations, "lastMessage.senderId", "=="],
     // BUT-1838: chat-group membership. A deleter without a probe is exactly how
     // an erasure becomes silently incomplete, so this line ships in the same
     // edit as its deleter.
@@ -102,6 +105,8 @@ export async function probeOwnerKeyedDocs(
     // states above.
     [Collections.chatGroups, "departedUserIds", "array-contains"],
     [Collections.chatGroups, "sourceCategoryOwnerId", "=="],
+    // BUT-2564: a group the user founded and then left.
+    [Collections.chatGroups, "createdBy", "=="],
     // BUT-1798: shared_content membership. The scrub above is the only thing claim-lint:ok moved unchanged, BUT-2113
     // that clears this, and it was blind to ad-hoc shares for the collection's
     // entire life — so this probe is what stops that ever being invisible
@@ -130,17 +135,14 @@ export async function probeOwnerKeyedDocs(
     ["recipe_suggestions", "suggesterId", "=="],
     ["recipe_suggestions", "ownerId", "=="],
     // BUT-1971: the group weekly menu scrubs membership, per-dish provenance
-    // and the edit trail in ONE `batch.update` under `strict: false`, which
-    // returns `true` on a failed chunk. The provenance fields are arrays of
-    // maps and cannot be queried. It does not see an entries-only failure, but
-    // it does see the chunk failure that would produce one.
+    // and the edit trail in ONE `batch.update`. The provenance fields are
+    // arrays of maps and cannot be queried. It does not see an entries-only
+    // failure, but it does see the chunk failure that would produce one.
     [Collections.groupWeeklyMenuPlans, "participantUserIds", "array-contains"],
     // And the doc-level attribution, which unlike the two arrays IS queryable:
     // a flat equality, served by the automatic single-field index.
     [Collections.groupWeeklyMenuPlans, "lastModifiedBy", "=="],
-    // The ACL key. Without it a failed chunk on a document reached only by the
-    // permission handle reports clean under `strict: false`, with the raw uid
-    // still granting read access.
+    // The ACL key, for a document reached only by the permission handle.
     //
     // The loop below runs `.where(field, op, uid)`, so this leg reads
     // `memberPermissions.<uid> != <uid>`. That is an EXISTENCE test rather than

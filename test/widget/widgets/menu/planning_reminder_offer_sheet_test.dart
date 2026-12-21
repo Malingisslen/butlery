@@ -3,6 +3,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/services/notifications/notification_permission_service.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/notifications/reminder_settings.dart';
@@ -13,9 +18,12 @@ import 'package:butlery/viewmodels/notifications/reminder_settings_viewmodel.dar
 import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
 
 import '../../../helpers/fake_local_reminder_service.dart';
+import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
 final _sv = AppLocalizationsSv();
+
+class _MockPermissions extends Mock implements NotificationPermissionService {}
 
 class _NoopThawSync extends ThawReminderSync {
   _NoopThawSync(LocalReminderService service)
@@ -46,6 +54,11 @@ void main() {
         userId: () => uid,
         flagOn: () => flag,
       );
+
+  setUpAll(() async {
+    await TestServiceLocator.initialize();
+    production.ServiceLocator.initialize(DIContainer());
+  });
 
   setUp(() {
     resetPlanningReminderOfferGuard();
@@ -203,6 +216,35 @@ void main() {
     expect(fake().saves.single.planningEnabled, isFalse);
     expect(fake().saves.single.offerShown, isTrue);
     expect(vm.permissionRefused, isTrue);
+  });
+
+  testWidgets('a refusal keeps the sheet with the way to the phone settings', (
+    tester,
+  ) async {
+    final permissions = _MockPermissions();
+    when(permissions.openSystemSettings).thenAnswer((_) async => true);
+    TestServiceLocator.registerSingleton<NotificationPermissionService>(
+      permissions,
+    );
+    fake().grantsPermission = false;
+    await open(tester);
+
+    await tester.tap(find.byKey(const ValueKey('reminder-offer-enable')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_sv.reminderSystemOffRow), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
+    expect(find.byKey(const ValueKey('reminder-offer-enable')), findsNothing);
+
+    await tester.tap(find.text(_sv.permOpenSettings));
+    await tester.pump();
+    verify(permissions.openSystemSettings).called(1);
+
+    await tester.tap(find.byKey(const ValueKey('reminder-offer-close')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_sv.reminderOfferTitle), findsNothing);
+    expect(fake().saves.single.offerShown, isTrue);
   });
 
   testWidgets('Slå på with the row switched off turns nothing on and asks '

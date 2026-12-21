@@ -20,6 +20,7 @@ import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
+import 'package:butlery/views/hem/hem_not_tonight.dart';
 import 'package:butlery/views/hem/hem_section.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
@@ -41,7 +42,7 @@ Recipe _recipe() =>
         .build();
 
 Future<HemViewModel> _vm({required bool withDinner}) async {
-  final plan = WeeklyMenuPlan.empty(userId: 'u1', date: _now).copyWith(
+  var plan = WeeklyMenuPlan.empty(userId: 'u1', date: _now).copyWith(
     entries: [
       if (withDinner)
         WeeklyMenuPlanEntry.create(
@@ -60,6 +61,17 @@ Future<HemViewModel> _vm({required bool withDinner}) async {
     library: () => const [],
     householdPrefs: () async => UserAllergenPreferences.none,
     replaceDish: (_) async => HemDishWrite.saved,
+    moveDinner: (move) async {
+      plan = plan.copyWith(
+        entries: [
+          for (final e in plan.entries)
+            if (e.id == move.entryId) e.copyWith(day: move.to) else e,
+        ],
+      );
+      return HemDishWrite.saved;
+    },
+    moveEnabled: () => true,
+    isAdult: () => true,
   );
   await withClock(Clock.fixed(_now), vm.load);
   return vm;
@@ -127,6 +139,23 @@ void main() {
         tester.getBottomLeft(find.byKey(HemTonightCard.cardKey)).dy,
       ),
     );
+  });
+
+  testWidgets('with the moved-dinner band due too, the place under Ikväll '
+      'holds the band only', (tester) async {
+    final vm = await _vm(withDinner: true);
+    addTearDown(vm.dispose);
+    await withClock(Clock.fixed(_now), () async {
+      await tester.pumpWidget(_app(vm));
+      await tester.pump();
+      expect(find.text('Hur gick veckan?'), findsOneWidget);
+
+      await tester.tap(find.byKey(HemTonightCard.notTonightKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(HemDinnerMovedBand.bandKey), findsOneWidget);
+      expect(find.text('Hur gick veckan?'), findsNothing);
+    });
   });
 
   testWidgets('when the week has no dish to show', (tester) async {

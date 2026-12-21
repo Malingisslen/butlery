@@ -11,6 +11,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -59,6 +60,31 @@ void main() {
 
       // Context hint renders when provided.
       expect(find.text('i bakning'), findsOneWidget);
+    });
+
+    testWidgets('a recipe that cannot be saved shows the swaps without a '
+        'replace button', (tester) async {
+      const suggestions = [IngredientSubstitution(name: 'yoghurt', ratio: 1)];
+      late AppLocalizations l10n;
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) {
+              l10n = AppLocalizations.of(context);
+              return const SubstitutionBottomSheet(
+                ingredientName: 'smetana',
+                suggestions: suggestions,
+                cannotReplaceReason: 'Går inte att byta här',
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('yoghurt'), findsOneWidget);
+      expect(find.text('Går inte att byta här'), findsOneWidget);
+      expect(find.text(l10n.replaceInRecipe), findsNothing);
     });
 
     testWidgets('tap Byt i receptet fires onReplace with that suggestion', (

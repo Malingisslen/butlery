@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-21): BUT-2590 lösenordskontroll på obekräftat konto
+
+Se `tasks/but-2590-plan.md`.
+
 # Aktiv plan (2026-12-21): Fynd från telefonprovet
 
 Se `tasks/telefonprov-fynd-plan.md`.

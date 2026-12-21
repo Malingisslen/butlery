@@ -5,7 +5,7 @@ import { Collections } from "../../shared/collections";
 // re-implemented — a second spelling of "remove this member" on a GDPR path is
 // a contract to keep in sync.
 import { stageMemberRemoval } from "../../groups/chat-group-writes";
-import { batchDeleteAll, chunkDetail } from "./core";
+import { batchDeleteAll, chunkDetail, runLegs } from "./core";
 
 /**
  * BUT-1838: erase the user's chat-group membership.
@@ -145,16 +145,59 @@ export async function deleteChatGroupMemberships(
     }
   }
 
-  return complete && residualsCleared;
+  const foundedRehomed = await rehomeFoundedGroups(db, uid);
+  return complete && residualsCleared && foundedRehomed;
+}
+
+/**
+ * BUT-2564: `createdBy` on groups the user founded and then left. The loop above
+ * re-homes it only where they are still a member, so this runs after it; a group
+ * the loop failed on still seats the user and is left to the retry.
+ */
+async function rehomeFoundedGroups(
+  db: Firestore,
+  uid: string,
+): Promise<boolean> {
+  const founded = await db
+    .collection(Collections.chatGroups)
+    .where("createdBy", "==", uid)
+    .limit(MAX_CHAT_GROUPS_PER_USER + 1)
+    .get();
+  if (founded.size > MAX_CHAT_GROUPS_PER_USER) {
+    logger.error(
+      "[deletion-cascade] implausible founded-group count; declining",
+      { uid_prefix: uid.slice(0, 6), groups: founded.size },
+    );
+    return false;
+  }
+  return runLegs(
+    "chat_groups founder",
+    uid,
+    founded.docs.map(({ ref }) => () =>
+      db.runTransaction(async (tx) => {
+        const group = (await tx.get(ref)).data();
+        if (group?.createdBy !== uid) return;
+        const members = stringsIn(group.memberIds);
+        if (members.includes(uid)) return;
+        const admin = stringsIn(group.adminIds).find((a) => members.includes(a));
+        tx.update(ref, { createdBy: admin ?? members[0] ?? "deleted" });
+      }),
+    ),
+  );
+}
+
+function stringsIn(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === "string")
+    : [];
 }
 
 /**
  * BUT-1856: raw uids on `chat_groups` the sweep above cannot reach.
  *
- * Not an exhaustive list of that document's residuals — `createdBy` is re-homed
- * only for groups the erased user is still a MEMBER of, and `memberAddedBy`
- * VALUES survive for everyone they seated. Both predate this change and are
- * forward-only work; do not read the two legs below as covering the document.
+ * Not an exhaustive list of that document's residuals — `memberAddedBy`
+ * VALUES survive for everyone they seated. Do not read the two legs below as
+ * covering the document.
  *
  * `departedUserIds` records who left a chat group or was removed from it, so
  * the meal-vote category sync cannot seat them again — a uid is in it precisely

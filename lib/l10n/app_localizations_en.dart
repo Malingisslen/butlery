@@ -479,6 +479,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get errorPasswordRecheckRefused =>
+      'Your password couldn\'t be checked right now. Please try again later.';
+
+  @override
   String get errorSignupClosed => 'New accounts can\'t be created right now.';
 
   @override
@@ -17635,6 +17639,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hemSwapSuggestion => 'Change suggestion';
 
   @override
+  String get hemQuickTonight => 'Something quick tonight?';
+
+  @override
+  String get hemCookIt => 'Cook it';
+
+  @override
+  String get hemNotTonightLunchTomorrow =>
+      'Tomorrow\'s lunch was leftovers from it – change it in the week menu';
+
+  @override
+  String hemNotTonightLunchDay(String day) {
+    return 'Lunch on $day was leftovers from it – change it in the week menu';
+  }
+
+  @override
   String get hemNotTonight => 'Not tonight';
 
   @override
@@ -25708,4 +25727,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shoppingPantryUndoFailed =>
       'Could not undo. The item is still in the pantry.';
+
+  @override
+  String get cookingModeSubstitutionNotYours =>
+      'You can\'t edit this recipe, so the swap can\'t be saved.';
+
+  @override
+  String get ingredientSwapUndoFailed => 'The swap could not be undone';
+
+  @override
+  String get cookingModeSubstitutionUnreadable =>
+      'This line can\'t be swapped automatically. Edit it in the recipe.';
 }

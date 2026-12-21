@@ -196,7 +196,7 @@ gcloud alpha monitoring policies delete <policy-resource-name>
 ## Account erasure incomplete
 
 Fires when a scheduled account erasure gives up after its last automatic
-attempt, or when an erasure the user started in the app ends incomplete. Some
+attempt (a run that threw or timed out counts as one), or when an erasure the user started in the app ends incomplete. Some
 of that person's data is still stored. GDPR gives one month from the request
 to finish it.
 
@@ -211,11 +211,12 @@ to finish it.
    whole erasure again, also when the Auth account is already gone.
 3. An hour later, check for a new `deletion_audit_logs` row for that `userId`.
    `failedCollections` should be empty or only `auth_deletion` (the Auth
-   account was already gone). If the same step fails again, the cause is in
+   account was already gone). `erasure_crashed` means the last run threw or
+   timed out before it could say what was left. If the same step fails again, the cause is in
    the function logs for `[deletion-cascade]` at that time.
 
-An erasure that throws or times out before it returns writes neither line, so
-this alert does not fire for it.
+An erasure started in the app that throws or times out before it returns writes
+neither line, so this alert does not fire for it.
 
 ---
 
