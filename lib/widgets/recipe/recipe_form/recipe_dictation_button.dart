@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/os_permission_helper.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/services/import/voice_transcript_assembler.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/widgets/voice/voice_prompt_button.dart';
 
@@ -56,6 +57,51 @@ class RecipeDictationButton extends StatelessWidget {
           onUndo: () => ingredients
               ? viewModel.removeSpokenIngredients(written)
               : viewModel.removeSpokenInstructions(written),
+        );
+      },
+    );
+  }
+}
+
+/// "Tala in" in the title field of the Tala in entry: what is said replaces
+/// the title, with Ångra putting the earlier one back.
+class RecipeTitleDictationButton extends StatelessWidget {
+  final RecipeFormViewModel viewModel;
+  final TextEditingController? controller;
+  final PermissionGateway permissionGateway;
+
+  const RecipeTitleDictationButton({
+    super.key,
+    required this.viewModel,
+    required this.controller,
+    this.permissionGateway = const DefaultPermissionGateway(),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return VoicePromptButton(
+      permissionGateway: permissionGateway,
+      startTooltip: l10n.recipeDictateTitle,
+      rationaleTitle: l10n.recipeDictateMicRationaleTitle,
+      rationaleBody: l10n.voiceMicRationaleBody,
+      onTranscript: (text) {
+        final spoken = cleanSpokenTitle(text);
+        if (!context.mounted) return;
+        if (spoken.isEmpty) {
+          SnackBarUtils.showInfo(context, l10n.recipeDictationNothing);
+          return;
+        }
+        final previous = viewModel.title;
+        controller?.text = spoken;
+        viewModel.setTitle(spoken);
+        SnackBarUtils.showUndo(
+          context,
+          l10n.recipeDictationTitleSet,
+          onUndo: () {
+            controller?.text = previous;
+            viewModel.setTitle(previous);
+          },
         );
       },
     );

@@ -149,4 +149,73 @@ void main() {
     expect(find.byIcon(ButleryIcons.mic), findsOneWidget);
     await finish(tester);
   });
+
+  group('title', () {
+    late TextEditingController controller;
+
+    setUp(() => controller = TextEditingController());
+    tearDown(() => controller.dispose());
+
+    Future<void> speakTitle(WidgetTester tester, String? transcript) async {
+      if (GetIt.instance.isRegistered<VoiceCaptureService>()) {
+        await GetIt.instance.unregister<VoiceCaptureService>();
+      }
+      GetIt.instance.registerSingleton<VoiceCaptureService>(
+        _FakeVoice(transcript),
+      );
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Scaffold(
+            body: RecipeTitleDictationButton(
+              viewModel: vm,
+              controller: controller,
+              permissionGateway: _Granted(),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(IconButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(IconButton));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the spoken name replaces the title without its full stop, '
+        'and Ångra puts the earlier one back', (tester) async {
+      vm.setTitle('Gammal titel');
+      controller.text = 'Gammal titel';
+
+      await speakTitle(tester, 'Mormors köttbullar.');
+
+      expect(vm.title, 'Mormors köttbullar');
+      expect(controller.text, 'Mormors köttbullar');
+      expect(find.text('Titeln är ändrad'), findsOneWidget);
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+      expect(vm.title, 'Gammal titel');
+      expect(controller.text, 'Gammal titel');
+      await finish(tester);
+    });
+
+    testWidgets('nothing usable heard leaves the title alone', (tester) async {
+      vm.setTitle('Kvar');
+      controller.text = 'Kvar';
+
+      await speakTitle(tester, ' . ');
+
+      expect(vm.title, 'Kvar');
+      expect(controller.text, 'Kvar');
+      expect(find.text('Vi hörde inget att lägga till'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('the microphone is named for the title', (tester) async {
+      await speakTitle(tester, null);
+      // A failed transcription is a quiet notice, never a changed title.
+      expect(vm.title, isEmpty);
+      expect(find.bySemanticsLabel('Tala in titel'), findsOneWidget);
+      await finish(tester);
+    });
+  });
 }

@@ -47,6 +47,11 @@ List<String> splitSpokenIngredients(String transcript) {
   ];
 }
 
+/// A dictated dish name: Whisper ends it with a full stop that a title
+/// should not carry.
+String cleanSpokenTitle(String transcript) =>
+    _stripTerminalPunctuation(transcript.trim());
+
 /// Splits spoken instructions into sentence-per-line steps.
 List<String> splitSpokenSteps(String transcript) {
   final cleaned = transcript.trim();

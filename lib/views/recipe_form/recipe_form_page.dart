@@ -334,6 +334,8 @@ extension RecipeFormLayout on RecipeFormPageState {
         ? l10n.importReviewTitle
         : (isEdit || viewModel.isEditing)
         ? l10n.recipeEdit
+        : widget.entry.isVoice
+        ? l10n.recipeVoiceImport
         : l10n.recipeWriteNew;
 
     return ButleryPage.undersida(
@@ -394,6 +396,7 @@ extension RecipeFormLayout on RecipeFormPageState {
                               viewModel: viewModel,
                               recipe: isEdit ? recipe : null,
                               isEdit: isEdit,
+                              isVoice: widget.entry.isVoice,
                               importedWithoutIngredients:
                                   widget.importedWithoutIngredients,
                               currentUserId: currentUserId,

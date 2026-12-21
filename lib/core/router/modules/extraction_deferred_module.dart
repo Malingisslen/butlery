@@ -7,7 +7,6 @@ import 'package:butlery/core/router/shared_import_route.dart';
 // Deferred imports for extraction views
 import 'package:butlery/views/smart_import_view.dart' deferred as smart_import;
 import 'package:butlery/views/photo_import_view.dart' deferred as photo_import;
-import 'package:butlery/views/voice_import_view.dart' deferred as voice_import;
 import 'package:butlery/views/file_import_view.dart' deferred as file_import;
 import 'package:butlery/views/importera_fran_arkiv_view.dart'
     deferred as arkiv_import;
@@ -28,7 +27,6 @@ class ExtractionDeferredModule implements DeferredModule {
   Set<String> get handledRoutes => {
     Routes.smartImport,
     Routes.photoImport,
-    Routes.voiceImport,
     Routes.fileImport,
     Routes.importFromArchive,
   };
@@ -42,7 +40,6 @@ class ExtractionDeferredModule implements DeferredModule {
       await Future.wait([
         smart_import.loadLibrary(),
         photo_import.loadLibrary(),
-        voice_import.loadLibrary(),
         file_import.loadLibrary(),
         arkiv_import.loadLibrary(),
       ]);
@@ -75,9 +72,6 @@ class ExtractionDeferredModule implements DeferredModule {
           initialImagePaths: photoArgs is List<String> ? photoArgs : null,
           part: photoArgs is PhotoPartRouteArgs ? photoArgs : null,
         );
-
-      case Routes.voiceImport:
-        return voice_import.VoiceImportView();
 
       case Routes.fileImport:
         return file_import.FileImportView();

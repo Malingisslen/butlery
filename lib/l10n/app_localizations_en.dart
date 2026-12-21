@@ -1285,6 +1285,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The list is full, so not everything you said fit';
 
   @override
+  String get recipeDictateTitle => 'Speak the title';
+
+  @override
+  String get recipeDictationTitleSet => 'The title is changed';
+
+  @override
+  String get recipeFormVoiceHint =>
+      'Tap the microphone at each part and say what should go there';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.';
 
@@ -1308,52 +1318,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voicePromptOpenSettings => 'Open settings';
-
-  @override
-  String get voiceImportTitle => 'Speak in a recipe';
-
-  @override
-  String get voiceImportIntro =>
-      'Dictate the recipe in three parts, in any order. The text can always be edited before the recipe is imported';
-
-  @override
-  String get voiceImportSectionTitle => 'Dish name';
-
-  @override
-  String get voiceImportSectionIngredients => 'Ingredients';
-
-  @override
-  String get voiceImportSectionSteps => 'Instructions';
-
-  @override
-  String get voiceImportPromptTitle => 'What is the dish called?';
-
-  @override
-  String get voiceImportPromptIngredients =>
-      'Read out the ingredients, one at a time';
-
-  @override
-  String get voiceImportPromptSteps => 'Describe how it\'s made';
-
-  @override
-  String get voiceImportTypeHint => 'Or type here';
-
-  @override
-  String get voiceImportSubmit => 'Import the recipe';
-
-  @override
-  String get voiceImportImporting => 'Importing …';
-
-  @override
-  String get voiceImportSubmitHint =>
-      'The button unlocks when all three parts have text';
-
-  @override
-  String get voiceImportFailed =>
-      'The recipe couldn\'t be interpreted this time. The text can be adjusted and tried again';
-
-  @override
-  String get voiceImportMicRationaleTitle => 'Microphone for recipe dictation';
 
   @override
   String get recipeVoiceImport => 'Speak in a recipe';
@@ -21318,9 +21282,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importPreviewReadyHeading => 'Ready to save';
-
-  @override
-  String get voiceListeningWord => 'listening …';
 
   @override
   String get importPhotoCameraButton => 'Take photo';

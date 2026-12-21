@@ -48,6 +48,7 @@ class RecipeFormFields extends StatelessWidget {
     required this.viewModel,
     required this.recipe,
     required this.isEdit,
+    this.isVoice = false,
     required this.importedWithoutIngredients,
     required this.currentUserId,
     required this.titleController,
@@ -69,6 +70,9 @@ class RecipeFormFields extends StatelessWidget {
   /// The stored recipe being edited; null for a new recipe.
   final Recipe? recipe;
   final bool isEdit;
+
+  /// The Tala in entry: the title field gets its own microphone too.
+  final bool isVoice;
   final bool importedWithoutIngredients;
   final String currentUserId;
   final TextEditingController? titleController;
@@ -107,6 +111,15 @@ class RecipeFormFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (isVoice && !showingOriginal) ...[
+          Text(
+            l10n.recipeFormVoiceHint,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppDimensions.formBlockGap),
+        ],
         MissingPartBanners(viewModel: viewModel),
         if (!isEdit) RelatedFromImportBanners(viewModel: viewModel),
         if (suggests) ..._suggestionBanner(context),
@@ -140,6 +153,12 @@ class RecipeFormFields extends StatelessWidget {
             controller: titleController,
             label: l10n.recipeTitle,
             textInputAction: TextInputAction.next,
+            suffixIcon: isVoice
+                ? RecipeTitleDictationButton(
+                    viewModel: viewModel,
+                    controller: titleController,
+                  )
+                : null,
             onChanged: viewModel.setTitle,
             showWarning: viewModel.fieldsNeedingImprovement.contains('title'),
             validator: FormValidators.combine([

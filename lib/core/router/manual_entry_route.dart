@@ -1,4 +1,6 @@
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/views/recipe_form/recipe_form_mode.dart';
+import 'package:butlery/views/recipe_form_view.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
 
 /// Builds the recipe form for `Routes.manualEntry` from its route arguments.
@@ -12,6 +14,11 @@ abstract final class ManualEntryRoute {
 
   static bool hasNoIngredients(Recipe recipe) =>
       recipe.ingredients.every((i) => i.trim().isEmpty);
+
+  /// "Tala in recept": the same form, opened in its Tala in entry. Nothing
+  /// starts recording until a microphone in a field is tapped.
+  static RecipeFormView voicePage() =>
+      const RecipeFormView(entry: RecipeFormEntry.voice);
 
   static SkrivSjalvReceptView page(Object? arguments) {
     if (arguments is! Map<String, dynamic>) {
