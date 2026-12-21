@@ -759,7 +759,9 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final ingredients = _extractIngredientsByMeasurement(lines);
 
     // STAGE 2: EXTRACT TITLE (from titleSource — the un-mangled original)
-    recipeName = _extractTitleFromText(titleSource, photoPage: photoPage);
+    recipeName = RecipeTitlePicker.cleanedTitle(
+      _extractTitleFromText(titleSource, photoPage: photoPage),
+    );
     // A heading claimed as a last-resort title still groups the rows under
     // it, so STAGE 3 must not consume its line as the title.
     var titleIsAlsoGroup = false;
@@ -798,7 +800,9 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
             line.length < 100 &&
             !RecipeSectionDetector.isSectionHeader(line) &&
             !_looksLikeYieldOrMeasurement(line)) {
-          recipeName = line;
+          final cleaned = RecipeTitlePicker.cleanedTitle(line);
+          if (cleaned.isEmpty) continue;
+          recipeName = cleaned;
           break;
         }
       }

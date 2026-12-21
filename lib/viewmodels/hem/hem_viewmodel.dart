@@ -17,21 +17,27 @@ import 'package:clock/clock.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
+import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
+import 'package:butlery/viewmodels/hem/hem_hero.dart';
 import 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
 import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
 
+export 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 export 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
+export 'package:butlery/viewmodels/hem/hem_hero.dart';
 export 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
 export 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 
@@ -47,75 +53,6 @@ enum HemPlanStatus {
   failed,
 }
 
-/// The dish the hero card shows (rows 1 to 3).
-class HemHero {
-  const HemHero({
-    required this.entry,
-    required this.isTonight,
-    this.recipe,
-    this.allInPantry = false,
-  });
-
-  /// A row 3 suggestion out of the library; nothing is planned.
-  const HemHero.suggestion({
-    required Recipe this.recipe,
-    this.allInPantry = false,
-  }) : entry = null,
-       isTonight = false;
-
-  /// The planned slot. Its identity is [WeeklyMenuPlanEntry.id]. Null for a
-  /// suggestion.
-  final WeeklyMenuPlanEntry? entry;
-
-  /// Row 1: today's dinner. False for row 2, the next planned day, and for a
-  /// suggestion.
-  final bool isTonight;
-
-  /// Row 3: a library recipe suggested because the week has no dinner left.
-  bool get isSuggestion => entry == null;
-
-  /// The recipe, when the library can answer for it. Null for a recipe that
-  /// is gone or not loaded; the card then shows the planned title only.
-  final Recipe? recipe;
-
-  /// Every ingredient of the dish is in the pantry. False when that is not
-  /// known: absence of data is never a claim.
-  final bool allInPantry;
-}
-
-/// Rows 1 and 2 for [plan] on the day of [now]:
-/// today's dinner, else the first dinner planned later in the week, else
-/// null. Never an earlier day, and never a day outside [plan]'s week.
-({WeeklyMenuPlanEntry entry, bool isTonight})? hemHeroEntry(
-  WeeklyMenuPlan plan,
-  DateTime now,
-) {
-  final today = DayOfWeek.values[now.weekday - 1];
-  final weekStart = DateTime(
-    plan.weekStartDate.year,
-    plan.weekStartDate.month,
-    plan.weekStartDate.day,
-  );
-  final day = DateTime(now.year, now.month, now.day);
-  final offset = day.difference(weekStart).inDays;
-  if (offset < 0 || offset > 6) return null;
-
-  WeeklyMenuPlanEntry? dinnerOn(DayOfWeek d) {
-    for (final e in plan.entries) {
-      if (e.day == d && e.slot == MealSlot.middag) return e;
-    }
-    return null;
-  }
-
-  final tonight = dinnerOn(today);
-  if (tonight != null) return (entry: tonight, isTonight: true);
-  for (var i = today.index + 1; i < DayOfWeek.values.length; i++) {
-    final later = dinnerOn(DayOfWeek.values[i]);
-    if (later != null) return (entry: later, isTonight: false);
-  }
-  return null;
-}
-
 /// Reads the week and tells Hem what to show above the library.
 class HemViewModel extends BaseViewModel {
   HemViewModel({
@@ -129,6 +66,10 @@ class HemViewModel extends BaseViewModel {
     String? Function()? currentUserId,
     HemReplaceDish? replaceDish,
     HemReadRoster? householdRoster,
+    HemMoveDinner? moveDinner,
+    bool Function()? moveEnabled,
+    Set<DayOfWeek> Function()? fixedDinnerDays,
+    bool Function()? isAdult,
   }) : _readWeek = readWeek,
        _recipeById = recipeById,
        _pantryIngredientIds = pantryIngredientIds,
@@ -138,7 +79,18 @@ class HemViewModel extends BaseViewModel {
        _householdPrefs = householdPrefs,
        _currentUserId = currentUserId,
        _replaceDish = replaceDish,
-       _cooks = HemCookRoster(householdRoster);
+       _cooks = HemCookRoster(householdRoster) {
+    dinnerMover = HemDinnerMover(
+      write: moveDinner,
+      enabled: moveEnabled ?? () => false,
+      plan: () => _plan,
+      hero: () => _hero,
+      fixedDays: fixedDinnerDays ?? () => const {},
+      isAdult: isAdult ?? () => false,
+      reload: () => _load(keepPool: true),
+      now: () => clock.now(),
+    );
+  }
 
   /// The existing sources: the week's plan (the Meny tab's service), the
   /// library's recipes, and the pantry of the signed-in user (as the pantry
@@ -167,6 +119,30 @@ class HemViewModel extends BaseViewModel {
         profile: () => ServiceLocator.get<UserService>().currentUserProfile,
       ),
       householdRoster: readHouseholdRoster,
+      moveDinner: (move) => hemMoveDinner(
+        weeks,
+        move,
+        recipeById: recipeById,
+        profile: () => ServiceLocator.get<UserService>().currentUserProfile,
+      ),
+      moveEnabled: () =>
+          ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+            FeatureFlags.enableNotTonight,
+          ) ??
+          false,
+      fixedDinnerDays: () => {
+        for (final r
+            in ServiceLocator.get<UserService>()
+                    .currentUserProfile
+                    ?.recurringDayRules ??
+                const <RecurringDayRule>[])
+          if (r.meal == MealSlot.middag && !r.paused) r.day,
+      },
+      isAdult: () =>
+          ServiceLocator.get<UserService>()
+              .currentUserProfile
+              ?.isAccountAdult ??
+          false,
     );
   }
 
@@ -180,6 +156,10 @@ class HemViewModel extends BaseViewModel {
   final String? Function()? _currentUserId;
   final HemReplaceDish? _replaceDish;
   final HemCookRoster _cooks;
+
+  /// "Inte i kväll".
+  late final HemDinnerMover dinnerMover;
+  WeeklyMenuPlan? _plan;
 
   /// The household-safe recipes ([hemSuggestionPool]): row 3's suggestions
   /// and what "Byt rätt" changes a planned dish to.
@@ -218,6 +198,12 @@ class HemViewModel extends BaseViewModel {
   /// plan read offline comes from the device and its age is not known.
   DateTime? get fetchedAt => _fetchedAt;
 
+  @override
+  void dispose() {
+    dinnerMover.dispose();
+    super.dispose();
+  }
+
   /// Reads the week of today. A second call while one runs wins.
   Future<void> load() => _load(keepPool: false);
 
@@ -249,6 +235,7 @@ class HemViewModel extends BaseViewModel {
       _suggestionLibrarySize = -1;
       _cooks.reset();
     }
+    _plan = read.plan;
     _weekOf = read.plan.weekStartDate;
     _weekRecipeIds = {for (final e in read.plan.entries) e.recipeId};
     _hero = picked == null

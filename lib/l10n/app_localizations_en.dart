@@ -10590,6 +10590,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importErrorLoginRequired => 'The page requires sign-in';
 
   @override
+  String get recipePortionsUnknown => 'Servings missing';
+
+  @override
+  String get importErrorBotCheck =>
+      'The site blocked the app with a robot check. Paste the recipe text instead.';
+
+  @override
   String get importErrorNoRecipeFound => 'We found no recipe on the page';
 
   @override
@@ -17636,6 +17643,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemSwapSuggestion => 'Change suggestion';
+
+  @override
+  String get hemNotTonight => 'Not tonight';
+
+  @override
+  String hemNotTonightMoved(String dish, String day) {
+    return '$dish moved to $day';
+  }
+
+  @override
+  String get hemNotTonightUndo => 'Undo';
+
+  @override
+  String get hemNotTonightChange => 'Change';
+
+  @override
+  String get hemNotTonightPickDay => 'Move to';
+
+  @override
+  String get hemNotTonightNoDay => 'No day left this week to move it to';
 
   @override
   String get hemSwapDish => 'Change dish';

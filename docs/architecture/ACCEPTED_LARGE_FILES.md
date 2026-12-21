@@ -31,7 +31,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 | `tag_result.dart` | 947 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
 | `unified_shopping_list.dart` | 906 | Shopping list model — serialization, member permissions, sync status |
 | `conversation.dart` | 510 | Conversation model — serialization, participant and read-status tracking, plus the BUT-1838 history cut-off the list row and search filter both go through. Sat at exactly 500 until BUT-1854 (2026-09-11) made the cut-off's comparison shared with the Art. 15 export; that comparison was moved OUT to `history_cutoff.dart` rather than kept here, so what remains over the limit is the delegation and its import. Splitting further would separate `canReadMessageAt`, `historyQueryStartFor` and `joinedLaterAt` — three questions about one stamp that are only correct read together. |
-| `recipe_form_state.dart` | 1312 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. Refreshed 2026-12-09: 1251 before the källtext follow-ups and 1264 after they added `storedSourceText` and `forgetSourceText`. Refreshed 2026-12-21: 1362 before the save-blocker change and 1312 after it moved the save check to `recipe_save_blockers.dart`. |
+| `recipe_form_state.dart` | 1333 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. Refreshed 2026-12-09: 1251 before the källtext follow-ups and 1264 after they added `storedSourceText` and `forgetSourceText`. Refreshed 2026-12-21: 1362 before the save-blocker change and 1312 after it moved the save check to `recipe_save_blockers.dart`. Refreshed 2026-12-21: 1332 measured with `wc -l` after the text check also covers a recipe shared with someone else. |
 | `unified_shopping_item.dart` | 942 | Shopping item model — serialization, category, unit conversion |
 | `invitation_target.dart` | 652 | Invitation model — many invitation type variants |
 | `realtime_menu.dart` | 625 | Realtime menu model with collaboration operations |
@@ -96,7 +96,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `friends_state_manager.dart` | 657 | Friends list state + stream management |
 | `tagging_service.dart` | 565 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
-| `text_import_strategy.dart` | 1420 | Text-based recipe import strategy. Row refreshed 2026-10-30. |
+| `text_import_strategy.dart` | 1735 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-21. |
 | `friends_management_operations.dart` | 809 | Add/remove/block friends operations |
 | `friend_categories_operations.dart` | 681 | Friend category CRUD operations |
 | `social_menu_coordinator.dart` | 626 | Social menu sharing coordinator |
@@ -122,7 +122,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 509 | Thin VM extending base + mixin; actual logic is in ImportManager |
 | `social_engagement_metrics.dart` | 509 | SRP module: engagement calculation only (explicit "does not contain" comment) |
-| `url_import_strategy.dart` | 726 | Single multi-tier URL extraction strategy; coherent pipeline |
+| `url_import_strategy.dart` | 757 | Single multi-tier URL extraction strategy; coherent pipeline |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
 | `weekly_menu_plan_service.dart` | 1407 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |

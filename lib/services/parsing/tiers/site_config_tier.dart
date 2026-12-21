@@ -12,6 +12,7 @@ import 'package:butlery/models/parsing/tier_result.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
 import 'package:butlery/core/utils/logger.dart';
 
@@ -321,12 +322,9 @@ class SiteConfigTier extends ParsingTier with QualityScoring {
       return FieldResult.failed('No portions found');
     }
 
-    final match = RegExp(r'(\d+)').firstMatch(text);
-    if (match != null) {
-      final num = int.tryParse(match.group(1).orEmpty());
-      if (num != null && num > 0 && num <= ParsingTier.kMaxPortions) {
-        return FieldResult.mediumConfidence(num, 'Extracted from page');
-      }
+    final portions = portionsFromYield(text, max: ParsingTier.kMaxPortions);
+    if (portions != null) {
+      return FieldResult.mediumConfidence(portions, 'Extracted from page');
     }
 
     return FieldResult.failed('Could not parse portions');

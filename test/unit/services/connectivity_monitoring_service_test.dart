@@ -104,6 +104,15 @@ void main() {
       );
 
       test(
+        'includeFirebase: false opens no Firestore listener (BUT-2585)',
+        () {
+          service.startMonitoring(includeFirebase: false);
+
+          verifyNever(() => mockRepository.monitorFirebaseConnection());
+        },
+      );
+
+      test(
         'should notify listeners when Firebase connection changes to disconnected',
         () async {
           // Arrange

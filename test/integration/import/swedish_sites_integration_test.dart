@@ -362,11 +362,13 @@ void main() {
             reason: 'Should extract instructions from CSS selectors',
           );
 
-          // Assert - Metadata extracted via CSS
+          // Assert - Metadata extracted via CSS. The fixture's yield is
+          // "8 bitar", a count of pieces, which portionsFromYield reads as no
+          // portions (R-43: the recipe then shows "Portioner saknas").
           expect(
             result.recipe!.portions,
-            isNotNull,
-            reason: 'Should extract portions from CSS selectors',
+            isNull,
+            reason: 'A piece count ("8 bitar") is not a portion count',
           );
           expect(
             result.recipe!.timeMinutes,

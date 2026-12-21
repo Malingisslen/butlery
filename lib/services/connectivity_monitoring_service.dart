@@ -37,11 +37,11 @@ class ConnectivityMonitoringService extends ChangeNotifier
   /// still running, and unreachable, because [stopMonitoring] can only cancel
   /// whatever the LAST call assigned. Five calls meant five timers, each
   /// firing every thirty seconds.
-  void startMonitoring() {
+  void startMonitoring({bool includeFirebase = true}) {
     if (_isMonitoring) return;
     AppLogger.info('Starting connectivity monitoring');
     _isMonitoring = true;
-    _startFirebaseConnectionMonitoring();
+    if (includeFirebase) _startFirebaseConnectionMonitoring();
     _startInternetConnectivityMonitoring();
   }
 

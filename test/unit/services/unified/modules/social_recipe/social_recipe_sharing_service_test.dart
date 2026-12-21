@@ -49,6 +49,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
@@ -217,6 +218,7 @@ void _unregisterFakeFriendsService() {
 Recipe _personal({
   String id = 'r1',
   String createdBy = 'me-uid',
+  List<String> instructions = const ['rör', 'stek'],
 }) {
   // Construct via RecipeCore so we can pin a deterministic id (the public
   // Recipe.personal factory generates a fresh uuid).
@@ -225,7 +227,7 @@ Recipe _personal({
     title: 'Pannkakor',
     description: 'Tunna',
     ingredients: const ['ägg', 'mjöl'],
-    instructions: const ['rör', 'stek'],
+    instructions: instructions,
     imageUrls: const ['https://x/y.jpg'],
     mealType: 'Middag',
     portions: 4,
@@ -380,6 +382,46 @@ void main() {
       ], ResourcePermission.editor);
 
       expect(ok, RecipeShareResult.full);
+    });
+  });
+
+  group('shareRecipeWithUsers — word filter on shared text', () {
+    test(
+      'a really coarse word in a step refuses the share before any write',
+      () async {
+        final h = _Harness(currentUserId: 'me-uid');
+        h.seed(_personal(id: 'r1', instructions: ['rör', 'fuck this step']));
+        final svc = h.build();
+
+        final ok = await svc.shareRecipeWithUsers('r1', [
+          'friend-A',
+        ], ResourcePermission.editor);
+
+        expect(ok, RecipeShareResult.failed);
+        expect(h.errors.last, AppLocale.current.contentFilterWarning);
+        expect(h.saved, isEmpty);
+        expect(h.repo.calls, isEmpty);
+      },
+    );
+
+    test('mild words in ordinary recipe text do not block the share', () async {
+      final h = _Harness(currentUserId: 'me-uid');
+      h.seed(
+        _personal(
+          id: 'r1',
+          instructions: ['Sätt fan oven på 200 grader', 'Grädda till slut'],
+        ),
+      );
+      final svc = h.build();
+
+      final ok = await svc.shareRecipeWithUsers('r1', [
+        'friend-A',
+      ], ResourcePermission.editor);
+
+      expect(ok, RecipeShareResult.full);
+      expect(h.errors, isEmpty);
+      expect(h.saved, hasLength(1));
+      expect(h.repo.calls, hasLength(1));
     });
   });
 

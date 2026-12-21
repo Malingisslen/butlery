@@ -1,4 +1,5 @@
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:clock/clock.dart';
 import 'package:html_unescape/html_unescape.dart';
 
@@ -193,14 +194,8 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     }
 
     if (yield_ is String) {
-      // Try to extract number from string like "4 portioner" or "Serves 4"
-      final match = RegExp(r'(\d+)').firstMatch(yield_);
-      if (match != null) {
-        final num = int.tryParse(match.group(1).orEmpty());
-        if (num != null && num > 0 && num <= ParsingTier.kMaxPortions) {
-          return FieldResult.success(num);
-        }
-      }
+      final num = portionsFromYield(yield_, max: ParsingTier.kMaxPortions);
+      if (num != null) return FieldResult.success(num);
     }
 
     if (yield_ is List && yield_.isNotEmpty) {
@@ -208,13 +203,8 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
       for (final item in yield_) {
         if (item is int) return FieldResult.success(item);
         if (item is String) {
-          final match = RegExp(r'(\d+)').firstMatch(item);
-          if (match != null) {
-            final num = int.tryParse(match.group(1).orEmpty());
-            if (num != null && num > 0 && num <= ParsingTier.kMaxPortions) {
-              return FieldResult.success(num);
-            }
-          }
+          final num = portionsFromYield(item, max: ParsingTier.kMaxPortions);
+          if (num != null) return FieldResult.success(num);
         }
       }
     }

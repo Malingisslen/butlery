@@ -267,6 +267,10 @@ class FeatureFlagService {
     // code, but nobody gets one until they switch it on in Inställningar.
     'enable_thaw_reminder': true,
 
+    // "Inte i kväll" on Hem moves tonight's dinner to another day. Off until
+    // Malin has tried it on her phone.
+    'enable_not_tonight': false,
+
     // Gradual Rollout Flags
     'new_search_rollout_percentage': 0,
 
@@ -538,6 +542,7 @@ abstract final class FeatureFlags {
   // Local reminder to plan next week, and the offer shown after the first menu.
   static const enablePlanningReminder = 'enable_planning_reminder';
   static const enableThawReminder = 'enable_thaw_reminder';
+  static const enableNotTonight = 'enable_not_tonight';
 
   // Gradual Rollout Flags
   static const newSearchRolloutPercentage = 'new_search_rollout_percentage';

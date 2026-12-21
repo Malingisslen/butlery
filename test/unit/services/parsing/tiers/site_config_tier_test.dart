@@ -686,6 +686,15 @@ void main() {
       expect(p.confidence, ParseConfidence.failed);
     });
 
+    /// A batch of pieces is a yield, not 26 servings (R-43).
+    test('"26 stycken" and "8 bitar" are pieces → no portions', () async {
+      for (final text in ['26 stycken', '8 bitar']) {
+        final p = await portionsFor(text);
+        expect(p!.value, isNull, reason: text);
+        expect(p.confidence, ParseConfidence.failed, reason: text);
+      }
+    });
+
     /// Selector matches but text has no digits → no portions.
     test('no digits in portions text → no portions', () async {
       final p = await portionsFor('Serves family');

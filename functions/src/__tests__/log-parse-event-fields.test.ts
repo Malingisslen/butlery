@@ -56,6 +56,13 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "a bot-check failure keeps its code",
+    fn: async () => {
+      const f = sanitizeParseEvent({ ...failure, errorCode: "botCheck" });
+      assertEqual(f.errorCode, "botCheck", "errorCode");
+    },
+  },
+  {
     name: "a recipe outcome carries no error code",
     fn: async () => {
       const f = sanitizeParseEvent({ ...failure, outcome: "recipe" });

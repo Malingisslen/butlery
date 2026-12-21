@@ -6686,6 +6686,8 @@
   "importErrorInvalidUrl": "Invalid URL",
   "importErrorCouldNotReachPage": "The link could not be read",
   "importErrorLoginRequired": "The page requires sign-in",
+  "recipePortionsUnknown": "Servings missing",
+  "importErrorBotCheck": "The site blocked the app with a robot check. Paste the recipe text instead.",
   "importErrorNoRecipeFound": "We found no recipe on the page",
   "importErrorCouldNotReadImage": "Could not read the text in the image",
   "importErrorCouldNotParseRecipe": "Could not parse the recipe",
@@ -12755,6 +12757,34 @@
   "hemSwapSuggestion": "Change suggestion",
   "@hemSwapSuggestion": {
     "description": "HEM-HERO: changes the suggested recipe to the next safe one."
+  },
+  "hemNotTonight": "Not tonight",
+  "@hemNotTonight": {
+    "description": "HEM: moves tonight's dinner to another day."
+  },
+  "hemNotTonightMoved": "{dish} moved to {day}",
+  "@hemNotTonightMoved": {
+    "description": "HEM: band after Inte i kväll.",
+    "placeholders": {
+      "dish": {"type": "String"},
+      "day": {"type": "String"}
+    }
+  },
+  "hemNotTonightUndo": "Undo",
+  "@hemNotTonightUndo": {
+    "description": "HEM: moves the dinner back."
+  },
+  "hemNotTonightChange": "Change",
+  "@hemNotTonightChange": {
+    "description": "HEM: pick another day for the moved dinner."
+  },
+  "hemNotTonightPickDay": "Move to",
+  "@hemNotTonightPickDay": {
+    "description": "HEM: title of the day sheet."
+  },
+  "hemNotTonightNoDay": "No day left this week to move it to",
+  "@hemNotTonightNoDay": {
+    "description": "HEM: nothing to move to."
   },
   "hemSwapDish": "Change dish",
   "@hemSwapDish": {

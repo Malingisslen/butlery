@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -192,11 +193,31 @@ class RecipeFormState extends ChangeNotifier {
   IngredientSectionState get instructionSectionState =>
       _instructionSectionState;
 
+  /// The recipe text filter: really coarse words only, and only while the
+  /// recipe is public on the profile or shared with someone else (Malin
+  /// 2026-12-21). A private recipe is never held back for its words.
+  FormFieldValidator<String> recipeTextCheck(String fieldName) =>
+      FormValidators.sharedRecipeContentFilter(
+        fieldName,
+        isShared: _originalIsSharedWithOthers,
+      );
+
+  // memberPermissions holds the owner as admin, so the owner's own key does
+  // not make a recipe shared.
+  bool _originalIsSharedWithOthers() {
+    final recipe = _originalRecipe;
+    if (recipe == null) return false;
+    if (recipe.core.showOnProfile) return true;
+    final ownerId = recipe.ownerUid;
+    final members = recipe.socialData?.memberPermissions?.keys ?? const [];
+    return members.any((uid) => uid != ownerId);
+  }
+
   void _initializeFormFields() {
     // BUT-517 validators built once so the ContentFilterService lookup
     // doesn't repeat per keystroke.
-    _ingredientCleanCheck = FormValidators.contentFilter('ingredient');
-    _instructionCleanCheck = FormValidators.contentFilter('instruction');
+    _ingredientCleanCheck = recipeTextCheck('ingredient');
+    _instructionCleanCheck = recipeTextCheck('instruction');
 
     // CRITICAL FIX: Initialize managers with enhanced validation consistency
     _ingredientsManager = FormFieldsManager(
