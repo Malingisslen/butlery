@@ -20,7 +20,7 @@ on:
         required: false
         default: 'google/gemini-2.5-flash-lite,google/gemini-3.1-flash-lite'
       project:
-        description: 'vertex: which project to call from (production only from main)'
+        description: 'vertex: which project to call from (both only accept main)'
         type: choice
         options: [staging, production]
         default: staging

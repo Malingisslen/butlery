@@ -277,20 +277,23 @@ async function main(): Promise<void> {
   if (process.env.PROBE_ONLY === "true") return;
 
   const cases = loadCases(inputsPath, repoRoot);
-  const results: VertexResult[] = [];
   const answers: Record<string, unknown>[] = [];
-  for (const [model, location] of served) {
-    const result: VertexResult = { model, location, inputTokens: 0, outputTokens: 0, pages: [] };
-    for (let round = 0; round < rounds; round++) {
-      for (const c of cases) {
-        const { page, answer } = await runCase(model, location, c, answers);
-        result.pages.push(page);
-        result.inputTokens += answer?.inputTokens ?? 0;
-        result.outputTokens += answer?.outputTokens ?? 0;
+  // Models run side by side; each model gets its recipes one at a time, since
+  // the newer Gemini models refuse bursts.
+  const results = await Promise.all(
+    [...served].map(async ([model, location]) => {
+      const result: VertexResult = { model, location, inputTokens: 0, outputTokens: 0, pages: [] };
+      for (let round = 0; round < rounds; round++) {
+        for (const c of cases) {
+          const { page, answer } = await runCase(model, location, c, answers);
+          result.pages.push(page);
+          result.inputTokens += answer?.inputTokens ?? 0;
+          result.outputTokens += answer?.outputTokens ?? 0;
+        }
       }
-    }
-    results.push(result);
-  }
+      return result;
+    })
+  );
   fs.writeFileSync(outPath, JSON.stringify({ results, answers }, null, 2));
   summary(results).forEach(log);
 }
